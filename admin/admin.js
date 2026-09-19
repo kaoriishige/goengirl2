@@ -263,12 +263,14 @@ function setupNavigation() {
         goods: "グッズ情報・在庫管理",
         analytics: "会員・ファン回遊KPI分析（要件20）",
         reservations: "対象グッズ 現地受取予約管理（要件11）",
-        hiroba: "ご縁ひろば・通報モデレーション管理"
+        hiroba: "ご縁ひろば・通報モデレーション管理",
+        "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）"
       };
       document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
       if (tabId === "analytics") renderAnalytics();
       if (tabId === "reservations") renderReservations();
       if (tabId === "hiroba") renderAdminHiroba();
+      if (tabId === "partner-portal") renderAdminPartnerPortal();
 
       // Auto scroll to content on mobile so user does not need to scroll down manually
       if (window.innerWidth <= 900) {
@@ -1754,4 +1756,366 @@ window.renderAdminHiroba = renderAdminHiroba;
 window.hidePostFromAdmin = hidePostFromAdmin;
 window.dismissReport = dismissReport;
 window.togglePostVisibility = togglePostVisibility;
+
+// ==========================================================================
+// 提携企業・店舗パートナー連携（動画納品＆問い合わせ管理）
+// ==========================================================================
+const PARTNER_STORAGE_KEY_FOR_ADMIN = "goen_girl_partner_db";
+
+function getPartnerDb() {
+  try {
+    const raw = localStorage.getItem(PARTNER_STORAGE_KEY_FOR_ADMIN);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed["C001"]) return parsed;
+    }
+  } catch (e) {
+    console.warn("Error loading partner DB in admin:", e);
+  }
+  return null;
+}
+
+function savePartnerDb(db) {
+  try {
+    localStorage.setItem(PARTNER_STORAGE_KEY_FOR_ADMIN, JSON.stringify(db));
+  } catch (e) {
+    console.error("Failed to save partner DB:", e);
+  }
+}
+
+function renderAdminPartnerPortal() {
+  renderAdminPartnerInquiries();
+  renderAdminPartnerRequests();
+  renderAdminDeliveries();
+}
+
+// 1. 店舗問い合わせ対応キュー
+function renderAdminPartnerInquiries() {
+  const tbody = document.getElementById("table-admin-partner-inquiries");
+  const countBadge = document.getElementById("admin-partner-inq-count");
+  if (!tbody) return;
+
+  const db = getPartnerDb();
+  if (!db) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:#888;">パートナーデータが初期化されていません。店舗画面を開くと自動初期化されます。</td></tr>`;
+    return;
+  }
+
+  // 全店舗の問い合わせを集約
+  let allInquiries = [];
+  Object.keys(db).forEach(shopId => {
+    const shop = db[shopId];
+    (shop.inquiries || []).forEach(inq => {
+      allInquiries.push({
+        shopId,
+        shopName: shop.info?.name || shopId,
+        inq
+      });
+    });
+  });
+
+  // 日時降順ソート
+  allInquiries.sort((a, b) => (b.inq.date || "").localeCompare(a.inq.date || ""));
+
+  const pendingCount = allInquiries.filter(x => !x.inq.status || x.inq.status.includes("未対応") || x.inq.status.includes("受付")).length;
+  if (countBadge) {
+    countBadge.textContent = `未対応 ${pendingCount}件`;
+    countBadge.className = pendingCount > 0 ? "badge badge-warning" : "badge badge-success";
+  }
+
+  if (allInquiries.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:#888;">店舗からの問い合わせはありません</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = allInquiries.map(item => {
+    const inq = item.inq;
+    const isPending = !inq.status || inq.status.includes("未対応") || inq.status.includes("受付");
+    const statusBadge = isPending
+      ? `<span class="status-pill status-pending" style="font-size:11px;">⏳ 未対応</span>`
+      : `<span class="status-pill status-active" style="font-size:11px;">✔ 回答済</span>`;
+
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700; color:#172b4d;">${escapeHtml(item.shopName)}</div>
+          <small style="color:#6b778c;">${escapeHtml(inq.date || "")}</small>
+        </td>
+        <td>
+          <span style="font-size:11px; background:#edf2f7; padding:2px 6px; border-radius:4px; font-weight:700;">${escapeHtml(inq.category || "一般")}</span>
+          <div style="font-weight:600; margin-top:2px;">${escapeHtml(inq.subject)}</div>
+        </td>
+        <td>${statusBadge}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick="openAdminReplyModal('${item.shopId}', '${inq.id}')">
+            ${isPending ? "回答する" : "内容確認・再回答"}
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// 2. 近隣紹介・素材リクエスト一覧
+function renderAdminPartnerRequests() {
+  const tbody = document.getElementById("table-admin-partner-requests");
+  const countBadge = document.getElementById("admin-partner-req-count");
+  if (!tbody) return;
+
+  const db = getPartnerDb();
+  if (!db) return;
+
+  let allRequests = [];
+  Object.keys(db).forEach(shopId => {
+    const shop = db[shopId];
+    (shop.requests || []).forEach(req => {
+      allRequests.push({
+        shopId,
+        shopName: shop.info?.name || shopId,
+        req
+      });
+    });
+  });
+
+  allRequests.sort((a, b) => (b.req.date || "").localeCompare(a.req.date || ""));
+
+  if (countBadge) {
+    countBadge.textContent = `受付 ${allRequests.length}件`;
+  }
+
+  if (allRequests.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:#888;">店舗からの素材リクエストは現在ありません</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = allRequests.map(item => {
+    const req = item.req;
+    const typeBadge = req.type === "neighbor"
+      ? `<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🤝 近隣紹介 (${escapeHtml(req.targetShop || "")})</span>`
+      : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🏢 自店体験</span>`;
+
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700; color:#172b4d;">${escapeHtml(item.shopName)}</div>
+          <small style="color:#6b778c;">${escapeHtml(req.date || "")}</small>
+        </td>
+        <td>
+          ${typeBadge}
+          <div style="font-weight:600; margin-top:2px;">${escapeHtml(req.themeTitle || "")}</div>
+          <small style="color:#6b778c; display:block; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(req.desc || "")}</small>
+        </td>
+        <td>
+          <span style="font-size:12px; font-weight:700; color:#0284c7;">📷 写真提供済</span>
+        </td>
+        <td>
+          <span style="font-size:11px; color:#065f46; font-weight:700;">${escapeHtml(req.status || "受付済")}</span>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// 3. 納品済み動画一覧
+function renderAdminDeliveries() {
+  const tbody = document.getElementById("table-admin-deliveries-body");
+  const filterSelect = document.getElementById("select-filter-delivery-shop");
+  if (!tbody) return;
+
+  const db = getPartnerDb();
+  if (!db) return;
+
+  const selectedShop = filterSelect ? filterSelect.value : "ALL";
+
+  let allDeliveries = [];
+  Object.keys(db).forEach(shopId => {
+    if (selectedShop !== "ALL" && shopId !== selectedShop) return;
+    const shop = db[shopId];
+    (shop.deliveries || []).forEach(d => {
+      allDeliveries.push({
+        shopId,
+        shopName: shop.info?.name || shopId,
+        deliv: d
+      });
+    });
+  });
+
+  if (allDeliveries.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:#888;">該当する納品動画データはありません</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = allDeliveries.map(item => {
+    const d = item.deliv;
+    const typeBadge = d.type === "neighbor"
+      ? `<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🤝 近隣紹介</span>`
+      : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🏢 自店動画</span>`;
+
+    const targetInfo = d.type === "neighbor" && d.targetShop
+      ? `<strong>${escapeHtml(d.targetShop)}</strong><br><small style="color:#0284c7;">${escapeHtml(d.targetSns || "")}</small>`
+      : `<span style="color:#888;">自店のみ</span>`;
+
+    const postedBadge = d.posted
+      ? `<span class="status-pill status-active" style="font-size:11px;">✔ 投稿完了</span>`
+      : `<span class="status-pill status-pending" style="font-size:11px;">○ 未投稿</span>`;
+
+    return `
+      <tr>
+        <td><strong>${escapeHtml(item.shopName)}</strong></td>
+        <td>${typeBadge}</td>
+        <td>
+          <div style="font-weight:700; max-width:280px; font-size:12px;">${escapeHtml(d.title)}</div>
+          <small style="color:#6b778c;">📁 ${escapeHtml(d.videoSrc || "")}</small>
+        </td>
+        <td>${targetInfo}</td>
+        <td><small>${escapeHtml(d.deliveryDate || "")}</small></td>
+        <td>${postedBadge}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" style="color:#d9381e;" onclick="deleteDeliveryVideo('${item.shopId}', '${d.id}')">削除</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// モーダル操作: 問い合わせ回答
+function openAdminReplyModal(shopId, inqId) {
+  const db = getPartnerDb();
+  if (!db || !db[shopId]) return;
+
+  const shop = db[shopId];
+  const inq = (shop.inquiries || []).find(x => x.id === inqId);
+  if (!inq) return;
+
+  document.getElementById("reply-shop-id").value = shopId;
+  document.getElementById("reply-inq-id").value = inqId;
+  document.getElementById("modal-reply-subject").textContent = inq.subject;
+  document.getElementById("modal-reply-meta").textContent = `店舗: ${shop.info?.name} | 送信日時: ${inq.date} | カテゴリ: ${inq.category}`;
+  document.getElementById("modal-reply-message").textContent = inq.message;
+  document.getElementById("admin-reply-text").value = inq.reply || "";
+  document.getElementById("admin-reply-status").value = inq.status || "回答済";
+
+  const modal = document.getElementById("modal-partner-reply");
+  if (modal) modal.classList.add("open");
+}
+
+function closeAdminReplyModal() {
+  const modal = document.getElementById("modal-partner-reply");
+  if (modal) modal.classList.remove("open");
+}
+
+// モーダル操作: 新規動画納品
+function openAdminAddDeliveryModal() {
+  const modal = document.getElementById("modal-partner-delivery");
+  if (modal) modal.classList.add("open");
+}
+
+function closeAdminDeliveryModal() {
+  const modal = document.getElementById("modal-partner-delivery");
+  if (modal) modal.classList.remove("open");
+}
+
+function toggleDelivTargetShopGroup(type) {
+  const group = document.getElementById("deliv-neighbor-fields");
+  if (group) {
+    group.style.display = type === "neighbor" ? "block" : "none";
+  }
+}
+
+function deleteDeliveryVideo(shopId, delivId) {
+  if (!confirm("この納品動画データを削除しますか？\n（店舗側の管理画面からも削除されます）")) return;
+  const db = getPartnerDb();
+  if (db && db[shopId]) {
+    db[shopId].deliveries = (db[shopId].deliveries || []).filter(x => x.id !== delivId);
+    savePartnerDb(db);
+    renderAdminDeliveries();
+    alert("動画データを削除しました。");
+  }
+}
+
+// イベントハンドラ登録（admin初期化時）
+document.addEventListener("DOMContentLoaded", () => {
+  // 問い合わせ返信フォーム
+  const formReply = document.getElementById("form-admin-partner-reply");
+  if (formReply) {
+    formReply.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const shopId = document.getElementById("reply-shop-id").value;
+      const inqId = document.getElementById("reply-inq-id").value;
+      const replyText = document.getElementById("admin-reply-text").value;
+      const status = document.getElementById("admin-reply-status").value;
+
+      const db = getPartnerDb();
+      if (db && db[shopId]) {
+        const inq = (db[shopId].inquiries || []).find(x => x.id === inqId);
+        if (inq) {
+          inq.reply = replyText;
+          inq.status = status;
+          savePartnerDb(db);
+          closeAdminReplyModal();
+          renderAdminPartnerInquiries();
+          alert("✅ 店舗へ回答を送信し、ステータスを更新しました！\n店舗側管理画面へ即時反映されます。");
+        }
+      }
+    });
+  }
+
+  // 新規動画納品フォーム
+  const formDeliv = document.getElementById("form-admin-partner-delivery");
+  if (formDeliv) {
+    formDeliv.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const targetShopId = document.getElementById("deliv-target-shop").value;
+      const vType = document.getElementById("deliv-video-type").value;
+      const neighborName = document.getElementById("deliv-neighbor-name").value;
+      const neighborSns = document.getElementById("deliv-neighbor-sns").value;
+      const title = document.getElementById("deliv-title").value;
+      const caption = document.getElementById("deliv-caption").value;
+      const hashtags = document.getElementById("deliv-hashtags").value;
+      const videoSrc = document.getElementById("deliv-videosrc").value;
+
+      const db = getPartnerDb();
+      if (db && db[targetShopId]) {
+        if (!db[targetShopId].deliveries) db[targetShopId].deliveries = [];
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+
+        db[targetShopId].deliveries.unshift({
+          id: "DELIV_" + Date.now(),
+          type: vType,
+          targetShop: vType === "neighbor" ? neighborName : "",
+          targetSns: vType === "neighbor" ? neighborSns : "",
+          title,
+          caption,
+          hashtags,
+          videoSrc,
+          deliveryDate: dateStr,
+          posted: false
+        });
+
+        savePartnerDb(db);
+        closeAdminDeliveryModal();
+        formDeliv.reset();
+        renderAdminDeliveries();
+        alert(`✅ 【${db[targetShopId].info?.name}】へ新しい動画を納品登録しました！\n店舗側の管理画面「納品動画受取」に即座に反映されました。`);
+      }
+    });
+  }
+
+  // 納品動画フィルタ
+  const filterSelect = document.getElementById("select-filter-delivery-shop");
+  if (filterSelect) {
+    filterSelect.addEventListener("change", renderAdminDeliveries);
+  }
+});
+
+window.renderAdminPartnerPortal = renderAdminPartnerPortal;
+window.openAdminReplyModal = openAdminReplyModal;
+window.closeAdminReplyModal = closeAdminReplyModal;
+window.openAdminAddDeliveryModal = openAdminAddDeliveryModal;
+window.closeAdminDeliveryModal = closeAdminDeliveryModal;
+window.toggleDelivTargetShopGroup = toggleDelivTargetShopGroup;
+window.deleteDeliveryVideo = deleteDeliveryVideo;
+window.renderAdminDeliveries = renderAdminDeliveries;
+
 

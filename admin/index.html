@@ -51,8 +51,14 @@
       <button class="nav-item" data-tab="hiroba">
         <span class="nav-icon">🌸</span> ご縁ひろば・通報管理
       </button>
+      <button class="nav-item" data-tab="partner-portal">
+        <span class="nav-icon">🤝</span> 店舗連携・動画納品・問合せ
+      </button>
 
       <div class="nav-section-title">PUBLIC SITES</div>
+      <a class="nav-item" href="../partner/" target="_blank">
+        <span class="nav-icon">🏢</span> 企業・店舗用管理ページ ↗
+      </a>
       <a class="nav-item" href="../lp/" target="_blank">
         <span class="nav-icon">🌐</span> 企業・店舗向けLP ↗
       </a>
@@ -533,7 +539,230 @@
           </div>
         </div>
       </section>
+
+      <!-- 10. 店舗連携・動画納品・問い合わせ管理タブ -->
+      <section class="tab-pane" id="tab-partner-portal">
+        <!-- 概要カード -->
+        <div style="background: #fff; border: 1px solid var(--admin-line); border-radius: 10px; padding: 18px 22px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h2 style="font-size: 17px; font-weight: 800; color: #172b4d; display: flex; align-items: center; gap: 8px;">
+              <span>🤝</span> 提携企業・店舗パートナー連携コンソール
+            </h2>
+            <p style="font-size: 12px; color: #6b778c; margin-top: 4px;">
+              各店舗からの問い合わせへの返答、動画素材リクエスト・近隣紹介先データの確認、および店舗向けPRショート動画の納品・管理を行います。
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <a href="../partner/" class="btn btn-secondary btn-sm" target="_blank">
+              🏢 店舗側管理画面を開く ↗
+            </a>
+            <button class="btn btn-primary btn-sm" onclick="openAdminAddDeliveryModal()">
+              ＋ 新規動画を店舗へ納品
+            </button>
+          </div>
+        </div>
+
+        <!-- 2カラム: 左側「店舗問い合わせ」、右側「近隣紹介・企画リクエスト」 -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
+          <!-- 1. 店舗からの問い合わせ一覧 -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">💬 店舗からの問い合わせ対応キュー</h3>
+                <p class="card-subtitle">パートナー店舗から寄せられた相談・質問の一覧</p>
+              </div>
+              <span class="badge badge-warning" id="admin-partner-inq-count">未対応 0件</span>
+            </div>
+            <div class="table-container" style="max-height: 420px; overflow-y: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>日時 / 店舗</th>
+                    <th>カテゴリ / 件名</th>
+                    <th>ステータス</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="table-admin-partner-inquiries">
+                  <!-- Rendered by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 2. 近隣紹介・素材リクエスト -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">✉️ 店舗からの動画素材・近隣紹介リクエスト</h3>
+                <p class="card-subtitle">店舗から提出された撮影写真（3〜5枚）と企画テーマ</p>
+              </div>
+              <span class="badge badge-info" id="admin-partner-req-count">受付 0件</span>
+            </div>
+            <div class="table-container" style="max-height: 420px; overflow-y: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>日時 / 店舗</th>
+                    <th>動画種類 / 企画テーマ</th>
+                    <th>提供写真</th>
+                    <th>制作状況</th>
+                  </tr>
+                </thead>
+                <tbody id="table-admin-partner-requests">
+                  <!-- Rendered by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 現在の納品済み動画一覧（店舗別管理） -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🎬 納品動画マスター管理（店舗別）</h3>
+              <p class="card-subtitle">月4本のPR動画（自店動画＋近隣紹介動画）の納品データ・タイトル・キャプション・タグ</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <select id="select-filter-delivery-shop" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;">
+                <option value="ALL">すべての店舗</option>
+                <option value="C001">那須ミッドシティホテル (C001)</option>
+                <option value="C002">高福寺 (C002)</option>
+                <option value="C003">光丸山法輪寺 (C003)</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" onclick="renderAdminDeliveries()">🔄 更新</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>対象店舗</th>
+                  <th>動画種別</th>
+                  <th>タイトル</th>
+                  <th>紹介先店舗 / アカウント</th>
+                  <th>納品日</th>
+                  <th>店舗投稿</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-admin-deliveries-body">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
+  </div>
+
+  <!-- Modal: 店舗問い合わせ返信 -->
+  <div class="modal-backdrop" id="modal-partner-reply">
+    <div class="modal-card" style="max-width: 580px;">
+      <div class="modal-header">
+        <h2 class="modal-title">💬 店舗問い合わせへの回答</h2>
+        <button class="modal-close" onclick="closeAdminReplyModal()">&times;</button>
+      </div>
+      <form id="form-admin-partner-reply">
+        <input type="hidden" id="reply-shop-id">
+        <input type="hidden" id="reply-inq-id">
+        <div class="modal-body">
+          <div style="background: #f8fafc; padding: 12px; border-radius: 6px; margin-bottom: 14px; font-size: 13px;">
+            <div style="font-weight: 700; color: #172b4d;" id="modal-reply-subject"></div>
+            <div style="color: #6b778c; font-size: 11px; margin-top: 2px;" id="modal-reply-meta"></div>
+            <div style="color: #333; margin-top: 8px; white-space: pre-wrap;" id="modal-reply-message"></div>
+          </div>
+          <div class="form-group">
+            <label for="admin-reply-text">事務局からの回答メッセージ <span style="color:red;">*</span></label>
+            <textarea id="admin-reply-text" rows="5" required placeholder="店舗側管理画面に表示される回答文を入力してください。" style="width: 100%; font-size: 13px; padding: 8px; border: 1px solid #dfe1e6; border-radius: 4px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="admin-reply-status">ステータス更新</label>
+            <select id="admin-reply-status" style="font-size: 13px; padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px;">
+              <option value="回答済" selected>回答済（対応完了）</option>
+              <option value="対応中">対応中（追加確認待ち）</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAdminReplyModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">回答を送信して保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 店舗へ動画納品登録 -->
+  <div class="modal-backdrop" id="modal-partner-delivery">
+    <div class="modal-card" style="max-width: 640px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🎬 新規ショート動画の納品登録</h2>
+        <button class="modal-close" onclick="closeAdminDeliveryModal()">&times;</button>
+      </div>
+      <form id="form-admin-partner-delivery">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label for="deliv-target-shop">納品先店舗 <span style="color:red;">*</span></label>
+              <select id="deliv-target-shop" required style="width: 100%; font-size: 13px; padding: 6px;">
+                <option value="C001">那須ミッドシティホテル (C001)</option>
+                <option value="C002">高野山真言宗 高福寺 (C002)</option>
+                <option value="C003">光丸山法輪寺 (C003)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="deliv-video-type">動画種別 <span style="color:red;">*</span></label>
+              <select id="deliv-video-type" required style="width: 100%; font-size: 13px; padding: 6px;" onchange="toggleDelivTargetShopGroup(this.value)">
+                <option value="self">自店体験動画（自店のPR）</option>
+                <option value="neighbor">近隣・地域紹介動画（おすすめスポット）</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="deliv-neighbor-fields" style="display: none; background: #fffbe6; padding: 10px; border-radius: 6px; border: 1px solid #ffe58f; margin-bottom: 12px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="deliv-neighbor-name" style="font-size: 12px;">紹介先店舗名</label>
+                <input type="text" id="deliv-neighbor-name" placeholder="例: 手打ち蕎麦処 柏屋">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="deliv-neighbor-sns" style="font-size: 12px;">紹介先Instagramタグ（共同投稿用）</label>
+                <input type="text" id="deliv-neighbor-sns" placeholder="例: @kashiwaya_soba">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="deliv-title">投稿用タイトル <span style="color:red;">*</span></label>
+            <input type="text" id="deliv-title" required placeholder="例: 【那須塩原駅徒歩3分】那須ミッドシティホテルへようこそ🌸" style="width: 100%; font-size: 13px; padding: 8px;">
+          </div>
+
+          <div class="form-group">
+            <label for="deliv-caption">キャプション（投稿説明文） <span style="color:red;">*</span></label>
+            <textarea id="deliv-caption" rows="4" required placeholder="店舗の魅力、営業時間、アクセス等を記載した投稿文" style="width: 100%; font-size: 12px; padding: 8px;"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="deliv-hashtags">推奨ハッシュタグ一括 <span style="color:red;">*</span></label>
+            <input type="text" id="deliv-hashtags" required placeholder="#ご縁ガール #那須ミッドシティホテル #狩野くるみ #那須塩原" style="width: 100%; font-size: 12px; padding: 8px;">
+          </div>
+
+          <div class="form-group">
+            <label for="deliv-videosrc">動画ファイルパス / URL <span style="color:red;">*</span></label>
+            <select id="deliv-videosrc" style="width: 100%; font-size: 13px; padding: 6px;">
+              <option value="../assets/karino-milk-sample.mp4">那須塩原・狩野くるみ サンプル動画 (karino-milk-sample.mp4)</option>
+              <option value="../assets/nasuno-tsutsuji-sample.mp4">那須町・那須乃つつじ サンプル動画 (nasuno-tsutsuji-sample.mp4)</option>
+              <option value="../assets/otawara-chika-sample.mp4">大田原・大俵ちか サンプル動画 (otawara-chika-sample.mp4)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAdminDeliveryModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">動画を店舗管理画面へ納品登録</button>
+        </div>
+      </form>
+    </div>
   </div>
 
     <!-- Modal: Sync Phone QR -->
