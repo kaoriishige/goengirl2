@@ -547,7 +547,128 @@ function renderDashboard() {
   document.getElementById("badge-neighbor-count").textContent = `${neighborCount}件`;
   document.getElementById("badge-res-count").textContent = `${pendingResCount}件`;
   document.getElementById("badge-inquiry-count").textContent = `${(shop.inquiries || []).length}件`;
+
+  // 🪧 パネルデザイン承認 ＆ 🛍️ 就労支援施設ステータス連動
+  renderPartnerSupplyChainStatus(shop);
 }
+
+// サプライチェーン＆パネル承認のレンダリング
+function renderPartnerSupplyChainStatus(shop) {
+  const info = shop.info;
+  const panelImg = document.getElementById("panel-preview-img");
+  const panelName = document.getElementById("panel-preview-name");
+  const panelBadge = document.getElementById("panel-approval-status-badge");
+  const panelShipping = document.getElementById("panel-shipping-info");
+  const panelActionArea = document.getElementById("panel-approval-action-area");
+
+  const facilityName = document.getElementById("goods-assigned-facility");
+  const goodsBadge = document.getElementById("goods-facility-status-badge");
+  const goodsPkg = document.getElementById("goods-pkg-name");
+  const goodsStage = document.getElementById("goods-facility-stage");
+  const goodsDate = document.getElementById("goods-store-delivery-date");
+  const goodsTracking = document.getElementById("goods-tracking-code");
+
+  if (!panelImg) return;
+
+  panelImg.src = info.characterImg;
+  panelName.textContent = `${info.character}（${info.costume}）`;
+
+  // 各店舗ごとのサプライチェーン進行度
+  if (info.id === "C001") {
+    panelBadge.className = "status-pill status-active";
+    panelBadge.innerHTML = "✔ 承認済み（設置稼働中）";
+    panelShipping.innerHTML = "配送: ヤマト便 [伝票: 3892-1029-4401]";
+    panelActionArea.innerHTML = `
+      <div style="font-size: 12px; color: #047857; background: #ecfdf5; padding: 8px 12px; border-radius: 4px; border: 1px solid #a7f3d0; display: flex; align-items: center; gap: 6px;">
+        <span>✅</span> <span>店舗デザイン承認完了：店頭ロビーにて現在設置稼働中</span>
+      </div>
+    `;
+
+    facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    goodsBadge.style.background = "#fef3c7";
+    goodsBadge.style.color = "#92400e";
+    goodsBadge.innerHTML = "🤝 施設にて個別包装中";
+    goodsPkg.textContent = "ベーシックパック (アクスタ50個 / 缶バッジ100個)";
+    goodsStage.textContent = "施設受入済・1点ずつOPP袋へ丁寧な封入作業中";
+    goodsDate.textContent = "2026年9月22日頃（店頭お届け予定）";
+    goodsTracking.textContent = "9910-4420-1123 (佐川急便)";
+  } else if (info.id === "C002") {
+    panelBadge.className = "status-pill status-active";
+    panelBadge.innerHTML = "✔ 承認済み（印刷中）";
+    panelShipping.innerHTML = "配送: 佐川急便 [伝票: 2841-9902-1188]";
+    panelActionArea.innerHTML = `
+      <div style="font-size: 12px; color: #0369a1; background: #f0f9ff; padding: 8px 12px; border-radius: 4px; border: 1px solid #bae6fd; display: flex; align-items: center; gap: 6px;">
+        <span>🏭</span> <span>デザイン承認済：印刷工場にて制作中（約2営業日後にお届け）</span>
+      </div>
+    `;
+
+    facilityName.textContent = "社会福祉法人那ナス共生会 あおぞらワークス（那須塩原市）";
+    goodsBadge.style.background = "#e0f2fe";
+    goodsBadge.style.color = "#0369a1";
+    goodsBadge.innerHTML = "🏭 工場製造中（施設納品手配中）";
+    goodsPkg.textContent = "スターターパック (アクスタ30個 / 絵馬50枚)";
+    goodsStage.textContent = "グッズ工場にて印刷中 ➔ 9/21 就労支援施設へ納品予定";
+    goodsDate.textContent = "2026年9月24日頃（店頭お届け予定）";
+    goodsTracking.textContent = "工場にて印字済み送り状同梱手配中";
+  } else {
+    // C003: 未承認
+    const isApproved = shop.panelApproved === true;
+    if (isApproved) {
+      panelBadge.className = "status-pill status-active";
+      panelBadge.innerHTML = "✔ 承認完了（印刷所発注済）";
+      panelShipping.innerHTML = "配送: 佐川急便 [伝票: 印刷工場にて手配中]";
+      panelActionArea.innerHTML = `
+        <div style="font-size: 12px; color: #047857; background: #ecfdf5; padding: 8px 12px; border-radius: 4px; border: 1px solid #a7f3d0; display: flex; align-items: center; gap: 6px;">
+          <span>✅</span> <span>店舗デザイン承認を受付ました！印刷所およびグッズ製造工場へ自動発注しました。</span>
+        </div>
+      `;
+
+      goodsBadge.style.background = "#e0f2fe";
+      goodsBadge.style.color = "#0369a1";
+      goodsBadge.innerHTML = "🏭 工場へ自動発注完了";
+      goodsStage.textContent = "自動発注完了 ➔ 工場より「ひかり作業所」へ直送手配中";
+      goodsDate.textContent = "承認より約6営業日でお届け予定";
+      goodsTracking.textContent = "工場にて印字済み伝票手配中";
+    } else {
+      panelBadge.className = "status-pill status-pending";
+      panelBadge.innerHTML = "⏳ デザインご確認待ち";
+      panelShipping.innerHTML = "承認完了後に印刷所へ自動発注されます";
+      panelActionArea.innerHTML = `
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <div style="font-size: 11px; color: #92400e; line-height: 1.4;">
+            ※ 表示中の立ち絵＆ロゴ配置で等身大パネルを印刷します。問題なければ承認ボタンを押してください。
+          </div>
+          <button class="btn btn-primary btn-sm" style="white-space: nowrap; padding: 6px 14px; font-weight: 700;" onclick="approveCurrentPanelDesign()">
+            ✨ デザインを承認する
+          </button>
+        </div>
+      `;
+
+      goodsBadge.style.background = "#f1f5f9";
+      goodsBadge.style.color = "#64748b";
+      goodsBadge.innerHTML = "⏸ パネル承認後に自動発注";
+      goodsStage.textContent = "店舗様によるパネルデザイン承認後にグッズ製造が開始されます";
+      goodsDate.textContent = "未定（承認後約6営業日）";
+      goodsTracking.textContent = "-";
+    }
+
+    facilityName.textContent = "NPO法人ひかり福祉会 ひかり作業所（大田原市）";
+    goodsPkg.textContent = "プレミアムパック (アクスタ100個 / 缶バッジ200個)";
+  }
+}
+
+// パネルデザイン承認アクション
+function approveCurrentPanelDesign() {
+  const shop = partnerStore.getCurrentShop();
+  if (confirm(`【${shop.info.name}】のパネルデザインを承認しますか？\n\n承認すると印刷所およびグッズ製造工場へ自動で発注が送信され、大田原市の就労支援施設「ひかり作業所」へ包装指示データが連携されます。`)) {
+    shop.panelApproved = true;
+    partnerStore.save(partnerStore.data);
+    renderDashboard();
+    showToast("✅ パネルデザインを承認しました！印刷所・グッズ工場へ発注が自動送信されました。");
+  }
+}
+window.approveCurrentPanelDesign = approveCurrentPanelDesign;
+
 
 // 2. 納品動画リスト
 function renderDeliveries() {

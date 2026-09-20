@@ -185,8 +185,86 @@
           </div>
         </div>
 
+        <!-- 🪧 パネルデザイン承認 ＆ 🛍️ 地域就労支援施設グッズ包装・納品ステータス -->
+        <div class="card" style="margin-bottom: 24px; border: 1px solid #c7d2fe; background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);">
+          <div class="card-header" style="border-bottom: 1px solid #e0e7ff;">
+            <div>
+              <h3 class="card-title" style="color: #312e81; display: flex; align-items: center; gap: 8px;">
+                <span>🪧</span> パネル製作・デザイン承認 ＆ 🛍️ グッズ就労支援施設包装ステータス
+              </h3>
+              <p class="card-subtitle">
+                全国1,000店舗をつなぐ自動サプライチェーン。店舗様によるデザインワンクリック承認後、印刷所・グッズ工場から地域の就労支援施設へ連携され、丁寧にお手元へ届きます。
+              </p>
+            </div>
+            <span class="badge badge-info" id="supply-chain-overall-badge">サプライチェーン連携中</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px;">
+            <!-- 1. パネルデザイン承認カード -->
+            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                  <strong style="font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+                    <span>🪧</span> 等身大 / 卓上パネル製作
+                  </strong>
+                  <span id="panel-approval-status-badge" class="status-pill status-active" style="font-size: 11px;">
+                    ✔ 承認済み（印刷完了）
+                  </span>
+                </div>
+                
+                <div style="display: flex; gap: 14px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 12px;">
+                  <img src="../assets/karino-milk.png" id="panel-preview-img" alt="パネルデザイン" style="width: 50px; height: 75px; object-fit: contain; border-radius: 4px; background: #fff; border: 1px solid #cbd5e1;">
+                  <div style="font-size: 12px;">
+                    <div style="font-weight: 700; color: #0f172a;" id="panel-preview-name">狩野くるみ（ホテル制服コラボver.）</div>
+                    <div style="color: #64748b; font-size: 11px; margin-top: 2px;">仕様: 5mm厚スチレンパネル・自立スタンド金具付属</div>
+                    <div style="color: #0284c7; font-size: 11px; margin-top: 2px;" id="panel-shipping-info">配送: ヤマト便 [伝票: 3892-1029-4401]</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="panel-approval-action-area">
+                <div style="font-size: 12px; color: #047857; background: #ecfdf5; padding: 8px 12px; border-radius: 4px; border: 1px solid #a7f3d0; display: flex; align-items: center; gap: 6px;">
+                  <span>✅</span> <span>店舗デザイン承認完了：店頭に設置・稼働中</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. グッズ製造＆地域就労支援施設包装ステータスカード -->
+            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                  <strong style="font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+                    <span>🛍️</span> 公式グッズ 地域就労支援施設での包装
+                  </strong>
+                  <span id="goods-facility-status-badge" class="badge" style="background:#fef3c7; color:#92400e; font-size: 11px;">
+                    🤝 施設にて個別包装中
+                  </span>
+                </div>
+
+                <div style="font-size: 12px; line-height: 1.6; color: #334155; margin-bottom: 12px;">
+                  <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;">
+                    <div style="font-size: 11px; color: #166534; font-weight: 700;">地域担当 就労支援施設（福祉作業所）:</div>
+                    <div style="font-weight: 800; color: #15803d;" id="goods-assigned-facility">社会福祉法人那須共生会 あおぞらワークス（那須塩原市）</div>
+                  </div>
+                  <div style="font-size: 11px; color: #64748b;">
+                    <div>発注品目: <strong id="goods-pkg-name">ベーシックパック (アクスタ50個 / 缶バッジ100個)</strong></div>
+                    <div>施設受入状況: <span id="goods-facility-stage" style="color: #0369a1; font-weight: 600;">施設受入・1点ずつ丁寧な封入作業中</span></div>
+                    <div>店舗へのお届け予定: <strong id="goods-store-delivery-date" style="color: #b45309;">2026年9月22日頃</strong></div>
+                    <div>店舗宛て配送伝票: <code id="goods-tracking-code" style="background:#f1f5f9; padding:1px 4px; border-radius:3px;">9910-4420-1123 (佐川急便)</code></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="font-size: 11px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px 10px;">
+                💡 <strong>地域共創・SDGs</strong>：グッズは工場から地域の就労支援施設へ納品され、利用者の皆さまが真心を込めて1個ずつ個別包装・検品した上で貴店へ届けられます。
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- クイックアクション & 最新のお知らせ -->
         <div class="grid-2">
+
           <div class="card">
             <div class="card-header">
               <h3 class="card-title"><span class="icon">🚀</span> 今月やるべきこと（かんたん3ステップ）</h3>

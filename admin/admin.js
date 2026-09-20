@@ -264,13 +264,15 @@ function setupNavigation() {
         analytics: "会員・ファン回遊KPI分析（要件20）",
         reservations: "対象グッズ 現地受取予約管理（要件11）",
         hiroba: "ご縁ひろば・通報モデレーション管理",
-        "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）"
+        "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
+        "supply-chain": "全国サプライチェーン＆就労支援マスター管理"
       };
       document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
       if (tabId === "analytics") renderAnalytics();
       if (tabId === "reservations") renderReservations();
       if (tabId === "hiroba") renderAdminHiroba();
       if (tabId === "partner-portal") renderAdminPartnerPortal();
+      if (tabId === "supply-chain") renderSupplyChainAll();
 
       // Auto scroll to content on mobile so user does not need to scroll down manually
       if (window.innerWidth <= 900) {
@@ -2118,4 +2120,692 @@ window.toggleDelivTargetShopGroup = toggleDelivTargetShopGroup;
 window.deleteDeliveryVideo = deleteDeliveryVideo;
 window.renderAdminDeliveries = renderAdminDeliveries;
 
+// ==========================================================================
+// 11. 全国自動サプライチェーン ＆ 都道府県・市町村別 就労支援マスター
+// ==========================================================================
+const SUPPLY_CHAIN_STORAGE_KEY = "goen_girl_supply_chain_v1";
 
+const DEFAULT_SUPPLY_CHAIN_DATA = {
+  facilities: [
+    {
+      id: "fac_01",
+      pref: "栃木県",
+      city: "那須塩原市",
+      name: "社会福祉法人那須共生会 就労継続支援B型 あおぞらワークス",
+      type: "就労継続支援B型",
+      capacity: "月間3,000個",
+      address: "栃木県那須塩原市共綿1-2-3",
+      phone: "0287-62-1100",
+      rep: "支援員 山田 太郎",
+      goods: "アクリルスタンド、缶バッジ、御朱印カード、絵馬"
+    },
+    {
+      id: "fac_02",
+      pref: "栃木県",
+      city: "大田原市",
+      name: "NPO法人ひかり福祉会 就労継続支援B型 ひかり作業所",
+      type: "就労継続支援B型",
+      capacity: "月間2,500個",
+      address: "栃木県大田原市本町2-4-5",
+      phone: "0287-23-2200",
+      rep: "施設長 佐藤 和美",
+      goods: "アクリルスタンド、缶バッジ、絵馬、台紙セット"
+    },
+    {
+      id: "fac_03",
+      pref: "栃木県",
+      city: "那須町",
+      name: "社会福祉法人みどり会 就労継続支援B型 那須ふれあいの里",
+      type: "就労継続支援B型",
+      capacity: "月間2,000個",
+      address: "栃木県那須郡那須町湯本18-2",
+      phone: "0287-76-3300",
+      rep: "指導員 鈴木 健一",
+      goods: "絵馬、御朱印カード、缶バッジ、OPP個別包装"
+    },
+    {
+      id: "fac_04",
+      pref: "栃木県",
+      city: "矢板市",
+      name: "就労移行・B型多機能事業所 やいたワークス",
+      type: "就労移行支援",
+      capacity: "月間1,800個",
+      address: "栃木県矢板市本町8-12",
+      phone: "0287-43-4400",
+      rep: "支援員 高橋 宏",
+      goods: "アクリルスタンド、缶バッジ、OPP包装"
+    },
+    {
+      id: "fac_05",
+      pref: "福島県",
+      city: "白河市",
+      name: "社会福祉法人しらかわ福祉会 白河希望の家",
+      type: "就労継続支援B型",
+      capacity: "月間2,200個",
+      address: "福島県白河市中田12-1",
+      phone: "0248-22-5500",
+      rep: "施設長 遠藤 誠",
+      goods: "アクリルスタンド、缶バッジ、絵馬"
+    }
+  ],
+  suppliers: [
+    {
+      id: "sup_01",
+      name: "株式会社大日本サイン印刷 工場",
+      category: "パネル印刷（等身大/SD）",
+      leadTime: "店舗承認後 4営業日",
+      email: "order-panel@dainippon-sign-mock.jp",
+      note: "等身大スチレンパネル（スタンド金具同梱）を提携店舗へ直送（佐川急便）"
+    },
+    {
+      id: "sup_02",
+      name: "東京アクリル工芸 株式会社",
+      category: "グッズ製造（アクリル/缶バッジ）",
+      leadTime: "自動発注後 6営業日",
+      email: "order-acrylic@tokyo-craft-mock.jp",
+      note: "【最重要】就労支援施設宛て納品時に【店舗宛て印字済み送り状＆納品書】を必ず同梱すること"
+    },
+    {
+      id: "sup_03",
+      name: "日光美術印刷 ノベルティ事業部",
+      category: "印刷物（御朱印/絵馬/POP）",
+      leadTime: "発注後 5営業日",
+      email: "order-novelty@nikko-print-mock.jp",
+      note: "台紙・御朱印カード・絵馬を製造し、就労支援施設へ納品（店舗送り状同梱）"
+    }
+  ],
+  orders: [
+    {
+      id: "ord_c001",
+      shopId: "C001",
+      shopName: "那須ミッドシティホテル",
+      pref: "栃木県",
+      city: "那須塩原市",
+      shopAddress: "栃木県那須塩原市方京1-1-10",
+      facilityId: "fac_01",
+      facilityName: "あおぞらワークス（那須塩原市）",
+      panelStatus: "店舗納品完了（設置稼働中）",
+      panelCarrier: "ヤマト運輸",
+      panelTrackingNo: "3892-1029-4401",
+      panelDesignApproved: true,
+      goodsStatus: "就労施設にて個別包装中",
+      goodsPkg: "ベーシックパック (アクスタ50個 / 缶バッジ100個)",
+      goodsFactoryDate: "2026-09-15 (出荷済)",
+      goodsFacilityDate: "2026-09-17 (施設受入・包装作業中)",
+      goodsShippingPlanDate: "2026-09-22 (店舗発送予定)",
+      storeCarrier: "佐川急便",
+      storeTrackingNo: "9910-4420-1123"
+    },
+    {
+      id: "ord_c002",
+      shopId: "C002",
+      shopName: "高福寺",
+      pref: "栃木県",
+      city: "那須塩原市",
+      shopAddress: "栃木県那須塩原市上厚崎345",
+      facilityId: "fac_01",
+      facilityName: "あおぞらワークス（那須塩原市）",
+      panelStatus: "印刷工場にて製造中",
+      panelCarrier: "佐川急便",
+      panelTrackingNo: "2841-9902-1188",
+      panelDesignApproved: true,
+      goodsStatus: "工場製造中（就労施設へ納品手配中）",
+      goodsPkg: "スターターパック (アクスタ30個 / 絵馬50枚)",
+      goodsFactoryDate: "2026-09-18 (工場製造中)",
+      goodsFacilityDate: "2026-09-21 (施設納品予定)",
+      goodsShippingPlanDate: "2026-09-24 (店舗発送予定)",
+      storeCarrier: "佐川急便",
+      storeTrackingNo: "印刷工場にて伝票同梱準備中"
+    },
+    {
+      id: "ord_c003",
+      shopId: "C003",
+      shopName: "光丸山法輪寺",
+      pref: "栃木県",
+      city: "大田原市",
+      shopAddress: "栃木県大田原市佐久山2553",
+      facilityId: "fac_02",
+      facilityName: "ひかり作業所（大田原市）",
+      panelStatus: "デザイン店舗確認待ち（未承認）",
+      panelCarrier: "-",
+      panelTrackingNo: "-",
+      panelDesignApproved: false,
+      goodsStatus: "店舗デザイン承認後に自動発注",
+      goodsPkg: "プレミアムパック (アクスタ100個 / 缶バッジ200個)",
+      goodsFactoryDate: "-",
+      goodsFacilityDate: "-",
+      goodsShippingPlanDate: "-",
+      storeCarrier: "-",
+      storeTrackingNo: "-"
+    }
+  ]
+};
+
+function getSupplyChainDb() {
+  try {
+    const raw = localStorage.getItem(SUPPLY_CHAIN_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.facilities && parsed.facilities.length > 0) return parsed;
+    }
+  } catch (e) {
+    console.warn("Error loading supply chain DB:", e);
+  }
+  return JSON.parse(JSON.stringify(DEFAULT_SUPPLY_CHAIN_DATA));
+}
+
+function saveSupplyChainDb(db) {
+  try {
+    localStorage.setItem(SUPPLY_CHAIN_STORAGE_KEY, JSON.stringify(db));
+  } catch (e) {
+    console.error("Failed to save supply chain DB:", e);
+  }
+}
+
+function renderSupplyChainAll() {
+  renderSupplyChainTracking();
+  renderFacilityMaster();
+  renderSupplierMaster();
+}
+
+// 1. 店舗発注・配送ステータス追跡ボード
+function renderSupplyChainTracking() {
+  const tbody = document.getElementById("table-supply-chain-tracking");
+  if (!tbody) return;
+
+  const db = getSupplyChainDb();
+  if (!db.orders || db.orders.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:#888;">現在、発注進行中の店舗はありません。</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = db.orders.map(ord => {
+    // パネルバッジ
+    let panelBadge = "";
+    if (ord.panelStatus.includes("完了") || ord.panelStatus.includes("設置")) {
+      panelBadge = `<span class="badge badge-success" style="font-size:11px;">✔ ${escapeHtml(ord.panelStatus)}</span>`;
+    } else if (ord.panelStatus.includes("印刷中") || ord.panelStatus.includes("製造中")) {
+      panelBadge = `<span class="badge badge-info" style="font-size:11px;">🏭 ${escapeHtml(ord.panelStatus)}</span>`;
+    } else {
+      panelBadge = `<span class="badge badge-warning" style="font-size:11px;">⏳ ${escapeHtml(ord.panelStatus)}</span>`;
+    }
+
+    // グッズ・就労施設バッジ
+    let goodsBadge = "";
+    if (ord.goodsStatus.includes("包装中")) {
+      goodsBadge = `<span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:11px;">🤝 ${escapeHtml(ord.goodsStatus)}</span>`;
+    } else if (ord.goodsStatus.includes("完了") || ord.goodsStatus.includes("納品完了")) {
+      goodsBadge = `<span class="badge badge-success" style="font-size:11px;">✔ ${escapeHtml(ord.goodsStatus)}</span>`;
+    } else if (ord.goodsStatus.includes("工場")) {
+      goodsBadge = `<span class="badge badge-info" style="font-size:11px;">🏭 ${escapeHtml(ord.goodsStatus)}</span>`;
+    } else {
+      goodsBadge = `<span class="badge badge-secondary" style="font-size:11px;">⏸ ${escapeHtml(ord.goodsStatus)}</span>`;
+    }
+
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700; color:#172b4d;">${escapeHtml(ord.shopName)}</div>
+          <small style="color:#6b778c;">📍 ${escapeHtml(ord.pref)}${escapeHtml(ord.city)}</small>
+        </td>
+        <td>
+          <div style="font-weight:600; color:#047857; font-size:12px;">🤝 ${escapeHtml(ord.facilityName)}</div>
+          <small style="color:#6b778c;">地域担当就労支援施設</small>
+        </td>
+        <td>
+          <div>${panelBadge}</div>
+          <small style="color:#555; display:block; margin-top:3px;">
+            ${ord.panelCarrier !== '-' ? `便: ${escapeHtml(ord.panelCarrier)} / 追跡: ${escapeHtml(ord.panelTrackingNo)}` : 'デザイン承認待ち'}
+          </small>
+        </td>
+        <td>
+          <div>${goodsBadge}</div>
+          <small style="color:#333; display:block; font-weight:600; margin-top:3px;">${escapeHtml(ord.goodsPkg)}</small>
+          <div style="font-size:11px; color:#6b778c; margin-top:2px;">
+            <div>工場出荷: ${escapeHtml(ord.goodsFactoryDate)}</div>
+            <div>施設包装: ${escapeHtml(ord.goodsFacilityDate)}</div>
+            <div style="color:#047857; font-weight:600;">店舗配送予定: ${escapeHtml(ord.goodsShippingPlanDate)}</div>
+            <div>店舗伝票No: <code style="background:#edf2f7; padding:1px 4px; border-radius:3px;">${escapeHtml(ord.storeTrackingNo)}</code></div>
+          </div>
+        </td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick="openPoModal('${ord.id}')">
+            📄 発注指示書
+          </button>
+        </td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="advanceOrderStatus('${ord.id}')">
+            進捗を進める ➔
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// ステータス更新（デモ用サイクル）
+function advanceOrderStatus(orderId) {
+  const db = getSupplyChainDb();
+  const ord = db.orders.find(o => o.id === orderId);
+  if (!ord) return;
+
+  if (!ord.panelDesignApproved) {
+    ord.panelDesignApproved = true;
+    ord.panelStatus = "印刷工場にて製造中";
+    ord.panelCarrier = "佐川急便";
+    ord.panelTrackingNo = "2940-" + Math.floor(1000 + Math.random() * 9000) + "-1120";
+    ord.goodsStatus = "工場製造中（就労施設へ納品手配中）";
+    ord.goodsFactoryDate = "本日 工場へ自動発注済";
+    ord.goodsFacilityDate = "3営業日後 施設納品予定";
+    ord.goodsShippingPlanDate = "6営業日後 店舗発送予定";
+    ord.storeTrackingNo = "工場にて印字済み送り状同梱手配中";
+    alert(`【${ord.shopName}】のデザイン承認を確認し、印刷所およびグッズ製造工場へ自動発注データを送信しました！\n就労支援施設宛てに「店舗宛て送り状同梱」の指示書が作成されました。`);
+  } else if (ord.goodsStatus.includes("工場製造中")) {
+    ord.goodsStatus = "就労施設にて個別包装中";
+    ord.goodsFacilityDate = "本日 施設受入・包装作業中";
+    ord.storeTrackingNo = "9921-" + Math.floor(1000 + Math.random() * 9000) + "-8812";
+    alert(`【${ord.shopName}】のグッズが工場から就労支援施設（${ord.facilityName}）へ到着しました。\n工場同梱の店舗宛て伝票を使い、1点ずつ丁寧な包装作業が開始されました！`);
+  } else if (ord.goodsStatus.includes("包装中")) {
+    ord.goodsStatus = "包装完了・提携店舗へ配送完了";
+    ord.panelStatus = "店舗納品完了（設置稼働中）";
+    ord.goodsShippingPlanDate = "店舗へお届け完了";
+    alert(`【${ord.shopName}】へ就労支援施設から丁寧に包装されたグッズが納品完了しました！`);
+  } else {
+    ord.goodsStatus = "工場製造中（就労施設へ納品手配中）";
+    ord.goodsFacilityDate = "2営業日後 施設納品予定";
+    alert(`【${ord.shopName}】のステータスをリセットしました（テスト用）。`);
+  }
+
+  saveSupplyChainDb(db);
+  renderSupplyChainTracking();
+}
+
+// 2. 都道府県・市町村別 就労支援施設マスター
+function renderFacilityMaster() {
+  const tbody = document.getElementById("table-facility-master-body");
+  if (!tbody) return;
+
+  const db = getSupplyChainDb();
+  const prefFilter = document.getElementById("filter-facility-pref")?.value || "ALL";
+
+  const filtered = db.facilities.filter(f => {
+    if (prefFilter === "ALL") return true;
+    return f.pref === prefFilter;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px; color:#888;">該当する都道府県の就労支援施設データはありません。「＋ 施設を追加」から登録してください。</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(f => {
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700; color:#172b4d;">${escapeHtml(f.pref)}</div>
+          <small style="color:#0052cc; font-weight:600;">${escapeHtml(f.city)}</small>
+        </td>
+        <td>
+          <div style="font-weight:700; color:#065f46;">🤝 ${escapeHtml(f.name)}</div>
+          <small style="color:#6b778c;">担当: ${escapeHtml(f.rep || "-")}</small>
+        </td>
+        <td>
+          <span style="font-size:11px; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:2px 6px; border-radius:4px; font-weight:700;">
+            ${escapeHtml(f.type || "就労継続支援B型")}
+          </span>
+        </td>
+        <td>
+          <div style="font-size:12px;">${escapeHtml(f.address)}</div>
+          <small style="color:#6b778c;">📞 ${escapeHtml(f.phone)}</small>
+        </td>
+        <td>
+          <div style="font-size:11px; color:#374151; max-width:200px;">${escapeHtml(f.goods || "-")}</div>
+        </td>
+        <td>
+          <strong style="color:#047857;">${escapeHtml(f.capacity || "月間2,000個")}</strong>
+        </td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-secondary btn-sm" onclick="editFacility('${f.id}')">編集</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteFacility('${f.id}')">削除</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// 3. 発注業者マスター
+function renderSupplierMaster() {
+  const tbody = document.getElementById("table-supplier-master-body");
+  if (!tbody) return;
+
+  const db = getSupplyChainDb();
+  if (!db.suppliers || db.suppliers.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:#888;">提携発注業者データはありません。「＋ 発注業者を追加」から登録してください。</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = db.suppliers.map(s => {
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700; color:#172b4d;">🏭 ${escapeHtml(s.name)}</div>
+        </td>
+        <td>
+          <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">
+            ${escapeHtml(s.category)}
+          </span>
+        </td>
+        <td>
+          <div style="font-size:12px; color:#374151;">${escapeHtml(s.note || "-")}</div>
+        </td>
+        <td>
+          <code style="font-size:12px; background:#f1f5f9; padding:2px 6px; border-radius:4px; color:#0f172a;">${escapeHtml(s.email)}</code>
+        </td>
+        <td>
+          <strong style="font-size:12px; color:#0284c7;">${escapeHtml(s.leadTime || "5営業日")}</strong>
+        </td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-secondary btn-sm" onclick="editSupplier('${s.id}')">編集</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteSupplier('${s.id}')">削除</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// 4. 発注指示書プレビューモーダル
+function openPoModal(orderId) {
+  const modal = document.getElementById("modal-view-po");
+  const container = document.getElementById("po-preview-content");
+  if (!modal || !container) return;
+
+  const db = getSupplyChainDb();
+  const ord = db.orders.find(o => o.id === orderId) || db.orders[0];
+  const fac = db.facilities.find(f => f.id === ord.facilityId) || db.facilities[0];
+  const supGoods = db.suppliers.find(s => s.category.includes("グッズ")) || db.suppliers[1];
+
+  container.innerHTML = `
+    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:20px; font-family:sans-serif; color:#1e293b;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #047857; padding-bottom:12px; margin-bottom:16px;">
+        <div>
+          <div style="font-size:11px; font-weight:700; color:#047857; letter-spacing:1px;">GOEN GIRL AUTOMATED SUPPLY CHAIN PO</div>
+          <h3 style="font-size:18px; font-weight:800; color:#0f172a; margin:4px 0;">製造＆配送指示書（就労支援施設包装モデル）</h3>
+          <div style="font-size:11px; color:#64748b;">伝票番号: PO-${ord.id.toUpperCase()}-${Date.now().toString().slice(-6)}</div>
+        </div>
+        <div style="text-align:right; font-size:11px; color:#475569;">
+          <div>発行元: ご縁ガール運営事務局 (TS DELY)</div>
+          <div>発行日: ${new Date().toLocaleDateString('ja-JP')}</div>
+        </div>
+      </div>
+
+      <!-- 製造業者宛て -->
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">🏭 発注先製造工場:</div>
+        <div style="font-size:14px; font-weight:800; color:#0284c7;">${escapeHtml(supGoods.name)} 御中</div>
+        <div style="font-size:11px; color:#64748b;">発注送信先: ${escapeHtml(supGoods.email)}</div>
+      </div>
+
+      <!-- 発注品目 -->
+      <table style="width:100%; font-size:12px; border-collapse:collapse; margin-bottom:16px;">
+        <thead>
+          <tr style="background:#f1f5f9; border-bottom:1px solid #cbd5e1; text-align:left;">
+            <th style="padding:8px;">品名・仕様</th>
+            <th style="padding:8px; text-align:center;">数量</th>
+            <th style="padding:8px;">梱包形態</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:8px;">
+              <strong>公式キャラクター アクリルスタンド（台座・OPP付き）</strong><br>
+              <small style="color:#64748b;">サイズ: 約140mm / 4mm厚透明アクリル / フルカラー</small>
+            </td>
+            <td style="padding:8px; text-align:center; font-weight:700;">50 個</td>
+            <td style="padding:8px; color:#047857; font-weight:600;">バルクまとめ納品（箱入）</td>
+          </tr>
+          <tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:8px;">
+              <strong>公式キャラクター 57mmマット缶バッジ</strong><br>
+              <small style="color:#64748b;">安全ピン仕様 / 個別PP袋同梱</small>
+            </td>
+            <td style="padding:8px; text-align:center; font-weight:700;">100 個</td>
+            <td style="padding:8px; color:#047857; font-weight:600;">バルクまとめ納品（箱入）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- 納品先（就労支援施設） -->
+      <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; padding:14px; margin-bottom:14px;">
+        <div style="font-size:12px; font-weight:800; color:#065f46; margin-bottom:4px;">
+          📍 【工場からの納品先】地域担当 就労支援施設（包装拠点）:
+        </div>
+        <div style="font-size:14px; font-weight:800; color:#047857;">
+          ${escapeHtml(fac.name)}
+        </div>
+        <div style="font-size:12px; color:#374151; margin-top:3px;">
+          住所: ${escapeHtml(fac.address)}<br>
+          電話: ${escapeHtml(fac.phone)} / ご担当: ${escapeHtml(fac.rep)} 様
+        </div>
+      </div>
+
+      <!-- 工場への最重要指示：同梱伝票ルール -->
+      <div style="background:#fef2f2; border:2px dashed #ef4444; border-radius:6px; padding:14px; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:800; color:#b91c1c; display:flex; align-items:center; gap:6px;">
+          <span>⚠️</span> 【製造工場様への最重要指示（同梱ルール）】
+        </div>
+        <p style="font-size:11px; color:#7f1d1d; margin-top:6px; line-height:1.6;">
+          本荷物を就労支援施設様へ発送する際、箱の上面に<strong>【最終お届け先店舗様宛ての印字済み配送伝票（送り状）および納品書】を必ず同梱</strong>してください。<br>
+          ※ 就労支援施設様側での伝票発行・プリンター作業を不要とし、包装完了後に箱へ貼るだけで集荷に出せるようにするためです。
+        </p>
+        <div style="background:#fff; border:1px solid #fca5a5; border-radius:4px; padding:8px 10px; margin-top:8px; font-size:11px;">
+          <strong>同梱する送り状のお届け先:</strong><br>
+          〒 提携店舗: <strong>${escapeHtml(ord.shopName)}</strong> 御中<br>
+          所在地: ${escapeHtml(ord.shopAddress)}
+        </div>
+      </div>
+
+      <!-- 就労支援施設での作業仕様 -->
+      <div style="font-size:11px; color:#64748b; border-top:1px solid #e2e8f0; padding-top:10px;">
+        <strong>🤝 就労支援施設様での作業手順:</strong>
+        <ol style="margin:4px 0 0 16px; padding:0; line-height:1.5;">
+          <li>到着したアクリルスタンド・缶バッジを検品し、OPP袋へ1点ずつ真心を込めて封入・テープ留め。</li>
+          <li>規定数ごとに小分けし、同梱されている店舗宛てダンボールへ梱包。</li>
+          <li>工場から同梱された「店舗宛て送り状」を外装に貼り、指定配送業者（佐川/ヤマト）へ集荷依頼。</li>
+        </ol>
+      </div>
+    </div>
+  `;
+
+  modal.classList.add("active");
+}
+
+function closePoModal() {
+  const modal = document.getElementById("modal-view-po");
+  if (modal) modal.classList.remove("active");
+}
+
+// 5. 就労支援施設 登録・編集モーダル
+function openAddFacilityModal(id) {
+  const modal = document.getElementById("modal-facility");
+  const form = document.getElementById("form-facility");
+  const title = document.getElementById("modal-facility-title");
+  if (!modal || !form) return;
+
+  form.reset();
+  document.getElementById("facility-edit-id").value = "";
+
+  if (id) {
+    title.textContent = "就労支援施設の編集";
+    const db = getSupplyChainDb();
+    const fac = db.facilities.find(f => f.id === id);
+    if (fac) {
+      document.getElementById("facility-edit-id").value = fac.id;
+      document.getElementById("facility-pref").value = fac.pref;
+      document.getElementById("facility-city").value = fac.city;
+      document.getElementById("facility-name").value = fac.name;
+      document.getElementById("facility-type").value = fac.type || "就労継続支援B型";
+      document.getElementById("facility-capacity").value = fac.capacity || "";
+      document.getElementById("facility-address").value = fac.address;
+      document.getElementById("facility-phone").value = fac.phone;
+      document.getElementById("facility-rep").value = fac.rep;
+      document.getElementById("facility-goods").value = fac.goods || "";
+    }
+  } else {
+    title.textContent = "就労支援施設の新規登録";
+  }
+
+  modal.classList.add("active");
+}
+
+function closeFacilityModal() {
+  const modal = document.getElementById("modal-facility");
+  if (modal) modal.classList.remove("active");
+}
+
+function deleteFacility(id) {
+  if (!confirm("この就労支援施設をマスターから削除しますか？")) return;
+  const db = getSupplyChainDb();
+  db.facilities = db.facilities.filter(f => f.id !== id);
+  saveSupplyChainDb(db);
+  renderFacilityMaster();
+}
+
+function editFacility(id) {
+  openAddFacilityModal(id);
+}
+
+// 6. 発注業者 登録・編集モーダル
+function openAddSupplierModal(id) {
+  const modal = document.getElementById("modal-supplier");
+  const form = document.getElementById("form-supplier");
+  const title = document.getElementById("modal-supplier-title");
+  if (!modal || !form) return;
+
+  form.reset();
+  document.getElementById("supplier-edit-id").value = "";
+
+  if (id) {
+    title.textContent = "発注業者の編集";
+    const db = getSupplyChainDb();
+    const sup = db.suppliers.find(s => s.id === id);
+    if (sup) {
+      document.getElementById("supplier-edit-id").value = sup.id;
+      document.getElementById("supplier-name").value = sup.name;
+      document.getElementById("supplier-category").value = sup.category;
+      document.getElementById("supplier-leadtime").value = sup.leadTime || "";
+      document.getElementById("supplier-email").value = sup.email;
+      document.getElementById("supplier-note").value = sup.note || "";
+    }
+  } else {
+    title.textContent = "提携発注業者の新規登録";
+  }
+
+  modal.classList.add("active");
+}
+
+function closeSupplierModal() {
+  const modal = document.getElementById("modal-supplier");
+  if (modal) modal.classList.remove("active");
+}
+
+function deleteSupplier(id) {
+  if (!confirm("この発注業者をマスターから削除しますか？")) return;
+  const db = getSupplyChainDb();
+  db.suppliers = db.suppliers.filter(s => s.id !== id);
+  saveSupplyChainDb(db);
+  renderSupplierMaster();
+}
+
+function editSupplier(id) {
+  openAddSupplierModal(id);
+}
+
+// フォーム送信ハンドラ初期化
+document.addEventListener("DOMContentLoaded", () => {
+  // 就労施設フォーム
+  const formFac = document.getElementById("form-facility");
+  if (formFac) {
+    formFac.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const db = getSupplyChainDb();
+      const editId = document.getElementById("facility-edit-id").value;
+
+      const pref = document.getElementById("facility-pref").value;
+      const city = document.getElementById("facility-city").value.trim();
+      const name = document.getElementById("facility-name").value.trim();
+      const type = document.getElementById("facility-type").value;
+      const capacity = document.getElementById("facility-capacity").value.trim();
+      const address = document.getElementById("facility-address").value.trim();
+      const phone = document.getElementById("facility-phone").value.trim();
+      const rep = document.getElementById("facility-rep").value.trim();
+      const goods = document.getElementById("facility-goods").value.trim();
+
+      if (editId) {
+        const fac = db.facilities.find(f => f.id === editId);
+        if (fac) {
+          Object.assign(fac, { pref, city, name, type, capacity, address, phone, rep, goods });
+        }
+      } else {
+        db.facilities.push({
+          id: "fac_" + Date.now(),
+          pref, city, name, type, capacity, address, phone, rep, goods
+        });
+      }
+
+      saveSupplyChainDb(db);
+      closeFacilityModal();
+      renderFacilityMaster();
+      alert(`✅ 就労支援施設【${name}】を保存しました！\n（${pref} ${city}の提携店舗へ自動割り振りが可能になりました）`);
+    });
+  }
+
+  // 発注業者フォーム
+  const formSup = document.getElementById("form-supplier");
+  if (formSup) {
+    formSup.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const db = getSupplyChainDb();
+      const editId = document.getElementById("supplier-edit-id").value;
+
+      const name = document.getElementById("supplier-name").value.trim();
+      const category = document.getElementById("supplier-category").value;
+      const leadTime = document.getElementById("supplier-leadtime").value.trim();
+      const email = document.getElementById("supplier-email").value.trim();
+      const note = document.getElementById("supplier-note").value.trim();
+
+      if (editId) {
+        const sup = db.suppliers.find(s => s.id === editId);
+        if (sup) {
+          Object.assign(sup, { name, category, leadTime, email, note });
+        }
+      } else {
+        db.suppliers.push({
+          id: "sup_" + Date.now(),
+          name, category, leadTime, email, note
+        });
+      }
+
+      saveSupplyChainDb(db);
+      closeSupplierModal();
+      renderSupplierMaster();
+      alert(`✅ 発注業者【${name}】を保存しました！\n自動発注連携メール: ${email}`);
+    });
+  }
+});
+
+// グローバル公開
+window.renderSupplyChainAll = renderSupplyChainAll;
+window.renderSupplyChainTracking = renderSupplyChainTracking;
+window.renderFacilityMaster = renderFacilityMaster;
+window.renderSupplierMaster = renderSupplierMaster;
+window.openPoModal = openPoModal;
+window.closePoModal = closePoModal;
+window.openAddFacilityModal = openAddFacilityModal;
+window.closeFacilityModal = closeFacilityModal;
+window.deleteFacility = deleteFacility;
+window.editFacility = editFacility;
+window.openAddSupplierModal = openAddSupplierModal;
+window.closeSupplierModal = closeSupplierModal;
+window.deleteSupplier = deleteSupplier;
+window.editSupplier = editSupplier;
+window.advanceOrderStatus = advanceOrderStatus;
