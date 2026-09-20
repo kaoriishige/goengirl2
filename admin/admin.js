@@ -2818,48 +2818,33 @@ window.advanceOrderStatus = advanceOrderStatus;
 // ==========================================================================
 const MEETINGS_STORAGE_KEY = "goen_girl_meetings_v1";
 
-const DEFAULT_MEETINGS_DATA = [
-  {
-    id: "MTG-DEMO-01",
-    company: "那須高原 森のパン工房",
-    contactName: "高橋 誠 様",
-    email: "takahashi@example-bakery.jp",
-    phone: "0287-78-1122",
-    address: "栃木県那須郡那須町高久乙23-1",
-    date: "2026-09-22",
-    time: "14:00 - 14:45",
-    topic: "等身大パネル導入および自店＋近隣紹介ショート動画の制作について",
-    meetUrl: "https://meet.google.com/qwe-rtyu-iop",
-    status: "確定（面談待ち）",
-    createdAt: "2026-09-20 09:30"
-  },
-  {
-    id: "MTG-DEMO-02",
-    company: "日光湯元 温泉旅館 やまびこ",
-    contactName: "女将 佐々木 志乃 様",
-    email: "info@yamabiko-onsen.jp",
-    phone: "0288-62-3344",
-    address: "栃木県日光市湯元2548",
-    date: "2026-09-24",
-    time: "11:00 - 11:45",
-    topic: "SDパネル（50cm）設置とインバウンド向け英語動画配信の相談",
-    meetUrl: "https://meet.google.com/zxc-vbnm-lkj",
-    status: "確定（面談待ち）",
-    createdAt: "2026-09-20 10:15"
-  }
-];
+const DEFAULT_MEETINGS_DATA = [];
 
 function getMeetingsDb() {
   try {
     const raw = localStorage.getItem(MEETINGS_STORAGE_KEY);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) {
+        // すべての例題・デモデータ・テストデータを完全に削除（まっさらで開始）
+        const cleaned = parsed.filter(m => {
+          if (!m || !m.company) return false;
+          const name = String(m.company);
+          const id = String(m.id || "");
+          if (id.includes("DEMO")) return false;
+          if (name.includes("森のパン工房") || name.includes("やまびこ") || name.includes("Bakery") || name.includes("Nasu Sweets") || name.includes("テスト") || name.includes("Nikko Mokkou")) return false;
+          return true;
+        });
+        if (cleaned.length !== parsed.length) {
+          localStorage.setItem(MEETINGS_STORAGE_KEY, JSON.stringify(cleaned));
+        }
+        return cleaned;
+      }
     }
   } catch (e) {
     console.warn("Error loading meetings DB:", e);
   }
-  return JSON.parse(JSON.stringify(DEFAULT_MEETINGS_DATA));
+  return [];
 }
 
 function saveMeetingsDb(data) {
@@ -2952,6 +2937,9 @@ function renderMeetingsAll() {
             </button>
             <button class="btn btn-sm" style="background:#f1f5f9; color:#475569; font-size:11px;" onclick="advanceMeetingStatus('${m.id}')">
               ステータス切替
+            </button>
+            <button class="btn btn-sm" style="background:#fee2e2; color:#b91c1c; font-size:11px; border:1px solid #fecaca;" onclick="deleteMeeting('${m.id}')" title="この面談を削除">
+              🗑️ 削除
             </button>
           </div>
         </td>
@@ -3064,9 +3052,12 @@ function advanceMeetingStatus(meetingId) {
 function openAdminAddMeetingModal() {
   const modal = document.getElementById("modal-add-meeting");
   const form = document.getElementById("form-admin-add-meeting");
-  if (!modal || !form) return;
+  if (!modal) {
+    console.error("Modal modal-add-meeting not found!");
+    return;
+  }
+  if (form) form.reset();
 
-  form.reset();
   // 明日の日付を初期値に
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -3076,12 +3067,43 @@ function openAdminAddMeetingModal() {
   const dateInput = document.getElementById("adm-m-date");
   if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
 
-  modal.classList.add("active");
+  modal.classList.add("open");
+  modal.style.display = "grid";
 }
 
 function closeAdminAddMeetingModal() {
   const modal = document.getElementById("modal-add-meeting");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("open");
+    modal.style.display = "";
+  }
+}
+
+// 面談の個別削除
+function deleteMeeting(meetingId) {
+  const db = getMeetingsDb();
+  const m = db.find(x => x.id === meetingId);
+  if (!m) return;
+  if (confirm(`【${m.company}】様（${m.date} ${m.time}）の面談予定を削除してもよろしいですか？`)) {
+    const next = db.filter(x => x.id !== meetingId);
+    saveMeetingsDb(next);
+    renderMeetingsAll();
+    alert("面談予定を削除しました。");
+  }
+}
+
+// 面談データの全件削除（例題・履歴の一括クリア）
+function clearAllMeetings() {
+  const db = getMeetingsDb();
+  if (db.length === 0) {
+    alert("削除対象の面談データはありません。");
+    return;
+  }
+  if (confirm(`登録されている ${db.length} 件の面談予定をすべて削除しますか？\n※この操作は取り消せません。`)) {
+    saveMeetingsDb([]);
+    renderMeetingsAll();
+    alert("すべての面談予定を削除しました。");
+  }
 }
 
 function submitAdminMeeting(e) {
@@ -3134,3 +3156,5 @@ window.advanceMeetingStatus = advanceMeetingStatus;
 window.openAdminAddMeetingModal = openAdminAddMeetingModal;
 window.closeAdminAddMeetingModal = closeAdminAddMeetingModal;
 window.submitAdminMeeting = submitAdminMeeting;
+window.deleteMeeting = deleteMeeting;
+window.clearAllMeetings = clearAllMeetings;

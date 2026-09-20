@@ -793,12 +793,15 @@
               ワンクリックでGoogle Meetに入室・リマインド文面をコピーでき、面談完了後はそのまま<strong>【正式契約（企業・店舗管理）】</strong>へ引き継ぐことができます。
             </p>
           </div>
-          <div style="display: flex; gap: 10px;">
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <button class="btn btn-primary btn-sm" onclick="openAdminAddMeetingModal()">
               ＋ 面談を手動登録
             </button>
             <button class="btn btn-secondary btn-sm" onclick="renderMeetingsAll()">
               🔄 更新
+            </button>
+            <button class="btn btn-sm" style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3;" onclick="clearAllMeetings()" title="すべての例題・面談履歴を一括削除">
+              🗑️ すべての例題を削除
             </button>
           </div>
         </div>
@@ -1468,8 +1471,10 @@
         </div>
       </form>
     </div>
+  </div>
+
   <!-- Modal: 面談の手動追加 -->
-  <div class="modal-backdrop" id="modal-add-meeting">
+  <div class="modal-backdrop" id="modal-add-meeting" onclick="if(event.target === this) closeAdminAddMeetingModal()">
     <div class="modal-card" style="max-width: 540px;">
       <div class="modal-header">
         <h2 class="modal-title">📅 オンライン面談の新規登録（Meet自動発行）</h2>
@@ -1540,6 +1545,6 @@
     </div>
   </div>
 
-  <script src="admin.js?v=8"></script>
+  <script src="admin.js?v=20260920_clean"></script>
 </body>
 </html>
