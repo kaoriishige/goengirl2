@@ -57,6 +57,9 @@
       <button class="nav-item" data-tab="supply-chain">
         <span class="nav-icon">🏭</span> サプライチェーン・就労支援
       </button>
+      <button class="nav-item" data-tab="meetings">
+        <span class="nav-icon">📅</span> オンライン面談スケジュール
+      </button>
 
       <div class="nav-section-title">PUBLIC SITES</div>
       <a class="nav-item" href="../partner/" target="_blank">
@@ -776,8 +779,93 @@
           </div>
         </div>
       </section>
+
+      <!-- 12. オンライン面談スケジュール管理タブ -->
+      <section class="tab-pane" id="tab-meetings">
+        <!-- 概要バナー -->
+        <div style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe; border-radius: 10px; padding: 18px 22px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h2 style="font-size: 17px; font-weight: 800; color: #1e40af; display: flex; align-items: center; gap: 8px;">
+              <span>📅</span> オンライン導入相談 面談スケジュール ＆ Google Meet管理台帳
+            </h2>
+            <p style="font-size: 12px; color: #1d4ed8; margin-top: 4px; line-height: 1.6;">
+              LPの即時カレンダー予約から自動発行されたGoogle Meet URLが集約されます。<br>
+              ワンクリックでGoogle Meetに入室・リマインド文面をコピーでき、面談完了後はそのまま<strong>【正式契約（企業・店舗管理）】</strong>へ引き継ぐことができます。
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-primary btn-sm" onclick="openAdminAddMeetingModal()">
+              ＋ 面談を手動登録
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="renderMeetingsAll()">
+              🔄 更新
+            </button>
+          </div>
+        </div>
+
+        <!-- 面談KPIカード -->
+        <div class="kpi-grid" style="margin-bottom: 24px;">
+          <div class="kpi-card" style="border-left: 4px solid #0052cc;">
+            <div class="kpi-title">📅 今週の面談予定</div>
+            <div class="kpi-value" id="kpi-meeting-week-count">0 件</div>
+            <div class="kpi-meta"><span id="kpi-meeting-week-sub">オンライン打ち合わせ</span></div>
+          </div>
+          <div class="kpi-card gold" style="border-left: 4px solid #f59e0b;">
+            <div class="kpi-title">⏳ 面談待ち（未実施）</div>
+            <div class="kpi-value" id="kpi-meeting-pending-count">0 件</div>
+            <div class="kpi-meta"><span>Google Meet URL発行済</span></div>
+          </div>
+          <div class="kpi-card green" style="border-left: 4px solid #10b981;">
+            <div class="kpi-title">🤝 正式契約へ移行</div>
+            <div class="kpi-value" id="kpi-meeting-converted-count">0 件</div>
+            <div class="kpi-meta"><span>成約店舗</span></div>
+          </div>
+          <div class="kpi-card purple" style="border-left: 4px solid #8b5cf6;">
+            <div class="kpi-title">📈 累計相談申込件数</div>
+            <div class="kpi-value" id="kpi-meeting-total-count">0 件</div>
+            <div class="kpi-meta"><span>全国1,000店舗へ拡大中</span></div>
+          </div>
+        </div>
+
+        <!-- 面談一覧テーブル -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📹 オンライン面談 予約・進行一覧</h3>
+              <p class="card-subtitle">参加URL、相談事項、リマインドメール送信、正式契約への移行ステータス</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <select id="select-filter-meeting-status" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;" onchange="renderMeetingsAll()">
+                <option value="ALL">すべてのステータス</option>
+                <option value="確定（面談待ち）">面談待ち（未実施）</option>
+                <option value="面談完了">面談完了</option>
+                <option value="正式契約移行済">正式契約へ移行済</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>面談日時 / 時間</th>
+                  <th>提携希望店舗 / 所在地</th>
+                  <th>ご担当者 / 連絡先</th>
+                  <th>ご相談内容</th>
+                  <th>Google Meet 参加URL</th>
+                  <th>ステータス</th>
+                  <th>実務操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-meetings-body">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
+
 
   <!-- Modal: 就労支援施設 新規登録・編集 -->
   <div class="modal-backdrop" id="modal-facility">
@@ -1380,8 +1468,78 @@
         </div>
       </form>
     </div>
+  <!-- Modal: 面談の手動追加 -->
+  <div class="modal-backdrop" id="modal-add-meeting">
+    <div class="modal-card" style="max-width: 540px;">
+      <div class="modal-header">
+        <h2 class="modal-title">📅 オンライン面談の新規登録（Meet自動発行）</h2>
+        <button class="modal-close" onclick="closeAdminAddMeetingModal()">&times;</button>
+      </div>
+      <form id="form-admin-add-meeting" onsubmit="submitAdminMeeting(event)">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label for="adm-m-date">面談日 <span style="color:red;">*</span></label>
+              <input type="date" id="adm-m-date" required style="width: 100%; font-size: 13px; padding: 6px;">
+            </div>
+            <div class="form-group">
+              <label for="adm-m-time">時間帯 <span style="color:red;">*</span></label>
+              <select id="adm-m-time" required style="width: 100%; font-size: 13px; padding: 6px;">
+                <option value="10:00 - 10:45">10:00 - 10:45</option>
+                <option value="11:00 - 11:45">11:00 - 11:45</option>
+                <option value="13:00 - 13:45">13:00 - 13:45</option>
+                <option value="14:00 - 14:45" selected>14:00 - 14:45</option>
+                <option value="15:00 - 15:45">15:00 - 15:45</option>
+                <option value="16:00 - 16:45">16:00 - 16:45</option>
+                <option value="17:00 - 17:45">17:00 - 17:45</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label for="adm-m-company">店舗・企業名 <span style="color:red;">*</span></label>
+              <input type="text" id="adm-m-company" required placeholder="例: 那須リゾートホテル" style="width: 100%; font-size: 13px; padding: 6px;">
+            </div>
+            <div class="form-group">
+              <label for="adm-m-name">ご担当者氏名 <span style="color:red;">*</span></label>
+              <input type="text" id="adm-m-name" required placeholder="例: 支配人 鈴木 様" style="width: 100%; font-size: 13px; padding: 6px;">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label for="adm-m-email">メールアドレス <span style="color:red;">*</span></label>
+              <input type="email" id="adm-m-email" required placeholder="info@resort.jp" style="width: 100%; font-size: 13px; padding: 6px;">
+            </div>
+            <div class="form-group">
+              <label for="adm-m-phone">電話番号</label>
+              <input type="tel" id="adm-m-phone" placeholder="0287-00-0000" style="width: 100%; font-size: 13px; padding: 6px;">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="adm-m-address">所在地（都道府県・市町村）</label>
+            <input type="text" id="adm-m-address" placeholder="例: 栃木県那須郡那須町湯本" style="width: 100%; font-size: 13px; padding: 6px;">
+          </div>
+
+          <div class="form-group">
+            <label for="adm-m-topic">ご相談内容・検討プラン</label>
+            <input type="text" id="adm-m-topic" placeholder="例: 等身大パネル導入相談、月4本PR動画配信について" style="width: 100%; font-size: 13px; padding: 6px;">
+          </div>
+
+          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px; font-size: 11px; color: #166534;">
+            💡 登録と同時に、専用のGoogle Meet URL（https://meet.google.com/xxx-yyyy-zzz）が自動生成されます。
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAdminAddMeetingModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">面談を登録・Meet発行</button>
+        </div>
+      </form>
+    </div>
   </div>
 
-  <script src="admin.js?v=7"></script>
+  <script src="admin.js?v=8"></script>
 </body>
 </html>

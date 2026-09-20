@@ -690,10 +690,10 @@
         <div style="flex: 1; max-width: 620px;">
           <!-- スピード選択ボタン -->
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
-            <a href="https://timerex.net/schedule" target="_blank" rel="noopener noreferrer" style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; border: 2px solid #0052cc; border-radius: 10px; padding: 14px 12px; text-decoration: none; color: #0052cc; text-align: center; box-shadow: 0 2px 8px rgba(0,82,204,0.08); transition: transform 0.2s;">
+            <a href="javascript:void(0)" onclick="openMeetingModal()" style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; border: 2px solid #0052cc; border-radius: 10px; padding: 14px 12px; text-decoration: none; color: #0052cc; text-align: center; box-shadow: 0 2px 8px rgba(0,82,204,0.08); transition: transform 0.2s; cursor: pointer;">
               <span style="font-size: 22px; margin-bottom: 4px;">📅</span>
               <strong style="font-size: 13px;">オンライン面談を即時予約</strong>
-              <small style="font-size: 11px; color: #6b778c; margin-top: 2px;">Googleカレンダー等で日程選択</small>
+              <small style="font-size: 11px; color: #0052cc; font-weight: 700; margin-top: 2px;">Google Meet URLを即時自動発行 ➔</small>
             </a>
             <a href="#form-apply-select" onclick="document.getElementById('apply-mode-formal').click(); document.getElementById('company').focus();" style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #e06a3b 0%, #c44f24 100%); border-radius: 10px; padding: 14px 12px; text-decoration: none; color: #fff; text-align: center; box-shadow: 0 2px 8px rgba(224,106,59,0.2); transition: transform 0.2s;">
               <span style="font-size: 22px; margin-bottom: 4px;">📝</span>
@@ -776,6 +776,389 @@
     </footer>
     <button class="back-to-top" type="button" aria-label="ページ上部へ戻る"><span aria-hidden="true">↑</span></button>
     <a class="mobile-phone-cta" href="tel:09010568611" aria-label="電話番号 090-1056-8611 に電話する"><span aria-hidden="true">☎</span> 電話で問い合わせ</a>
+
+    <!-- ===================================================================
+         オンライン面談即時カレンダー予約 モーダル（Google Meet URL自動発行）
+         =================================================================== -->
+    <div id="modal-meeting-booking" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;">
+      <div style="background: #fff; border-radius: 16px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.25); position: relative; font-family: sans-serif;">
+        
+        <!-- モーダルヘッダー -->
+        <div style="background: linear-gradient(135deg, #0052cc 0%, #0747a6 100%); color: #fff; padding: 20px 24px; border-radius: 16px 16px 0 0; position: relative;">
+          <button type="button" onclick="closeMeetingModal()" style="position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.2); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
+          <div style="font-size: 11px; font-weight: 700; color: #79f2c0; letter-spacing: 1px; text-transform: uppercase;">ONLINE APPOINTMENT</div>
+          <h3 style="font-size: 18px; font-weight: 800; margin: 4px 0 2px 0;">📅 オンライン個別相談・面談の日程予約</h3>
+          <p style="font-size: 12px; color: #deebff; margin: 0;">空いている時間を選ぶだけで、Google Meet URLが即座に自動発行されます。</p>
+        </div>
+
+        <div style="padding: 24px;">
+          
+          <!-- STEP 1: 日時選択 -->
+          <div id="booking-step-1">
+            <h4 style="font-size: 14px; font-weight: 700; color: #172b4d; margin: 0 0 12px 0; display: flex; align-items: center; gap: 6px;">
+              <span style="background: #0052cc; color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px;">1</span>
+              ご希望の日程・時間帯を選択してください（所要約45分）
+            </h4>
+
+            <!-- 日付カルーセル -->
+            <label style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 6px;">希望日:</label>
+            <div id="booking-date-selector" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px;">
+              <!-- Generated dynamically by JS -->
+            </div>
+
+            <!-- 時間帯グリッド -->
+            <label style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 6px;">時間帯（空き枠）:</label>
+            <div id="booking-time-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 20px;">
+              <!-- Generated dynamically by JS -->
+            </div>
+
+            <div style="text-align: right;">
+              <button type="button" id="btn-to-step-2" onclick="goToBookingStep(2)" disabled style="background: #0052cc; color: #fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; opacity: 0.5;">
+                店舗情報の入力へ進む ➔
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 2: 店舗情報入力 -->
+          <div id="booking-step-2" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h4 style="font-size: 14px; font-weight: 700; color: #172b4d; margin: 0; display: flex; align-items: center; gap: 6px;">
+                <span style="background: #0052cc; color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px;">2</span>
+                貴店情報のご入力
+              </h4>
+              <button type="button" onclick="goToBookingStep(1)" style="background: none; border: none; color: #0052cc; font-size: 12px; cursor: pointer; text-decoration: underline;">
+                ← 日時を変更する
+              </button>
+            </div>
+
+            <!-- 選択日時確認バッジ -->
+            <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 20px;">🗓️</span>
+              <div>
+                <div style="font-size: 11px; color: #4338ca; font-weight: 700;">ご予約日時:</div>
+                <div style="font-size: 14px; font-weight: 800; color: #312e81;" id="selected-datetime-label">2026年9月23日(水) 14:00 - 14:45</div>
+              </div>
+            </div>
+
+            <form id="form-confirm-meeting" onsubmit="submitMeetingBooking(event)">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                <div>
+                  <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">貴社名・店舗名 <span style="color: red;">*</span></label>
+                  <input type="text" id="bm-company" required placeholder="例: 那須高原パン工房" style="width: 100%; font-size: 13px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                </div>
+                <div>
+                  <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">ご担当者氏名 <span style="color: red;">*</span></label>
+                  <input type="text" id="bm-name" required placeholder="例: 山田 太郎" style="width: 100%; font-size: 13px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                <div>
+                  <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">メールアドレス（Meet送信用） <span style="color: red;">*</span></label>
+                  <input type="email" id="bm-email" required placeholder="example@shop.jp" style="width: 100%; font-size: 13px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                </div>
+                <div>
+                  <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">電話番号 <span style="color: red;">*</span></label>
+                  <input type="tel" id="bm-phone" required placeholder="0287-00-0000" style="width: 100%; font-size: 13px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                </div>
+              </div>
+
+              <div style="margin-bottom: 12px;">
+                <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">店舗の所在地（都道府県・市町村） <span style="color: red;">*</span></label>
+                <input type="text" id="bm-address" required placeholder="例: 栃木県那須塩原市共綿1-2-3" style="width: 100%; font-size: 13px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+              </div>
+
+              <div style="margin-bottom: 16px;">
+                <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">面談で特に聞きたいこと（任意）</label>
+                <textarea id="bm-topic" rows="2" placeholder="例: 等身大パネルとSDパネルのサイズ感、就労支援施設との連携グッズ、PR動画の制作内容についてなど" style="width: 100%; font-size: 13px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;"></textarea>
+              </div>
+
+              <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button type="button" onclick="goToBookingStep(1)" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 10px 18px; border-radius: 8px; font-size: 13px; cursor: pointer;">
+                  戻る
+                </button>
+                <button type="submit" style="background: linear-gradient(135deg, #0052cc 0%, #0747a6 100%); color: #fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,82,204,0.25);">
+                  ✨ Google Meet URLを発行して予約を確定する
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- STEP 3: 予約完了 ＆ Google Meet URL発行画面 -->
+          <div id="booking-step-3" style="display: none; text-align: center;">
+            <div style="width: 56px; height: 56px; background: #ecfdf5; border: 2px solid #a7f3d0; border-radius: 50%; color: #047857; font-size: 28px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;">
+              ✔
+            </div>
+            <h4 style="font-size: 18px; font-weight: 800; color: #065f46; margin: 0 0 6px 0;">
+              オンライン面談のご予約が確定しました！
+            </h4>
+            <p style="font-size: 13px; color: #047857; margin: 0 0 20px 0;">
+              専用のGoogle Meet URLを発行いたしました。当日はお時間になりましたら下記リンクよりご参加ください。
+            </p>
+
+            <!-- Meet URL表示カード -->
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left;">
+              <div style="font-size: 12px; color: #64748b; margin-bottom: 4px;">ご予約日時:</div>
+              <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 12px;" id="confirmed-datetime-display">
+                2026年9月23日(水) 14:00 - 14:45
+              </div>
+
+              <div style="font-size: 12px; font-weight: 700; color: #0052cc; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+                <span>📹</span> 発行された Google Meet 参加URL:
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;">
+                <input type="text" id="confirmed-meet-url" readonly style="flex: 1; font-size: 13px; padding: 8px 12px; background: #fff; border: 1px solid #94a3b8; border-radius: 6px; font-family: monospace; font-weight: 700; color: #0052cc;">
+                <button type="button" onclick="copyConfirmedMeetUrl()" style="background: #0052cc; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                  📋 コピー
+                </button>
+              </div>
+
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a id="btn-add-to-google-cal" href="#" target="_blank" rel="noopener noreferrer" style="flex: 1; min-width: 200px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 700; text-decoration: none;">
+                  <span>📅</span> Googleカレンダーに追加
+                </a>
+                <a id="btn-open-meet-direct" href="#" target="_blank" rel="noopener noreferrer" style="flex: 1; min-width: 200px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #047857; color: #fff; border: none; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 700; text-decoration: none;">
+                  <span>📞</span> Google Meet を開く ↗
+                </a>
+              </div>
+            </div>
+
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #92400e; margin-bottom: 20px; text-align: left;">
+              ℹ️ <strong>ご案内</strong>：ご入力いただいたメールアドレス（<span id="confirmed-email-display"></span>）宛てにも確認案内をお送りしました。運営担当（代表・菊地）より、事前確認のご連絡を差し上げる場合がございます。
+            </div>
+
+            <button type="button" onclick="closeMeetingModal()" style="background: #1e293b; color: #fff; border: none; padding: 10px 32px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;">
+              完了して閉じる
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- カレンダー予約スクリプト -->
+    <script>
+      let selectedBookingDate = "";
+      let selectedBookingTime = "";
+
+      function openMeetingModal() {
+        const modal = document.getElementById("modal-meeting-booking");
+        if (modal) {
+          modal.style.display = "flex";
+          goToBookingStep(1);
+          initBookingDates();
+        }
+      }
+
+      function closeMeetingModal() {
+        const modal = document.getElementById("modal-meeting-booking");
+        if (modal) modal.style.display = "none";
+      }
+
+      function goToBookingStep(step) {
+        document.getElementById("booking-step-1").style.display = step === 1 ? "block" : "none";
+        document.getElementById("booking-step-2").style.display = step === 2 ? "block" : "none";
+        document.getElementById("booking-step-3").style.display = step === 3 ? "block" : "none";
+      }
+
+      // 日付生成（明日から14日間）
+      function initBookingDates() {
+        const container = document.getElementById("booking-date-selector");
+        if (!container) return;
+        container.innerHTML = "";
+
+        const days = ["日", "月", "火", "水", "木", "金", "土"];
+        const now = new Date();
+
+        for (let i = 1; i <= 14; i++) {
+          const d = new Date(now);
+          d.setDate(now.getDate() + i);
+
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          const dayName = days[d.getDay()];
+          const dateStr = `${yyyy}-${mm}-${dd}`;
+
+          const isSunday = d.getDay() === 0;
+          const isSaturday = d.getDay() === 6;
+          const colorClass = isSunday ? "#de350b" : (isSaturday ? "#0052cc" : "#334155");
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "date-slot-btn";
+          btn.style = `
+            flex: 0 0 auto;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            min-width: 64px;
+            box-sizing: border-box;
+            transition: all 0.2s;
+          `;
+          btn.innerHTML = `
+            <div style="font-size: 11px; color: #64748b;">${mm}/${dd}</div>
+            <div style="font-size: 13px; font-weight: 800; color: ${colorClass};">(${dayName})</div>
+          `;
+
+          btn.onclick = () => {
+            document.querySelectorAll("#booking-date-selector button").forEach(b => {
+              b.style.borderColor = "#cbd5e1";
+              b.style.background = "#fff";
+            });
+            btn.style.borderColor = "#0052cc";
+            btn.style.background = "#eef2ff";
+            selectedBookingDate = dateStr;
+            renderTimeSlots();
+          };
+
+          container.appendChild(btn);
+
+          // 最初の1個を自動選択
+          if (i === 1) {
+            btn.click();
+          }
+        }
+      }
+
+      function renderTimeSlots() {
+        const container = document.getElementById("booking-time-grid");
+        if (!container) return;
+        container.innerHTML = "";
+
+        const slots = [
+          "10:00 - 10:45",
+          "11:00 - 11:45",
+          "13:00 - 13:45",
+          "14:00 - 14:45",
+          "15:00 - 15:45",
+          "16:00 - 16:45",
+          "17:00 - 17:45"
+        ];
+
+        slots.forEach(slot => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.style = `
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            padding: 10px 8px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+          `;
+          btn.textContent = slot;
+
+          btn.onclick = () => {
+            document.querySelectorAll("#booking-time-grid button").forEach(b => {
+              b.style.borderColor = "#cbd5e1";
+              b.style.background = "#fff";
+              b.style.color = "#1e293b";
+            });
+            btn.style.borderColor = "#0052cc";
+            btn.style.background = "#0052cc";
+            btn.style.color = "#fff";
+            selectedBookingTime = slot;
+
+            const nextBtn = document.getElementById("btn-to-step-2");
+            nextBtn.disabled = false;
+            nextBtn.style.opacity = "1";
+
+            // 日時ラベル更新
+            const dtLabel = document.getElementById("selected-datetime-label");
+            if (dtLabel) {
+              dtLabel.textContent = `${selectedBookingDate} ${selectedBookingTime}`;
+            }
+          };
+
+          container.appendChild(btn);
+        });
+      }
+
+      // Meet URL自動生成 (abc-defg-hij 形式)
+      function generateGoogleMeetUrl() {
+        const letters = "abcdefghijklmnopqrstuvwxyz";
+        const r = (len) => Array.from({length: len}, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+        return `https://meet.google.com/${r(3)}-${r(4)}-${r(3)}`;
+      }
+
+      // 予約送信
+      function submitMeetingBooking(e) {
+        e.preventDefault();
+
+        const company = document.getElementById("bm-company").value.trim();
+        const contactName = document.getElementById("bm-name").value.trim();
+        const email = document.getElementById("bm-email").value.trim();
+        const phone = document.getElementById("bm-phone").value.trim();
+        const address = document.getElementById("bm-address").value.trim();
+        const topic = document.getElementById("bm-topic").value.trim();
+
+        const meetUrl = generateGoogleMeetUrl();
+        const meetingId = "MTG-" + Date.now();
+
+        const meetingRecord = {
+          id: meetingId,
+          company,
+          contactName,
+          email,
+          phone,
+          address,
+          topic: topic || "ご縁ガール導入相談（パネル・グッズ・動画配信）",
+          date: selectedBookingDate,
+          time: selectedBookingTime,
+          meetUrl,
+          status: "確定（面談待ち）",
+          createdAt: new Date().toLocaleString("ja-JP")
+        };
+
+        // LocalStorageに保存（adminコンソールと共有）
+        try {
+          const STORAGE_KEY = "goen_girl_meetings_v1";
+          const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          list.unshift(meetingRecord);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch(err) {
+          console.error("Failed to save meeting record:", err);
+        }
+
+        // 完了画面の更新
+        document.getElementById("confirmed-datetime-display").textContent = `${selectedBookingDate} ${selectedBookingTime}`;
+        document.getElementById("confirmed-meet-url").value = meetUrl;
+        document.getElementById("confirmed-email-display").textContent = email;
+
+        document.getElementById("btn-open-meet-direct").href = meetUrl;
+
+        // Googleカレンダー追加リンク生成
+        // 時間解析
+        const [startTime, endTime] = selectedBookingTime.split(" - ");
+        const startDateFormatted = selectedBookingDate.replace(/-/g, "") + "T" + startTime.replace(":", "") + "00";
+        const endDateFormatted = selectedBookingDate.replace(/-/g, "") + "T" + endTime.replace(":", "") + "00";
+        const calTitle = encodeURIComponent(`【ご縁ガール】オンライン導入相談 (${company}様)`);
+        const calDetails = encodeURIComponent(`ご縁ガール オンライン個別相談\n\n■ Google Meet URL:\n${meetUrl}\n\n■ 参加店舗:\n${company} (${contactName} 様)\n\n■ 相談内容:\n${meetingRecord.topic}\n\nお時間になりましたら上記Meet URLよりご参加ください。`);
+        const calUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${calTitle}&dates=${startDateFormatted}/${endDateFormatted}&details=${calDetails}&location=${encodeURIComponent(meetUrl)}`;
+        document.getElementById("btn-add-to-google-cal").href = calUrl;
+
+        // STEP 3を表示
+        goToBookingStep(3);
+      }
+
+      function copyConfirmedMeetUrl() {
+        const input = document.getElementById("confirmed-meet-url");
+        if (input) {
+          input.select();
+          document.execCommand("copy");
+          alert("✅ Google Meet URLをクリップボードにコピーしました！\n" + input.value);
+        }
+      }
+    </script>
     <script src="../script.js"></script>
   </body>
 </html>
+

@@ -265,7 +265,8 @@ function setupNavigation() {
         reservations: "対象グッズ 現地受取予約管理（要件11）",
         hiroba: "ご縁ひろば・通報モデレーション管理",
         "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
-        "supply-chain": "全国サプライチェーン＆就労支援マスター管理"
+        "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
+        meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳"
       };
       document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
       if (tabId === "analytics") renderAnalytics();
@@ -273,6 +274,7 @@ function setupNavigation() {
       if (tabId === "hiroba") renderAdminHiroba();
       if (tabId === "partner-portal") renderAdminPartnerPortal();
       if (tabId === "supply-chain") renderSupplyChainAll();
+      if (tabId === "meetings") renderMeetingsAll();
 
       // Auto scroll to content on mobile so user does not need to scroll down manually
       if (window.innerWidth <= 900) {
@@ -2809,3 +2811,326 @@ window.closeSupplierModal = closeSupplierModal;
 window.deleteSupplier = deleteSupplier;
 window.editSupplier = editSupplier;
 window.advanceOrderStatus = advanceOrderStatus;
+
+
+// ==========================================================================
+// 12. オンライン面談スケジュール管理 ＆ Google Meet管理台帳
+// ==========================================================================
+const MEETINGS_STORAGE_KEY = "goen_girl_meetings_v1";
+
+const DEFAULT_MEETINGS_DATA = [
+  {
+    id: "MTG-DEMO-01",
+    company: "那須高原 森のパン工房",
+    contactName: "高橋 誠 様",
+    email: "takahashi@example-bakery.jp",
+    phone: "0287-78-1122",
+    address: "栃木県那須郡那須町高久乙23-1",
+    date: "2026-09-22",
+    time: "14:00 - 14:45",
+    topic: "等身大パネル導入および自店＋近隣紹介ショート動画の制作について",
+    meetUrl: "https://meet.google.com/qwe-rtyu-iop",
+    status: "確定（面談待ち）",
+    createdAt: "2026-09-20 09:30"
+  },
+  {
+    id: "MTG-DEMO-02",
+    company: "日光湯元 温泉旅館 やまびこ",
+    contactName: "女将 佐々木 志乃 様",
+    email: "info@yamabiko-onsen.jp",
+    phone: "0288-62-3344",
+    address: "栃木県日光市湯元2548",
+    date: "2026-09-24",
+    time: "11:00 - 11:45",
+    topic: "SDパネル（50cm）設置とインバウンド向け英語動画配信の相談",
+    meetUrl: "https://meet.google.com/zxc-vbnm-lkj",
+    status: "確定（面談待ち）",
+    createdAt: "2026-09-20 10:15"
+  }
+];
+
+function getMeetingsDb() {
+  try {
+    const raw = localStorage.getItem(MEETINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {
+    console.warn("Error loading meetings DB:", e);
+  }
+  return JSON.parse(JSON.stringify(DEFAULT_MEETINGS_DATA));
+}
+
+function saveMeetingsDb(data) {
+  try {
+    localStorage.setItem(MEETINGS_STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.error("Failed to save meetings DB:", e);
+  }
+}
+
+function renderMeetingsAll() {
+  const meetings = getMeetingsDb();
+  const filterStatus = document.getElementById("select-filter-meeting-status")?.value || "ALL";
+
+  // KPI集計
+  const pendingCount = meetings.filter(m => m.status.includes("面談待ち") || m.status.includes("確定")).length;
+  const convertedCount = meetings.filter(m => m.status.includes("契約移行") || m.status.includes("成約")).length;
+  const totalCount = meetings.length;
+
+  const kpiPending = document.getElementById("kpi-meeting-pending-count");
+  const kpiWeek = document.getElementById("kpi-meeting-week-count");
+  const kpiConverted = document.getElementById("kpi-meeting-converted-count");
+  const kpiTotal = document.getElementById("kpi-meeting-total-count");
+
+  if (kpiPending) kpiPending.textContent = pendingCount + " 件";
+  if (kpiWeek) kpiWeek.textContent = pendingCount + " 件";
+  if (kpiConverted) kpiConverted.textContent = convertedCount + " 件";
+  if (kpiTotal) kpiTotal.textContent = totalCount + " 件";
+
+  const tbody = document.getElementById("table-meetings-body");
+  if (!tbody) return;
+
+  const filtered = meetings.filter(m => {
+    if (filterStatus === "ALL") return true;
+    return m.status === filterStatus;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:32px; color:#888;">該当する面談データはありません。「＋ 面談を手動登録」から登録してください。</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(m => {
+    let statusBadge = "";
+    if (m.status.includes("面談待ち") || m.status.includes("確定")) {
+      statusBadge = '<span class="status-pill status-pending" style="font-size:11px;">⏳ ' + escapeHtml(m.status) + '</span>';
+    } else if (m.status.includes("完了")) {
+      statusBadge = '<span class="status-pill status-active" style="font-size:11px;">✔ ' + escapeHtml(m.status) + '</span>';
+    } else {
+      statusBadge = '<span class="badge badge-success" style="font-size:11px;">🤝 ' + escapeHtml(m.status) + '</span>';
+    }
+
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700; color:#172b4d;">${escapeHtml(m.date)}</div>
+          <div style="font-weight:800; color:#0052cc; font-size:13px; margin-top:2px;">${escapeHtml(m.time)}</div>
+          <small style="color:#6b778c;">申込: ${escapeHtml(m.createdAt || "-")}</small>
+        </td>
+        <td>
+          <div style="font-weight:700; color:#172b4d; font-size:14px;">${escapeHtml(m.company)}</div>
+          <small style="color:#6b778c;">📍 ${escapeHtml(m.address || "所在地未入力")}</small>
+        </td>
+        <td>
+          <div style="font-weight:600; color:#333;">${escapeHtml(m.contactName)}</div>
+          <div style="font-size:11px; color:#555;">✉️ ${escapeHtml(m.email)}</div>
+          <div style="font-size:11px; color:#555;">📞 ${escapeHtml(m.phone || "-")}</div>
+        </td>
+        <td style="max-width: 220px;">
+          <div style="font-size:12px; color:#1e293b; line-height:1.5;">${escapeHtml(m.topic)}</div>
+        </td>
+        <td>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <a href="${m.meetUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#047857; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; font-weight:700;">
+              <span>📞</span> Meetに参加 ↗
+            </a>
+            <code style="font-size:10px; background:#f1f5f9; padding:2px 4px; border-radius:3px; color:#0f172a; word-break:break-all;">${escapeHtml(m.meetUrl)}</code>
+          </div>
+        </td>
+        <td>
+          ${statusBadge}
+        </td>
+        <td style="white-space:nowrap;">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <button class="btn btn-secondary btn-sm" onclick="copyMeetingReminder('${m.id}')" title="リマインドメール文面をコピー">
+              📋 リマインド文面
+            </button>
+            <button class="btn btn-sm" style="background:#4338ca; color:#fff; font-size:11px;" onclick="convertMeetingToCompany('${m.id}')" title="商談成立！店舗登録へ進む">
+              🏢 正式契約へ移行 ➔
+            </button>
+            <button class="btn btn-sm" style="background:#f1f5f9; color:#475569; font-size:11px;" onclick="advanceMeetingStatus('${m.id}')">
+              ステータス切替
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// リマインドメール文面コピー
+function copyMeetingReminder(meetingId) {
+  const db = getMeetingsDb();
+  const m = db.find(x => x.id === meetingId);
+  if (!m) return;
+
+  const text = `${m.company}
+${m.contactName} 様
+
+いつも大変お世話になっております。
+ご縁ガール運営事務局（ティーズデリー）の菊地でございます。
+
+この度は「ご縁ガール」オンライン導入相談にお申し込みいただき、誠にありがとうございます。
+ご予約いただきました日時のご案内を申し上げます。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+■ オンライン面談日時: ${m.date} ${m.time} (所要約45分)
+■ 参加形式: Google Meet (オンラインビデオ通話)
+■ 参加用URL: ${m.meetUrl}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+当日はお時間になりましたら、上記URLをクリックしてご入室ください。
+（PC・スマートフォンのブラウザからインストール不要でご参加いただけます）
+
+貴店のご状況や、等身大パネル・グッズ・PRショート動画の活用について、詳しくご案内させていただきます。
+お会いできますことを心より楽しみにしております。
+
+どうぞよろしくお願い申し上げます。
+
+--------------------------------------------------
+ご縁ガール運営事務局 (ティーズデリー)
+代表　菊地 孝史
+TEL: 090-1056-8611
+Mail: ts.dely@gmail.com
+URL: https://goengirl.jp
+--------------------------------------------------`;
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      alert(`✅ 【${m.company}様宛て】のリマインドメール文面をコピーしました！\nメールソフトに貼り付けてそのまま送信できます。`);
+    });
+  } else {
+    prompt("下記をコピーしてメール送信してください:", text);
+  }
+}
+
+// 正式契約へ移行（店舗マスター登録モーダルへ自動入力）
+function convertMeetingToCompany(meetingId) {
+  const db = getMeetingsDb();
+  const m = db.find(x => x.id === meetingId);
+  if (!m) return;
+
+  if (confirm(`【${m.company}】様がご成約されましたか？\n面談ステータスを「正式契約移行済」に更新し、提携企業・店舗登録画面を開きます。`)) {
+    m.status = "正式契約移行済";
+    saveMeetingsDb(db);
+    renderMeetingsAll();
+
+    // 企業登録モーダルを開き、情報を事前入力
+    if (typeof openCompanyModal === "function") {
+      openCompanyModal();
+      setTimeout(() => {
+        const nameInput = document.getElementById("form-company-name");
+        const repInput = document.getElementById("form-company-rep");
+        const addrInput = document.getElementById("form-company-address");
+        const phoneInput = document.getElementById("form-company-phone");
+        const emailInput = document.getElementById("form-company-email");
+
+        if (nameInput) nameInput.value = m.company;
+        if (repInput) repInput.value = m.contactName;
+        if (addrInput) addrInput.value = m.address || "";
+        if (phoneInput) phoneInput.value = m.phone || "";
+        if (emailInput) emailInput.value = m.email || "";
+
+        alert(`✅ 【${m.company}】様の情報を店舗登録フォームに自動反映しました！\nパネル画像や清算方法を選択して登録を完了してください。`);
+      }, 200);
+    }
+  }
+}
+
+// ステータス切替
+function advanceMeetingStatus(meetingId) {
+  const db = getMeetingsDb();
+  const m = db.find(x => x.id === meetingId);
+  if (!m) return;
+
+  if (m.status === "確定（面談待ち）") {
+    m.status = "面談完了";
+    alert(`【${m.company}】様との面談を「面談完了」に更新しました。`);
+  } else if (m.status === "面談完了") {
+    m.status = "正式契約移行済";
+    alert(`【${m.company}】様を「正式契約移行済」に更新しました。`);
+  } else {
+    m.status = "確定（面談待ち）";
+    alert(`【${m.company}】様のステータスを「確定（面談待ち）」に戻しました。`);
+  }
+
+  saveMeetingsDb(db);
+  renderMeetingsAll();
+}
+
+// 手動面談登録モーダル
+function openAdminAddMeetingModal() {
+  const modal = document.getElementById("modal-add-meeting");
+  const form = document.getElementById("form-admin-add-meeting");
+  if (!modal || !form) return;
+
+  form.reset();
+  // 明日の日付を初期値に
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const dateInput = document.getElementById("adm-m-date");
+  if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+  modal.classList.add("active");
+}
+
+function closeAdminAddMeetingModal() {
+  const modal = document.getElementById("modal-add-meeting");
+  if (modal) modal.classList.remove("active");
+}
+
+function submitAdminMeeting(e) {
+  e.preventDefault();
+
+  const date = document.getElementById("adm-m-date").value;
+  const time = document.getElementById("adm-m-time").value;
+  const company = document.getElementById("adm-m-company").value.trim();
+  const contactName = document.getElementById("adm-m-name").value.trim();
+  const email = document.getElementById("adm-m-email").value.trim();
+  const phone = document.getElementById("adm-m-phone").value.trim();
+  const address = document.getElementById("adm-m-address").value.trim();
+  const topic = document.getElementById("adm-m-topic").value.trim();
+
+  // Meet URL生成
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  const r = (len) => Array.from({length: len}, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+  const meetUrl = `https://meet.google.com/${r(3)}-${r(4)}-${r(3)}`;
+
+  const newMeeting = {
+    id: "MTG-" + Date.now(),
+    company,
+    contactName,
+    email,
+    phone,
+    address,
+    topic: topic || "ご縁ガール導入相談（オンライン打ち合わせ）",
+    date,
+    time,
+    meetUrl,
+    status: "確定（面談待ち）",
+    createdAt: new Date().toLocaleString("ja-JP")
+  };
+
+  const db = getMeetingsDb();
+  db.unshift(newMeeting);
+  saveMeetingsDb(db);
+
+  closeAdminAddMeetingModal();
+  renderMeetingsAll();
+
+  alert(`✅ 【${company}】様とのオンライン面談を登録しました！\n発行されたGoogle Meet URL:\n${meetUrl}`);
+}
+
+// グローバル公開
+window.renderMeetingsAll = renderMeetingsAll;
+window.copyMeetingReminder = copyMeetingReminder;
+window.convertMeetingToCompany = convertMeetingToCompany;
+window.advanceMeetingStatus = advanceMeetingStatus;
+window.openAdminAddMeetingModal = openAdminAddMeetingModal;
+window.closeAdminAddMeetingModal = closeAdminAddMeetingModal;
+window.submitAdminMeeting = submitAdminMeeting;
