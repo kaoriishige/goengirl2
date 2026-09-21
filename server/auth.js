@@ -6,7 +6,48 @@
 const crypto = require('node:crypto');
 const { db } = require('./db');
 
+// 安全なパスワードハッシュ生成（scrypt + 16バイトソルト）
+function hashPassword(password, salt = null) {
+  if (!salt) {
+    salt = crypto.randomBytes(16).toString('hex');
+  }
+  const derived = crypto.scryptSync(password, salt, 32);
+  return `scrypt:${salt}:${derived.toString('hex')}`;
+}
+
+// 後方互換用レガシーハッシュ関数
 const hashPass = (p) => crypto.createHash('sha256').update(p).digest('hex');
+
+// パスワード検証（新形式scryptおよびレガシーSHA-256の両方に対応、タイミング攻撃防御）
+function verifyPassword(password, storedHash) {
+  if (!storedHash || typeof storedHash !== 'string') return false;
+
+  // scrypt形式: scrypt:<salt>:<hash>
+  if (storedHash.startsWith('scrypt:')) {
+    const parts = storedHash.split(':');
+    if (parts.length !== 3) return false;
+    const salt = parts[1];
+    const expected = parts[2];
+    try {
+      const derived = crypto.scryptSync(password, salt, 32).toString('hex');
+      return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(derived, 'hex'));
+    } catch {
+      return false;
+    }
+  }
+
+  // レガシーSHA-256形式（64文字hex）
+  if (storedHash.length === 64 && /^[0-9a-f]+$/i.test(storedHash)) {
+    const legacyHash = crypto.createHash('sha256').update(password).digest('hex');
+    try {
+      return crypto.timingSafeEqual(Buffer.from(storedHash, 'hex'), Buffer.from(legacyHash, 'hex'));
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
 
 /**
  * 本人ログイン（ユーザー名・パスワード検証）
@@ -17,8 +58,18 @@ function login(username, password) {
     return { error: 'ユーザー名またはパスワードが正しくありません', status: 401 };
   }
 
-  if (user.password_hash !== hashPass(password)) {
+  if (!verifyPassword(password, user.password_hash)) {
     return { error: 'ユーザー名またはパスワードが正しくありません', status: 401 };
+  }
+
+  // レガシーハッシュの場合はソルト付きscryptへ自動安全アップグレード（リハッシュ）
+  if (!user.password_hash.startsWith('scrypt:')) {
+    try {
+      const upgradedHash = hashPassword(password);
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(upgradedHash, user.id);
+    } catch (e) {
+      console.warn('Password re-hash upgrade failed:', e);
+    }
   }
 
   // 暗号論的推測困難セッショントークン生成 (256-bit hex)
@@ -137,5 +188,8 @@ module.exports = {
   logout,
   generateSpotToken,
   verifySpotToken,
-  revokeSpotToken
+  revokeSpotToken,
+  hashPassword,
+  verifyPassword,
+  hashPass
 };

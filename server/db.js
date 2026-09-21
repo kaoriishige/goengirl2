@@ -324,33 +324,42 @@ function seedInitialData() {
     );
   }
 
-  // 初期ユーザー（本人確認用パスワードハッシュ）
-  const hashPass = (p) => crypto.createHash('sha256').update(p).digest('hex');
+  // 初期ユーザー（本人確認用パスワードハッシュ：ソルト付きscrypt生成）
+  const hashPass = (p) => {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(p, salt, 32);
+    return `scrypt:${salt}:${derived.toString('hex')}`;
+  };
   const getUser = db.prepare('SELECT id FROM users WHERE id = ?');
+
+  const adminPass = process.env.ADMIN_INITIAL_PASSWORD || 'admin_secret_2026';
+  const c001Pass = process.env.C001_INITIAL_PASSWORD || 'c001_secret_2026';
+  const c002Pass = process.env.C002_INITIAL_PASSWORD || 'c002_secret_2026';
+  const c003Pass = process.env.C003_INITIAL_PASSWORD || 'c003_secret_2026';
 
   if (!getUser.get('USR_ADMIN')) {
     db.prepare(`
       INSERT INTO users (id, username, password_hash, role, store_id, display_name, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run('USR_ADMIN', 'admin', hashPass('admin_secret_2026'), 'super_admin', null, '運営本部 管理者', new Date().toISOString());
+    `).run('USR_ADMIN', 'admin', hashPass(adminPass), 'super_admin', null, '運営本部 管理者', new Date().toISOString());
   }
   if (!getUser.get('USR_C001')) {
     db.prepare(`
       INSERT INTO users (id, username, password_hash, role, store_id, display_name, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run('USR_C001', 'hotel_c001', hashPass('c001_secret_2026'), 'store_owner', 'C001', '那須ミッドシティホテル 担当', new Date().toISOString());
+    `).run('USR_C001', 'hotel_c001', hashPass(c001Pass), 'store_owner', 'C001', '那須ミッドシティホテル 担当', new Date().toISOString());
   }
   if (!getUser.get('USR_C002')) {
     db.prepare(`
       INSERT INTO users (id, username, password_hash, role, store_id, display_name, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run('USR_C002', 'temple_c002', hashPass('c002_secret_2026'), 'store_owner', 'C002', '高野山真言宗 高福寺 担当', new Date().toISOString());
+    `).run('USR_C002', 'temple_c002', hashPass(c002Pass), 'store_owner', 'C002', '高野山真言宗 高福寺 担当', new Date().toISOString());
   }
   if (!getUser.get('USR_C003')) {
     db.prepare(`
       INSERT INTO users (id, username, password_hash, role, store_id, display_name, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run('USR_C003', 'temple_c003', hashPass('c003_secret_2026'), 'store_owner', 'C003', '光丸山法輪寺 担当', new Date().toISOString());
+    `).run('USR_C003', 'temple_c003', hashPass(c003Pass), 'store_owner', 'C003', '光丸山法輪寺 担当', new Date().toISOString());
   }
 
   // 既存4施設を「未許可・制作不可」として移行（架空証跡は補完しない）

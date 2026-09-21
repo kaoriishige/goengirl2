@@ -3,10 +3,21 @@
  * 検証用バックエンド (http://localhost:8090) との通信、トークン認証、エラーハンドリング
  */
 
-const API_BASE_URL = 'http://localhost:8090';
+function getApiBaseUrl() {
+  if (typeof window !== 'undefined' && window.GOEN_API_BASE_URL) {
+    return window.GOEN_API_BASE_URL;
+  }
+  if (typeof process !== 'undefined' && process.env && process.env.API_BASE_URL) {
+    return process.env.API_BASE_URL;
+  }
+  return 'http://localhost:8090';
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 class GoenApiClient {
-  constructor() {
+  constructor(baseUrl = API_BASE_URL) {
+    this.baseUrl = baseUrl;
     this.token = this.loadToken();
     this.currentUser = null;
   }
@@ -25,7 +36,7 @@ class GoenApiClient {
   }
 
   async request(path, options = {}) {
-    const url = `${API_BASE_URL}${path}`;
+    const url = `${this.baseUrl || API_BASE_URL}${path}`;
     const headers = {
       'Content-Type': 'application/json',
       ...(options.headers || {})
