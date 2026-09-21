@@ -121,11 +121,14 @@ class AdminStore {
     return JSON.parse(JSON.stringify(DEFAULT_DATA));
   }
 
-  // data/companies.json を自動フェッチして同期
+  // data/public_companies.json を優先フェッチして同期（非公開情報を排除）
   async _initFromServer(force = false) {
     try {
-      const res = await fetch("../data/companies.json?v=" + Date.now());
-      if (res.ok) {
+      let res = await fetch("../data/public_companies.json?v=" + Date.now()).catch(() => null);
+      if (!res || !res.ok) {
+        res = await fetch("../data/companies.json?v=" + Date.now()).catch(() => null);
+      }
+      if (res && res.ok) {
         const companies = await res.json();
         if (Array.isArray(companies) && companies.length > 0) {
           const currentFirst = this.data.companies[0]?.name;
@@ -201,28 +204,32 @@ document.addEventListener("DOMContentLoaded", () => {
 function initGhTokenUI() {
   const statusEl = document.getElementById("gh-token-status");
   const inputEl = document.getElementById("gh-token-input");
-  const token = getGhToken();
-  if (statusEl) {
-    if (token) {
-      statusEl.innerHTML = '<span style="color:#57d9a3;">✅ 自動同期ON</span>';
-      if (inputEl) inputEl.placeholder = "（設定済み）変更する場合のみ入力";
-    } else {
-      statusEl.innerHTML = '<span style="color:#ff8f73;">⚠️ 未設定（下記参照）</span>';
+  const saveBtn = document.getElementById("gh-save-btn");
+
+  // セキュリティ対策: 過去にlocalStorageに保存されたGitHubトークンを安全に消去
+  try {
+    if (localStorage.getItem(GH_TOKEN_KEY)) {
+      localStorage.removeItem(GH_TOKEN_KEY);
+      console.info("🔒 [セキュリティ保護] localStorage内の旧GitHubトークンを消去しました。");
     }
+  } catch (e) {}
+
+  if (statusEl) {
+    statusEl.innerHTML = '<span style="color:#ffab00;">🔒 GitHub直接同期はセキュリティ保護のため廃止されました</span>';
+  }
+  if (inputEl) {
+    inputEl.value = "";
+    inputEl.disabled = true;
+    inputEl.placeholder = "セキュリティのため入力停止中（Cloud Run API連携へ移行）";
+  }
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.style.display = "none";
   }
 }
 
 function saveGhTokenFromUI() {
-  const input = document.getElementById("gh-token-input");
-  const statusEl = document.getElementById("gh-token-status");
-  const saveBtn = document.getElementById("gh-save-btn");
-  if (!input || !input.value.trim()) return;
-  setGhToken(input.value.trim());
-  if (statusEl) statusEl.innerHTML = '<span style="color:#57d9a3;">✅ 自動同期ON（次回保存から有効）</span>';
-  if (saveBtn) saveBtn.style.display = "none";
-  input.value = "";
-  input.placeholder = "（設定済み）変更する場合のみ入力";
-  alert("✅ GitHubトークンを保存しました！\n次回から店舗を登録・更新すると自動でスマホに反映されます。");
+  alert("🔒 セキュリティポリシーにより、ブラウザからのGitHub直接プッシュは停止されています。\nデータはCloud Run認証済みAPI経由で安全に同期されます。");
 }
 window.saveGhTokenFromUI = saveGhTokenFromUI;
 

@@ -833,12 +833,15 @@ document.addEventListener("DOMContentLoaded", async () => {
  */
 async function loadMasterData() {
   try {
-    const res = await fetch("../data/master.json?v=" + Date.now());
-    if (res.ok) {
+    let res = await fetch("../data/public_master.json?v=" + Date.now()).catch(() => null);
+    if (!res || !res.ok) {
+      res = await fetch("../data/master.json?v=" + Date.now()).catch(() => null);
+    }
+    if (res && res.ok) {
       mgr.master = await res.json();
     }
   } catch (e) {
-    console.warn("Failed to load master.json, using bundled data", e);
+    console.warn("Failed to load master data, using bundled data", e);
   }
 
   if (!mgr.master) {

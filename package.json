@@ -14,7 +14,8 @@
     "test:comm": "node test/communication_acceptance_test.js",
     "test:security": "node test/security_audit_test.js",
     "test:build": "node test/build_security_test.js",
-    "test:rules": "node test/firebase_rules_audit_test.js"
+    "test:rules": "node test/firebase_rules_audit_test.js",
+    "test:emulator": "node scripts/run_emulator.js"
   },
   "keywords": [
     "goengirl",
@@ -24,5 +25,8 @@
   ],
   "author": "ご縁ガール開発チーム",
   "license": "UNLICENSED",
-  "dependencies": {}
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0"
+  }
 }

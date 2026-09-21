@@ -1,6 +1,9 @@
 # Dependency directories
 node_modules/
 dist/
+.tools/
+firebase-debug.log*
+firestore-debug.log*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -13,6 +16,8 @@ yarn-error.log*
 # Runtime private storage & SQLite DB
 server/private_storage/
 data/backup_original/
+data/companies.json
+data/master.json
 *.sqlite
 *.sqlite3
 *.db
