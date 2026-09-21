@@ -796,10 +796,16 @@ const server = http.createServer(async (req, res) => {
       if (!session || session.role !== 'store_owner') {
         return sendJson(res, 403, { error: '店舗オーナー権限が必要です' });
       }
-      const { project_id, spot_id } = await parseBody(req);
+      const body = await parseBody(req);
+      const { project_id, spot_id, store_id } = body;
+
+      // 店舗ID偽装ガード: 指定されたstore_idがセッション所属店舗と異なる場合は遮断
+      if (store_id && session.role === 'store_owner' && store_id !== session.store_id) {
+        return sendJson(res, 403, { error: '403 Forbidden: 他店舗IDへの偽装アクセスは遮断されます' });
+      }
 
       // プロジェクトの所有権確認
-      const project = db.prepare('SELECT * FROM video_projects WHERE project_id = ?').get(project_id);
+      const project = project_id ? db.prepare('SELECT * FROM video_projects WHERE project_id = ?').get(project_id) : null;
       if (project && project.store_id !== session.store_id) {
         return sendJson(res, 403, { error: '403 Forbidden: 他店舗の制作スロットは変更できません' });
       }
@@ -876,7 +882,14 @@ const server = http.createServer(async (req, res) => {
       const session = getSession(req);
       if (!session) return sendJson(res, 401, { error: '認証が必要です' });
 
-      const { project_id, spot_id, sns_post_url } = await parseBody(req);
+      const body = await parseBody(req);
+      const { project_id, spot_id, sns_post_url, store_id } = body;
+
+      // 店舗ID偽装ガード: 指定されたstore_idがセッション所属店舗と異なる場合は遮断
+      if (store_id && session.role === 'store_owner' && store_id !== session.store_id) {
+        return sendJson(res, 403, { error: '403 Forbidden: 他店舗IDへの偽装アクセスは遮断されます' });
+      }
+
       if (!sns_post_url || !sns_post_url.startsWith('http')) {
         return sendJson(res, 400, { error: '有効なSNS投稿URLを入力してください' });
       }

@@ -332,10 +332,22 @@ function seedInitialData() {
   };
   const getUser = db.prepare('SELECT id FROM users WHERE id = ?');
 
-  const adminPass = process.env.ADMIN_INITIAL_PASSWORD || 'admin_secret_2026';
-  const c001Pass = process.env.C001_INITIAL_PASSWORD || 'c001_secret_2026';
-  const c002Pass = process.env.C002_INITIAL_PASSWORD || 'c002_secret_2026';
-  const c003Pass = process.env.C003_INITIAL_PASSWORD || 'c003_secret_2026';
+  // 本番環境（NODE_ENV === 'production'）では既知の平文パスワードフォールバックを完全禁止
+  const isProd = process.env.NODE_ENV === 'production';
+  function resolveInitialPassword(envVar, devDefault) {
+    if (process.env[envVar]) {
+      return process.env[envVar];
+    }
+    if (isProd) {
+      throw new Error(`[CRITICAL SECURITY ERROR] 本番環境 (${envVar}) では初期パスワード環境変数の指定が必須です。固定フォールバックは許可されません。`);
+    }
+    return devDefault;
+  }
+
+  const adminPass = resolveInitialPassword('ADMIN_INITIAL_PASSWORD', 'admin_secret_2026');
+  const c001Pass = resolveInitialPassword('C001_INITIAL_PASSWORD', 'c001_secret_2026');
+  const c002Pass = resolveInitialPassword('C002_INITIAL_PASSWORD', 'c002_secret_2026');
+  const c003Pass = resolveInitialPassword('C003_INITIAL_PASSWORD', 'c003_secret_2026');
 
   if (!getUser.get('USR_ADMIN')) {
     db.prepare(`

@@ -23,15 +23,20 @@ class GoenApiClient {
   }
 
   loadToken() {
-    return localStorage.getItem('goen_api_session_token') || '';
+    if (typeof localStorage !== 'undefined') {
+      return localStorage.getItem('goen_api_session_token') || '';
+    }
+    return '';
   }
 
   saveToken(token) {
     this.token = token;
-    if (token) {
-      localStorage.setItem('goen_api_session_token', token);
-    } else {
-      localStorage.removeItem('goen_api_session_token');
+    if (typeof localStorage !== 'undefined') {
+      if (token) {
+        localStorage.setItem('goen_api_session_token', token);
+      } else {
+        localStorage.removeItem('goen_api_session_token');
+      }
     }
   }
 

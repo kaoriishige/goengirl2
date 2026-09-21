@@ -1,0 +1,154 @@
+/**
+ * ご縁ガール フロントエンド安全ビルドスクリプト (scripts/build_frontend.js)
+ * Netlify公開領域 (dist/) を安全に生成し、サーバー処理や非公開データの混入を完全遮断する
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
+
+console.log('================================================================');
+console.log('🏗️  ご縁ガール 静的フロントエンド公開ビルド開始');
+console.log('================================================================\n');
+
+// 1. dist ディレクトリの初期化
+if (fs.existsSync(DIST_DIR)) {
+  fs.rmSync(DIST_DIR, { recursive: true, force: true });
+}
+fs.mkdirSync(DIST_DIR, { recursive: true });
+
+// 2. ルート公開ファイルのコピー対象
+const ROOT_FILES = [
+  'index.html',
+  'style.css',
+  'script.js',
+  '404.html',
+  'thanks.html',
+  'tokusho.html',
+  'privacy.html',
+  'contract-terms.html'
+];
+
+for (const file of ROOT_FILES) {
+  const src = path.join(ROOT_DIR, file);
+  const dest = path.join(DIST_DIR, file);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, dest);
+  } else {
+    console.warn(`⚠️ 警告: ルートファイルが見つかりません: ${file}`);
+  }
+}
+
+// 3. 静的ディレクトリの再帰コピー関数（バックアップや作業ファイルを除外）
+const EXCLUDE_EXTENSIONS = ['.backup.html', '.backup.js', '.backup.css', '.ps1', '.sqlite', '.db'];
+const EXCLUDE_DIRS = ['server', 'test', 'scripts', '.git', '.gemini', 'node_modules'];
+
+function copyDirRecursive(srcDir, destDir) {
+  if (!fs.existsSync(destDir)) {
+    fs.mkdirSync(destDir, { recursive: true });
+  }
+
+  const entries = fs.readdirSync(srcDir, { withFileTypes: true });
+  for (const entry of entries) {
+    const srcPath = path.join(srcDir, entry.name);
+    const destPath = path.join(destDir, entry.name);
+
+    if (entry.isDirectory()) {
+      if (EXCLUDE_DIRS.includes(entry.name)) continue;
+      copyDirRecursive(srcPath, destPath);
+    } else {
+      // 除外拡張子判定
+      const shouldExclude = EXCLUDE_EXTENSIONS.some(ext => entry.name.endsWith(ext)) ||
+                            entry.name.includes('.backup') ||
+                            entry.name.startsWith('scratch_');
+      if (!shouldExclude) {
+        fs.copyFileSync(srcPath, destPath);
+      }
+    }
+  }
+}
+
+const PUBLIC_DIRS = ['assets', 'js', 'member', 'partner', 'admin', 'portal', 'spot', 'lp', 'join'];
+for (const dir of PUBLIC_DIRS) {
+  const src = path.join(ROOT_DIR, dir);
+  const dest = path.join(DIST_DIR, dir);
+  if (fs.existsSync(src)) {
+    copyDirRecursive(src, dest);
+  }
+}
+
+// 4. サニタイズ済み公開用データの生成・配置 (dist/data/)
+const distDataDir = path.join(DIST_DIR, 'data');
+fs.mkdirSync(distDataDir, { recursive: true });
+
+// master.json: 個人情報（representative, phone, email）を除去して配置
+const rawMaster = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'data', 'master.json'), 'utf8'));
+const sanitizedMaster = {
+  ...rawMaster,
+  facilities: rawMaster.facilities.map(f => {
+    const { representative, phone, email, ...publicFields } = f;
+    return publicFields;
+  })
+};
+fs.writeFileSync(path.join(distDataDir, 'master.json'), JSON.stringify(sanitizedMaster, null, 2), 'utf8');
+
+// companies.json: 契約金額・請求情報・個人連絡先を完全除外して配置
+const rawCompanies = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'data', 'companies.json'), 'utf8'));
+const sanitizedCompanies = rawCompanies.map(c => ({
+  id: c.id,
+  name: c.name,
+  industry: c.industry,
+  address: c.address,
+  lat: c.lat,
+  lng: c.lng,
+  character: c.character,
+  characterImg: c.characterImg,
+  panelType: c.panelType,
+  panelLocation: c.panelLocation,
+  status: c.status
+}));
+fs.writeFileSync(path.join(distDataDir, 'companies.json'), JSON.stringify(sanitizedCompanies, null, 2), 'utf8');
+
+console.log('📦 公開ファイル出力完了: dist/');
+
+// 5. 厳格なビルド出力自己検査バリデーション
+console.log('\n🔍 ビルド出力のセキュリティ検証中...');
+
+// A. サーバーディレクトリや非公開ストレージが含まれていないか
+if (fs.existsSync(path.join(DIST_DIR, 'server'))) {
+  throw new Error('❌ セキュリティ違反: dist に server/ ディレクトリが混入しています！');
+}
+
+// B. 非公開拡張子ファイルが混入していないか全探索
+function scanForForbiddenFiles(dir) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      scanForForbiddenFiles(full);
+    } else {
+      const lower = entry.name.toLowerCase();
+      if (lower.endsWith('.sqlite') || lower.endsWith('.env') || lower.endsWith('.ps1') || lower.includes('backup')) {
+        throw new Error(`❌ セキュリティ違反: 禁止ファイルが検出されました: ${full}`);
+      }
+    }
+  }
+}
+scanForForbiddenFiles(DIST_DIR);
+
+// C. 公開データファイル内に個人情報・非公開項目が含まれていないかテキスト走査
+const distMasterContent = fs.readFileSync(path.join(distDataDir, 'master.json'), 'utf8');
+const distCompaniesContent = fs.readFileSync(path.join(distDataDir, 'companies.json'), 'utf8');
+
+// サンプルデータに含まれる個人電話番号・個別メールアドレス・契約詳細キーワードの検査
+const forbiddenKeywords = ['0287671400', 'izumi@nasu-midcity.com', 'totalAmountTax', 'annualTotal', 'monthlyFeeTax'];
+for (const kw of forbiddenKeywords) {
+  if (distMasterContent.includes(kw) || distCompaniesContent.includes(kw)) {
+    throw new Error(`❌ セキュリティ違反: 非公開情報キーワード (${kw}) が公開用データ内に検出されました！`);
+  }
+}
+
+console.log('✅ セキュリティ検証完了: 非公開データ・サーバーコードは完全除外されています。');
+console.log('🎉 静的フロントエンド公開用ビルド (dist/) が正常に生成されました。\n');

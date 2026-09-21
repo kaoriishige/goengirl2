@@ -1,65 +1,18 @@
-# =====================================
-# ご縁ガール - 管理データ自動監視・同期
-# このスクリプトを起動しておくと、
-# 管理画面でデータを保存するたびに
-# 自動でGitHubにプッシュします
-# =====================================
+# ==============================================================================
+# ご縁ガール - 管理データ自動監視・同期スクリプト (無効化済み)
+# 【重要セキュリティ警告】
+# このスクリプトによる main ブランチへの自動コミットおよび自動プッシュ機能は、
+# 機密情報（個人連絡先・契約詳細）の保護および意図しない本番デプロイ防止のため
+# 恒久的に無効化されました。
+#
+# 今後のデータ更新は Cloud Run 認証済みAPI経由で安全に実施されます。
+# ==============================================================================
 
-$rootDir = "c:\Users\user\Desktop\ご縁ガール"
-$companiesPath = "$rootDir\data\companies.json"
-$interval = 30  # 30秒ごとにチェック
+Write-Host "==================================================================" -ForegroundColor Red
+Write-Host " [セキュリティ保護] sync-to-mobile.ps1 は無効化されています" -ForegroundColor Yellow
+Write-Host " 理由: mainブランチへの自動プッシュによる機密データ漏洩・誤更新防止" -ForegroundColor Yellow
+Write-Host " 今後のデータ更新は認証済み Cloud Run API をご利用ください。" -ForegroundColor Cyan
+Write-Host "==================================================================" -ForegroundColor Red
 
-Write-Host "==================================" -ForegroundColor Cyan
-Write-Host "  ご縁ガール データ自動同期" -ForegroundColor Cyan
-Write-Host "  起動中... (Ctrl+Cで停止)" -ForegroundColor Cyan
-Write-Host "==================================" -ForegroundColor Cyan
-
-# ChromeのlocalStorageパスを検索
-$chromeLocalStoragePath = "$env:LOCALAPPDATA\Google\Chrome\User Data\Default\Local Storage\leveldb"
-$edgeLocalStoragePath = "$env:LOCALAPPDATA\Microsoft\Edge\User Data\Default\Local Storage\leveldb"
-
-function Get-AdminDataFromChrome {
-    # Chrome/EdgeのlocalStorageからデータを読み取るのは複雑なため
-    # 代わりにdownloadsフォルダのcompanies.jsonを監視
-    $downloads = "$env:USERPROFILE\Downloads\companies.json"
-    if (Test-Path $downloads) {
-        $dlTime = (Get-Item $downloads).LastWriteTime
-        $curTime = (Get-Item $companiesPath -ErrorAction SilentlyContinue)?.LastWriteTime
-        if ($curTime -eq $null -or $dlTime -gt $curTime) {
-            return $downloads
-        }
-    }
-    return $null
-}
-
-$lastHash = ""
-$iteration = 0
-
-while ($true) {
-    $iteration++
-    
-    # ダウンロードフォルダのcompanies.jsonをチェック
-    $source = Get-AdminDataFromChrome
-    if ($source) {
-        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] companies.json を検出！同期中..." -ForegroundColor Yellow
-        
-        Copy-Item -Path $source -Destination $companiesPath -Force
-        
-        Set-Location $rootDir
-        $hash = (Get-FileHash $companiesPath).Hash
-        
-        if ($hash -ne $lastHash) {
-            git add data/companies.json
-            git commit -m "auto-sync: 店舗データ自動更新 $(Get-Date -Format 'yyyy/MM/dd HH:mm')"
-            git push origin main
-            $lastHash = $hash
-            Write-Host "[$(Get-Date -Format 'HH:mm:ss')] ✅ プッシュ完了！1〜2分後にスマホに反映されます" -ForegroundColor Green
-        }
-    }
-    
-    if ($iteration % 10 -eq 0) {
-        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] 監視中... (管理画面でJSONをダウンロードすると自動反映)" -ForegroundColor Gray
-    }
-    
-    Start-Sleep -Seconds $interval
-}
+# 安全のため即時終了
+exit 0

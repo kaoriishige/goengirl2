@@ -21,49 +21,35 @@ function setGhToken(token) {
   localStorage.setItem(GH_TOKEN_KEY, token.trim());
 }
 
+/**
+ * 【セキュリティ改修】GitHub API への直接更新の停止
+ * ブラウザにGitHub Personal Access Tokenを保持させ、リポジトリに直接書き込む旧設計は
+ * 秘密情報漏洩および意図しない本番デプロイ防止のため恒久停止されました。
+ */
 async function autoSyncToGitHub(companies) {
-  const token = getGhToken();
-  if (!token) return; // トークン未設定の場合はスキップ
+  console.info("🔒 [セキュリティ保護] ブラウザからのGitHub API直接プッシュは停止されています。");
+  console.info("🔒 データはブラウザのlocalStorageに保存されましたが、本番同期にはCloud Run API認証が必要です。");
 
-  try {
-    const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_FILE}`;
-    const headers = {
-      "Authorization": `token ${token}`,
-      "Accept": "application/vnd.github.v3+json",
-      "Content-Type": "application/json"
-    };
+  // 代替手段が未完成の状態で「成功」と誤認させないための誠実な案内
+  showSyncToast("⚠️ GitHub直接更新はセキュリティのため停止中 (Cloud Run API移行予定)", "warn");
 
-    // 現在のファイルのSHAを取得（更新に必要）
-    const getRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}`, { headers });
-    const getJson = await getRes.json();
-    const sha = getJson.sha;
+  // 将来のCloud Run API経由での安全な更新連携（スタブ）
+  await syncViaCloudRunApi(companies);
+}
 
-    // Base64エンコードしてPUT
-    const content = btoa(unescape(encodeURIComponent(JSON.stringify(companies, null, 2))));
-    const putRes = await fetch(apiUrl, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({
-        message: `auto-sync: 店舗データ自動更新 (${new Date().toLocaleString("ja-JP")})`,
-        content,
-        sha,
-        branch: GH_BRANCH
-      })
-    });
-
-    if (putRes.ok) {
-      console.log("✅ GitHub自動同期完了 → Netlify自動デプロイ開始（約1〜2分後にスマホ反映）");
-      showSyncToast("✅ スマホに自動反映中... 約1〜2分後に反映されます", "success");
-    } else {
-      const errJson = await putRes.json();
-      console.warn("GitHub sync error:", errJson.message);
-      if (errJson.message && errJson.message.includes("Bad credentials")) {
-        showSyncToast("⚠️ GitHubトークンが無効です。設定を確認してください", "warn");
-      }
+/**
+ * 将来のCloud Run API 経由での安全な店舗マスター更新処理（設計スタブ）
+ */
+async function syncViaCloudRunApi(companies) {
+  if (window.goenApi && typeof window.goenApi.updateCompaniesMaster === 'function') {
+    try {
+      return await window.goenApi.updateCompaniesMaster(companies);
+    } catch (e) {
+      console.warn("Cloud Run API 同期失敗:", e);
     }
-  } catch (e) {
-    console.warn("GitHub自動同期失敗（ネットワークエラー）:", e);
   }
+  // 未配備時はログに記録（成功とは表示しない）
+  console.info("ℹ️ Cloud Run API 店舗マスター更新エンドポイント準備中");
 }
 
 function showSyncToast(msg, type) {
