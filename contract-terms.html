@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ご縁ガール導入サービス お申込み前の重要事項（契約概要）</title>
+  <meta name="description" content="ご縁ガール導入サービスの主な契約条件・重要事項説明書。お申込み前に必ずご確認ください。PDFダウンロードおよび印刷に対応しています。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #c84127;
+      --text-main: #1f2937;
+      --text-muted: #4b5563;
+      --border-color: #e5e7eb;
+      --bg-light: #f9fafb;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.8;
+      color: var(--text-main);
+      background-color: #f3f4f6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 上部アクションバー（画面表示時のみ） */
+    .action-bar {
+      position: sticky;
+      top: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .action-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      color: #374151;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      background: #fff;
+      transition: all 0.15s ease;
+    }
+
+    .btn-back:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    .action-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      border: none;
+    }
+
+    .btn-pdf {
+      background: #dc2626;
+      color: #fff;
+    }
+    .btn-pdf:hover {
+      background: #b91c1c;
+    }
+
+    .btn-print {
+      background: #2563eb;
+      color: #fff;
+    }
+    .btn-print:hover {
+      background: #1d4ed8;
+    }
+
+    /* 書類コンテナ（A4ライク） */
+    .document-wrapper {
+      max-width: 860px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .document-page {
+      background: #fff;
+      padding: 60px 64px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e5e7eb;
+    }
+
+    /* 書類ヘッダー */
+    .doc-header {
+      border-bottom: 2px solid #111827;
+      padding-bottom: 20px;
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .doc-category {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-color);
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    .doc-title {
+      font-family: "Noto Serif JP", serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #111827;
+      letter-spacing: 0.05em;
+      line-height: 1.3;
+    }
+
+    .doc-meta {
+      text-align: right;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* 前文・概要ボックス */
+    .preamble-box {
+      background: #fffbeb;
+      border: 1px solid #fef3c7;
+      border-left: 4px solid #f59e0b;
+      padding: 16px 20px;
+      border-radius: 6px;
+      margin-bottom: 36px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #92400e;
+    }
+
+    .preamble-box p + p {
+      margin-top: 8px;
+    }
+
+    /* 各条文セクション */
+    .article-section {
+      margin-bottom: 32px;
+      page-break-inside: avoid;
+    }
+
+    .article-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+      border-left: 4px solid var(--primary-color);
+      padding-left: 12px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+    }
+
+    .article-body {
+      font-size: 14px;
+      color: #374151;
+      line-height: 1.8;
+      padding-left: 16px;
+    }
+
+    .article-body p + p {
+      margin-top: 10px;
+    }
+
+    .bullet-list {
+      list-style-type: none;
+      margin: 10px 0 12px 0;
+      padding-left: 0;
+    }
+
+    .bullet-list li {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 6px;
+    }
+
+    .bullet-list li::before {
+      content: "・";
+      position: absolute;
+      left: 0;
+      color: var(--primary-color);
+      font-weight: bold;
+    }
+
+    /* テーブルスタイル */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 13px;
+    }
+
+    .data-table th,
+    .data-table td {
+      border: 1px solid #d1d5db;
+      padding: 10px 14px;
+      text-align: left;
+    }
+
+    .data-table th {
+      background-color: #f3f4f6;
+      font-weight: 700;
+      color: #111827;
+      width: 25%;
+    }
+
+    .data-table td strong {
+      color: #111827;
+    }
+
+    /* 注記ボックス */
+    .caution-note {
+      background: #f9fafb;
+      border: 1px dashed #cbd5e1;
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #475569;
+      margin-top: 10px;
+    }
+
+    /* 発行元フッター */
+    .doc-footer {
+      margin-top: 50px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-color);
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .doc-issuer-name {
+      font-weight: 700;
+      color: #111827;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    /* 印刷時のスタイル設定（A4・ヘッダー非表示） */
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+      }
+
+      .action-bar {
+        display: none !important;
+      }
+
+      .document-wrapper {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+
+      .document-page {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 20mm 15mm;
+      }
+
+      .preamble-box {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .data-table th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .article-section {
+        page-break-inside: avoid;
+      }
+
+      @page {
+        size: A4;
+        margin: 12mm 10mm;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .document-page {
+        padding: 28px 20px;
+      }
+
+      .doc-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .doc-meta {
+        text-align: left;
+      }
+
+      .doc-footer {
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .action-bar {
+        padding: 10px 14px;
+      }
+
+      .btn-action span {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 画面上部操作バー -->
+  <div class="action-bar">
+    <div class="action-bar-left">
+      <a href="lp/#form" class="btn-back">
+        <span>←</span> 導入相談・申込フォームに戻る
+      </a>
+    </div>
+    <div class="action-bar-right">
+      <a href="assets/goen-girl-contract-summary.pdf" download="ご縁ガール導入サービス_お申込み前の重要事項.pdf" class="btn-action btn-pdf" id="btn-download-pdf">
+        <span>📥</span> <span>PDFをダウンロード</span>
+      </a>
+      <button type="button" onclick="window.print()" class="btn-action btn-print">
+        <span>🖨️</span> <span>印刷 / PDF保存</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="document-wrapper">
+    <main class="document-page">
+      
+      <!-- ヘッダー -->
+      <header class="doc-header">
+        <div>
+          <div class="doc-category">GOEN GIRL PROJECT / OFFICIAL TERMS SUMMARY</div>
+          <h1 class="doc-title">ご縁ガール導入サービス<br>お申込み前の重要事項</h1>
+        </div>
+        <div class="doc-meta">
+          <div>発行日：2026年9月</div>
+          <div>運営：ティーズデリー</div>
+          <div>対象：企業・店舗・施設さま</div>
+        </div>
+      </header>
+
+      <!-- 前文 -->
+      <div class="preamble-box">
+        <p>本書は、ご縁ガール導入サービスの主な契約条件を、企業・店舗・施設の皆さまに分かりやすく説明するものです。</p>
+        <p>正式な契約条件は、別途提示する「ご縁ガール通常導入企業用SNS動画制作・投稿代行サービス契約書」および申込内容確認書に定めます。内容が異なる場合は、正式な契約書および双方が確認した申込内容が優先されます。</p>
+      </div>
+
+      <!-- 1．サービス内容 -->
+      <section class="article-section">
+        <h2 class="article-title">1．サービス内容</h2>
+        <div class="article-body">
+          <p>ご縁ガールは、地域キャラクターを活用し、企業・店舗・施設で得られる体験、楽しみ、地域の魅力をSNS動画で継続的に発信するサービスです。</p>
+          <p>基本サービスには、次の内容が含まれます。</p>
+          <ul class="bullet-list">
+            <li>企業・店舗専用衣装のキャラクター展開</li>
+            <li>毎月4本のSNS用ショート動画制作</li>
+            <li>動画のタイトル、キャプション、投稿文、ハッシュタグの作成</li>
+            <li>ご縁ガール指定告知URLを含む投稿文の作成</li>
+            <li>企業・店舗管理ページへの動画および投稿情報の納品</li>
+            <li>管理ページを利用した確認、修正依頼、問い合わせ対応</li>
+          </ul>
+
+          <p>動画は、原則として次の仕様で制作します。</p>
+          <ul class="bullet-list">
+            <li><strong>本数：</strong>毎月4本</li>
+            <li><strong>長さ：</strong>原則30秒以上60秒以内</li>
+            <li><strong>形式：</strong>縦型9：16</li>
+            <li><strong>内容：</strong>1動画・1テーマを基本とする</li>
+          </ul>
+
+          <p>毎月4本の構成は、次を目安とします。</p>
+          <ul class="bullet-list">
+            <li><strong>自社・自店舗・自施設に関する動画：</strong>1本または2本</li>
+            <li><strong>近隣の企業・店舗、観光地、寺社、地域施設などを紹介する動画：</strong>2本または3本</li>
+          </ul>
+          <p>具体的な動画テーマ、紹介先、制作内容、納品日は、管理ページ等を通じて協議のうえ決定します。</p>
+        </div>
+      </section>
+
+      <!-- 2．基本料金 -->
+      <section class="article-section">
+        <h2 class="article-title">2．基本料金</h2>
+        <div class="article-body">
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <th>サービス名称</th>
+                <td><strong>SNS動画制作・納品サービス</strong></td>
+              </tr>
+              <tr>
+                <th>月額費用</th>
+                <td><strong>10,000円（税別）</strong>／ 税込月額：<strong>11,000円</strong></td>
+              </tr>
+              <tr>
+                <th>契約期間</th>
+                <td><strong>12カ月間</strong>（1年契約）</td>
+              </tr>
+              <tr>
+                <th>12カ月総額</th>
+                <td><strong>120,000円（税別）</strong>／ 税込総額：<strong>132,000円</strong></td>
+              </tr>
+              <tr>
+                <th>支払方法</th>
+                <td>毎月前払い</td>
+              </tr>
+              <tr>
+                <th>決済方法</th>
+                <td>口座振替 または クレジットカード決済</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>基本料金には、SNSへの投稿作業は含まれません。</p>
+          <p>納品された動画は、原則として企業・店舗・施設自身が管理するSNSアカウントへ投稿していただきます。</p>
+        </div>
+      </section>
+
+      <!-- 3．キャラクターのライセンス費用 -->
+      <section class="article-section">
+        <h2 class="article-title">3．キャラクターのライセンス費用</h2>
+        <div class="article-body">
+          <p>キャラクター使用に伴うライセンス費用、使用料、許諾料およびロイヤルティは一切不要です。</p>
+          <p>ただし、次の費用はライセンス費用とは別に発生します。</p>
+          <ul class="bullet-list">
+            <li>SNS動画制作・納品サービス料金</li>
+            <li>パネルの制作費およびデザイン料</li>
+            <li>グッズの制作費・仕入代金</li>
+            <li>投稿代行オプション料金</li>
+            <li>事前に承認された追加制作費および実費</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 4．等身大パネル -->
+      <section class="article-section">
+        <h2 class="article-title">4．等身大パネル</h2>
+        <div class="article-body">
+          <p>等身大パネル1枚の制作費およびデザイン料は、次のとおりです。</p>
+          <div class="caution-note" style="background: #fff; border-color: var(--primary-color);">
+            <strong style="font-size: 15px; color: #111827;">150,000円（税別）／ 税込 165,000円</strong>
+          </div>
+          <p style="margin-top: 10px;">送料、特殊仕様、追加制作、設置作業その他の費用が必要な場合は、事前に内容と金額をお知らせし、別途協議します。</p>
+          <p>パネルの仕様、数量、納期、所有権などは、申込内容確認書または見積書で決定します。</p>
+        </div>
+      </section>
+
+      <!-- 5．グッズ制作 -->
+      <section class="article-section">
+        <h2 class="article-title">5．グッズ制作</h2>
+        <div class="article-body">
+          <p>グッズの制作費用は、商品、仕様、数量等に応じて別途お見積りします。グッズの種類はあらかじめ限定せず、企画ごとに協議して決定します。</p>
+          <p>見積書および見積内容は、当方の事前承諾なく、第三者、インターネット、SNSその他の媒体へ公開できません。ただし、法令に基づく開示や、守秘義務を負う弁護士・税理士等への開示を除きます。</p>
+          <p>企業・店舗・施設が、当方の許可なくキャラクターグッズを制作、複製、販売または配布することはできません。</p>
+        </div>
+      </section>
+
+      <!-- 6．投稿代行オプション -->
+      <section class="article-section">
+        <h2 class="article-title">6．投稿代行オプション</h2>
+        <div class="article-body">
+          <p>基本サービスでは、完成動画を企業・店舗管理ページへ納品し、企業・店舗・施設自身でSNSへ投稿していただきます。</p>
+          <p>投稿作業も依頼する場合は、次の投稿代行オプションを利用できます。</p>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>内容</th>
+                <th>投稿数</th>
+                <th>追加料金</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1媒体投稿</strong></td>
+                <td>月4投稿</td>
+                <td><strong>月額 5,000円（税別）</strong></td>
+              </tr>
+              <tr>
+                <td><strong>2媒体投稿</strong></td>
+                <td>最大月8投稿</td>
+                <td><strong>月額 8,000円（税別）</strong></td>
+              </tr>
+              <tr>
+                <td><strong>4媒体投稿</strong></td>
+                <td>最大月16投稿</td>
+                <td><strong>月額 15,000円（税別）</strong></td>
+              </tr>
+              <tr>
+                <td><strong>初期アカウント連携</strong></td>
+                <td>最大4媒体</td>
+                <td><strong>初回 10,000円（税別）</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p>対象SNS、投稿アカウント、開始日、投稿時間等は、別途確認して決定します。</p>
+          <p>投稿代行には、原則として次の業務を含みません。</p>
+          <ul class="bullet-list">
+            <li>広告出稿</li>
+            <li>コメントへの返信</li>
+            <li>ダイレクトメッセージへの返信</li>
+            <li>フォロワー管理</li>
+            <li>炎上対応</li>
+            <li>現地撮影</li>
+            <li>詳細な分析報告</li>
+          </ul>
+          <p>追加業務が必要な場合は、事前に協議して決定します。</p>
+        </div>
+      </section>
+
+      <!-- 7．SNS投稿時の条件 -->
+      <section class="article-section">
+        <h2 class="article-title">7．SNS投稿時の条件</h2>
+        <div class="article-body">
+          <p>企業・店舗・施設が動画をSNSへ投稿する場合は、次の条件を守っていただきます。</p>
+          <ul class="bullet-list">
+            <li>納品された動画を変更しない</li>
+            <li>当方が用意したキャプション案を原則として使用する</li>
+            <li>当方が指定する「ご縁ガール告知URL」を投稿文またはキャプションへ記載する</li>
+            <li>告知URLを無断で削除または変更しない</li>
+            <li>キャラクターおよびご縁ガールの信用や世界観を損なう投稿を行わない</li>
+          </ul>
+          <p>SNSの仕様上、URLを直接リンクとして表示できない場合は、当方が指定する掲載方法に従っていただきます。</p>
+        </div>
+      </section>
+
+      <!-- 8．キャラクター画像の使用条件 -->
+      <section class="article-section">
+        <h2 class="article-title">8．キャラクター画像の使用条件</h2>
+        <div class="article-body">
+          <p>キャラクター画像は、事前に使用目的、媒体、場所、内容、期間を申請し、許可を受けた範囲でのみ使用できます。</p>
+          <p>キャラクター画像の加工・変更は禁止します。禁止される行為には、次のものを含みます。</p>
+          <ul class="bullet-list">
+            <li>色の変更</li>
+            <li>比率やサイズバランスの変更</li>
+            <li>表情、衣装、ポーズの変更</li>
+            <li>切抜き、トリミング、反転</li>
+            <li>加筆、文字入れ、背景との無断合成</li>
+            <li>キャラクター名の変更</li>
+            <li>第三者へのデータ提供</li>
+            <li>生成AIへの入力</li>
+            <li>AIによる再生成</li>
+            <li>学習用データとしての使用</li>
+          </ul>
+          <p>画像の変更が必要な場合は、当方が制作します。</p>
+        </div>
+      </section>
+
+      <!-- 9．動画の制作および利用制限 -->
+      <section class="article-section">
+        <h2 class="article-title">9．動画の制作および利用制限</h2>
+        <div class="article-body">
+          <p>企業・店舗・施設が、キャラクター画像から動画、アニメーション、音声付き映像、生成AI映像等を制作することはできません。キャラクター動画の企画、制作および編集は、当方が行います。</p>
+          <p>納品動画および制作過程で生じた台本、音声、画像、編集データ等の知的財産権は、当方または正当な権利者に帰属します。</p>
+          <p>企業・店舗・施設は、許可されたSNS投稿以外に、納品動画を次の用途へ使用できません。</p>
+          <ul class="bullet-list">
+            <li>再編集</li>
+            <li>切抜き</li>
+            <li>合成</li>
+            <li>広告への転用</li>
+            <li>テレビ、館内モニター、デジタルサイネージ等での上映</li>
+            <li>第三者への提供</li>
+            <li>商品化</li>
+            <li>別アカウントへの提供</li>
+            <li>生成AIへの入力</li>
+            <li>その他の二次使用</li>
+          </ul>
+          <p>別の用途で使用を希望する場合は、事前の許可が必要です。</p>
+        </div>
+      </section>
+
+      <!-- 10．管理ページ -->
+      <section class="article-section">
+        <h2 class="article-title">10．管理ページ</h2>
+        <div class="article-body">
+          <p>動画、タイトル、キャプション、投稿文、ハッシュタグ等は、原則として企業・店舗管理ページへアップロードして納品します。管理ページへのアップロード日を納品日として取り扱います。</p>
+          <p>次の手続きも、原則として管理ページで行います。</p>
+          <ul class="bullet-list">
+            <li>キャラクターデザインの打合せ</li>
+            <li>衣装、ポーズ、背景等の確認</li>
+            <li>施設情報および素材の提出</li>
+            <li>動画内容の確認</li>
+            <li>修正依頼</li>
+            <li>納品確認</li>
+            <li>問い合わせ</li>
+            <li>契約に関する連絡</li>
+            <li>解約・更新の連絡</li>
+          </ul>
+          <p>企業・店舗・施設には、管理ページの案内、注意事項、提出期限等を定期的に確認していただきます。</p>
+          <p>料金、契約期間、利用許諾の範囲などの重要条件は、管理ページへの掲載だけで一方的に変更しません。</p>
+        </div>
+      </section>
+
+      <!-- 11．契約期間と自動更新 -->
+      <section class="article-section">
+        <h2 class="article-title">11．契約期間と自動更新</h2>
+        <div class="article-body">
+          <p>契約期間は、契約開始日から12カ月間です。</p>
+          <p>契約満了日の30日前までに、いずれからも管理ページ、書面または電子メール等による終了の意思表示がない場合、同一条件でさらに12カ月間自動更新します。</p>
+          <p>期間満了で終了する場合、中途解約精算金は発生しません。</p>
+          <p>ただし、次の支払義務は残ります。</p>
+          <ul class="bullet-list">
+            <li>契約満了日までの料金</li>
+            <li>未払金</li>
+            <li>発注済みのパネル・グッズ代金</li>
+            <li>承認済みの追加費用</li>
+            <li>取消しのできない実費</li>
+          </ul>
+          <p>更新後の料金その他の重要条件を変更する場合は、更新前に双方が記録に残る方法で合意します。</p>
+        </div>
+      </section>
+
+      <!-- 12．中途解約 -->
+      <section class="article-section">
+        <h2 class="article-title">12．中途解約</h2>
+        <div class="article-body">
+          <p>契約期間中に企業・店舗・施設の都合で解約する場合は、終了希望日の30日前までにお申し出ください。</p>
+          <p>中途解約日は、通知から30日を経過した日以後の月末、または双方が合意した日とします。</p>
+          <p>中途解約時には、次の費用が発生します。</p>
+          <ul class="bullet-list">
+            <li>解約月までの基本サービス料金</li>
+            <li>基本サービス料金2カ月分相当の中途解約精算金</li>
+            <li>未払料金</li>
+            <li>制作着手済みの追加制作費</li>
+            <li>発注済みで取消しのできないパネル・グッズ等の費用</li>
+            <li>承認済みの有料素材、出張その他の実費</li>
+          </ul>
+          <p>契約満了までの残額が基本サービス料金2カ月分未満の場合、中途解約精算金は、その残額を上限とします。</p>
+          <p>天災、火災、代表者または事業主の重篤な疾病・負傷、行政による営業停止等、責任を負うことのできない事情で事業継続が著しく困難となった場合は、資料を確認したうえで、中途解約精算金の全部または一部を免除することがあります。</p>
+          <p>売上不振、予算削減、担当者変更、社内方針変更または自主的な閉店・廃業は、原則として自動的な免除対象にはなりません。ただし、具体的な事情に応じて協議します。</p>
+        </div>
+      </section>
+
+      <!-- 13．契約終了後の取扱い -->
+      <section class="article-section">
+        <h2 class="article-title">13．契約終了後の取扱い</h2>
+        <div class="article-body">
+          <p>契約が終了した場合は、原則として次の対応が必要です。</p>
+          
+          <div style="margin-top: 10px;">
+            <p><strong>【キャラクター画像】</strong></p>
+            <p>契約終了後は、新たな使用を停止し、終了後10営業日以内に画像データを削除または返還してください。ウェブサイト、広告、印刷物等に掲載しているキャラクター画像や導入店表示も、原則として削除してください。</p>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <p><strong>【パネル】</strong></p>
+            <p>購入したパネルそのものの所有権は、企業・店舗・施設に残ります。ただし、契約終了後は展示を停止し、終了後10営業日以内に撤去してください。撤去後は第三者の目に触れない場所で保管するか、双方で協議して返却または処分します。</p>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <p><strong>【グッズ在庫】</strong></p>
+            <p>期間満了または通常の中途解約の場合、未払金がないことを条件として、契約終了時の正規在庫を終了日から60日間販売できます。この期間中は、新しい製造、追加仕入れ、再注文はできません。60日経過後の在庫は、返却、廃棄その他の方法を協議します。当方には在庫の買い取り義務はありません。</p>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <p><strong>【投稿済み動画】</strong></p>
+            <p>契約期間中に適法に投稿した動画は、契約終了後もSNS上に残すことができます。</p>
+            <p>ただし、契約終了後は次の行為ができません。</p>
+            <ul class="bullet-list">
+              <li>新規投稿</li>
+              <li>再投稿</li>
+              <li>再編集</li>
+              <li>切抜き</li>
+              <li>広告への転用</li>
+              <li>別媒体への転載</li>
+              <li>第三者への提供</li>
+              <li>その他の二次使用</li>
+            </ul>
+            <p>契約終了時点で未投稿の動画や予約投稿中の動画は、新たに投稿できません。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 14．紹介先施設と使用素材 -->
+      <section class="article-section">
+        <h2 class="article-title">14．紹介先施設と使用素材</h2>
+        <div class="article-body">
+          <p>近隣の企業・店舗、観光地、寺社、地域施設等を動画で紹介する場合は、紹介可能施設リストや管理ページを通じて紹介先を決定します。</p>
+          <p>第三者が所有する写真、動画、ロゴ、音楽、文章、人物の肖像等は、必要な許可が確認できたものだけを使用します。</p>
+          <p>企業・店舗・施設から素材を提供する場合は、当該素材を動画制作や本サービスに使用できる権利・許可を得たうえで提出してください。</p>
+          <p>営業時間、所在地、価格、商品内容等の情報は、正確な内容を提出してください。</p>
+        </div>
+      </section>
+
+      <!-- 15．成果について -->
+      <section class="article-section">
+        <h2 class="article-title">15．成果について</h2>
+        <div class="article-body">
+          <p>当方は、適切に動画制作およびサービス提供を行いますが、次の成果を保証するものではありません。</p>
+          <ul class="bullet-list">
+            <li>動画の再生回数</li>
+            <li>フォロワー数</li>
+            <li>来店・来訪者数</li>
+            <li>売上</li>
+            <li>予約数</li>
+            <li>検索順位</li>
+            <li>SNSでの拡散</li>
+          </ul>
+          <p>SNSの仕様、アルゴリズム、審査、障害、利用制限等により、配信方法や表示結果が変わる場合があります。</p>
+          <p>企業・店舗・施設が動画を投稿しなかった場合や、投稿時期が遅れた場合も、成果を保証できません。</p>
+        </div>
+      </section>
+
+      <!-- 16．本書と正式契約書の関係 -->
+      <section class="article-section">
+        <h2 class="article-title">16．本書と正式契約書の関係</h2>
+        <div class="article-body">
+          <p>本書は、お申込み前に重要事項を確認していただくための概要です。</p>
+          <p>正式な契約は、次の書類および記録により成立します。</p>
+          <ul class="bullet-list">
+            <li>ご縁ガール通常導入企業用SNS動画制作・投稿代行サービス契約書</li>
+            <li>通常導入企業申込内容確認書</li>
+            <li>見積書</li>
+            <li>管理ページ上の申込記録</li>
+            <li>電子メールその他双方が確認できる合意記録</li>
+          </ul>
+          <p>本書に記載のない事項は、正式な契約書に従います。</p>
+        </div>
+      </section>
+
+      <!-- 発行元情報 -->
+      <footer class="doc-footer">
+        <div>
+          <div class="doc-issuer-name">ティーズデリー / ご縁ガール運営事務局</div>
+          <div>代表：菊地 孝史</div>
+          <div>所在地：栃木県那須塩原市三島3丁目124-26</div>
+          <div>電話番号：090-1056-8611</div>
+          <div>メール：ts.dely@gmail.com</div>
+        </div>
+        <div style="text-align: right;">
+          <p>&copy; 2026 TS DELY &amp; GOEN GIRL PROJECT</p>
+          <p style="font-size: 11px; margin-top: 4px;">ご縁ガール導入サービス重要事項説明書 (Ver 1.0)</p>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+</body>
+</html>
