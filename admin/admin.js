@@ -240,53 +240,69 @@ function saveGhTokenFromUI() {
 }
 window.saveGhTokenFromUI = saveGhTokenFromUI;
 
+function switchAdminTab(tabId) {
+  const navItems = document.querySelectorAll(".nav-item[data-tab]");
+  navItems.forEach(n => n.classList.toggle("active", n.dataset.tab === tabId));
+  
+  document.querySelectorAll(".tab-pane").forEach(p => {
+    p.classList.toggle("active", p.id === `tab-${tabId}`);
+  });
+  
+  const titleMap = {
+    dashboard: "ダッシュボード（概要・KPI）",
+    companies: "登録企業・店舗管理",
+    sales: "売上・サブスクリプションデータ",
+    payments: "決済・請求ステータス",
+    panels: "パネル設置情報管理",
+    goods: "グッズ情報・在庫管理",
+    analytics: "会員・ファン回遊KPI分析（要件20）",
+    reservations: "対象グッズ 現地受取予約管理（要件11）",
+    hiroba: "ご縁ひろば・通報モデレーション管理",
+    "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
+    "video-production": "全国1,000店舗対応 動画制作統合管理システム (月4,000本)",
+    "goen-network": "ご縁ネットワーク基盤（地域紹介可能施設・許諾管理）",
+    "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
+    meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳"
+  };
+  document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
+  if (tabId === "analytics") renderAnalytics();
+  if (tabId === "reservations") renderReservations();
+  if (tabId === "hiroba") renderAdminHiroba();
+  if (tabId === "partner-portal") renderAdminPartnerPortal();
+  if (tabId === "video-production" && window.renderVideoProductionTab) renderVideoProductionTab();
+  if (tabId === "goen-network" && window.renderGoenNetworkTab) renderGoenNetworkTab();
+  if (tabId === "supply-chain") renderSupplyChainAll();
+  if (tabId === "meetings") renderMeetingsAll();
 
+  // Auto scroll to content on mobile so user does not need to scroll down manually
+  if (window.innerWidth <= 900) {
+    const contentEl = document.querySelector(".content") || document.getElementById(`tab-${tabId}`);
+    if (contentEl) {
+      setTimeout(() => {
+        const topBar = document.querySelector(".topbar");
+        const yOffset = topBar ? topBar.offsetHeight + 10 : 60;
+        const y = contentEl.getBoundingClientRect().top + window.pageYOffset - yOffset;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }, 50);
+    }
+  }
+}
+window.switchAdminTab = switchAdminTab;
 
 function setupNavigation() {
   const navItems = document.querySelectorAll(".nav-item[data-tab]");
   navItems.forEach(item => {
     item.addEventListener("click", () => {
-      navItems.forEach(n => n.classList.remove("active"));
-      item.classList.add("active");
-      
-      const tabId = item.dataset.tab;
-      document.querySelectorAll(".tab-pane").forEach(p => {
-        p.classList.toggle("active", p.id === `tab-${tabId}`);
-      });
-      
-      const titleMap = {
-        dashboard: "ダッシュボード（概要・KPI）",
-        companies: "登録企業・店舗管理",
-        sales: "売上・サブスクリプションデータ",
-        payments: "決済・請求ステータス",
-        panels: "パネル設置情報管理",
-        goods: "グッズ情報・在庫管理",
-        analytics: "会員・ファン回遊KPI分析（要件20）",
-        reservations: "対象グッズ 現地受取予約管理（要件11）",
-        hiroba: "ご縁ひろば・通報モデレーション管理",
-        "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
-        "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
-        meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳"
-      };
-      document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
-      if (tabId === "analytics") renderAnalytics();
-      if (tabId === "reservations") renderReservations();
-      if (tabId === "hiroba") renderAdminHiroba();
-      if (tabId === "partner-portal") renderAdminPartnerPortal();
-      if (tabId === "supply-chain") renderSupplyChainAll();
-      if (tabId === "meetings") renderMeetingsAll();
-
-      // Auto scroll to content on mobile so user does not need to scroll down manually
-      if (window.innerWidth <= 900) {
-        const contentEl = document.querySelector(".content") || document.getElementById(`tab-${tabId}`);
-        if (contentEl) {
-          setTimeout(() => {
-            contentEl.scrollIntoView({ behavior: "smooth", block: "start" });
-          }, 60);
-        }
-      }
+      switchAdminTab(item.dataset.tab);
     });
   });
+
+  if (window.location.hash) {
+    const hashTab = window.location.hash.replace("#", "");
+    if (document.getElementById(`tab-${hashTab}`)) {
+      switchAdminTab(hashTab);
+    }
+  }
 }
 
 function setupEventListeners() {

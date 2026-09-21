@@ -1,0 +1,963 @@
+/**
+ * ご縁ガール 検証用バックエンドAPIサーバー (server/server.js)
+ * Port: 8090
+ * Node.js 標準モジュールのみで構築（ACIDトランザクション、暗号論的認証、RBAC、多重検査）
+ */
+
+const http = require('node:http');
+const url = require('node:url');
+const path = require('node:path');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+
+const { db, PRIVATE_STORAGE_DIR, UPLOADS_DIR } = require('./db');
+const { login, verifySession, logout, generateSpotToken, verifySpotToken, revokeSpotToken } = require('./auth');
+const { inspectAndSaveAsset } = require('./upload_inspector');
+const { validateVideoProductionEligibility, CHARACTER_BINDINGS } = require('./validator');
+const {
+  FEATURE_FLAGS,
+  ALLOWED_ADMIN_TEST_EMAILS,
+  maskEmail,
+  maskPhone,
+  getSecretManagerStatus,
+  sendEmailViaSesSandbox,
+  sendLineViaApiSandbox,
+  recordSesEvent
+} = require('./communication_adapter');
+const {
+  CONTACT_TYPES,
+  buildContactTemplate,
+  checkDuplicationAndEligibility,
+  createContactTask,
+  recordManualSent,
+  handleSpotSuspension
+} = require('./contact_manager');
+
+const PORT = process.env.PORT || 8090;
+
+// JSON レスポンスヘルパー
+function sendJson(res, statusCode, data) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id'
+  });
+  res.end(JSON.stringify(data));
+}
+
+// リクエストボディ解析
+function parseBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 10 * 1024 * 1024) { // 10MB limit for JSON
+        req.destroy();
+        reject(new Error('Payload Too Large'));
+      }
+    });
+    req.on('end', () => {
+      if (!body) return resolve({});
+      try {
+        resolve(JSON.parse(body));
+      } catch (e) {
+        resolve({ raw: body });
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+// バイナリボディ解析（素材アップロード用）
+function parseBinaryBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let totalLen = 0;
+    req.on('data', chunk => {
+      chunks.push(chunk);
+      totalLen += chunk.length;
+      if (totalLen > 110 * 1024 * 1024) { // 110MB limit
+        req.destroy();
+        reject(new Error('Payload Too Large'));
+      }
+    });
+    req.on('end', () => {
+      resolve(Buffer.concat(chunks));
+    });
+    req.on('error', reject);
+  });
+}
+
+// 認証ヘッダーからセッション取得
+function getSession(req) {
+  const authHeader = req.headers['authorization'];
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  return verifySession(token);
+}
+
+const server = http.createServer(async (req, res) => {
+  const parsedUrl = url.parse(req.url, true);
+  const pathname = parsedUrl.pathname;
+  const method = req.method;
+
+  // CORS プリフライト対応
+  if (method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id'
+    });
+    return res.end();
+  }
+
+  // セキュリティ対策: private_storage への直接HTTPアクセスは 404/403 で完全遮断
+  if (pathname.includes('private_storage') || pathname.includes('.sqlite') || pathname.includes('uploads')) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('403 Forbidden: 非公開ディレクトリへの直接アクセスは禁止されています');
+  }
+
+  try {
+    // =========================================================================
+    // 1. 認証 API
+    // =========================================================================
+    if (pathname === '/api/auth/login' && method === 'POST') {
+      const { username, password } = await parseBody(req);
+      const result = login(username, password);
+      return sendJson(res, result.error ? result.status : 200, result);
+    }
+
+    if (pathname === '/api/auth/me' && method === 'GET') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+      return sendJson(res, 200, { user: session });
+    }
+
+    if (pathname === '/api/auth/logout' && method === 'POST') {
+      const authHeader = req.headers['authorization'];
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        logout(authHeader.slice(7).trim());
+      }
+      return sendJson(res, 200, { success: true });
+    }
+
+    // =========================================================================
+    // 2. システム設定 API（運営者名・担当者名の動的取得）
+    // =========================================================================
+    if (pathname === '/api/system/settings' && method === 'GET') {
+      const row = db.prepare('SELECT value FROM system_settings WHERE key = ?').get('operator_info');
+      const data = row ? JSON.parse(row.value) : {};
+      return sendJson(res, 200, { settings: data });
+    }
+
+    if (pathname === '/api/system/settings' && method === 'PUT') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+      const body = await parseBody(req);
+      db.prepare(`
+        INSERT INTO system_settings (key, value, updated_at)
+        VALUES ('operator_info', ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+      `).run(JSON.stringify(body), new Date().toISOString());
+      return sendJson(res, 200, { success: true });
+    }
+
+    // =========================================================================
+    // 3. 施設マスター API (公開情報 vs 非公開情報の物理分離)
+    // =========================================================================
+    if (pathname === '/api/spots/public' && method === 'GET') {
+      // 公開データのみ返却（担当者名・電話・メール・内部メモはSQLレベルで一切取得しない）
+      const { pref, city, category, ready_only, query: q } = parsedUrl.query;
+      let sql = 'SELECT * FROM spots_public WHERE 1=1';
+      const params = [];
+
+      if (pref) { sql += ' AND pref_code = ?'; params.push(pref); }
+      if (city) { sql += ' AND city_code = ?'; params.push(city); }
+      if (category) { sql += ' AND category = ?'; params.push(category); }
+      if (ready_only === 'true') { sql += ' AND is_video_ready = 1'; }
+      if (q) { sql += ' AND (name LIKE ? OR address LIKE ? OR experience LIKE ?)'; params.push(`%${q}%`, `%${q}%`, `%${q}%`); }
+
+      sql += ' ORDER BY created_at DESC';
+      const spots = db.prepare(sql).all(...params);
+
+      // 各施設の承認済み素材（公開サムネイル）と最新許可情報を結合
+      const result = spots.map(s => {
+        const assets = db.prepare('SELECT asset_id, asset_type, filename, caption FROM spot_assets WHERE spot_id = ? AND inspected_status = ?').all(s.spot_id, 'APPROVED');
+        return {
+          ...s,
+          is_video_ready: Boolean(s.is_video_ready),
+          assets
+        };
+      });
+
+      return sendJson(res, 200, { spots: result });
+    }
+
+    if (pathname.match(/^\/api\/spots\/([^/]+)\/public$/) && method === 'GET') {
+      const spotId = pathname.split('/')[3];
+      const spot = db.prepare('SELECT * FROM spots_public WHERE spot_id = ?').get(spotId);
+      if (!spot) return sendJson(res, 404, { error: '施設が見つかりません' });
+      const assets = db.prepare('SELECT asset_id, asset_type, filename, caption FROM spot_assets WHERE spot_id = ? AND inspected_status = ?').all(spotId, 'APPROVED');
+      return sendJson(res, 200, { spot: { ...spot, is_video_ready: Boolean(spot.is_video_ready), assets } });
+    }
+
+    // 非公開情報の取得（super_admin のみ許可・他店舗や一般は 403 Forbidden で完全遮断）
+    if (pathname.match(/^\/api\/spots\/([^/]+)\/private$/) && method === 'GET') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '403 Forbidden: 担当者・連絡先等の非公開情報へのアクセス権限がありません' });
+      }
+      const spotId = pathname.split('/')[3];
+      const priv = db.prepare('SELECT * FROM spots_private WHERE spot_id = ?').get(spotId);
+      const permissions = db.prepare('SELECT * FROM spot_permissions WHERE spot_id = ? ORDER BY created_at DESC').all(spotId);
+      const contactTasks = db.prepare('SELECT * FROM contact_tasks WHERE spot_id = ? ORDER BY created_at DESC').all(spotId);
+
+      return sendJson(res, 200, {
+        private_info: priv || {},
+        permissions: permissions || [],
+        contact_tasks: contactTasks || []
+      });
+    }
+
+    // 施設新規登録（運営管理者による登録 または 参加店舗による推薦登録）
+    if (pathname === '/api/spots' && method === 'POST') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      const body = await parseBody(req);
+      const spotId = 'SPOT_' + Date.now().toString().slice(-6);
+
+      // 参加店舗からの推薦の場合は STORE_NOMINATED、管理者の場合は ADMIN_CANDIDATE または COOPERATIVE_SPOT
+      const categoryType = session.role === 'store_owner' ? 'STORE_NOMINATED' : (body.category_type || 'ADMIN_CANDIDATE');
+
+      db.prepare(`
+        INSERT INTO spots_public (
+          spot_id, name, name_kana, pref_code, city_code, region_id, address, lat, lng,
+          category, official_url, experience, business_hours, holiday, reservation_req,
+          notice, category_type, is_video_ready, is_test_data, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+      `).run(
+        spotId, body.name, body.name_kana || body.name, body.pref_code || '09', body.city_code || '09000',
+        body.region_id || 'REG_NASU', body.address, body.lat || 36.9, body.lng || 140.0,
+        body.category || '未分類', body.official_url || '', body.experience || '',
+        body.business_hours || '', body.holiday || '', body.reservation_req || '',
+        body.notice || '', categoryType, body.is_test_data ? 1 : 0,
+        new Date().toISOString(), new Date().toISOString()
+      );
+
+      // 非公開情報（担当者等）
+      db.prepare(`
+        INSERT INTO spots_private (
+          spot_id, contact_person_name, contact_person_role, contact_phone, contact_email,
+          internal_memo, source_info_verified_at, registration_channel, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        spotId, body.contact_person_name || '', body.contact_person_role || '',
+        body.contact_phone || '', body.contact_email || '',
+        body.internal_memo || (session.role === 'store_owner' ? `店舗 [${session.store_id}] からの推薦` : '運営登録'),
+        new Date().toISOString().split('T')[0],
+        session.role === 'store_owner' ? 'STORE_RECOMMEND' : 'ADMIN_DIRECT',
+        new Date().toISOString()
+      );
+
+      // 店舗推薦の場合、推薦履歴とご縁エッジも同時に安全に記録
+      if (session.role === 'store_owner') {
+        const nomId = 'NOM_' + Date.now();
+        db.prepare(`
+          INSERT INTO spot_nominations (
+            nomination_id, store_id, spot_id, reason, experience_target, relationship, allow_name_disclosure, status, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
+        `).run(
+          nomId, session.store_id, spotId, body.reason || '', body.experience || '',
+          body.relationship || '', body.allow_name_disclosure !== undefined ? (body.allow_name_disclosure ? 1 : 0) : 1,
+          new Date().toISOString()
+        );
+
+        const edgeId = 'EDGE_' + session.store_id + '_' + spotId;
+        db.prepare(`
+          INSERT INTO goen_edges (edge_id, source_store_id, target_spot_id, status, public_setting, created_at, updated_at)
+          VALUES (?, ?, ?, 'NOMINATED', 1, ?, ?)
+          ON CONFLICT(source_store_id, target_spot_id) DO NOTHING
+        `).run(edgeId, session.store_id, spotId, new Date().toISOString(), new Date().toISOString());
+
+        db.prepare(`
+          INSERT INTO goen_events (event_id, edge_id, event_type, details, created_at)
+          VALUES (?, ?, 'NOMINATED', ?, ?)
+        `).run('EVT_' + Date.now(), edgeId, JSON.stringify({ reason: body.reason, store_id: session.store_id }), new Date().toISOString());
+      }
+
+      return sendJson(res, 201, { success: true, spot_id: spotId });
+    }
+
+    // 掲載停止タスク発行（新規利用即時遮断 ＋ 制作中動画停止 ＋ オプトアウト連動 ＋ 既存動画確認タスク作成）
+    if (pathname.match(/^\/api\/spots\/([^/]+)\/suspend$/) && method === 'PUT') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+      const spotId = pathname.split('/')[3];
+      const { reason } = await parseBody(req);
+
+      const suspendResult = handleSpotSuspension({
+        spotId,
+        reason: reason || '掲載停止要請を受理',
+        actorId: session.username || session.id
+      });
+
+      // ご縁イベント記録
+      const edges = db.prepare('SELECT edge_id FROM goen_edges WHERE target_spot_id = ?').all(spotId);
+      for (const e of edges) {
+        db.prepare(`
+          INSERT INTO goen_events (event_id, edge_id, event_type, details, created_at)
+          VALUES (?, ?, 'SUSPENDED', ?, ?)
+        `).run('EVT_' + Date.now() + '_' + Math.random().toString().slice(2, 6), e.edge_id, JSON.stringify({ reason }), new Date().toISOString());
+      }
+
+      return sendJson(res, 200, { success: true, ...suspendResult });
+    }
+
+    // =========================================================================
+    // 4. 紹介先専用ページ API (セキュアトークン検証・共通/個別許可・素材提出)
+    // =========================================================================
+    if (pathname === '/api/spot-portal/verify' && method === 'POST') {
+      const { token } = await parseBody(req);
+      const verifyResult = verifySpotToken(token, 'view');
+      if (!verifyResult.valid) {
+        return sendJson(res, verifyResult.status || 401, { error: verifyResult.reason });
+      }
+
+      const spot = db.prepare('SELECT * FROM spots_public WHERE spot_id = ?').get(verifyResult.spot_id);
+      const priv = db.prepare('SELECT * FROM spots_private WHERE spot_id = ?').get(verifyResult.spot_id);
+      const settingsRow = db.prepare('SELECT value FROM system_settings WHERE key = ?').get('operator_info');
+      const operatorInfo = settingsRow ? JSON.parse(settingsRow.value) : {};
+
+      // 推薦元店舗の開示設定確認
+      const nomination = db.prepare('SELECT * FROM spot_nominations WHERE spot_id = ? ORDER BY created_at DESC LIMIT 1').get(verifyResult.spot_id);
+      let recommenderName = null;
+      if (nomination) {
+        if (nomination.allow_name_disclosure === 1) {
+          const storeUser = db.prepare('SELECT display_name FROM users WHERE store_id = ?').get(nomination.store_id);
+          recommenderName = storeUser ? storeUser.display_name : nomination.store_id;
+        } else {
+          recommenderName = '近隣の提携パートナー様（名称非開示）';
+        }
+      }
+
+      return sendJson(res, 200, {
+        valid: true,
+        spot,
+        recommender_name: recommenderName,
+        operator_info: operatorInfo,
+        allowed_actions: verifyResult.allowed_actions
+      });
+    }
+
+    // 紹介先回答（承諾 / 辞退 / 修正）
+    if (pathname === '/api/spot-portal/consent' && method === 'POST') {
+      const {
+        token,
+        action, // 'CONSENT' or 'DECLINE' or 'MODIFY_CONSENT'
+        permission_type, // 'COMMON' or 'INDIVIDUAL'
+        granter_name,
+        granter_role,
+        allowed_sns,
+        character_composite_scope,
+        is_one_time,
+        notes,
+        partnership_intent // 'INTRO_ONLY' / 'WANNA_SEE_INFO' / 'WANT_CONSULTATION' / 'NO_GUIDE'
+      } = await parseBody(req);
+
+      const verifyResult = verifySpotToken(token, action === 'DECLINE' ? 'decline' : 'consent');
+      if (!verifyResult.valid) {
+        return sendJson(res, verifyResult.status || 401, { error: verifyResult.reason });
+      }
+
+      const spotId = verifyResult.spot_id;
+
+      if (action === 'DECLINE') {
+        // 辞退
+        db.prepare("UPDATE spots_public SET category_type = 'ADMIN_CANDIDATE', is_video_ready = 0 WHERE spot_id = ?").run(spotId);
+        revokeSpotToken(token);
+        return sendJson(res, 200, { success: true, message: '辞退のご連絡を受け付けました。ご協力ありがとうございました。' });
+      }
+
+      // 承諾（共通許可 or 個別許可）
+      if (!granter_name || !granter_role) {
+        return sendJson(res, 400, { error: '回答者のお名前と役職を入力してください' });
+      }
+
+      const permId = 'PERM_' + spotId + '_' + Date.now();
+      const validFrom = new Date().toISOString();
+      const validUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(); // 1年間
+
+      // 推薦元店舗の取得
+      const nomination = db.prepare('SELECT store_id FROM spot_nominations WHERE spot_id = ?').get(spotId);
+      const targetStoreIds = permission_type === 'INDIVIDUAL' && nomination ? [nomination.store_id] : [];
+
+      db.prepare(`
+        INSERT INTO spot_permissions (
+          permission_id, spot_id, permission_type, granter_name, granter_role, granted_at,
+          terms_version, target_store_ids, allowed_sns, character_composite_scope,
+          is_one_time, valid_from, valid_until, post_expiration_policy, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'v2026.1', ?, ?, ?, ?, ?, ?, 'ARCHIVE_REMAIN', 'ACTIVE', ?)
+      `).run(
+        permId, spotId, permission_type || 'COMMON', granter_name, granter_role, validFrom,
+        JSON.stringify(targetStoreIds), JSON.stringify(allowed_sns || ['instagram', 'tiktok', 'youtube']),
+        character_composite_scope || '店舗専用衣装キャラクターによる施設紹介および合成演出',
+        is_one_time ? 1 : 0, validFrom, validUntil, new Date().toISOString()
+      );
+
+      // 施設公開情報を「紹介協力施設 (COOPERATIVE_SPOT)」および「制作可能 (is_video_ready = 1)」へ更新
+      db.prepare(`
+        UPDATE spots_public
+        SET category_type = 'COOPERATIVE_SPOT', is_video_ready = 1, updated_at = ?
+        WHERE spot_id = ?
+      `).run(new Date().toISOString(), spotId);
+
+      // 担当者情報を更新
+      db.prepare(`
+        UPDATE spots_private
+        SET contact_person_name = ?, contact_person_role = ?, source_info_verified_at = ?, updated_at = ?
+        WHERE spot_id = ?
+      `).run(granter_name, granter_role, new Date().toISOString().split('T')[0], new Date().toISOString(), spotId);
+
+      // ご縁イベント記録
+      const edges = db.prepare('SELECT edge_id FROM goen_edges WHERE target_spot_id = ?').all(spotId);
+      for (const e of edges) {
+        db.prepare(`
+          INSERT INTO goen_events (event_id, edge_id, event_type, details, created_at)
+          VALUES (?, ?, 'PERMITTED', ?, ?)
+        `).run('EVT_' + Date.now() + '_' + Math.random().toString().slice(2, 6), e.edge_id, JSON.stringify({
+          permission_type, granter_name, granter_role
+        }), new Date().toISOString());
+      }
+
+      // 導入相談の希望がある場合の連携通知
+      if (partnership_intent && partnership_intent !== 'NO_GUIDE') {
+        db.prepare(`
+          INSERT INTO notifications (notif_id, category, recipient_type, recipient_id, title, body, metadata, is_read, created_at)
+          VALUES (?, 'IN_APP_NOTIFICATION', 'ADMIN', 'ADMIN', ?, ?, ?, 0, ?)
+        `).run(
+          'NOTIF_INTENT_' + Date.now(),
+          `【導入相談希望】施設 [${spotId}] よりご縁ガール案内希望を受け付けました`,
+          `施設 [${spotId}]（回答者: ${granter_name} 様）より「${partnership_intent}」の選択がありました。オンライン面談等のご案内を行ってください。`,
+          JSON.stringify({ spot_id: spotId, intent: partnership_intent, granter_name }),
+          new Date().toISOString()
+        );
+      }
+
+      return sendJson(res, 200, { success: true, message: '承諾を安全に登録いたしました。ご縁をつなげてまいります！' });
+    }
+
+    // 素材アップロード（バイナリ検査＆保存）
+    if (pathname === '/api/spot-portal/upload-asset' && method === 'POST') {
+      const token = parsedUrl.query.token;
+      const verifyResult = verifySpotToken(token, 'submit_assets');
+      if (!verifyResult.valid) {
+        return sendJson(res, verifyResult.status || 401, { error: verifyResult.reason });
+      }
+
+      const spotId = verifyResult.spot_id;
+      const originalFilename = decodeURIComponent(req.headers['x-filename'] || 'upload.jpg');
+      const declaredMimeType = req.headers['content-type'] || 'image/jpeg';
+
+      const buffer = await parseBinaryBody(req);
+      const inspectResult = inspectAndSaveAsset(buffer, originalFilename, declaredMimeType, spotId);
+
+      if (inspectResult.error) {
+        return sendJson(res, inspectResult.status || 400, { error: inspectResult.error });
+      }
+
+      const asset = inspectResult.asset;
+      db.prepare(`
+        INSERT INTO spot_assets (
+          asset_id, spot_id, asset_type, filename, original_name, mime_type, file_size, file_path,
+          caption, copyright_owner, inspected_status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
+      `).run(
+        asset.asset_id, asset.spot_id, asset.asset_type, asset.filename, asset.original_name,
+        asset.mime_type, asset.file_size, asset.file_path, '紹介先アップロード素材',
+        '紹介先施設ご提供', new Date().toISOString()
+      );
+
+      return sendJson(res, 201, { success: true, asset_id: asset.asset_id });
+    }
+
+    // =========================================================================
+    // 5. 外部連絡チャネル＆連絡タスク API（Amazon SES / LINE Messaging API）
+    // =========================================================================
+
+    // Secret Manager 接続状態取得（※APIキー値は含まない）
+    if (pathname === '/api/system/secrets-status' && method === 'GET') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+      return sendJson(res, 200, getSecretManagerStatus());
+    }
+
+    // 連絡文面プレビュー動的生成
+    if (pathname === '/api/contact/preview' && method === 'POST') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      const { spot_id, contact_type, store_id, project_id, post_url, video_url } = await parseBody(req);
+      const spot = db.prepare('SELECT * FROM spots_public WHERE spot_id = ?').get(spot_id);
+      if (!spot) return sendJson(res, 404, { error: '施設が見つかりません' });
+
+      // トークン仮発行または取得
+      const { token } = generateSpotToken(spot_id);
+
+      const check = checkDuplicationAndEligibility({
+        spotId: spot_id,
+        contactType: contact_type || CONTACT_TYPES.PERMISSION_REQUEST,
+        storeId: store_id || null,
+        projectId: project_id || null,
+        postUrl: post_url || null
+      });
+
+      const template = buildContactTemplate({
+        spotId: spot_id,
+        contactType: contact_type || CONTACT_TYPES.PERMISSION_REQUEST,
+        storeId: store_id || null,
+        projectId: project_id || null,
+        customToken: token,
+        postUrl: post_url || null,
+        videoUrl: videoUrl || null
+      });
+
+      const pref = db.prepare('SELECT * FROM contact_preferences WHERE spot_id = ?').get(spot_id) || {};
+
+      return sendJson(res, 200, {
+        allowed: check.allowed,
+        warning: check.warning,
+        template,
+        token,
+        preferences: pref
+      });
+    }
+
+    // 連絡タスク作成（Firestore: contact_tasks 準拠）
+    if (pathname === '/api/contact/create-task' && method === 'POST') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      const body = await parseBody(req);
+      const {
+        spot_id,
+        contact_type = CONTACT_TYPES.PERMISSION_REQUEST,
+        channel = 'EMAIL',
+        store_id,
+        edge_id,
+        project_id,
+        post_url,
+        video_url,
+        idempotency_key
+      } = body;
+
+      // 店舗オーナーの場合、自店舗以外の紹介元IDの指定は遮断（なりすまし防止）
+      if (session.role === 'store_owner' && store_id && store_id !== session.store_id) {
+        return sendJson(res, 403, { error: `403 Forbidden: 他店舗 [${store_id}] の名義で連絡タスクを作成することはできません` });
+      }
+
+      // トークン生成
+      const { token } = generateSpotToken(spot_id);
+
+      const result = createContactTask({
+        spotId: spot_id,
+        contactType: contact_type,
+        channel,
+        storeId: store_id || (session.role === 'store_owner' ? session.store_id : null),
+        edgeId: edge_id || null,
+        projectId: project_id || null,
+        token,
+        postUrl: post_url || null,
+        videoUrl: video_url || null,
+        createdBy: session.username || session.id,
+        idempotencyKey: idempotency_key || null
+      });
+
+      if (result.error) {
+        return sendJson(res, result.status || 400, { error: result.error });
+      }
+
+      return sendJson(res, 201, result);
+    }
+
+    // 管理者テスト送信（Sandbox）
+    if (pathname === '/api/contact/test-send' && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+
+      const { task_id, to_email, channel } = await parseBody(req);
+      const task = db.prepare('SELECT * FROM contact_tasks WHERE task_id = ?').get(task_id);
+      if (!task) return sendJson(res, 404, { error: 'タスクが見つかりません' });
+
+      if (channel === 'LINE') {
+        const pref = db.prepare('SELECT * FROM contact_preferences WHERE spot_id = ?').get(task.spot_id);
+        const sendResult = await sendLineViaApiSandbox({
+          lineUserId: pref ? pref.line_user_id : null,
+          flexMessage: task.metadata ? JSON.parse(task.metadata).flex_message : null,
+          textMessage: task.draft_body,
+          isLinked: Boolean(pref && pref.line_enabled && pref.line_user_id)
+        });
+        if (!sendResult.success) {
+          return sendJson(res, 400, sendResult);
+        }
+        return sendJson(res, 200, sendResult);
+      }
+
+      // メール送信（SES Sandbox）
+      const sendResult = await sendEmailViaSesSandbox({
+        to: to_email,
+        subject: task.draft_subject,
+        bodyText: task.draft_body,
+        isTestSend: true
+      });
+
+      if (!sendResult.success) {
+        return sendJson(res, sendResult.error_code === 'SES_SUPPRESSED_ADDRESS' ? 409 : 400, sendResult);
+      }
+
+      return sendJson(res, 200, sendResult);
+    }
+
+    // 手動送信記録
+    if (pathname === '/api/contact/record-manual' && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+
+      const { task_id, channel, evidence_note, sent_url } = await parseBody(req);
+      const result = recordManualSent({
+        taskId: task_id,
+        sentBy: session.display_name || session.username,
+        channel,
+        evidenceNote: evidence_note,
+        sentUrl: sent_url
+      });
+
+      return sendJson(res, result.error ? result.status : 200, result);
+    }
+
+    // 連絡停止・希望設定取得
+    if (pathname === '/api/contact/preferences' && method === 'GET') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      const spotId = parsedUrl.query.spot_id;
+      if (!spotId) return sendJson(res, 400, { error: 'spot_idが必要です' });
+
+      const pref = db.prepare('SELECT * FROM contact_preferences WHERE spot_id = ?').get(spotId);
+      return sendJson(res, 200, { preferences: pref || {} });
+    }
+
+    // 連絡停止・希望設定更新
+    if (pathname === '/api/contact/preferences' && method === 'PUT') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+
+      const body = await parseBody(req);
+      const {
+        spot_id,
+        email_enabled,
+        line_enabled,
+        line_user_id,
+        permission_request_enabled,
+        selection_notice_enabled,
+        publication_notice_enabled,
+        sales_information_enabled,
+        preferred_channel,
+        stop_reason
+      } = body;
+
+      const now = new Date().toISOString();
+      db.prepare(`
+        INSERT INTO contact_preferences (
+          spot_id, email_enabled, line_enabled, line_user_id,
+          permission_request_enabled, selection_notice_enabled, publication_notice_enabled,
+          sales_information_enabled, preferred_channel, stop_reason, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(spot_id) DO UPDATE SET
+          email_enabled = excluded.email_enabled,
+          line_enabled = excluded.line_enabled,
+          line_user_id = excluded.line_user_id,
+          permission_request_enabled = excluded.permission_request_enabled,
+          selection_notice_enabled = excluded.selection_notice_enabled,
+          publication_notice_enabled = excluded.publication_notice_enabled,
+          sales_information_enabled = excluded.sales_information_enabled,
+          preferred_channel = excluded.preferred_channel,
+          stop_reason = excluded.stop_reason,
+          updated_at = excluded.updated_at
+      `).run(
+        spot_id,
+        email_enabled !== undefined ? (email_enabled ? 1 : 0) : 1,
+        line_enabled !== undefined ? (line_enabled ? 1 : 0) : 0,
+        line_user_id || null,
+        permission_request_enabled !== undefined ? (permission_request_enabled ? 1 : 0) : 1,
+        selection_notice_enabled !== undefined ? (selection_notice_enabled ? 1 : 0) : 1,
+        publication_notice_enabled !== undefined ? (publication_notice_enabled ? 1 : 0) : 1,
+        sales_information_enabled !== undefined ? (sales_information_enabled ? 1 : 0) : 0,
+        preferred_channel || 'EMAIL',
+        stop_reason || null,
+        now
+      );
+
+      return sendJson(res, 200, { success: true, message: '連絡希望設定を更新しました' });
+    }
+
+    // 施設別連絡履歴取得（テナント分離対応）
+    if (pathname === '/api/contact/history' && method === 'GET') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      const spotId = parsedUrl.query.spot_id;
+      if (!spotId) return sendJson(res, 400, { error: 'spot_idが必要です' });
+
+      // 店舗オーナーの場合、他店舗の連絡履歴や非公開宛先は閲覧不可
+      let tasksSql = 'SELECT * FROM contact_tasks WHERE spot_id = ?';
+      const params = [spotId];
+      if (session.role === 'store_owner') {
+        tasksSql += ' AND (store_id = ? OR store_id IS NULL)';
+        params.push(session.store_id);
+      }
+      tasksSql += ' ORDER BY created_at DESC';
+
+      const tasks = db.prepare(tasksSql).all(...params);
+      const events = db.prepare('SELECT * FROM contact_events WHERE spot_id = ? ORDER BY created_at DESC LIMIT 30').all(spotId);
+
+      return sendJson(res, 200, { tasks, events });
+    }
+
+    // =========================================================================
+    // 6. ご縁ネットワーク関係＆イベント API
+    // =========================================================================
+    if (pathname === '/api/goen/edges' && method === 'GET') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      // 店舗オーナーは自店舗が関係するエッジのみ取得可能（他店舗の非公開関係は遮断）
+      let sql = 'SELECT * FROM goen_edges';
+      const params = [];
+      if (session.role === 'store_owner') {
+        sql += ' WHERE source_store_id = ? OR target_spot_id = ?';
+        params.push(session.store_id, session.store_id);
+      }
+      const edges = db.prepare(sql).all(...params);
+      return sendJson(res, 200, { edges });
+    }
+
+    if (pathname === '/api/goen/events' && method === 'GET') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      const edgeId = parsedUrl.query.edge_id;
+      if (edgeId) {
+        // 店舗オーナー権限チェック（他店舗のエッジイベントは拒否）
+        if (session.role === 'store_owner' && !edgeId.includes(session.store_id)) {
+          return sendJson(res, 403, { error: '403 Forbidden: 他店舗のご縁イベントは閲覧できません' });
+        }
+        const events = db.prepare('SELECT * FROM goen_events WHERE edge_id = ? ORDER BY created_at DESC').all(edgeId);
+        return sendJson(res, 200, { events });
+      }
+
+      const events = db.prepare('SELECT * FROM goen_events ORDER BY created_at DESC LIMIT 50').all();
+      return sendJson(res, 200, { events });
+    }
+
+    // =========================================================================
+    // 7. 動画制作検証＆スロット連動 API
+    // =========================================================================
+    if (pathname === '/api/video/validate' && method === 'POST') {
+      const body = await parseBody(req);
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      // 店舗なりすましチェック: store_owner の場合、自身の店舗ID以外を検証しようとしたら遮断
+      if (session.role === 'store_owner' && body.store_id !== session.store_id) {
+        return sendJson(res, 403, { error: `403 Forbidden: 所轄外の店舗 [${body.store_id}] の制作検証を行うことはできません` });
+      }
+
+      const result = validateVideoProductionEligibility(body);
+      return sendJson(res, result.eligible ? 200 : 403, result);
+    }
+
+    // 今月の動画に選定
+    if (pathname === '/api/video/select-spot' && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') {
+        return sendJson(res, 403, { error: '店舗オーナー権限が必要です' });
+      }
+      const { project_id, spot_id } = await parseBody(req);
+
+      // プロジェクトの所有権確認
+      const project = db.prepare('SELECT * FROM video_projects WHERE project_id = ?').get(project_id);
+      if (project && project.store_id !== session.store_id) {
+        return sendJson(res, 403, { error: '403 Forbidden: 他店舗の制作スロットは変更できません' });
+      }
+
+      const spot = db.prepare('SELECT * FROM spots_public WHERE spot_id = ?').get(spot_id);
+      if (!spot) return sendJson(res, 404, { error: '施設が見つかりません' });
+
+      // 制作適格性多重チェック
+      const binding = CHARACTER_BINDINGS[session.store_id];
+      const validResult = validateVideoProductionEligibility({
+        store_id: session.store_id,
+        spot_id: spot_id,
+        target_sns: 'instagram',
+        character_id: binding.character_id,
+        costume_id: binding.costume_id
+      });
+
+      if (!validResult.eligible) {
+        return sendJson(res, 403, {
+          error: 'この施設は当店舗の動画制作条件を満たしていません',
+          reasons: validResult.errors
+        });
+      }
+
+      // 施設側へ「店舗A様が動画に選びました」選定通知タスクを発行（contact_tasks 連携）
+      const edgeId = 'EDGE_' + session.store_id + '_' + spot_id;
+      const { token } = generateSpotToken(spot_id);
+
+      const contactTaskResult = createContactTask({
+        spotId: spot_id,
+        contactType: CONTACT_TYPES.SELECTION_NOTICE,
+        channel: 'EMAIL',
+        storeId: session.store_id,
+        edgeId: edgeId,
+        projectId: project_id,
+        token,
+        createdBy: session.display_name || session.username
+      });
+
+      // 管理画面内お知らせ（notifications）も保持
+      db.prepare(`
+        INSERT INTO notifications (notif_id, category, recipient_type, recipient_id, title, body, metadata, is_read, created_at)
+        VALUES (?, 'IN_APP_NOTIFICATION', 'SPOT', ?, ?, ?, ?, 0, ?)
+      `).run(
+        'NOTIF_SEL_' + Date.now(),
+        spot_id,
+        `【紹介先選定】${session.display_name} 様が貴施設を今月の紹介動画に選びました！`,
+        `${session.display_name} 様が今月のショート動画（スロット2）で貴施設を紹介する企画を確定いたしました。動画完成およびSNS投稿まで今しばらくお待ちください。`,
+        JSON.stringify({ store_id: session.store_id, project_id, spot_id, task_id: contactTaskResult.task_id }),
+        new Date().toISOString()
+      );
+
+      // ご縁エッジ＆イベント更新
+      db.prepare(`
+        INSERT INTO goen_edges (edge_id, source_store_id, target_spot_id, status, public_setting, created_at, updated_at)
+        VALUES (?, ?, ?, 'CONSENTED', 1, ?, ?)
+        ON CONFLICT(source_store_id, target_spot_id) DO UPDATE SET status = 'CONSENTED', updated_at = excluded.updated_at
+      `).run(edgeId, session.store_id, spot_id, new Date().toISOString(), new Date().toISOString());
+
+      db.prepare(`
+        INSERT INTO goen_events (event_id, edge_id, event_type, details, project_id, created_at)
+        VALUES (?, ?, 'SELECTED', ?, ?, ?)
+      `).run('EVT_' + Date.now(), edgeId, JSON.stringify({ store_id: session.store_id, project_id, task_id: contactTaskResult.task_id }), project_id, new Date().toISOString());
+
+      return sendJson(res, 200, {
+        success: true,
+        message: '今月の動画枠に紹介先施設を結びつけ、選定通知タスクを作成しました',
+        contact_task: contactTaskResult
+      });
+    }
+
+    // SNS投稿報告（投稿URL確認後、施設側に「SNSで紹介されました」公開通知を正式発行）
+    if (pathname === '/api/video/report-sns' && method === 'POST') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+
+      const { project_id, spot_id, sns_post_url } = await parseBody(req);
+      if (!sns_post_url || !sns_post_url.startsWith('http')) {
+        return sendJson(res, 400, { error: '有効なSNS投稿URLを入力してください' });
+      }
+
+      // 施設側へ「○○ホテル様のSNSで紹介されました」公開通知タスクを発行（contact_tasks 連携）
+      if (spot_id) {
+        const edgeId = 'EDGE_' + session.store_id + '_' + spot_id;
+        const pubTaskResult = createContactTask({
+          spotId: spot_id,
+          contactType: CONTACT_TYPES.PUBLICATION_NOTICE,
+          channel: 'EMAIL',
+          storeId: session.store_id,
+          edgeId: edgeId,
+          projectId: project_id,
+          postUrl: sns_post_url,
+          createdBy: session.display_name || session.username
+        });
+
+        db.prepare(`
+          INSERT INTO notifications (notif_id, category, recipient_type, recipient_id, title, body, metadata, is_read, created_at)
+          VALUES (?, 'IN_APP_NOTIFICATION', 'SPOT', ?, ?, ?, ?, 0, ?)
+        `).run(
+          'NOTIF_POSTED_' + Date.now(),
+          spot_id,
+          `【SNS紹介完了】${session.display_name} 様のSNSで貴施設が紹介されました！`,
+          `${session.display_name} 様の公式SNSアカウントにて、貴施設を紹介するショート動画が公開されました。\n投稿URL: ${sns_post_url}`,
+          JSON.stringify({ store_id: session.store_id, project_id, spot_id, sns_post_url, task_id: pubTaskResult.task_id }),
+          new Date().toISOString()
+        );
+
+        db.prepare(`
+          INSERT INTO goen_events (event_id, edge_id, event_type, details, project_id, created_at)
+          VALUES (?, ?, 'POSTED_CONFIRMED', ?, ?, ?)
+        `).run('EVT_' + Date.now(), edgeId, JSON.stringify({ sns_post_url, task_id: pubTaskResult.task_id }), project_id, new Date().toISOString());
+      }
+
+      return sendJson(res, 200, { success: true, message: 'SNS投稿報告を受け付け、公開通知タスクを作成しました' });
+    }
+
+    // =========================================================================
+    // 8. 通知一覧 API
+    // =========================================================================
+    if (pathname === '/api/notifications' && method === 'GET') {
+      const session = getSession(req);
+      const spotId = parsedUrl.query.spot_id;
+
+      let sql = 'SELECT * FROM notifications WHERE 1=1';
+      const params = [];
+
+      if (spotId) {
+        sql += " AND recipient_type = 'SPOT' AND recipient_id = ?";
+        params.push(spotId);
+      } else if (session) {
+        if (session.role === 'super_admin') {
+          sql += " AND (recipient_type = 'ADMIN' OR recipient_type = 'ALL')";
+        } else if (session.role === 'store_owner') {
+          sql += " AND recipient_type = 'STORE' AND recipient_id = ?";
+          params.push(session.store_id);
+        }
+      } else {
+        return sendJson(res, 401, { error: '認証が必要です' });
+      }
+
+      sql += ' ORDER BY created_at DESC LIMIT 30';
+      const notifs = db.prepare(sql).all(...params);
+      return sendJson(res, 200, { notifications: notifs });
+    }
+
+    // ルートが見つからない場合
+    return sendJson(res, 404, { error: 'Not Found' });
+
+  } catch (err) {
+    console.error('API Server Error:', err);
+    return sendJson(res, 500, { error: 'Internal Server Error', details: err.message });
+  }
+});
+
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`✅ ご縁ガール 検証用バックエンドAPIサーバー起動中: http://localhost:${PORT}`);
+  });
+}
+
+module.exports = server;

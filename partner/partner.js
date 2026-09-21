@@ -76,33 +76,45 @@ const DEFAULT_PARTNER_DB = {
         id: "NB_01",
         name: "手打ち蕎麦処 柏屋",
         category: "飲食店（十割蕎麦・和食）",
-        reason: "地元石臼挽き十割蕎麦が絶品。ホテルから車で8分でランチに最適。",
+        address: "栃木県那須塩原市大原間西1-12-8",
+        hours: "11:00〜15:00 / 木曜定休",
+        photoUrl: "https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?auto=format&fit=crop&w=400&q=80",
+        googleMapUrl: "https://maps.google.com/?q=手打ち蕎麦処+柏屋",
+        reason: "当ホテルから車で約5分！石臼挽き十割蕎麦が絶品でランチに最適です。",
         sns: "@kashiwaya_soba",
-        permission: "承諾済み（写真使用OK）",
-        photosCount: 4,
-        videoStatus: "動画完成・納品済",
+        permission: "承諾済み（外観紹介OK）",
+        photosCount: 1,
+        videoStatus: "外観特化動画 納品済",
         collabStatus: "Instagram共同投稿 完了"
       },
       {
         id: "NB_02",
         name: "那須高原パン工房 ベルフルール",
-        category: "ベーカリー・お土産",
-        reason: "とちおとめブレッドが大人気。チェックアウト後のお土産に最適。",
+        category: "ベーカリー・カフェ",
+        address: "栃木県那須郡那須町湯本494-15",
+        hours: "9:00〜17:00 / 年中無休",
+        photoUrl: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80",
+        googleMapUrl: "https://maps.google.com/?q=那須高原パン工房+ベルフルール",
+        reason: "那須旅行のお土産に大人気！とちおとめブレッドが名物です。",
         sns: "@belles_fleurs_nasu",
-        permission: "承諾済み（写真使用OK）",
-        photosCount: 5,
-        videoStatus: "動画完成・納品済",
+        permission: "承諾済み（外観紹介OK）",
+        photosCount: 1,
+        videoStatus: "外観特化動画 納品済",
         collabStatus: "タグ付けシェア 依頼中"
       },
       {
         id: "NB_03",
         name: "黒磯ブロートハイム",
         category: "ドイツパン・デリ",
-        reason: "本格プレッツェルとサンドイッチ。黒磯街歩きのお供におすすめ。",
+        address: "栃木県那須塩原市本町5-2",
+        hours: "10:00〜18:00 / 月火定休",
+        photoUrl: "https://images.unsplash.com/photo-1586985289688-ca3cf47d3e6e?auto=format&fit=crop&w=400&q=80",
+        googleMapUrl: "https://maps.google.com/?q=黒磯ブロートハイム",
+        reason: "本格ライ麦パンとサンドイッチ。黒磯街歩きのお供におすすめ。",
         sns: "@kuroiso_brotheim",
-        permission: "承諾済み（写真使用OK）",
-        photosCount: 4,
-        videoStatus: "動画完成・納品済",
+        permission: "承諾済み（外観紹介OK）",
+        photosCount: 1,
+        videoStatus: "外観特化動画 納品済",
         collabStatus: "投稿予定"
       }
     ],
@@ -315,6 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupNavigation();
   setupShopSelect();
   setupForms();
+  initPlacesAutocomplete();
   renderAll();
 });
 
@@ -326,6 +339,13 @@ function setupNavigation() {
       switchTab(tabId);
     });
   });
+
+  if (window.location.hash) {
+    const hashTab = window.location.hash.replace("#", "");
+    if (document.getElementById(`tab-${hashTab}`)) {
+      switchTab(hashTab);
+    }
+  }
 
   // モバイルメニュー開閉
   const menuToggle = document.getElementById("btn-toggle-menu");
@@ -363,6 +383,8 @@ function switchTab(tabId) {
   // タイトル更新
   const titles = {
     dashboard: "📊 ダッシュボード",
+    "monthly-videos": "⭐ 今月の動画4本 (企画確認・承認・SNS投稿報告)",
+    "partner-goen-network": "🌸 ご縁ネットワーク (地域施設紹介・推薦)",
     guide: "📖 設置店まるわかりスタートガイド",
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
     delivery: "🎬 納品動画・テキスト受取",
@@ -375,6 +397,12 @@ function switchTab(tabId) {
   const titleEl = document.getElementById("current-page-title");
   if (titleEl) {
     titleEl.innerHTML = `<span>${titles[tabId] || "提携店舗管理ポータル"}</span>`;
+  }
+  if (tabId === "monthly-videos" && window.renderPartnerMonthlyVideoSection) {
+    renderPartnerMonthlyVideoSection();
+  }
+  if (tabId === "partner-goen-network" && window.renderPartnerGoenNetworkTab) {
+    renderPartnerGoenNetworkTab();
   }
 
   // モバイルメニューを閉じる
@@ -465,7 +493,7 @@ function setupForms() {
     });
   }
 
-  // 3. 近隣紹介先追加モーダルフォーム
+  // 3. 近隣紹介先追加モーダルフォーム（Googleプレイス検索連動）
   const formAddNeighbor = document.getElementById("form-add-neighbor");
   if (formAddNeighbor) {
     formAddNeighbor.addEventListener("submit", (e) => {
@@ -473,29 +501,48 @@ function setupForms() {
       const shop = partnerStore.getCurrentShop();
       const name = document.getElementById("neighbor-name").value;
       const category = document.getElementById("neighbor-category").value;
+      const address = document.getElementById("neighbor-address").value || "";
+      const photoUrl = document.getElementById("neighbor-photo-url").value || "";
+      const photoType = document.getElementById("neighbor-photo-type").value || "exterior";
+      const googleMapUrl = document.getElementById("neighbor-map-url").value || "";
+      const hours = document.getElementById("neighbor-hours").value || "";
       const reason = document.getElementById("neighbor-reason").value;
       const sns = document.getElementById("neighbor-sns").value;
       const permission = document.getElementById("neighbor-permission").value;
+
+      if (!name) {
+        alert("店名を入力し、Googleマップ候補から店舗を選択してください。");
+        return;
+      }
+
+      let videoStatus = "外観特化動画 自動生成待機";
+      if (photoType === "streetview") videoStatus = "ストリートビュー動画 自動生成待機";
+      else if (photoType === "map_art") videoStatus = "マップ演出型動画 自動生成待機";
+      else if (photoType === "custom") videoStatus = "店舗提供写真動画 自動生成待機";
 
       if (!shop.neighbors) shop.neighbors = [];
       shop.neighbors.push({
         id: "NB_" + Date.now(),
         name,
         category,
+        address,
+        hours,
+        photoUrl,
+        photoType,
+        googleMapUrl,
         reason,
         sns: sns || "未設定",
         permission,
-        photosCount: 0,
-        videoStatus: "企画受付済",
-        collabStatus: "準備中"
+        photosCount: 1,
+        videoStatus,
+        collabStatus: sns && sns !== "未設定" ? "共同投稿 連携準備中" : "単独PR配信"
       });
 
       partnerStore.save(partnerStore.data);
       closeAddNeighborModal();
-      formAddNeighbor.reset();
       renderNeighbors();
       renderDashboard();
-      showToast("近隣紹介先を追加・保存しました！");
+      showToast(`✅ 【${name}】の外観紹介動画の生成リクエストを登録しました！`);
     });
   }
 }
@@ -509,6 +556,9 @@ function renderAll() {
   renderNeighbors();
   renderInquiries();
   renderReservations();
+  if (window.renderPartnerMonthlyVideoSection) {
+    renderPartnerMonthlyVideoSection();
+  }
 }
 
 // 1. ダッシュボード
@@ -802,33 +852,54 @@ function renderNeighbors() {
 
   tbody.innerHTML = list.map(n => {
     let permClass = "done";
-    if (n.permission.includes("確認待ち")) permClass = "progress";
-    if (n.permission.includes("これから")) permClass = "wait";
+    if (n.permission && n.permission.includes("確認待ち")) permClass = "progress";
+    if (n.permission && n.permission.includes("これから")) permClass = "wait";
+
+    const thumbHtml = n.photoUrl
+      ? `<img src="${escapeHtml(n.photoUrl)}" alt="${escapeHtml(n.name)}" class="table-shop-thumb">`
+      : `<div class="table-shop-thumb" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:20px;">🏢</div>`;
+
+    const mapLinkHtml = n.googleMapUrl
+      ? `<a href="${escapeHtml(n.googleMapUrl)}" target="_blank" style="color:#0284c7; font-size:11px; text-decoration:none; display:inline-flex; align-items:center; gap:2px; margin-top:2px;">📍 Googleマップ ↗</a>`
+      : "";
 
     return `
       <tr>
         <td>
-          <strong style="font-size: 13px; color: #1e293b;">${escapeHtml(n.name)}</strong>
-          ${n.sns && n.sns !== "未設定" ? `<br><small style="color: var(--accent);">${escapeHtml(n.sns)}</small>` : ""}
+          <div class="table-thumb-cell">
+            ${thumbHtml}
+            <div>
+              <strong style="font-size: 13px; color: #1e293b;">${escapeHtml(n.name)}</strong>
+              ${mapLinkHtml}
+              ${n.sns && n.sns !== "未設定" ? `<div style="color: var(--accent); font-size: 11px;">${escapeHtml(n.sns)}</div>` : ""}
+            </div>
+          </div>
         </td>
         <td>
-          <div style="font-weight: 600;">${escapeHtml(n.category)}</div>
-          <small style="color: var(--text-muted);">${escapeHtml(n.reason)}</small>
+          <div style="font-weight: 600; font-size: 12px;">${escapeHtml(n.category)}</div>
+          <small style="color: var(--text-muted); display: block; max-width: 240px;">${escapeHtml(n.reason)}</small>
         </td>
         <td>
           <span class="table-status-pill ${permClass}">${escapeHtml(n.permission)}</span>
         </td>
         <td>
-          <span style="font-weight: 700;">${n.photosCount || 0}</span> 枚提供済
+          ${n.photoType === "streetview"
+            ? `<span style="font-size: 11px; background: #eff6ff; color: #1d4ed8; padding: 2px 6px; border-radius: 4px; font-weight: 700;">🗺️ ストリートビュー</span>`
+            : n.photoType === "map_art"
+            ? `<span style="font-size: 11px; background: #fdf4ff; color: #86198f; padding: 2px 6px; border-radius: 4px; font-weight: 700;">🎨 マップ演出</span>`
+            : n.photoType === "custom"
+            ? `<span style="font-size: 11px; background: #fefce8; color: #854d0e; padding: 2px 6px; border-radius: 4px; font-weight: 700;">📷 撮影写真</span>`
+            : `<span style="font-size: 11px; background: #f0fdf4; color: #166534; padding: 2px 6px; border-radius: 4px; font-weight: 700;">📷 外観1枚</span>`
+          }
         </td>
         <td>
-          <span style="font-weight: 600; color: #334155;">${escapeHtml(n.videoStatus)}</span>
+          <span style="font-weight: 600; color: #0284c7; font-size: 12px;">${escapeHtml(n.videoStatus || "外観特化動画")}</span>
         </td>
         <td>
           <small style="color: var(--text-muted);">${escapeHtml(n.collabStatus)}</small>
         </td>
         <td>
-          <button class="btn btn-secondary btn-sm" onclick="alert('紹介先情報「${escapeHtml(n.name)}」の編集画面（モック）')">編集</button>
+          <button class="btn btn-secondary btn-sm" onclick="alert('紹介先情報「${escapeHtml(n.name)}」の確認画面（モック）')">詳細</button>
         </td>
       </tr>
     `;
@@ -945,17 +1016,376 @@ function completeReservation(resId) {
 }
 
 // ==========================================================================
-// モーダル操作
+// Googleプレイス検索連動＆外観特化紹介先追加ロジック
 // ==========================================================================
+// ==========================================================================
+// Googleプレイス検索連動＆外観特化紹介先追加ロジック
+// ==========================================================================
+const DEFAULT_STREETVIEW_IMG = "https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=400&q=80";
+const DEFAULT_MAP_ART_IMG = "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=80";
+
+const GOOGLE_PLACES_MOCK_DATABASE = [
+  {
+    name: "手打ち蕎麦処 柏屋",
+    category: "飲食店（十割蕎麦・和食）",
+    address: "栃木県那須塩原市大原間西1-12-8（那須塩原駅東口 車5分）",
+    hours: "11:00〜15:00 / 木曜定休",
+    photoUrl: "https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?auto=format&fit=crop&w=400&q=80",
+    photoType: "exterior",
+    googleMapUrl: "https://maps.google.com/?q=手打ち蕎麦処+柏屋+那須塩原",
+    sns: "@kashiwaya_soba",
+    defaultReason: "当ホテルから車で約5分！石臼挽きの絶品十割蕎麦が味わえる地元民憩いの名店です。"
+  },
+  {
+    name: "那須高原パン工房 ベルフルール",
+    category: "ベーカリー・カフェ",
+    address: "栃木県那須郡那須町湯本494-15",
+    hours: "9:00〜17:00 / 年中無休",
+    photoUrl: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80",
+    photoType: "exterior",
+    googleMapUrl: "https://maps.google.com/?q=那須高原パン工房+ベルフルール",
+    sns: "@belles_fleurs_nasu",
+    defaultReason: "完熟とちおとめを使ったプレミアムブレッドが大人気！旅のお土産におすすめです。"
+  },
+  {
+    name: "手打うどん 蔵人 (KURODO)",
+    category: "飲食店（讃岐手打うどん・天ぷら）",
+    address: "栃木県那須塩原市末広町64-1",
+    hours: "11:30〜14:30 / 火水定休",
+    photoUrl: DEFAULT_STREETVIEW_IMG,
+    photoType: "streetview",
+    googleMapUrl: "https://maps.google.com/?q=手打うどん+蔵人+那須塩原",
+    sns: "",
+    defaultReason: "【写真なし店舗】Googleストリートビューから公道外観を自動照合！コシの強い手打ちうどんが評判の隠れ家店です。"
+  },
+  {
+    name: "隠れ家ギャラリー 那須の森",
+    category: "美術工芸・カフェ",
+    address: "栃木県那須郡那須町高久丙（林道奥）",
+    hours: "10:00〜17:00 / 不定休",
+    photoUrl: DEFAULT_MAP_ART_IMG,
+    photoType: "map_art",
+    googleMapUrl: "https://maps.google.com/?q=那須の森+ギャラリー",
+    sns: "@nasu_forest_art",
+    defaultReason: "【路地裏・外観写真なし】ご縁ガール公式マップアニメーション演出で紹介！静寂な森に佇む隠れ家スポットです。"
+  },
+  {
+    name: "黒磯ブロートハイム",
+    category: "ドイツパン・デリ",
+    address: "栃木県那須塩原市本町5-2（黒磯駅徒歩4分）",
+    hours: "10:00〜18:00 / 月火定休",
+    photoUrl: "https://images.unsplash.com/photo-1586985289688-ca3cf47d3e6e?auto=format&fit=crop&w=400&q=80",
+    photoType: "exterior",
+    googleMapUrl: "https://maps.google.com/?q=黒磯ブロートハイム",
+    sns: "@kuroiso_brotheim",
+    defaultReason: "本格的なライ麦パンと自家製ソーセージサンド！黒磯の街歩きのお供にぴったり。"
+  },
+  {
+    name: "那須のお米パン 穂香 (HONOKA)",
+    category: "ベーカリー（グルテンフリー米粉パン）",
+    address: "栃木県那須塩原市高林321",
+    hours: "10:00〜16:00 / 水木定休",
+    photoUrl: "https://images.unsplash.com/photo-1568252542512-9fe8fe9c87bb?auto=format&fit=crop&w=400&q=80",
+    photoType: "exterior",
+    googleMapUrl: "https://maps.google.com/?q=那須のお米パン+穂香",
+    sns: "@nasu_honoka",
+    defaultReason: "地元那須産コシヒカリ100%のもちもち米粉パン！朝食や軽食に喜ばれています。"
+  },
+  {
+    name: "那須ラスクテラス (NASU RUSK TERRACE)",
+    category: "スイーツ・カフェ・お土産",
+    address: "栃木県那須郡那須町高久乙594-423",
+    hours: "10:00〜18:00 / 年中無休",
+    photoUrl: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=400&q=80",
+    photoType: "exterior",
+    googleMapUrl: "https://maps.google.com/?q=NASU+RUSK+TERRACE",
+    sns: "@nasu_rusk_terrace",
+    defaultReason: "イタリアンソフトクリームと焼き立てラスクが食べ放題！観光のお立ち寄りスポットに大人気。"
+  },
+  {
+    name: "大田原とうがらしの郷 吉岡食品",
+    category: "ご当地特産品・直売処",
+    address: "栃木県大田原市町島182",
+    hours: "9:00〜17:00 / 土日祝休",
+    photoUrl: "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=400&q=80",
+    photoType: "exterior",
+    googleMapUrl: "https://maps.google.com/?q=吉岡食品+大田原",
+    sns: "@ohtawara_togarashi",
+    defaultReason: "日本一の辛さと旨味を誇る大田原名物「栃木三鷹とうがらし」の老舗直売所です。"
+  },
+  {
+    name: "茶臼岳 峠の茶屋",
+    category: "絶景観光地・甘味処",
+    address: "栃木県那須郡那須町湯本（茶臼岳登山口）",
+    hours: "8:00〜16:00 / 冬期休業",
+    photoUrl: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=400&q=80",
+    photoType: "exterior",
+    googleMapUrl: "https://maps.google.com/?q=茶臼岳+峠の茶屋",
+    sns: "",
+    defaultReason: "那須連山を一望できる絶景の茶屋！名物のお団子と湧き水コーヒーが登山・ドライブ客に大人気。"
+  }
+];
+
+function initPlacesAutocomplete() {
+  const searchInput = document.getElementById("neighbor-search-input");
+  const suggestList = document.getElementById("places-suggest-list");
+  const spinner = document.getElementById("places-suggest-spinner");
+  if (!searchInput || !suggestList) return;
+
+  let debounceTimer = null;
+
+  searchInput.addEventListener("input", (e) => {
+    const query = e.target.value.trim().toLowerCase();
+    clearTimeout(debounceTimer);
+
+    if (!query) {
+      suggestList.style.display = "none";
+      suggestList.innerHTML = "";
+      return;
+    }
+
+    if (spinner) spinner.style.display = "block";
+
+    debounceTimer = setTimeout(() => {
+      if (spinner) spinner.style.display = "none";
+      renderPlaceSuggestions(query);
+    }, 200);
+  });
+
+  // 枠外クリックで閉じる
+  document.addEventListener("click", (e) => {
+    if (!searchInput.contains(e.target) && !suggestList.contains(e.target)) {
+      suggestList.style.display = "none";
+    }
+  });
+}
+
+function renderPlaceSuggestions(query) {
+  const suggestList = document.getElementById("places-suggest-list");
+  if (!suggestList) return;
+
+  // マスターから検索（店名・カテゴリ・住所）
+  const matches = GOOGLE_PLACES_MOCK_DATABASE.filter(item => {
+    return item.name.toLowerCase().includes(query) ||
+           item.category.toLowerCase().includes(query) ||
+           item.address.toLowerCase().includes(query);
+  });
+
+  let html = "";
+
+  if (matches.length > 0) {
+    html = matches.map((item, idx) => {
+      let typeLabel = "📷 外観写真";
+      if (item.photoType === "streetview") typeLabel = "🗺️ ストリートビュー照合";
+      if (item.photoType === "map_art") typeLabel = "🎨 公式マップ演出";
+
+      return `
+        <div class="places-suggest-item" onclick="selectPlaceItemFromDb(${idx})">
+          <img src="${escapeHtml(item.photoUrl)}" alt="${escapeHtml(item.name)}" class="places-suggest-thumb">
+          <div class="places-suggest-info">
+            <div class="places-suggest-name">${escapeHtml(item.name)}</div>
+            <div class="places-suggest-meta">
+              <span style="color:#0284c7; font-weight:700;">${typeLabel}</span>
+              <span>・</span>
+              <span>📍 ${escapeHtml(item.address)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } else {
+    // 候補にない自由入力でもGoogleプレイス互換として選択可能にする（写真なし時はストリートビュー自動適用）
+    const fallbackObj = {
+      name: document.getElementById("neighbor-search-input").value.trim(),
+      category: "地域店舗・スポット",
+      address: "周辺エリア（Googleマップ照合中）",
+      hours: "Googleマップ公開情報に準拠",
+      photoUrl: DEFAULT_STREETVIEW_IMG,
+      photoType: "streetview",
+      googleMapUrl: `https://maps.google.com/?q=${encodeURIComponent(document.getElementById("neighbor-search-input").value.trim())}`,
+      sns: "",
+      defaultReason: `当ホテルからアクセス良好！おすすめの地域人気スポット「${escapeHtml(document.getElementById("neighbor-search-input").value.trim())}」です。`
+    };
+    window._tempCustomPlace = fallbackObj;
+
+    html = `
+      <div class="places-suggest-item" onclick="selectPlaceCustom()">
+        <div class="places-suggest-thumb" style="display:flex;align-items:center;justify-content:center;background:#e0f2fe;color:#0284c7;font-size:18px;">🗺️</div>
+        <div class="places-suggest-info">
+          <div class="places-suggest-name">「${escapeHtml(fallbackObj.name)}」をGoogleマップから検索・登録</div>
+          <div class="places-suggest-meta">
+            <span>✔ 写真未登録時はストリートビューまたは公式マップ背景を自動適用</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  suggestList.innerHTML = html;
+  suggestList.style.display = "block";
+}
+
+function selectPlaceItemFromDb(index) {
+  const item = GOOGLE_PLACES_MOCK_DATABASE[index];
+  if (item) applySelectedPlace(item);
+}
+
+function selectPlaceCustom() {
+  if (window._tempCustomPlace) {
+    applySelectedPlace(window._tempCustomPlace);
+  }
+}
+
+function applySelectedPlace(place) {
+  // プレビューカードに反映
+  document.getElementById("preview-place-name").textContent = place.name;
+  document.getElementById("preview-place-category").textContent = place.category;
+  document.getElementById("preview-place-address").textContent = "📍 " + place.address;
+  document.getElementById("preview-place-hours").textContent = "⏰ " + place.hours;
+  document.getElementById("preview-place-photo").src = place.photoUrl;
+  const mapLink = document.getElementById("preview-place-maplink");
+  if (mapLink) mapLink.href = place.googleMapUrl;
+
+  // 写真バッジ・説明文の切り替え
+  const badgeEl = document.getElementById("preview-photo-badge");
+  const descEl = document.getElementById("preview-photo-desc");
+  const sourceBadgeEl = document.getElementById("preview-source-badge");
+  const pType = place.photoType || "exterior";
+
+  if (pType === "streetview") {
+    if (badgeEl) {
+      badgeEl.textContent = "🗺️ ストリートビュー";
+      badgeEl.style.background = "rgba(29, 78, 216, 0.85)";
+    }
+    if (descEl) descEl.textContent = "※ 外観写真未登録のため、Googleストリートビュー（公道写真）で動画生成します";
+    if (sourceBadgeEl) {
+      sourceBadgeEl.textContent = "✔ ストリートビュー自動照合";
+      sourceBadgeEl.style.color = "#1d4ed8";
+    }
+  } else if (pType === "map_art") {
+    if (badgeEl) {
+      badgeEl.textContent = "🎨 公式マップ演出";
+      badgeEl.style.background = "rgba(134, 25, 143, 0.85)";
+    }
+    if (descEl) descEl.textContent = "※ 路地裏・写真不要モデルのため、可愛いご当地マップアニメーション演出で動画生成します";
+    if (sourceBadgeEl) {
+      sourceBadgeEl.textContent = "✔ 公式マップ演出（写真不要）";
+      sourceBadgeEl.style.color = "#86198f";
+    }
+  } else {
+    if (badgeEl) {
+      badgeEl.textContent = "📷 外観写真";
+      badgeEl.style.background = "rgba(0, 0, 0, 0.72)";
+    }
+    if (descEl) descEl.textContent = "※ Googleマップ公式の外観写真をAI動画の背景として使用します";
+    if (sourceBadgeEl) {
+      sourceBadgeEl.textContent = "✔ Googleマップ公式データ";
+      sourceBadgeEl.style.color = "#059669";
+    }
+  }
+
+  // 隠しフィールドにセット
+  document.getElementById("neighbor-name").value = place.name;
+  document.getElementById("neighbor-category").value = place.category;
+  document.getElementById("neighbor-address").value = place.address;
+  document.getElementById("neighbor-photo-url").value = place.photoUrl;
+  document.getElementById("neighbor-photo-type").value = pType;
+  document.getElementById("neighbor-map-url").value = place.googleMapUrl;
+  document.getElementById("neighbor-hours").value = place.hours;
+
+  // SNSが設定されている場合は反映
+  const snsInput = document.getElementById("neighbor-sns");
+  if (snsInput && place.sns) snsInput.value = place.sns;
+
+  // おすすめ理由が空の場合はデフォルトをセット
+  const reasonInput = document.getElementById("neighbor-reason");
+  if (reasonInput && (!reasonInput.value || reasonInput.value.length < 5)) {
+    reasonInput.value = place.defaultReason || `当ホテルからアクセス便利なおすすめ店です。`;
+  }
+
+  // 検索入力欄を更新＆サジェスト非表示
+  document.getElementById("neighbor-search-input").value = place.name;
+  const suggestList = document.getElementById("places-suggest-list");
+  if (suggestList) suggestList.style.display = "none";
+
+  // プレビューカードを表示＆登録ボタン有効化
+  document.getElementById("place-selected-card").style.display = "block";
+  document.getElementById("btn-submit-neighbor").disabled = false;
+}
+
+// ユーザーが手元の写真ファイルをアップロードして上書きする処理
+function handleCustomPhotoUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    document.getElementById("preview-place-photo").src = dataUrl;
+    document.getElementById("neighbor-photo-url").value = dataUrl;
+    document.getElementById("neighbor-photo-type").value = "custom";
+
+    const badgeEl = document.getElementById("preview-photo-badge");
+    if (badgeEl) {
+      badgeEl.textContent = "📷 撮影写真（アップロード済）";
+      badgeEl.style.background = "rgba(161, 98, 7, 0.85)";
+    }
+    const sourceBadgeEl = document.getElementById("preview-source-badge");
+    if (sourceBadgeEl) {
+      sourceBadgeEl.textContent = "✔ 店舗撮影写真";
+      sourceBadgeEl.style.color = "#a16207";
+    }
+    const descEl = document.getElementById("preview-photo-desc");
+    if (descEl) descEl.textContent = "※ アップロードされた外観写真をAI動画テンプレートの背景に使用します";
+
+    showToast("📷 店舗の外観写真を差し替えました！");
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function applyReasonPreset(presetText) {
+  const textarea = document.getElementById("neighbor-reason");
+  if (textarea) {
+    textarea.value = presetText;
+    textarea.focus();
+  }
+}
+
+// モーダル操作
 function openAddNeighborModal() {
+  // フォームリセット
+  const form = document.getElementById("form-add-neighbor");
+  if (form) form.reset();
+
+  const previewCard = document.getElementById("place-selected-card");
+  if (previewCard) previewCard.style.display = "none";
+
+  const suggestList = document.getElementById("places-suggest-list");
+  if (suggestList) suggestList.style.display = "none";
+
+  const submitBtn = document.getElementById("btn-submit-neighbor");
+  if (submitBtn) submitBtn.disabled = true;
+
   const modal = document.getElementById("modal-add-neighbor");
   if (modal) modal.classList.add("open");
+
+  // 検索窓にフォーカス
+  setTimeout(() => {
+    const searchInput = document.getElementById("neighbor-search-input");
+    if (searchInput) searchInput.focus();
+  }, 100);
 }
 
 function closeAddNeighborModal() {
   const modal = document.getElementById("modal-add-neighbor");
   if (modal) modal.classList.remove("open");
 }
+
+window.applyReasonPreset = applyReasonPreset;
+window.selectPlaceItemFromDb = selectPlaceItemFromDb;
+window.selectPlaceCustom = selectPlaceCustom;
+window.handleCustomPhotoUpload = handleCustomPhotoUpload;
 
 // ==========================================================================
 // 写真アップロード選択ハンドラ（モックプレビュー）

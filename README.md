@@ -1,31 +1,97 @@
-# ご縁ガール Webサイト - Netlify 公開手順
+# ご縁ガール プラットフォーム（全国1,000店舗動画制作 ＆ ご縁ネットワーク基盤）
 
-このフォルダはビルドや npm の実行が不要な静的サイトです。`index.html` が入ったこのフォルダ全体を Netlify にアップロードすることで、企業・店舗向けLPとファン会員ページの両方を公開できます。
+地域キャラクターと提携企業・店舗、紹介協力施設をつなぎ、月間ショート動画の企画・制作・許諾・納品および地域回遊ネットワークを一元管理する統合プラットフォームです。
 
-## サイト構成
-- `/` (`index.html`): 企業・店舗向けLP（メイン）
-- `/portal/` (`portal/index.html`): ご縁ガール公式情報ポータル（ぽかログ風の巡礼ガイド・キャラ図鑑・パネル・グッズ・コラボ）
-- `/join/` (`join/index.html`): ファン会員登録ランディングページ（LINE友だち登録・入会特典）
-- `/member/` (`member/index.html`): 会員ダッシュボード（デジタル会員証・GPS/カメラチェックイン・スタンプ帳・限定ボイス・ポイント交換所）
-- `/admin/` (`admin/index.html`): 運営管理コンソール（提携企業店舗管理CRUD、売上・サブスク台帳、決済状況、パネル・グッズ在庫管理）
-- `/privacy.html`: プライバシーポリシー
-- `/tokusho.html`: 特定商取引法に基づく表記
-- `/thanks.html`: お問い合わせ送信完了画面
+---
 
+## 1. システム構成
 
+### フロントエンド（静的配信: Port 8089）
+- `/` (`index.html`): 企業・店舗向けメインLP
+- `/admin/` (`admin/index.html`): 運営管理コンソール（動画制作17機能、ご縁ネットワーク施設管理、Secret Manager接続状態表示）
+- `/partner/` (`partner/index.html`): 提携企業・店舗パートナー管理ポータル（今月の動画4本承認、ご縁ネットワーク施設紹介・推薦）
+- `/spot/` (`spot/index.html`): 紹介先施設専用確認・素材登録ページ（推測困難トークン・期限・個別/共通許可対応）
+- `/portal/`: 公式情報ポータル（巡礼ガイド・キャラ図鑑・グッズ）
+- `/member/`: 会員向けマイページ（チェックイン・ポイント等）
 
-## 公開手順
+### バックエンド（検証用APIサーバー: Port 8090）
+- Node.js 組み込み標準モジュール（`node:sqlite`, `node:http`, `node:crypto`）によるACIDトランザクション・セキュリティ基盤
+- 暗号論的トークン認証（256-bit）、ロールベースアクセス制御（RBAC）、テナント完全分離
+- 非公開ディレクトリ（`server/private_storage/`）の物理遮断（直接HTTPアクセス 403 Forbidden）
+- 素材バイナリシグネチャ（マジックナンバー）検査 ＆ 拡張子偽装防止
+- 外部連絡チャネル（Amazon SES / LINE Messaging API）Sandbox アダプター
 
-1. [Netlify ダッシュボード](https://app.netlify.com/)へログインします。
-2. **Add new site** → **Deploy manually** を選びます。
-3. この `ご縁ガール-netlify` フォルダをドラッグ＆ドロップします。
-4. 公開後、**Site settings** → **Forms** で `goen-bto-inquiry` の受信を確認します。
-5. フォームを一度テスト送信し、`/thanks` の完了画面とNetlifyの受信内容を確認します。
+---
 
-## 公開前に確認・差し替えが必要な項目
+## 2. ローカル起動方法
 
-- `index.html`: OG画像URL、canonical URL、GA4 ID、Microsoft Clarity ID
-- `privacy.html`: 正式なプライバシーポリシー
-- `tokusho.html`: 特定商取引法に基づく正式な表記
+### 前提条件
+- Node.js v22 以上（組み込み SQLite `node:sqlite` を使用）
 
-未確定の箇所は、捏造せず `<!-- {{ 要確認: ... }} -->` コメントとして残しています。
+### サーバー起動
+2つのプロセスを起動します（別ターミナルまたはバックグラウンド実行）：
+
+```bash
+# 1. 静的Webサーバーの起動 (Port 8089)
+npx -y serve -p 8089 .
+
+# 2. 検証用バックエンドAPIサーバーの起動 (Port 8090)
+node server/server.js
+```
+
+ブラウザで以下のURLにアクセスします：
+- 運営管理コンソール: [http://localhost:8089/admin](http://localhost:8089/admin)
+- 企業・店舗ポータル: [http://localhost:8089/partner](http://localhost:8089/partner)
+
+---
+
+## 3. 自動テスト実行方法
+
+本プロジェクトには、指示書の要件を網羅した合計44項目の受入テストが含まれています。
+
+```bash
+# ① ご縁ネットワーク基盤 包括的受入テスト（全31項目）
+node test/acceptance_test.js
+
+# ② 外部連絡チャネル拡張 受入テスト（全13項目）
+node test/communication_acceptance_test.js
+```
+
+---
+
+## 4. Mock（モック）部分一覧
+
+検証環境の安全運用と無断外部通信を防止するため、以下の外部サービス連携はMock / Sandboxアダプターで稼働しています：
+
+| コンポーネント | Mock実装内容 | 目的・制約 |
+|---|---|---|
+| **AI動画生成プロバイダー** | `admin/js/video_manager.js` 内の Mock 生成器 | 課金API（Veo 3.1 Fast / Gemini Omni）の実課金・接続を行わず、パイプライン挙動を検証 |
+| **Amazon SES メール配信** | `server/communication_adapter.js` の `sendEmailViaSesSandbox` | 実在外部施設への無断送信を防止。不達（Bounce）・苦情（Complaint）追跡と再送停止ロジックをシミュレーション |
+| **LINE Messaging API** | `server/communication_adapter.js` の `sendLineViaApiSandbox` | LINE公式アカウント未連携施設への送信を厳格遮断。Flex Message JSON構文検証およびSandboxログ記録 |
+| **Google Secret Manager** | `server/communication_adapter.js` の `getSecretManagerStatus` | APIキー本体をコードや画面へ一切露出させず、「未設定」「テスト設定済み」「本番設定済み」のステータスのみ返却 |
+
+---
+
+## 5. クラウド未接続部分一覧
+
+以下の本番インフラ連携は、本番運用承認後に接続する前提として分離・準備されています：
+
+1. **Cloud Firestore 本番環境**:
+   - `firestore.rules`（28コレクションのRBAC・テナント分離ルール）は作成済み。本番Firebaseプロジェクトへのデプロイは未反映。
+2. **Cloud Storage 本番環境**:
+   - `storage.rules`（MIME・容量制限ルール）は作成済み。本番バケットへのデプロイは未反映。
+3. **Amazon SES 本番独自ドメイン送信**:
+   - 赤沢温泉旅館の設定は流用せず、ご縁ガールの運営事業者および独自ドメイン（`goengirl.com`等）が確定した後に新規接続。
+4. **LINE公式アカウント本番Channel Access Token**:
+   - 本番アカウントのWebhookおよびChannel Access TokenはGoogle Secret Manager確定後に接続。
+5. **Netlify 本番ホスティング**:
+   - 今回の作業では静的サイトの本番公開は未反映。
+
+---
+
+## 6. セキュリティ ＆ 運用原則
+
+- **無断自動一斉送信の禁止**: 問い合わせフォームやSNS DMへのスクレイピング一斉送信は行いません。プレビュー、文面コピー、手動送信記録、管理者テスト送信のみを許可。
+- **機能フラグによる送信遮断**: `EMAIL_LIVE_SEND=false`, `LINE_LIVE_SEND=false` により、実在施設への実送信を物理的に遮断。
+- **紹介協力と有料案内の完全分離**: 有料参加を断った施設でも、紹介協力に関する選定・公開通知は継続可能。
+- **テナント完全分離**: 他店舗の素材、未公開動画、連絡先、契約情報を閲覧・改ざんできないアーキテクチャ。

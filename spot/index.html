@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>地域紹介企画 ご確認・素材ご提供受付 — ご縁ガール公式</title>
+  <link rel="stylesheet" href="spot.css">
+</head>
+<body>
+
+  <div class="container" id="app">
+    <!-- ローディング状態 -->
+    <div id="loading-view" class="card" style="text-align: center; padding: 48px;">
+      <div style="font-size: 32px; margin-bottom: 12px;">🌸</div>
+      <p style="font-weight: 700;">ご確認用URLを検証中...</p>
+    </div>
+
+    <!-- エラー状態（無効・期限切れ） -->
+    <div id="error-view" class="card" style="display: none; text-align: center; padding: 40px;">
+      <div style="font-size: 36px; margin-bottom: 12px; color: var(--danger);">⚠️</div>
+      <h3 style="margin-bottom: 10px; color: var(--danger);" id="error-title">アクセスできません</h3>
+      <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;" id="error-message">この確認URLは無効か、有効期限が切れています。</p>
+      <div class="alert-box alert-info" style="text-align: left;">
+        <strong>お問い合わせ先：</strong><br>
+        ご縁ガール運営事務局（お電話またはメールにてご連絡ください）
+      </div>
+    </div>
+
+    <!-- メインコンテンツ -->
+    <div id="main-view" style="display: none;">
+      <!-- ヘッダー -->
+      <header class="header-card">
+        <span class="header-badge">ご縁ガール 地域回遊PR企画</span>
+        <h1 class="header-title" id="spot-name-header">地域施設 様</h1>
+        <p class="header-desc">
+          地域の提携パートナー様より、お客様にぜひおすすめしたい場所として貴施設をご紹介いただきました。<br>
+          本企画は地域の魅力を発信し、相互の回遊を生み出す取り組みです。
+        </p>
+      </header>
+
+      <!-- 1. 無料紹介と有料参加の違い（明確な方針明示） -->
+      <section class="alert-box alert-success" style="font-size: 13px;">
+        <h4 style="font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+          <span>💡</span> <strong>紹介協力と有料契約について（重要なお知らせ）</strong>
+        </h4>
+        <p style="margin-bottom: 6px;">
+          本件は<strong>「無料の地域紹介協力」</strong>であり、費用のお支払いやパネル設置などの契約義務は一切ございません。
+        </p>
+        <p style="font-size: 12px; opacity: 0.9;">
+          ※もし将来的に「自施設専用のキャラクターを作りたい」「等身大パネルを設置したい」などのご希望がございましたら、いつでもご縁ガールの導入をご相談いただけます。有料参加をお断りいただいた場合でも、無料の紹介協力はそのまま継続いただけます。
+        </p>
+      </section>
+
+      <!-- 2. 紹介企画の概要 -->
+      <section class="card">
+        <h2 class="card-title"><span>📋</span> 今回の紹介企画について</h2>
+        
+        <table class="info-table">
+          <tr>
+            <th>推薦元パートナー</th>
+            <td><strong id="recommender-name">近隣の提携パートナー様</strong></td>
+          </tr>
+          <tr>
+            <th>連絡元運営者</th>
+            <td id="operator-info-text">ご縁ガール運営事務局</td>
+          </tr>
+          <tr>
+            <th>動画の投稿主体・SNS</th>
+            <td>推薦元パートナー様の公式Instagram / TikTok / YouTube ショート</td>
+          </tr>
+          <tr>
+            <th>紹介予定の体験・見どころ</th>
+            <td id="spot-experience-text">地元の名物体験・おすすめ情報</td>
+          </tr>
+          <tr>
+            <th>紹介するキャラクター</th>
+            <td>
+              <div class="character-preview">
+                <img src="../assets/karino-milk.png" class="character-thumb" id="character-thumb" alt="守護ガール">
+                <div>
+                  <strong id="character-name">ご縁ガール公式守護ガール</strong><br>
+                  <small style="color: var(--text-muted);" id="character-costume">提携パートナー専用衣装を着用して案内します</small>
+                </div>
+              </div>
+              <small style="color: var(--text-muted);">
+                ※パートナー店舗専用衣装のキャラクターが、貴施設の魅力やおすすめ体験を明るく元気にお客様へご紹介します。
+              </small>
+            </td>
+          </tr>
+        </table>
+      </section>
+
+      <!-- 3. 許可方式の選択（共通許可 vs 個別許可） -->
+      <section class="card">
+        <h2 class="card-title"><span>🔐</span> 紹介許可の範囲をお選びください</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+          貴施設のご都合に合わせて、許可の範囲をご選択いただけます。
+        </p>
+
+        <div class="radio-card-group">
+          <!-- ネットワーク共通許可 -->
+          <label class="radio-card selected" id="card-perm-common">
+            <input type="radio" name="permission_type" value="COMMON" checked onchange="handlePermTypeChange('COMMON')">
+            <div class="radio-card-body">
+              <h4>🌸 ネットワーク共通許可（おすすめ）</h4>
+              <p>
+                明示された条件（対象SNS・素材）の範囲内で、<strong>ご縁ガール参加店舗からの紹介を包括的に承諾</strong>します。<br>
+                紹介ごとに毎回確認の手間が発生せず、紹介された際は「どの店舗が紹介したか」が貴施設へ通知・履歴として届きます。
+              </p>
+            </div>
+          </label>
+
+          <!-- 個別許可 -->
+          <label class="radio-card" id="card-perm-individual">
+            <input type="radio" name="permission_type" value="INDIVIDUAL" onchange="handlePermTypeChange('INDIVIDUAL')">
+            <div class="radio-card-body">
+              <h4>🏢 今回の店舗のみ（個別許可）</h4>
+              <p>
+                今回ご紹介いただいた<strong>特定の推薦元店舗（1店舗）のSNS投稿のみ</strong>を承諾します。<br>
+                別の店舗が紹介を希望した場合は、その都度改めてご相談のご連絡を差し上げます。
+              </p>
+            </div>
+          </label>
+        </div>
+
+        <div style="font-size: 12px; background: #fafbfc; border: 1px solid var(--border); padding: 10px 12px; border-radius: 6px;">
+          <strong>✔ 承諾条件の共通ルール:</strong><br>
+          ・有効期間: 承諾日より1年間（期間終了後も投稿済み動画のアーカイブ保持を認めます）<br>
+          ・許諾範囲: 提供素材の映像合成・字幕表示・SNS公開<br>
+          ・掲載停止: いつでも運営事務局へご連絡いただければ、新規利用を即時停止いたします。
+        </div>
+      </section>
+
+      <!-- 4. 写真・素材のご提供（ドラッグ＆ドロップ） -->
+      <section class="card">
+        <h2 class="card-title"><span>📸</span> ご紹介用 写真・動画のご提供</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+          動画内で紹介してよい公式の外観・内観・料理・商品などの写真（または短い動画）をお持ちでしたらアップロードをお願いいたします。
+        </p>
+
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+          <div class="dropzone-icon">📁</div>
+          <p style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">クリックまたはファイルをここにドロップ</p>
+          <p style="font-size: 12px; color: var(--text-muted);">対応形式: JPG, PNG, WEBP, MP4（画像最大10MB / 動画最大100MB）</p>
+          <input type="file" id="file-input" style="display: none;" accept="image/*,video/*" multiple onchange="handleFileSelect(this.files)">
+        </div>
+
+        <div id="uploaded-files-list" style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+          <!-- アップロード済みファイル一覧 -->
+        </div>
+      </section>
+
+      <!-- 5. 回答者情報入力とご意向 -->
+      <section class="card">
+        <h2 class="card-title"><span>✍️</span> ご回答者様情報</h2>
+        
+        <div class="form-group">
+          <label class="form-label">ご回答者様のお名前 <span style="color: var(--danger);">*</span></label>
+          <input type="text" id="granter-name" class="form-input" placeholder="例: 山田 太郎" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">お役職・ご担当 <span style="color: var(--danger);">*</span></label>
+          <input type="text" id="granter-role" class="form-input" placeholder="例: 店主 / 支配人 / 広報担当" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">ご縁ガールの今後のご案内について（任意）</label>
+          <select id="partnership-intent" class="form-select">
+            <option value="INTRO_ONLY" selected>無料の紹介協力のみ希望（営業案内は不要）</option>
+            <option value="WANNA_SEE_INFO">専用キャラクター制作・導入の資料を見てみたい</option>
+            <option value="WANT_CONSULTATION">オンライン面談で詳しい話を聞いてみたい</option>
+            <option value="NO_GUIDE">今後の追加案内は希望しない</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">紹介内容に関するご要望・注意事項（任意）</label>
+          <textarea id="notes" class="form-textarea" rows="2" placeholder="例: 営業時間の表記を○時にしてほしい、等"></textarea>
+        </div>
+
+        <!-- アクションボタン群 -->
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="submitConsent('CONSENT')">
+            <span>✔</span> 上記内容で紹介・素材利用を承諾する
+          </button>
+          <button class="btn btn-danger" onclick="submitConsent('DECLINE')">
+            <span>✕</span> 今回は紹介を辞退する
+          </button>
+        </div>
+      </section>
+
+      <footer style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 32px;">
+        <p id="footer-operator-text">ご縁ガール運営事務局</p>
+        <small>© 2026 GOEN GIRL PROJECT</small>
+      </footer>
+    </div>
+  </div>
+
+  <script src="../js/api_client.js"></script>
+  <script src="spot.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 共通関数：認証チェック
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // 共通関数：システム管理者 (super_admin)
+    function isSuperAdmin() {
+      return isAuthenticated() && request.auth.token.role == 'super_admin';
+    }
+
+    // 共通関数：運営責任者 (producer)
+    function isProducer() {
+      return isAuthenticated() && (request.auth.token.role in ['super_admin', 'producer']);
+    }
+
+    // 共通関数：確認担当者 (reviewer)
+    function isReviewer() {
+      return isAuthenticated() && (request.auth.token.role in ['super_admin', 'producer', 'reviewer']);
+    }
+
+    // 共通関数：動画制作者 (creator)
+    function isCreator() {
+      return isAuthenticated() && (request.auth.token.role in ['super_admin', 'producer', 'creator']);
+    }
+
+    // 共通関数：地域担当者 (regional_director)
+    function isRegionalDirector(regionId) {
+      return isAuthenticated() && 
+        (request.auth.token.role in ['super_admin', 'producer'] || 
+         (request.auth.token.role == 'regional_director' && request.auth.token.region_id == regionId));
+    }
+
+    // 共通関数：店舗ユーザー (store_owner - テナント完全分離)
+    function isStoreOwner(storeId) {
+      return isAuthenticated() && 
+        (request.auth.token.role in ['super_admin', 'producer'] || 
+         (request.auth.token.role == 'store_owner' && request.auth.token.store_id == storeId));
+    }
+
+    // 1. 店舗情報 (stores)
+    match /stores/{storeId} {
+      allow read: if isStoreOwner(storeId);
+      allow write: if isSuperAdmin();
+    }
+
+    // 2. キャラクター＆衣装マスター (characters, costumes)
+    match /characters/{characterId} {
+      allow read: if isAuthenticated();
+      allow write: if isSuperAdmin();
+    }
+    match /costumes/{costumeId} {
+      allow read: if isAuthenticated();
+      allow write: if isSuperAdmin();
+    }
+
+    // 3. character_bindings (店舗×キャラ×専用衣装の不可変固定テーブル)
+    match /character_bindings/{bindingId} {
+      allow read: if isAuthenticated();
+      allow write: if isSuperAdmin(); // 管理者のみ変更可能・店舗やAIによる自由選択を完全遮断
+    }
+
+    // 4. 地域・紹介先マスター＆ご縁ネットワーク (公開/非公開物理分離)
+    match /spots_public/{spotId} {
+      allow read: if isAuthenticated();
+      allow write: if isProducer();
+    }
+    match /spots_private/{spotId} {
+      allow read, write: if isProducer(); // 担当者・連絡先は管理者のみ（店舗・一般は完全遮断）
+    }
+    match /spot_permissions/{permissionId} {
+      allow read: if isAuthenticated();
+      allow write: if isProducer();
+    }
+    match /spot_assets/{assetId} {
+      allow read: if isAuthenticated();
+      allow write: if isProducer();
+    }
+    match /spot_nominations/{nomId} {
+      allow read, write: if isStoreOwner(request.resource.data.store_id) || isProducer();
+    }
+    match /goen_edges/{edgeId} {
+      allow read: if isProducer() || 
+        (isAuthenticated() && (resource.data.public_setting == 1 || resource.data.source_store_id == request.auth.token.store_id));
+      allow write: if isProducer();
+    }
+    match /goen_events/{eventId} {
+      allow read: if isProducer() || 
+        (isAuthenticated() && resource.data.details.store_id == request.auth.token.store_id);
+      allow write: if isProducer();
+    }
+    match /contact_tasks/{taskId} {
+      allow read, write: if isProducer();
+    }
+
+    // 5. 月間動画プロジェクト (video_projects, monthly_content_plans)
+    match /video_projects/{projectId} {
+      allow read: if isStoreOwner(resource.data.store_id);
+      allow create: if isProducer();
+      allow update: if isProducer() || 
+        (isStoreOwner(resource.data.store_id) && 
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sns_posted', 'sns_post_url', 'updated_at']));
+      allow delete: if false; // 論理削除のみ許可
+    }
+    match /monthly_content_plans/{planId} {
+      allow read: if isStoreOwner(resource.data.store_id);
+      allow write: if isProducer();
+    }
+
+    // 6. 台本・音声・生成ジョブ (scripts, voice_files, generation_jobs)
+    match /scripts/{scriptId} {
+      allow read: if isStoreOwner(resource.data.store_id);
+      allow write: if isCreator() || isProducer();
+    }
+    match /generation_jobs/{jobId} {
+      allow read: if isCreator() || isProducer();
+      allow write: if isSuperAdmin(); // サーバーサイドCloud Run Jobsのみ
+    }
+
+    // 7. 納品・SNS投稿報告 (deliveries, social_posts, video_metrics)
+    match /deliveries/{deliveryId} {
+      allow read: if isStoreOwner(resource.data.store_id);
+      allow write: if isProducer();
+    }
+    match /social_posts/{postId} {
+      allow read: if isStoreOwner(resource.data.store_id);
+      allow create, update: if isStoreOwner(request.resource.data.store_id);
+    }
+    match /video_metrics/{metricId} {
+      allow read: if isStoreOwner(resource.data.store_id);
+      allow write: if isProducer();
+    }
+
+    // 8. 操作・セキュリティ監査ログ (audit_logs, api_usage)
+    match /audit_logs/{logId} {
+      allow read: if isSuperAdmin();
+      allow create: if isAuthenticated(); // 追記のみ
+      allow update, delete: if false;     // 改ざん防止
+    }
+    match /api_usage/{usageId} {
+      allow read: if isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    // 9. システム設定 (system_settings)
+    match /system_settings/{settingId} {
+      allow read: if isProducer();
+      allow write: if isSuperAdmin();
+    }
+  }
+}

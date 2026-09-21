@@ -1,0 +1,321 @@
+/**
+ * ご縁ガール 紹介先専用確認・素材登録ページ スタイル
+ */
+
+:root {
+  --primary: #0052cc;
+  --primary-hover: #0747a6;
+  --primary-light: #deebff;
+  --success: #00875a;
+  --success-light: #e3fcef;
+  --warning: #ffab00;
+  --warning-light: #fff0b3;
+  --danger: #de350b;
+  --danger-light: #ffebe6;
+  --text-main: #172b4d;
+  --text-muted: #6b778c;
+  --bg-page: #f4f5f7;
+  --bg-card: #ffffff;
+  --border: #dfe1e6;
+  --radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text-main);
+  background: var(--bg-page);
+  line-height: 1.6;
+  padding: 24px 16px;
+}
+
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* ヘッダーカード */
+.header-card {
+  background: linear-gradient(135deg, #0747a6, #0052cc);
+  color: #fff;
+  border-radius: 12px;
+  padding: 28px 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 14px rgba(7, 71, 166, 0.25);
+  position: relative;
+}
+
+.header-badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.header-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+
+.header-desc {
+  font-size: 13px;
+  opacity: 0.92;
+  line-height: 1.6;
+}
+
+/* 通常カード */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px solid var(--primary-light);
+  padding-bottom: 8px;
+}
+
+/* インフォメーションボックス */
+.alert-box {
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.alert-info {
+  background: var(--primary-light);
+  border: 1px solid #b3d4ff;
+  color: #0747a6;
+}
+
+.alert-success {
+  background: var(--success-light);
+  border: 1px solid #abf5d1;
+  color: #006644;
+}
+
+.alert-warning {
+  background: var(--warning-light);
+  border: 1px solid #ffe380;
+  color: #7c5c00;
+}
+
+.alert-danger {
+  background: var(--danger-light);
+  border: 1px solid #ffbdad;
+  color: #bf2600;
+}
+
+/* テーブルスタイル定義 */
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.info-table th {
+  background: #fafbfc;
+  width: 28%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.info-table td {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+}
+
+/* 許可方式の選択ラジオカード */
+.radio-card-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.radio-card {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.radio-card:hover {
+  border-color: var(--primary);
+  background: #fbfdff;
+}
+
+.radio-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.radio-card input[type="radio"] {
+  margin-top: 3px;
+  cursor: pointer;
+}
+
+.radio-card-body h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.radio-card-body p {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* 素材ドロップゾーン */
+.dropzone {
+  border: 2px dashed #b3d4ff;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  background: #fafbfc;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  margin-bottom: 12px;
+}
+
+.dropzone:hover {
+  border-color: var(--primary);
+  background: #f4f8fe;
+}
+
+.dropzone-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+/* フォーム項目 */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-input:focus, .form-textarea:focus {
+  border-color: var(--primary);
+}
+
+/* ボタン群 */
+.btn-group {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 12px 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  flex: 2;
+  box-shadow: 0 2px 8px rgba(0, 82, 204, 0.3);
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  background: #fff;
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  flex: 1;
+}
+
+.btn-secondary:hover {
+  background: #f4f5f7;
+}
+
+.btn-danger {
+  background: #fff;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.btn-danger:hover {
+  background: var(--danger-light);
+}
+
+/* キャラクター見本 */
+.character-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fafbfc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.character-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid var(--primary);
+}

@@ -54,6 +54,12 @@
       <button class="nav-item" data-tab="partner-portal">
         <span class="nav-icon">🤝</span> 店舗連携・動画納品・問合せ
       </button>
+      <button class="nav-item" data-tab="video-production" style="background: rgba(0, 82, 204, 0.1); border-left: 3px solid #0052cc; font-weight: 700;">
+        <span class="nav-icon">🎬</span> 動画制作管理 (1,000店舗)
+      </button>
+      <button class="nav-item" data-tab="goen-network" id="nav-btn-goen-network" style="background: rgba(0, 135, 90, 0.08); border-left: 3px solid #00875a; font-weight: 700;">
+        <span class="nav-icon">🌸</span> ご縁ネットワーク (地域施設管理)
+      </button>
       <button class="nav-item" data-tab="supply-chain">
         <span class="nav-icon">🏭</span> サプライチェーン・就労支援
       </button>
@@ -866,6 +872,16 @@
           </div>
         </div>
       </section>
+
+      <!-- 13. 動画制作統合管理 TAB (全国1,000店舗対応) -->
+      <section class="tab-pane" id="tab-video-production">
+        <!-- Rendered by js/video_manager.js -->
+      </section>
+
+      <!-- 14. ご縁ネットワーク TAB (地域施設・許諾管理) -->
+      <section class="tab-pane" id="tab-goen-network">
+        <!-- Rendered by js/goen_network_manager.js -->
+      </section>
     </main>
   </div>
 
@@ -1545,6 +1561,13 @@
     </div>
   </div>
 
+  <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
+  <script src="../js/api_client.js"></script>
+  <script src="../js/video_engine/provider.js"></script>
+  <script src="js/character_binding.js"></script>
+  <script src="js/video_constants.js"></script>
+  <script src="js/video_manager.js"></script>
+  <script src="js/goen_network_manager.js"></script>
   <script src="admin.js?v=20260920_clean"></script>
 </body>
 </html>

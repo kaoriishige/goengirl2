@@ -1,0 +1,271 @@
+/**
+ * ご縁ガール 共通APIクライアント (js/api_client.js)
+ * 検証用バックエンド (http://localhost:8090) との通信、トークン認証、エラーハンドリング
+ */
+
+const API_BASE_URL = 'http://localhost:8090';
+
+class GoenApiClient {
+  constructor() {
+    this.token = this.loadToken();
+    this.currentUser = null;
+  }
+
+  loadToken() {
+    return localStorage.getItem('goen_api_session_token') || '';
+  }
+
+  saveToken(token) {
+    this.token = token;
+    if (token) {
+      localStorage.setItem('goen_api_session_token', token);
+    } else {
+      localStorage.removeItem('goen_api_session_token');
+    }
+  }
+
+  async request(path, options = {}) {
+    const url = `${API_BASE_URL}${path}`;
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    };
+
+    if (this.token) {
+      headers['Authorization'] = `Bearer ${this.token}`;
+    }
+
+    try {
+      const res = await fetch(url, {
+        ...options,
+        headers
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          ok: false,
+          status: res.status,
+          error: data.error || `HTTP ${res.status} Error`,
+          details: data
+        };
+      }
+
+      return {
+        ok: true,
+        status: res.status,
+        data
+      };
+    } catch (err) {
+      console.warn('API Request Failed:', err);
+      return {
+        ok: false,
+        status: 0,
+        error: 'APIサーバーとの通信に失敗しました (http://localhost:8090)'
+      };
+    }
+  }
+
+  // 本人ログイン
+  async login(username, password) {
+    const res = await this.request('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password })
+    });
+    if (res.ok && res.data.token) {
+      this.saveToken(res.data.token);
+      this.currentUser = res.data.user;
+    }
+    return res;
+  }
+
+  // ログアウト
+  async logout() {
+    await this.request('/api/auth/logout', { method: 'POST' });
+    this.saveToken('');
+    this.currentUser = null;
+  }
+
+  // ログイン中ユーザー取得
+  async getMe() {
+    const res = await this.request('/api/auth/me');
+    if (res.ok) {
+      this.currentUser = res.data.user;
+    } else {
+      this.currentUser = null;
+    }
+    return res;
+  }
+
+  // 公開施設一覧取得
+  async getPublicSpots(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return await this.request(`/api/spots/public?${q}`);
+  }
+
+  // 特定施設公開情報
+  async getPublicSpotDetail(spotId) {
+    return await this.request(`/api/spots/${spotId}/public`);
+  }
+
+  // 非公開情報（管理者のみ）
+  async getPrivateSpotDetail(spotId) {
+    return await this.request(`/api/spots/${spotId}/private`);
+  }
+
+  // 施設登録
+  async createSpot(spotData) {
+    return await this.request('/api/spots', {
+      method: 'POST',
+      body: JSON.stringify(spotData)
+    });
+  }
+
+  // 掲載停止
+  async suspendSpot(spotId, reason) {
+    return await this.request(`/api/spots/${spotId}/suspend`, {
+      method: 'PUT',
+      body: JSON.stringify({ reason })
+    });
+  }
+
+  // 連絡タスク作成（互換性保持）
+  async createContactTask(spotId, channel = 'EMAIL') {
+    return await this.request('/api/contact/create-task', {
+      method: 'POST',
+      body: JSON.stringify({ spot_id: spotId, channel })
+    });
+  }
+
+  // 連絡プレビュー生成
+  async previewContact(payload) {
+    return await this.request('/api/contact/preview', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  // 連絡タスク作成（5区分対応）
+  async createContactTaskAdvanced(payload) {
+    return await this.request('/api/contact/create-task', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  // 管理者テスト送信
+  async testSendContact(taskId, toEmail, channel = 'EMAIL') {
+    return await this.request('/api/contact/test-send', {
+      method: 'POST',
+      body: JSON.stringify({ task_id: taskId, to_email: toEmail, channel })
+    });
+  }
+
+  // 手動送信記録
+  async recordContactSent(taskId, sentBy) {
+    return await this.request('/api/contact/record-manual', {
+      method: 'POST',
+      body: JSON.stringify({ task_id: taskId, sent_by: sentBy })
+    });
+  }
+
+  // 手動送信記録（詳細）
+  async recordManualSentAdvanced(payload) {
+    return await this.request('/api/contact/record-manual', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  // Secret Manager ステータス取得
+  async getSecretsStatus() {
+    return await this.request('/api/system/secrets-status');
+  }
+
+  // 連絡停止・希望設定取得
+  async getContactPreferences(spotId) {
+    return await this.request(`/api/contact/preferences?spot_id=${spotId}`);
+  }
+
+  // 連絡停止・希望設定更新
+  async updateContactPreferences(payload) {
+    return await this.request('/api/contact/preferences', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  // 連絡履歴取得
+  async getContactHistory(spotId) {
+    return await this.request(`/api/contact/history?spot_id=${spotId}`);
+  }
+
+  // ご縁エッジ取得
+  async getGoenEdges() {
+    return await this.request('/api/goen/edges');
+  }
+
+  // ご縁イベント取得
+  async getGoenEvents(edgeId = null) {
+    const p = edgeId ? `?edge_id=${edgeId}` : '';
+    return await this.request(`/api/goen/events${p}`);
+  }
+
+  // 今月の動画に選定
+  async selectSpotForVideo(projectId, spotId) {
+    return await this.request('/api/video/select-spot', {
+      method: 'POST',
+      body: JSON.stringify({ project_id: projectId, spot_id: spotId })
+    });
+  }
+
+  // SNS投稿報告
+  async reportSnsPost(projectId, spotId, postUrl) {
+    return await this.request('/api/video/report-sns', {
+      method: 'POST',
+      body: JSON.stringify({
+        project_id: projectId,
+        spot_id: spotId,
+        sns_post_url: postUrl
+      })
+    });
+  }
+
+  // 紹介先トークン検証
+  async verifySpotPortal(token) {
+    return await this.request('/api/spot-portal/verify', {
+      method: 'POST',
+      body: JSON.stringify({ token })
+    });
+  }
+
+  // 紹介先回答提出
+  async submitSpotConsent(data) {
+    return await this.request('/api/spot-portal/consent', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  // システム設定取得
+  async getSystemSettings() {
+    return await this.request('/api/system/settings');
+  }
+
+  // システム設定更新
+  async updateSystemSettings(settings) {
+    return await this.request('/api/system/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings)
+    });
+  }
+}
+
+// グローバルインスタンス
+if (typeof window !== 'undefined') {
+  window.goenApi = new GoenApiClient();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = GoenApiClient;
+}

@@ -51,6 +51,15 @@
       </button>
 
       <div class="nav-section-label">VIDEO & COMMUNITY</div>
+      <button class="nav-btn" data-tab="monthly-videos" style="background: rgba(3, 105, 161, 0.08); border-left: 3px solid #0284c7; font-weight: 700;">
+        <span class="nav-icon">⭐</span>
+        <span>今月の動画4本 (進行・承認)</span>
+        <span class="nav-badge" style="background: #0284c7; color: #fff;">月4本</span>
+      </button>
+      <button class="nav-btn" data-tab="partner-goen-network" id="nav-btn-partner-goen-network" style="background: rgba(0, 135, 90, 0.08); border-left: 3px solid #00875a; font-weight: 700;">
+        <span class="nav-icon">🌸</span>
+        <span>ご縁ネットワーク (施設紹介・推薦)</span>
+      </button>
       <button class="nav-btn" data-tab="tieup">
         <span class="nav-icon">🤝</span>
         <span>地域のご縁をつなぐ動画</span>
@@ -868,44 +877,126 @@
         </div>
       </section>
 
+      <!-- 今月の動画4本 (進行・承認・成果) TAB (5〜10分で完了するゼロ負担設計) -->
+      <section class="tab-pane" id="tab-monthly-videos">
+        <div id="partner-monthly-video-container"></div>
+      </section>
+
+      <!-- ご縁ネットワーク TAB (施設紹介・推薦・ご縁履歴) -->
+      <section class="tab-pane" id="tab-partner-goen-network">
+        <!-- Rendered by js/partner_goen_network.js -->
+      </section>
+
     </main>
   </div>
 
-  <!-- モーダル: 新規近隣紹介先を追加 -->
+  <!-- モーダル: 新規近隣紹介先を追加（Googleプレイス検索連動） -->
   <div class="modal-overlay" id="modal-add-neighbor">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width: 580px;">
       <div class="modal-header">
-        <h3 class="modal-title">🤝 新しい近隣紹介先を追加</h3>
+        <h3 class="modal-title">🤝 Googleマップから近隣店舗・スポットを追加</h3>
         <button class="modal-close-btn" onclick="closeAddNeighborModal()">✕</button>
       </div>
+
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; color: #166534; line-height: 1.5;">
+        <strong>💡 打ち合わせ・写真撮影は一切不要！</strong><br>
+        店名を入力して候補を選ぶだけで、Googleマップ公式の「外観写真」「住所」「営業時間」が自動連携され、30秒PR動画が即時生成されます。
+      </div>
+
       <form id="form-add-neighbor">
-        <div class="form-group">
-          <label class="form-label">紹介先店舗・スポット名 <span class="req">必須</span></label>
-          <input type="text" class="form-input" id="neighbor-name" required placeholder="例: 手打ち蕎麦 〇〇庵">
+        <!-- 1. Googleプレイス検索入力欄 -->
+        <div class="form-group" style="position: relative;">
+          <label class="form-label">
+            <span>🔍 店名またはスポット名を入力</span>
+            <span class="req">必須</span>
+          </label>
+          <div style="position: relative;">
+            <input type="text" class="form-input" id="neighbor-search-input" autocomplete="off"
+                   placeholder="例: 柏屋、ベルフルール、那須ラスク..." style="padding-left: 36px;">
+            <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; color: #64748b;">📍</span>
+            <div id="places-suggest-spinner" style="display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #0284c7;">検索中...</div>
+          </div>
+          <!-- オートコンプリートサジェスト候補リスト -->
+          <div class="places-suggest-box" id="places-suggest-list" style="display: none;"></div>
         </div>
-        <div class="form-group">
-          <label class="form-label">ジャンル・カテゴリ <span class="req">必須</span></label>
-          <input type="text" class="form-input" id="neighbor-category" required placeholder="例: 飲食店（ランチ・和食）">
+
+        <!-- 2. 自動取得された外観プレビューカード（選択後に展開） -->
+        <div id="place-selected-card" style="display: none; margin-bottom: 18px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fafafa;">
+          <div style="display: flex; gap: 14px; padding: 12px;">
+            <div style="width: 130px; height: 98px; border-radius: 6px; overflow: hidden; background: #e2e8f0; flex-shrink: 0; position: relative;">
+              <img id="preview-place-photo" src="" alt="外観写真" style="width: 100%; height: 100%; object-fit: cover;">
+              <span id="preview-photo-badge" style="position: absolute; bottom: 4px; left: 4px; background: rgba(0,0,0,0.72); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600;">📷 外観写真</span>
+            </div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span id="preview-place-category" style="font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-weight: 700;">飲食店</span>
+                  <span id="preview-source-badge" style="font-size: 10px; color: #059669; font-weight: 700;">✔ Googleマップ公式データ</span>
+                </div>
+                <!-- 手動写真変更ボタン -->
+                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; height: auto;" onclick="document.getElementById('input-custom-photo').click()">
+                  📷 別の写真に変更
+                </button>
+                <input type="file" id="input-custom-photo" accept="image/*" style="display: none;" onchange="handleCustomPhotoUpload(this)">
+              </div>
+              <h4 id="preview-place-name" style="margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">店舗名</h4>
+              <div id="preview-place-address" style="font-size: 11px; color: #64748b; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">住所</div>
+              <div id="preview-place-hours" style="font-size: 11px; color: #475569;">営業時間</div>
+            </div>
+          </div>
+          <div style="background: #f1f5f9; padding: 6px 12px; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
+            <span id="preview-photo-desc">※ Googleマップの外観写真をAI動画の背景として使用します</span>
+            <a id="preview-place-maplink" href="#" target="_blank" style="color: #0284c7; text-decoration: none; font-weight: 600;">Googleマップで開く ↗</a>
+          </div>
         </div>
+
+        <!-- 隠しフィールド（選択された店舗データ） -->
+        <input type="hidden" id="neighbor-name" required>
+        <input type="hidden" id="neighbor-category" required>
+        <input type="hidden" id="neighbor-address">
+        <input type="hidden" id="neighbor-photo-url">
+        <input type="hidden" id="neighbor-photo-type" value="exterior">
+        <input type="hidden" id="neighbor-map-url">
+        <input type="hidden" id="neighbor-hours">
+
+        <!-- 3. おすすめ理由・客への紹介一言（ワンクリックチップ付き） -->
         <div class="form-group">
-          <label class="form-label">お客様に勧めたい理由・おすすめ体験 <span class="req">必須</span></label>
-          <textarea class="form-textarea" id="neighbor-reason" required placeholder="例: 創業50年。那須名物の鴨せいろが絶品で、当ホテルから徒歩5分でランチに最適です。"></textarea>
+          <label class="form-label">
+            <span>お客様への紹介一言（動画テロップ・ナレーションに使用）</span>
+            <span class="req">必須</span>
+          </label>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+            <button type="button" class="btn-preset-chip" onclick="applyReasonPreset('当ホテルから車で約5分！チェックイン前のランチに最適な地元で愛される名店です。')">🚗 車で5分・ランチに最適</button>
+            <button type="button" class="btn-preset-chip" onclick="applyReasonPreset('当ホテルから徒歩圏内！散策がてら気軽に立ち寄れるおすすめスポットです。')">🚶 徒歩圏内・お散歩に</button>
+            <button type="button" class="btn-preset-chip" onclick="applyReasonPreset('那須旅行のお土産や贈り物に大人気！スタッフもプライベートで通うイチオシ店です。')">🎁 旅のお土産に人気</button>
+          </div>
+          <textarea class="form-textarea" id="neighbor-reason" required rows="2" placeholder="例: 当ホテルから車で約5分！チェックイン前後のランチに最適な、地元で評判の十割蕎麦店です。"></textarea>
         </div>
+
+        <!-- 4. 相手のInstagram（共同投稿用・任意） -->
         <div class="form-group">
-          <label class="form-label">紹介先店舗のInstagramまたはSNSアカウント</label>
-          <input type="text" class="form-input" id="neighbor-sns" placeholder="例: @ohtawara_soba (共同投稿用)">
+          <label class="form-label">
+            <span>相手店舗のInstagramアカウント（共同投稿用・任意）</span>
+          </label>
+          <input type="text" class="form-input" id="neighbor-sns" placeholder="例: @kashiwaya_soba （空欄でも登録できます）">
         </div>
+
+        <!-- 5. 承諾状況 -->
         <div class="form-group">
           <label class="form-label">声かけ・紹介の承諾状況 <span class="req">必須</span></label>
           <select class="form-select" id="neighbor-permission" required>
-            <option value="承諾済み（写真使用OK）">承諾済み（写真使用・公式SNS配信OK）</option>
+            <option value="承諾済み（外観紹介OK）">承諾済み（打ち合わせ不要・外観のみのSNS紹介OK）</option>
             <option value="声かけ中・確認待ち">声かけ中・確認待ち</option>
-            <option value="これから声をかける予定">これから声をかける予定</option>
+            <option value="これから声をかける予定">これから声をかける予定（外観のみと案内）</option>
           </select>
+          <small style="color: #64748b; font-size: 11px; margin-top: 4px; display: block;">
+            ※「外観・場所だけの無料紹介」のため、相手店舗との詳細なメニュー打ち合わせや撮影は不要です。
+          </small>
         </div>
+
         <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
           <button type="button" class="btn btn-secondary" onclick="closeAddNeighborModal()">キャンセル</button>
-          <button type="submit" class="btn btn-primary">登録・保存する</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-neighbor" disabled>登録・保存する</button>
         </div>
       </form>
     </div>
@@ -916,6 +1007,13 @@
     コピーしました！
   </div>
 
-  <script src="partner.js?v=1"></script>
+  <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
+  <script src="../js/api_client.js"></script>
+  <script src="../js/video_engine/provider.js"></script>
+  <script src="../admin/js/character_binding.js"></script>
+  <script src="../admin/js/video_constants.js"></script>
+  <script src="js/partner_monthly_video.js"></script>
+  <script src="js/partner_goen_network.js"></script>
+  <script src="partner.js?v=20260921_monthly"></script>
 </body>
 </html>

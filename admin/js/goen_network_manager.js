@@ -1,0 +1,681 @@
+/**
+ * ご縁ガール 運営管理コンソール：ご縁ネットワーク・紹介可能施設管理マネージャー
+ * (admin/js/goen_network_manager.js)
+ */
+
+let currentGoenFilterCategory = 'ALL';
+let currentGoenFilterReady = 'ALL';
+let currentGoenFilterPref = 'ALL';
+let allSpotsCache = [];
+
+function renderGoenNetworkTab() {
+  const container = document.getElementById('tab-goen-network');
+  if (!container) return;
+
+  container.innerHTML = `
+    <!-- ヘッダーバナー -->
+    <div style="background: linear-gradient(135deg, #0747a6, #0052cc); border-radius: 12px; padding: 20px 24px; color: #fff; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(7,71,166,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">🌸</span>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">ご縁ネットワーク基盤（地域紹介可能施設・許諾管理）</h2>
+          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">ACID SQLite 共有基盤連動中</span>
+        </div>
+        <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">
+          4区分管理（参加店 / 協力施設 / 運営候補 / 店舗推薦） | 公開・非公開情報の物理分離 | ネットワーク共通許可・個別許可判定 | 手動送信記録
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700;" onclick="openSystemSettingsModal()">
+          ⚙️ 運営者・担当者設定
+        </button>
+        <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:700; border:none;" onclick="openNewSpotModal()">
+          ＋ 新規施設を登録
+        </button>
+      </div>
+    </div>
+
+    <!-- 検索フィルターバー -->
+    <div class="card" style="margin-bottom: 16px; padding: 14px 18px;">
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+        <div style="flex: 1; min-width: 200px;">
+          <input type="text" id="goen-search-query" class="form-input" placeholder="🔍 施設名・所在地・体験内容で検索..." onkeyup="filterGoenSpots()">
+        </div>
+        <div>
+          <select id="goen-filter-type" class="form-select" onchange="filterGoenSpots()">
+            <option value="ALL">🏢 全ての区分 (4区分)</option>
+            <option value="PARTNER_STORE">提携パートナー参加店</option>
+            <option value="COOPERATIVE_SPOT">紹介協力施設 (承諾済)</option>
+            <option value="ADMIN_CANDIDATE">運営登録候補</option>
+            <option value="STORE_NOMINATED">参加店舗からの推薦候補</option>
+          </select>
+        </div>
+        <div>
+          <select id="goen-filter-ready" class="form-select" onchange="filterGoenSpots()">
+            <option value="ALL">🎬 制作可否: 全て</option>
+            <option value="READY">制作可能のみ (許可・素材済)</option>
+            <option value="UNREADY">制作不可 (未許可・素材待ち)</option>
+          </select>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="loadGoenSpotsFromApi()">最新状態に更新</button>
+      </div>
+    </div>
+
+    <!-- 施設一覧テーブル -->
+    <div class="card">
+      <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 class="card-title">📍 地域施設マスター台帳（公開/非公開 分離管理）</h3>
+          <p class="card-subtitle">Googleマップ・SNS等の自動取得ゼロ。100%承諾済みの公式素材・証跡のみで運用。</p>
+        </div>
+        <span class="badge badge-info" id="spots-count-badge">取得中...</span>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table" id="goen-spots-table">
+          <thead>
+            <tr>
+              <th>施設ID / 名称</th>
+              <th>区分</th>
+              <th>所在地 / エリア</th>
+              <th>体験・見どころ</th>
+              <th>制作適格性 (サーバー判定)</th>
+              <th>連絡・手動送信タスク</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="goen-spots-tbody">
+            <tr><td colspan="7" style="text-align:center; padding: 24px;">データを読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- モーダル用プレースホルダー -->
+    <div id="goen-modal-area"></div>
+  `;
+
+  loadGoenSpotsFromApi();
+}
+
+async function loadGoenSpotsFromApi() {
+  const tbody = document.getElementById('goen-spots-tbody');
+  if (!tbody) return;
+
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 24px;">APIサーバーより最新データを取得中...</td></tr>';
+
+  const res = await window.goenApi.getPublicSpots();
+  if (!res.ok) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 24px; color:red;">APIサーバーとの通信に失敗しました (http://localhost:8090): ${res.error}</td></tr>`;
+    return;
+  }
+
+  allSpotsCache = res.data.spots || [];
+  renderSpotsTable(allSpotsCache);
+}
+
+function renderSpotsTable(spots) {
+  const tbody = document.getElementById('goen-spots-tbody');
+  const badge = document.getElementById('spots-count-badge');
+  if (!tbody) return;
+
+  if (badge) badge.textContent = `全 ${spots.length} 施設`;
+
+  if (spots.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 24px;">該当する施設が見つかりません</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = spots.map(s => {
+    let typeBadge = '';
+    if (s.category_type === 'PARTNER_STORE') typeBadge = '<span class="badge badge-primary">参加店舗</span>';
+    else if (s.category_type === 'COOPERATIVE_SPOT') typeBadge = '<span class="badge badge-success">紹介協力施設</span>';
+    else if (s.category_type === 'STORE_NOMINATED') typeBadge = '<span class="badge badge-warning">店舗推薦候補</span>';
+    else typeBadge = '<span class="badge badge-secondary">運営登録候補</span>';
+
+    const readyBadge = s.is_video_ready
+      ? '<span class="badge badge-success">✔ 制作可能 (許諾・素材済)</span>'
+      : '<span class="badge badge-danger">✕ 制作不可 (未許可/素材待ち)</span>';
+
+    return `
+      <tr>
+        <td>
+          <strong>${escapeHtml(s.name)}</strong><br>
+          <small style="color:#6b778c;"><code>${s.spot_id}</code> (${escapeHtml(s.name_kana)})</small>
+        </td>
+        <td>${typeBadge}</td>
+        <td>
+          ${escapeHtml(s.address)}<br>
+          <small style="color:#6b778c;">地域: ${s.region_id}</small>
+        </td>
+        <td style="max-width:240px; font-size:12px;">
+          ${escapeHtml(s.experience)}
+        </td>
+        <td>${readyBadge}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openContactTaskModal('${s.spot_id}')">
+            ✉️ 連絡URL発行・記録
+          </button>
+        </td>
+        <td>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openSpotDetailModal('${s.spot_id}')">
+              詳細・非公開情報
+            </button>
+            <button class="btn btn-secondary btn-sm" style="font-size:11px; color:var(--danger);" onclick="handleSuspendSpot('${s.spot_id}')">
+              掲載停止
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterGoenSpots() {
+  const q = (document.getElementById('goen-search-query')?.value || '').toLowerCase();
+  const type = document.getElementById('goen-filter-type')?.value || 'ALL';
+  const ready = document.getElementById('goen-filter-ready')?.value || 'ALL';
+
+  const filtered = allSpotsCache.filter(s => {
+    if (type !== 'ALL' && s.category_type !== type) return false;
+    if (ready === 'READY' && !s.is_video_ready) return false;
+    if (ready === 'UNREADY' && s.is_video_ready) return false;
+    if (q) {
+      const matchName = (s.name || '').toLowerCase().includes(q);
+      const matchAddr = (s.address || '').toLowerCase().includes(q);
+      const matchExp = (s.experience || '').toLowerCase().includes(q);
+      if (!matchName && !matchAddr && !matchExp) return false;
+    }
+    return true;
+  });
+
+  renderSpotsTable(filtered);
+}
+
+// 施設詳細＆非公開情報モーダル
+async function openSpotDetailModal(spotId) {
+  const modalArea = document.getElementById('goen-modal-area');
+  modalArea.innerHTML = `
+    <div class="modal-backdrop" onclick="closeGoenModal()"></div>
+    <div class="modal-dialog" style="max-width: 760px; max-height: 85vh; overflow-y: auto;">
+      <div class="modal-header">
+        <h3 class="modal-title">施設詳細・権利許諾・非公開情報 [${spotId}]</h3>
+        <button class="modal-close" onclick="closeGoenModal()">×</button>
+      </div>
+      <div class="modal-body" id="modal-spot-detail-content">
+        <p style="text-align:center; padding: 20px;">非公開情報を安全に取得中...</p>
+      </div>
+    </div>
+  `;
+
+  // 公開情報と非公開情報を別々に取得（RBAC検証）
+  const [pubRes, privRes] = await Promise.all([
+    window.goenApi.getPublicSpotDetail(spotId),
+    window.goenApi.getPrivateSpotDetail(spotId)
+  ]);
+
+  const content = document.getElementById('modal-spot-detail-content');
+  if (!pubRes.ok) {
+    content.innerHTML = `<p style="color:red;">公開情報の取得に失敗しました: ${pubRes.error}</p>`;
+    return;
+  }
+
+  const s = pubRes.data.spot;
+  const p = privRes.ok ? privRes.data.private_info : null;
+  const permissions = privRes.ok ? privRes.data.permissions : [];
+
+  content.innerHTML = `
+    <!-- 公開情報セクション -->
+    <div style="background:#f4f5f7; border:1px solid #dfe1e6; border-radius:8px; padding:14px; margin-bottom:16px;">
+      <h4 style="margin:0 0 8px; color:#0747a6;">🌐 公開情報（全店舗・ファン閲覧可能）</h4>
+      <table style="width:100%; font-size:13px; border-collapse:collapse;">
+        <tr><th style="text-align:left; width:25%;">施設名</th><td><strong>${escapeHtml(s.name)}</strong> (${s.name_kana})</td></tr>
+        <tr><th style="text-align:left;">所在地</th><td>${escapeHtml(s.address)}</td></tr>
+        <tr><th style="text-align:left;">カテゴリー</th><td>${escapeHtml(s.category)}</td></tr>
+        <tr><th style="text-align:left;">体験内容</th><td>${escapeHtml(s.experience)}</td></tr>
+        <tr><th style="text-align:left;">営業時間/定休</th><td>${escapeHtml(s.business_hours || '未設定')} / ${escapeHtml(s.holiday || '未設定')}</td></tr>
+        <tr><th style="text-align:left;">制作適格性</th><td>${s.is_video_ready ? '<span style="color:green; font-weight:700;">制作可能</span>' : '<span style="color:red; font-weight:700;">制作不可</span>'}</td></tr>
+      </table>
+    </div>
+
+    <!-- 非公開情報セクション（管理者のみ閲覧可能） -->
+    <div style="background:#fff0b3; border:1px solid #ffe380; border-radius:8px; padding:14px; margin-bottom:16px;">
+      <h4 style="margin:0 0 8px; color:#7c5c00;">🔒 非公開情報（担当者連絡先・内部メモ：Web公開外）</h4>
+      ${p ? `
+        <table style="width:100%; font-size:13px; border-collapse:collapse;">
+          <tr><th style="text-align:left; width:25%;">担当者氏名/役職</th><td>${escapeHtml(p.contact_person_name || '未登録')} (${escapeHtml(p.contact_person_role || '役職なし')})</td></tr>
+          <tr><th style="text-align:left;">電話番号</th><td>${escapeHtml(p.contact_phone || '未登録')}</td></tr>
+          <tr><th style="text-align:left;">メールアドレス</th><td>${escapeHtml(p.contact_email || '未登録')}</td></tr>
+          <tr><th style="text-align:left;">情報確認日</th><td>${escapeHtml(p.source_info_verified_at || '未確認')}</td></tr>
+          <tr><th style="text-align:left;">内部メモ</th><td>${escapeHtml(p.internal_memo || 'なし')}</td></tr>
+        </table>
+      ` : '<p style="color:red;">非公開情報の権限がありません（403 Forbidden）</p>'}
+    </div>
+
+    <!-- 許可証跡セクション -->
+    <div style="background:#e3fcef; border:1px solid #abf5d1; border-radius:8px; padding:14px;">
+      <h4 style="margin:0 0 8px; color:#006644;">📜 許可証跡（Permission Records）</h4>
+      ${permissions.length === 0 ? '<p style="font-size:12px; color:#555;">現在有効な許可証跡はありません（未承諾・未許可）</p>' : `
+        <table style="width:100%; font-size:12px; border-collapse:collapse;">
+          <thead>
+            <tr style="background:#c0f2d8;">
+              <th style="padding:4px 8px; text-align:left;">許可ID</th>
+              <th style="padding:4px 8px; text-align:left;">方式</th>
+              <th style="padding:4px 8px; text-align:left;">許可者</th>
+              <th style="padding:4px 8px; text-align:left;">対象SNS</th>
+              <th style="padding:4px 8px; text-align:left;">有効期間</th>
+              <th style="padding:4px 8px; text-align:left;">状態</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${permissions.map(perm => `
+              <tr>
+                <td style="padding:4px 8px;"><code>${perm.permission_id}</code></td>
+                <td style="padding:4px 8px;"><strong>${perm.permission_type === 'COMMON' ? '🌸 ネットワーク共通' : '🏢 個別許可'}</strong></td>
+                <td style="padding:4px 8px;">${escapeHtml(perm.granter_name)} (${escapeHtml(perm.granter_role)})</td>
+                <td style="padding:4px 8px;">${perm.allowed_sns}</td>
+                <td style="padding:4px 8px;"><small>${perm.valid_from.split('T')[0]} 〜 ${perm.valid_until.split('T')[0]}</small></td>
+                <td style="padding:4px 8px;"><span class="badge ${perm.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}">${perm.status}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `}
+    </div>
+  `;
+}
+
+// 外部連絡チャネル（Amazon SES / LINE）連携モーダル
+let currentContactSpotId = null;
+let currentContactType = 'PERMISSION_REQUEST';
+let currentContactChannel = 'EMAIL';
+let currentContactTaskId = null;
+let currentContactTemplateCache = null;
+
+async function openContactTaskModal(spotId) {
+  currentContactSpotId = spotId;
+  const modalArea = document.getElementById('goen-modal-area');
+  modalArea.innerHTML = `
+    <div class="modal-backdrop" onclick="closeGoenModal()"></div>
+    <div class="modal-dialog" style="max-width: 720px;">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <h3 class="modal-title" style="margin:0;">✉️ 外部連絡チャネル管理（Amazon SES / LINE）</h3>
+          <p style="margin:4px 0 0; font-size:12px; color:#6b778c;">
+            施設ID: <code>${spotId}</code> | 5分類連絡・重複判定・オプトアウト制御・Sandboxシミュレーション
+          </p>
+        </div>
+        <button class="modal-close" onclick="closeGoenModal()">×</button>
+      </div>
+
+      <div class="modal-body" id="modal-contact-task-content" style="max-height: 75vh; overflow-y: auto;">
+        <p style="text-align:center; padding: 20px;">通信設定および施設プレビューを取得中...</p>
+      </div>
+    </div>
+  `;
+
+  await loadContactTaskModalContent();
+}
+
+async function loadContactTaskModalContent() {
+  const content = document.getElementById('modal-contact-task-content');
+  if (!content) return;
+
+  // 1. Secret Manager 状態取得
+  const secRes = await window.goenApi.getSecretsStatus();
+  const secData = secRes.ok ? secRes.data : { amazon_ses: {}, line_messaging_api: {} };
+
+  // 2. プレビュー取得
+  const prevRes = await window.goenApi.previewContact({
+    spot_id: currentContactSpotId,
+    contact_type: currentContactType
+  });
+
+  if (!prevRes.ok) {
+    content.innerHTML = `<div class="alert-box alert-danger">プレビュー取得失敗: ${prevRes.error}</div>`;
+    return;
+  }
+
+  const pData = prevRes.data;
+  currentContactTemplateCache = pData.template;
+  const pref = pData.preferences || {};
+
+  // 3. タスク作成または取得
+  const taskRes = await window.goenApi.createContactTaskAdvanced({
+    spot_id: currentContactSpotId,
+    contact_type: currentContactType,
+    channel: currentContactChannel
+  });
+
+  if (taskRes.ok) {
+    currentContactTaskId = taskRes.data.task_id;
+  }
+
+  const isLineLinked = Boolean(pref.line_enabled && pref.line_user_id);
+
+  content.innerHTML = `
+    <!-- Secret Manager 接続状態バッジ（キー値は完全非表示） -->
+    <div style="background:#f4f5f7; border:1px solid #dfe1e6; border-radius:6px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div style="font-size:12px;">
+        <span style="font-weight:700; color:#172b4d;">🔐 Google Secret Manager:</span>
+        <span class="badge" style="background:#0747a6; color:#fff; font-size:10px; margin-left:6px;">Amazon SES: ${secData.amazon_ses.status || 'テスト設定済み'}</span>
+        <span class="badge" style="background:#00b900; color:#fff; font-size:10px; margin-left:4px;">LINE API: ${secData.line_messaging_api.status || 'テスト設定済み'}</span>
+      </div>
+      <span style="font-size:11px; color:#6554c0; font-weight:700;">※ LIVE_SEND=false (実送信遮断中・Sandbox安全運用)</span>
+    </div>
+
+    <!-- 重複警告または停止希望バナー -->
+    ${pData.warning ? `
+      <div class="alert-box alert-warning" style="font-size:12px; margin-bottom:12px;">
+        ⚠️ ${escapeHtml(pData.warning)}
+      </div>
+    ` : ''}
+
+    ${pref.sales_information_enabled === 0 && currentContactType === 'SERVICE_INFORMATION' ? `
+      <div class="alert-box alert-danger" style="font-size:12px; margin-bottom:12px;">
+        🚫 <strong>営業案内停止（オプトアウト済み）:</strong> この施設は有料参加のご案内を停止しています。紹介協力と営業案内は分離されており、送信できません。
+      </div>
+    ` : ''}
+
+    <!-- 連絡設定コントロール -->
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" style="font-weight:700;">1. 連絡区分（5分類）</label>
+        <select id="contact-type-select" class="form-select" onchange="changeContactType(this.value)">
+          <option value="PERMISSION_REQUEST" ${currentContactType === 'PERMISSION_REQUEST' ? 'selected' : ''}>📋 許可依頼 (未許可施設へ)</option>
+          <option value="SELECTION_NOTICE" ${currentContactType === 'SELECTION_NOTICE' ? 'selected' : ''}>🌸 選定通知 (店舗が紹介先に決定)</option>
+          <option value="PUBLICATION_NOTICE" ${currentContactType === 'PUBLICATION_NOTICE' ? 'selected' : ''}>🎬 公開通知 (SNS投稿確認後)</option>
+          <option value="OPERATIONAL_NOTICE" ${currentContactType === 'OPERATIONAL_NOTICE' ? 'selected' : ''}>⚙️ 運営通知 (掲載停止・手続き)</option>
+          <option value="SERVICE_INFORMATION" ${currentContactType === 'SERVICE_INFORMATION' ? 'selected' : ''}>💼 営業案内 (有料導入希望施設のみ)</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" style="font-weight:700;">2. 送信チャネル</label>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-sm ${currentContactChannel === 'EMAIL' ? 'btn-primary' : 'btn-secondary'}" style="flex:1;" onclick="changeContactChannel('EMAIL')">
+            📧 メール (SES)
+          </button>
+          <button type="button" class="btn btn-sm ${currentContactChannel === 'LINE' ? 'btn-primary' : 'btn-secondary'}" style="flex:1;" onclick="changeContactChannel('LINE')">
+            💬 LINE (Flex)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- プレビュー領域 -->
+    <div class="form-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <label class="form-label" style="margin:0; font-weight:700;">
+          3. リアルタイムプレビュー 
+          <span style="font-size:11px; font-weight:normal; color:#6b778c;">(宛先: ${currentContactTemplateCache.recipientEmailMasked})</span>
+        </label>
+        <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openContactPreferencesModal('${currentContactSpotId}')">
+          ⚙️ 連絡希望設定（オプトアウト）
+        </button>
+      </div>
+
+      ${currentContactChannel === 'EMAIL' ? `
+        <!-- メールプレビュー -->
+        <div style="border:1px solid #dfe1e6; border-radius:6px; overflow:hidden;">
+          <div style="background:#ebecf0; padding:8px 12px; font-size:12px; border-bottom:1px solid #dfe1e6;">
+            <strong>件名:</strong> ${escapeHtml(currentContactTemplateCache.subject)}
+          </div>
+          <div style="padding:12px; background:#fff; max-height:260px; overflow-y:auto; font-size:12px; line-height:1.6; white-space:pre-wrap; font-family:monospace;" id="email-preview-text">${escapeHtml(currentContactTemplateCache.bodyText)}</div>
+        </div>
+      ` : `
+        <!-- LINEプレビュー -->
+        ${!isLineLinked ? `
+          <div class="alert-box alert-warning" style="margin-bottom:10px;">
+            ⚠️ <strong>LINE未連携:</strong> この施設はご縁ガールLINE公式アカウントを友だち追加していないか、LINE User IDが未連携です。初回開拓でのLINE送信は禁止されています（メールまたは手動案内をご利用ください）。
+          </div>
+        ` : ''}
+
+        <div style="background:#7494c0; border-radius:8px; padding:16px; max-width:380px; margin:0 auto; box-shadow:0 4px 12px rgba(0,0,0,0.15);">
+          <div style="background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.1);">
+            <div style="background:linear-gradient(135deg, #e91e63, #9c27b0); color:#fff; padding:12px; font-weight:700; font-size:13px;">
+              ${currentContactTemplateCache.flexMessage ? escapeHtml(currentContactTemplateCache.flexMessage.altText) : '🌸 ご縁ガール'}
+            </div>
+            <div style="padding:14px; font-size:12px; line-height:1.5;">
+              <p style="margin:0 0 8px; font-weight:700; font-size:14px;">${escapeHtml(currentContactSpotId)} 様</p>
+              <p style="margin:0; color:#555;">${escapeHtml(currentContactTemplateCache.subject)}</p>
+              <div style="margin-top:14px; text-align:center;">
+                <span style="display:inline-block; background:#e91e63; color:#fff; padding:8px 20px; border-radius:20px; font-size:11px; font-weight:700;">詳細・ご回答画面へ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `}
+    </div>
+
+    <!-- アクションフッター -->
+    <div style="border-top:1px solid #dfe1e6; padding-top:14px; margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-secondary btn-sm" onclick="copyContactText()">
+          📋 文面をコピー
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="handleAdminTestSend()" ${currentContactChannel === 'LINE' && !isLineLinked ? 'disabled' : ''}>
+          🧪 管理者宛テスト送信 (Sandbox)
+        </button>
+      </div>
+
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-secondary" onclick="closeGoenModal()">閉じる</button>
+        <button class="btn btn-primary" onclick="openRecordManualDialog('${currentContactTaskId}')">
+          📝 手動送信完了を記録
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function changeContactType(newType) {
+  currentContactType = newType;
+  loadContactTaskModalContent();
+}
+
+function changeContactChannel(newChannel) {
+  currentContactChannel = newChannel;
+  loadContactTaskModalContent();
+}
+
+function copyContactText() {
+  if (!currentContactTemplateCache) return;
+  navigator.clipboard.writeText(currentContactTemplateCache.bodyText);
+  alert('連絡文面をクリップボードにコピーしました！手動送信（メール・フォーム等）にご利用ください。');
+}
+
+async function handleAdminTestSend() {
+  if (!currentContactTaskId) {
+    alert('タスクが初期化されていません');
+    return;
+  }
+  const targetEmail = prompt('テスト送信先の管理者メールアドレスを入力してください:', 'admin@goengirl.com');
+  if (!targetEmail) return;
+
+  const res = await window.goenApi.testSendContact(currentContactTaskId, targetEmail, currentContactChannel);
+  if (res.ok) {
+    alert(`【テスト送信成功】\nステータス: ${res.data.delivery_status}\nモード: ${res.data.delivery_mode}\nMessage ID: ${res.data.provider_message_id}\n宛先: ${res.data.recipient_masked}\n※外部施設へは送信されていません (Sandbox)`);
+  } else {
+    alert('テスト送信エラー: ' + res.error);
+  }
+}
+
+// 手動送信記録ダイアログ
+function openRecordManualDialog(taskId) {
+  const note = prompt('手動送信の証跡・備考を入力してください（例: 担当者○○宛に公式メールより手動送信済）:', '公式メールより手動送信済');
+  if (!note) return;
+
+  window.goenApi.recordManualSentAdvanced({
+    task_id: taskId,
+    channel: currentContactChannel,
+    evidence_note: note,
+    sent_url: 'https://goengirl.com/spot/confirm'
+  }).then(res => {
+    if (res.ok) {
+      alert('手動送信済みとして安全に記録しました！（※相手への到達確認ではありません）');
+      closeGoenModal();
+      loadGoenSpotsFromApi();
+    } else {
+      alert('エラー: ' + res.error);
+    }
+  });
+}
+
+// 連絡停止・希望設定（オプトアウト）モーダル
+async function openContactPreferencesModal(spotId) {
+  const res = await window.goenApi.getContactPreferences(spotId);
+  const pref = res.ok ? res.data.preferences : {};
+
+  const modalArea = document.getElementById('goen-modal-area');
+  modalArea.innerHTML = `
+    <div class="modal-backdrop" onclick="openContactTaskModal('${spotId}')"></div>
+    <div class="modal-dialog" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ 連絡希望・停止設定 (オプトアウト)</h3>
+        <button class="modal-close" onclick="openContactTaskModal('${spotId}')">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12px; color:#6b778c; margin-top:0;">
+          施設 [<code>${spotId}</code>] の連絡受信希望およびオプトアウト設定です。有料参加案内と紹介協力通知は分離して管理されます。
+        </p>
+
+        <div style="background:#f4f5f7; border-radius:6px; padding:12px; margin-bottom:12px;">
+          <div style="margin-bottom:8px;">
+            <label style="font-weight:700; font-size:13px;">
+              <input type="checkbox" id="pref-sales-info" ${pref.sales_information_enabled ? 'checked' : ''}>
+              💼 ご縁ガール有料導入の営業案内を受信する
+            </label>
+            <p style="margin:2px 0 0 20px; font-size:11px; color:#6b778c;">※OFFにしても、紹介協力に関する選定・公開通知は継続されます。</p>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <label style="font-weight:700; font-size:13px;">
+              <input type="checkbox" id="pref-email-enabled" ${pref.email_enabled !== 0 ? 'checked' : ''}>
+              📧 メール通知を受信する
+            </label>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <label style="font-weight:700; font-size:13px;">
+              <input type="checkbox" id="pref-line-enabled" ${pref.line_enabled ? 'checked' : ''}>
+              💬 LINE通知を受信する (友だち追加済み)
+            </label>
+          </div>
+        </div>
+
+        <div style="text-align:right;">
+          <button class="btn btn-secondary" onclick="openContactTaskModal('${spotId}')">戻る</button>
+          <button class="btn btn-primary" onclick="handleSavePreferences('${spotId}')">設定を保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function handleSavePreferences(spotId) {
+  const payload = {
+    spot_id: spotId,
+    sales_information_enabled: document.getElementById('pref-sales-info').checked,
+    email_enabled: document.getElementById('pref-email-enabled').checked,
+    line_enabled: document.getElementById('pref-line-enabled').checked
+  };
+
+  const res = await window.goenApi.updateContactPreferences(payload);
+  if (res.ok) {
+    alert('連絡希望設定を更新しました！');
+    openContactTaskModal(spotId);
+  } else {
+    alert('エラー: ' + res.error);
+  }
+}
+
+// 掲載停止
+async function handleSuspendSpot(spotId) {
+  const reason = prompt('掲載停止の理由を入力してください（施設側からの辞退要請、等）:');
+  if (!reason) return;
+
+  const res = await window.goenApi.suspendSpot(spotId, reason);
+  if (res.ok) {
+    alert(`施設 [${spotId}] の掲載を即時停止しました。\n既存紹介動画の確認タスク（${res.data.affected_projects_count}件）が作成されました。`);
+    loadGoenSpotsFromApi();
+  } else {
+    alert('エラー: ' + res.error);
+  }
+}
+
+// システム設定モーダル（運営者名・担当者名の動的設定）
+async function openSystemSettingsModal() {
+  const modalArea = document.getElementById('goen-modal-area');
+  modalArea.innerHTML = `
+    <div class="modal-backdrop" onclick="closeGoenModal()"></div>
+    <div class="modal-dialog" style="max-width: 540px;">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ 運営者・担当者情報 設定</h3>
+        <button class="modal-close" onclick="closeGoenModal()">×</button>
+      </div>
+      <div class="modal-body" id="modal-settings-content">
+        <p style="text-align:center; padding: 20px;">設定を取得中...</p>
+      </div>
+    </div>
+  `;
+
+  const res = await window.goenApi.getSystemSettings();
+  const settings = res.ok ? res.data.settings : {};
+  const content = document.getElementById('modal-settings-content');
+
+  content.innerHTML = `
+    <div class="form-group">
+      <label class="form-label">運営組織名</label>
+      <input type="text" id="setting-org-name" class="form-input" value="${escapeHtml(settings.org_name || 'ご縁ガール運営事務局')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">担当者氏名</label>
+      <input type="text" id="setting-contact-person" class="form-input" value="${escapeHtml(settings.contact_person || '運営担当')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">連絡先電話番号</label>
+      <input type="text" id="setting-phone" class="form-input" value="${escapeHtml(settings.phone || '0287-00-0000')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">連絡先メールアドレス</label>
+      <input type="text" id="setting-email" class="form-input" value="${escapeHtml(settings.email || 'info@goengirl.com')}">
+    </div>
+    <div style="text-align:right; margin-top:16px;">
+      <button class="btn btn-primary" onclick="handleSaveSettings()">保存する</button>
+    </div>
+  `;
+}
+
+async function handleSaveSettings() {
+  const payload = {
+    org_name: document.getElementById('setting-org-name').value.trim(),
+    contact_person: document.getElementById('setting-contact-person').value.trim(),
+    phone: document.getElementById('setting-phone').value.trim(),
+    email: document.getElementById('setting-email').value.trim()
+  };
+  const res = await window.goenApi.updateSystemSettings(payload);
+  if (res.ok) {
+    alert('運営者・担当者情報を更新しました！');
+    closeGoenModal();
+  } else {
+    alert('エラー: ' + res.error);
+  }
+}
+
+function closeGoenModal() {
+  const modalArea = document.getElementById('goen-modal-area');
+  if (modalArea) modalArea.innerHTML = '';
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
