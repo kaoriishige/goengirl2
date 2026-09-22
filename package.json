@@ -18,7 +18,8 @@
     "test:api": "node test/firebase_cloud_run_live_test.js",
     "test:image": "node test/real_image_recognition_test.js",
     "test:panel": "node test/panel_security_verification_test.js",
-    "test:all": "node test/acceptance_test.js && node test/communication_acceptance_test.js && node test/security_audit_test.js && node test/build_security_test.js && node test/firebase_rules_audit_test.js && node test/real_image_recognition_test.js && node test/panel_security_verification_test.js && node test/firebase_cloud_run_live_test.js",
+    "test:e2e": "node test/staging_e2e_integration_test.js",
+    "test:all": "node test/acceptance_test.js && node test/communication_acceptance_test.js && node test/security_audit_test.js && node test/build_security_test.js && node test/firebase_rules_audit_test.js && node test/real_image_recognition_test.js && node test/panel_security_verification_test.js && node test/staging_e2e_integration_test.js && node test/firebase_cloud_run_live_test.js",
     "test:emulator": "node scripts/run_emulator.js"
   },
   "keywords": [
