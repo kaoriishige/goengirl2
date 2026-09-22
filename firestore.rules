@@ -162,5 +162,30 @@ service cloud.firestore {
       allow read: if isProducer();
       allow write: if isSuperAdmin();
     }
+
+    // 10. 会員・ファン (members, stamp_books, points_ledger, daily_checkins)
+    // ポイント付与・スタンプ帳記録・チェックイン確定はCloud Run特権API経由のみとし、クライアント直接書き込みを完全遮断
+    match /members/{uid} {
+      allow read: if isAuthenticated() && (request.auth.uid == uid || isSuperAdmin());
+      allow update: if isAuthenticated() && request.auth.uid == uid &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['points', 'role', 'created_at']);
+      allow create: if isAuthenticated() && request.auth.uid == uid;
+      allow delete: if false; // 改ざん防止・論理削除のみ
+    }
+
+    match /stamp_books/{bookId} {
+      allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid || isSuperAdmin());
+      allow write: if false; // Cloud Run API経由のみ
+    }
+
+    match /points_ledger/{txId} {
+      allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid || isSuperAdmin());
+      allow write: if false; // ポイント水増し偽造防止・Cloud Run API経由のみ
+    }
+
+    match /daily_checkins/{checkinId} {
+      allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid || isSuperAdmin());
+      allow write: if false; // GPS・画像認識を行うCloud Run API経由のみ
+    }
   }
 }

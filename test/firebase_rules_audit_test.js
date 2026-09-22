@@ -82,6 +82,30 @@ class FirestoreRulesSimulator {
       if (operation === 'update' || operation === 'delete') return false; // 改ざん禁止
     }
 
+    // 7. members/{uid}
+    if (collection === 'members') {
+      const isOwner = isAuthenticated && auth.uid === docId;
+      if (operation === 'read') return isOwner || isSuperAdmin();
+      if (operation === 'create') return isOwner;
+      if (operation === 'update') {
+        if (!isOwner) return false;
+        // ポイントやロールの直接改ざんを禁止
+        const forbiddenFields = ['points', 'role', 'created_at'];
+        const modifiedFields = Object.keys(requestResource).filter(k => requestResource[k] !== resource[k]);
+        return !modifiedFields.some(f => forbiddenFields.includes(f));
+      }
+      if (operation === 'delete') return false;
+    }
+
+    // 8. stamp_books, points_ledger, daily_checkins (特権API経由のみ書き込み可、クライアント書き込み禁止)
+    if (collection === 'stamp_books' || collection === 'points_ledger' || collection === 'daily_checkins') {
+      const isOwner = isAuthenticated && resource.uid === auth.uid;
+      if (operation === 'read') return isOwner || isSuperAdmin();
+      if (operation === 'write' || operation === 'create' || operation === 'update' || operation === 'delete') {
+        return false; // クライアントからの直接書き込みは完全拒絶
+      }
+    }
+
     return false;
   }
 }
@@ -233,6 +257,37 @@ function runFirebaseRulesAuditTests() {
     auth: storeA, path: 'stores/C001/assets/malware.exe', operation: 'write',
     size: 1024, contentType: 'application/x-msdownload'
   }), '画像・動画以外の実行ファイル等は拒絶される (MIME制限)');
+
+  // -------------------------------------------------------------------------
+  // 6. 会員プロファイル閲覧・ポイント直接改ざん・スタンプ帳直書き完全遮断
+  // -------------------------------------------------------------------------
+  console.log('\n--- 6. 会員アクセス制御・ポイント改ざん遮断テスト ---');
+  const memberA = { uid: 'USR_MEM_01', token: { role: 'member' } };
+  const memberB = { uid: 'USR_MEM_02', token: { role: 'member' } };
+
+  assert(FirestoreRulesSimulator.evaluate({ auth: memberA, path: 'members/USR_MEM_01', operation: 'read' }),
+    '会員Aは自身の会員プロファイルを読み取り可能');
+  assert(!FirestoreRulesSimulator.evaluate({ auth: memberB, path: 'members/USR_MEM_01', operation: 'read' }),
+    '会員Bは会員Aのプロファイルを読み取り不可 (個人情報保護)');
+
+  // 会員によるニックネーム変更（許可）
+  const profileResource = { nickname: 'たろう', points: 100, role: 'member' };
+  const safeProfileUpdate = { nickname: 'たろう_改', points: 100, role: 'member' };
+  assert(FirestoreRulesSimulator.evaluate({ auth: memberA, path: 'members/USR_MEM_01', operation: 'update', resource: profileResource, requestResource: safeProfileUpdate }),
+    '会員Aは自身のニックネーム等のプロファイル項目を更新可能');
+
+  // 会員によるポイント不正水増し（禁止）
+  const hackedProfileUpdate = { nickname: 'たろう', points: 999999, role: 'member' };
+  assert(!FirestoreRulesSimulator.evaluate({ auth: memberA, path: 'members/USR_MEM_01', operation: 'update', resource: profileResource, requestResource: hackedProfileUpdate }),
+    '会員Aによるポイント直接改ざん (points書き換え) は確実に遮断される');
+
+  // 会員による points_ledger への直接追記（禁止）
+  assert(!FirestoreRulesSimulator.evaluate({ auth: memberA, path: 'points_ledger/TX_HACK', operation: 'create' }),
+    '会員による points_ledger への直接書き込みは完全拒絶 (Cloud Run特権API経由のみ)');
+
+  // 会員による stamp_books への直接追記（禁止）
+  assert(!FirestoreRulesSimulator.evaluate({ auth: memberA, path: 'stamp_books/BOOK_HACK', operation: 'create' }),
+    '会員による stamp_books への直接書き込みは完全拒絶 (Cloud Run特権API経由のみ)');
 
   console.log('\n================================================================');
   console.log(`📊 Firebaseセキュリティルール検証結果: 成功 ${passed} 件 / 失敗 ${failed} 件`);
