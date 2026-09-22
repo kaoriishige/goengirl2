@@ -130,10 +130,10 @@
               <div style="color: #b8860b; font-size: 11px;">【未接続】GPS距離判定＋カメラ枠照合モード</div>
               <div style="color: #777; font-size: 10px;">※ 嘘の特徴一致率ダミー表記は排除されています</div>
             </div>
-            <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;">
-              <div style="font-weight: 700; color: #333;">🔥 Firebase / クラウド認証</div>
-              <div style="color: #00875a; font-size: 11px;">【待機中】LocalStorage &amp; JSON同期</div>
-              <div style="color: #777; font-size: 10px;">※ 本番DB接続用のスキーマ分離済み</div>
+            <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;" id="admin-firebase-status-box">
+              <div style="font-weight: 700; color: #333;">🔥 Firebase 検証環境 (goengirl-staging)</div>
+              <div style="color: #00875a; font-size: 11px; font-weight: 700;" id="admin-firebase-status-text">【設定完了】Spark無料プラン / Webアプリ登録済</div>
+              <div style="color: #555; font-size: 10px;">ID: goengirl-staging | SDK Compat 連携準備完了</div>
             </div>
           </div>
         </div>
@@ -1560,6 +1560,13 @@
       </form>
     </div>
   </div>
+
+  <!-- Firebase Web SDK (Compat版 CDN) ＆ 検証環境接続設定 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="../js/firebase_config.js"></script>
 
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
   <script src="../js/goen_cloud_client.js"></script>

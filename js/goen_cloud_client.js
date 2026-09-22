@@ -18,22 +18,41 @@
   class GoenCloudClient {
     constructor(apiBaseUrl = DEFAULT_API_BASE) {
       this.baseUrl = apiBaseUrl;
-      this.token = localStorage.getItem('goen_auth_token') || null;
-      this.currentUser = JSON.parse(localStorage.getItem('goen_current_user') || 'null');
+      const hasStorage = typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+      this.token = hasStorage ? window.localStorage.getItem('goen_auth_token') || null : null;
+      this.currentUser = hasStorage ? JSON.parse(window.localStorage.getItem('goen_current_user') || 'null') : null;
     }
 
     setAuth(token, user) {
       this.token = token;
       this.currentUser = user;
-      localStorage.setItem('goen_auth_token', token);
-      localStorage.setItem('goen_current_user', JSON.stringify(user));
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        window.localStorage.setItem('goen_auth_token', token);
+        window.localStorage.setItem('goen_current_user', JSON.stringify(user));
+      }
     }
 
     clearAuth() {
       this.token = null;
       this.currentUser = null;
-      localStorage.removeItem('goen_auth_token');
-      localStorage.removeItem('goen_current_user');
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        window.localStorage.removeItem('goen_auth_token');
+        window.localStorage.removeItem('goen_current_user');
+      }
+    }
+
+    async getAuthToken() {
+      // 1. Firebase Auth によるアクティブなユーザーが存在する場合はIDトークンを取得
+      if (typeof window !== 'undefined' && window.GoenFirebase && typeof window.GoenFirebase.getIdToken === 'function') {
+        try {
+          const fbToken = await window.GoenFirebase.getIdToken();
+          if (fbToken) return fbToken;
+        } catch (e) {
+          // fallback to localStorage token
+        }
+      }
+      // 2. ローカルストレージ内のトークンを利用
+      return this.token;
     }
 
     async request(path, options = {}) {
@@ -42,8 +61,10 @@
         'Content-Type': 'application/json',
         ...(options.headers || {})
       };
-      if (this.token) {
-        headers['Authorization'] = `Bearer ${this.token}`;
+      
+      const activeToken = await this.getAuthToken();
+      if (activeToken) {
+        headers['Authorization'] = `Bearer ${activeToken}`;
       }
 
       try {
@@ -57,6 +78,18 @@
         console.warn(`[GoenCloudClient] API Request Error (${path}):`, err.message);
         throw err;
       }
+    }
+
+    getFirebaseStatus() {
+      if (typeof window !== 'undefined' && window.GoenFirebase && typeof window.GoenFirebase.getStatus === 'function') {
+        return window.GoenFirebase.getStatus();
+      }
+      return {
+        projectId: 'goengirl-staging',
+        plan: 'Spark (無料)',
+        isConfigured: true,
+        isSdkLoaded: false
+      };
     }
 
     // 1. 管理者ログイン

@@ -3167,3 +3167,34 @@ window.closeAdminAddMeetingModal = closeAdminAddMeetingModal;
 window.submitAdminMeeting = submitAdminMeeting;
 window.deleteMeeting = deleteMeeting;
 window.clearAllMeetings = clearAllMeetings;
+
+// ========== Firebase 検証環境 (goengirl-staging) ステータス同期 ==========
+function updateAdminFirebaseStatusUI() {
+  const statusBox = document.getElementById("admin-firebase-status-box");
+  const statusText = document.getElementById("admin-firebase-status-text");
+  if (!statusBox || !statusText) return;
+
+  if (window.GoenFirebase) {
+    const status = window.GoenFirebase.getStatus();
+    if (status.isInitialized) {
+      statusText.textContent = `【接続完了】${status.projectId} (${status.plan})`;
+      statusText.style.color = "#00875a";
+    } else if (status.isSdkLoaded) {
+      statusText.textContent = `【SDK待機中】${status.projectId} (${status.plan})`;
+      statusText.style.color = "#0052cc";
+    } else {
+      statusText.textContent = `【設定完了】${status.projectId} (オフライン互換モード)`;
+      statusText.style.color = "#00875a";
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  updateAdminFirebaseStatusUI();
+  if (window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
+    window.GoenFirebase.onReady(() => {
+      updateAdminFirebaseStatusUI();
+    });
+  }
+});
+

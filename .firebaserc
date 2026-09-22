@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "goengirl-staging",
+    "staging": "goengirl-staging"
+  }
+}
