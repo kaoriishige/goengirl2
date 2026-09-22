@@ -1,0 +1,14 @@
+{
+  "name": "goengirl-cloudrun-api",
+  "version": "1.0.0",
+  "description": "ご縁ガール Cloud Run コアバックエンドAPI",
+  "private": true,
+  "main": "server/cloud_run_api.js",
+  "scripts": {
+    "start": "node server/cloud_run_api.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {}
+}

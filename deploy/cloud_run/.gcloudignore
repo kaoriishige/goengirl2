@@ -1,0 +1,14 @@
+.git
+.gitignore
+*.env*
+*.sqlite
+*.db
+private_storage/
+data/
+assets/
+docs/
+test/
+scripts/
+dist/
+*.md
+*.log

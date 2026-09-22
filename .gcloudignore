@@ -1,0 +1,15 @@
+#!include:.gitignore
+.git/
+.gemini/
+private_storage/
+data/
+assets/
+dist/
+node_modules/
+*.sqlite
+*.db
+*.env*
+*.backup*
+test/
+docs/
+scratch/

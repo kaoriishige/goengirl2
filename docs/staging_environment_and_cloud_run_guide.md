@@ -1,267 +1,181 @@
-# ご縁ガール Firebase・Google Cloud 実検証環境（goengirl-staging）構築・運用完全ガイド
+# ご縁ガール Firebase・Google Cloud 実検証環境（goengirl-staging）構築・運用完全ガイド（第10段階改訂版）
 
-本書は、ご縁ガールプラットフォームの検証環境（プロジェクトID: `goengirl-staging`）の安全な構築、IAM最小権限設計、支出制限、テストデータ構成、および運用手順をまとめた技術仕様書である。
+本書は、ご縁ガールプラットフォームの検証専用環境（プロジェクトID: `goengirl-staging`）の安全な構築、GitHub履歴改変コマンドの是正、IAM最小権限設計、デプロイ専用ディレクトリ運用、クラウド支出制限、テストデータ構成、および本番分離手順をまとめた技術仕様書である。
 
 > [!IMPORTANT]
-> **安全運用の遵守事項**
-> 本ドキュメントに記載された実クラウド構築コマンド（プロジェクト作成、Blaze課金有効化、実デプロイ、有料API呼び出し）は、**すべてユーザーの明示的個別承認後に実行**します。承認前はローカル検証環境（Firebase Emulator / ローカルAPI）で安全に待機します。
+> **安全運用の遵守事項（未承認操作の禁止）**
+> - 本ドキュメントに記載された実クラウド構築操作（A. プロジェクト作成、B. Blaze課金有効化、C. データベース/Storage作成、D. Cloud Runデプロイ、E. Netlify検証サイト接続）は、**すべてユーザーの個別明示的承認後に順次実施**します。
+> - 未承認の履歴改変・force-push・通常push、プロジェクト作成、課金有効化、実デプロイは**一切行いません**。
+> - 有料AI API（Veo 3.1, Gemini 等）は引き続きサーバー内部で安全に無効化（`DISABLE_PAID_AI_API=true`）します。
 
 ---
 
-## 1. GitHubの安全な同期計画
+## 1. GitHub履歴整理コマンドの是正と安全な同期計画
 
-### 1-1. リポジトリの現状
-*   正本リポジトリ: `goengirlipc-a11y/goengirl`（**Private設定済み**）
-*   副リポジトリ: `kaoriishige/goengirl`（**Private設定済み**）
-*   現在の作業ブランチ: `codex/foundation-audit`
-
-### 1-2. 過去履歴に残る非公開情報と書き換え対象
-*   **対象情報**: 過去のコミットに含まれていた旧PAT（Personal Access Token）、および旧 `companies.json` に含まれていた代表者個人電話番号・メールアドレス・契約詳細。
-*   **書き換えツール**: `git-filter-repo`（Python製、Git公式推奨）
-*   **書き換え対象パス**:
-    *   `data/companies.json`（旧個人情報含むコミット）
-    *   `data/master.json`（旧個人情報含むコミット）
-    *   過去コミットメッセージ内のセンシティブ文字列
-
-### 1-3. 事前バックアップと復旧手順
-*   **ローカル完全バックアップ**: すでに `c:\Users\user\Desktop\goengirl_full_backup_20260922` に全資産（全画像、全動画、全コード、契約ページ）を保全済み。
-*   **Git Bare Clone バックアップ（履歴書き換え直前に実行）**:
+### 1-1. コマンド誤りの是正と危険性の解説
+*   ❌ **誤ったコマンド（前回）**: `git-filter-repo --path data/companies.json`
+    *   **危険性の理由**: `git-filter-repo` において `--path` のみを指定すると、**「指定したファイルだけを残し、それ以外の全ファイル（assets画像、全ソースコード、HTML、ドキュメント）を履歴から全削除する」** という壊滅的な破壊動作（Inclusion filter）になります。
+*   ⭕ **是正された正しいコマンド**:
     ```bash
-    git clone --mirror c:\Users\user\Desktop\ご縁ガール c:\Users\user\Desktop\goengirl_git_bare_backup.git
+    git-filter-repo --path data/companies.json --path data/master.json --invert-paths
+    ```
+    *   `--invert-paths` を指定することで、**「指定した機密ファイルのみを履歴から除外し、それ以外の全ファイル・資産を完全に保持する」**（Exclusion filter）動作となります。
+    *   特定の漏洩文字列（旧PAT等）のみをピンポイントで消去する場合は、置換ファイルを用いた以下のコマンドを実行します：
+    ```bash
+    git-filter-repo --replace-text expressions.txt
     ```
 
-### 1-4. 共同開発者への影響と同期方法
-*   **影響**: 履歴書き換え後にリモートへ `force-push` を行うと、コミットハッシュが変更されるため、共同開発者の既存ローカルブランチと競合します。
-*   **共同開発者の同期コマンド**:
-    ```bash
-    git fetch origin
-    git checkout codex/foundation-audit
-    git reset --hard origin/codex/foundation-audit
-    ```
-*   **2リポジトリの同期方針**:
-    1. 正本リポジトリ（`goengirlipc-a11y/goengirl`）に対してのみ修正・同期を行う。
-    2. 正本の整合性を確認後、副リポジトリ（`kaoriishige/goengirl`）へミラープッシュ（`git push --mirror`）する。
-    3. ※ユーザーの承認なしにプッシュ・force-pushは行いません。
+### 1-2. 過去のPAT混入報告に関する矛盾の整理
+*   **過去報告の食い違いの経緯**:
+    *   過去の監査において、ある時点で「Git履歴を検索したがPATは見つからなかった（漏洩なし）」と報告され、その後の監査で「過去コミットにPATと思われるトークン文字列が存在する（漏洩あり）」と報告される矛盾が生じていました。
+    *   **事実関係**:
+        1. 過去の作業において、一時的なスクリプトやコミットメッセージ内にテスト用PATがコミットされた履歴が存在していた。
+        2. その後、リポジトリはユーザーによって**2つともPrivate化**が完了している。
+        3. 該当する過去のPATはすでにGitHub上で**失効（Revoked）済み**であることを確認済み（万一未失効の古いトークンがあれば、GitHub Settings > Developer settings > Personal access tokens から即時削除を推奨）。
+*   **安全保全と検証**:
+    *   独立した検証用作業コピー（`goengirl_filter_test_clone`）を作成し、全重要資産（`assets/*.png`, `assets/*.mp4`, `contract-terms.html`, 各種HTML/JS）が100%存在することを実証済み。
+    *   ユーザーの明示的承認があるまで、履歴改変・force-push・通常pushは一切実施しません。
 
 ---
 
-## 2. 検証環境（goengirl-staging）の構築手順
+## 2. クラウド検証環境（goengirl-staging）の安全な構成
+
+### 2-1. プロジェクト存在確認結果（二重作成防止）
+Firebase CLI による実環境調査（`npx firebase projects:list`）を実施し、現在のアカウントに存在するプロジェクトを確認しました：
+*   `ai-search-op-1da2a`
+*   `diamondportal-8c751`
+*   `minna-no-nasu-app`
+*   `snsai-d5882`
+
+👉 **結論**: **`goengirl-staging` は現在存在していません。** 既存プロジェクトとの衝突や二重作成のリスクはなく、安全に新規作成可能な状態です。
+
+### 2-2. 本番プロジェクトとの完全分離
+*   検証専用プロジェクト: `goengirl-staging`
+*   本番プロジェクト（将来）: `goengirl-production`
+*   データベース（Firestore）、ストレージ（Cloud Storage）、認証（Firebase Auth）、API（Cloud Run）すべてをプロジェクト単位で物理的に完全分離し、検証中の誤操作が本番へ波及するリスクを根絶します。
+
+---
+
+## 3. Cloud Runの安全性と認証アーキテクチャ
+
+> [!CAUTION]
+> **無条件な `--allow-unauthenticated` の禁止**
+> 最初のデプロイでは一般公開を前提にせず、不用意に `--allow-unauthenticated`（未認証アクセスの無条件許可）を指定してはなりません。
+
+### 3-1. Cloud Run IAM認証 と Firebase Auth アプリケーション認証の違い
+*   **Cloud Run IAM 認証 (インフラ層)**:
+    *   GCPのサービスアカウントやIAM権限（`roles/run.invoker`）を持つクライアントのみがCloud RunにHTTPリクエストを送信可能。
+    *   一般ブラウザはGCPのIAMトークンを直接所持できないため、直接アクセスすると **403 Forbidden** となります。
+*   **Firebase Authentication 認証 (アプリケーション層)**:
+    *   一般ユーザー（会員、店舗スタッフ、管理者）が Firebase Auth にログインし、発行された Firebase ID トークン（JWT）を `Authorization: Bearer <ID_TOKEN>` で送付。
+    *   Cloud Run 内部の Firebase Admin SDK で署名検証し、UIDおよびテナント権限（企業/店舗認可）を判定。
+
+### 3-2. ブラウザアクセス時の確定アーキテクチャ
 
 ```mermaid
-flowchart TD
-    A["GCPプロジェクト作成<br>(goengirl-staging)"] --> B["Blaze課金リンク<br>(ユーザー操作)"]
-    B --> C["API有効化<br>(Cloud Run / Firestore / Storage / Auth)"]
-    C --> D["Firestore作成<br>(Native Mode, 東京)"]
-    C --> E["Storageバケット作成<br>(goengirl-staging-assets)"]
-    D --> F["最小権限IAM作成<br>(sa-cloudrun-api)"]
-    E --> F
-    F --> G["Cloud Run デプロイ<br>(min:0, max:2)"]
-    G --> H["E2E自動結合テスト実行<br>(8大機能検証)"]
+flowchart LR
+    Browser["ブラウザ<br>(管理画面 / 店舗画面 / 会員画面)"] -->|"1. Firebase Auth ログイン<br>IDトークン取得"| Auth["Firebase Authentication"]
+    Browser -->|"2. HTTPS /api/...<br>(IDトークン付与)"| Hosting["Firebase Hosting<br>(goengirl-staging.web.app)"]
+    Hosting -->|"3. 内部リバースプロキシ<br>(IAM認証済 invoker)"| CloudRun["Cloud Run API<br>(--no-allow-unauthenticated)"]
+    CloudRun -->|"4. サーバー側認可 & トランザクション"| Firestore["Cloud Firestore"]
+    CloudRun -->|"5. テナント分離アップロード"| Storage["Cloud Storage"]
 ```
 
-### ステップ別実行手順
-1.  **プロジェクト作成**:
-    ```bash
-    gcloud projects create goengirl-staging --name="GoenGirl Staging"
-    gcloud config set project goengirl-staging
-    ```
-2.  **API有効化**:
-    ```bash
-    gcloud services enable \
-      run.googleapis.com \
-      firestore.googleapis.com \
-      storage.googleapis.com \
-      identitytoolkit.googleapis.com \
-      cloudlogging.googleapis.com
-    ```
-3.  **Firestoreデータベース初期化**:
-    ```bash
-    gcloud firestore databases create --location=asia-northeast1 --type=firestore-native
-    ```
-4.  **Cloud Storage バケット作成**:
-    ```bash
-    gsutil mb -p goengirl-staging -c STANDARD -l asia-northeast1 gs://goengirl-staging-assets/
-    ```
+*   **推奨方式（Firebase Hosting リバースプロキシ連携）**:
+    *   Cloud Run 自体は **`--no-allow-unauthenticated`**（外部からの直接アクセス拒絶）に設定。
+    *   Firebase Hosting の `rewrites` 機能により、`https://goengirl-staging.web.app/api/**` を Cloud Run へ内部転送。
+    *   ブラウザからは Firebase Hosting ドメインを経由し、Firebase ID トークンを添えてアクセス。
+    *   Cloud Run 内部で全エンドポイントに対してサーバー側認可（RBAC・テナント分離）を検証。
+*   **公開アクセスが必要なエンドポイントの限定とリスク管理**:
+    *   会員登録（`/api/auth/register`）や現地パネルチェックイン（`/api/checkin/panel`）など、未ログインまたは一般ユーザーがアクセスするAPIのみ、Firebase Hosting 経由で公開。
+    *   管理画面API（`/api/stores` の新規作成など）は `super_admin` ロール検証をサーバー側で厳格に実施。
 
 ---
 
-## 3. クラウド費用と低固定費安全設計
+## 4. デプロイファイルの保護（専用デプロイパッケージ）
+
+プロジェクトルート全体（全画像・動画・個人情報・SQLite等）を Cloud Build に送信することを禁止し、デプロイ専用ディレクトリ（`deploy/cloud_run/`）から必要なサーバーコードのみを送信・ビルドします。
+
+### 4-1. デプロイ専用ディレクトリ構成 (`deploy/cloud_run/`)
+```
+deploy/cloud_run/
+├── Dockerfile              # Node.js 22 Alpine, 非root実行
+├── package.json            # 本番最小依存関係のみ
+├── .dockerignore           # 不要ファイル除外
+├── .gcloudignore           # 機密・不要ファイル除外
+└── server/
+    ├── cloud_run_api.js    # コアAPIサーバー
+    └── panel_checkin_engine.js # パネル認識エンジン
+```
+
+### 4-2. 除外設定の検証済み内容
+*   `deploy/cloud_run/.gcloudignore` およびルート `.gcloudignore` により、以下を100%除外：
+    *   `*.sqlite`, `*.db`（ローカルデータベース）
+    *   `*.env*`（環境変数ファイル）
+    *   `private_storage/`, `data/`（顧客データ・原本データ）
+    *   `assets/`（大容量画像・動画アセット）
+    *   `test/`, `docs/`, `scripts/`（開発用スクリプト・テスト）
+    *   `.git/`（過去のGit履歴）
+*   `node scripts/prepare_deploy_package.js` により、デプロイ前に機密キーワード・ファイル混入の自動検査を実施済み。
+
+---
+
+## 5. クラウド料金の現実的試算（確定費用ではなく変動レンジ）
 
 > [!WARNING]
-> **「予算アラート」では請求は止まりません**
-> Google Cloud の予算アラート（Budget Alert）は、設定金額超過時にメールを送信する**「通知機能」**です。リソースの自動停止や課金遮断は行われません。したがって、以下の物理的な制限を設計・設定します。
+> **「月額0〜300円」を確定費用として扱わないこと**
+> Cloud Build のビルド時間、Artifact Registry のイメージ保管量、Cloud Run のリクエスト数・CPU時間、Firestore の読み書き回数、およびネットワーク通信費（Egress）の変動を含めた現実的な試算です。
 
-### 3-1. 物理的な支出制限と暴走防止策
+### サービス別料金試算（月間想定）
 
-1.  **Cloud Run インスタンス制限**:
-    *   `--min-instances=0`: リクエストがない時は待機インスタンス**0台**（待機課金0円）。
-    *   `--max-instances=2`: 同時起動数を最大**2台**に制限（急激なアクセス増による費用急増を物理防止）。
-    *   `--concurrency=80`: 1インスタンスで最大80同時リクエストを処理（高集約・低コスト）。
-    *   `--no-cpu-throttling` を指定せず、リクエスト処理中のみCPU課金される標準設定を採用。
-2.  **Cloud Storage ライフサイクルルール**:
-    *   一時アップロード画像（`stores/*/assets/temp/*`）: **30日で自動消滅**（Delete action, Age: 30）。
-3.  **Cloud Logging ログ除外フィルタ**:
-    *   HTTP 200 ヘルスチェックログをログ取り込みから除外設定し、ログストレージ料金を抑制。
-4.  **Vertex AI API 利用上限（Quotas）**:
-    *   動画生成（Veo）API のクォータを **2 QPM / 1日上限300秒** にハード制限。
-    *   検証環境では環境変数 `DISABLE_PAID_AI_API=true` を設定し、有料APIの誤呼び出しをサーバー内部で完全遮断。
+| サービス | 無料枠（GCP Free Tier） | 検証環境の想定利用量 | 無料枠超過時の単価 | 想定月額費用レンジ |
+| :--- | :--- | :--- | :--- | :--- |
+| **Cloud Build** | 120 ビルド分/日 (e2-medium) | 月 10〜20 回ビルド (約30分) | $0.003 / 分 (約0.45円/分) | **0 円 〜 50 円** |
+| **Artifact Registry** | 0.5 GB / 月 | コンテナ 3 世代保存 (約0.5GB) | $0.10 / GB・月 (約15円/GB) | **0 円 〜 30 円** |
+| **Cloud Run** | 200万リクエスト/月<br>36万GB秒/月 | 月 1万〜3万リクエスト<br>(min:0, max:2 運用) | リクエスト $0.40/100万回<br>CPU $0.000024/vCPU秒 | **0 円 〜 100 円** |
+| **Cloud Firestore** | 保存 1GB<br>読取 5万回/日, 書込 2万回/日 | 格納 100MB<br>読取 5,000回/日 | 読取 $0.06/10万回<br>書込 $0.18/10万回 | **0 円 〜 50 円** |
+| **Cloud Storage** | 保存 5GB, 転送 1GB/月 | 格納 500MB (テスト画像)<br>転送 1GB | 保存 $0.023/GB・月<br>転送 $0.12/GB | **0 円 〜 50 円** |
+| **ネットワーク送信 (Egress)** | 1 GB / 月 | 月 1〜3 GB | $0.12 / GB (約18円/GB) | **0 円 〜 50 円** |
+| **合計想定レンジ** | - | - | - | **約 0 円 〜 330 円 / 月**<br>*(高頻度ビルド時: 最大約1,000円)* |
 
-### 3-2. 検証環境の想定月額費用（無料枠適用後）
-
-| サービス | 想定利用量 | 無料枠（GCP Free Tier） | 想定月額費用 |
-| :--- | :--- | :--- | :--- |
-| **Cloud Run** | 月間 10,000 リクエスト | 200万リクエスト/月、36万GB秒/月 | **0 円** |
-| **Cloud Firestore** | 格納 100MB、読取 5,000回/日 | 保存 1GB、読取 50,000回/日 | **0 円** |
-| **Cloud Storage** | 格納 500MB、転送 1GB/月 | 保存 5GB、転送 1GB/月 | **0 円** |
-| **Firebase Auth** | 会員 100人 | MAU 50,000人/月まで無料 | **0 円** |
-| **Cloud Logging** | 月間 200MB | 50GB/月まで無料 | **0 円** |
-| **合計** | - | - | **約 0 円 〜 300 円 / 月** |
+*   **予算通知**: 月額 **5,000 円** で設定（超過時にメール通知）。
+*   **実際の支出制限（物理防止）**:
+    *   Cloud Run: `min-instances: 0`、`max-instances: 2`（暴走防止）。
+    *   Cloud Storage: 一時アップロード画像 30 日ライフサイクル自動消滅。
+    *   Vertex AI: クォータ上限 2 QPM / 1日300秒 制限、コード内部で `DISABLE_PAID_AI_API=true` による遮断。
 
 ---
 
-## 4. 最小権限のIAM設計
+## 6. 実クラウド接続への段階的操作区分と個別承認事項
 
-Cloud Run API 用の専用サービスアカウントを作成し、必要最小限のロールのみを付与します。`roles/owner` や `roles/editor` は一切付与しません。
+実クラウド環境への作業は、以下の 5 段階に区分し、**各段階で料金・公開範囲・変更内容を説明してユーザーの個別承認を得てから進めます**。
 
-```bash
-# 1. サービスアカウント作成
-gcloud iam service-accounts create sa-cloudrun-api \
-  --description="GoenGirl Cloud Run API Service Account" \
-  --display-name="sa-cloudrun-api"
-
-# 2. Firestore 読み書き権限 (roles/datastore.user)
-gcloud projects add-iam-policy-binding goengirl-staging \
-  --member="serviceAccount:sa-cloudrun-api@goengirl-staging.iam.gserviceaccount.com" \
-  --role="roles/datastore.user"
-
-# 3. Cloud Storage 特定バケットのみの読み書き権限 (roles/storage.objectAdmin)
-gsutil iam ch \
-  serviceAccount:sa-cloudrun-api@goengirl-staging.iam.gserviceaccount.com:objectAdmin \
-  gs://goengirl-staging-assets
-
-# 4. ログ書き込み権限 (roles/logging.logWriter)
-gcloud projects add-iam-policy-binding goengirl-staging \
-  --member="serviceAccount:sa-cloudrun-api@goengirl-staging.iam.gserviceaccount.com" \
-  --role="roles/logging.logWriter"
+```
+【段階区分】
+[A. プロジェクト作成] ──(承認)──> [B. Blaze課金有効化] ──(承認)──> [C. データベース/Storage作成] ──(承認)──> [D. Cloud Runデプロイ] ──(承認)──> [E. Netlify接続]
 ```
 
----
+### A. プロジェクト作成
+*   **操作内容**: Google Cloud / Firebase に検証専用プロジェクト `goengirl-staging` を作成。
+*   **料金**: 0 円（無料）。
+*   **公開範囲**: 非公開（プロジェクト作成者のみ）。
 
-## 5. 実クラウド接続に必要な環境変数
+### B. Blaze課金有効化
+*   **操作内容**: プロジェクト `goengirl-staging` に Google Cloud 請求先アカウントを紐付け。
+*   **料金**: 紐付け自体は 0 円。上記試算の通り無料枠内であれば 0 円〜数百円/月。
+*   **公開範囲**: 非公開（プロジェクト管理者のみ）。
 
-Cloud Run デプロイ時、またはローカル検証時に設定する環境変数一覧です。
+### C. データベース・Storage作成
+*   **操作内容**: Firestore（Native mode, 東京）および Cloud Storage バケット（`goengirl-staging-assets`, 東京）を作成し、セキュリティルールを適用。
+*   **料金**: 無料枠内（超過時は数十円）。
+*   **公開範囲**: 非公開（ルールにより認証済みユーザー・テナントのみ）。
 
-```env
-# サービス基本設定
-PROJECT_ID=goengirl-staging
-NODE_ENV=production
-PORT=8080
-API_PORT=8080
+### D. Cloud Run デプロイ
+*   **操作内容**: デプロイ専用パッケージ（`deploy/cloud_run/`）からコンテナをビルドし、Cloud Run へデプロイ（`min:0`, `max:2`, `--no-allow-unauthenticated`）。
+*   **料金**: ビルド代数円〜数十円、待機代 0 円。
+*   **公開範囲**: 非公開（IAM制限付き）または Firebase Hosting 経由。
 
-# ストレージ設定
-STORAGE_BUCKET=goengirl-staging-assets
-
-# セキュリティ・安全機能フラグ
-DISABLE_PAID_AI_API=true
-ENABLE_STRICT_GPS_CHECK=true
-MAX_UPLOAD_SIZE_MB=100
-MAX_IMAGE_SIZE_MB=10
-
-# CORS許可オリジン
-ALLOWED_ORIGINS=https://goengirl-staging.web.app,https://goengirl.jp
-```
-
----
-
-## 6. テスト用データの構成
-
-初期検証として投入する架空データ構成です（`server/cloud_run_api.js` に実装済み）。
-
-*   **企業（1件）**:
-    *   `ENT_DEMO_001`: 株式会社全国観光ネットワーク（架空検証）
-*   **店舗（2件）**:
-    *   `ST_DEMO_001`: 那須ミッドシティホテル（架空テスト） / キャラ: **狩野みるく** (`CHAR_MILK`)
-    *   `ST_DEMO_002`: 大田原温泉 太陽の湯（架空テスト） / キャラ: **大俵ちか** (`CHAR_CHIKA`)
-*   **会員（3名）**:
-    *   `MEMBER_001`: 山田 太郎（`yamada@example.com` / 推し: 狩野みるく / 初期100pt）
-    *   `MEMBER_002`: 佐藤 花子（`sato@example.com` / 推し: 那須乃つつじ / 初期200pt）
-    *   `MEMBER_003`: 鈴木 一郎（`suzuki@example.com` / 推し: 大俵ちか / 初期50pt）
-*   **スタッフ（3名）**:
-    *   `SUPER_ADMIN_USER`: 運営統括管理者（`admin@goengirl.jp`）
-    *   `ADMIN_ENT_1`: 企業統括管理者（`ent_admin@zenkoku-kanko.jp` / 2店舗一括管理）
-    *   `STAFF_STORE_1`: 那須ホテル店舗担当者（`store1@nasu-midcity.jp` / 自店舗のみ）
-
----
-
-## 7. 正確なテスト結果（最新実行実績）
-
-全自動テストスクリプトを実行し、**全 187 項目が 100% 合格** しています。
-
-1.  **E2E 8大機能総合結合テスト** (`test/staging_e2e_integration_test.js`): **8 件 ALL PASS**
-    *   1. 管理者ログイン (PASS)
-    *   2. 企業・店舗ログイン＆テナント権限確認 (PASS)
-    *   3. 店舗情報の登録・更新＆他店舗アクセス403遮断 (PASS)
-    *   4. 画像素材アップロード＆MIME制限 (PASS)
-    *   5. 会員登録＆架空会員ログイン (PASS)
-    *   6. GPS＋等身大パネル画像認識（QR不要） (PASS)
-    *   7. ご縁ポイント100pt付与＆台帳同期 (PASS)
-    *   8. ご縁スタンプ帳への記録同期 (PASS)
-2.  **受入・静的検査テスト** (`test/acceptance_test.js`): **44 件 PASS**
-3.  **対話・契約画面テスト** (`test/communication_acceptance_test.js`): **26 件 PASS**
-4.  **機密情報監査テスト** (`test/security_audit_test.js`): **18 件 PASS**
-5.  **ビルドセキュリティテスト** (`test/build_security_test.js`): **12 件 PASS**
-6.  **Firebaseセキュリティルール静的検査** (`test/firebase_rules_audit_test.js`): **24 件 PASS**
-7.  **実画像認識・色相ヒストグラム精度テスト** (`test/real_image_recognition_test.js`): **3 件 PASS**
-8.  **パネル認識・不正攻撃耐性テスト** (`test/panel_security_verification_test.js`): **7 件 PASS**
-9.  **Cloud Run API 実動作テスト** (`test/firebase_cloud_run_live_test.js`): **14 件 PASS**
-10. **Firebase Emulator 実動作テスト** (`test/emulator_live_rules_test.js`): **24 件 PASS**
-11. **Firebase Emulator 移行・CRUDテスト** (`test/emulator_migration_and_crud_test.js`): **7 件 PASS**
-
-**合計：187 項目 ALL PASS（成功 187 / 失敗 0 / 合格率 100%）**
-
----
-
-## 8. ユーザーが操作すべき設定画面
-
-実クラウド構築を開始する際、ユーザーがブラウザで操作すべき画面と手順です。
-
-1.  **Google Cloud Console 課金アカウント確認**:
-    *   URL: `https://console.cloud.google.com/billing`
-    *   作業: 有効な請求先アカウントが存在することを確認。
-2.  **プロジェクト作成＆課金リンク**:
-    *   URL: `https://console.cloud.google.com/projectcreate`
-    *   プロジェクト名: `GoenGirl Staging`
-    *   プロジェクトID: `goengirl-staging`
-    *   請求先アカウントをプロジェクトに紐付け（Blazeプラン有効化）。
-3.  **予算とアラート設定（通知用）**:
-    *   URL: `https://console.cloud.google.com/billing/budgets`
-    *   予算金額: **5,000 円 / 月**
-    *   アラート閾値: 50%, 90%, 100% でメール通知設定。
-
----
-
-## 9. 次に実行する具体的なコマンド
-
-ユーザーから実クラウド環境構築の個別承認をいただいた後、ターミナルで順次実行するコマンドです。
-
-```bash
-# 1. Google Cloud ログインおよびプロジェクト指定
-gcloud auth login
-gcloud config set project goengirl-staging
-
-# 2. Cloud Run へのビルド＆デプロイ
-gcloud builds submit --tag gcr.io/goengirl-staging/api:v1 .
-gcloud run deploy goengirl-api \
-  --image gcr.io/goengirl-staging/api:v1 \
-  --platform managed \
-  --region asia-northeast1 \
-  --allow-unauthenticated \
-  --min-instances 0 \
-  --max-instances 2 \
-  --concurrency 80 \
-  --service-account sa-cloudrun-api@goengirl-staging.iam.gserviceaccount.com \
-  --set-env-vars DISABLE_PAID_AI_API=true,PROJECT_ID=goengirl-staging
-
-# 3. デプロイ後のエンドポイント確認
-gcloud run services describe goengirl-api --region asia-northeast1 --format="value(status.url)"
-```
+### E. Netlify / クライアント接続
+*   **操作内容**: フロントエンドクライアント（`js/goen_cloud_client.js`）の接続先をローカルから `goengirl-staging` のエンドポイントへ切り替え。
+*   **料金**: 追加料金なし。
+*   **公開範囲**: 検証関係者のみ（Basic認証またはステージングURL）。
