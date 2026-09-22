@@ -2325,4 +2325,489 @@ header {
   }
 }
 
+/* =================================================================
+   登録前ウェルカム ＆ 2店舗目案内 ＆ エリア進捗 スタイル
+   ================================================================= */
+
+/* 1. 登録前ウェルカムカード */
+.welcome-hero-card {
+  background: linear-gradient(135deg, #ffffff 0%, #fff8fa 60%, #f0faff 100%);
+  border: 1.5px solid #ffccd9;
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+  box-shadow: 0 6px 24px rgba(233, 88, 141, 0.1);
+  margin-bottom: 24px;
+}
+.welcome-hero-badge {
+  display: inline-block;
+  background: #fff0f5;
+  color: var(--pink);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #ffb6c1;
+  margin-bottom: 8px;
+}
+.welcome-hero-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--navy);
+  margin: 0 0 8px;
+  line-height: 1.4;
+}
+.welcome-hero-lead {
+  font-size: 13px;
+  color: #555;
+  margin: 0 0 18px;
+  line-height: 1.6;
+}
+.welcome-chars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+@media (max-width: 600px) {
+  .welcome-chars-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.welcome-char-card {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.welcome-char-img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  flex-shrink: 0;
+}
+.welcome-char-info h4 {
+  font-size: 13px;
+  margin: 2px 0 2px;
+  color: var(--navy);
+}
+.welcome-char-tag {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.welcome-char-desc {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.3;
+}
+.welcome-values-box {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid rgba(216, 232, 237, 0.8);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.welcome-values-head {
+  font-size: 13px;
+  color: var(--navy);
+  margin: 0 0 10px;
+  font-weight: 800;
+}
+.welcome-values-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.welcome-value-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.welcome-value-item .val-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.welcome-value-item strong {
+  font-size: 12px;
+  color: var(--navy);
+  display: block;
+}
+.welcome-value-item p {
+  font-size: 11px;
+  color: #666;
+  margin: 2px 0 0;
+  line-height: 1.4;
+}
+.welcome-action-wrap {
+  text-align: center;
+}
+.btn-welcome-register {
+  width: 100%;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #e9588d 0%, #ff7ea5 100%);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(233, 88, 141, 0.35);
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-welcome-register:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(233, 88, 141, 0.45);
+}
+.welcome-note {
+  font-size: 10px;
+  color: #888;
+  margin: 8px 0 0;
+}
+
+/* 2. エリア達成度プログレスバー */
+.area-progress-card {
+  background: #ffffff;
+  border: 1.5px solid #d4e8f2;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 10px rgba(17, 153, 196, 0.05);
+}
+.area-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.area-progress-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--navy);
+}
+.area-progress-stat {
+  font-size: 12px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.area-percent-text {
+  font-size: 15px;
+  color: var(--blue);
+  font-weight: 800;
+}
+.area-progress-track {
+  width: 100%;
+  height: 10px;
+  background: #edf5f8;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.area-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #1199c4 0%, #e9588d 100%);
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.area-progress-status-note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #555;
+}
+
+/* 3. スタンプ押印アニメーション ＆ 朱印エフェクト */
+@keyframes stampDrop {
+  0% {
+    transform: scale(2.5) rotate(-15deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.95) rotate(4deg);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1.05) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+.complete-stamp-seal-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 14px;
+}
+.complete-stamp-seal {
+  width: 84px;
+  height: 84px;
+  border: 3.5px double #c84127;
+  border-radius: 50%;
+  color: #c84127;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #fff8f6;
+  box-shadow: 0 4px 14px rgba(200, 65, 39, 0.2);
+  animation: stampDrop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+.complete-stamp-seal .seal-char {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+.complete-stamp-seal .seal-text {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-top: 2px;
+}
+.complete-pts-box {
+  background: linear-gradient(135deg, #fffbe6 0%, #fff0f5 100%);
+  border: 1.5px solid #ffe58f;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  text-align: center;
+}
+.complete-pts-badge {
+  display: inline-block;
+  background: #fa8c16;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+.complete-pts {
+  font-size: 16px !important;
+  font-weight: 800;
+  color: #ad2102 !important;
+  margin: 0 !important;
+}
+
+/* 4. 2店舗目おすすめ案内カード */
+.next-spot-recommend-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f9fcff 60%, #fff7fa 100%);
+  border: 2px solid #91d5ff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 14px 0 16px;
+  text-align: left;
+  box-shadow: 0 4px 16px rgba(24, 144, 255, 0.12);
+}
+.next-spot-recommend-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: #096dd9;
+  margin-bottom: 8px;
+}
+.next-spot-recommend-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.next-spot-recommend-thumb-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #bae7ff;
+  flex-shrink: 0;
+  background: #e6f7ff;
+}
+.next-spot-recommend-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.next-spot-recommend-info {
+  flex: 1;
+  min-width: 0;
+}
+.next-spot-name {
+  font-size: 14px;
+  color: var(--navy);
+  margin: 0 0 4px;
+  font-weight: 800;
+}
+.next-spot-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.next-spot-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.next-spot-tag.char-tag {
+  background: #fff0f5;
+  color: #e9588d;
+}
+.next-spot-tag.dist-tag {
+  background: #e6f7ff;
+  color: #096dd9;
+}
+.next-spot-exp-desc {
+  font-size: 11px;
+  color: #555;
+  margin: 0 0 6px;
+  line-height: 1.4;
+}
+.next-spot-bonus-hint {
+  font-size: 11px;
+  color: #b8860b;
+  font-weight: 700;
+}
+.next-spot-recommend-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.btn-next-spot-detail {
+  flex: 1;
+  background: #fff;
+  border: 1.5px solid #91d5ff;
+  color: #096dd9;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-next-spot-go {
+  flex: 1;
+  background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+  color: #fff;
+  border: none;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.3);
+}
+
+/* 5. 推し選択グリッド */
+.oshi-select-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.oshi-select-tile input[type="radio"] {
+  display: none;
+}
+.oshi-tile-card {
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+}
+.oshi-tile-card img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-bottom: 4px;
+}
+.oshi-tile-card span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.2;
+}
+.oshi-tile-card small {
+  font-size: 9px;
+  color: var(--text-muted);
+}
+.oshi-select-tile input[type="radio"]:checked + .oshi-tile-card {
+  border-color: var(--pink);
+  background: #fff0f5;
+  box-shadow: 0 0 0 2px rgba(233, 88, 141, 0.2);
+}
+
+/* 6. 施設詳細モーダル */
+.facility-region-badge {
+  font-size: 11px;
+  background: #e6f7ff;
+  color: #096dd9;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.fac-detail-hero {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.fac-detail-char-box {
+  width: 80px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.fac-detail-char-img {
+  width: 70px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--pink);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.fac-detail-char-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--pink);
+  margin-top: 4px;
+}
+.fac-detail-desc-box {
+  flex: 1;
+}
+.fac-detail-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fac-highlight-card {
+  background: #f6ffed;
+  border: 1px solid #b7eb8f;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.fac-highlight-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+
 

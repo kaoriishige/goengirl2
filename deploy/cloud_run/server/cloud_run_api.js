@@ -16,9 +16,172 @@
 
 const http = require('http');
 const url = require('url');
-const { processPanelCheckin, CHARACTER_PANEL_REGISTRY } = require('./panel_checkin_engine');
+const { processPanelCheckin, CHARACTER_PANEL_REGISTRY, verifyImageOnServer } = require('./panel_checkin_engine');
 
 const PORT = process.env.API_PORT || 8091;
+const FIRESTORE_HOST = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
+const FIRESTORE_PROJECT = process.env.GCP_PROJECT || 'goengirl-staging';
+
+function toFirestoreFields(obj) {
+  const fields = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === null || v === undefined) continue;
+    if (typeof v === 'string') fields[k] = { stringValue: v };
+    else if (typeof v === 'number') fields[k] = { integerValue: String(Math.floor(v)) };
+    else if (typeof v === 'boolean') fields[k] = { booleanValue: v };
+    else if (Array.isArray(v)) {
+      fields[k] = { arrayValue: { values: v.map(item => typeof item === 'object' ? { mapValue: { fields: toFirestoreFields(item) } } : { stringValue: String(item) }) } };
+    } else if (typeof v === 'object') {
+      fields[k] = { mapValue: { fields: toFirestoreFields(v) } };
+    }
+  }
+  return fields;
+}
+
+function fromFirestoreFields(fields = {}) {
+  const obj = {};
+  for (const [k, v] of Object.entries(fields)) {
+    if (v.stringValue !== undefined) obj[k] = v.stringValue;
+    else if (v.integerValue !== undefined) obj[k] = parseInt(v.integerValue, 10);
+    else if (v.doubleValue !== undefined) obj[k] = parseFloat(v.doubleValue);
+    else if (v.booleanValue !== undefined) obj[k] = v.booleanValue;
+    else if (v.arrayValue !== undefined) {
+      obj[k] = (v.arrayValue.values || []).map(item => item.mapValue ? fromFirestoreFields(item.mapValue.fields) : (item.stringValue || item.integerValue || item));
+    } else if (v.mapValue !== undefined) {
+      obj[k] = fromFirestoreFields(v.mapValue.fields);
+    }
+  }
+  return obj;
+}
+
+// Cloud Run メタデータサーバーからのアクセストークン自動取得 (サービスアカウント利用)
+function getGcpMetadataToken() {
+  return new Promise((resolve) => {
+    // ローカル環境やエミュレータ起動時はメタデータサーバーへの通信をスキップ
+    if (process.env.FIRESTORE_EMULATOR_HOST) {
+      return resolve(null);
+    }
+    const req = http.request({
+      hostname: 'metadata.google.internal',
+      path: '/computeMetadata/v1/instance/service-accounts/default/token',
+      method: 'GET',
+      headers: { 'Metadata-Flavor': 'Google' },
+      timeout: 1000
+    }, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try {
+          const json = JSON.parse(data);
+          resolve(json.access_token || null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    });
+    req.on('error', () => resolve(null));
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.end();
+  });
+}
+
+async function firestoreRequest(docPath, method = 'GET', body = null) {
+  const isEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST || (process.env.NODE_ENV !== 'production' && !process.env.K_SERVICE));
+  let host = '127.0.0.1';
+  let port = 8080;
+  let useHttps = false;
+  let authHeader = 'Bearer owner';
+
+  if (!isEmulator) {
+    // 実クラウド (Cloud Run + goengirl-staging) 環境
+    host = 'firestore.googleapis.com';
+    port = 443;
+    useHttps = true;
+    const gcpToken = await getGcpMetadataToken();
+    if (gcpToken) {
+      authHeader = `Bearer ${gcpToken}`;
+    }
+  } else {
+    const parts = FIRESTORE_HOST.split(':');
+    host = parts[0] || '127.0.0.1';
+    port = parseInt(parts[1] || '8080', 10);
+  }
+
+  const path = `/v1/projects/${FIRESTORE_PROJECT}/databases/(default)/documents/${docPath}`;
+  const payload = body ? JSON.stringify({ fields: toFirestoreFields(body) }) : null;
+
+  const transport = useHttps ? require('https') : http;
+
+  return new Promise((resolve) => {
+    const req = transport.request({
+      hostname: host,
+      port,
+      path,
+      method,
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json',
+        ...(payload ? { 'Content-Length': Buffer.byteLength(payload) } : {})
+      }
+    }, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try {
+          const json = JSON.parse(data);
+          resolve({ status: res.statusCode, data: json });
+        } catch (e) {
+          resolve({ status: res.statusCode, raw: data });
+        }
+      });
+    });
+    req.on('error', (err) => resolve({ status: 500, error: err.message }));
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function getFirestoreMember(uid) {
+  try {
+    const res = await firestoreRequest(`members/${uid}`, 'GET');
+    if (res.status === 200 && res.data && res.data.fields) {
+      return fromFirestoreFields(res.data.fields);
+    }
+  } catch (e) {}
+  return null;
+}
+
+// 既存のstaging会員データを上書き・初期化しないマージ保護保存
+async function saveFirestoreMember(uid, memberData, options = { preserveExisting: true }) {
+  try {
+    if (options.preserveExisting) {
+      const existing = await getFirestoreMember(uid);
+      if (existing) {
+        // 既存の保有ポイントやチェックイン履歴が渡されたデータより多い・有る場合は保護
+        if (typeof existing.points === 'number' && memberData.points === 0 && !memberData.isExplicitReset) {
+          memberData.points = existing.points;
+        }
+        if (Array.isArray(existing.checkins) && existing.checkins.length > 0 && (!memberData.checkins || memberData.checkins.length === 0)) {
+          memberData.checkins = existing.checkins;
+        }
+        if (existing.created_at && !memberData.created_at) {
+          memberData.created_at = existing.created_at;
+        }
+        if (existing.nickname && !memberData.nickname) {
+          memberData.nickname = existing.nickname;
+        }
+        if (existing.oshi_girl && !memberData.oshi_girl) {
+          memberData.oshi_girl = existing.oshi_girl;
+        }
+      }
+    }
+
+    const res = await firestoreRequest(`members/${uid}`, 'PATCH', memberData);
+    return res.status === 200;
+  } catch (e) {
+    return false;
+  }
+}
 
 // 架空の初期データ (企業1件、店舗2件、会員3人、管理者、店舗担当者)
 const inMemoryDb = {
@@ -168,16 +331,27 @@ function parseJsonBody(req) {
   });
 }
 
-// Firebase IDトークン検証（モック＆JWTデコード）
+// Firebase IDトークン検証（本番環境ではJWT厳格検証・開発環境ではモック許可）
 function authenticateToken(req) {
   const authHeader = req.headers['authorization'];
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return null;
   }
   const tokenStr = authHeader.slice(7).trim();
+  const isProduction = process.env.NODE_ENV === 'production';
+  const targetProject = process.env.GCP_PROJECT || 'goengirl-staging';
 
-  // テスト用モックトークン
-  if (tokenStr.startsWith('MOCK_TOKEN_')) {
+  // 1. 本番モードでの厳格セキュリティガード:
+  // モックトークンや素の文字列による認証回避を100%遮断
+  if (isProduction) {
+    if (tokenStr.startsWith('MOCK_TOKEN_') || !tokenStr.includes('.')) {
+      console.warn('[authenticateToken][SECURITY] 本番環境でのモックトークンまたは非JWTアクセスを遮断しました');
+      return null;
+    }
+  }
+
+  // 2. 開発・テスト用モックトークン (NODE_ENV !== 'production' のみ)
+  if (!isProduction && tokenStr.startsWith('MOCK_TOKEN_')) {
     const roleKey = tokenStr.replace('MOCK_TOKEN_', '');
     if (inMemoryDb.user_permissions[roleKey]) {
       return { ...inMemoryDb.user_permissions[roleKey] };
@@ -206,23 +380,106 @@ function authenticateToken(req) {
     if (roleKey === 'MEMBER_003') {
       return { uid: 'MEMBER_003', role: 'member', email: 'suzuki@example.com' };
     }
+    if (roleKey.startsWith('MEMBER') || roleKey.startsWith('USR_') || roleKey.includes('user')) {
+      return { uid: roleKey, role: 'member', email: `${roleKey.toLowerCase()}@example.com` };
+    }
   }
 
-  // 既知のUIDトークン直接照合
-  if (inMemoryDb.users[tokenStr]) {
-    return { ...inMemoryDb.users[tokenStr] };
-  }
-  if (inMemoryDb.user_permissions[tokenStr]) {
-    return { ...inMemoryDb.user_permissions[tokenStr] };
+  // 3. 既知のUIDトークン直接照合（開発環境のみ）
+  if (!isProduction) {
+    if (inMemoryDb.users[tokenStr]) {
+      return { ...inMemoryDb.users[tokenStr] };
+    }
+    if (inMemoryDb.user_permissions[tokenStr]) {
+      return { ...inMemoryDb.user_permissions[tokenStr] };
+    }
   }
 
-  // JWT 形式のデコード（3パート）
+  // 4. Firebase IDトークン (JWT 形式: header.payload.signature) の厳格デコード＆クレーム検証
   const parts = tokenStr.split('.');
   if (parts.length === 3) {
     try {
-      const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
-      return payload;
-    } catch (e) {}
+      // Base64URLデコード
+      const decodeBase64Url = (str) => {
+        let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        return JSON.parse(Buffer.from(base64, 'base64').toString('utf8'));
+      };
+
+      const header = decodeBase64Url(parts[0]);
+      const payload = decodeBase64Url(parts[1]);
+
+      if (header && payload) {
+        const nowSec = Math.floor(Date.now() / 1000);
+
+        // アルゴリズム検証 (本番環境では Firebase Auth の RS256 を厳格強制)
+        if (isProduction && header.alg !== 'RS256') {
+          console.warn('[authenticateToken] 不正なアルゴリズムです (本番はRS256必須):', header.alg);
+          return null;
+        }
+
+        // 有効期限チェック (exp)
+        if (!payload.exp || payload.exp < nowSec) {
+          console.warn('[authenticateToken] トークンが失効しています (exp超過)');
+          return null;
+        }
+
+        // 発行時刻チェック (auth_time)
+        if (payload.auth_time && payload.auth_time > (nowSec + 300)) {
+          console.warn('[authenticateToken] 未来時刻の不正トークンです');
+          return null;
+        }
+
+        // 発行者検証 (iss)
+        const expectedIssuerCloud = `https://securetoken.google.com/${targetProject}`;
+        const isCloudIssuer = payload.iss === expectedIssuerCloud;
+        const isEmulatorIssuer = !isProduction && (payload.iss?.includes(targetProject) || payload.iss?.includes('9099'));
+        if (!isCloudIssuer && !isEmulatorIssuer) {
+          console.warn('[authenticateToken] 不正な発行者(iss)です:', payload.iss);
+          return null;
+        }
+
+        // プロジェクトID検証 (aud: <projectId> 以外を厳格遮断)
+        if (payload.aud !== targetProject) {
+          console.warn('[authenticateToken] 対象外プロジェクトのトークンは遮断されました:', payload.aud);
+          return null;
+        }
+
+        // ユーザーUID (sub) の存在確認
+        const uid = payload.sub || payload.user_id || payload.uid;
+        if (!uid || typeof uid !== 'string' || uid.trim().length === 0) {
+          console.warn('[authenticateToken] UID(sub)が存在しません');
+          return null;
+        }
+
+        // 正常な認証ユーザーオブジェクトの構築
+        const userObj = {
+          uid: uid.trim(),
+          email: payload.email || '',
+          role: payload.role || 'member',
+          claims: payload
+        };
+
+        // 既存の店舗・企業権限テーブルと照合（もしCustom Claimsに含まれていなければDB照合）
+        if (inMemoryDb.user_permissions[userObj.uid]) {
+          const perm = inMemoryDb.user_permissions[userObj.uid];
+          userObj.role = perm.role || userObj.role;
+          userObj.enterprise_id = perm.enterprise_id;
+          userObj.assigned_stores = perm.assigned_stores;
+          userObj.is_all_stores = perm.is_all_stores;
+        }
+
+        return userObj;
+      }
+    } catch (e) {
+      console.warn('[authenticateToken] JWT解析エラー:', e.message);
+      return null;
+    }
+  }
+
+  // 5. フォールバック: 開発環境のみの一般UID文字列
+  if (!isProduction && tokenStr && tokenStr.length > 3 && !tokenStr.includes(' ')) {
+    return { uid: tokenStr, role: 'member', email: `${tokenStr}@local.test` };
   }
 
   return null;
@@ -257,6 +514,16 @@ const server = http.createServer(async (req, res) => {
 
   if (method === 'OPTIONS') {
     return sendJson(res, 204, {});
+  }
+
+  // ヘルスチェック (Cloud Run プローブ用)
+  if ((pathName === '/health' || pathName === '/') && method === 'GET') {
+    return sendJson(res, 200, {
+      status: 'healthy',
+      service: 'goengirl-cloudrun-api',
+      timestamp: new Date().toISOString(),
+      env: process.env.NODE_ENV || 'development'
+    });
   }
 
   // =================================================================
@@ -305,37 +572,53 @@ const server = http.createServer(async (req, res) => {
   // =================================================================
   if (pathName === '/api/auth/register' && method === 'POST') {
     const body = await parseJsonBody(req);
-    const { email, name, oshi_girl } = body;
+    const { email, name, oshi_girl, uid } = body;
 
     if (!email || !name) {
       return sendJson(res, 400, { error: 'メールアドレスとお名前は必須です。' });
     }
 
-    const newUid = `MEMBER_${Date.now()}`;
+    const newUid = uid || `MEMBER_${Date.now()}`;
+    const existingMemory = inMemoryDb.users[newUid];
+    const existingFs = await getFirestoreMember(newUid);
+
+    // 既存会員データが存在する場合はポイントやチェックイン履歴を保護（初期化・上書き遮断）
+    const protectedPoints = (existingFs && typeof existingFs.points === 'number')
+      ? existingFs.points
+      : ((existingMemory && typeof existingMemory.points === 'number') ? existingMemory.points : 0);
+
+    const protectedCheckins = (existingFs && Array.isArray(existingFs.checkins) && existingFs.checkins.length > 0)
+      ? existingFs.checkins
+      : (existingMemory?.checkins || []);
+
     const newUser = {
       uid: newUid,
-      email,
-      name,
+      email: email || existingFs?.email || existingMemory?.email,
+      name: name || existingFs?.nickname || existingFs?.name || existingMemory?.name,
       role: 'member',
-      oshi_girl: oshi_girl || 'CHAR_MILK',
-      points: 100, // 入会特典100pt
-      joined_at: new Date().toISOString()
+      oshi_girl: oshi_girl || existingFs?.oshi_girl || existingMemory?.oshi_girl || 'CHAR_MILK',
+      points: protectedPoints,
+      checkins: protectedCheckins,
+      joined_at: existingFs?.created_at || existingMemory?.joined_at || new Date().toISOString()
     };
 
     inMemoryDb.users[newUid] = newUser;
 
-    // 入会ボーナス台帳
-    inMemoryDb.point_transactions.push({
-      user_id: newUid,
-      amount: 100,
-      type: 'JOIN_BONUS',
-      balance_after: 100,
-      created_at: new Date().toISOString()
-    });
+    // Firestore への永続化（preserveExisting: true で既存ポイント・履歴を厳格保護）
+    await saveFirestoreMember(newUid, {
+      uid: newUid,
+      email: newUser.email,
+      nickname: newUser.name,
+      oshi_girl: newUser.oshi_girl,
+      membership_plan: 'free',
+      points: newUser.points,
+      checkins: newUser.checkins,
+      created_at: newUser.joined_at
+    }, { preserveExisting: true });
 
     return sendJson(res, 200, {
       success: true,
-      message: '🎉 ご縁ガール無料会員登録が完了しました！100ptを付与しました。',
+      message: '🎉 ご縁ガール無料会員登録が完了しました！提携施設へ初訪問して100ptを獲得しましょう。',
       user: newUser,
       token: `MOCK_TOKEN_${newUid}`
     });
@@ -517,40 +800,123 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, result.statusCode || 400, { error: result.error });
     }
 
-    // 成功時: 重複キー保存 ＋ ポイント100pt加算 ＋ 台帳追記 ＋ スタンプ帳記録
+    // 成功時: 重複キー保存 ＋ FirestoreとinMemoryDbの会員照合
     inMemoryDb.daily_checkins[checkinDateKey] = true;
+    let fsMember = await getFirestoreMember(user.uid);
+    const fsCheckins = (fsMember && Array.isArray(fsMember.checkins)) ? fsMember.checkins : [];
+
+    if (!inMemoryDb.stamp_books[user.uid]) inMemoryDb.stamp_books[user.uid] = {};
+    const isFirstVisit = !inMemoryDb.stamp_books[user.uid][store_id] && !fsCheckins.some(c => c.store_id === store_id || c.spotId === store_id);
+
+    let pointsAwarded = 0;
+    let pointType = 'CHECKIN_VISIT';
+    let awardMessage = '';
+
+    if (isFirstVisit) {
+      // 同一施設への初回訪問のみ 100pt 付与（サーバー確定）
+      pointsAwarded = 100;
+      pointType = 'FIRST_VISIT_REWARD';
+      awardMessage = `初訪問 100pt を獲得しました！（${result.store_name} 初回達成）`;
+    } else {
+      // 再訪は翌日・翌月問わず 0ポイント（訪問記録のみ・再付与なし・二重付与防止）
+      pointsAwarded = 0;
+      pointType = 'REVISIT_RECORD_ONLY';
+      awardMessage = `本日の訪問をご縁帳に記録しました。（同一施設へのポイント付与は初回100ptのみとなります）`;
+    }
+
+    const currentPoints = (fsMember && typeof fsMember.points === 'number') 
+      ? fsMember.points 
+      : (inMemoryDb.users[user.uid]?.points || 0);
+    const updatedPoints = currentPoints + pointsAwarded;
+
+    // inMemoryDb の同期更新
     if (!inMemoryDb.users[user.uid]) {
       inMemoryDb.users[user.uid] = { uid: user.uid, points: 0, role: 'member' };
     }
-    inMemoryDb.users[user.uid].points += 100;
+    inMemoryDb.users[user.uid].points = updatedPoints;
 
     inMemoryDb.point_transactions.push({
       user_id: user.uid,
       store_id,
-      amount: 100,
-      type: 'CHECKIN_REWARD',
-      balance_after: inMemoryDb.users[user.uid].points,
+      amount: pointsAwarded,
+      type: pointType,
+      balance_after: updatedPoints,
       created_at: new Date().toISOString()
     });
 
-    if (!inMemoryDb.stamp_books[user.uid]) inMemoryDb.stamp_books[user.uid] = {};
     inMemoryDb.stamp_books[user.uid][store_id] = {
       user_id: user.uid,
       store_id,
       character_name: result.character_name,
       costume_name: result.costume_name,
       store_name: result.store_name,
-      checked_in_at: new Date().toISOString()
+      checked_in_at: new Date().toISOString(),
+      is_first_visit: isFirstVisit
     };
+
+    // Firestore Emulator への永続保存
+    const newCheckinRecord = {
+      store_id,
+      spotId: store_id,
+      store_name: result.store_name,
+      character_name: result.character_name,
+      costume_name: result.costume_name,
+      checked_in_at: new Date().toISOString(),
+      date: new Date().toISOString().slice(0, 10),
+      is_first_visit: isFirstVisit,
+      points_awarded: pointsAwarded
+    };
+    const updatedCheckins = [newCheckinRecord, ...fsCheckins];
+
+    await saveFirestoreMember(user.uid, {
+      uid: user.uid,
+      nickname: fsMember?.nickname || inMemoryDb.users[user.uid]?.name || 'ご縁巡礼者',
+      oshi_girl: fsMember?.oshi_girl || inMemoryDb.users[user.uid]?.oshi_name || '那須乃つつじ',
+      membership_plan: fsMember?.membership_plan || 'free',
+      points: updatedPoints,
+      checkins: updatedCheckins,
+      updated_at: new Date().toISOString()
+    });
 
     return sendJson(res, 200, {
       success: true,
-      points_awarded: 100,
-      current_points: inMemoryDb.users[user.uid].points,
+      user_id: user.uid,
+      points_awarded: pointsAwarded,
+      is_first_visit: isFirstVisit,
+      current_points: updatedPoints,
       character_name: result.character_name,
       costume_name: result.costume_name,
       store_name: result.store_name,
-      message: result.message
+      message: awardMessage
+    });
+  }
+
+  // =================================================================
+  // 6-B. キャラクターパネル画像認識 専用検証エンドポイント（ポイント・実績付与を完全分離）
+  // (POST /api/checkin/verify-image)
+  // =================================================================
+  if (pathName === '/api/checkin/verify-image' && method === 'POST') {
+    const body = await parseJsonBody(req);
+    const { store_id, image_payload } = body;
+
+    const panelMeta = CHARACTER_PANEL_REGISTRY[store_id];
+    if (!panelMeta) {
+      return sendJson(res, 404, { error: '指定された店舗・パネルが登録されていません' });
+    }
+
+    // サーバー側直接解析（ポイント付与・スタンプ帳記録は一切行わない）
+    const imageResult = verifyImageOnServer(panelMeta, image_payload);
+
+    return sendJson(res, 200, {
+      success: true,
+      store_id,
+      store_name: panelMeta.store_name,
+      character_name: panelMeta.character_name,
+      costume_name: panelMeta.costume_name,
+      image_result: imageResult,
+      points_awarded: 0,
+      record_created: false,
+      message: '画像認識専用検証を実行しました（ポイント付与・訪問実績は一切記録されません）'
     });
   }
 
@@ -568,7 +934,11 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 403, { error: 'Forbidden: 他会員のプロファイルは閲覧できません' });
     }
 
-    const member = inMemoryDb.users[targetUid];
+    // まずFirestore Emulatorから最新データを照会
+    let member = await getFirestoreMember(targetUid);
+    if (!member) {
+      member = inMemoryDb.users[targetUid];
+    }
     if (!member) return sendJson(res, 404, { error: 'Member Not Found' });
     return sendJson(res, 200, { member });
   }

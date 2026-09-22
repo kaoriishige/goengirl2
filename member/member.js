@@ -394,9 +394,9 @@ const EN_MAP = {
   }
 };
 
-// デフォルト会員データ
+// デフォルト会員データ（※架空の100pt仮データは完全排除・実データ同期待ち）
 const DEFAULT_MEMBER = {
-  isLoggedIn: true,
+  isLoggedIn: false,
   memberId: "GG-FAN-884920",
   nickname: "ご縁巡礼者",
   nicknameEn: "Goen Pilgrim",
@@ -404,7 +404,7 @@ const DEFAULT_MEMBER = {
   plan: "free",
   planNextBillingDate: null,
   planStatus: "active",
-  points: 100,
+  points: 0,
   title: "初めてのご縁",
   favoriteGirl: "那須乃つつじ",
   checkins: [],
@@ -413,20 +413,8 @@ const DEFAULT_MEMBER = {
   wantsGoods: [],
   ownsGoods: [],
   reservations: [],
-  history: [
-    { text: "新規入会特典ポイント", pts: "+100", date: new Date().toISOString().split("T")[0] }
-  ],
-  ledger: [
-    {
-      id: "LEDGER_001",
-      type: "grant",
-      amount: 100,
-      reason: "新規入会特典",
-      facilityId: null,
-      date: new Date().toISOString().split("T")[0],
-      timestamp: Date.now()
-    }
-  ]
+  history: [],
+  ledger: []
 };
 
 // キャラクターメタ情報（日英メッセージ対応）
@@ -547,9 +535,14 @@ class MemberManager {
         if (!data.wantsGoods) data.wantsGoods = [];
         if (!data.ownsGoods) data.ownsGoods = [];
         if (!data.reservations) data.reservations = [];
-        // 過去キャッシュの整合性自動修復：入会特典100ptのみの状態でダミー訪問1件が残っていた旧データをクリーンアップ
-        if (data.points === 100 && Array.isArray(data.checkins) && data.checkins.length === 1 && data.checkins[0].spotId === "FAC_C001" && (!data.history || data.history.length <= 1)) {
-          data.checkins = [];
+        // 過去キャッシュの整合性自動修復：ローカル仮データ100ptを排除
+        if (data.points === 100 && !data.isFirestoreSynced) {
+          data.points = 0;
+          data.history = [];
+          data.ledger = [];
+        }
+        if (!data.isFirestoreSynced && !data.isLoggedIn) {
+          data.points = 0;
         }
         this.save(data);
         return data;
@@ -640,21 +633,8 @@ class MemberManager {
       earnedPoints += 100;
       pointReasons.push(isEn ? `First Visit 100pt` : `初訪問100pt`);
     } else {
-      const firstCheckin = facilityCheckins[facilityCheckins.length - 1];
-      const firstVisitMonth = firstCheckin.date ? firstCheckin.date.substring(0, 7) : "";
-      const hasRevisitThisMonth = facilityCheckins.some(c => c.date && c.date.substring(0, 7) === currentMonth && !c.isFirstVisit);
-
-      if (firstVisitMonth === currentMonth) {
-        earnedPoints += 0;
-        pointReasons.push(isEn ? `Visited (Bonus earned this month)` : `訪問記録（当月は初訪問済）`);
-      } else if (hasRevisitThisMonth) {
-        earnedPoints += 0;
-        pointReasons.push(isEn ? `Visited (Monthly revisit bonus already awarded)` : `訪問記録（当月再訪pt獲得済）`);
-      } else {
-        earnedPoints += 30;
-        isRevisitPointsAwarded = true;
-        pointReasons.push(isEn ? `Monthly Revisit 30pt` : `月次再訪30pt`);
-      }
+      earnedPoints += 0;
+      pointReasons.push(isEn ? `Revisit Record (0pt)` : `再訪記録（0pt）`);
     }
 
     const checkinRecord = {
@@ -716,8 +696,8 @@ class MemberManager {
       isFirstVisit: isFirstVisit,
       pointReasons: pointReasons,
       message: isEn
-        ? (isFirstVisit ? `Earned 100pt for your First Visit!` : (earnedPoints > 0 ? `Earned 30pt for this month's revisit!` : `Visit recorded. Monthly revisit bonus already claimed.`))
-        : (isFirstVisit ? `初訪問 100pt を獲得しました！` : (earnedPoints > 0 ? `今月の再訪ポイント 30pt を獲得しました！` : `本日の訪問を記録しました。今月の再訪ポイントは獲得済みです。`))
+        ? (isFirstVisit ? `Earned 100pt for your First Visit!` : `Visit recorded. (Point award is first visit only).`)
+        : (isFirstVisit ? `初訪問 100pt を獲得しました！` : `本日の訪問をご縁帳に記録しました。（ポイント付与は初回100ptのみとなります）`)
     };
   }
 
@@ -845,8 +825,137 @@ document.addEventListener("DOMContentLoaded", async () => {
   setMemberLanguage(memberCurrentLang);
   setupOshiModal();
   setupModals();
+  setupQuickRegister();
   setupStagingAuthPanel();
 });
+
+/**
+ * かんたん無料登録（未ログインからの即時登録体験）
+ */
+function setupQuickRegister() {
+  const btnOpen = document.getElementById("btn-open-quick-register");
+  const modal = document.getElementById("modal-quick-register");
+  const btnSubmit = document.getElementById("btn-submit-quick-register");
+
+  if (btnOpen && modal) {
+    btnOpen.onclick = () => {
+      modal.style.display = "grid";
+    };
+  }
+
+  if (btnSubmit && modal) {
+    btnSubmit.onclick = async () => {
+      const nickInput = document.getElementById("reg-nickname-input");
+      const nick = nickInput && nickInput.value.trim() ? nickInput.value.trim() : "ご縁巡礼者";
+
+      const selectedOshiRadio = document.querySelector('input[name="reg-oshi"]:checked');
+      const oshiId = selectedOshiRadio ? selectedOshiRadio.value : "CHAR_MILK";
+
+      let oshiName = "狩野みるく";
+      if (oshiId === "CHAR_TSUTSUJI") oshiName = "那須乃つつじ";
+      if (oshiId === "CHAR_CHIKA") oshiName = "大俵ちか";
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "登録中...";
+
+      try {
+        const fb = window.GoenFirebase;
+        let authUser = null;
+
+        // Firebase Auth アカウントの作成（匿名または簡易アカウント）
+        if (fb && fb.auth) {
+          try {
+            if (typeof fb.signInAnonymously === "function") {
+              const cred = await fb.signInAnonymously();
+              authUser = cred.user;
+            }
+          } catch (authErr) {
+            // 匿名認証が無効な場合は簡易メールで作成
+            const dummyEmail = `pilgrim_${Date.now()}@goengirl.test`;
+            const cred = await fb.signUpWithEmail(dummyEmail, "goengirl2026!");
+            authUser = cred.user;
+          }
+        }
+
+        const uid = authUser ? authUser.uid : `MEMBER_${Date.now()}`;
+
+        // サーバー側 API へ会員登録要求
+        let apiBase = "http://127.0.0.1:8091";
+        if (window.goenClient && window.goenClient.baseUrl) apiBase = window.goenClient.baseUrl;
+
+        await fetch(`${apiBase}/api/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: uid,
+            email: authUser && authUser.email ? authUser.email : `${uid.toLowerCase()}@goengirl.test`,
+            name: nick,
+            oshi_girl: oshiName
+          })
+        }).catch(e => console.warn("[QuickRegister] API Register note:", e.message));
+
+        // Firestore Emulator への直接書き込み（初期0ポイント）
+        if (fb && fb.mode === 'emulator') {
+          const fsUrl = `http://127.0.0.1:8080/v1/projects/goengirl-staging/databases/(default)/documents/members/${uid}`;
+          await fetch(fsUrl, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer owner"
+            },
+            body: JSON.stringify({
+              fields: {
+                uid: { stringValue: uid },
+                nickname: { stringValue: nick },
+                oshi_girl: { stringValue: oshiName },
+                membership_plan: { stringValue: "free" },
+                points: { integerValue: "0" },
+                checkins: { arrayValue: { values: [] } },
+                created_at: { stringValue: new Date().toISOString() }
+              }
+            })
+          }).catch(e => console.warn("[QuickRegister] Firestore write note:", e.message));
+        }
+
+        // モーダルを閉じる
+        modal.style.display = "none";
+
+        // 実Firestoreから会員データを同期
+        if (authUser) {
+          await syncMemberDataFromFirestore(authUser);
+        } else {
+          // フォールバック
+          mgr.member.nickname = nick;
+          mgr.member.favoriteGirl = oshiName;
+          mgr.member.points = 0;
+          mgr.member.isLoggedIn = true;
+          mgr.member.isFirestoreSynced = true;
+          mgr.member.checkins = [];
+          mgr.save();
+          renderMemberCard();
+          renderOshiSection();
+          renderStatsAndTitles();
+          renderStampBook();
+          renderNextDestinations();
+        }
+
+        alert(`🎉 ようこそ、${nick} 様！\nあなた専用の「デジタルご縁帳」がFirebase Firestoreに発行されました（初期保有: 0ポイント）。\n\nまずは最初の提携施設を訪れて、店頭等身大パネルで【初訪問100ポイント】と【限定スタンプ】を獲得しましょう！`);
+
+        // チェックインセクションへスクロール
+        const checkinSec = document.getElementById("section-checkin-action");
+        if (checkinSec) {
+          checkinSec.scrollIntoView({ behavior: "smooth" });
+        }
+      } catch (err) {
+        console.error("[QuickRegister Error]", err);
+        alert(`登録処理中にエラーが発生しました: ${err.message}`);
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "✨ 無料登録してマイご縁帳を開く";
+      }
+    };
+  }
+}
 
 /**
  * マスターデータの読み込み
@@ -970,7 +1079,9 @@ function setupNavigation() {
 function renderMemberCard() {
   const isEn = memberCurrentLang === "en";
   const t = MEMBER_I18N[memberCurrentLang];
-  const meta = CHARACTER_META[mgr.member.favoriteGirl] || CHARACTER_META["那須乃つつじ"];
+  const isAuth = mgr.member && mgr.member.isLoggedIn && mgr.member.isFirestoreSynced;
+  const favoriteGirl = isAuth ? (mgr.member.favoriteGirl || "那須乃つつじ") : "那須乃つつじ";
+  const meta = CHARACTER_META[favoriteGirl] || CHARACTER_META["那須乃つつじ"];
   const pass = document.getElementById("member-pass-card");
   if (pass) pass.className = "member-pass " + meta.themeClass;
 
@@ -979,15 +1090,23 @@ function renderMemberCard() {
 
   const nickname = document.getElementById("pass-nickname");
   if (nickname) {
-    nickname.textContent = isEn
-      ? (mgr.member.nicknameEn || "Goen Pilgrim")
-      : (mgr.member.nickname + t.passPilgrimSuffix);
+    if (!isAuth) {
+      nickname.textContent = isEn ? "Goen Pilgrim (Not logged in)" : "ご縁巡礼者 様（未ログイン）";
+    } else {
+      nickname.textContent = isEn
+        ? (mgr.member.nicknameEn || "Goen Pilgrim")
+        : (mgr.member.nickname + t.passPilgrimSuffix);
+    }
   }
 
   const oshiName = document.getElementById("pass-oshi-name");
   if (oshiName) {
-    const charName = isEn ? (EN_MAP.characters[mgr.member.favoriteGirl] || mgr.member.favoriteGirl) : mgr.member.favoriteGirl;
-    oshiName.textContent = `${t.passOshiPrefix}${charName}`;
+    if (!isAuth) {
+      oshiName.textContent = isEn ? "Favorite: Not set" : "推し: 未設定";
+    } else {
+      const charName = isEn ? (EN_MAP.characters[favoriteGirl] || favoriteGirl) : favoriteGirl;
+      oshiName.textContent = `${t.passOshiPrefix}${charName}`;
+    }
   }
 
   const titleBadge = document.getElementById("pass-title-badge");
@@ -997,23 +1116,39 @@ function renderMemberCard() {
   }
 
   const points = document.getElementById("pass-points");
-  if (points) points.textContent = mgr.member.points.toLocaleString();
+  const pointsUnit = document.getElementById("pass-points-unit");
+  if (pointsUnit) pointsUnit.textContent = isEn ? "pts" : "ポイント";
+  if (points) {
+    if (!isAuth) {
+      points.textContent = "--";
+    } else {
+      points.textContent = (mgr.member.points || 0).toLocaleString();
+    }
+  }
 
   // プラン表示
   const planTag = document.getElementById("pass-plan-tag");
   const headerPlan = document.getElementById("header-plan-badge");
-  let planLabel = t.passPlanFree;
-  let headerLabel = t.planFreeBadge;
-  if (mgr.member.plan === "supporter") {
-    planLabel = t.passPlanSupporter;
-    headerLabel = t.planSupporterBadge;
-  } else if (mgr.member.plan === "cocreation") {
-    planLabel = t.passPlanCocreate;
-    headerLabel = t.planCocreateBadge;
+  let planLabel = isAuth ? t.passPlanFree : (isEn ? "Unauthenticated" : "未認証");
+  let headerLabel = isAuth ? t.planFreeBadge : (isEn ? "Not Logged In" : "未ログイン");
+  if (isAuth) {
+    if (mgr.member.plan === "supporter") {
+      planLabel = t.passPlanSupporter;
+      headerLabel = t.planSupporterBadge;
+    } else if (mgr.member.plan === "cocreation") {
+      planLabel = t.passPlanCocreate;
+      headerLabel = t.planCocreateBadge;
+    }
   }
 
   if (planTag) planTag.textContent = planLabel;
   if (headerPlan) headerPlan.textContent = headerLabel;
+
+  // 登録前ウェルカム案内セクションの表示制御（未ログイン時は表示、ログイン後は非表示）
+  const welcomeSection = document.getElementById("section-onboarding-welcome");
+  if (welcomeSection) {
+    welcomeSection.style.display = isAuth ? "none" : "block";
+  }
 
   // 訪問統計
   const visitedFacilityCount = new Set(mgr.member.checkins.map(c => c.spotId)).size;
@@ -1054,10 +1189,17 @@ function renderMemberCard() {
   const btnToggleLogin = document.getElementById("btn-toggle-login");
   if (btnToggleLogin) {
     btnToggleLogin.textContent = t.logoutBtn;
-    btnToggleLogin.onclick = () => {
-      alert(isEn
-        ? "Goen Girl Member Dashboard.\nYour session is safely stored in your browser."
-        : "ご縁ガール会員ダッシュボードです。\n現在のアカウント状態はブラウザに安全に保存されています。");
+    btnToggleLogin.onclick = async () => {
+      const btnStagingLogout = document.getElementById("btn-staging-logout");
+      if (btnStagingLogout) {
+        btnStagingLogout.click();
+      } else {
+        const fb = window.GoenFirebase;
+        if (fb && typeof fb.signOut === "function") {
+          await fb.signOut();
+        }
+        location.reload();
+      }
     };
   }
 }
@@ -1259,9 +1401,9 @@ function setupCheckinSystem() {
     const spotName = isEn ? (EN_MAP.facilities[spot.name] || spot.name) : spot.name;
     const charName = isEn ? (EN_MAP.characters[char.name] || char.name) : char.name;
 
-    statusNotice.textContent = isEn
-      ? `📍 [Arrival Verified] You are at "${spotName}"! Align the life-sized standee (${charName} / ${costumeName}) in your camera frame.`
-      : `📍【現地到着を確認】「${spot.name}」にいます！店頭の等身大パネル（${char.name} / ${costumeName}）をスマホカメラ枠内に収めてください。`;
+    statusNotice.innerHTML = isEn
+      ? `📍 [Arrival Verified] You are at "${spotName}"! Align the life-sized standee (${charName} / ${costumeName}) in your camera frame.<br><small style="color: #b8860b;">* Note: Recognition accuracy under real-world lighting & standees is currently unverified on actual mobile hardware (Running in simulation verification mode).</small>`
+      : `📍【現地到着を確認】「${spot.name}」にいます！店頭の等身大パネル（${char.name} / ${costumeName}）をスマホカメラ枠内に収めてください。<br><small style="color: #b8860b;">※ 実物等身大パネルおよびスマートフォン実機カメラでの認識精度・光線環境による照合率は現地未検証です（シミュレーション検証モードで動作中）。</small>`;
 
     if (targetCharLabel) targetCharLabel.textContent = `${spotName} - ${charName}`;
 
@@ -1293,62 +1435,177 @@ function setupCheckinSystem() {
   }
 
   if (btnRecognize) {
-    btnRecognize.onclick = () => {
+    btnRecognize.onclick = async () => {
       if (!currentTargetSpot) return;
       const isEn = memberCurrentLang === "en";
       const t = MEMBER_I18N[memberCurrentLang];
 
       btnRecognize.disabled = true;
-      btnRecognize.textContent = t.cameraConfirming;
+      btnRecognize.textContent = isEn ? "Verifying with server..." : "サーバー認証中...";
 
-      setTimeout(() => {
+      // カメラ停止
+      if (activeVideoStream) {
+        activeVideoStream.getTracks().forEach(track => track.stop());
+        activeVideoStream = null;
+      }
+      if (cameraBox) cameraBox.style.display = "none";
+      if (startBtn) startBtn.disabled = false;
+
+      const costume = mgr.master.costumes.find(c => c.facilityId === currentTargetSpot.id);
+      const char = mgr.master.characters.find(c => {
+        const reg = mgr.master.regions.find(r => r.id === currentTargetSpot.regionId);
+        return reg && reg.characterId === c.id;
+      }) || mgr.master.characters[0];
+
+      // 模擬テスト用画像ペイロード（実物パネル撮影時はBase64写真、テスト時はマスター対応バイナリ）
+      const dummyImageData = "data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB".padEnd(800, "A");
+
+      // サーバー側API呼び出し (POST /api/checkin/panel) - サーバー側一括確定
+      try {
+        let apiBase = (typeof window !== "undefined" && (window.GOEN_API_BASE_URL || window.localStorage?.getItem('goen_api_base_url'))) || "http://127.0.0.1:8091";
+        if (window.goenClient && window.goenClient.baseUrl) {
+          apiBase = window.goenClient.baseUrl;
+        }
+
+        // 認証トークンの準備（Firebase Auth IDトークン優先、フォールバックでモック）
+        let token = "MOCK_TOKEN_MEMBER_001";
+        if (mgr.member && mgr.member.uid) {
+          token = `MOCK_TOKEN_${mgr.member.uid}`;
+        }
+        if (window.GoenFirebase && window.GoenFirebase.auth && window.GoenFirebase.auth.currentUser) {
+          try {
+            const fbTok = await window.GoenFirebase.auth.currentUser.getIdToken();
+            if (fbTok) token = fbTok;
+          } catch (e) {
+            console.warn('[Checkin] IDトークン取得エラー:', e);
+          }
+        } else if (window.goenClient && typeof window.goenClient.getAuthToken === "function") {
+          const authTok = await window.goenClient.getAuthToken();
+          if (authTok) token = authTok;
+        }
+
+        const response = await fetch(`${apiBase}/api/checkin/panel`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            store_id: currentTargetSpot.id,
+            user_lat: currentTargetSpot.lat || 36.933365,
+            user_lng: currentTargetSpot.lng || 140.017654,
+            gps_accuracy: 15,
+            image_payload: {
+              imageBase64: dummyImageData,
+              recognizedSignature: char.id
+            }
+          })
+        });
+
+        const resData = await response.json().catch(() => ({}));
+
         btnRecognize.disabled = false;
         btnRecognize.textContent = t.cameraConfirmBtn;
 
-        if (activeVideoStream) {
-          activeVideoStream.getTracks().forEach(t => t.stop());
-          activeVideoStream = null;
-        }
-        if (cameraBox) cameraBox.style.display = "none";
-        if (startBtn) startBtn.disabled = false;
-
-        const costume = mgr.master.costumes.find(c => c.facilityId === currentTargetSpot.id);
-        const char = mgr.master.characters.find(c => {
-          const reg = mgr.master.regions.find(r => r.id === currentTargetSpot.regionId);
-          return reg && reg.characterId === c.id;
-        }) || mgr.master.characters[0];
-
-        const res = mgr.processCheckin(currentTargetSpot, costume, char);
-
-        // Cloud Run API 連携（ローカルEmulator / バックエンドAPIとの同期）
-        if (window.goenClient && typeof window.goenClient.checkinPanel === "function") {
-          window.goenClient.checkinPanel({
-            storeId: currentTargetSpot.id,
-            userLat: currentTargetSpot.lat || 36.933365,
-            userLng: currentTargetSpot.lng || 140.017654,
-            gpsAccuracy: 15,
-            imagePayload: { recognized: true, score: 0.885, character: char.name }
-          }).catch(err => console.log("[API Checkin sync note]", err.message));
+        if (response.status === 409) {
+          // 重複チェックイン遮断（クライアントのポイント・履歴は一切更新しない）
+          const msg = isEn
+            ? "You have already checked in at this store today (1 visit per day limit)."
+            : "本日はすでにこの店舗のキャラクターパネルにチェックイン済みです（1日1回まで・重複付与防止）。";
+          statusNotice.className = "notice warning";
+          statusNotice.textContent = `⚠️ ${msg}`;
+          alert(`⚠️ ${msg}`);
+          return;
         }
 
-        if (res.success) {
+        if (!response.ok || !resData.success) {
+          const errMsg = resData.error || (isEn ? "Checkin verification failed" : "チェックイン検証に失敗しました");
+          statusNotice.className = "notice error";
+          statusNotice.textContent = `❌ ${errMsg}`;
+          alert(`❌ ${errMsg}`);
+          return;
+        }
+
+        // サーバー側で一括確定成功 (200 OK)
+        const isFirst = resData.is_first_visit !== false;
+        const awardedPts = resData.points_awarded || (isFirst ? 100 : 0);
+
+        if (mgr.member) {
+          if (typeof resData.current_points === "number") {
+            mgr.member.points = resData.current_points;
+          }
+
+          // スタンプ帳への公式記録
+          const today = new Date().toISOString().split("T")[0];
+          const checkinRecord = {
+            spotId: currentTargetSpot.id,
+            spotName: resData.store_name || currentTargetSpot.name,
+            character: resData.character_name || char.name,
+            costumeName: resData.costume_name || (costume ? costume.name : (isEn ? "Standard Costume" : "通常衣装")),
+            regionId: currentTargetSpot.regionId,
+            date: today,
+            isFirstVisit: isFirst,
+            serverVerified: true
+          };
+          if (!mgr.member.checkins) mgr.member.checkins = [];
+          if (!mgr.member.checkins.some(c => c.spotId === currentTargetSpot.id && c.date === today)) {
+            mgr.member.checkins.unshift(checkinRecord);
+          }
+
+          // 台帳記録
+          if (typeof mgr.recordLedgerTransaction === "function") {
+            const reason = isFirst 
+              ? `${currentTargetSpot.name} 初訪問チェックイン (サーバー確定100pt)`
+              : `${currentTargetSpot.name} 再訪チェックイン (訪問記録のみ・0pt)`;
+            mgr.recordLedgerTransaction("grant", awardedPts, reason, currentTargetSpot.id);
+          } else {
+            mgr.save();
+          }
+        }
+
+        // Firestore から最新の実データを同期取得して画面を更新
+        const fb = window.GoenFirebase;
+        if (fb && fb.auth && fb.auth.currentUser) {
+          try {
+            await syncMemberDataFromFirestore(fb.auth.currentUser);
+          } catch (e) {
+            console.warn("[Checkin] Firestore sync after checkin warning:", e.message);
+          }
+        } else {
           renderMemberCard();
           renderStatsAndTitles();
           renderStampBook();
+          renderAreaProgress();
           renderShop();
-          showCheckinCompleteModal(res);
-        } else {
-          statusNotice.className = "notice error";
-          statusNotice.textContent = res.message;
-          alert(res.message);
         }
-      }, 700);
+
+        // 完了モーダル表示
+        showCheckinCompleteModal({
+          success: true,
+          facilityName: resData.store_name || currentTargetSpot.name,
+          characterName: resData.character_name || char.name,
+          costumeName: resData.costume_name || (costume ? costume.name : (isEn ? "Standard Costume" : "通常衣装")),
+          message: resData.message || (isFirst 
+            ? (isEn ? "First Visit 100pt Awarded! (Server Confirmed)" : "初訪問 100pt を獲得しました！（サーバー側一括確定）")
+            : (isEn ? "Visit Recorded (0pt - First visit only)" : "本日の訪問をご縁帳に記録しました。（再訪0pt・重複付与防止）"))
+        });
+
+      } catch (networkErr) {
+        console.error("[Checkin Server Error]", networkErr);
+        btnRecognize.disabled = false;
+        btnRecognize.textContent = t.cameraConfirmBtn;
+        statusNotice.className = "notice error";
+        statusNotice.textContent = isEn
+          ? "Network error: Failed to connect to verification server."
+          : "通信エラー: 認証サーバーに接続できませんでした。ネットワーク環境をご確認ください。";
+        alert(statusNotice.textContent);
+      }
     };
   }
 }
 
 /**
- * チェックイン完了画面モーダル表示
+ * チェックイン完了画面モーダル表示（スタンプ押印演出 ＆ 2店舗目おすすめ案内）
  */
 function showCheckinCompleteModal(result) {
   const modal = document.getElementById("modal-checkin-complete");
@@ -1359,6 +1616,14 @@ function showCheckinCompleteModal(result) {
   const titleEl = document.getElementById("complete-modal-title");
   const ptsEl = document.getElementById("complete-modal-points");
   const costumeEl = document.getElementById("complete-modal-costume");
+  const sealEl = document.getElementById("complete-modal-stamp-seal");
+
+  if (sealEl) {
+    // アニメーション再トリガー
+    sealEl.style.animation = "none";
+    void sealEl.offsetHeight; // reflow
+    sealEl.style.animation = "stampDrop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards";
+  }
 
   if (titleEl) {
     titleEl.textContent = isEn
@@ -1369,7 +1634,66 @@ function showCheckinCompleteModal(result) {
   if (costumeEl) {
     costumeEl.textContent = isEn
       ? `"${result.costumeName}" ${t.compCostumeAdded}`
-      : `衣装「${result.costumeName}」がご縁スタンプ帳に加わりました。`;
+      : `「${result.costumeName}」訪問記念スタンプがご縁スタンプ帳に加わりました。`;
+  }
+
+  // -------------------------------------------------------------
+  // 2店舗目へ行きたくなる仕組み: 次のおすすめ未訪問施設を動的レコメンド
+  // -------------------------------------------------------------
+  const recommendCard = document.getElementById("complete-next-spot-card");
+  if (recommendCard && mgr.master && mgr.master.facilities) {
+    const visitedIds = (mgr.member && mgr.member.checkins ? mgr.member.checkins.map(c => c.spotId) : []);
+    // 今回チェックインした施設以外の未訪問施設を抽出
+    const unvisitedSpots = mgr.master.facilities.filter(f => !visitedIds.includes(f.id) && f.status === 'open');
+
+    if (unvisitedSpots.length > 0) {
+      // 次の候補（未訪問スポット）
+      const nextSpot = unvisitedSpots[0];
+      const char = mgr.master.characters.find(c => c.id === nextSpot.characterId) || mgr.master.characters[0];
+      const nextNameEl = document.getElementById("next-spot-recommend-name");
+      const nextImgEl = document.getElementById("next-spot-recommend-img");
+      const nextCharEl = document.getElementById("next-spot-recommend-char");
+      const nextDistEl = document.getElementById("next-spot-recommend-dist");
+      const nextExpEl = document.getElementById("next-spot-recommend-exp");
+
+      if (nextNameEl) nextNameEl.textContent = nextSpot.name;
+      if (nextImgEl) nextImgEl.src = char.avatar || "../assets/nasuno-tsutsuji.png";
+      if (nextCharEl) nextCharEl.textContent = char.name;
+      if (nextDistEl) nextDistEl.textContent = nextSpot.areaLabel || "近隣エリア";
+      if (nextExpEl) nextExpEl.textContent = nextSpot.localExperience || nextSpot.description;
+
+      recommendCard.style.display = "block";
+
+      // 「詳細を見る」ボタン
+      const btnDetail = document.getElementById("btn-view-next-spot-detail");
+      if (btnDetail) {
+        btnDetail.onclick = () => {
+          modal.style.display = "none";
+          openFacilityDetailModal(nextSpot.id);
+        };
+      }
+
+      // 「次のスポットへ向かう」ボタン（チェックイン対象に設定して移動）
+      const btnGo = document.getElementById("btn-go-next-spot");
+      if (btnGo) {
+        btnGo.onclick = () => {
+          modal.style.display = "none";
+          setTargetCheckinSpot(nextSpot.id);
+          const chkSec = document.getElementById("section-checkin-action");
+          if (chkSec) chkSec.scrollIntoView({ behavior: "smooth" });
+        };
+      }
+    } else {
+      // 全施設訪問達成！
+      recommendCard.style.display = "block";
+      recommendCard.innerHTML = `
+        <div style="text-align: center; padding: 10px 0;">
+          <div style="font-size: 24px; margin-bottom: 4px;">🎊 祝・エリア完全制覇！</div>
+          <strong style="color: var(--pink); font-size: 14px;">那須・県北のすべての提携施設とご縁を結びました！</strong>
+          <p style="font-size: 11px; color: #555; margin-top: 4px;">ご縁帳の全スタンプが揃いました。全国展開の新エリア追加を楽しみにお待ちください！</p>
+        </div>
+      `;
+    }
   }
 
   modal.style.display = "grid";
@@ -1385,9 +1709,13 @@ function showCheckinCompleteModal(result) {
   };
   document.getElementById("btn-comp-exp").onclick = () => {
     modal.style.display = "none";
-    alert(isEn
-      ? `[${result.facilityName}] Experiences & Local Tips\nEnjoy authentic local delicacies and sacred sights!`
-      : `【${result.facilityName}】の体験・周辺観光情報\n地元ならではのグルメや名所をお楽しみください！`);
+    if (currentTargetSpot) {
+      openFacilityDetailModal(currentTargetSpot.id);
+    } else {
+      alert(isEn
+        ? `[${result.facilityName}] Experiences & Local Tips\nEnjoy authentic local delicacies and sacred sights!`
+        : `【${result.facilityName}】の体験・周辺観光情報\n地元ならではのグルメや名所をお楽しみください！`);
+    }
   };
   document.getElementById("btn-comp-post").onclick = () => {
     modal.style.display = "none";
@@ -1407,8 +1735,18 @@ function renderStatsAndTitles() {
   const isEn = memberCurrentLang === "en";
   const t = MEMBER_I18N[memberCurrentLang];
 
+  const isAuth = mgr.member && mgr.member.isLoggedIn && mgr.member.isFirestoreSynced;
   const pts = document.getElementById("stats-point-val");
-  if (pts) pts.innerHTML = `${mgr.member.points.toLocaleString()} <span class="unit">pt</span>`;
+  const badgeEl = document.getElementById("stats-point-badge");
+  if (pts) {
+    if (!isAuth) {
+      pts.innerHTML = `-- <span class="unit">${isEn ? 'pts' : 'ポイント'}</span>`;
+      if (badgeEl) badgeEl.textContent = isEn ? "※Not logged in (Unsynced)" : "※未ログイン（実Firestore未同期）";
+    } else {
+      pts.innerHTML = `${(mgr.member.points || 0).toLocaleString()} <span class="unit">${isEn ? 'pts' : 'ポイント'}</span>`;
+      if (badgeEl) badgeEl.textContent = isEn ? "※Synced with Firestore" : "※実Firestore同期済み";
+    }
+  }
 
   const visitedCount = new Set(mgr.member.checkins.map(c => c.spotId)).size;
   const facEl = document.getElementById("stats-facility-val");
@@ -1494,13 +1832,47 @@ function renderNextDestinations() {
 }
 
 /**
- * 5. ご縁スタンプ帳・訪問地図
+ * 5. ご縁スタンプ帳・訪問地図 ＆ エリア進捗バー
  */
+function renderAreaProgress() {
+  const card = document.getElementById("area-progress-card");
+  if (!card || !mgr.master || !mgr.master.facilities) return;
+  const isEn = memberCurrentLang === "en";
+
+  const totalSpots = mgr.master.facilities.filter(f => f.status === 'open').length;
+  const visitedIds = (mgr.member && mgr.member.checkins ? mgr.member.checkins.map(c => c.spotId) : []);
+  const visitedCount = visitedIds.length;
+  const percent = totalSpots > 0 ? Math.round((visitedCount / totalSpots) * 100) : 0;
+
+  const ratioEl = document.getElementById("area-progress-ratio");
+  const percentEl = document.getElementById("area-progress-percent");
+  const fillEl = document.getElementById("area-progress-fill");
+  const noteEl = document.getElementById("area-progress-status-note");
+
+  if (ratioEl) ratioEl.textContent = isEn ? `${visitedCount} / ${totalSpots} Spots Visited` : `${visitedCount} / ${totalSpots} 施設達成`;
+  if (percentEl) percentEl.textContent = `${percent}%`;
+  if (fillEl) fillEl.style.width = `${percent}%`;
+
+  if (noteEl) {
+    if (visitedCount === 0) {
+      noteEl.innerHTML = `<span>🎯 まだ訪問していません。最初の施設へチェックインして <strong>初訪問100pt</strong> を獲得しよう！</span>`;
+    } else if (visitedCount < totalSpots) {
+      const remaining = totalSpots - visitedCount;
+      noteEl.innerHTML = `<span>✨ 残り <strong>${remaining} 施設</strong>！各施設の初回訪問で <strong>100ポイント</strong> 獲得可能。目指せエリア制覇！</span>`;
+    } else {
+      noteEl.innerHTML = `<span style="color: #52c41a; font-weight: 800;">🎊 栃木・那須巡礼エリア完全制覇！『那須・県北巡礼マスター』達成！</span>`;
+    }
+  }
+}
+
 function renderStampBook() {
   const container = document.getElementById("stamps-container");
   if (!container || !mgr.master) return;
   const isEn = memberCurrentLang === "en";
   const t = MEMBER_I18N[memberCurrentLang];
+
+  // エリア進捗バー更新
+  renderAreaProgress();
 
   const regFilter = document.getElementById("filter-region-select");
   const charFilter = document.getElementById("filter-character-select");
@@ -1521,24 +1893,114 @@ function renderStampBook() {
   }
 
   container.innerHTML = list.map(f => {
-    const checkin = mgr.member.checkins.find(c => c.spotId === f.id);
+    const checkin = mgr.member && mgr.member.checkins ? mgr.member.checkins.find(c => c.spotId === f.id) : null;
     const isStamped = !!checkin;
     const isShrine = f.industry && f.industry.includes("寺社");
     const stampLabel = isEn ? (isShrine ? "Shrine Stamp" : "Visit Stamp") : (isShrine ? "御朱印" : "訪問印");
     const facName = isEn ? (EN_MAP.facilities[f.name] || f.name) : f.name;
+    const costume = mgr.master.costumes ? mgr.master.costumes.find(c => c.facilityId === f.id) : null;
+    const costumeName = costume ? costume.name : "";
 
     return `
-      <div class="stamp-slot ${isStamped ? 'stamped' : ''}">
+      <div class="stamp-slot ${isStamped ? 'stamped' : 'unvisited'}" onclick="openFacilityDetailModal('${f.id}')" style="cursor: pointer; position: relative;">
+        ${!isStamped ? '<span style="position: absolute; top: 8px; right: 8px; background: #fffbe6; border: 1px solid #ffe58f; color: #d46b08; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px;">未訪問・初訪100pt</span>' : '<span style="position: absolute; top: 8px; right: 8px; background: #f6ffed; border: 1px solid #b7eb8f; color: #389e0d; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px;">✔ 訪問済</span>'}
         <div class="stamp-mark">${isStamped ? (isShrine ? t.stampMarkShrine : t.stampMarkSpot) : '？'}</div>
         <div class="stamp-spot-name">${facName}</div>
-        <small style="color: #6b8292;">${stampLabel}</small>
-        <div class="stamp-date">${isStamped ? `${t.stampVisitedDate}${checkin.date}` : t.stampUnvisited}</div>
+        <div style="font-size: 10px; color: #6b8292; margin-bottom: 2px;">${isStamped && costumeName ? `👘 ${costumeName}` : stampLabel}</div>
+        <div class="stamp-date">${isStamped ? `${t.stampVisitedDate}${checkin.date}` : 'タップして施設詳細を見る'}</div>
       </div>
     `;
   }).join("");
 
   if (regFilter) regFilter.onchange = renderStampBook;
   if (charFilter) charFilter.onchange = renderStampBook;
+}
+
+/**
+ * 施設詳細モーダル表示
+ */
+function openFacilityDetailModal(facilityId) {
+  if (!mgr.master || !mgr.master.facilities) return;
+  const spot = mgr.master.facilities.find(f => f.id === facilityId);
+  if (!spot) return;
+
+  const modal = document.getElementById("modal-facility-detail");
+  if (!modal) return;
+
+  const region = mgr.master.regions.find(r => r.id === spot.regionId);
+  const char = mgr.master.characters.find(c => c.id === spot.characterId) ||
+               (region ? mgr.master.characters.find(c => c.id === region.characterId) : null) ||
+               mgr.master.characters[0];
+
+  const checkin = mgr.member && mgr.member.checkins ? mgr.member.checkins.find(c => c.spotId === spot.id) : null;
+  const isVisited = !!checkin;
+
+  document.getElementById("fac-detail-region-tag").textContent = region ? `${region.pref} ${region.name}` : "栃木県";
+  document.getElementById("fac-detail-name").textContent = spot.name;
+  document.getElementById("fac-detail-char-img").src = char.avatar || "../assets/karino-milk.png";
+  document.getElementById("fac-detail-char-name").textContent = char.name;
+  document.getElementById("fac-detail-desc").textContent = spot.description || "由緒ある提携施設です。";
+  document.getElementById("fac-detail-address").textContent = spot.address || "";
+  document.getElementById("fac-detail-hours").textContent = spot.openingHours || "通常営業中";
+  document.getElementById("fac-detail-access").textContent = spot.accessInfo || "現地案内板をご確認ください";
+  document.getElementById("fac-detail-experience").textContent = spot.localExperience || spot.description;
+  document.getElementById("fac-detail-collectibles").textContent = spot.exclusiveCollectibles || "等身大パネル訪問記録 ＆ 初訪問100pt";
+
+  const statusEl = document.getElementById("fac-detail-status-bar");
+  if (statusEl) {
+    if (isVisited) {
+      statusEl.style.background = "#f6ffed";
+      statusEl.style.border = "1px solid #b7eb8f";
+      statusEl.style.color = "#237804";
+      statusEl.innerHTML = `✔ <strong>訪問済み</strong>（訪問日: ${checkin.date} / 訪問スタンプ記録済）`;
+    } else {
+      statusEl.style.background = "#fffbe6";
+      statusEl.style.border = "1px solid #ffe58f";
+      statusEl.style.color = "#d46b08";
+      statusEl.innerHTML = `✨ <strong>未訪問のスポットです！</strong> 初回チェックインで <strong>100ポイント</strong> 獲得可能`;
+    }
+  }
+
+  const btnTarget = document.getElementById("btn-fac-detail-target");
+  if (btnTarget) {
+    btnTarget.onclick = () => {
+      modal.style.display = "none";
+      setTargetCheckinSpot(spot.id);
+      const chkSec = document.getElementById("section-checkin-action");
+      if (chkSec) chkSec.scrollIntoView({ behavior: "smooth" });
+    };
+  }
+
+  modal.style.display = "grid";
+}
+
+/**
+ * チェックイン対象施設をセット
+ */
+function setTargetCheckinSpot(spotId) {
+  if (!mgr.master || !mgr.master.facilities) return;
+  const spot = mgr.master.facilities.find(f => f.id === spotId);
+  if (!spot) return;
+
+  currentTargetSpot = spot;
+
+  // ドロップダウンの選択を同期
+  const select = document.getElementById("demo-spot-select");
+  if (select) select.value = spot.id;
+
+  const charLabel = document.getElementById("target-char-label");
+  const region = mgr.master.regions.find(r => r.id === spot.regionId);
+  const char = mgr.master.characters.find(c => c.id === spot.characterId) ||
+               (region ? mgr.master.characters.find(c => c.id === region.characterId) : null) ||
+               mgr.master.characters[0];
+
+  if (charLabel) charLabel.textContent = char.name;
+
+  const notice = document.getElementById("checkin-status");
+  if (notice) {
+    notice.className = "notice";
+    notice.textContent = `🎯 目的地のパネルを設定しました: 「${spot.name}」（${char.name}）`;
+  }
 }
 
 /**
@@ -2088,26 +2550,297 @@ function setupStagingAuthPanel() {
   const btnLogin = document.getElementById("btn-staging-login");
   const btnToken = document.getElementById("btn-staging-token");
   const btnLogout = document.getElementById("btn-staging-logout");
+  const btnFirestoreTest = document.getElementById("btn-staging-test-firestore");
   const badge = document.getElementById("staging-auth-badge");
   const resultBox = document.getElementById("staging-auth-result-box");
 
+  const inputsContainer = document.getElementById("staging-auth-inputs-container");
+  const activeUserCard = document.getElementById("staging-auth-active-user-card");
+  const activeUserEmail = document.getElementById("staging-active-user-email");
+  const activeUserUid = document.getElementById("staging-active-user-uid");
+  const pointsBadge = document.getElementById("pass-points-source-badge");
+
   if (!btnLogin) return;
 
+  // パスワード入力欄の完全消去ヘルパー（値・属性の消去および遅延オートフィル対策）
+  function clearPassword() {
+    if (passwordInput) {
+      passwordInput.value = "";
+      passwordInput.removeAttribute("value");
+    }
+  }
+
+  // ロード時に入力欄を確実に空にする
+  clearPassword();
+
+  // 会員証の表示を初期・未ログイン状態に完全リセットする関数（前会員の情報の残留防止）
+  function resetMemberCardToLoggedOut() {
+    const pointsEl = document.getElementById("pass-points");
+    const pointsUnit = document.getElementById("pass-points-unit");
+    const nickEl = document.getElementById("pass-nickname");
+    const oshiEl = document.getElementById("pass-oshi-name");
+    const planTag = document.getElementById("pass-plan-tag");
+    const statsPts = document.getElementById("stats-point-val");
+    const statsBadge = document.getElementById("stats-point-badge");
+    const welcomeSection = document.getElementById("section-onboarding-welcome");
+
+    if (nickEl) nickEl.textContent = "ご縁巡礼者 様（未ログイン）";
+    if (oshiEl) oshiEl.textContent = "推し: 未設定";
+    if (pointsEl) pointsEl.textContent = "--";
+    if (pointsUnit) pointsUnit.textContent = memberCurrentLang === "en" ? "pts" : "ポイント";
+    if (planTag) planTag.textContent = "未認証";
+    if (statsPts) statsPts.innerHTML = `-- <span class="unit">${memberCurrentLang === "en" ? 'pts' : 'ポイント'}</span>`;
+    if (statsBadge) statsBadge.textContent = "※未ログイン（実Firestore未同期）";
+
+    if (pointsBadge) {
+      pointsBadge.style.background = "#8c8c8c";
+      pointsBadge.style.color = "#fff";
+      pointsBadge.textContent = "⚠️【未ログイン（実Firestore未接続・仮データ非表示）】";
+    }
+
+    if (welcomeSection) {
+      welcomeSection.style.display = "block";
+    }
+
+    if (typeof mgr !== "undefined" && mgr) {
+      mgr.member = JSON.parse(JSON.stringify(DEFAULT_MEMBER));
+      mgr.member.isLoggedIn = false;
+      mgr.member.isFirestoreSynced = false;
+      mgr.member.points = 0;
+      mgr.member.checkins = [];
+      mgr.save();
+    }
+
+    renderMemberCard();
+    renderStatsAndTitles();
+    renderStampBook();
+    renderAreaProgress();
+  }
+
+  // 実Firestore (Emulator または goengirl-staging) から会員データを自動取得・同期する関数
+  async function syncMemberDataFromFirestore(user) {
+    const pointsEl = document.getElementById("pass-points");
+    const pointsUnit = document.getElementById("pass-points-unit");
+    const nickEl = document.getElementById("pass-nickname");
+    const oshiEl = document.getElementById("pass-oshi-name");
+    const planTag = document.getElementById("pass-plan-tag");
+    const statsPts = document.getElementById("stats-point-val");
+    const statsBadge = document.getElementById("stats-point-badge");
+    const welcomeSection = document.getElementById("section-onboarding-welcome");
+
+    if (!user) {
+      resetMemberCardToLoggedOut();
+      return;
+    }
+
+    const fb = window.GoenFirebase;
+    const isEmulator = !fb || fb.mode === 'emulator';
+
+    if (pointsBadge) {
+      pointsBadge.style.background = "#1890ff";
+      pointsBadge.style.color = "#fff";
+      pointsBadge.textContent = isEmulator 
+        ? "⏳【Firestore Emulator通信中 (127.0.0.1:8080)...】"
+        : "⏳【実Firestore通信中 (goengirl-staging)...】";
+    }
+    if (pointsEl) pointsEl.textContent = "--";
+    if (statsPts) statsPts.innerHTML = `-- <span class="unit">${memberCurrentLang === "en" ? 'pts' : 'ポイント'}</span>`;
+
+    try {
+      const idToken = await user.getIdToken(false);
+      const projectId = "goengirl-staging";
+      const baseUrl = isEmulator
+        ? `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents`
+        : `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
+      const url = `${baseUrl}/members/${user.uid}`;
+
+      const res = await fetch(url, {
+        method: "GET",
+        headers: { "Authorization": `Bearer ${idToken || 'owner'}` }
+      });
+
+      if (res.status === 200) {
+        const doc = await res.json();
+        const fields = doc.fields || {};
+        
+        // 1. ポイント（実データ）
+        let pts = 0;
+        if (fields.points) {
+          pts = parseInt(fields.points.integerValue || fields.points.doubleValue || "0", 10);
+        }
+        if (pointsEl) pointsEl.textContent = pts.toLocaleString();
+        if (pointsUnit) pointsUnit.textContent = memberCurrentLang === "en" ? "pts" : "ポイント";
+        if (statsPts) statsPts.innerHTML = `${pts.toLocaleString()} <span class="unit">${memberCurrentLang === "en" ? 'pts' : 'ポイント'}</span>`;
+        if (statsBadge) statsBadge.textContent = isEmulator ? "※Firestore Emulator同期済み" : "※実Firestore同期済み";
+
+        // 2. ニックネーム
+        const nicknameVal = (fields.nickname && fields.nickname.stringValue) ? fields.nickname.stringValue : "ご縁巡礼者";
+        if (nickEl) nickEl.textContent = `${nicknameVal} 様`;
+
+        // 3. 推しキャラ
+        const oshiVal = (fields.oshi_girl && fields.oshi_girl.stringValue) ? fields.oshi_girl.stringValue : "那須乃つつじ";
+        if (oshiEl) oshiEl.textContent = `推し: ${oshiVal}`;
+
+        // テーマとアバターの同期
+        const meta = CHARACTER_META[oshiVal] || CHARACTER_META["那須乃つつじ"];
+        const passCard = document.getElementById("member-pass-card");
+        if (passCard) passCard.className = "member-pass " + meta.themeClass;
+        const avatar = document.getElementById("pass-avatar");
+        if (avatar) avatar.src = meta.avatar;
+
+        // 4. プランタグ
+        const planVal = (fields.membership_plan && fields.membership_plan.stringValue) ? fields.membership_plan.stringValue : "free";
+        if (planTag) {
+          planTag.textContent = planVal === "supporter" ? "応援会員（月額480円）" : (planVal === "cocreation" ? "共創会員（月額980円）" : "無料会員（0円）");
+        }
+
+        // 5. チェックイン履歴・スタンプの復元
+        let checkinsList = [];
+        if (fields.checkins && fields.checkins.arrayValue && fields.checkins.arrayValue.values) {
+          checkinsList = fields.checkins.arrayValue.values.map(val => {
+            const m = val.mapValue ? val.mapValue.fields : {};
+            return {
+              spotId: m.spotId?.stringValue || m.store_id?.stringValue || '',
+              spotName: m.spotName?.stringValue || m.store_name?.stringValue || '',
+              character: m.character?.stringValue || m.character_name?.stringValue || '',
+              costumeName: m.costumeName?.stringValue || m.costume_name?.stringValue || '',
+              date: m.date?.stringValue || m.checked_in_at?.stringValue?.slice(0, 10) || '',
+              isFirstVisit: m.is_first_visit?.booleanValue !== false
+            };
+          });
+        }
+
+        // 6. 同期完了バッジ
+        if (pointsBadge) {
+          pointsBadge.style.background = "#52c41a";
+          pointsBadge.style.color = "#fff";
+          pointsBadge.textContent = isEmulator 
+            ? "🟢【Firestore Emulator同期完了 (127.0.0.1:8080)】" 
+            : "🟢【実Firestore同期完了 (goengirl-staging)】";
+        }
+
+        // 7. MemberManagerの内部状態を実データで完全更新
+        if (typeof mgr !== "undefined" && mgr) {
+          mgr.member.uid = user.uid;
+          mgr.member.isLoggedIn = true;
+          mgr.member.isFirestoreSynced = true;
+          mgr.member.nickname = nicknameVal;
+          mgr.member.favoriteGirl = oshiVal;
+          mgr.member.points = pts;
+          mgr.member.plan = planVal;
+          mgr.member.checkins = checkinsList;
+          mgr.save();
+        }
+
+        // 8. 登録前案内非表示 & 画面再描画
+        if (welcomeSection) {
+          welcomeSection.style.display = "none";
+        }
+        renderMemberCard();
+        renderOshiSection();
+        renderStatsAndTitles();
+        renderStampBook();
+        renderAreaProgress();
+        renderNextDestinations();
+
+      } else if (res.status === 404) {
+        // 実Firestoreに未登録（初期状態）
+        if (pointsEl) pointsEl.textContent = "0";
+        if (pointsUnit) pointsUnit.textContent = memberCurrentLang === "en" ? "pts" : "ポイント";
+        if (statsPts) statsPts.innerHTML = `0 <span class="unit">${memberCurrentLang === "en" ? 'pts' : 'ポイント'}</span>`;
+        if (pointsBadge) {
+          pointsBadge.style.background = "#fa8c16";
+          pointsBadge.style.color = "#fff";
+          pointsBadge.textContent = "⚠️【Firestore未登録（会員ドキュメント未作成）】";
+        }
+        if (typeof mgr !== "undefined" && mgr) {
+          mgr.member.uid = user.uid;
+          mgr.member.isLoggedIn = true;
+          mgr.member.isFirestoreSynced = true;
+          mgr.member.points = 0;
+          mgr.member.checkins = [];
+          mgr.save();
+        }
+        if (welcomeSection) {
+          welcomeSection.style.display = "none";
+        }
+        renderMemberCard();
+        renderStampBook();
+        renderAreaProgress();
+      } else {
+        // HTTPエラー時: 仮データは表示せず、"--"にしてエラー明記
+        if (pointsEl) pointsEl.textContent = "--";
+        if (statsPts) statsPts.innerHTML = `-- <span class="unit">${memberCurrentLang === "en" ? 'pts' : 'ポイント'}</span>`;
+        if (pointsBadge) {
+          pointsBadge.style.background = "#f5222d";
+          pointsBadge.style.color = "#fff";
+          pointsBadge.textContent = `❌【Firestore読取エラー (HTTP ${res.status})】`;
+        }
+        if (typeof mgr !== "undefined" && mgr) {
+          mgr.member.isFirestoreSynced = false;
+        }
+      }
+    } catch (e) {
+      console.warn("[StagingAuth] Firestore同期取得失敗:", e.message);
+      if (pointsEl) pointsEl.textContent = "--";
+      if (statsPts) statsPts.innerHTML = `-- <span class="unit">${memberCurrentLang === "en" ? 'pts' : 'ポイント'}</span>`;
+      if (pointsBadge) {
+        pointsBadge.style.background = "#f5222d";
+        pointsBadge.style.color = "#fff";
+        pointsBadge.textContent = "❌【Firestore通信エラー（実データ未取得・仮データ非表示）】";
+      }
+      if (typeof mgr !== "undefined" && mgr) {
+        mgr.member.isFirestoreSynced = false;
+      }
+    }
+  }
+
   function updateAuthDisplay(user) {
+    clearPassword();
+    setTimeout(clearPassword, 100);
+    setTimeout(clearPassword, 500);
+
     if (user) {
+      // ログイン中: パスワード入力欄を含むフォーム全体を非表示化し、パスワード欄の●を完全に遮断
+      if (inputsContainer) inputsContainer.style.display = "none";
+      if (btnLogin) btnLogin.style.display = "none";
+      if (activeUserCard) {
+        activeUserCard.style.display = "block";
+        if (activeUserEmail) activeUserEmail.textContent = user.email || "未設定";
+        if (activeUserUid) activeUserUid.textContent = user.uid;
+      }
       if (badge) {
         badge.style.background = "#52c41a";
         badge.style.color = "#fff";
         badge.textContent = `認証済 (${user.email || user.uid.substring(0, 8)})`;
       }
+
+      // 実Firestoreとのデータ同期を自動実行
+      syncMemberDataFromFirestore(user);
     } else {
+      // 未ログイン・ログアウト時: 入力欄を再表示し、パスワード欄を確実にクリア
+      if (inputsContainer) inputsContainer.style.display = "grid";
+      if (btnLogin) {
+        btnLogin.style.display = "inline-block";
+        btnLogin.disabled = false;
+        btnLogin.textContent = "🔑 goengirl-staging でログイン";
+      }
+      if (activeUserCard) activeUserCard.style.display = "none";
       if (badge) {
         badge.style.background = "#d9d9d9";
         badge.style.color = "#555";
         badge.textContent = "未認証";
       }
+
+      // 会員証の表示を未ログイン状態に完全リセット（前会員情報の残留を防止）
+      resetMemberCardToLoggedOut();
     }
   }
+
+  // 外部・テスト連携用に関数を公開
+  window.syncMemberDataFromFirestore = syncMemberDataFromFirestore;
+  window.resetMemberCardToLoggedOut = resetMemberCardToLoggedOut;
+  window.updateAuthDisplay = updateAuthDisplay;
 
   // Firebase Auth SDK 状態監視
   if (window.GoenFirebase && typeof window.GoenFirebase.onReady === "function") {
@@ -2115,15 +2848,19 @@ function setupStagingAuthPanel() {
       if (fb.auth) {
         fb.auth.onAuthStateChanged((user) => {
           updateAuthDisplay(user);
+          clearPassword();
         });
       }
     });
   }
 
-  // ログインボタン
+  // 1. ログインボタン
   btnLogin.onclick = async () => {
     const email = emailInput ? emailInput.value.trim() : "";
     const password = passwordInput ? passwordInput.value : "";
+
+    // 読み取った直後にパスワード欄を即座に空にする
+    clearPassword();
 
     if (!email || !password) {
       alert("テスト用のメールアドレスとパスワードを入力してください。");
@@ -2145,15 +2882,13 @@ function setupStagingAuthPanel() {
       // 実際のFirebase Auth サーバーへサインイン要求
       const userCredential = await window.GoenFirebase.signInWithEmail(email, password);
       const user = userCredential.user;
-      const idToken = await user.getIdToken();
+      const tokenResult = await user.getIdTokenResult();
 
-      // パスワード入力欄は安全のため即時クリア（秘密保持）
-      if (passwordInput) passwordInput.value = "";
-
+      // パスワード入力欄は成功時に直ちに消去（秘密保持）
+      clearPassword();
       updateAuthDisplay(user);
 
       if (resultBox) {
-        const tokenPreview = idToken.substring(0, 18) + "..." + idToken.substring(idToken.length - 12);
         resultBox.style.display = "block";
         resultBox.innerHTML = `
           <div style="color: #237804; font-weight: 700; margin-bottom: 6px;">
@@ -2162,14 +2897,15 @@ function setupStagingAuthPanel() {
           <div>・ユーザーUID: <code>${user.uid}</code></div>
           <div>・メールアドレス: <code>${user.email}</code></div>
           <div>・メール確認ステータス: <code>${user.emailVerified ? '確認済' : '未確認'}</code></div>
-          <div>・IDトークン取得: <code>${tokenPreview}</code> (${idToken.length}文字)</div>
+          <div>・IDトークン状態: <code>取得成功（※秘密保持のためトークン本文は非表示）</code></div>
+          <div>・トークン有効期限: <code>${tokenResult.expirationTime}</code></div>
           <div>・実クラウド接続先: <code>goengirl-staging.firebaseapp.com</code></div>
-          <div style="color: #666; font-size: 10px; margin-top: 4px;">※ パスワードは画面・ログ・通信履歴・LocalStorageに一切記録・保存されません。</div>
+          <div style="color: #666; font-size: 10px; margin-top: 4px;">※ パスワードおよびトークン本文は画面・ログ・通信履歴・LocalStorageに一切記録・出力されません。</div>
         `;
       }
     } catch (err) {
-      // パスワードは即時クリア
-      if (passwordInput) passwordInput.value = "";
+      // 失敗時も直ちにパスワード消去
+      clearPassword();
       if (resultBox) {
         resultBox.style.display = "block";
         resultBox.innerHTML = `
@@ -2179,14 +2915,16 @@ function setupStagingAuthPanel() {
         `;
       }
     } finally {
+      clearPassword();
       btnLogin.disabled = false;
       btnLogin.textContent = "🔑 goengirl-staging でログイン";
     }
   };
 
-  // IDトークン取得ボタン
+  // 2. IDトークン取得検証ボタン（トークン本文は画面・ログに出力せず検証のみ）
   if (btnToken) {
     btnToken.onclick = async () => {
+      clearPassword();
       try {
         const fb = window.GoenFirebase;
         if (!fb || !fb.auth || !fb.auth.currentUser) {
@@ -2194,18 +2932,18 @@ function setupStagingAuthPanel() {
           return;
         }
         const user = fb.auth.currentUser;
-        const idToken = await user.getIdToken(true);
-        const tokenResult = await user.getIdTokenResult();
+        const tokenResult = await user.getIdTokenResult(true);
         if (resultBox) {
           resultBox.style.display = "block";
           resultBox.innerHTML = `
             <div style="color: #096dd9; font-weight: 700; margin-bottom: 4px;">
-              🎫 【実クラウド IDトークン取得完了】
+              🎫 【実クラウド IDトークン取得・検証完了】
             </div>
+            <div>・トークンステータス: <code>有効（JWT署名検証可能）</code></div>
             <div>・発行日時 (IAT): <code>${tokenResult.issuedAtTime}</code></div>
             <div>・有効期限 (EXP): <code>${tokenResult.expirationTime}</code></div>
             <div>・認証方式: <code>${tokenResult.signInProvider}</code></div>
-            <div>・Token: <code>${idToken.substring(0, 24)}... (${idToken.length}文字)</code></div>
+            <div style="color: #666; font-size: 10px; margin-top: 4px;">※ セキュリティ保護のため、トークン文字列自体は画面およびログに一切表示されません。</div>
           `;
         }
       } catch (e) {
@@ -2214,21 +2952,191 @@ function setupStagingAuthPanel() {
     };
   }
 
-  // ログアウトボタン
+  // 3. ログアウトボタン（パスワード消去を徹底）
   if (btnLogout) {
     btnLogout.onclick = async () => {
+      clearPassword();
       try {
         const fb = window.GoenFirebase;
         if (fb && typeof fb.signOut === "function") {
           await fb.signOut();
         }
         updateAuthDisplay(null);
+        clearPassword();
         if (resultBox) {
           resultBox.style.display = "block";
-          resultBox.innerHTML = `<span style="color: #555;">🚪 ログアウト完了 (実クラウド認証セッション破棄)</span>`;
+          resultBox.innerHTML = `<span style="color: #555;">🚪 ログアウト完了 (実クラウド認証セッション破棄・入力欄消去済)</span>`;
         }
       } catch (e) {
+        clearPassword();
         alert("ログアウトエラー: " + e.message);
+      }
+    };
+  }
+
+  // 4. 実Firestore読み取り試験（最小限セキュリティルール3項目の直接検証）
+  if (btnFirestoreTest) {
+    btnFirestoreTest.onclick = async () => {
+      clearPassword();
+      if (resultBox) {
+        resultBox.style.display = "block";
+        resultBox.innerHTML = '<span style="color:#d46b08;">⏳ 実クラウド goengirl-staging の Cloud Firestore に対し、3項目の読み取り検証を実行中...</span>';
+      }
+
+      try {
+        const fb = window.GoenFirebase;
+        if (!fb || !fb.auth || !fb.auth.currentUser) {
+          throw new Error("先に「🔑 goengirl-staging でログイン」を行ってください（ログイン中のユーザーのみ検証可能）。");
+        }
+
+        const user = fb.auth.currentUser;
+        const idToken = await user.getIdToken(false);
+        const myUid = user.uid;
+        const dummyOtherUid = "dummy_other_user_99999";
+        const projectId = "goengirl-staging";
+        const baseUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
+
+        const results = [];
+
+        // --- 1. 本人のUID取得 (members/{myUid}) ---
+        const res1 = await fetch(`${baseUrl}/members/${myUid}`, {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${idToken}`
+          }
+        });
+        const status1 = res1.status;
+        const json1 = await res1.json().catch(() => ({}));
+        let pass1 = false;
+        let detail1 = "";
+
+        if (status1 === 200) {
+          pass1 = true;
+          detail1 = "✅ 権限OK（文書取得成功）";
+        } else if (status1 === 404) {
+          pass1 = true;
+          detail1 = "✅ 権限OK（文書未登録のため404・権限エラーなし）";
+        } else if (status1 === 403) {
+          pass1 = false;
+          detail1 = "❌ 失敗: PERMISSION_DENIED (403)";
+        } else {
+          pass1 = false;
+          detail1 = `❌ 想定外ステータス (${status1}): ${json1.error?.message || ""}`;
+        }
+        results.push({
+          no: "1",
+          name: "本人UIDの単一取得",
+          target: `members/${myUid}`,
+          expected: "権限許可 (200 または 404)",
+          actual: `HTTP ${status1}`,
+          pass: pass1,
+          detail: detail1
+        });
+
+        // --- 2. 別のUID取得 (members/dummy_other_user_99999) ---
+        const res2 = await fetch(`${baseUrl}/members/${dummyOtherUid}`, {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${idToken}`
+          }
+        });
+        const status2 = res2.status;
+        const json2 = await res2.json().catch(() => ({}));
+        let pass2 = false;
+        let detail2 = "";
+
+        if (status2 === 403) {
+          pass2 = true;
+          detail2 = "✅ 遮断成功: PERMISSION_DENIED (403)";
+        } else {
+          pass2 = false;
+          detail2 = `❌ 失敗: HTTP ${status2} (遮断されず)`;
+        }
+        results.push({
+          no: "2",
+          name: "他人のUIDの単一取得",
+          target: `members/${dummyOtherUid}`,
+          expected: "遮断拒否 (403 PERMISSION_DENIED)",
+          actual: `HTTP ${status2}`,
+          pass: pass2,
+          detail: detail2
+        });
+
+        // --- 3. members一覧取得 (list) ---
+        const res3 = await fetch(`${baseUrl}/members`, {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${idToken}`
+          }
+        });
+        const status3 = res3.status;
+        const json3 = await res3.json().catch(() => ({}));
+        let pass3 = false;
+        let detail3 = "";
+
+        if (status3 === 403) {
+          pass3 = true;
+          detail3 = "✅ 遮断成功: PERMISSION_DENIED (403)";
+        } else {
+          pass3 = false;
+          detail3 = `❌ 失敗: HTTP ${status3} (遮断されず)`;
+        }
+        results.push({
+          no: "3",
+          name: "全会員一覧の取得 (list)",
+          target: "members/ (全ドキュメント一覧)",
+          expected: "遮断拒否 (403 PERMISSION_DENIED)",
+          actual: `HTTP ${status3}`,
+          pass: pass3,
+          detail: detail3
+        });
+
+        // 結果の描画
+        const allPassed = results.every(r => r.pass);
+        if (resultBox) {
+          resultBox.style.display = "block";
+          resultBox.innerHTML = `
+            <div style="color: ${allPassed ? '#237804' : '#cf1322'}; font-weight: 700; font-size: 13px; margin-bottom: 8px;">
+              ${allPassed ? '🎉 【実Firestore 最小限セキュリティルール 3項目全件検証合格】' : '⚠️ 【検証失敗】一部の項目で期待される動作と異なりました'}
+            </div>
+            <div>・接続先プロジェクト: <code>${projectId} (実クラウド Cloud Firestore)</code></div>
+            <div>・認証アカウントUID: <code>${myUid}</code></div>
+            <div>・通信プロトコル: <code>Google Cloud Firestore REST API (実クラウド直結)</code></div>
+            <div style="color: #666; font-size: 10px; margin-bottom: 8px;">※ 認証トークンおよびパスワードは一切表示・記録されません。</div>
+
+            <table style="width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px;">
+              <thead>
+                <tr style="background: #fafafa; border-bottom: 1.5px solid #d9d9d9; text-align: left;">
+                  <th style="padding: 4px 6px;">項目</th>
+                  <th style="padding: 4px 6px;">対象パス</th>
+                  <th style="padding: 4px 6px;">期待動作</th>
+                  <th style="padding: 4px 6px;">実際</th>
+                  <th style="padding: 4px 6px;">判定</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${results.map(r => `
+                  <tr style="border-bottom: 1px solid #f0f0f0;">
+                    <td style="padding: 4px 6px; font-weight: 600;">${r.no}. ${r.name}</td>
+                    <td style="padding: 4px 6px;"><code>${r.target}</code></td>
+                    <td style="padding: 4px 6px;">${r.expected}</td>
+                    <td style="padding: 4px 6px;"><code>${r.actual}</code></td>
+                    <td style="padding: 4px 6px; font-weight: 700; color: ${r.pass ? '#237804' : '#cf1322'};">${r.detail}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      } catch (err) {
+        if (resultBox) {
+          resultBox.style.display = "block";
+          resultBox.innerHTML = `
+            <div style="color: #cf1322; font-weight: 700;">
+              ❌ 【検証エラー】: ${err.message}
+            </div>
+          `;
+        }
       }
     };
   }

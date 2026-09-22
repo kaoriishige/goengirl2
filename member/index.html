@@ -41,18 +41,25 @@
 
       <p style="font-size: 11px; color: #555; margin-top: 0; margin-bottom: 10px; line-height: 1.5;">
         実クラウドプロジェクト <code>goengirl-staging</code> の Authentication でメール／パスワードログイン・ログアウト・IDトークン取得を直接検証します。<br>
-        <span style="color: #cf1322; font-weight: 600;">※ パスワードは画面やログ・通信記録に保存されません。本番候補 <code>goengirl-9d272</code> への通信は物理遮断されています。</span>
+        <span style="color: #cf1322; font-weight: 600;">※ パスワードは画面やログ・通信記録に保存されません。本番環境への通信は物理遮断されています。</span>
       </p>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+      <div id="staging-auth-inputs-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
         <div>
           <label style="font-size: 11px; font-weight: 700; color: #333; display: block; margin-bottom: 4px;">テスト用メールアドレス</label>
-          <input type="email" id="staging-auth-email" placeholder="test-user@example.com" style="width: 100%; padding: 7px 10px; font-size: 13px; border: 1.5px solid #91d5ff; border-radius: 6px; box-sizing: border-box; background: #fff; color: #111;">
+          <input type="email" id="staging-auth-email" placeholder="test-user@example.com" autocomplete="off" style="width: 100%; padding: 7px 10px; font-size: 13px; border: 1.5px solid #91d5ff; border-radius: 6px; box-sizing: border-box; background: #fff; color: #111;">
         </div>
         <div>
-          <label style="font-size: 11px; font-weight: 700; color: #333; display: block; margin-bottom: 4px;">パスワード（マスク表示・秘密保持）</label>
-          <input type="password" id="staging-auth-password" placeholder="••••••••" style="width: 100%; padding: 7px 10px; font-size: 13px; border: 1.5px solid #91d5ff; border-radius: 6px; box-sizing: border-box; background: #fff; color: #111;">
+          <label style="font-size: 11px; font-weight: 700; color: #333; display: block; margin-bottom: 4px;">パスワード（マスク表示・ログイン時自動隠蔽）</label>
+          <input type="password" id="staging-auth-password" placeholder="••••••••" autocomplete="new-password" style="width: 100%; padding: 7px 10px; font-size: 13px; border: 1.5px solid #91d5ff; border-radius: 6px; box-sizing: border-box; background: #fff; color: #111;">
         </div>
+      </div>
+
+      <!-- ログイン中のステータス表示（入力欄非表示時に代わりに出現） -->
+      <div id="staging-auth-active-user-card" style="display: none; background: #e6f7ff; border: 1px solid #91d5ff; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 12px; color: #003a8c;">
+        <span style="font-weight: 700;">👤 ログイン中:</span> <span id="staging-active-user-email"></span>
+        <span style="font-size: 11px; color: #555; margin-left: 8px;">(UID: <code id="staging-active-user-uid"></code>)</span>
+        <span style="font-size: 10px; color: #52c41a; font-weight: 700; margin-left: 6px;">[パスワード欄完全非表示・消去済]</span>
       </div>
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -60,15 +67,94 @@
           🔑 goengirl-staging でログイン
         </button>
         <button id="btn-staging-token" class="btn-secondary" style="font-size: 12px; padding: 7px 12px;">
-          🎫 IDトークン取得
+          🎫 IDトークン取得検証
         </button>
         <button id="btn-staging-logout" class="btn-secondary" style="font-size: 12px; padding: 7px 12px; color: #cf1322; border-color: #ffa39e;">
           🚪 ログアウト
+        </button>
+        <button id="btn-staging-test-firestore" class="btn-secondary" style="font-size: 12px; padding: 7px 14px; background: #f6ffed; border: 1.5px solid #52c41a; color: #237804; font-weight: 700;">
+          🔍 実Firestore 3大セキュリティ検証（本人許可／他人遮断／一覧遮断）
         </button>
       </div>
 
       <div id="staging-auth-result-box" style="margin-top: 10px; padding: 10px; background: #fff; border: 1px dashed #91d5ff; border-radius: 6px; font-size: 11px; font-family: monospace; color: #333; display: none; line-height: 1.6;">
         <!-- 結果を動的表示 -->
+      </div>
+    </section>
+
+    <!-- 0. 登録前ウェルカム案内（未ログイン・未登録時に魅力と遊び方を訴求） -->
+    <section class="dashboard-section" id="section-onboarding-welcome">
+      <div class="welcome-hero-card">
+        <div class="welcome-hero-badge">🌸 はじめてのご縁巡礼ガイド</div>
+        <h2 class="welcome-hero-title">「ご縁ガール」と出会う、新しい旅をはじめよう</h2>
+        <p class="welcome-hero-lead">
+          等身大パネルを見つけてスマホをかざすだけ！<br>
+          あなただけの<strong>「デジタルご縁帳」</strong>に限定スタンプを集めよう。
+        </p>
+
+        <!-- キャラクター3名紹介ミニグリッド -->
+        <div class="welcome-chars-grid">
+          <div class="welcome-char-card theme-milk-soft">
+            <img src="../assets/karino-milk.png" alt="狩野みるく" class="welcome-char-img">
+            <div class="welcome-char-info">
+              <span class="welcome-char-tag" style="background:#e6f6fa; color:#1199c4;">那須塩原市</span>
+              <h4>狩野みるく</h4>
+              <p class="welcome-char-desc">那須ミッドシティホテルでお出迎え！元気いっぱいの笑顔を届けます。</p>
+            </div>
+          </div>
+          <div class="welcome-char-card theme-tsutsuji-soft">
+            <img src="../assets/nasuno-tsutsuji.png" alt="那須乃つつじ" class="welcome-char-img">
+            <div class="welcome-char-info">
+              <span class="welcome-char-tag" style="background:#fff0f5; color:#e9588d;">那須町</span>
+              <h4>那須乃つつじ</h4>
+              <p class="welcome-char-desc">由緒ある高福寺の静寂の中で、清楚な参拝装束でお待ちしています。</p>
+            </div>
+          </div>
+          <div class="welcome-char-card theme-chika-soft">
+            <img src="../assets/otawara-chika.png" alt="大俵ちか" class="welcome-char-img">
+            <div class="welcome-char-info">
+              <span class="welcome-char-tag" style="background:#fff2e8; color:#c84127;">大田原市</span>
+              <h4>大俵ちか</h4>
+              <p class="welcome-char-desc">天狗伝説の光丸山法輪寺で、勇ましい法被姿と弓矢でご縁を放ちます！</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 無料登録の3大価値 -->
+        <div class="welcome-values-box">
+          <h4 class="welcome-values-head">✨ 無料登録で広がる３つの体験</h4>
+          <div class="welcome-values-grid">
+            <div class="welcome-value-item">
+              <span class="val-icon">📖</span>
+              <div>
+                <strong>マイご縁帳が即座に発行</strong>
+                <p>訪れた施設の限定衣装スタンプがカラーで記録され、旅の軌跡が残ります。</p>
+              </div>
+            </div>
+            <div class="welcome-value-item">
+              <span class="val-icon">💎</span>
+              <div>
+                <strong>初訪問ごとに100ポイント獲得</strong>
+                <p>各施設に初めてチェックインするだけで100ご縁ポイントを公式確定。</p>
+              </div>
+            </div>
+            <div class="welcome-value-item">
+              <span class="val-icon">🏆</span>
+              <div>
+                <strong>地域制覇称号をアンロック</strong>
+                <p>近隣の施設を巡ることで「エリア制覇マスター」など特別な称号を獲得！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 登録アクションボタン -->
+        <div class="welcome-action-wrap">
+          <button type="button" id="btn-open-quick-register" class="btn-welcome-register">
+            <span>🌸</span> 無料でご縁帳を受け取る（1分で完了）
+          </button>
+          <p class="welcome-note">※ 登録・利用は完全無料です。架空の特典や割引は一切発生いたしません。</p>
+        </div>
       </div>
     </section>
 
@@ -84,8 +170,8 @@
 
       <div class="pass-middle-row">
         <div class="pass-user-info">
-          <h2 id="pass-nickname">ご縁巡礼者 様</h2>
-          <div class="pass-user-oshi" id="pass-oshi-name">推し: 那須乃つつじ</div>
+          <h2 id="pass-nickname">ご縁巡礼者 様（未ログイン）</h2>
+          <div class="pass-user-oshi" id="pass-oshi-name">推し: 未設定</div>
           <div class="pass-stats-row">
             <span class="pass-stat-item"><span data-i18n="passSpotsLabel">巡礼施設</span>: <b id="pass-visit-count">1</b> <span data-i18n="passSpotsUnit">施設</span></span>
             <span class="pass-stat-item"><span data-i18n="passRegionsLabel">訪問地域</span>: <b id="pass-region-count">1</b> <span data-i18n="passRegionsUnit">地域</span></span>
@@ -97,7 +183,10 @@
       <div class="pass-bottom-row">
         <div class="pass-points">
           <span style="font-size: 11px; opacity: 0.85; display: block;" data-i18n="passHoldingPoints">保有ご縁ポイント</span>
-          <b id="pass-points">100</b> <span style="font-size: 13px; font-weight: 700;">pt</span>
+          <b id="pass-points">--</b> <span id="pass-points-unit" style="font-size: 13px; font-weight: 700;">ポイント</span>
+          <span id="pass-points-source-badge" style="display: block; font-size: 10px; color: #fff; background: #8c8c8c; padding: 2px 6px; border-radius: 4px; margin-top: 3px; font-weight: 600;">
+            ⚠️【未ログイン（実Firestore未接続・仮データ非表示）】
+          </span>
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="pass-btn-sub" id="btn-open-plans" data-i18n="passChangePlanBtn">プラン変更 ✦</button>
@@ -183,6 +272,9 @@
             <button id="btn-recognize" class="btn-primary" style="padding: 12px 20px; font-size: 14px; width: 100%;" data-i18n="cameraConfirmBtn">
               ✨ パネルを確認して訪問を確定する
             </button>
+            <div style="margin-top: 8px; font-size: 11px; color: #b8860b; text-align: center; line-height: 1.4; background: #fffbe6; padding: 6px 10px; border-radius: 6px; border: 1px solid #ffe58f;">
+              ⚠️ <strong>実機検証ステータス:</strong> 実物等身大パネルおよびスマートフォン実機カメラでの認識精度・光線環境による照合率は現地未検証です（シミュレーション検証モードで動作中）。
+            </div>
           </div>
         </div>
       </div>
@@ -196,8 +288,9 @@
       <div class="stats-grid-3">
         <div class="stat-card">
           <div class="stat-label" data-i18n="statsPointsLabel">保有ポイント</div>
-          <div class="stat-value" id="stats-point-val">100 <span class="unit">pt</span></div>
-          <div class="stat-sub" data-i18n="statsPointsSub">交換で利用可能</div>
+          <div class="stat-value" id="stats-point-val">-- <span class="unit">ポイント</span></div>
+          <div class="stat-sub" id="stats-point-sub" data-i18n="statsPointsSub">実Firestore未同期</div>
+          <div id="stats-point-badge" style="font-size: 10px; color: #8c8c8c; margin-top: 3px; font-weight: 600;">※未ログイン（実Firestore未同期）</div>
         </div>
         <div class="stat-card">
           <div class="stat-label" data-i18n="statsFacilitiesLabel">訪問施設数</div>
@@ -236,6 +329,26 @@
         <div>
           <h3 class="section-title" data-i18n="stampHead">🎴 ご縁スタンプ帳（訪問スタンプ）</h3>
           <p class="section-desc" data-i18n="stampSub">「まずは気になる３か所で、ご縁を結ぼう」</p>
+        </div>
+      </div>
+
+      <!-- エリア巡礼進捗・達成度バー -->
+      <div class="area-progress-card" id="area-progress-card">
+        <div class="area-progress-top">
+          <div class="area-progress-title">
+            <span class="area-badge-icon">🗾</span>
+            <strong id="area-progress-region-name">栃木・那須巡礼エリア（那須塩原・那須町・大田原）</strong>
+          </div>
+          <div class="area-progress-stat">
+            <span id="area-progress-ratio">0 / 3 施設達成</span>
+            <strong id="area-progress-percent" class="area-percent-text">0%</strong>
+          </div>
+        </div>
+        <div class="area-progress-track">
+          <div class="area-progress-fill" id="area-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div class="area-progress-status-note" id="area-progress-status-note">
+          <span>🎯 残り3施設！初訪問ごとに <strong>100ポイント</strong> 獲得できます。</span>
         </div>
       </div>
 
@@ -498,9 +611,55 @@
     <div class="modal-dialog">
       <div class="checkin-complete-card">
         <div class="complete-badge-ring">✿</div>
+        <div class="complete-stamp-seal-wrap">
+          <div class="complete-stamp-seal" id="complete-modal-stamp-seal">
+            <span class="seal-char">縁</span>
+            <span class="seal-text">ご縁成就</span>
+          </div>
+        </div>
+
         <h3 id="complete-modal-title" class="complete-title">○○店の狩野みるくと、ご縁が結ばれました</h3>
-        <p id="complete-modal-points" class="complete-pts">初訪問 100pt を獲得しました</p>
+        <div class="complete-pts-box">
+          <span class="complete-pts-badge">🎉 初訪問ボーナス</span>
+          <p id="complete-modal-points" class="complete-pts">初訪問 100pt を獲得しました</p>
+        </div>
         <p id="complete-modal-costume" class="complete-desc">この衣装がスタンプ帳に加わりました</p>
+
+        <div id="complete-modal-audit-badge" style="background: #f0f7ff; border: 1px solid #91d5ff; border-radius: 6px; padding: 8px 12px; margin: 10px 0; font-size: 11px; text-align: left; line-height: 1.5; color: #003a8c;">
+          <div>🛡️ <strong>データ確定:</strong> <span id="complete-modal-server-status">サーバー側一括確定（二重付与防止適用済）</span></div>
+          <div style="margin-top: 4px; color: #b8860b;">🧪 <strong>検証区分:</strong> <span id="complete-modal-verify-status">【テスト模擬検証】※店頭実物等身大パネル・実機スマートフォンでの現地実証は「未検証」です</span></div>
+        </div>
+
+        <!-- 2店舗目へ行きたくなる仕組み: 次のおすすめ施設案内カード -->
+        <div class="next-spot-recommend-card" id="complete-next-spot-card">
+          <div class="next-spot-recommend-badge">🧭 次のご縁を結ぼう！おすすめの2施設目</div>
+          <div class="next-spot-recommend-body">
+            <div class="next-spot-recommend-thumb-box">
+              <img src="../assets/nasuno-tsutsuji.png" alt="次のガール" class="next-spot-recommend-thumb" id="next-spot-recommend-img">
+            </div>
+            <div class="next-spot-recommend-info">
+              <h4 id="next-spot-recommend-name" class="next-spot-name">高野山真言宗 高福寺</h4>
+              <div class="next-spot-tags">
+                <span class="next-spot-tag char-tag" id="next-spot-recommend-char">那須乃つつじ</span>
+                <span class="next-spot-tag dist-tag" id="next-spot-recommend-dist">那須町エリア</span>
+              </div>
+              <p id="next-spot-recommend-exp" class="next-spot-exp-desc">
+                那須連山を望む清らかな祈りの地。参拝装束のつつじ等身大パネルと出会い、訪問スタンプを記録しよう！
+              </p>
+              <div class="next-spot-bonus-hint">
+                ✨ 初回訪問で <strong>100ポイント</strong> ＆ 訪問記念スタンプ記録可能！
+              </div>
+            </div>
+          </div>
+          <div class="next-spot-recommend-actions">
+            <button type="button" class="btn-next-spot-detail" id="btn-view-next-spot-detail">
+              📖 施設詳細・見どころを見る
+            </button>
+            <button type="button" class="btn-next-spot-go" id="btn-go-next-spot">
+              🚗 次のスポットへ向かう
+            </button>
+          </div>
+        </div>
 
         <div class="complete-actions-grid">
           <button type="button" class="btn-action-tile" id="btn-comp-goods">
@@ -522,6 +681,128 @@
         </div>
 
         <button type="button" class="btn-modal-close" id="btn-close-complete-modal" data-i18n="compBtnClose">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: かんたん無料登録モーダル -->
+  <div id="modal-quick-register" class="custom-modal" style="display: none;">
+    <div class="modal-backdrop" onclick="document.getElementById('modal-quick-register').style.display='none'"></div>
+    <div class="modal-dialog" style="max-width: 480px;">
+      <div class="modal-inner-card" style="padding: 24px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 10px;">
+          <h3 style="margin: 0; font-size: 17px; color: var(--navy);">🌸 無料会員登録（ご縁帳の発行）</h3>
+          <button type="button" class="btn-close-modal" onclick="document.getElementById('modal-quick-register').style.display='none'">&times;</button>
+        </div>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+          登録は完全無料です。あなたの巡礼ニックネームと推しガールを選んですぐにマイご縁帳をはじめられます。
+        </p>
+        <form id="form-quick-register" onsubmit="return false;">
+          <div style="margin-bottom: 14px;">
+            <label style="font-size: 12px; font-weight: 700; color: #333; display: block; margin-bottom: 5px;">巡礼ニックネーム</label>
+            <input type="text" id="reg-nickname-input" placeholder="例: ご縁巡礼者" value="ご縁巡礼者" style="width: 100%; padding: 9px 12px; font-size: 14px; border: 1.5px solid var(--line); border-radius: 8px; box-sizing: border-box;">
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="font-size: 12px; font-weight: 700; color: #333; display: block; margin-bottom: 5px;">推しガールを選択</label>
+            <div class="oshi-select-grid">
+              <label class="oshi-select-tile">
+                <input type="radio" name="reg-oshi" value="CHAR_MILK" checked>
+                <div class="oshi-tile-card">
+                  <img src="../assets/karino-milk.png" alt="狩野みるく">
+                  <span>狩野みるく<br><small>那須塩原</small></span>
+                </div>
+              </label>
+              <label class="oshi-select-tile">
+                <input type="radio" name="reg-oshi" value="CHAR_TSUTSUJI">
+                <div class="oshi-tile-card">
+                  <img src="../assets/nasuno-tsutsuji.png" alt="那須乃つつじ">
+                  <span>那須乃つつじ<br><small>那須町</small></span>
+                </div>
+              </label>
+              <label class="oshi-select-tile">
+                <input type="radio" name="reg-oshi" value="CHAR_CHIKA">
+                <div class="oshi-tile-card">
+                  <img src="../assets/otawara-chika.png" alt="大俵ちか">
+                  <span>大俵ちか<br><small>大田原</small></span>
+                </div>
+              </label>
+            </div>
+          </div>
+          <div class="reg-benefit-summary" style="background: #faf8f5; border: 1px solid #ebd9c8; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #734d26; margin-bottom: 18px; line-height: 1.6;">
+            ✔ 費用は一切かかりません（年会費・月額無料）<br>
+            ✔ 各施設に初訪問するごとに<strong>100ポイント</strong>が獲得できます<br>
+            ✔ 全国の提携施設を巡ってデジタルスタンプ帳をコンプリート！
+          </div>
+          <button type="button" id="btn-submit-quick-register" class="btn-primary" style="width: 100%; padding: 12px; font-size: 15px; font-weight: 800; border-radius: 10px;">
+            ✨ 無料登録してマイご縁帳を開く
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 施設詳細・限定収集要素モーダル -->
+  <div id="modal-facility-detail" class="custom-modal" style="display: none;">
+    <div class="modal-backdrop" onclick="document.getElementById('modal-facility-detail').style.display='none'"></div>
+    <div class="modal-dialog" style="max-width: 520px;">
+      <div class="modal-inner-card" style="padding: 24px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px;">
+          <div>
+            <span id="fac-detail-region-tag" class="facility-region-badge">栃木県 那須町</span>
+            <h3 id="fac-detail-name" style="margin: 4px 0 0; font-size: 18px; color: var(--navy);">高野山真言宗 高福寺</h3>
+          </div>
+          <button type="button" class="btn-close-modal" onclick="document.getElementById('modal-facility-detail').style.display='none'">&times;</button>
+        </div>
+
+        <!-- 施設＆キャラクター情報 -->
+        <div class="fac-detail-hero">
+          <div class="fac-detail-char-box">
+            <img src="../assets/nasuno-tsutsuji.png" alt="会えるキャラクター" id="fac-detail-char-img" class="fac-detail-char-img">
+            <div class="fac-detail-char-badge" id="fac-detail-char-name">那須乃つつじ</div>
+          </div>
+          <div class="fac-detail-desc-box">
+            <h5 style="margin: 0 0 4px; font-size: 13px; color: var(--navy); font-weight: 700;">⛩️ 施設について</h5>
+            <p id="fac-detail-desc" style="font-size: 12px; color: #555; line-height: 1.5; margin: 0 0 10px;"></p>
+            <div style="font-size: 11px; color: #666; line-height: 1.6;">
+              <div>📍 <strong>所在地:</strong> <span id="fac-detail-address"></span></div>
+              <div>🕒 <strong>拝観・営業時間:</strong> <span id="fac-detail-hours"></span></div>
+              <div>🚗 <strong>アクセス:</strong> <span id="fac-detail-access"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 現地での楽しみ ＆ 限定収集要素 -->
+        <div class="fac-detail-highlights">
+          <div class="fac-highlight-card">
+            <div class="fac-highlight-icon">🍵</div>
+            <div class="fac-highlight-text">
+              <strong style="color: #2b542c; font-size: 12px; display: block; margin-bottom: 2px;">現地での楽しみ・見どころ</strong>
+              <p id="fac-detail-experience" style="font-size: 12px; color: #444; margin: 0; line-height: 1.5;"></p>
+            </div>
+          </div>
+
+          <div class="fac-highlight-card" style="background: #fff8f0; border-color: #ffd8bf;">
+            <div class="fac-highlight-icon">🎴</div>
+            <div class="fac-highlight-text">
+              <strong style="color: #d46b08; font-size: 12px; display: block; margin-bottom: 2px;">この施設だけの限定収集要素</strong>
+              <p id="fac-detail-collectibles" style="font-size: 12px; color: #444; margin: 0; line-height: 1.5;"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 訪問ステータスバッジ -->
+        <div id="fac-detail-status-bar" style="margin: 14px 0; padding: 8px 12px; border-radius: 8px; font-size: 12px; text-align: center;">
+          <!-- JSで動的生成（訪問済み or 初訪問100pt獲得可能） -->
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 16px;">
+          <button type="button" id="btn-fac-detail-target" class="btn-primary" style="flex: 1; padding: 11px; font-size: 14px; font-weight: 700; border-radius: 8px;">
+            🎯 この施設を次の目的地にする
+          </button>
+          <button type="button" class="btn-secondary" onclick="document.getElementById('modal-facility-detail').style.display='none'" style="padding: 11px 18px; font-size: 13px;">
+            閉じる
+          </button>
+        </div>
       </div>
     </div>
   </div>

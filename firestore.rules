@@ -230,12 +230,20 @@ service cloud.firestore {
     // データ構造の整合性: API側が使用する users / point_transactions / stamp_book も網羅
     // =================================================================
     match /members/{uid} {
+      // 本人または管理者のみ閲覧可能（他会員の閲覧は完全遮断）
       allow read: if isAuthenticated() && (request.auth.uid == uid || isSuperAdmin());
+
+      // 新規作成時: 本人のみ、かつプロファイル基本項目のみ許可（points, checkins, stamps, history 等はクライアント直接作成禁止）
       allow create: if isAuthenticated() && request.auth.uid == uid &&
-        request.resource.data.keys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'created_at']) &&
-        !request.resource.data.keys().hasAny(['points', 'role', 'enterprise_id', 'store_id']);
+        request.resource.data.keys().hasOnly(['uid', 'email', 'nickname', 'oshi_girl', 'avatar_url', 'membership_plan', 'created_at']) &&
+        !request.resource.data.keys().hasAny(['points', 'checkins', 'stamps', 'history', 'role', 'enterprise_id', 'store_id']);
+
+      // 更新時: 本人のみ、かつニックネーム・推し・プラン等のみ許可（points, checkins, stamps, history 等の改ざんは完全遮断）
       allow update: if isAuthenticated() && request.auth.uid == uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'updated_at']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'membership_plan', 'updated_at']) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['points', 'checkins', 'stamps', 'history', 'role', 'enterprise_id', 'store_id']);
+
+      // 削除禁止
       allow delete: if false;
     }
 
@@ -243,10 +251,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isAuthenticated() && (request.auth.uid == uid || isSuperAdmin());
       allow create: if isAuthenticated() && request.auth.uid == uid &&
-        request.resource.data.keys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'created_at']) &&
-        !request.resource.data.keys().hasAny(['points', 'role', 'enterprise_id', 'store_id']);
+        request.resource.data.keys().hasOnly(['uid', 'email', 'nickname', 'oshi_girl', 'avatar_url', 'membership_plan', 'created_at']) &&
+        !request.resource.data.keys().hasAny(['points', 'checkins', 'stamps', 'history', 'role', 'enterprise_id', 'store_id']);
       allow update: if isAuthenticated() && request.auth.uid == uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'updated_at']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'membership_plan', 'updated_at']) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['points', 'checkins', 'stamps', 'history', 'role', 'enterprise_id', 'store_id']);
       allow delete: if false;
 
       // API側サブコレクション: users/{uid}/point_transactions/{txId}

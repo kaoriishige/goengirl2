@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/firebase/firebase-tools/master/schema/firebase-config.json",
+  "comment": "goengirl-staging 検証専用設定ファイル（通常 firebase.json との混同・誤デプロイ防止用）",
+  "firestore": {
+    "rules": "firestore.staging.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

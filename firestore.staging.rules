@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =================================================================
+    // goengirl-staging 検証専用・最小権限セキュリティルール
+    // 目的: 会員登録・マイページ表示・不正ポイント付与遮断を実証するための限定ルール
+    // =================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // 1. 会員基本情報 (members) - 本人閲覧・安全なプロファイル更新のみ
+    match /members/{uid} {
+      allow read: if isOwner(uid);
+
+      // 新規作成: プロファイル基本情報のみ許可（points, checkins, stamps, history, role 等はクライアント直接作成禁止）
+      allow create: if isOwner(uid) &&
+        request.resource.data.keys().hasOnly(['uid', 'email', 'nickname', 'oshi_girl', 'avatar_url', 'membership_plan', 'created_at']) &&
+        !request.resource.data.keys().hasAny(['points', 'checkins', 'stamps', 'history', 'role', 'enterprise_id', 'store_id']);
+
+      // 更新: ニックネーム・推し等のホワイトリスト更新のみ許可（points, checkins等の改ざんは完全遮断）
+      allow update: if isOwner(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'membership_plan', 'updated_at']) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['points', 'checkins', 'stamps', 'history', 'role', 'enterprise_id', 'store_id']);
+
+      allow delete: if false;
+    }
+
+    // 2. ユーザー互換情報 (users)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        !request.resource.data.keys().hasAny(['points', 'checkins', 'stamps', 'history', 'role']);
+      allow update: if isOwner(uid) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['points', 'checkins', 'stamps', 'history', 'role']);
+      allow delete: if false;
+    }
+
+    // 3. 一般公開・参照用マスター（読み取りのみ許可・書き込み禁止）
+    match /spots_public/{spotId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    match /characters/{characterId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    match /costumes/{costumeId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    match /stores/{storeId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // 4. ポイント・スタンプ・チェックイン台帳（クライアント直接操作完全禁止・Cloud Run特権APIのみ）
+    match /daily_checkins/{checkinId} {
+      allow read: if isAuthenticated() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+    match /stamp_books/{bookId} {
+      allow read: if isAuthenticated() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+    match /points_ledger/{ledgerId} {
+      allow read: if isAuthenticated() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+    match /point_transactions/{txId} {
+      allow read: if isAuthenticated() && resource.data.user_id == request.auth.uid;
+      allow write: if false;
+    }
+
+    // 5. 監査ログ（クライアント操作完全禁止）
+    match /audit_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    // 6. その他未定義コレクションはすべて完全拒絶（デフォルト拒絶）
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

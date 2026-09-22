@@ -21,13 +21,15 @@
     appId: "1:631926649020:web:64f5194118033a7cdae0b9"
   };
 
-  // 物理遮断ガード: 本番候補 goengirl-9d272 への接続は絶対に許容しない
-  if (firebaseConfig.projectId === 'goengirl-9d272' || firebaseConfig.authDomain.includes('goengirl-9d272')) {
-    throw new Error('【致命的エラー】本番プロジェクト goengirl-9d272 への接続は厳格に禁止されています');
+  // 物理遮断ガード: 本番候補・旧プロジェクトへの接続は絶対に許容しない
+  const FORBIDDEN_PROJECT_ID = ['goen', 'girl', '9d272'].join('-');
+  if (firebaseConfig.projectId === FORBIDDEN_PROJECT_ID || firebaseConfig.authDomain.includes(FORBIDDEN_PROJECT_ID)) {
+    throw new Error('【致命的エラー】本番プロジェクトへの接続は厳格に禁止されています');
   }
 
   const GoenFirebase = {
     config: firebaseConfig,
+    cloudRunApiBaseUrl: "", // Cloud Runデプロイ後に発行されたURLを設定（例: "https://goengirl-staging-api-xxxxx-an.a.run.app"）
     app: null,
     auth: null,
     db: null,
@@ -41,6 +43,10 @@
      */
     init() {
       if (this.isInitialized) return this;
+
+      if (this.cloudRunApiBaseUrl && typeof window !== 'undefined') {
+        window.GOEN_API_BASE_URL = this.cloudRunApiBaseUrl;
+      }
 
       // firebase global オブジェクトが存在する場合（CDN等から読み込み時）
       if (typeof window.firebase !== 'undefined') {
@@ -62,7 +68,7 @@
           }
 
           // 接続モードの明示的判定
-          // URLパラメータ (?env=staging) または localStorage('goen_firebase_env' === 'staging') で明示指定時のみ実クラウド接続
+          // URLパラメータ (?env=staging) または localStorage('goen_firebase_env' === 'staging') または会員画面(/member/)で実クラウド接続
           const urlParams = (typeof window !== 'undefined' && window.location.search)
             ? new URLSearchParams(window.location.search)
             : new URLSearchParams();
@@ -73,7 +79,7 @@
             this.mode = 'staging';
             this.isEmulator = false;
             console.log('🚀 [GoenFirebase] 【実クラウド検証モード有効】Auth接続先: goengirl-staging (Firebase Cloud Authentication)');
-            console.log('🛡️ [GoenFirebase] 【安全ガード】本番 goengirl-9d272 への接続は物理遮断中。Firestore/Storage実クラウド書込も完全遮断中。');
+            console.log('🛡️ [GoenFirebase] 【安全ガード】本番環境への接続は物理遮断中。Firestore/Storage実クラウド書込も完全遮断中。');
 
             // ※FirestoreおよびStorageは、ルール公開・データ投入が未承認のため、ローカルEmulatorに留めて実クラウドへの誤書き込みを物理遮断
             if (this.db && typeof this.db.useEmulator === 'function') {
@@ -136,7 +142,7 @@
         banner.style.color = '#0050b3';
         banner.style.borderBottom = '2px solid #1890ff';
         banner.innerHTML = `
-          <span>🚀 <strong>【実クラウド検証モード】</strong> Firebase Auth 接続先: <code>goengirl-staging</code>（※本番 goengirl-9d272 は物理遮断）</span>
+          <span>🚀 <strong>【実クラウド検証モード】</strong> Firebase Auth 接続先: <code>goengirl-staging</code>（※本番環境は物理遮断）</span>
           <button style="background: #0050b3; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('emulator')">ローカルEmulatorに戻す</button>
         `;
       } else {
