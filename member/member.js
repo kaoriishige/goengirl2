@@ -845,6 +845,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   setMemberLanguage(memberCurrentLang);
   setupOshiModal();
   setupModals();
+  setupStagingAuthPanel();
 });
 
 /**
@@ -2076,4 +2077,159 @@ function addTestBonusPoints() {
   alert(isEn
     ? "Claimed +100 Goen Points bonus!\nYou can now redeem items at the Rewards Shop."
     : "巡礼ボーナス 100pt を獲得しました！\n交換所でお好きな限定ボイスや壁紙を交換できます。");
+}
+
+/**
+ * 実クラウド Firebase Auth (goengirl-staging) ログイン検証パネル設定
+ */
+function setupStagingAuthPanel() {
+  const emailInput = document.getElementById("staging-auth-email");
+  const passwordInput = document.getElementById("staging-auth-password");
+  const btnLogin = document.getElementById("btn-staging-login");
+  const btnToken = document.getElementById("btn-staging-token");
+  const btnLogout = document.getElementById("btn-staging-logout");
+  const badge = document.getElementById("staging-auth-badge");
+  const resultBox = document.getElementById("staging-auth-result-box");
+
+  if (!btnLogin) return;
+
+  function updateAuthDisplay(user) {
+    if (user) {
+      if (badge) {
+        badge.style.background = "#52c41a";
+        badge.style.color = "#fff";
+        badge.textContent = `認証済 (${user.email || user.uid.substring(0, 8)})`;
+      }
+    } else {
+      if (badge) {
+        badge.style.background = "#d9d9d9";
+        badge.style.color = "#555";
+        badge.textContent = "未認証";
+      }
+    }
+  }
+
+  // Firebase Auth SDK 状態監視
+  if (window.GoenFirebase && typeof window.GoenFirebase.onReady === "function") {
+    window.GoenFirebase.onReady((fb) => {
+      if (fb.auth) {
+        fb.auth.onAuthStateChanged((user) => {
+          updateAuthDisplay(user);
+        });
+      }
+    });
+  }
+
+  // ログインボタン
+  btnLogin.onclick = async () => {
+    const email = emailInput ? emailInput.value.trim() : "";
+    const password = passwordInput ? passwordInput.value : "";
+
+    if (!email || !password) {
+      alert("テスト用のメールアドレスとパスワードを入力してください。");
+      return;
+    }
+
+    btnLogin.disabled = true;
+    btnLogin.textContent = "接続中...";
+    if (resultBox) {
+      resultBox.style.display = "block";
+      resultBox.innerHTML = '<span style="color:#1890ff;">⏳ Google Firebase Auth サーバー (goengirl-staging) に接続中...</span>';
+    }
+
+    try {
+      if (!window.GoenFirebase || !window.GoenFirebase.auth) {
+        throw new Error("Firebase Auth SDK が初期化されていません");
+      }
+
+      // 実際のFirebase Auth サーバーへサインイン要求
+      const userCredential = await window.GoenFirebase.signInWithEmail(email, password);
+      const user = userCredential.user;
+      const idToken = await user.getIdToken();
+
+      // パスワード入力欄は安全のため即時クリア（秘密保持）
+      if (passwordInput) passwordInput.value = "";
+
+      updateAuthDisplay(user);
+
+      if (resultBox) {
+        const tokenPreview = idToken.substring(0, 18) + "..." + idToken.substring(idToken.length - 12);
+        resultBox.style.display = "block";
+        resultBox.innerHTML = `
+          <div style="color: #237804; font-weight: 700; margin-bottom: 6px;">
+            ✅ 【実クラウド接続成功】Firebase Auth 認証完了 (goengirl-staging)
+          </div>
+          <div>・ユーザーUID: <code>${user.uid}</code></div>
+          <div>・メールアドレス: <code>${user.email}</code></div>
+          <div>・メール確認ステータス: <code>${user.emailVerified ? '確認済' : '未確認'}</code></div>
+          <div>・IDトークン取得: <code>${tokenPreview}</code> (${idToken.length}文字)</div>
+          <div>・実クラウド接続先: <code>goengirl-staging.firebaseapp.com</code></div>
+          <div style="color: #666; font-size: 10px; margin-top: 4px;">※ パスワードは画面・ログ・通信履歴・LocalStorageに一切記録・保存されません。</div>
+        `;
+      }
+    } catch (err) {
+      // パスワードは即時クリア
+      if (passwordInput) passwordInput.value = "";
+      if (resultBox) {
+        resultBox.style.display = "block";
+        resultBox.innerHTML = `
+          <div style="color: #cf1322; font-weight: 700;">
+            ❌ 【実クラウド認証エラー】${err.code || 'Error'}: ${err.message}
+          </div>
+        `;
+      }
+    } finally {
+      btnLogin.disabled = false;
+      btnLogin.textContent = "🔑 goengirl-staging でログイン";
+    }
+  };
+
+  // IDトークン取得ボタン
+  if (btnToken) {
+    btnToken.onclick = async () => {
+      try {
+        const fb = window.GoenFirebase;
+        if (!fb || !fb.auth || !fb.auth.currentUser) {
+          alert("先にメール・パスワードでログインしてください。");
+          return;
+        }
+        const user = fb.auth.currentUser;
+        const idToken = await user.getIdToken(true);
+        const tokenResult = await user.getIdTokenResult();
+        if (resultBox) {
+          resultBox.style.display = "block";
+          resultBox.innerHTML = `
+            <div style="color: #096dd9; font-weight: 700; margin-bottom: 4px;">
+              🎫 【実クラウド IDトークン取得完了】
+            </div>
+            <div>・発行日時 (IAT): <code>${tokenResult.issuedAtTime}</code></div>
+            <div>・有効期限 (EXP): <code>${tokenResult.expirationTime}</code></div>
+            <div>・認証方式: <code>${tokenResult.signInProvider}</code></div>
+            <div>・Token: <code>${idToken.substring(0, 24)}... (${idToken.length}文字)</code></div>
+          `;
+        }
+      } catch (e) {
+        alert("IDトークン取得エラー: " + e.message);
+      }
+    };
+  }
+
+  // ログアウトボタン
+  if (btnLogout) {
+    btnLogout.onclick = async () => {
+      try {
+        const fb = window.GoenFirebase;
+        if (fb && typeof fb.signOut === "function") {
+          await fb.signOut();
+        }
+        updateAuthDisplay(null);
+        if (resultBox) {
+          resultBox.style.display = "block";
+          resultBox.innerHTML = `<span style="color: #555;">🚪 ログアウト完了 (実クラウド認証セッション破棄)</span>`;
+        }
+      } catch (e) {
+        alert("ログアウトエラー: " + e.message);
+      }
+    };
+  }
 }

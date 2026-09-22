@@ -29,6 +29,49 @@
       </nav>
     </header>
 
+    <!-- 実クラウド Firebase Auth (goengirl-staging) ログイン検証パネル -->
+    <section class="dashboard-section" id="section-staging-auth-test" style="border: 2px solid #1890ff; background: #f0f7ff; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+        <h3 style="margin: 0; font-size: 14px; color: #003a8c; display: flex; align-items: center; gap: 6px;">
+          <span>🔐</span> <strong>Firebase Auth 実クラウド検証パネル</strong>
+          <span style="font-size: 11px; background: #e6f7ff; color: #096dd9; border: 1px solid #91d5ff; padding: 2px 8px; border-radius: 12px;">goengirl-staging</span>
+        </h3>
+        <span id="staging-auth-badge" style="font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 700; background: #d9d9d9; color: #555;">未認証</span>
+      </div>
+
+      <p style="font-size: 11px; color: #555; margin-top: 0; margin-bottom: 10px; line-height: 1.5;">
+        実クラウドプロジェクト <code>goengirl-staging</code> の Authentication でメール／パスワードログイン・ログアウト・IDトークン取得を直接検証します。<br>
+        <span style="color: #cf1322; font-weight: 600;">※ パスワードは画面やログ・通信記録に保存されません。本番候補 <code>goengirl-9d272</code> への通信は物理遮断されています。</span>
+      </p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+        <div>
+          <label style="font-size: 11px; font-weight: 700; color: #333; display: block; margin-bottom: 4px;">テスト用メールアドレス</label>
+          <input type="email" id="staging-auth-email" placeholder="test-user@example.com" style="width: 100%; padding: 7px 10px; font-size: 13px; border: 1.5px solid #91d5ff; border-radius: 6px; box-sizing: border-box; background: #fff; color: #111;">
+        </div>
+        <div>
+          <label style="font-size: 11px; font-weight: 700; color: #333; display: block; margin-bottom: 4px;">パスワード（マスク表示・秘密保持）</label>
+          <input type="password" id="staging-auth-password" placeholder="••••••••" style="width: 100%; padding: 7px 10px; font-size: 13px; border: 1.5px solid #91d5ff; border-radius: 6px; box-sizing: border-box; background: #fff; color: #111;">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button id="btn-staging-login" class="btn-primary" style="font-size: 12px; padding: 7px 14px; background: #1890ff; border-color: #1890ff;">
+          🔑 goengirl-staging でログイン
+        </button>
+        <button id="btn-staging-token" class="btn-secondary" style="font-size: 12px; padding: 7px 12px;">
+          🎫 IDトークン取得
+        </button>
+        <button id="btn-staging-logout" class="btn-secondary" style="font-size: 12px; padding: 7px 12px; color: #cf1322; border-color: #ffa39e;">
+          🚪 ログアウト
+        </button>
+      </div>
+
+      <div id="staging-auth-result-box" style="margin-top: 10px; padding: 10px; background: #fff; border: 1px dashed #91d5ff; border-radius: 6px; font-size: 11px; font-family: monospace; color: #333; display: none; line-height: 1.6;">
+        <!-- 結果を動的表示 -->
+      </div>
+    </section>
+
     <!-- Digital Member Card (デジタル会員証) -->
     <section class="member-pass theme-tsutsuji" id="member-pass-card">
       <div class="pass-top-row">

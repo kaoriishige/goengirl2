@@ -21,6 +21,11 @@
     appId: "1:631926649020:web:64f5194118033a7cdae0b9"
   };
 
+  // 物理遮断ガード: 本番候補 goengirl-9d272 への接続は絶対に許容しない
+  if (firebaseConfig.projectId === 'goengirl-9d272' || firebaseConfig.authDomain.includes('goengirl-9d272')) {
+    throw new Error('【致命的エラー】本番プロジェクト goengirl-9d272 への接続は厳格に禁止されています');
+  }
+
   const GoenFirebase = {
     config: firebaseConfig,
     app: null,
@@ -28,6 +33,7 @@
     db: null,
     storage: null,
     isInitialized: false,
+    mode: 'emulator', // 'emulator' | 'staging'
     _readyCallbacks: [],
 
     /**
@@ -54,8 +60,48 @@
           if (typeof window.firebase.storage === 'function') {
             this.storage = window.firebase.storage();
           }
+
+          // 接続モードの明示的判定
+          // URLパラメータ (?env=staging) または localStorage('goen_firebase_env' === 'staging') で明示指定時のみ実クラウド接続
+          const urlParams = (typeof window !== 'undefined' && window.location.search)
+            ? new URLSearchParams(window.location.search)
+            : new URLSearchParams();
+          const isStagingExplicit = urlParams.get('env') === 'staging' || 
+            (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('goen_firebase_env') === 'staging');
+
+          if (isStagingExplicit) {
+            this.mode = 'staging';
+            this.isEmulator = false;
+            console.log('🚀 [GoenFirebase] 【実クラウド検証モード有効】Auth接続先: goengirl-staging (Firebase Cloud Authentication)');
+            console.log('🛡️ [GoenFirebase] 【安全ガード】本番 goengirl-9d272 への接続は物理遮断中。Firestore/Storage実クラウド書込も完全遮断中。');
+
+            // ※FirestoreおよびStorageは、ルール公開・データ投入が未承認のため、ローカルEmulatorに留めて実クラウドへの誤書き込みを物理遮断
+            if (this.db && typeof this.db.useEmulator === 'function') {
+              try { this.db.useEmulator('127.0.0.1', 8080); } catch (e) {}
+            }
+            if (this.storage && typeof this.storage.useEmulator === 'function') {
+              try { this.storage.useEmulator('127.0.0.1', 9199); } catch (e) {}
+            }
+          } else {
+            this.mode = 'emulator';
+            this.isEmulator = true;
+            console.log('🛡️ [GoenFirebase] ローカルEmulator接続モードを有効化 (Auth:9099, Firestore:8080, Storage:9199)');
+            if (this.auth && typeof this.auth.useEmulator === 'function') {
+              try { this.auth.useEmulator('http://127.0.0.1:9099'); } catch (e) {}
+            }
+            if (this.db && typeof this.db.useEmulator === 'function') {
+              try { this.db.useEmulator('127.0.0.1', 8080); } catch (e) {}
+            }
+            if (this.storage && typeof this.storage.useEmulator === 'function') {
+              try { this.storage.useEmulator('127.0.0.1', 9199); } catch (e) {}
+            }
+          }
+
           this.isInitialized = true;
-          console.log('🔥 [GoenFirebase] goengirl-staging 初期化完了 (Spark無料プラン)');
+          console.log(`🔥 [GoenFirebase] 初期化完了 (モード: ${this.mode === 'staging' ? '実クラウド goengirl-staging (Auth)' : 'ローカルEmulator (127.0.0.1)'})`);
+
+          // 画面上部バナーの更新
+          this.renderEnvironmentBanner();
 
           // コールバック通知
           this._readyCallbacks.forEach(cb => {
@@ -70,6 +116,56 @@
       }
 
       return this;
+    },
+
+    /**
+     * 画面上部の接続環境バナーを描画・更新
+     */
+    renderEnvironmentBanner() {
+      if (typeof document === 'undefined') return;
+      let banner = document.getElementById('firebase-env-mode-banner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'firebase-env-mode-banner';
+        banner.style.cssText = 'position: sticky; top: 0; z-index: 99999; font-size: 12px; font-weight: 700; padding: 8px 16px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center;';
+        document.body.prepend(banner);
+      }
+
+      if (this.mode === 'staging') {
+        banner.style.background = '#e6f7ff';
+        banner.style.color = '#0050b3';
+        banner.style.borderBottom = '2px solid #1890ff';
+        banner.innerHTML = `
+          <span>🚀 <strong>【実クラウド検証モード】</strong> Firebase Auth 接続先: <code>goengirl-staging</code>（※本番 goengirl-9d272 は物理遮断）</span>
+          <button style="background: #0050b3; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('emulator')">ローカルEmulatorに戻す</button>
+        `;
+      } else {
+        banner.style.background = '#fffbe6';
+        banner.style.color = '#874d00';
+        banner.style.borderBottom = '2px solid #ffe58f';
+        banner.innerHTML = `
+          <span>🛡️ <strong>【ローカルEmulatorモード】</strong> Auth: 9099, Firestore: 8080 (127.0.0.1)</span>
+          <button style="background: #fa8c16; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('staging')">実クラウド goengirl-staging 検証モードに切替</button>
+        `;
+      }
+    },
+
+    /**
+     * モード切り替え
+     */
+    setMode(newMode) {
+      if (typeof window === 'undefined') return;
+      if (newMode === 'staging') {
+        localStorage.setItem('goen_firebase_env', 'staging');
+        const url = new URL(window.location.href);
+        url.searchParams.set('env', 'staging');
+        window.location.href = url.toString();
+      } else {
+        localStorage.removeItem('goen_firebase_env');
+        const url = new URL(window.location.href);
+        url.searchParams.delete('env');
+        window.location.href = url.toString();
+      }
     },
 
     /**
@@ -92,6 +188,7 @@
         authDomain: firebaseConfig.authDomain,
         storageBucket: firebaseConfig.storageBucket,
         plan: "Spark (無料)",
+        isEmulator: Boolean(this.isEmulator),
         isSdkLoaded: typeof window.firebase !== 'undefined',
         isInitialized: this.isInitialized,
         currentUser: this.auth && this.auth.currentUser ? {
