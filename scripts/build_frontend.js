@@ -83,19 +83,27 @@ for (const dir of PUBLIC_DIRS) {
 const distDataDir = path.join(DIST_DIR, 'data');
 fs.mkdirSync(distDataDir, { recursive: true });
 
-// master.json: 個人情報（representative, phone, email）を除去して配置
-const rawMaster = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'data', 'master.json'), 'utf8'));
+// master.json: public_master.json (または master.json) から個人情報を除外して配置
+const masterSrcPath = fs.existsSync(path.join(ROOT_DIR, 'data', 'public_master.json'))
+  ? path.join(ROOT_DIR, 'data', 'public_master.json')
+  : path.join(ROOT_DIR, 'data', 'master.json');
+
+const rawMaster = JSON.parse(fs.readFileSync(masterSrcPath, 'utf8'));
 const sanitizedMaster = {
   ...rawMaster,
-  facilities: rawMaster.facilities.map(f => {
+  facilities: (rawMaster.facilities || []).map(f => {
     const { representative, phone, email, ...publicFields } = f;
     return publicFields;
   })
 };
 fs.writeFileSync(path.join(distDataDir, 'master.json'), JSON.stringify(sanitizedMaster, null, 2), 'utf8');
 
-// companies.json: 契約金額・請求情報・個人連絡先を完全除外して配置
-const rawCompanies = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'data', 'companies.json'), 'utf8'));
+// companies.json: public_companies.json (または companies.json) から契約・請求情報を除外して配置
+const companiesSrcPath = fs.existsSync(path.join(ROOT_DIR, 'data', 'public_companies.json'))
+  ? path.join(ROOT_DIR, 'data', 'public_companies.json')
+  : path.join(ROOT_DIR, 'data', 'companies.json');
+
+const rawCompanies = JSON.parse(fs.readFileSync(companiesSrcPath, 'utf8'));
 const sanitizedCompanies = rawCompanies.map(c => ({
   id: c.id,
   name: c.name,
