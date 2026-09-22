@@ -41,6 +41,18 @@ service cloud.firestore {
          (request.auth.token.role == 'store_owner' && request.auth.token.store_id == storeId));
     }
 
+    // 0. 企業・複数店舗エンティティ (enterprises, user_permissions)
+    match /enterprises/{enterpriseId} {
+      allow read: if isSuperAdmin() || 
+        (isAuthenticated() && request.auth.token.enterprise_id == enterpriseId);
+      allow write: if isSuperAdmin();
+    }
+    match /user_permissions/{uid} {
+      allow read: if isSuperAdmin() || 
+        (isAuthenticated() && (request.auth.uid == uid || request.auth.token.enterprise_id == resource.data.enterprise_id));
+      allow write: if isSuperAdmin();
+    }
+
     // 1. 店舗情報 (stores)
     match /stores/{storeId} {
       allow read: if isStoreOwner(storeId);

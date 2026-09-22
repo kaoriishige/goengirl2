@@ -35,12 +35,12 @@ if (javaBin) {
 
 console.log('🚀 Firebase Emulator Suite 起動＆実動作テスト実行中...');
 try {
-  execSync('npx firebase emulators:exec --project goengirl-emulator-test --only firestore,storage "node test/emulator_live_rules_test.js"', {
+  execSync('npx firebase emulators:exec --project goengirl-emulator-test --only firestore,storage "node test/emulator_live_rules_test.js && node test/emulator_migration_and_crud_test.js"', {
     cwd: ROOT_DIR,
     env,
     stdio: 'inherit'
   });
-  console.log('🎉 Firebase Emulator 実動作テストが正常に完了しました！');
+  console.log('🎉 Firebase Emulator 実動作テストおよび移行・CRUDテストが正常に完了しました！');
 } catch (err) {
   console.error('❌ Emulatorテスト実行エラー:', err.message);
   process.exit(1);
