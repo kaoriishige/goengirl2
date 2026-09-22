@@ -88,19 +88,19 @@ const INITIAL_HIROBA_POSTS = [
   {
     id: "POST_DEMO_002",
     authorId: "GG-FAN-551920",
-    authorName: "くるみ推し鉄",
+    authorName: "みるく推し鉄",
     authorPlan: "supporter",
     isOfficial: false,
     category: "trip",
     characterId: "CHAR_MILK",
-    characterName: "狩野くるみ",
+    characterName: "狩野みるく",
     facilityId: "FAC_C001",
     facilityName: "那須ミッドシティホテル",
     goodsId: "GOODS_001",
-    goodsName: "狩野くるみ アクリルキーホルダー",
+    goodsName: "狩野みるく アクリルキーホルダー",
     region: "那須塩原市",
     title: "那須ミッドシティホテル宿泊記！駅チカで巡礼拠点に最高でした",
-    content: "JR那須塩原駅西口から歩いてすぐの那須ミッドシティホテルに宿泊しました！\nロビーにくるみちゃんの等身大パネルがお出迎えしてくれてテンションMAX！\nスタッフさんもとても親切で、ホテル限定のアクリルキーホルダーも無事ゲットできました。朝食の地元食材も美味しくて、栃木巡礼の拠点として超おすすめです！",
+    content: "JR那須塩原駅西口から歩いてすぐの那須ミッドシティホテルに宿泊しました！\nロビーにみるくちゃんの等身大パネルがお出迎えしてくれてテンションMAX！\nスタッフさんもとても親切で、ホテル限定のアクリルキーホルダーも無事ゲットできました。朝食の地元食材も美味しくて、栃木巡礼の拠点として超おすすめです！",
     images: [
       "../assets/karino-milk.png"
     ],
@@ -147,7 +147,7 @@ const INITIAL_HIROBA_POSTS = [
     facilityId: null,
     facilityName: "栃木3市巡礼ロード",
     goodsId: "GOODS_002",
-    goodsName: "狩野くるみ 等身大イラストアクリルスタンド",
+    goodsName: "狩野みるく 等身大イラストアクリルスタンド",
     region: "栃木県全域",
     title: "栃木3市アクスタ連れて巡礼コンプリートしました！",
     content: "週末を使って那須塩原・那須・大田原の3拠点を巡礼してきました！\n現地で手に入れたアクスタと一緒に各スポットで記念撮影。現地限定の御朱印やキーホルダーも揃って最高のコレクションになりました。\n次は共創会員の投票で新しい企画が実現するのを心待ちにしています！",
@@ -178,7 +178,7 @@ const INITIAL_COMMENTS = {
     {
       id: "C_002",
       authorId: "GG-FAN-551920",
-      authorName: "くるみ推し鉄",
+      authorName: "みるく推し鉄",
       authorPlan: "supporter",
       content: "和紙の御朱印、実物見ると本当に品があって素敵ですよね。",
       createdAt: "2026-09-17 16:40"
@@ -190,7 +190,7 @@ const INITIAL_COMMENTS = {
       authorId: "GG-FAN-773821",
       authorName: "大俵の弓師",
       authorPlan: "supporter",
-      content: "駅西口からすぐなのは巡礼組には本当に助かりますよね！くるみちゃんキーホルダー可愛い！",
+      content: "駅西口からすぐなのは巡礼組には本当に助かりますよね！みるくちゃんキーホルダー可愛い！",
       createdAt: "2026-09-16 20:05"
     }
   ]
@@ -1293,7 +1293,7 @@ function setupHirobaUI() {
       setTimeout(() => {
         // キャラクターから地域を判定
         let region = "栃木県";
-        if (charName === "狩野くるみ") region = "那須塩原市";
+        if (charName === "狩野みるく") region = "那須塩原市";
         else if (charName === "那須乃つつじ") region = "那須町";
         else if (charName === "大俵ちか") region = "大田原市";
 

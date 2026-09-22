@@ -370,7 +370,7 @@ const MEMBER_I18N = {
 const EN_MAP = {
   characters: {
     "那須乃つつじ": "Tsutsuji Nasuno",
-    "狩野くるみ": "Kurumi Karino",
+    "狩野みるく": "Milk Karino",
     "大俵ちか": "Chika Otawara"
   },
   regions: {
@@ -411,7 +411,7 @@ const DEFAULT_MEMBER = {
     {
       spotId: "FAC_C001",
       spotName: "那須ミッドシティホテル",
-      character: "狩野くるみ",
+      character: "狩野みるく",
       costumeName: "那須ミッドシティホテル制服",
       regionId: "REG_NASUSHIOBARA",
       date: new Date().toISOString().split("T")[0],
@@ -448,7 +448,7 @@ const CHARACTER_META = {
     greeting: "ご縁に感謝いたしますわ。今日も素敵な一日になりますように。",
     greetingEn: "Thank you for creating this wonderful connection! May your day be filled with peace and joyful memories."
   },
-  "狩野くるみ": {
+  "狩野みるく": {
     themeClass: "theme-milk",
     avatar: "../assets/karino-milk.png",
     color: "#1199c4",
@@ -467,7 +467,7 @@ const CHARACTER_META = {
 // 企画投票の選択肢
 const VOTE_CANDIDATES = [
   { id: "VOTE_01", title: "栃木3市連携 湯巡り御朱印スタンプラリー", titleEn: "3-City Onsen Sacred Shrine Stamp Rally", votes: 42, desc: "那須塩原・那須・大田原の温泉施設とコラボした特製スタンプ帳企画", descEn: "Special collectible pilgrimage stamp book across Shiobara, Nasu, and Otawara hot springs." },
-  { id: "VOTE_02", title: "狩野くるみ 那須ミッドシティホテルコラボ 宿泊体験プラン", titleEn: "Kurumi Karino Hotel Mid-City Special Stay Plan", votes: 68, desc: "那須塩原の生乳を使用した特製チーズケーキ＆缶バッジセット", descEn: "Exclusive package with fresh local farm cheesecake & limited collectible badge." },
+  { id: "VOTE_02", title: "狩野みるく 那須ミッドシティホテルコラボ 宿泊体験プラン", titleEn: "Milk Karino Hotel Mid-City Special Stay Plan", votes: 68, desc: "那須塩原の生乳を使用した特製チーズケーキ＆缶バッジセット", descEn: "Exclusive package with fresh local farm cheesecake & limited collectible badge." },
   { id: "VOTE_03", title: "那須乃つつじ＆大俵ちか 合同秋祭りミニ色紙", titleEn: "Tsutsuji & Chika Joint Autumn Festival Shikishi", votes: 35, desc: "高野山真言宗 高福寺例大祭・与一まつり記念の合同記念品", descEn: "Joint artwork commemorating Kofukuji Grand Festival & Samurai Yoichi Matsuri." }
 ];
 
@@ -478,11 +478,11 @@ const INITIAL_POSTS = [
     userName: "とちぎ巡礼団",
     userNameEn: "Tochigi Pilgrim",
     userPlan: "共創会員",
-    character: "狩野くるみ",
+    character: "狩野みるく",
     spotName: "那須ミッドシティホテル",
     region: "那須塩原市",
-    text: "那須ミッドシティホテルのロビーでくるみちゃんの等身大パネルに会えました！フロントの方も親切で最高でした。",
-    textEn: "Met Kurumi's life-sized standee right at the Nasu Mid-City Hotel lobby! The front desk staff was super helpful and welcoming.",
+    text: "那須ミッドシティホテルのロビーでみるくちゃんの等身大パネルに会えました！フロントの方も親切で最高でした。",
+    textEn: "Met Milk's life-sized standee right at the Nasu Mid-City Hotel lobby! The front desk staff was super helpful and welcoming.",
     likes: 12,
     date: "2026-09-17"
   },
@@ -852,7 +852,7 @@ async function loadMasterData() {
         { id: "REG_OTAWARA", name: "大田原市", pref: "栃木県", characterId: "CHAR_CHIKA" }
       ],
       characters: [
-        { id: "CHAR_MILK", name: "狩野くるみ", avatar: "../assets/karino-milk.png", color: "#1199c4" },
+        { id: "CHAR_MILK", name: "狩野みるく", avatar: "../assets/karino-milk.png", color: "#1199c4" },
         { id: "CHAR_TSUTSUJI", name: "那須乃つつじ", avatar: "../assets/nasuno-tsutsuji.png", color: "#e9588d" },
         { id: "CHAR_CHIKA", name: "大俵ちか", avatar: "../assets/otawara-chika.png", color: "#c84127" }
       ],
@@ -865,7 +865,7 @@ async function loadMasterData() {
           lat: 36.933365,
           lng: 140.017654,
           allowedDistance: 200,
-          character: "狩野くるみ",
+          character: "狩野みるく",
           openingHours: "フロント 24h"
         }
       ],
@@ -1430,7 +1430,7 @@ function renderGoodsCollection() {
 
   let goodsList = mgr.master.goods || [
     { id: "G001", name: "アクリルスタンド 巫女装束Ver.", nameEn: "Acrylic Stand Shrine Maiden Ver.", character: "那須乃つつじ", facilityName: "高野山真言宗 高福寺", price: 1500, stock: "in_stock", canReserve: true },
-    { id: "G002", name: "狩野くるみ 特製アイススプーン", nameEn: "Kurumi Ice Cream Spoon", character: "狩野くるみ", facilityName: "那須ミッドシティホテル", price: 600, stock: "in_stock", canReserve: true },
+    { id: "G002", name: "狩野みるく 特製アイススプーン", nameEn: "Milk Ice Cream Spoon", character: "狩野みるく", facilityName: "那須ミッドシティホテル", price: 600, stock: "in_stock", canReserve: true },
     { id: "G003", name: "大俵ちか 与一の矢アクリルチャーム", nameEn: "Chika Arrow Acrylic Charm", character: "大俵ちか", facilityName: "光丸山法輪寺", price: 700, stock: "in_stock", canReserve: true }
   ];
 
@@ -1610,8 +1610,8 @@ function renderMemberContents() {
       titleEn: "Nasushiobara Autumn Gorge Exclusive Wallpaper",
       type: "wallpaper",
       planReq: "free",
-      desc: "塩原の吊り橋と狩野くるみ 高解像度イラスト待受",
-      descEn: "High-resolution smartphone wallpaper of Kurumi at Shiobara suspension bridge",
+      desc: "塩原の吊り橋と狩野みるく 高解像度イラスト待受",
+      descEn: "High-resolution smartphone wallpaper of Milk at Shiobara suspension bridge",
       image: "../assets/karino-milk.png"
     },
     {
@@ -1691,7 +1691,7 @@ function renderShop() {
   const shopItems = [
     { id: "R001", name: "那須乃つつじ シークレット甘味ボイス", nameEn: "Tsutsuji: Secret Sweets Voice", cost: 40, type: "voice" },
     { id: "R002", name: "3人集合 秋の那須連山壁紙", nameEn: "All 3 Girls: Autumn Nasu Mountains Wallpaper", cost: 60, type: "wallpaper" },
-    { id: "R003", name: "狩野くるみ 館内放送限定ボイス", nameEn: "Kurumi: Hotel Broadcast Voice", cost: 200, type: "voice" },
+    { id: "R003", name: "狩野みるく 館内放送限定ボイス", nameEn: "Milk: Hotel Broadcast Voice", cost: 200, type: "voice" },
     { id: "R004", name: "ご縁巡礼者 特製アクリルバッジ引換券", nameEn: "Special Acrylic Badge Voucher", cost: 350, type: "coupon" }
   ];
 

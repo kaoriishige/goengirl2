@@ -22,7 +22,7 @@
   "characters": [
     {
       "id": "CHAR_MILK",
-      "name": "狩野くるみ",
+      "name": "狩野みるく",
       "regionId": "REG_NASUSHIOBARA",
       "avatar": "../assets/karino-milk.png",
       "color": "#1199c4",
@@ -102,7 +102,7 @@
       "facilityId": "FAC_C001",
       "name": "那須ミッドシティホテル制服",
       "image": "../assets/karino-milk.png",
-      "desc": "那須ミッドシティホテルのフロントスタッフ制服をスマートに着こなすくるみ。"
+      "desc": "那須ミッドシティホテルのフロントスタッフ制服をスマートに着こなすみるく。"
     },
     {
       "id": "COST_TSUTSUJI_SHRINE",
@@ -147,7 +147,7 @@
   "goods": [
     {
       "id": "GOODS_001",
-      "name": "狩野くるみ アクリルキーホルダー（那須ミッドシティホテルver）",
+      "name": "狩野みるく アクリルキーホルダー（那須ミッドシティホテルver）",
       "category": "アクリルキーホルダー",
       "price": 880,
       "characterId": "CHAR_MILK",
@@ -163,7 +163,7 @@
     },
     {
       "id": "GOODS_002",
-      "name": "狩野くるみ 等身大イラストアクリルスタンド",
+      "name": "狩野みるく 等身大イラストアクリルスタンド",
       "category": "アクリルスタンド",
       "price": 1650,
       "characterId": "CHAR_MILK",
@@ -261,7 +261,7 @@
     },
     {
       "id": "rew-midcity-special",
-      "name": "那須ミッドシティホテル限定 狩野くるみ館内放送ボイス",
+      "name": "那須ミッドシティホテル限定 狩野みるく館内放送ボイス",
       "cost": 200,
       "type": "voice",
       "requiredFacilityId": "FAC_C001",

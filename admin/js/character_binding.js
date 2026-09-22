@@ -12,7 +12,7 @@ const CHARACTER_MASTER = {
   "CHAR_MILK": {
     character_id: "CHAR_MILK",
     name: "狩野みるく",
-    alias: "狩野くるみ",
+    alias: "狩野みるく",
     region_id: "REG_NASUSHIOBARA",
     region_name: "那須塩原市",
     personality: "元気いっぱいで好奇心旺盛。地元の魅力を伝えるのが大好き。",

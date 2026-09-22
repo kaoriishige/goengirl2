@@ -26,7 +26,7 @@ function renderPartnerMonthlyVideoSection() {
             <span style="font-size: 11px; color: #38bdf8; font-weight: 700;">✔ 店舗専用衣装 固定承認済</span>
           </div>
           <h3 style="margin: 4px 0 2px; font-size: 16px; font-weight: 800;">
-            ${binding?.character_id === "CHAR_MILK" ? "狩野くるみ (みるく)" : binding?.character_id === "CHAR_TSUTSUJI" ? "那須乃つつじ" : "大俵ちか"} 
+            ${binding?.character_id === "CHAR_MILK" ? "狩野みるく (みるく)" : binding?.character_id === "CHAR_TSUTSUJI" ? "那須乃つつじ" : "大俵ちか"} 
             × ${escapeHtml(costume?.costume_name || "店舗制服コラボ衣装")}
           </h3>
           <p style="margin: 0; font-size: 11px; color: #94a3b8;">

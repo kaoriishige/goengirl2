@@ -84,7 +84,7 @@ async function runEmulatorLiveTests() {
       await setDoc(doc(adminDb, 'stores/C002'), { name: '高福寺', status: 'active' });
       await setDoc(doc(adminDb, 'spots_public/SPOT_01'), { name: '手打ち蕎麦処 柏屋', public_setting: 1 });
       await setDoc(doc(adminDb, 'spots_private/SPOT_01'), { contact_person: '非公開担当者', phone: '0287-00-0000' });
-      await setDoc(doc(adminDb, 'characters/CHAR_MILK'), { name: '狩野くるみ' });
+      await setDoc(doc(adminDb, 'characters/CHAR_MILK'), { name: '狩野みるく' });
       await setDoc(doc(adminDb, 'video_projects/PRJ_C001_01'), {
         store_id: 'C001', month: '2026-09', slot_index: 1, status: 'delivered', sns_posted: false
       });

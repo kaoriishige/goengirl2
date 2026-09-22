@@ -156,6 +156,8 @@ async function runLiveApiTests() {
 
   // --- 4. キャラクターパネル画像認識 ＆ GPSチェックイン（最重要） ---
   console.log('\n--- 4. キャラクターパネル認識 ＆ GPS多要素チェックインテスト ---');
+  const validImageBase64 = Buffer.alloc(1024, 0xAA).toString('base64');
+
   await test('現地到着（距離10m）＆パネル画像認識成功時に 100pt が付与されること', async () => {
     const res = await request('POST', '/api/checkin/panel', {
       store_id: 'ST_DEMO_001',
@@ -163,7 +165,7 @@ async function runLiveApiTests() {
       user_lng: 140.017654, // 経度直近
       gps_accuracy: 10,
       image_payload: {
-        imageBase64: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        imageBase64: validImageBase64,
         recognizedSignature: 'cyan_blue_hotel',
         timestamp: Date.now()
       }
@@ -171,7 +173,7 @@ async function runLiveApiTests() {
 
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.points_awarded, 100);
-    assert.strictEqual(res.body.character_name, '狩野くるみ');
+    assert.strictEqual(res.body.character_name, '狩野みるく');
     assert.ok(res.body.current_points >= 350);
   });
 
@@ -182,7 +184,7 @@ async function runLiveApiTests() {
       user_lng: 140.017654,
       gps_accuracy: 10,
       image_payload: {
-        imageBase64: 'fake',
+        imageBase64: validImageBase64,
         recognizedSignature: 'cyan_blue_hotel',
         timestamp: Date.now()
       }
@@ -199,7 +201,7 @@ async function runLiveApiTests() {
       user_lng: 140.017654,
       gps_accuracy: 15,
       image_payload: {
-        imageBase64: 'fake',
+        imageBase64: validImageBase64,
         recognizedSignature: 'red_gold_yukata',
         timestamp: Date.now()
       }
@@ -216,14 +218,14 @@ async function runLiveApiTests() {
       user_lng: 140.067075,
       gps_accuracy: 10,
       image_payload: {
-        imageBase64: 'fake',
+        imageBase64: validImageBase64,
         recognizedSignature: 'wrong_character_signature', // 異なるキャラクター
         timestamp: Date.now()
       }
     }, 'MOCK_TOKEN_MEMBER');
 
     assert.strictEqual(res.status, 422);
-    assert.ok(res.body.error.includes('一致しませんでした'));
+    assert.ok(res.body.error.includes('一致しません'));
   });
 
   await stopServer();

@@ -106,43 +106,43 @@ function runRealImageTests() {
 
   const assetsDir = path.resolve(__dirname, '../assets');
   const files = {
-    kurumi: path.join(assetsDir, 'karino-milk.png'),      // 狩野くるみ (青・シアン基調)
+    milk: path.join(assetsDir, 'karino-milk.png'),      // 狩野みるく (青・シアン基調)
     chika: path.join(assetsDir, 'otawara-chika.png'),      // 大俵ちか (赤・朱色基調)
     tsutsuji: path.join(assetsDir, 'nasuno-tsutsuji.png')  // 那須乃つつじ (ピンク・マゼンタ基調)
   };
 
-  const featKurumi = extractImageFeatures(fs.readFileSync(files.kurumi));
+  const featMilk = extractImageFeatures(fs.readFileSync(files.milk));
   const featChika = extractImageFeatures(fs.readFileSync(files.chika));
   const featTsutsuji = extractImageFeatures(fs.readFileSync(files.tsutsuji));
 
   let passed = 0;
 
   console.log('--- 1. 同一画像照合テスト ---');
-  const simSelf = calculateSimilarity(featKurumi, featKurumi);
-  console.log(`  ・狩野くるみ vs 狩野くるみ (同一画像): ${(simSelf * 100).toFixed(1)}%`);
+  const simSelf = calculateSimilarity(featMilk, featMilk);
+  console.log(`  ・狩野みるく vs 狩野みるく (同一画像): ${(simSelf * 100).toFixed(1)}%`);
   assert.strictEqual(simSelf, 1.0);
   console.log('✅ [PASS] 同一画像は 100% 一致');
   passed++;
 
   console.log('\n--- 2. 照明・露出変動耐性テスト（露出・照明変化シミュレーション） ---');
-  const featBright = simulateLightingFeatures(featKurumi);
-  const simBright = calculateSimilarity(featKurumi, featBright);
-  console.log(`  ・狩野くるみ (原画) vs 照明変動環境: ${(simBright * 100).toFixed(1)}% (閾値70%クリア)`);
+  const featBright = simulateLightingFeatures(featMilk);
+  const simBright = calculateSimilarity(featMilk, featBright);
+  console.log(`  ・狩野みるく (原画) vs 照明変動環境: ${(simBright * 100).toFixed(1)}% (閾値70%クリア)`);
   assert.ok(simBright >= 0.70, '照明変化後も70%以上を維持すること');
   console.log('✅ [PASS] 照明変動があっても閾値70%をクリアして同一パネルとして認識');
   passed++;
 
   console.log('\n--- 3. 別キャラクター誤認防止テスト (False Positive排除) ---');
-  const simKurumiChika = calculateSimilarity(featKurumi, featChika);
-  const simKurumiTsutsuji = calculateSimilarity(featKurumi, featTsutsuji);
+  const simMilkChika = calculateSimilarity(featMilk, featChika);
+  const simMilkTsutsuji = calculateSimilarity(featMilk, featTsutsuji);
   const simChikaTsutsuji = calculateSimilarity(featChika, featTsutsuji);
 
-  console.log(`  ・狩野くるみ vs 大俵ちか: ${(simKurumiChika * 100).toFixed(1)}% (閾値70%未満で遮断)`);
-  console.log(`  ・狩野くるみ vs 那須乃つつじ: ${(simKurumiTsutsuji * 100).toFixed(1)}% (閾値70%未満で遮断)`);
+  console.log(`  ・狩野みるく vs 大俵ちか: ${(simMilkChika * 100).toFixed(1)}% (閾値70%未満で遮断)`);
+  console.log(`  ・狩野みるく vs 那須乃つつじ: ${(simMilkTsutsuji * 100).toFixed(1)}% (閾値70%未満で遮断)`);
   console.log(`  ・大俵ちか vs 那須乃つつじ: ${(simChikaTsutsuji * 100).toFixed(1)}% (閾値70%未満で遮断)`);
 
-  assert.ok(simKurumiChika < 0.70, '狩野くるみと大俵ちかは識別されること');
-  assert.ok(simKurumiTsutsuji < 0.70, '狩野くるみと那須乃つつじは識別されること');
+  assert.ok(simMilkChika < 0.70, '狩野みるくと大俵ちかは識別されること');
+  assert.ok(simMilkTsutsuji < 0.70, '狩野みるくと那須乃つつじは識別されること');
   assert.ok(simChikaTsutsuji < 0.70, '大俵ちかと那須乃つつじは識別されること');
 
   console.log('✅ [PASS] 異なるキャラクターパネルは全て70%未満となり確実に誤認を遮断');

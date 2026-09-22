@@ -26,8 +26,8 @@ const PORTAL_DATA = {
     },
     {
       id: "milk",
-      name: "狩野くるみ",
-      nameEn: "Kurumi Karino",
+      name: "狩野みるく",
+      nameEn: "Milk Karino",
       region: "栃木県 那須塩原市",
       regionEn: "Nasushiobara City, Tochigi",
       color: "#1199c4",
@@ -93,8 +93,8 @@ const PORTAL_DATA = {
       id: "p2",
       title: "フォーマルスーツVer. 等身大パネル",
       titleEn: "Hotel Uniform Ver. Life-Sized Standee",
-      character: "狩野くるみ",
-      characterEn: "Kurumi Karino",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
       spotName: "那須ミッドシティホテル",
       spotNameEn: "Nasu Mid-City Hotel",
       address: "栃木県那須塩原市方京1-1-10",
@@ -103,8 +103,8 @@ const PORTAL_DATA = {
       category: "等身大パネル",
       categoryEn: "Life-Sized Standee",
       isNew: true,
-      description: "那須ミッドシティホテルのメインエントランスに設置。キリッとした制服スタイルのくるみちゃんと記念撮影が楽しめます。",
-      descriptionEn: "Located at the main hotel lobby of Nasu Mid-City Hotel. Kurumi greets travelers in a smart hotel manager uniform."
+      description: "那須ミッドシティホテルのメインエントランスに設置。キリッとした制服スタイルのみるくちゃんと記念撮影が楽しめます。",
+      descriptionEn: "Located at the main hotel lobby of Nasu Mid-City Hotel. Milk greets travelers in a smart hotel manager uniform."
     },
     {
       id: "p3",
@@ -144,8 +144,8 @@ const PORTAL_DATA = {
       id: "p5",
       title: "温泉浴衣Ver. 等身大パネル",
       titleEn: "Hot Springs Yukata Ver. Standee",
-      character: "狩野くるみ",
-      characterEn: "Kurumi Karino",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
       spotName: "那須ミッドシティホテル",
       spotNameEn: "Nasu Mid-City Hotel / Spa",
       address: "栃木県那須塩原市方京1-1-10",
@@ -154,8 +154,8 @@ const PORTAL_DATA = {
       category: "等身大パネル",
       categoryEn: "Life-Sized Standee",
       isNew: false,
-      description: "渓谷の絶景を望む野天風呂ロビーに設置。湯上がりに爽やかなくるみちゃんがお出迎えします。",
-      descriptionEn: "Placed in the hot spring lounge. Kurumi greets bathers in a charming onsen yukata."
+      description: "渓谷の絶景を望む野天風呂ロビーに設置。湯上がりに爽やかなみるくちゃんがお出迎えします。",
+      descriptionEn: "Placed in the hot spring lounge. Milk greets bathers in a charming onsen yukata."
     }
   ],
   goods: [
@@ -193,10 +193,10 @@ const PORTAL_DATA = {
     },
     {
       id: "g3",
-      name: "くるみアイススプーン (狩野くるみ)",
-      nameEn: "Kurumi Ice Cream Spoon (Kurumi)",
-      character: "狩野くるみ",
-      characterEn: "Kurumi Karino",
+      name: "みるくアイススプーン (狩野みるく)",
+      nameEn: "Milk Ice Cream Spoon (Milk)",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
       spotName: "那須ミッドシティホテル",
       spotNameEn: "Nasu Mid-City Hotel",
       price: 600,
@@ -209,10 +209,10 @@ const PORTAL_DATA = {
     },
     {
       id: "g4",
-      name: "アクリルキーホルダー スーツVer. (狩野くるみ)",
-      nameEn: "Acrylic Keychain Hotel Suit Ver. (Kurumi)",
-      character: "狩野くるみ",
-      characterEn: "Kurumi Karino",
+      name: "アクリルキーホルダー スーツVer. (狩野みるく)",
+      nameEn: "Acrylic Keychain Hotel Suit Ver. (Milk)",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
       spotName: "那須ミッドシティホテル / 田中屋",
       spotNameEn: "Nasu Mid-City Hotel / Tanakaya",
       price: 700,
@@ -261,14 +261,14 @@ const PORTAL_DATA = {
       id: "c1",
       title: "塩原温泉郷 ご縁めぐり宿泊プラン",
       titleEn: "Shiobara Onsen Sacred Goen Stay Plan",
-      character: "狩野くるみ",
-      characterEn: "Kurumi Karino",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
       spotName: "那須ミッドシティホテル",
       spotNameEn: "Nasu Mid-City Hotel",
       image: "../assets/karino-milk.png",
       isNew: true,
-      description: "宿泊者限定の「狩野くるみ 特製手ぬぐい＆限定ボイスカード」がもらえるスペシャル宿泊プランです。",
-      descriptionEn: "Special accommodation package including exclusive Kurumi Karino Japanese hand towel and special voice message card."
+      description: "宿泊者限定の「狩野みるく 特製手ぬぐい＆限定ボイスカード」がもらえるスペシャル宿泊プランです。",
+      descriptionEn: "Special accommodation package including exclusive Milk Karino Japanese hand towel and special voice message card."
     },
     {
       id: "c2",
@@ -336,7 +336,7 @@ const PORTAL_I18N = {
     searchSpotTitle: "設置スポットから探す",
     searchSpotDesc: "那須町・那須塩原市・大田原市の設置店舗",
     searchCharTitle: "キャラクターから探す",
-    searchCharDesc: "つつじ・くるみ・ちかのプロフィールとボイス",
+    searchCharDesc: "つつじ・みるく・ちかのプロフィールとボイス",
     searchGoodsTitle: "取扱グッズから探す",
     searchGoodsDesc: "御朱印カード・アクスタ・限定アイテム",
 
@@ -344,7 +344,7 @@ const PORTAL_I18N = {
     expTitle: "ご縁ガール無料会員で広がる 5つの体験",
     expSubtitle: "スマホ1つでいつものお出かけ・観光がドラマチックな聖地巡礼に変わる",
     exp1Title: "推し色に染まる<br>デジタル会員証",
-    exp1Desc: "登録するだけで専用のファンIDが即時発行。つつじ・くるみ・ちかの中から推しガールを選ぶと、会員証が推しカラーに美しく染まります。",
+    exp1Desc: "登録するだけで専用のファンIDが即時発行。つつじ・みるく・ちかの中から推しガールを選ぶと、会員証が推しカラーに美しく染まります。",
     exp1Tag: "ずっと無料発行",
     exp2Title: "等身大パネルで<br>GPSチェックイン",
     exp2Desc: "提携スポットでマイページを開いてチェックイン！初回訪問で100pt、同一地域3施設制覇でボーナス+100ptが手に入ります。",
@@ -486,7 +486,7 @@ const PORTAL_I18N = {
     searchSpotTitle: "Find by Spot Standees",
     searchSpotDesc: "Temples, hotels & shops in Nasu, Nasushiobara, Otawara",
     searchCharTitle: "Meet the Characters",
-    searchCharDesc: "Profiles and voice samples of Tsutsuji, Kurumi & Chika",
+    searchCharDesc: "Profiles and voice samples of Tsutsuji, Milk & Chika",
     searchGoodsTitle: "Explore Regional Goods",
     searchGoodsDesc: "Stamp cards, acrylic stands & exclusive local items",
 
@@ -494,7 +494,7 @@ const PORTAL_I18N = {
     expTitle: "5 Wonderful Experiences for Goen Free Members",
     expSubtitle: "Transform ordinary sightseeing into a memorable, interactive pilgrimage right from your smartphone",
     exp1Title: "Customized Color<br>Digital Member Pass",
-    exp1Desc: "Instantly receive your official fan ID upon free sign-up. Select Tsutsuji, Kurumi, or Chika to style your digital pass with her signature colors.",
+    exp1Desc: "Instantly receive your official fan ID upon free sign-up. Select Tsutsuji, Milk, or Chika to style your digital pass with her signature colors.",
     exp1Tag: "Always Free",
     exp2Title: "Life-Sized Standee<br>GPS Check-In",
     exp2Desc: "Open your pass at partner locations to check in! Receive 100pt on your first visit, plus a +100pt bonus when completing 3 spots in the same region.",
@@ -686,7 +686,7 @@ function initDigitalPassPreview() {
     },
     milk: {
       themeClass: "theme-milk",
-      name: currentLang === "en" ? "Kurumi Karino" : "狩野くるみ",
+      name: currentLang === "en" ? "Milk Karino" : "狩野みるく",
       image: "../assets/karino-milk.png",
       title: currentLang === "en" ? "🏅 Regional Connection" : "🏅 地域のご縁"
     },
@@ -731,7 +731,7 @@ function updateDigitalPassLabels() {
 
   const nameMap = {
     tsutsuji: currentLang === "en" ? "Tsutsuji Nasuno" : "那須乃つつじ",
-    milk: currentLang === "en" ? "Kurumi Karino" : "狩野くるみ",
+    milk: currentLang === "en" ? "Milk Karino" : "狩野みるく",
     chika: currentLang === "en" ? "Chika Otawara" : "大俵ちか"
   };
   const titleMap = {

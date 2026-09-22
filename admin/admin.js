@@ -141,7 +141,7 @@ class AdminStore {
             this.data.panels = companies.map((c, i) => ({
               id: `PN-${String(i+1).padStart(3,"0")}`,
               serial: `GG-${c.id}`,
-              character: c.character || "狩野くるみ",
+              character: c.character || "狩野みるく",
               costume: c.panelType || "等身大",
               companyId: c.id,
               companyName: c.name,
@@ -721,7 +721,7 @@ function setupEventListeners() {
       let charImg = panelImgDataInput.value;
       if (!charImg) {
         // 画像未選択時はキャラクターに応じた公式立ち絵画像を自動補完
-        if (charName.includes("くるみ") || charName.includes("みるく")) {
+        if (charName.includes("みるく")) {
           charImg = "../assets/karino-milk.png";
         } else if (charName.includes("ちか")) {
           charImg = "../assets/otawara-chika.png";
