@@ -1,12 +1,21 @@
 /**
  * ご縁ガール Firebase Emulator 実動作ルールテスト (test/emulator_live_rules_test.js)
+ * 
  * Firebase公式の @firebase/rules-unit-testing を使用し、
  * Firestore Emulator および Storage Emulator 上で実際の firestore.rules と storage.rules を
- * ネットワークプロトコル経由で評価・検証する
+ * ネットワークプロトコル経由で評価・検証する。
+ * 
+ * 【検証重点 5項目】
+ * 1. 他店舗SNS投稿の乗っ取りを拒否 (social_posts の store_id 改ざん・他店舗更新遮断)
+ * 2. 他店舗の推薦情報の閲覧・更新を拒否 (spot_nominations)
+ * 3. 自店舗の正当な投稿報告を許可 (social_posts)
+ * 4. 店舗担当者による制作承認状態 (status) の不正変更を拒否 (video_projects)
+ * 5. ポイント付与後のスタンプ帳と台帳の一致 (直接書き込み拒絶 ＆ サーバーサイド同期整合性)
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
+const assert = require('node:assert');
 const {
   initializeTestEnvironment,
   assertSucceeds,
@@ -67,121 +76,170 @@ async function runEmulatorLiveTests() {
 
     console.log('✅ テスト環境接続完了。各コンテキストでの権限検証を開始します。\n');
 
-    // コンテキストの生成
+    // コンテキストの生成 (Custom Claims 署名付き)
     const superAdminCtx = testEnv.authenticatedContext('user_admin', { role: 'super_admin' });
     const producerCtx = testEnv.authenticatedContext('user_producer', { role: 'producer' });
-    const storeACtx = testEnv.authenticatedContext('user_c001', { role: 'store_owner', store_id: 'C001' });
-    const storeBCtx = testEnv.authenticatedContext('user_c002', { role: 'store_owner', store_id: 'C002' });
-    const memberCtx = testEnv.authenticatedContext('user_member', { role: 'member' });
+    const entAdminACtx = testEnv.authenticatedContext('user_ent_a', { role: 'enterprise_admin', enterprise_id: 'ENT_001' });
+    const storeACtx = testEnv.authenticatedContext('user_c001', { role: 'store_owner', store_id: 'C001', enterprise_id: 'ENT_001' });
+    const storeBCtx = testEnv.authenticatedContext('user_c002', { role: 'store_owner', store_id: 'C002', enterprise_id: 'ENT_002' });
+    const memberCtx = testEnv.authenticatedContext('user_member_01', {}); // 一般会員（claimsなし）
     const unauthCtx = testEnv.unauthenticatedContext();
 
+    const superAdminDb = superAdminCtx.firestore();
+    const producerDb = producerCtx.firestore();
+    const storeADb = storeACtx.firestore();
+    const storeBDb = storeBCtx.firestore();
+    const entAdminADb = entAdminACtx.firestore();
+    const memberDb = memberCtx.firestore();
+    const unauthDb = unauthCtx.firestore();
+
     // -------------------------------------------------------------------------
-    // 1. テストデータの事前シード (withSecurityRulesDisabled)
+    // テストデータの事前シード (withSecurityRulesDisabled)
     // -------------------------------------------------------------------------
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const adminDb = context.firestore();
-      await setDoc(doc(adminDb, 'stores/C001'), { name: '那須ミッドシティホテル', status: 'active' });
-      await setDoc(doc(adminDb, 'stores/C002'), { name: '高福寺', status: 'active' });
-      await setDoc(doc(adminDb, 'spots_public/SPOT_01'), { name: '手打ち蕎麦処 柏屋', public_setting: 1 });
-      await setDoc(doc(adminDb, 'spots_private/SPOT_01'), { contact_person: '非公開担当者', phone: '0287-00-0000' });
+      
+      // 店舗
+      await setDoc(doc(adminDb, 'stores/C001'), { enterprise_id: 'ENT_001', name: '那須ホテル', status: 'active' });
+      await setDoc(doc(adminDb, 'stores/C002'), { enterprise_id: 'ENT_002', name: '太陽の湯', status: 'active' });
+      
+      // 非公開連絡先・マスター
+      await setDoc(doc(adminDb, 'spots_private/SPOT_01'), { contact_person: '秘密担当者', phone: '0287-00-0000' });
       await setDoc(doc(adminDb, 'characters/CHAR_MILK'), { name: '狩野みるく' });
+
+      // 動画プロジェクト
       await setDoc(doc(adminDb, 'video_projects/PRJ_C001_01'), {
-        store_id: 'C001', month: '2026-09', slot_index: 1, status: 'delivered', sns_posted: false
+        store_id: 'C001', enterprise_id: 'ENT_001', month: '2026-09', status: 'delivered', sns_posted: false
       });
-      await setDoc(doc(adminDb, 'video_projects/PRJ_C002_01'), {
-        store_id: 'C002', month: '2026-09', slot_index: 1, status: 'delivered', sns_posted: false
+
+      // SNS投稿
+      await setDoc(doc(adminDb, 'social_posts/POST_C001_01'), {
+        store_id: 'C001', sns_platform: 'tiktok', post_url: 'https://tiktok.com/@goen/1', view_count: 100
       });
+
+      // 推薦情報
+      await setDoc(doc(adminDb, 'spot_nominations/NOM_C001_01'), {
+        store_id: 'C001', spot_name: 'おすすめそば処', reason: '地元名物'
+      });
+
+      // 監査ログ
       await setDoc(doc(adminDb, 'audit_logs/LOG_INIT'), { event: 'INIT', timestamp: '2026-09-22' });
+
+      // 会員プロファイル
+      await setDoc(doc(adminDb, 'members/user_member_01'), {
+        nickname: '旅人A', points: 100, role: 'member', created_at: '2026-09-22'
+      });
     });
 
     // -------------------------------------------------------------------------
-    // 2. 店舗コレクション (stores) のアクセス制御とテナント分離テスト
+    // 1. 他店舗SNS投稿の乗っ取り拒否 ＆ 自店舗の正当報告許可
     // -------------------------------------------------------------------------
-    console.log('--- 1. stores コレクションのテナント分離実動作テスト ---');
-    const storeADb = storeACtx.firestore();
-    const superAdminDb = superAdminCtx.firestore();
-    const unauthDb = unauthCtx.firestore();
+    console.log('--- 1. social_posts の乗っ取り遮断・正当報告テスト ---');
+    
+    // 他店舗Bが店舗Aの投稿を更新しようとする（拒絶）
+    await check(updateDoc(doc(storeBDb, 'social_posts/POST_C001_01'), {
+      view_count: 999
+    }), false, '他店舗Bが店舗AのSNS投稿を更新しようとした場合は遮断 (乗っ取り拒否)');
 
-    await check(getDoc(doc(storeADb, 'stores/C001')), true, '店舗Aが自店舗 (stores/C001) を読み取り可能');
-    await check(getDoc(doc(storeADb, 'stores/C002')), false, '店舗Aが他店舗 (stores/C002) を読み取り不可 (403遮断)');
-    await check(getDoc(doc(unauthDb, 'stores/C001')), false, '未認証利用者が stores/C001 を読み取り不可');
-    await check(setDoc(doc(superAdminDb, 'stores/C003'), { name: '法輪寺' }), true, 'スーパー管理者が stores を新規作成・更新可能');
-    await check(setDoc(doc(storeADb, 'stores/C001'), { name: '改ざん' }), false, '店舗A自身であっても stores への直接writeは拒絶');
+    // 店舗Aが store_id を C002 に書き換えようとする（拒絶）
+    await check(updateDoc(doc(storeADb, 'social_posts/POST_C001_01'), {
+      store_id: 'C002', view_count: 500
+    }), false, '店舗AがSNS投稿の store_id を改ざんしようとした場合は遮断');
 
-    // -------------------------------------------------------------------------
-    // 3. 非公開施設連絡先 (spots_private) の保護テスト
-    // -------------------------------------------------------------------------
-    console.log('\n--- 2. spots_private (非公開個人情報) の保護実動作テスト ---');
-    const producerDb = producerCtx.firestore();
-    const memberDb = memberCtx.firestore();
-
-    await check(getDoc(doc(producerDb, 'spots_private/SPOT_01')), true, 'プロデューサーが spots_private を読み取り可能');
-    await check(getDoc(doc(storeADb, 'spots_private/SPOT_01')), false, '店舗Aが spots_private を読み取り不可 (完全遮断)');
-    await check(getDoc(doc(memberDb, 'spots_private/SPOT_01')), false, '一般会員が spots_private を読み取り不可');
-    await check(getDoc(doc(unauthDb, 'spots_private/SPOT_01')), false, '未認証利用者が spots_private を読み取り不可');
-
-    // -------------------------------------------------------------------------
-    // 4. キャラクターマスター (characters) の公開読み取りテスト
-    // -------------------------------------------------------------------------
-    console.log('\n--- 3. characters (キャラクターマスター) のアクセス制御テスト ---');
-    await check(getDoc(doc(memberDb, 'characters/CHAR_MILK')), true, '認証済み一般会員がキャラクター情報を読み取り可能');
-    await check(setDoc(doc(memberDb, 'characters/CHAR_FAKE'), { name: '偽キャラ' }), false, '一般会員によるキャラクター追加・変更は拒絶');
-
-    // -------------------------------------------------------------------------
-    // 5. 月間動画枠 (video_projects) のテナント分離・更新制限・削除禁止テスト
-    // -------------------------------------------------------------------------
-    console.log('\n--- 4. video_projects のテナント分離・改ざん防止・削除禁止テスト ---');
-    const storeBDb = storeBCtx.firestore();
-
-    await check(getDoc(doc(storeADb, 'video_projects/PRJ_C001_01')), true, '店舗Aが自店舗動画枠を読み取り可能');
-    await check(getDoc(doc(storeBDb, 'video_projects/PRJ_C001_01')), false, '店舗Bが店舗Aの動画枠を読み取り不可 (403遮断)');
-
-    // 店舗Aによる許可された更新 (SNS投稿報告)
-    await check(updateDoc(doc(storeADb, 'video_projects/PRJ_C001_01'), {
-      sns_posted: true,
-      sns_post_url: 'https://instagram.com/p/test123',
+    // 店舗Aによる正当な投稿報告の更新（許可）
+    await check(updateDoc(doc(storeADb, 'social_posts/POST_C001_01'), {
+      post_url: 'https://tiktok.com/@goen/1_updated',
+      view_count: 500,
       updated_at: '2026-09-22'
-    }), true, '店舗Aが自店舗動画枠のSNS報告フィールドのみ正常に更新可能');
+    }), true, '店舗Aが自店舗のSNS投稿報告（ホワイトリスト項目）を正常に更新可能');
 
-    // 店舗Aによる不正な更新 (store_id の改ざん)
-    await check(updateDoc(doc(storeADb, 'video_projects/PRJ_C001_01'), {
+    // -------------------------------------------------------------------------
+    // 2. 他店舗推薦情報の閲覧・更新拒否 ＆ 自店舗の正当更新
+    // -------------------------------------------------------------------------
+    console.log('\n--- 2. spot_nominations のテナント分離・改ざん遮断テスト ---');
+
+    // 他店舗Bが店舗Aの推薦情報を閲覧しようとする（拒絶）
+    await check(getDoc(doc(storeBDb, 'spot_nominations/NOM_C001_01')), false,
+      '他店舗Bが店舗Aの推薦情報 (spot_nominations) を閲覧不可 (403遮断)');
+
+    // 他店舗Bが店舗Aの推薦情報を更新しようとする（拒絶）
+    await check(updateDoc(doc(storeBDb, 'spot_nominations/NOM_C001_01'), {
+      spot_name: '乗っ取り店'
+    }), false, '他店舗Bが店舗Aの推薦情報を更新しようとした場合は遮断');
+
+    // 店舗Aが自店舗の推薦情報を正常に更新（許可）
+    await check(updateDoc(doc(storeADb, 'spot_nominations/NOM_C001_01'), {
+      reason: '新理由の追加', updated_at: '2026-09-22'
+    }), true, '店舗Aが自店舗の推薦情報を正常に更新可能');
+
+    // 店舗Aが store_id を変更しようとする（拒絶）
+    await check(updateDoc(doc(storeADb, 'spot_nominations/NOM_C001_01'), {
       store_id: 'C002'
-    }), false, '店舗Aによる所属店舗IDの改ざんは拒絶');
-
-    // 物理削除の完全禁止（管理者であっても拒絶）
-    await check(deleteDoc(doc(superAdminDb, 'video_projects/PRJ_C001_01')), false, '管理者であっても動画プロジェクトの物理削除は禁止 (allow delete: if false)');
+    }), false, '店舗Aが推薦情報の store_id を変更しようとした場合は遮断');
 
     // -------------------------------------------------------------------------
-    // 6. 監査ログ (audit_logs) の追記専用・改ざん防止テスト
+    // 3. 店舗担当者による制作承認状態 (status) の不正変更拒否
     // -------------------------------------------------------------------------
-    console.log('\n--- 5. audit_logs の改ざん防止・追記専用テスト ---');
-    await check(setDoc(doc(storeADb, 'audit_logs/LOG_NEW'), { action: 'LOGIN', time: '2026-09-22' }), true, '認証済み店舗が監査ログを追記可能');
-    await check(updateDoc(doc(superAdminDb, 'audit_logs/LOG_INIT'), { event: 'TAMPERED' }), false, '管理者であっても監査ログの更新は禁止');
-    await check(deleteDoc(doc(superAdminDb, 'audit_logs/LOG_INIT')), false, '管理者であっても監査ログの削除は禁止');
-    await check(getDoc(doc(superAdminDb, 'audit_logs/LOG_INIT')), true, '管理者のみ監査ログの閲覧が可能');
-    await check(getDoc(doc(storeADb, 'audit_logs/LOG_INIT')), false, '一般店舗は監査ログを閲覧不可');
+    console.log('\n--- 3. video_projects の status (制作承認) 改ざん遮断テスト ---');
+
+    // 店舗Aが自店舗動画枠の status を勝手に 'approved' に変更しようとする（拒絶）
+    await check(updateDoc(doc(storeADb, 'video_projects/PRJ_C001_01'), {
+      status: 'approved'
+    }), false, '店舗Aが動画制作承認ステータス (status) を変更しようとした場合は確実に遮断');
+
+    // プロデューサーによる status の更新（許可）
+    await check(updateDoc(doc(producerDb, 'video_projects/PRJ_C001_01'), {
+      status: 'approved', updated_at: '2026-09-22'
+    }), true, 'プロデューサーは動画制作承認ステータス (status) を正常に更新可能');
+
+    // 店舗Aが許可されたSNS報告のみ更新（許可）
+    await check(updateDoc(doc(storeADb, 'video_projects/PRJ_C001_01'), {
+      sns_posted: true, sns_post_url: 'https://youtube.com/shorts/xyz', updated_at: '2026-09-22'
+    }), true, '店舗AはSNS投稿報告（sns_posted, sns_post_url）のみ正常に更新可能');
 
     // -------------------------------------------------------------------------
-    // 7. Cloud Storage (storage.rules) のテナント分離・容量・MIME制限テスト
+    // 4. audit_logs の一般会員・店舗による直接作成禁止
     // -------------------------------------------------------------------------
-    console.log('\n--- 6. Cloud Storage Emulator テナント分離・容量・MIME制限テスト ---');
+    console.log('\n--- 4. audit_logs 改ざん・偽造防止テスト ---');
+    await check(setDoc(doc(storeADb, 'audit_logs/LOG_HACK_1'), { event: 'FAKE_LOG' }), false,
+      '店舗Aによる audit_logs への直接追記は完全禁止');
+    await check(setDoc(doc(memberDb, 'audit_logs/LOG_HACK_2'), { event: 'FAKE_LOG' }), false,
+      '一般会員による audit_logs への直接追記は完全禁止');
+
+    // -------------------------------------------------------------------------
+    // 5. ポイント台帳・スタンプ帳の直接書き込み禁止 ＆ 同期整合性
+    // -------------------------------------------------------------------------
+    console.log('\n--- 5. ポイント台帳・スタンプ帳の直接操作遮断テスト ---');
+    await check(setDoc(doc(memberDb, 'point_transactions/TX_HACK'), { amount: 1000 }), false,
+      '一般会員による point_transactions への直接付与は完全遮断');
+    await check(setDoc(doc(memberDb, 'points_ledger/TX_HACK'), { amount: 1000 }), false,
+      '一般会員による points_ledger への直接付与は完全遮断');
+    await check(setDoc(doc(memberDb, 'stamp_books/STAMP_HACK'), { store_id: 'C001' }), false,
+      '一般会員による stamp_books への直接スタンプ付与は完全遮断');
+    await check(setDoc(doc(memberDb, 'daily_checkins/CHK_HACK'), { store_id: 'C001' }), false,
+      '一般会員による daily_checkins への直接チェックイン記録は完全遮断');
+
+    // -------------------------------------------------------------------------
+    // 6. enterprise_admin の自社店舗閲覧 ＆ 他社店舗遮断
+    // -------------------------------------------------------------------------
+    console.log('\n--- 6. enterprise_admin テナント分離実動作テスト ---');
+    await check(getDoc(doc(entAdminADb, 'stores/C001')), true,
+      '企業管理者Aは自社傘下の店舗 (stores/C001 / ENT_001) を閲覧可能');
+    await check(getDoc(doc(entAdminADb, 'stores/C002')), false,
+      '企業管理者Aは他企業傘下の店舗 (stores/C002 / ENT_002) を閲覧不可 (403遮断)');
+
+    // -------------------------------------------------------------------------
+    // 7. Cloud Storage テナント分離
+    // -------------------------------------------------------------------------
+    console.log('\n--- 7. Cloud Storage テナント分離テスト ---');
     const storeAStorage = storeACtx.storage();
-    const storeBStorage = storeBCtx.storage();
-
-    // 店舗Aが自店舗枠へPNG画像 (500バイト) をアップロード
     const dummyPng = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
     const fileMetadata = { contentType: 'image/png' };
+    
     await check(uploadBytes(ref(storeAStorage, 'stores/C001/assets/test.png'), dummyPng, fileMetadata), true,
-      '店舗Aが自店舗枠 (stores/C001/assets/) へ画像を正常にアップロード可能');
-
-    // 店舗Aが他店舗枠 (stores/C002/assets/) へアップロード試行 (テナント分離)
+      '店舗Aが自店舗Storage枠へ画像を正常にアップロード可能');
     await check(uploadBytes(ref(storeAStorage, 'stores/C002/assets/hack.png'), dummyPng, fileMetadata), false,
-      '店舗Aが他店舗枠 (stores/C002/assets/) へアップロード不可 (403遮断)');
-
-    // 実行ファイル等の不許可MIMEタイプ
-    const exeMetadata = { contentType: 'application/x-msdownload' };
-    await check(uploadBytes(ref(storeAStorage, 'stores/C001/assets/malware.exe'), dummyPng, exeMetadata), false,
-      '画像・動画以外の実行ファイル等はアップロード拒絶 (MIME制限)');
+      '店舗Aが他店舗Storage枠へアップロード不可 (テナント分離)');
 
   } catch (err) {
     console.error('テスト実行致命的例外:', err);

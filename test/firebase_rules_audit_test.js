@@ -88,6 +88,26 @@ class FirestoreRulesSimulator {
       if (operation === 'read' || operation === 'write') return isProducer();
     }
 
+    // 4.5 spot_nominations/{nomId}
+    if (collection === 'spot_nominations') {
+      if (operation === 'read') return isProducer() || isStoreOwner(resource.store_id);
+      if (operation === 'create') {
+        return isProducer() || (isStoreOwner(requestResource.store_id) && requestResource.store_id === token.store_id);
+      }
+      if (operation === 'update') {
+        if (isProducer()) return true;
+        if (isStoreOwner(resource.store_id)) {
+          // store_id の改ざん禁止
+          if (requestResource.store_id && requestResource.store_id !== resource.store_id) return false;
+          const allowedFields = ['spot_name', 'reason', 'category', 'status_note', 'updated_at'];
+          const modifiedFields = Object.keys(requestResource).filter(k => requestResource[k] !== resource[k]);
+          return modifiedFields.every(f => allowedFields.includes(f));
+        }
+        return false;
+      }
+      if (operation === 'delete') return isProducer();
+    }
+
     // 5. video_projects/{projectId}
     if (collection === 'video_projects') {
       const storeId = resource.store_id;
@@ -98,16 +118,37 @@ class FirestoreRulesSimulator {
       }
       if (operation === 'create') return isProducer();
       if (operation === 'update') {
-        if (isProducer()) return true;
+        if (isProducer()) return true; // statusを含む制作ワークフロー更新
         if (isStoreOwner(storeId)) {
-          // 店舗オーナーはSNS投稿報告（ホワイトリスト）のみ更新可能
-          const allowedFields = ['status', 'sns_posted', 'sns_post_url', 'updated_at'];
+          // store_id の改ざん禁止
+          if (requestResource.store_id && requestResource.store_id !== resource.store_id) return false;
+          // statusはプロデューサー専用！店舗オーナーはSNS投稿報告（ホワイトリスト）のみ更新可能
+          const allowedFields = ['sns_posted', 'sns_post_url', 'posted_at', 'updated_at'];
           const modifiedFields = Object.keys(requestResource).filter(k => requestResource[k] !== resource[k]);
           return modifiedFields.every(f => allowedFields.includes(f));
         }
         return false;
       }
       if (operation === 'delete') return false; // 論理削除のみ
+    }
+
+    // 5.5 social_posts/{postId}
+    if (collection === 'social_posts') {
+      if (operation === 'read') return isStoreOwner(resource.store_id) || isProducer();
+      if (operation === 'create') {
+        return isStoreOwner(requestResource.store_id) && requestResource.store_id === token.store_id;
+      }
+      if (operation === 'update') {
+        // 既存データのstore_idで権限確認
+        if (!isStoreOwner(resource.store_id)) return false;
+        // store_id の改ざん（他店舗への付け替え）禁止
+        if (requestResource.store_id && requestResource.store_id !== resource.store_id) return false;
+        // SNS投稿報告項目のみホワイトリスト更新
+        const allowedFields = ['sns_platform', 'post_url', 'posted_at', 'view_count', 'like_count', 'comment_count', 'updated_at'];
+        const modifiedFields = Object.keys(requestResource).filter(k => requestResource[k] !== resource[k]);
+        return modifiedFields.every(f => allowedFields.includes(f));
+      }
+      if (operation === 'delete') return false; // ログ証跡消去防止
     }
 
     // 6. audit_logs/{logId} (一般・店舗の直接書き込み完全禁止。サーバーサイド特権のみ)
@@ -342,9 +383,9 @@ function runFirebaseRulesAuditTests() {
     '一般会員による daily_checkins への直接チェックイン記録は完全拒絶');
 
   // -------------------------------------------------------------------------
-  // 7. 動画プロジェクト (video_projects) と Storage
+  // 7. 動画プロジェクト (video_projects) と制作ステータス (status) 改ざん遮断
   // -------------------------------------------------------------------------
-  console.log('\n--- 7. 動画プロジェクトとStorageのアクセス制御 ---');
+  console.log('\n--- 7. 動画プロジェクト (video_projects) と status 改ざん遮断テスト ---');
   const projResource = { store_id: 'C001', enterprise_id: 'ENT_001', status: 'delivered', sns_posted: false };
   assert(FirestoreRulesSimulator.evaluate({ auth: entAdminA, path: 'video_projects/PRJ_01', operation: 'read', resource: projResource }),
     '企業管理者Aは自社傘下店舗の動画プロジェクトを読み取り可能');
@@ -355,7 +396,70 @@ function runFirebaseRulesAuditTests() {
   assert(!FirestoreRulesSimulator.evaluate({ auth: storeB, path: 'video_projects/PRJ_01', operation: 'read', resource: projResource }),
     '店舗Bは店舗Aの動画プロジェクトを読み取り不可');
 
-  // Storage
+  // 店舗Aが自店舗動画の制作ステータス (status) を勝手に書き換える（拒絶）
+  const hackStatusUpdate = { ...projResource, status: 'approved' };
+  assert(!FirestoreRulesSimulator.evaluate({
+    auth: storeA, path: 'video_projects/PRJ_01', operation: 'update', resource: projResource, requestResource: hackStatusUpdate
+  }), '店舗Aによる制作承認ステータス (status) の不正変更は確実に拒絶される');
+
+  // 店舗Aが正当なSNS投稿報告のみ更新（許可）
+  const validSnsUpdate = { ...projResource, sns_posted: true, sns_post_url: 'https://youtube.com/shorts/123', updated_at: '2026-09-22' };
+  assert(FirestoreRulesSimulator.evaluate({
+    auth: storeA, path: 'video_projects/PRJ_01', operation: 'update', resource: projResource, requestResource: validSnsUpdate
+  }), '店舗AによるSNS投稿報告 (sns_posted, sns_post_url) の更新は正常に許可');
+
+  // -------------------------------------------------------------------------
+  // 8. SNS投稿報告 (social_posts) の乗っ取り遮断 ＆ 正当報告許可
+  // -------------------------------------------------------------------------
+  console.log('\n--- 8. social_posts の乗っ取り遮断・正当報告テスト ---');
+  const postResourceA = { store_id: 'C001', sns_platform: 'tiktok', post_url: 'https://tiktok.com/@goen/1', view_count: 100 };
+  
+  // 他店舗Bが店舗Aの投稿を更新試行（乗っ取り拒否）
+  assert(!FirestoreRulesSimulator.evaluate({
+    auth: storeB, path: 'social_posts/POST_01', operation: 'update', resource: postResourceA, requestResource: { ...postResourceA, view_count: 999 }
+  }), '他店舗Bが店舗AのSNS投稿を更新しようとした場合は確実に遮断 (乗っ取り拒絶)');
+
+  // 店舗Aが store_id を C002 に書き換えようとする（改ざん拒否）
+  assert(!FirestoreRulesSimulator.evaluate({
+    auth: storeA, path: 'social_posts/POST_01', operation: 'update', resource: postResourceA, requestResource: { ...postResourceA, store_id: 'C002' }
+  }), '店舗AがSNS投稿の store_id を改ざんしようとした場合は遮断');
+
+  // 店舗Aによる正当なSNS投稿報告更新（許可）
+  const validPostUpdate = { ...postResourceA, view_count: 500, like_count: 50, updated_at: '2026-09-22' };
+  assert(FirestoreRulesSimulator.evaluate({
+    auth: storeA, path: 'social_posts/POST_01', operation: 'update', resource: postResourceA, requestResource: validPostUpdate
+  }), '店舗Aによる自店舗SNS投稿報告の正当な更新は許可される');
+
+  // -------------------------------------------------------------------------
+  // 9. 推薦情報 (spot_nominations) のテナント分離・改ざん遮断
+  // -------------------------------------------------------------------------
+  console.log('\n--- 9. spot_nominations のテナント分離・改ざん遮断テスト ---');
+  const nomResourceA = { store_id: 'C001', spot_name: 'おすすめ店', reason: '名物' };
+
+  // 他店舗Bが店舗Aの推薦情報を閲覧試行（拒絶）
+  assert(!FirestoreRulesSimulator.evaluate({
+    auth: storeB, path: 'spot_nominations/NOM_01', operation: 'read', resource: nomResourceA
+  }), '他店舗Bが店舗Aの推薦情報を閲覧しようとした場合は遮断 (403)');
+
+  // 他店舗Bが店舗Aの推薦情報を更新試行（拒絶）
+  assert(!FirestoreRulesSimulator.evaluate({
+    auth: storeB, path: 'spot_nominations/NOM_01', operation: 'update', resource: nomResourceA, requestResource: { ...nomResourceA, spot_name: '乗っ取り' }
+  }), '他店舗Bが店舗Aの推薦情報を更新しようとした場合は遮断');
+
+  // 店舗Aが自店舗の推薦情報を正常更新（許可）
+  assert(FirestoreRulesSimulator.evaluate({
+    auth: storeA, path: 'spot_nominations/NOM_01', operation: 'update', resource: nomResourceA, requestResource: { ...nomResourceA, reason: '理由追記', updated_at: '2026-09-22' }
+  }), '店舗Aが自店舗の推薦情報を正常に更新可能');
+
+  // 店舗Aが store_id を変更試行（拒絶）
+  assert(!FirestoreRulesSimulator.evaluate({
+    auth: storeA, path: 'spot_nominations/NOM_01', operation: 'update', resource: nomResourceA, requestResource: { ...nomResourceA, store_id: 'C002' }
+  }), '店舗Aが推薦情報の store_id を変更しようとした場合は遮断');
+
+  // -------------------------------------------------------------------------
+  // 10. Cloud Storage テナント分離
+  // -------------------------------------------------------------------------
+  console.log('\n--- 10. Cloud Storage テナント分離・容量・MIME制限テスト ---');
   assert(StorageRulesSimulator.evaluate({
     auth: storeA, path: 'stores/C001/assets/logo.png', operation: 'write', size: 2 * 1024 * 1024, contentType: 'image/png'
   }), '店舗Aは自店舗Storage枠へPNG画像をアップロード可能');
