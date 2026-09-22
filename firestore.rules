@@ -2,64 +2,88 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 共通関数：認証チェック
+    // =================================================================
+    // 共通関数：認証・認可チェック
+    // 判定元: Firebase Authentication の暗号署名済み Custom Claims (request.auth.token)
+    // 一般ユーザーがメール/PW等でサインアップしただけでは role クレームを持たないため、
+    // isAuthenticated() のみではいかなる管理・店舗・企業権限も得られません。
+    // =================================================================
+
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // 共通関数：システム管理者 (super_admin)
+    // システム統括管理者 (super_admin)
     function isSuperAdmin() {
       return isAuthenticated() && request.auth.token.role == 'super_admin';
     }
 
-    // 共通関数：運営責任者 (producer)
+    // 運営責任者・プロデューサー (producer)
     function isProducer() {
       return isAuthenticated() && (request.auth.token.role in ['super_admin', 'producer']);
     }
 
-    // 共通関数：確認担当者 (reviewer)
+    // 審査担当者 (reviewer)
     function isReviewer() {
       return isAuthenticated() && (request.auth.token.role in ['super_admin', 'producer', 'reviewer']);
     }
 
-    // 共通関数：動画制作者 (creator)
+    // 動画制作者 (creator)
     function isCreator() {
       return isAuthenticated() && (request.auth.token.role in ['super_admin', 'producer', 'creator']);
     }
 
-    // 共通関数：地域担当者 (regional_director)
+    // 地域統括責任者 (regional_director)
     function isRegionalDirector(regionId) {
       return isAuthenticated() && 
         (request.auth.token.role in ['super_admin', 'producer'] || 
          (request.auth.token.role == 'regional_director' && request.auth.token.region_id == regionId));
     }
 
-    // 共通関数：店舗ユーザー (store_owner - テナント完全分離)
+    // 企業統括管理者 (enterprise_admin - 自社傘下のみ)
+    function isEnterpriseAdmin(enterpriseId) {
+      return isAuthenticated() && 
+        (request.auth.token.role in ['super_admin', 'producer'] || 
+         (request.auth.token.role == 'enterprise_admin' && request.auth.token.enterprise_id == enterpriseId));
+    }
+
+    // 店舗ユーザー (store_owner - 自店舗テナント完全分離)
     function isStoreOwner(storeId) {
       return isAuthenticated() && 
         (request.auth.token.role in ['super_admin', 'producer'] || 
          (request.auth.token.role == 'store_owner' && request.auth.token.store_id == storeId));
     }
 
+    // =================================================================
     // 0. 企業・複数店舗エンティティ (enterprises, user_permissions)
+    // =================================================================
     match /enterprises/{enterpriseId} {
       allow read: if isSuperAdmin() || 
         (isAuthenticated() && request.auth.token.enterprise_id == enterpriseId);
       allow write: if isSuperAdmin();
     }
+
     match /user_permissions/{uid} {
+      // 自身の権限レコードまたは自社傘下スタッフの閲覧のみ
       allow read: if isSuperAdmin() || 
         (isAuthenticated() && (request.auth.uid == uid || request.auth.token.enterprise_id == resource.data.enterprise_id));
+      // 権限昇格攻撃防止: クライアントからの権限書き換えは完全禁止、super_admin のみ
       allow write: if isSuperAdmin();
     }
 
-    // 1. 店舗情報 (stores)
+    // =================================================================
+    // 1. 店舗マスター (stores) - 企業・店舗のテナント完全分離
+    // =================================================================
     match /stores/{storeId} {
-      allow read: if isStoreOwner(storeId);
+      // super_admin/producer、自店舗オーナー、または自社傘下のenterprise_adminのみ閲覧可
+      allow read: if isSuperAdmin() || isProducer() || isStoreOwner(storeId) ||
+        (isAuthenticated() && request.auth.token.role == 'enterprise_admin' && request.auth.token.enterprise_id == resource.data.enterprise_id);
       allow write: if isSuperAdmin();
     }
 
+    // =================================================================
     // 2. キャラクター＆衣装マスター (characters, costumes)
+    // =================================================================
     match /characters/{characterId} {
       allow read: if isAuthenticated();
       allow write: if isSuperAdmin();
@@ -69,19 +93,24 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // =================================================================
     // 3. character_bindings (店舗×キャラ×専用衣装の不可変固定テーブル)
+    // =================================================================
     match /character_bindings/{bindingId} {
       allow read: if isAuthenticated();
       allow write: if isSuperAdmin(); // 管理者のみ変更可能・店舗やAIによる自由選択を完全遮断
     }
 
-    // 4. 地域・紹介先マスター＆ご縁ネットワーク (公開/非公開物理分離)
+    // =================================================================
+    // 4. 地域・紹介先マスター＆ご縁ネットワーク (公開/非公開の物理分離)
+    // =================================================================
     match /spots_public/{spotId} {
       allow read: if isAuthenticated();
       allow write: if isProducer();
     }
     match /spots_private/{spotId} {
-      allow read, write: if isProducer(); // 担当者・連絡先は管理者のみ（店舗・一般は完全遮断）
+      // 担当者・電話・メールは管理者のみ（店舗・一般会員・他社は完全遮断）
+      allow read, write: if isProducer();
     }
     match /spot_permissions/{permissionId} {
       allow read: if isAuthenticated();
@@ -108,71 +137,100 @@ service cloud.firestore {
       allow read, write: if isProducer();
     }
 
+    // =================================================================
     // 5. 月間動画プロジェクト (video_projects, monthly_content_plans)
+    // =================================================================
     match /video_projects/{projectId} {
-      allow read: if isStoreOwner(resource.data.store_id);
+      // super_admin/producer、自店舗オーナー、または自社傘下のenterprise_adminのみ閲覧可
+      allow read: if isSuperAdmin() || isProducer() || isStoreOwner(resource.data.store_id) ||
+        (isAuthenticated() && request.auth.token.role == 'enterprise_admin' && request.auth.token.enterprise_id == resource.data.enterprise_id);
       allow create: if isProducer();
+      // 店舗オーナーはSNS投稿報告（ホワイトリスト）のみ更新可
       allow update: if isProducer() || 
         (isStoreOwner(resource.data.store_id) && 
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sns_posted', 'sns_post_url', 'updated_at']));
       allow delete: if false; // 論理削除のみ許可
     }
     match /monthly_content_plans/{planId} {
-      allow read: if isStoreOwner(resource.data.store_id);
+      allow read: if isSuperAdmin() || isProducer() || isStoreOwner(resource.data.store_id) ||
+        (isAuthenticated() && request.auth.token.role == 'enterprise_admin' && request.auth.token.enterprise_id == resource.data.enterprise_id);
       allow write: if isProducer();
     }
 
-    // 6. 台本・音声・生成ジョブ (scripts, voice_files, generation_jobs)
+    // =================================================================
+    // 6. 台本・音声・生成ジョブ (scripts, generation_jobs)
+    // =================================================================
     match /scripts/{scriptId} {
-      allow read: if isStoreOwner(resource.data.store_id);
+      allow read: if isStoreOwner(resource.data.store_id) || isProducer();
       allow write: if isCreator() || isProducer();
     }
     match /generation_jobs/{jobId} {
       allow read: if isCreator() || isProducer();
-      allow write: if isSuperAdmin(); // サーバーサイドCloud Run Jobsのみ
+      allow write: if isSuperAdmin(); // Cloud Run Workerのみ
     }
 
+    // =================================================================
     // 7. 納品・SNS投稿報告 (deliveries, social_posts, video_metrics)
+    // =================================================================
     match /deliveries/{deliveryId} {
-      allow read: if isStoreOwner(resource.data.store_id);
+      allow read: if isStoreOwner(resource.data.store_id) || isProducer();
       allow write: if isProducer();
     }
     match /social_posts/{postId} {
-      allow read: if isStoreOwner(resource.data.store_id);
+      allow read: if isStoreOwner(resource.data.store_id) || isProducer();
       allow create, update: if isStoreOwner(request.resource.data.store_id);
     }
     match /video_metrics/{metricId} {
-      allow read: if isStoreOwner(resource.data.store_id);
+      allow read: if isStoreOwner(resource.data.store_id) || isProducer();
       allow write: if isProducer();
     }
 
+    // =================================================================
     // 8. 操作・セキュリティ監査ログ (audit_logs, api_usage)
+    // 監査ログ偽造防止: クライアントからの直接作成・更新・削除は完全禁止
+    // すべて Cloud Run サーバーサイド (Firebase Admin SDK 特権) からのみ記録
+    // =================================================================
     match /audit_logs/{logId} {
       allow read: if isSuperAdmin();
-      allow create: if isAuthenticated(); // 追記のみ
-      allow update, delete: if false;     // 改ざん防止
+      allow write: if false; // クライアントからの直接書き込み・改ざんは完全遮断
     }
     match /api_usage/{usageId} {
       allow read: if isSuperAdmin();
       allow write: if isSuperAdmin();
     }
 
+    // =================================================================
     // 9. システム設定 (system_settings)
+    // =================================================================
     match /system_settings/{settingId} {
       allow read: if isProducer();
       allow write: if isSuperAdmin();
     }
 
+    // =================================================================
     // 10. 会員・ファン (members, stamp_books, points_ledger, daily_checkins)
-    // ポイント付与・スタンプ帳記録・チェックイン確定はCloud Run特権API経由のみとし、クライアント直接書き込みを完全遮断
+    // =================================================================
     match /members/{uid} {
       allow read: if isAuthenticated() && (request.auth.uid == uid || isSuperAdmin());
+      
+      // 新規作成: クライアントからはプロファイル基本情報のみ許可
+      // points, role, enterprise_id, store_id などの権限・ポイント設定は一切不可
+      // ※入会時100pt付与はサーバーサイド特権API (/api/auth/register) で処理
+      allow create: if isAuthenticated() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'created_at']) &&
+        !request.resource.data.keys().hasAny(['points', 'role', 'enterprise_id', 'store_id']);
+
+      // 更新: 許可項目をニックネーム等の表示情報のみに限定（ホワイトリスト厳格適用）
+      // points, role, enterprise_id, store_id などの改ざんは完全拒絶
       allow update: if isAuthenticated() && request.auth.uid == uid &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['points', 'role', 'created_at']);
-      allow create: if isAuthenticated() && request.auth.uid == uid;
-      allow delete: if false; // 改ざん防止・論理削除のみ
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'oshi_girl', 'avatar_url', 'updated_at']);
+
+      allow delete: if false; // 改ざん・データ破棄防止（論理削除のみ）
     }
 
+    // スタンプ帳・ポイント台帳・同日チェックイン排他レコード
+    // ポイント水増しやチェックイン偽造を物理遮断するため、クライアント直接書き込みは完全禁止
+    // 必ず GPS・画像認識を行う Cloud Run 特権API 経由のみでトランザクション確定
     match /stamp_books/{bookId} {
       allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid || isSuperAdmin());
       allow write: if false; // Cloud Run API経由のみ
@@ -180,7 +238,7 @@ service cloud.firestore {
 
     match /points_ledger/{txId} {
       allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid || isSuperAdmin());
-      allow write: if false; // ポイント水増し偽造防止・Cloud Run API経由のみ
+      allow write: if false; // ポイント直接付与・改ざんは完全遮断
     }
 
     match /daily_checkins/{checkinId} {
