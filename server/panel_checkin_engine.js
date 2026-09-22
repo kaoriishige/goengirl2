@@ -12,39 +12,56 @@
 
 const crypto = require('crypto');
 
-// 栃木・全国キャラクターパネル マスター定義
+// 栃木・全国キャラクターパネル 正式マスター定義 (public_master.json 完全準拠)
 const CHARACTER_PANEL_REGISTRY = {
-  ST_DEMO_001: {
-    store_name: '那須ミッドシティホテル（架空テスト）',
-    character_id: 'char_kurumi',
+  FAC_C001: {
+    store_id: 'FAC_C001',
+    store_name: '那須ミッドシティホテル',
+    region_id: 'REG_NASUSHIOBARA',
+    character_id: 'CHAR_MILK',
     character_name: '狩野くるみ',
-    costume_name: '那須高原リゾート制服',
-    lat: 36.9312,
-    lng: 140.0195,
-    allowed_radius_m: 100, // 許容半径 100m
-    expected_color_signature: 'pink_white_hotel'
+    costume_name: '那須ミッドシティホテル制服',
+    avatar_file: 'karino-milk.png',
+    lat: 36.933365,
+    lng: 140.017654,
+    allowed_radius_m: 200, // allowedDistance: 200m
+    expected_color_signature: 'cyan_blue_hotel',
+    primary_color_hue: [190, 210] // シアン/ブルー系 (#1199c4)
   },
-  ST_DEMO_002: {
-    store_name: '大田原温泉 太陽の湯（架空テスト）',
-    character_id: 'char_chika',
-    character_name: '大田原チカ',
-    costume_name: '開運とうがらし浴衣',
-    lat: 36.8711,
-    lng: 140.0155,
-    allowed_radius_m: 100,
-    expected_color_signature: 'red_gold_yukata'
+  FAC_C002: {
+    store_id: 'FAC_C002',
+    store_name: '高野山真言宗 高福寺',
+    region_id: 'REG_NASUMACHI',
+    character_id: 'CHAR_TSUTSUJI',
+    character_name: '那須乃つつじ',
+    costume_name: '高野山真言宗 高福寺 参拝装束',
+    avatar_file: 'nasuno-tsutsuji.png',
+    lat: 36.989213,
+    lng: 140.067075,
+    allowed_radius_m: 250, // allowedDistance: 250m
+    expected_color_signature: 'magenta_pink_shrine',
+    primary_color_hue: [330, 350] // マゼンタ/ピンク系 (#e9588d)
   },
-  ST_DEMO_003: {
-    store_name: '那須町観光交流センター（架空テスト）',
-    character_id: 'char_tsutsuji',
-    character_name: '那須野つつじ',
-    costume_name: '那須九尾エプロン',
-    lat: 37.0123,
-    lng: 139.9821,
-    allowed_radius_m: 100,
-    expected_color_signature: 'purple_white_apron'
+  FAC_C003: {
+    store_id: 'FAC_C003',
+    store_name: '光丸山法輪寺',
+    region_id: 'REG_OTAWARA',
+    character_id: 'CHAR_CHIKA',
+    character_name: '大俵ちか',
+    costume_name: '光丸山法輪寺 門前法被姿',
+    avatar_file: 'otawara-chika.png',
+    lat: 36.8335,
+    lng: 140.0934,
+    allowed_radius_m: 200, // allowedDistance: 200m
+    expected_color_signature: 'red_gold_festival',
+    primary_color_hue: [5, 25] // 朱赤/レッド系 (#c84127)
   }
 };
+
+// 後方互換性エイリアス (ST_DEMO_001 -> FAC_C001 等)
+CHARACTER_PANEL_REGISTRY['ST_DEMO_001'] = { ...CHARACTER_PANEL_REGISTRY['FAC_C001'], store_id: 'ST_DEMO_001' };
+CHARACTER_PANEL_REGISTRY['ST_DEMO_002'] = { ...CHARACTER_PANEL_REGISTRY['FAC_C002'], store_id: 'ST_DEMO_002' };
+CHARACTER_PANEL_REGISTRY['ST_DEMO_003'] = { ...CHARACTER_PANEL_REGISTRY['FAC_C003'], store_id: 'ST_DEMO_003' };
 
 /**
  * 測地線距離計算（Hubenyの公式による高精度メートル計算）

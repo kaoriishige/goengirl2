@@ -16,6 +16,7 @@
     "test:build": "node test/build_security_test.js",
     "test:rules": "node test/firebase_rules_audit_test.js",
     "test:api": "node test/firebase_cloud_run_live_test.js",
+    "test:image": "node test/real_image_recognition_test.js",
     "test:emulator": "node scripts/run_emulator.js"
   },
   "keywords": [

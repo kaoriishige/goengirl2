@@ -159,12 +159,12 @@ async function runLiveApiTests() {
   await test('現地到着（距離10m）＆パネル画像認識成功時に 100pt が付与されること', async () => {
     const res = await request('POST', '/api/checkin/panel', {
       store_id: 'ST_DEMO_001',
-      user_lat: 36.93125, // 那須ミッドシティホテルの緯度直近
-      user_lng: 140.01955, // 経度直近
+      user_lat: 36.933365, // 那須ミッドシティホテルの緯度直近
+      user_lng: 140.017654, // 経度直近
       gps_accuracy: 10,
       image_payload: {
         imageBase64: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        recognizedSignature: 'pink_white_hotel',
+        recognizedSignature: 'cyan_blue_hotel',
         timestamp: Date.now()
       }
     }, 'MOCK_TOKEN_MEMBER');
@@ -178,12 +178,12 @@ async function runLiveApiTests() {
   await test('同一ユーザーによる同日同一店舗の再チェックインは 409 Conflict で確実に重複防止されること', async () => {
     const res = await request('POST', '/api/checkin/panel', {
       store_id: 'ST_DEMO_001',
-      user_lat: 36.93125,
-      user_lng: 140.01955,
+      user_lat: 36.933365,
+      user_lng: 140.017654,
       gps_accuracy: 10,
       image_payload: {
         imageBase64: 'fake',
-        recognizedSignature: 'pink_white_hotel',
+        recognizedSignature: 'cyan_blue_hotel',
         timestamp: Date.now()
       }
     }, 'MOCK_TOKEN_MEMBER');
@@ -194,9 +194,9 @@ async function runLiveApiTests() {
 
   await test('現地から離れている場合（距離500m超）は 400 Bad Request でチェックイン拒絶されること', async () => {
     const res = await request('POST', '/api/checkin/panel', {
-      store_id: 'ST_DEMO_002', // 太陽の湯
-      user_lat: 36.9312, // 5km以上離れた地点
-      user_lng: 140.0195,
+      store_id: 'ST_DEMO_002', // 高野山真言宗 高福寺 (36.989213, 140.067075)
+      user_lat: 36.933365, // 8km以上離れた那須ミッドシティホテル地点
+      user_lng: 140.017654,
       gps_accuracy: 15,
       image_payload: {
         imageBase64: 'fake',
@@ -211,9 +211,9 @@ async function runLiveApiTests() {
 
   await test('別店舗のキャラクターパネルを撮影した場合は 422 で照合拒絶されること', async () => {
     const res = await request('POST', '/api/checkin/panel', {
-      store_id: 'ST_DEMO_002', // 太陽の湯（期待: 大田原チカ）
-      user_lat: 36.8711,
-      user_lng: 140.0155,
+      store_id: 'ST_DEMO_002', // 高福寺 (那須乃つつじ)
+      user_lat: 36.989213, // 高福寺の直近
+      user_lng: 140.067075,
       gps_accuracy: 10,
       image_payload: {
         imageBase64: 'fake',
