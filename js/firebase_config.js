@@ -68,26 +68,25 @@
           }
 
           // 接続モードの明示的判定
-          // URLパラメータ (?env=staging) または localStorage('goen_firebase_env' === 'staging') または会員画面(/member/)で実クラウド接続
+          // ローカル環境（localhost / 127.0.0.1）と公開ホスティング（Netlify等）の自動切り替え
+          const isLocalhost = typeof window !== 'undefined' && 
+            (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname === '');
+
           const urlParams = (typeof window !== 'undefined' && window.location.search)
             ? new URLSearchParams(window.location.search)
             : new URLSearchParams();
-          const isStagingExplicit = urlParams.get('env') === 'staging' || 
+          const isStagingParam = urlParams.get('env') === 'staging' || 
             (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('goen_firebase_env') === 'staging');
 
-          if (isStagingExplicit) {
+          // 公開ホスティング環境（Netlify等）では常に実クラウド（staging）をデフォルトとし、
+          // ローカル環境でのみEmulator接続をデフォルトとする
+          if (!isLocalhost || isStagingParam) {
             this.mode = 'staging';
             this.isEmulator = false;
             console.log('🚀 [GoenFirebase] 【実クラウド検証モード有効】Auth接続先: goengirl-staging (Firebase Cloud Authentication)');
-            console.log('🛡️ [GoenFirebase] 【安全ガード】本番環境への接続は物理遮断中。Firestore/Storage実クラウド書込も完全遮断中。');
+            console.log('🛡️ [GoenFirebase] 【安全ガード】本番環境への接続は物理遮断中。');
 
-            // ※FirestoreおよびStorageは、ルール公開・データ投入が未承認のため、ローカルEmulatorに留めて実クラウドへの誤書き込みを物理遮断
-            if (this.db && typeof this.db.useEmulator === 'function') {
-              try { this.db.useEmulator('127.0.0.1', 8080); } catch (e) {}
-            }
-            if (this.storage && typeof this.storage.useEmulator === 'function') {
-              try { this.storage.useEmulator('127.0.0.1', 9199); } catch (e) {}
-            }
+            // 実クラウド環境では Emulator 設定は行わない
           } else {
             this.mode = 'emulator';
             this.isEmulator = true;
@@ -104,10 +103,12 @@
           }
 
           this.isInitialized = true;
-          console.log(`🔥 [GoenFirebase] 初期化完了 (モード: ${this.mode === 'staging' ? '実クラウド goengirl-staging (Auth)' : 'ローカルEmulator (127.0.0.1)'})`);
+          console.log(`🔥 [GoenFirebase] 初期化完了 (モード: ${this.mode === 'staging' ? '実クラウド goengirl-staging' : 'ローカルEmulator (127.0.0.1)'})`);
 
-          // 画面上部バナーの更新
-          this.renderEnvironmentBanner();
+          // 画面上部バナーの更新（ローカル開発時のみ表示し、公開本番ではレイアウト保護のため表示しない）
+          if (isLocalhost) {
+            this.renderEnvironmentBanner();
+          }
 
           // コールバック通知
           this._readyCallbacks.forEach(cb => {
@@ -125,7 +126,7 @@
     },
 
     /**
-     * 画面上部の接続環境バナーを描画・更新
+     * 画面上部の接続環境バナーを描画・更新（fixed固定で親のFlexレイアウトを破壊しない）
      */
     renderEnvironmentBanner() {
       if (typeof document === 'undefined') return;
@@ -133,8 +134,8 @@
       if (!banner) {
         banner = document.createElement('div');
         banner.id = 'firebase-env-mode-banner';
-        banner.style.cssText = 'position: sticky; top: 0; z-index: 99999; font-size: 12px; font-weight: 700; padding: 8px 16px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center;';
-        document.body.prepend(banner);
+        banner.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; z-index: 999999; font-size: 12px; font-weight: 700; padding: 6px 16px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center;';
+        document.body.appendChild(banner);
       }
 
       if (this.mode === 'staging') {

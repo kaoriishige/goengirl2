@@ -723,4 +723,14 @@ body {
   .kpi-value { font-size: 22px !important; }
 }
 
+/* Firebase環境バナーが管理画面Flexレイアウトを壊さないための防護 */
+#firebase-env-mode-banner {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  z-index: 999999 !important;
+}
+
 
