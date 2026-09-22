@@ -407,17 +407,7 @@ const DEFAULT_MEMBER = {
   points: 100,
   title: "初めてのご縁",
   favoriteGirl: "那須乃つつじ",
-  checkins: [
-    {
-      spotId: "FAC_C001",
-      spotName: "那須ミッドシティホテル",
-      character: "狩野みるく",
-      costumeName: "那須ミッドシティホテル制服",
-      regionId: "REG_NASUSHIOBARA",
-      date: new Date().toISOString().split("T")[0],
-      isFirstVisit: true
-    }
-  ],
+  checkins: [],
   unlockedItems: [],
   achievedTitles: ["TITLE_FIRST"],
   wantsGoods: [],
@@ -557,6 +547,10 @@ class MemberManager {
         if (!data.wantsGoods) data.wantsGoods = [];
         if (!data.ownsGoods) data.ownsGoods = [];
         if (!data.reservations) data.reservations = [];
+        // 過去キャッシュの整合性自動修復：入会特典100ptのみの状態でダミー訪問1件が残っていた旧データをクリーンアップ
+        if (data.points === 100 && Array.isArray(data.checkins) && data.checkins.length === 1 && data.checkins[0].spotId === "FAC_C001" && (!data.history || data.history.length <= 1)) {
+          data.checkins = [];
+        }
         this.save(data);
         return data;
       }
@@ -773,17 +767,35 @@ function setMemberLanguage(lang) {
   // 静的 [data-i18n] 要素を置換
   applyMemberStaticTranslations();
 
-  // 各動的コンポーネントを再レンダリング
-  renderMemberCard();
-  renderOshiSection();
-  renderStatsAndTitles();
-  renderNextDestinations();
-  renderStampBook();
-  renderGoodsCollection();
-  renderMemberContents();
-  renderVoteOptions();
-  renderShop();
-  renderPlans();
+  // 各動的コンポーネントを安全に再レンダリング
+  const renderFns = [
+    renderMemberCard,
+    renderOshiSection,
+    renderStatsAndTitles,
+    renderNextDestinations,
+    renderStampBook,
+    renderGoodsCollection,
+    renderMemberContents,
+    renderVoteOptions,
+    renderShop,
+    renderPlans
+  ];
+  renderFns.forEach(fn => {
+    try {
+      if (typeof fn === "function") fn();
+    } catch (err) {
+      console.warn(`[MemberView] Render error in ${fn.name}:`, err);
+    }
+  });
+
+  // スポット選択ドロップダウンの言語・表示同期
+  try {
+    if (typeof populateDemoSpotSelect === "function") {
+      populateDemoSpotSelect();
+    }
+  } catch (err) {
+    console.warn("[MemberView] populateDemoSpotSelect error:", err);
+  }
 
   // ご縁ひろば側の再描画
   if (window.hiroba && typeof window.hiroba.setLanguage === "function") {
@@ -808,9 +820,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   memberCurrentLang = detectMemberLanguage();
   document.documentElement.lang = memberCurrentLang;
 
+  // 1. チェックインUIとテスト用GPSバーの基本初期化
+  try {
+    setupCheckinSystem();
+  } catch (e) {
+    console.warn("setupCheckinSystem early init warning:", e);
+  }
+
+  // 2. マスターデータの読み込み（公開JSON + Firestore Emulator）
   await loadMasterData();
 
-  // 言語スイッチャーのイベントバインド
+  // 3. 言語スイッチャーのイベントバインド
   const switcher = document.getElementById("member-lang-switcher");
   if (switcher) {
     switcher.addEventListener("click", (e) => {
@@ -823,7 +843,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   setupNavigation();
   setMemberLanguage(memberCurrentLang);
-  setupCheckinSystem();
   setupOshiModal();
   setupModals();
 });
@@ -879,6 +898,42 @@ async function loadMasterData() {
       titles: [],
       rewards: []
     };
+  }
+
+  // Firebase Emulator からの店舗コレクション同期（利用可能な場合）
+  if (typeof firebase !== "undefined" && firebase.firestore) {
+    try {
+      const snap = await firebase.firestore().collection("stores").get();
+      if (!snap.empty && mgr.master && Array.isArray(mgr.master.facilities)) {
+        snap.forEach(doc => {
+          const d = doc.data();
+          const sid = doc.id;
+          const found = mgr.master.facilities.find(f => f.id === sid);
+          if (!found) {
+            mgr.master.facilities.push({
+              id: sid,
+              name: d.name || d.store_name || sid,
+              regionId: d.region_id || "REG_NASUSHIOBARA",
+              lat: d.lat || 36.933365,
+              lng: d.lng || 140.017654,
+              allowedDistance: 200,
+              character: d.character || "狩野みるく"
+            });
+          }
+        });
+      }
+    } catch (e) {
+      console.log("[MasterData] Firestore stores sync note:", e.message);
+    }
+  }
+
+  // 選択肢プルダウンの即時更新
+  try {
+    if (typeof populateDemoSpotSelect === "function") {
+      populateDemoSpotSelect();
+    }
+  } catch (e) {
+    console.warn("populateDemoSpotSelect in loadMasterData warning:", e);
   }
 }
 
@@ -1026,6 +1081,82 @@ function renderOshiSection() {
 }
 
 /**
+ * 開発・ローカル検証環境の判定
+ * 本番公開時はテスト用GPSモードを完全に非表示・無効化
+ */
+function isLocalOrDevEnvironment() {
+  const host = window.location.hostname;
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "0.0.0.0" ||
+    host.endsWith(".local") ||
+    window.location.search.includes("debug_gps=true")
+  );
+}
+
+function updateTestGpsModeVisibility() {
+  const testBar = document.querySelector(".checkin-test-bar");
+  const chkSimulate = document.getElementById("chk-simulate-location");
+  if (!testBar) return;
+
+  if (isLocalOrDevEnvironment()) {
+    testBar.style.display = "block";
+  } else {
+    testBar.style.display = "none";
+    if (chkSimulate) chkSimulate.checked = false;
+  }
+}
+
+/**
+ * テスト・検証用スポット選択プルダウンの充填
+ */
+function populateDemoSpotSelect() {
+  const demoSelect = document.getElementById("demo-spot-select");
+  if (!demoSelect) return;
+
+  const facilities = (mgr.master && Array.isArray(mgr.master.facilities) && mgr.master.facilities.length > 0)
+    ? mgr.master.facilities
+    : [
+      { id: "FAC_C001", name: "那須ミッドシティホテル", regionId: "REG_NASUSHIOBARA", character: "狩野みるく" },
+      { id: "FAC_C002", name: "高野山真言宗 高福寺", regionId: "REG_NASUMACHI", character: "那須乃つつじ" },
+      { id: "FAC_C003", name: "光丸山法輪寺", regionId: "REG_OTAWARA", character: "大俵ちか" }
+    ];
+
+  const characters = (mgr.master && Array.isArray(mgr.master.characters))
+    ? mgr.master.characters
+    : [
+      { id: "CHAR_MILK", name: "狩野みるく" },
+      { id: "CHAR_TSUTSUJI", name: "那須乃つつじ" },
+      { id: "CHAR_CHIKA", name: "大俵ちか" }
+    ];
+
+  const regions = (mgr.master && Array.isArray(mgr.master.regions))
+    ? mgr.master.regions
+    : [
+      { id: "REG_NASUSHIOBARA", name: "那須塩原市", characterId: "CHAR_MILK" },
+      { id: "REG_NASUMACHI", name: "那須町", characterId: "CHAR_TSUTSUJI" },
+      { id: "REG_OTAWARA", name: "大田原市", characterId: "CHAR_CHIKA" }
+    ];
+
+  const isEn = memberCurrentLang === "en";
+  const currentVal = demoSelect.value;
+
+  demoSelect.innerHTML = facilities.map(f => {
+    const reg = regions.find(r => r.id === f.regionId);
+    const char = characters.find(c => (reg && reg.characterId === c.id) || (f.character && f.character === c.name));
+    const charName = char ? (isEn ? (EN_MAP.characters[char.name] || char.name) : char.name) : (isEn ? "Guardian Girl" : "守護ガール");
+    const spotName = isEn ? (EN_MAP.facilities[f.name] || f.name) : f.name;
+    const regName = reg ? (isEn ? reg.name : reg.name) : "";
+    return `<option value="${f.id}">📍 ${spotName}（${charName} / ${regName}）</option>`;
+  }).join("");
+
+  if (currentVal && facilities.some(f => f.id === currentVal)) {
+    demoSelect.value = currentVal;
+  }
+}
+
+/**
  * 2. 現地チェックインシステム
  */
 function setupCheckinSystem() {
@@ -1039,19 +1170,9 @@ function setupCheckinSystem() {
   const targetCharLabel = document.getElementById("target-char-label");
   const btnSampleFeed = document.getElementById("btn-sample-feed");
 
-  // スポット一覧のプルダウン充填
-  if (demoSelect && mgr.master) {
-    const isEn = memberCurrentLang === "en";
-    demoSelect.innerHTML = mgr.master.facilities.map(f => {
-      const char = mgr.master.characters.find(c => {
-        const reg = mgr.master.regions.find(r => r.id === f.regionId);
-        return reg && reg.characterId === c.id;
-      });
-      const charName = char ? (isEn ? (EN_MAP.characters[char.name] || char.name) : char.name) : (isEn ? "Guardian Girl" : "守護ガール");
-      const spotName = isEn ? (EN_MAP.facilities[f.name] || f.name) : f.name;
-      return `<option value="${f.id}">${spotName} (${charName})</option>`;
-    }).join("");
-  }
+  // 本番環境の非表示制御とスポット選択肢の充填
+  updateTestGpsModeVisibility();
+  populateDemoSpotSelect();
 
   if (startBtn) {
     startBtn.onclick = async () => {
@@ -1197,6 +1318,17 @@ function setupCheckinSystem() {
         }) || mgr.master.characters[0];
 
         const res = mgr.processCheckin(currentTargetSpot, costume, char);
+
+        // Cloud Run API 連携（ローカルEmulator / バックエンドAPIとの同期）
+        if (window.goenClient && typeof window.goenClient.checkinPanel === "function") {
+          window.goenClient.checkinPanel({
+            storeId: currentTargetSpot.id,
+            userLat: currentTargetSpot.lat || 36.933365,
+            userLng: currentTargetSpot.lng || 140.017654,
+            gpsAccuracy: 15,
+            imagePayload: { recognized: true, score: 0.885, character: char.name }
+          }).catch(err => console.log("[API Checkin sync note]", err.message));
+        }
 
         if (res.success) {
           renderMemberCard();
@@ -1472,15 +1604,19 @@ function renderGoodsCollection() {
   container.innerHTML = goodsList.map(g => {
     const isWant = mgr.member.wantsGoods.includes(g.id);
     const isOwn = mgr.member.ownsGoods.includes(g.id);
-    const gName = isEn ? (g.nameEn || g.name) : g.name;
-    const facName = isEn ? (EN_MAP.facilities[g.facilityName] || g.facilityName) : g.facilityName;
+    const gName = (isEn ? (g.nameEn || g.name) : g.name) || "ご縁グッズ";
+    const facObj = (mgr.master && mgr.master.facilities) ? mgr.master.facilities.find(f => f.id === g.facilityId) : null;
+    const rawFacName = g.facilityName || (facObj ? facObj.name : "") || (isEn ? "Partner Spot" : "提携スポット");
+    const facName = isEn ? (EN_MAP.facilities[rawFacName] || rawFacName) : rawFacName;
+    const safeGName = String(gName).replace(/'/g, "\\'");
+    const safeFacName = String(facName).replace(/'/g, "\\'");
 
     return `
       <div class="goods-card">
         <div>
           <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
             <span style="font-size: 11px; color: #00875a; font-weight: 700;">${t.goodsStockIn}</span>
-            <span style="font-size: 13px; font-weight: 800; color: var(--navy);">¥${g.price.toLocaleString()}</span>
+            <span style="font-size: 13px; font-weight: 800; color: var(--navy);">¥${g.price ? g.price.toLocaleString() : 0}</span>
           </div>
           <div class="goods-name">${gName}</div>
           <div style="font-size: 11px; color: #666;">📍 ${facName}</div>
@@ -1493,7 +1629,7 @@ function renderGoodsCollection() {
             ${isOwn ? '🎒 ' + (isEn ? 'Owned' : '所持中') : t.goodsBtnOwn}
           </button>
           ${g.canReserve ? `
-            <button class="btn-primary" style="width: 100%; font-size: 11px; padding: 6px; margin-top: 4px;" onclick="openReservationModal('${g.id}', '${gName.replace(/'/g, "\\'")}', '${facName.replace(/'/g, "\\'")}')">
+            <button class="btn-primary" style="width: 100%; font-size: 11px; padding: 6px; margin-top: 4px;" onclick="openReservationModal('${g.id}', '${safeGName}', '${safeFacName}')">
               ${t.goodsReserveBtn}
             </button>
           ` : ''}
