@@ -16,7 +16,7 @@
 
 const http = require('http');
 const url = require('url');
-const { processPanelCheckin, CHARACTER_PANEL_REGISTRY } = require('./panel_checkin_engine');
+const { processPanelCheckin, CHARACTER_PANEL_REGISTRY, verifyImageOnServer } = require('./panel_checkin_engine');
 
 const PORT = process.env.API_PORT || 8091;
 
@@ -551,6 +551,35 @@ const server = http.createServer(async (req, res) => {
       costume_name: result.costume_name,
       store_name: result.store_name,
       message: result.message
+    });
+  }
+
+  // =================================================================
+  // 6-B. キャラクターパネル画像認識 専用検証エンドポイント（ポイント・実績付与を完全分離）
+  // (POST /api/checkin/verify-image)
+  // =================================================================
+  if (pathName === '/api/checkin/verify-image' && method === 'POST') {
+    const body = await parseJsonBody(req);
+    const { store_id, image_payload } = body;
+
+    const panelMeta = CHARACTER_PANEL_REGISTRY[store_id];
+    if (!panelMeta) {
+      return sendJson(res, 404, { error: '指定された店舗・パネルが登録されていません' });
+    }
+
+    // サーバー側直接解析（ポイント付与・スタンプ帳記録は一切行わない）
+    const imageResult = verifyImageOnServer(panelMeta, image_payload);
+
+    return sendJson(res, 200, {
+      success: true,
+      store_id,
+      store_name: panelMeta.store_name,
+      character_name: panelMeta.character_name,
+      costume_name: panelMeta.costume_name,
+      image_result: imageResult,
+      points_awarded: 0,
+      record_created: false,
+      message: '画像認識専用検証を実行しました（ポイント付与・訪問実績は一切記録されません）'
     });
   }
 
