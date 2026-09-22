@@ -733,4 +733,37 @@ body {
   z-index: 999999 !important;
 }
 
+/* 登録企業・店舗管理: 卸グッズの複数選択 */
+.goods-order-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #dbeafe;
+  border-radius: 5px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.goods-order-item small { color: #2563eb; }
+
+.goods-order-item input[type="number"] {
+  min-width: 0;
+  padding: 5px;
+  text-align: center;
+}
+
+.goods-order-item input[type="number"]:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+@media (max-width: 680px) {
+  #goods-order-items { grid-template-columns: 1fr !important; }
+}
+
 

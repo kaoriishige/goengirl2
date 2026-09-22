@@ -6,6 +6,57 @@ const DEFAULT_DATA = {
   payments: []
 };
 
+// 添付「グッズ単価2.pdf」の卸値（税込）。画面表示・請求額ともこの固定単価を使用する。
+const GOODS_WHOLESALE_CATALOG = Object.freeze({
+  "wood-key-small": { name: "木製キーホルダー 小", unitPriceInclTax: 400 },
+  "wood-key-large": { name: "木製キーホルダー 大", unitPriceInclTax: 500 },
+  "wood-stand-small": { name: "木製スタンド 小", unitPriceInclTax: 700 },
+  "wood-stand-large": { name: "木製スタンド 大", unitPriceInclTax: 1000 },
+  "wood-ema-badge": { name: "木製絵馬バッジ", unitPriceInclTax: 450 },
+  "acrylic-amulet": { name: "アクリル御守り（寺社仏閣限定）", unitPriceInclTax: 500 },
+  "wood-ema-large": { name: "木製絵馬 大", unitPriceInclTax: 850 },
+  "acrylic-key-small": { name: "アクキー 小", unitPriceInclTax: 400 },
+  "acrylic-key-large": { name: "アクキー 大", unitPriceInclTax: 500 },
+  "acrylic-stand-small": { name: "アクスタ 小", unitPriceInclTax: 700 },
+  "acrylic-stand-large": { name: "アクスタ 大", unitPriceInclTax: 1000 },
+  "goen-in-washi": { name: "ご縁印 和紙", unitPriceInclTax: 200 },
+  skeleton: { name: "スケルトン", unitPriceInclTax: 250 }
+});
+
+const PANEL_PRICES = Object.freeze({
+  "等身大パネル": 150000,
+  "SDパネル": 110000
+});
+
+function getSelectedGoodsOrder() {
+  return Array.from(document.querySelectorAll(".goods-item-check:checked"))
+    .map((check) => {
+      const id = check.dataset.goodsId;
+      const product = GOODS_WHOLESALE_CATALOG[id];
+      const quantityInput = document.querySelector(`.goods-item-quantity[data-goods-id="${id}"]`);
+      const quantity = Math.max(1, parseInt(quantityInput?.value, 10) || 1);
+      return product ? { id, name: product.name, unitPriceInclTax: product.unitPriceInclTax, quantity, lineTotalInclTax: product.unitPriceInclTax * quantity } : null;
+    })
+    .filter(Boolean);
+}
+
+function getGoodsOrderTotalInclTax(items = getSelectedGoodsOrder()) {
+  return items.reduce((total, item) => total + item.lineTotalInclTax, 0);
+}
+
+function hydrateGoodsOrder(items = []) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  document.querySelectorAll(".goods-item-check").forEach((check) => {
+    const savedItem = byId.get(check.dataset.goodsId);
+    const quantityInput = document.querySelector(`.goods-item-quantity[data-goods-id="${check.dataset.goodsId}"]`);
+    check.checked = Boolean(savedItem);
+    if (quantityInput) {
+      quantityInput.value = savedItem?.quantity || 1;
+      quantityInput.disabled = !savedItem;
+    }
+  });
+}
+
 // ========== GitHub 自動同期 ==========
 const GH_OWNER = "kaoriishige";
 const GH_REPO  = "goengirl";
@@ -417,14 +468,46 @@ function setupEventListeners() {
   }
 
   // Dynamic Options (Goods & SNS) & Real-time Calculation
+  const panelTypeInput = document.getElementById("form-company-panel");
   const panelFeeInput = document.getElementById("form-company-panel-fee");
   const goodsCheckbox = document.getElementById("form-company-goods-enabled");
+  const goodsPackageInput = document.getElementById("form-company-goods-package");
   const goodsAmountInput = document.getElementById("form-company-goods-amount");
   const goodsDetails = document.getElementById("goods-order-details");
+  const goodsOrderSummary = document.getElementById("goods-order-summary");
   const snsCheckbox = document.getElementById("form-company-sns-enabled");
   const snsDetails = document.getElementById("sns-plan-details");
   const snsTypeRadios = document.querySelectorAll("input[name='form-company-sns-billing-type']");
   const snsMonthlyMethodBox = document.getElementById("sns-monthly-payment-method");
+
+  function syncPanelPrice() {
+    const selectedPrice = PANEL_PRICES[panelTypeInput?.value];
+    if (selectedPrice && panelFeeInput) panelFeeInput.value = selectedPrice;
+  }
+
+  function syncGoodsOrder() {
+    const isCustomOrder = goodsPackageInput?.value === "カスタム発注（別途見積）";
+    const selectedItems = getSelectedGoodsOrder();
+    document.querySelectorAll(".goods-item-check").forEach((check) => {
+      const quantityInput = document.querySelector(`.goods-item-quantity[data-goods-id="${check.dataset.goodsId}"]`);
+      if (quantityInput) quantityInput.disabled = !check.checked;
+    });
+
+    const total = isCustomOrder ? (parseInt(goodsAmountInput?.value, 10) || 0) : getGoodsOrderTotalInclTax(selectedItems);
+    if (goodsAmountInput) {
+      goodsAmountInput.readOnly = !isCustomOrder;
+      goodsAmountInput.style.background = isCustomOrder ? "#fff" : "#eef2f7";
+      if (!isCustomOrder) goodsAmountInput.value = total;
+    }
+    if (goodsOrderSummary) {
+      goodsOrderSummary.textContent = isCustomOrder
+        ? "カスタム発注です。個別見積に基づく税込合計額を入力してください。"
+        : selectedItems.length
+        ? `選択商品: ${selectedItems.map((item) => `${item.name} ×${item.quantity}`).join("、")} ／ 合計 ¥${total.toLocaleString()}（税込）`
+        : "商品を選択してください。";
+    }
+    updateModalBillingSummary();
+  }
 
   // Real-time Billing Summary Calculation
   function updateModalBillingSummary() {
@@ -432,8 +515,9 @@ function setupEventListeners() {
     const panelTax = Math.round(panelFee * 1.1);
 
     const isGoods = goodsCheckbox?.checked;
-    const goodsFee = isGoods ? (parseInt(goodsAmountInput?.value, 10) || 0) : 0;
-    const goodsTax = Math.round(goodsFee * 1.1);
+    // 卸値表は税込価格。ここで税を重ねて計算しない。
+    const goodsTax = isGoods ? (parseInt(goodsAmountInput?.value, 10) || 0) : 0;
+    const goodsFee = isGoods ? Math.round(goodsTax / 1.1) : 0;
 
     const isSns = snsCheckbox?.checked;
     const selectedSnsType = document.querySelector("input[name='form-company-sns-billing-type']:checked")?.value || "毎月課金";
@@ -466,9 +550,11 @@ function setupEventListeners() {
     if (summaryPanelEl) {
       summaryPanelEl.innerHTML = `税別 ¥${panelFee.toLocaleString()} <span style="font-weight: 700; color: #172b4d;">(税込 ¥${panelTax.toLocaleString()})</span>`;
     }
+    const summaryPanelLabel = document.getElementById("summary-panel-label");
+    if (summaryPanelLabel && panelTypeInput) summaryPanelLabel.textContent = `① ${panelTypeInput.value}導入費 (請求書払い)`;
     if (summaryGoodsEl) {
       if (isGoods) {
-        summaryGoodsEl.innerHTML = `税別 ¥${goodsFee.toLocaleString()} <span style="font-weight: 700; color: #172b4d;">(税込 ¥${goodsTax.toLocaleString()})</span>`;
+        summaryGoodsEl.innerHTML = `<span style="font-weight: 700; color: #172b4d;">税込 ¥${goodsTax.toLocaleString()}</span>`;
       } else {
         summaryGoodsEl.innerHTML = `<span style="color: #888;">発注なし (¥0)</span>`;
       }
@@ -493,7 +579,7 @@ function setupEventListeners() {
         summaryFlowEl.innerHTML = `
           <strong>【お支払い方法】</strong><br>
           ・初回一括ご請求書発行額：<strong style="color: #0052cc; font-size: 14px;">¥${totalIncluded.toLocaleString()}（税込）</strong><br>
-          <small style="color: #666;">（内訳: パネル ¥${panelTax.toLocaleString()} ${isGoods ? `+ グッズ ¥${goodsTax.toLocaleString()} ` : ''}${isSns ? '+ PR動画年間一括 ¥110,000' : ''}）</small>
+          <small style="color: #666;">（内訳: パネル ¥${panelTax.toLocaleString()} ${isGoods ? `+ グッズ ¥${goodsTax.toLocaleString()}（税込）` : ''}${isSns ? '+ PR動画年間一括 ¥110,000' : ''}）</small>
         `;
       } else {
         const initialInvoice = panelTax + goodsTax;
@@ -508,12 +594,21 @@ function setupEventListeners() {
   }
 
   // Bind real-time recalculation
+  if (panelTypeInput) panelTypeInput.addEventListener("change", () => {
+    syncPanelPrice();
+    updateModalBillingSummary();
+  });
   if (panelFeeInput) panelFeeInput.addEventListener("input", updateModalBillingSummary);
+  document.querySelectorAll(".goods-item-check, .goods-item-quantity").forEach((input) => {
+    input.addEventListener("change", syncGoodsOrder);
+    input.addEventListener("input", syncGoodsOrder);
+  });
+  if (goodsPackageInput) goodsPackageInput.addEventListener("change", syncGoodsOrder);
   if (goodsAmountInput) goodsAmountInput.addEventListener("input", updateModalBillingSummary);
   if (goodsCheckbox) {
     goodsCheckbox.addEventListener("change", () => {
       if (goodsDetails) goodsDetails.style.display = goodsCheckbox.checked ? "block" : "none";
-      updateModalBillingSummary();
+      syncGoodsOrder();
     });
   }
   if (snsCheckbox) {
@@ -652,6 +747,9 @@ function setupEventListeners() {
       // Reset options
       if (goodsCheckbox) goodsCheckbox.checked = false;
       if (goodsDetails) goodsDetails.style.display = "none";
+      hydrateGoodsOrder();
+      if (goodsAmountInput) goodsAmountInput.value = 0;
+      if (goodsPackageInput) goodsPackageInput.value = "単品・複数選択（卸値・税込）";
       if (snsCheckbox) snsCheckbox.checked = true;
       if (snsDetails) snsDetails.style.display = "block";
       const monthlyRadio = document.getElementById("sns-type-monthly");
@@ -690,7 +788,7 @@ function setupEventListeners() {
       // 2. Validate Panel Requirements (すべて入力必須)
       const panelTypeVal = document.getElementById("form-company-panel").value.trim();
       if (!panelTypeVal) {
-        alert("パネル形態・仕様（例: 等身大パネル 巫女Ver.）を入力してください。");
+        alert("パネル形態・仕様を選択してください。");
         document.getElementById("form-company-panel").focus();
         return;
       }
@@ -736,8 +834,21 @@ function setupEventListeners() {
 
       const goodsEnabled = document.getElementById("form-company-goods-enabled").checked;
       const goodsPackage = goodsEnabled ? document.getElementById("form-company-goods-package").value : "発注なし";
-      const goodsAmount = goodsEnabled ? (parseInt(document.getElementById("form-company-goods-amount").value, 10) || 50000) : 0;
-      const goodsAmountTax = Math.round(goodsAmount * 1.1);
+      const goodsSelections = goodsEnabled ? getSelectedGoodsOrder() : [];
+      const isCustomGoodsOrder = goodsPackage === "カスタム発注（別途見積）";
+      if (goodsEnabled && !isCustomGoodsOrder && goodsSelections.length === 0) {
+        alert("発注するグッズを1点以上選択してください。");
+        return;
+      }
+      // 添付単価表の卸値は税込。登録額・請求額には税込合計をそのまま使う。
+      const goodsAmountTax = goodsEnabled
+        ? (isCustomGoodsOrder ? (parseInt(document.getElementById("form-company-goods-amount").value, 10) || 0) : getGoodsOrderTotalInclTax(goodsSelections))
+        : 0;
+      if (goodsEnabled && goodsAmountTax <= 0) {
+        alert("グッズ仕入れ発注金額（税込）を入力してください。");
+        return;
+      }
+      const goodsAmount = goodsEnabled ? Math.round(goodsAmountTax / 1.1) : 0;
 
       const snsEnabled = document.getElementById("form-company-sns-enabled").checked;
       let snsBillingType = "未契約";
@@ -795,8 +906,10 @@ function setupEventListeners() {
         panelFeeTax: panelFeeTax,
         goodsEnabled: goodsEnabled,
         goodsPackage: goodsPackage,
+        goodsSelections: goodsSelections,
         goodsAmount: goodsAmount,
         goodsAmountTax: goodsAmountTax,
+        goodsAmountInclTax: goodsAmountTax,
         snsEnabled: snsEnabled,
         snsBillingType: snsBillingType,
         snsPaymentMethod: snsPaymentMethod,
@@ -872,12 +985,12 @@ function setupEventListeners() {
         });
 
         // Invoice B: Goods Wholesale Order (請求書で一括清算)
-        if (goodsEnabled && goodsAmount > 0) {
+        if (goodsEnabled && goodsAmountTax > 0) {
           store.data.payments.unshift({
             id: "INV-GD-" + String(store.data.payments.length + 1).padStart(3, "0"),
             companyId: newId,
             companyName: formData.name,
-            billingItem: `公式グッズ初回卸仕入れ (${goodsPackage}) [税別¥${goodsAmount.toLocaleString()} + 税¥${(goodsAmountTax - goodsAmount).toLocaleString()}]`,
+            billingItem: `公式グッズ初回卸仕入れ（${goodsPackage}）: ${goodsSelections.length ? goodsSelections.map((item) => `${item.name}×${item.quantity}`).join("、") : "個別見積分"} [税込¥${goodsAmountTax.toLocaleString()}]`,
             amount: goodsAmountTax,
             method: "請求書で一括清算 (銀行振込)",
             dueDate: dueStr,
@@ -1195,7 +1308,12 @@ function editCompany(id) {
   if (panelNoImgLabel) panelNoImgLabel.style.display = previewSrc ? "none" : "block";
   if (panelImgDataInput) panelImgDataInput.value = previewSrc;
 
-  document.getElementById("form-company-panel").value = c.panelType || "";
+  const panelTypeInput = document.getElementById("form-company-panel");
+  // 旧データにだけ存在する仕様名も、編集時に失われないよう選択肢として保持する。
+  if (panelTypeInput && c.panelType && !Array.from(panelTypeInput.options).some((option) => option.value === c.panelType)) {
+    panelTypeInput.add(new Option(`${c.panelType}（登録済み）`, c.panelType));
+  }
+  if (panelTypeInput) panelTypeInput.value = c.panelType || "等身大パネル";
   document.getElementById("form-company-panel-location").value = c.panelLocation || "";
   document.getElementById("form-company-panel-fee").value = c.panelFee || 150000;
 
@@ -1205,8 +1323,14 @@ function editCompany(id) {
   if (goodsCheckbox) {
     goodsCheckbox.checked = !!c.goodsEnabled;
     if (goodsDetails) goodsDetails.style.display = c.goodsEnabled ? "block" : "none";
-    if (c.goodsPackage) document.getElementById("form-company-goods-package").value = c.goodsPackage;
-    if (c.goodsAmount) document.getElementById("form-company-goods-amount").value = c.goodsAmount;
+    const goodsPackageInput = document.getElementById("form-company-goods-package");
+    const isKnownPackage = c.goodsPackage && Array.from(goodsPackageInput.options).some((option) => option.value === c.goodsPackage);
+    if (c.goodsPackage && isKnownPackage) goodsPackageInput.value = c.goodsPackage;
+    if (c.goodsEnabled && !Array.isArray(c.goodsSelections)) goodsPackageInput.value = "カスタム発注（別途見積）";
+    hydrateGoodsOrder(c.goodsSelections || []);
+    const savedGoodsAmount = c.goodsAmountInclTax || c.goodsAmountTax || 0;
+    if (savedGoodsAmount) document.getElementById("form-company-goods-amount").value = savedGoodsAmount;
+    document.querySelector(".goods-item-check")?.dispatchEvent(new Event("change"));
   }
 
   // SNS

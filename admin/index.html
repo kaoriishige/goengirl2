@@ -1253,7 +1253,11 @@
               </div>
               <div class="form-group">
                 <label for="form-company-panel">パネル形態・仕様 <span style="color:red;">*</span></label>
-                <input type="text" id="form-company-panel" required placeholder="例: 等身大パネル（巫女Ver.） / SD卓上パネル">
+                <select id="form-company-panel" required>
+                  <option value="等身大パネル">等身大パネル（税別 ¥150,000）</option>
+                  <option value="SDパネル">SDパネル（税別 ¥110,000）</option>
+                </select>
+                <small style="display:block; margin-top:4px; color:#666;">選択した仕様に応じて、初期導入費を自動設定します。</small>
               </div>
             </div>
 
@@ -1300,18 +1304,14 @@
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px;">
               <div class="form-group">
-                <label>パネル清算方法</label>
-                <input type="text" value="請求書で一括清算（銀行振込）" readonly style="background: #eef2f7; color: #1a73e8; font-weight: 600;">
+                <label>パネルのお支払い</label>
+                <input type="text" value="請求書払い（銀行振込）" readonly style="background: #eef2f7; color: #1a73e8; font-weight: 600;">
               </div>
               <div class="form-group">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                   <label for="form-company-panel-fee" style="margin-bottom: 0;">初期パネル導入費 (税別) <span style="color:red;">*</span></label>
-                  <div style="display: flex; gap: 4px;">
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('form-company-panel-fee').value=150000; document.getElementById('form-company-panel-fee').dispatchEvent(new Event('input'));" style="font-size: 10px; padding: 2px 6px;">等身大 (¥150,000)</button>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('form-company-panel-fee').value=110000; document.getElementById('form-company-panel-fee').dispatchEvent(new Event('input'));" style="font-size: 10px; padding: 2px 6px;">SDパネル50cm (¥110,000)</button>
-                  </div>
                 </div>
-                <input type="number" id="form-company-panel-fee" value="150000" required step="1000">
+                <input type="number" id="form-company-panel-fee" value="150000" required step="1000" readonly style="background: #eef2f7;">
               </div>
             </div>
           </div>
@@ -1330,7 +1330,7 @@
                     <span>店頭物販用 公式グッズ初回仕入れセットを発注する</span>
                     <span class="billing-badge invoice">請求書一括</span>
                   </div>
-                  <div class="radio-card-desc">アクリルスタンド、合格祈願・良縁絵馬、缶バッジ等の店頭物販用スターターキットを納品します。</div>
+                  <div class="radio-card-desc">添付の単価表にある商品を複数選択して、税込の卸値で発注します。</div>
                 </div>
               </label>
             </div>
@@ -1339,15 +1339,38 @@
                 <div class="form-group">
                   <label for="form-company-goods-package">発注セット種別</label>
                   <select id="form-company-goods-package">
-                    <option value="スターターアソートセット (3種計90個)">スターターアソートセット (3種計90個)</option>
-                    <option value="大型店舗向けボリュームセット (全種計200個)">大型店舗向けボリュームセット (全種計200個)</option>
-                    <option value="カスタム発注">カスタム発注（個別指定）</option>
+                    <option value="単品・複数選択（卸値・税込）">単品・複数選択（卸値・税込）</option>
+                    <option value="カスタム発注（別途見積）">カスタム発注（別途見積）</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="form-company-goods-amount">グッズ仕入れ発注金額 (税別)</label>
-                  <input type="number" id="form-company-goods-amount" value="50000" step="1000">
+                  <label for="form-company-goods-amount">グッズ仕入れ発注金額（税込）</label>
+                  <input type="number" id="form-company-goods-amount" value="0" readonly style="background: #eef2f7;">
                 </div>
+              </div>
+              <div style="margin-top: 8px; padding: 10px; background: #f8fafc; border: 1px solid #dbeafe; border-radius: 6px;">
+                <strong style="font-size: 12px; color: #1e3a8a;">商品別 卸値（税込）・数量</strong>
+                <p style="margin: 4px 0 8px; font-size: 11px; color: #64748b;">必要な商品だけをチェックし、数量を入力してください。複数選択できます。</p>
+                <div id="goods-order-items" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="wood-key-small"><span>木製キーホルダー 小<br><small>卸値 ¥400（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="wood-key-small" min="1" value="1" disabled aria-label="木製キーホルダー 小の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="wood-key-large"><span>木製キーホルダー 大<br><small>卸値 ¥500（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="wood-key-large" min="1" value="1" disabled aria-label="木製キーホルダー 大の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="wood-stand-small"><span>木製スタンド 小<br><small>卸値 ¥700（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="wood-stand-small" min="1" value="1" disabled aria-label="木製スタンド 小の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="wood-stand-large"><span>木製スタンド 大<br><small>卸値 ¥1,000（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="wood-stand-large" min="1" value="1" disabled aria-label="木製スタンド 大の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="wood-ema-badge"><span>木製絵馬バッジ<br><small>卸値 ¥450（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="wood-ema-badge" min="1" value="1" disabled aria-label="木製絵馬バッジの数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="acrylic-amulet"><span>アクリル御守り（寺社仏閣限定）<br><small>卸値 ¥500（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="acrylic-amulet" min="1" value="1" disabled aria-label="アクリル御守りの数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="wood-ema-large"><span>木製絵馬 大<br><small>卸値 ¥850（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="wood-ema-large" min="1" value="1" disabled aria-label="木製絵馬 大の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="acrylic-key-small"><span>アクキー 小<br><small>卸値 ¥400（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="acrylic-key-small" min="1" value="1" disabled aria-label="アクキー 小の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="acrylic-key-large"><span>アクキー 大<br><small>卸値 ¥500（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="acrylic-key-large" min="1" value="1" disabled aria-label="アクキー 大の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="acrylic-stand-small"><span>アクスタ 小<br><small>卸値 ¥700（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="acrylic-stand-small" min="1" value="1" disabled aria-label="アクスタ 小の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="acrylic-stand-large"><span>アクスタ 大<br><small>卸値 ¥1,000（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="acrylic-stand-large" min="1" value="1" disabled aria-label="アクスタ 大の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="goen-in-washi"><span>ご縁印 和紙<br><small>卸値 ¥200（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="goen-in-washi" min="1" value="1" disabled aria-label="ご縁印 和紙の数量"></label>
+                  <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="skeleton"><span>スケルトン<br><small>卸値 ¥250（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="skeleton" min="1" value="1" disabled aria-label="スケルトンの数量"></label>
+                </div>
+                <div id="goods-order-summary" style="margin-top:8px; font-size:12px; color:#475569;">商品を選択してください。</div>
+              </div>
+              <div style="margin-top: 10px; padding: 10px; border: 1px solid #93c5fd; border-radius: 6px; background: #eff6ff; color: #1d4ed8; font-size: 12px; line-height: 1.6;">
+                <strong>🧾 パネル・グッズのお支払い</strong><br>
+                請求書払い（銀行振込）で一括請求します。登録後、請求管理に「請求中」として追加されます。
               </div>
             </div>
           </div>
@@ -1438,11 +1461,11 @@
               <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
                 <tbody>
                   <tr style="border-bottom: 1px solid #edf2f7;">
-                    <td style="padding: 6px 0; color: #555;">① 等身大パネル導入費 (請求書一括)</td>
+                    <td style="padding: 6px 0; color: #555;" id="summary-panel-label">① 等身大パネル導入費 (請求書払い)</td>
                     <td style="padding: 6px 0; text-align: right;" id="summary-panel-amount">税別 ¥150,000 <span style="font-weight: 700; color: #172b4d;">(税込 ¥165,000)</span></td>
                   </tr>
                   <tr style="border-bottom: 1px solid #edf2f7;" id="summary-goods-row">
-                    <td style="padding: 6px 0; color: #555;">② 公式グッズ初回卸仕入れ (請求書一括)</td>
+                    <td style="padding: 6px 0; color: #555;">② 公式グッズ初回卸仕入れ (請求書払い)</td>
                     <td style="padding: 6px 0; text-align: right;" id="summary-goods-amount">発注なし (¥0)</td>
                   </tr>
                   <tr style="border-bottom: 1px solid #edf2f7;" id="summary-sns-row">
