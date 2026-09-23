@@ -52,6 +52,9 @@ function renderGoenNetworkTab() {
       </div>
 
       <div style="display: flex; gap: 8px;">
+        <a class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700; text-decoration:none;" href="${demo ? './#goen-network' : '?demo=1#goen-network'}">
+          ${demo ? '通常の管理表示へ戻る' : '🧪 テスト表示を開く'}
+        </a>
         <button class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700;" onclick="openSystemSettingsModal()">
           ⚙️ 運営者・担当者設定
         </button>
