@@ -123,7 +123,17 @@ async function run() {
     assert(approved.status === 200 && approved.data.video_job_ids.length > 0, '運営が公式素材を承認し動画制作キューへ自動登録できる');
 
     const jobs = await request('GET', '/api/admin/network-operations', undefined, adminLogin.data.token);
-    assert(jobs.data.video_jobs.some(job => job.spot_id === spotId && job.status === 'READY_FOR_SCRIPT'), '運用管理ページに動画制作待ちが表示される');
+    const videoJob = jobs.data.video_jobs.find(job => job.spot_id === spotId && job.status === 'READY_FOR_SCRIPT');
+    assert(videoJob, '運用管理ページに動画制作待ちが表示される');
+
+    const preview = await request('POST', `/api/admin/video-jobs/${encodeURIComponent(videoJob.job_id)}/preview`, { preview_url: 'https://example.com/preview.mp4' }, adminLogin.data.token);
+    assert(preview.status === 200, '完成動画を紹介先の確認待ちへ送れる');
+
+    const reviewProfile = await request('POST', '/api/spot-portal/profile', { token: manageToken });
+    assert(reviewProfile.status === 200 && reviewProfile.data.video_reviews.some(job => job.job_id === videoJob.job_id && job.status === 'AWAITING_SPOT_REVIEW'), '紹介先マイページで完成動画を確認できる');
+
+    const approval = await request('POST', '/api/spot-portal/video-review/decision', { token: manageToken, job_id: videoJob.job_id, action: 'APPROVE' });
+    assert(approval.status === 200 && approval.data.status === 'APPROVED_FOR_PUBLICATION', '紹介先自身が公開可を登録できる');
 
     const publicList = await request('GET', '/api/spots/public');
     const activeSpot = publicList.data.spots.find(spot => spot.spot_id === spotId);

@@ -210,6 +210,38 @@ async function loadSpotProfile() {
   document.getElementById('profile-contact-role').value = priv.contact_person_role || '';
   document.getElementById('profile-contact-email').value = priv.contact_email || '';
   renderNetworkStatus(res.data);
+  renderVideoReviews(res.data.video_reviews || []);
+}
+
+function renderVideoReviews(reviews) {
+  const card = document.getElementById('video-review-card');
+  const list = document.getElementById('video-review-list');
+  if (!card || !list) return;
+  if (!reviews.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  list.innerHTML = reviews.map(review => {
+    const pending = review.status === 'AWAITING_SPOT_REVIEW';
+    const statusText = pending ? '確認をお願いします' : review.status === 'REVISION_REQUESTED' ? '修正中です' : '公開可を登録済みです';
+    const preview = review.preview_url
+      ? `<video controls preload="metadata" playsinline style="width:100%; max-width:560px; border-radius:8px; background:#111; margin:8px 0;"><source src="${escapeHtml(review.preview_url)}"></video>`
+      : '';
+    const actions = pending ? `
+      <div class="form-group" style="margin-top:10px;"><label class="form-label">修正したい内容（修正依頼の場合は必須）</label><textarea class="form-textarea" id="review-notes-${escapeHtml(review.job_id)}" rows="2" placeholder="例：2秒目の写真を別のものにしてください"></textarea></div>
+      <div class="btn-group"><button class="btn btn-primary" onclick="decideVideoReview('${escapeHtml(review.job_id)}', 'APPROVE')">内容を確認し、公開を許可する</button><button class="btn btn-secondary" onclick="decideVideoReview('${escapeHtml(review.job_id)}', 'REQUEST_REVISION')">修正を依頼する</button><button class="btn btn-danger" onclick="decideVideoReview('${escapeHtml(review.job_id)}', 'STOP')">この動画の掲載を停止する</button></div>`
+      : `<p style="font-size:13px; margin:8px 0 0;">${review.status === 'REVISION_REQUESTED' ? '修正内容：' + escapeHtml(review.review_notes || '') : '紹介先による公開可を登録済みです。'} </p>`;
+    return `<div style="border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:12px; background:#fafbfc;"><strong>${statusText}</strong><br><small>紹介元：${escapeHtml(review.source_store_id || 'ご縁ガール提携企業・店舗')}</small>${preview}${actions}</div>`;
+  }).join('');
+}
+
+async function decideVideoReview(jobId, action) {
+  const notesElement = document.getElementById(`review-notes-${jobId}`);
+  const notes = notesElement ? notesElement.value.trim() : '';
+  const labels = { APPROVE: '公開可', REQUEST_REVISION: '修正依頼', STOP: '掲載停止' };
+  if (!confirm(`この動画を「${labels[action]}」として送信します。よろしいですか？`)) return;
+  const res = await window.goenApi.decideSpotVideoReview({ token: currentToken, job_id: jobId, action, notes });
+  if (!res.ok) return alert('送信できませんでした: ' + (res.error || '確認してください'));
+  alert(res.data.message);
+  await loadSpotProfile();
 }
 
 function renderNetworkStatus(profile) {

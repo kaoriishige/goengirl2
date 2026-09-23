@@ -176,12 +176,29 @@ function renderNetworkOperations(data) {
         <span>${escapeHtml(asset.spot_name)} — ${escapeHtml(asset.original_name)}<br><small>画像の内容：${escapeHtml(asset.caption || '未入力')}</small></span>
         <button class="btn btn-primary btn-sm" onclick="approveNetworkAsset('${asset.asset_id}')">承認して掲載可能にする</button>
       </div>`).join('')}</div>` : '<span>現在、確認待ちの素材はありません。</span>'}
-    ${videoJobs.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px; margin-top:14px;"><strong>自動動画制作キュー</strong>${videoJobs.map(job => `
+    ${videoJobs.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px; margin-top:14px;"><strong>自動動画制作・紹介先確認キュー</strong>${videoJobs.map(job => {
+      const canSendToSpot = ['READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING', 'REVISION_REQUESTED'].includes(job.status);
+      const reviewInfo = job.status === 'AWAITING_SPOT_REVIEW' ? '紹介先の確認待ち' : job.status === 'APPROVED_FOR_PUBLICATION' ? '紹介先が公開可を登録済み' : job.status === 'REVISION_REQUESTED' ? `紹介先から修正依頼：${escapeHtml(job.review_notes || '')}` : '';
+      return `
       <div style="padding:8px 0; border-bottom:1px solid #f0f1f3;">
         <strong>${escapeHtml(job.spot_name)}</strong> <span class="badge badge-success">${escapeHtml(job.status)}</span><br>
         <small>紹介元：${escapeHtml(job.source_store_id || '運営')} ／ ${escapeHtml(job.trigger_reason || '')}</small>
-      </div>`).join('')}</div>` : ''}
+        ${reviewInfo ? `<br><small style="color:#42526e;">${reviewInfo}</small>` : ''}
+        ${canSendToSpot ? `<div style="display:flex; gap:6px; margin-top:8px;"><input class="form-control" id="video-preview-${job.job_id}" type="url" placeholder="完成動画の https:// URL" style="max-width:360px;"><button class="btn btn-primary btn-sm" onclick="sendVideoPreviewToSpot('${job.job_id}')">紹介先へ確認を送る</button></div>` : ''}
+      </div>`;
+    }).join('')}</div>` : ''}
   `;
+}
+
+async function sendVideoPreviewToSpot(jobId) {
+  const field = document.getElementById(`video-preview-${jobId}`);
+  const previewUrl = field ? field.value.trim() : '';
+  if (!/^https:\/\/.+/i.test(previewUrl)) return alert('完成動画の https:// URL を入力してください。');
+  if (!confirm('この完成動画を紹介先の確認ページへ送り、公開可・修正依頼・掲載停止の回答を受け付けます。よろしいですか？')) return;
+  const res = await window.goenApi.submitVideoPreview(jobId, previewUrl);
+  if (!res.ok) return alert('確認依頼を送れませんでした: ' + res.error);
+  alert('紹介先へ完成動画の確認を送りました。紹介先が「公開可」を選ぶまでSNS公開はできません。');
+  loadNetworkOperations();
 }
 
 async function approveNetworkAsset(assetId) {

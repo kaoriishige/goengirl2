@@ -321,6 +321,10 @@ function initSchema() {
       permission_id TEXT NOT NULL,
       status TEXT NOT NULL, -- READY_FOR_SCRIPT / SCRIPT_READY / RENDERING / DELIVERED / STOPPED
       trigger_reason TEXT NOT NULL,
+      preview_url TEXT,
+      spot_review_status TEXT NOT NULL DEFAULT 'NOT_REQUESTED', -- NOT_REQUESTED / PENDING / APPROVED / REVISION_REQUESTED / STOPPED
+      review_notes TEXT,
+      reviewed_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       stopped_at TEXT,
@@ -334,6 +338,14 @@ function initSchema() {
     db.exec("ALTER TABLE spots_public ADD COLUMN network_status TEXT NOT NULL DEFAULT 'DRAFT'");
   } catch (e) {
     // 既に追加済みの場合は何もしない
+  }
+  for (const statement of [
+    "ALTER TABLE video_production_jobs ADD COLUMN preview_url TEXT",
+    "ALTER TABLE video_production_jobs ADD COLUMN spot_review_status TEXT NOT NULL DEFAULT 'NOT_REQUESTED'",
+    "ALTER TABLE video_production_jobs ADD COLUMN review_notes TEXT",
+    "ALTER TABLE video_production_jobs ADD COLUMN reviewed_at TEXT"
+  ]) {
+    try { db.exec(statement); } catch (_) { /* 既存DBでは追加済み */ }
   }
 
   seedInitialData();

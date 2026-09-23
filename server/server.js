@@ -396,9 +396,10 @@ const server = http.createServer(async (req, res) => {
       `).all();
       const pausedSpots = db.prepare(`SELECT spot_id, name, updated_at FROM spots_public WHERE network_status = 'PAUSED' ORDER BY updated_at DESC`).all();
       const videoJobs = db.prepare(`
-        SELECT j.job_id, j.spot_id, j.source_store_id, j.status, j.trigger_reason, j.created_at, s.name AS spot_name
+        SELECT j.job_id, j.spot_id, j.source_store_id, j.status, j.trigger_reason, j.preview_url,
+          j.spot_review_status, j.review_notes, j.created_at, s.name AS spot_name
         FROM video_production_jobs j JOIN spots_public s ON s.spot_id = j.spot_id
-        WHERE j.status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING')
+        WHERE j.status NOT IN ('STOPPED', 'DELIVERED')
         ORDER BY j.created_at ASC
       `).all();
       return sendJson(res, 200, { pending_assets: pendingAssets, invitations, paused_spots: pausedSpots, video_jobs: videoJobs });
@@ -426,6 +427,26 @@ const server = http.createServer(async (req, res) => {
         ? enqueueVideoProduction(asset.spot_id, permission.permission_id, '素材承認と紹介許諾が完了')
         : [];
       return sendJson(res, 200, { success: true, spot_id: asset.spot_id, video_job_ids: videoJobIds, message: '素材を承認し、紹介先一覧への掲載と動画制作キューへの登録を行いました' });
+    }
+
+    // 自動レンダリングワーカーが完成動画URLを登録する入口。紹介先が承認するまでSNS公開はできない。
+    if (pathname.match(/^\/api\/admin\/video-jobs\/([^/]+)\/preview$/) && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') return sendJson(res, 403, { error: '運営管理者権限が必要です' });
+      const jobId = decodeURIComponent(pathname.split('/')[4]);
+      const body = await parseBody(req);
+      const previewUrl = String(body.preview_url || '').trim();
+      if (!/^https:\/\/.+/i.test(previewUrl)) return sendJson(res, 400, { error: '確認用動画URLは https:// で入力してください' });
+      const job = db.prepare('SELECT job_id, spot_id FROM video_production_jobs WHERE job_id = ?').get(jobId);
+      if (!job) return sendJson(res, 404, { error: '動画制作ジョブが見つかりません' });
+      const now = new Date().toISOString();
+      db.prepare(`
+        UPDATE video_production_jobs
+        SET status = 'AWAITING_SPOT_REVIEW', preview_url = ?, spot_review_status = 'PENDING',
+          review_notes = NULL, reviewed_at = NULL, updated_at = ?
+        WHERE job_id = ?
+      `).run(previewUrl, now, jobId);
+      return sendJson(res, 200, { success: true, job_id: jobId, spot_id: job.spot_id, message: '完成動画を紹介先の確認待ちへ送りました' });
     }
 
     if (pathname === '/api/spot-portal/invitation/verify' && method === 'POST') {
@@ -560,7 +581,45 @@ const server = http.createServer(async (req, res) => {
         SELECT permission_type, status, valid_until FROM spot_permissions
         WHERE spot_id = ? ORDER BY created_at DESC LIMIT 1
       `).get(verified.spot_id);
-      return sendJson(res, 200, { spot, private_info: privateInfo || {}, assets, permission: permission || null });
+      const videoReviews = db.prepare(`
+        SELECT job_id, source_store_id, status, preview_url, spot_review_status, review_notes, created_at, updated_at
+        FROM video_production_jobs
+        WHERE spot_id = ? AND status IN ('AWAITING_SPOT_REVIEW', 'REVISION_REQUESTED', 'APPROVED_FOR_PUBLICATION')
+        ORDER BY updated_at DESC
+      `).all(verified.spot_id);
+      return sendJson(res, 200, { spot, private_info: privateInfo || {}, assets, permission: permission || null, video_reviews: videoReviews });
+    }
+
+    // 紹介先だけが完成動画を確認し、公開可・修正・停止を決定できる。
+    if (pathname === '/api/spot-portal/video-review/decision' && method === 'POST') {
+      const body = await parseBody(req);
+      const verified = verifySpotToken(body.token, 'view');
+      if (!verified.valid) return sendJson(res, verified.status || 401, { error: verified.reason });
+      const jobId = String(body.job_id || '').trim();
+      const action = String(body.action || '').trim();
+      if (!['APPROVE', 'REQUEST_REVISION', 'STOP'].includes(action)) return sendJson(res, 400, { error: '確認結果が不正です' });
+      const job = db.prepare(`
+        SELECT job_id FROM video_production_jobs
+        WHERE job_id = ? AND spot_id = ? AND status = 'AWAITING_SPOT_REVIEW'
+      `).get(jobId, verified.spot_id);
+      if (!job) return sendJson(res, 404, { error: '確認待ちの動画が見つかりません' });
+      const notes = String(body.notes || '').trim().slice(0, 1000);
+      if (action === 'REQUEST_REVISION' && !notes) return sendJson(res, 400, { error: '修正したい内容を入力してください' });
+      const now = new Date().toISOString();
+      const status = action === 'APPROVE' ? 'APPROVED_FOR_PUBLICATION' : action === 'REQUEST_REVISION' ? 'REVISION_REQUESTED' : 'STOPPED';
+      const reviewStatus = action === 'APPROVE' ? 'APPROVED' : action === 'REQUEST_REVISION' ? 'REVISION_REQUESTED' : 'STOPPED';
+      db.prepare(`
+        UPDATE video_production_jobs
+        SET status = ?, spot_review_status = ?, review_notes = ?, reviewed_at = ?, updated_at = ?,
+          stopped_at = CASE WHEN ? = 'STOPPED' THEN ? ELSE stopped_at END
+        WHERE job_id = ?
+      `).run(status, reviewStatus, notes || null, now, now, status, now, jobId);
+      const message = action === 'APPROVE'
+        ? '公開可を受け付けました。紹介元の公式SNSへ投稿できる状態になりました。'
+        : action === 'REQUEST_REVISION'
+          ? '修正依頼を運用へ送りました。修正版を確認できるまで公開されません。'
+          : 'この動画の掲載停止を受け付けました。公開されません。';
+      return sendJson(res, 200, { success: true, status, message });
     }
 
     if (pathname === '/api/spot-portal/profile' && method === 'PUT') {
@@ -607,7 +666,7 @@ const server = http.createServer(async (req, res) => {
           .run(now, verified.spot_id);
         db.prepare(`
           UPDATE video_production_jobs SET status = 'STOPPED', stopped_at = ?, updated_at = ?
-          WHERE spot_id = ? AND status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING')
+          WHERE spot_id = ? AND status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING', 'AWAITING_SPOT_REVIEW', 'REVISION_REQUESTED', 'APPROVED_FOR_PUBLICATION')
         `).run(now, now, verified.spot_id);
         return sendJson(res, 200, { success: true, network_status: 'PAUSED', message: '新しい紹介動画への利用を停止しました' });
       }
@@ -647,7 +706,7 @@ const server = http.createServer(async (req, res) => {
         db.prepare("UPDATE spots_public SET category_type = 'ADMIN_CANDIDATE', is_video_ready = 0 WHERE spot_id = ?").run(spotId);
         db.prepare(`
           UPDATE video_production_jobs SET status = 'STOPPED', stopped_at = ?, updated_at = ?
-          WHERE spot_id = ? AND status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING')
+          WHERE spot_id = ? AND status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING', 'AWAITING_SPOT_REVIEW', 'REVISION_REQUESTED', 'APPROVED_FOR_PUBLICATION')
         `).run(new Date().toISOString(), new Date().toISOString(), spotId);
         revokeSpotToken(token);
         return sendJson(res, 200, { success: true, message: '辞退のご連絡を受け付けました。ご協力ありがとうございました。' });

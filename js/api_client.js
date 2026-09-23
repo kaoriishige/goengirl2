@@ -216,6 +216,14 @@ class GoenApiClient {
     });
   }
 
+  // 自動制作ワーカーまたは運用が、完成動画を紹介先確認へ送る
+  async submitVideoPreview(jobId, previewUrl) {
+    return await this.request(`/api/admin/video-jobs/${encodeURIComponent(jobId)}/preview`, {
+      method: 'POST',
+      body: JSON.stringify({ preview_url: previewUrl }), network: true
+    });
+  }
+
   // 掲載停止
   async suspendSpot(spotId, reason) {
     return await this.request(`/api/spots/${spotId}/suspend`, {
@@ -337,6 +345,14 @@ class GoenApiClient {
   // 紹介先回答提出
   async submitSpotConsent(data) {
     return await this.request('/api/spot-portal/consent', {
+      method: 'POST',
+      body: JSON.stringify(data), network: true
+    });
+  }
+
+  // 紹介先本人による完成動画の公開可・修正・掲載停止
+  async decideSpotVideoReview(data) {
+    return await this.request('/api/spot-portal/video-review/decision', {
       method: 'POST',
       body: JSON.stringify(data), network: true
     });
