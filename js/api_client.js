@@ -224,6 +224,14 @@ class GoenApiClient {
     });
   }
 
+  // 紹介先の公開可後、紹介元SNSで投稿済みになったことを記録する
+  async markVideoPublished(jobId, snsPostUrl) {
+    return await this.request(`/api/admin/video-jobs/${encodeURIComponent(jobId)}/published`, {
+      method: 'POST',
+      body: JSON.stringify({ sns_post_url: snsPostUrl }), network: true
+    });
+  }
+
   // 掲載停止
   async suspendSpot(spotId, reason) {
     return await this.request(`/api/spots/${spotId}/suspend`, {

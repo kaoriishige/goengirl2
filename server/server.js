@@ -399,10 +399,15 @@ const server = http.createServer(async (req, res) => {
         SELECT j.job_id, j.spot_id, j.source_store_id, j.status, j.trigger_reason, j.preview_url,
           j.spot_review_status, j.review_notes, j.created_at, s.name AS spot_name
         FROM video_production_jobs j JOIN spots_public s ON s.spot_id = j.spot_id
-        WHERE j.status NOT IN ('STOPPED', 'DELIVERED')
+        WHERE j.status NOT IN ('STOPPED', 'DELIVERED', 'PUBLISHED')
         ORDER BY j.created_at ASC
       `).all();
-      return sendJson(res, 200, { pending_assets: pendingAssets, invitations, paused_spots: pausedSpots, video_jobs: videoJobs });
+      const publishedJobs = db.prepare(`
+        SELECT j.job_id, j.spot_id, j.source_store_id, j.preview_url, j.updated_at, s.name AS spot_name
+        FROM video_production_jobs j JOIN spots_public s ON s.spot_id = j.spot_id
+        WHERE j.status = 'PUBLISHED' ORDER BY j.updated_at DESC LIMIT 50
+      `).all();
+      return sendJson(res, 200, { pending_assets: pendingAssets, invitations, paused_spots: pausedSpots, video_jobs: videoJobs, published_jobs: publishedJobs });
     }
 
     if (pathname.match(/^\/api\/admin\/assets\/([^/]+)\/approve$/) && method === 'POST') {
@@ -447,6 +452,22 @@ const server = http.createServer(async (req, res) => {
         WHERE job_id = ?
       `).run(previewUrl, now, jobId);
       return sendJson(res, 200, { success: true, job_id: jobId, spot_id: job.spot_id, message: '完成動画を紹介先の確認待ちへ送りました' });
+    }
+
+    // 紹介元SNSで公開済みになった記録。公開済み動画は紹介先の掲載停止の対象外とする。
+    if (pathname.match(/^\/api\/admin\/video-jobs\/([^/]+)\/published$/) && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') return sendJson(res, 403, { error: '運営管理者権限が必要です' });
+      const jobId = decodeURIComponent(pathname.split('/')[4]);
+      const body = await parseBody(req);
+      const publishedUrl = String(body.sns_post_url || '').trim();
+      if (!/^https:\/\/.+/i.test(publishedUrl)) return sendJson(res, 400, { error: '公開済みSNSの https:// URL を入力してください' });
+      const job = db.prepare(`SELECT job_id, spot_id FROM video_production_jobs WHERE job_id = ? AND status = 'APPROVED_FOR_PUBLICATION'`).get(jobId);
+      if (!job) return sendJson(res, 409, { error: '紹介先が公開可を登録した動画だけを公開済みにできます' });
+      const now = new Date().toISOString();
+      db.prepare(`UPDATE video_production_jobs SET status = 'PUBLISHED', preview_url = ?, updated_at = ? WHERE job_id = ?`)
+        .run(publishedUrl, now, jobId);
+      return sendJson(res, 200, { success: true, job_id: jobId, message: 'SNS公開済みとして記録しました。以後、紹介先の掲載停止ではこの公開済み動画を停止しません。' });
     }
 
     if (pathname === '/api/spot-portal/invitation/verify' && method === 'POST') {

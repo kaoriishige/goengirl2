@@ -164,12 +164,14 @@ function renderNetworkOperations(data) {
   const invites = data.invitations || [];
   const paused = data.paused_spots || [];
   const videoJobs = data.video_jobs || [];
+  const publishedJobs = data.published_jobs || [];
   content.innerHTML = `
     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px;">
       <div style="background:#fff0b3; padding:12px; border-radius:8px;"><strong>${pending.length}件</strong><br><small>素材の確認待ち</small></div>
       <div style="background:#deebff; padding:12px; border-radius:8px;"><strong>${invites.filter(i => i.status === 'PENDING').length}件</strong><br><small>登録待ちの招待URL</small></div>
       <div style="background:#ffebe6; padding:12px; border-radius:8px;"><strong>${paused.length}件</strong><br><small>掲載停止中</small></div>
       <div style="background:#e3fcef; padding:12px; border-radius:8px;"><strong>${videoJobs.length}件</strong><br><small>動画制作待ち</small></div>
+      <div style="background:#f4f5f7; padding:12px; border-radius:8px;"><strong>${publishedJobs.length}件</strong><br><small>SNS公開済み（停止対象外）</small></div>
     </div>
     ${pending.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px;"><strong>素材確認待ち</strong>${pending.map(asset => `
       <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #f0f1f3;">
@@ -178,6 +180,7 @@ function renderNetworkOperations(data) {
       </div>`).join('')}</div>` : '<span>現在、確認待ちの素材はありません。</span>'}
     ${videoJobs.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px; margin-top:14px;"><strong>自動動画制作・紹介先確認キュー</strong>${videoJobs.map(job => {
       const canSendToSpot = ['READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING', 'REVISION_REQUESTED'].includes(job.status);
+      const canMarkPublished = job.status === 'APPROVED_FOR_PUBLICATION';
       const reviewInfo = job.status === 'AWAITING_SPOT_REVIEW' ? '紹介先の確認待ち' : job.status === 'APPROVED_FOR_PUBLICATION' ? '紹介先が公開可を登録済み' : job.status === 'REVISION_REQUESTED' ? `紹介先から修正依頼：${escapeHtml(job.review_notes || '')}` : '';
       return `
       <div style="padding:8px 0; border-bottom:1px solid #f0f1f3;">
@@ -185,9 +188,21 @@ function renderNetworkOperations(data) {
         <small>紹介元：${escapeHtml(job.source_store_id || '運営')} ／ ${escapeHtml(job.trigger_reason || '')}</small>
         ${reviewInfo ? `<br><small style="color:#42526e;">${reviewInfo}</small>` : ''}
         ${canSendToSpot ? `<div style="display:flex; gap:6px; margin-top:8px;"><input class="form-control" id="video-preview-${job.job_id}" type="url" placeholder="完成動画の https:// URL" style="max-width:360px;"><button class="btn btn-primary btn-sm" onclick="sendVideoPreviewToSpot('${job.job_id}')">紹介先へ確認を送る</button></div>` : ''}
+        ${canMarkPublished ? `<div style="display:flex; gap:6px; margin-top:8px;"><input class="form-control" id="sns-post-${job.job_id}" type="url" placeholder="紹介元SNSの公開済み https:// URL" style="max-width:360px;"><button class="btn btn-primary btn-sm" onclick="markVideoPublished('${job.job_id}')">SNS公開済みにする</button></div>` : ''}
       </div>`;
     }).join('')}</div>` : ''}
   `;
+}
+
+async function markVideoPublished(jobId) {
+  const field = document.getElementById(`sns-post-${jobId}`);
+  const snsPostUrl = field ? field.value.trim() : '';
+  if (!/^https:\/\/.+/i.test(snsPostUrl)) return alert('紹介元SNSの公開済み https:// URL を入力してください。');
+  if (!confirm('紹介先が公開可を登録したことを確認し、SNS公開済みとして記録します。公開済み動画は紹介先の掲載停止の対象外です。よろしいですか？')) return;
+  const res = await window.goenApi.markVideoPublished(jobId, snsPostUrl);
+  if (!res.ok) return alert('公開済みとして記録できませんでした: ' + res.error);
+  alert(res.data.message);
+  loadNetworkOperations();
 }
 
 async function sendVideoPreviewToSpot(jobId) {

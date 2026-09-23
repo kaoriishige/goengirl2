@@ -135,6 +135,9 @@ async function run() {
     const approval = await request('POST', '/api/spot-portal/video-review/decision', { token: manageToken, job_id: videoJob.job_id, action: 'APPROVE' });
     assert(approval.status === 200 && approval.data.status === 'APPROVED_FOR_PUBLICATION', '紹介先自身が公開可を登録できる');
 
+    const published = await request('POST', `/api/admin/video-jobs/${encodeURIComponent(videoJob.job_id)}/published`, { sns_post_url: 'https://example.com/posted-video' }, adminLogin.data.token);
+    assert(published.status === 200, '紹介先が公開可にした動画だけをSNS公開済みに記録できる');
+
     const publicList = await request('GET', '/api/spots/public');
     const activeSpot = publicList.data.spots.find(spot => spot.spot_id === spotId);
     assert(activeSpot && activeSpot.is_video_ready && activeSpot.network_status === 'ACTIVE', '許諾・素材承認後に全店舗の紹介先リストへ掲載される');
@@ -146,6 +149,7 @@ async function run() {
     assert(afterPause.status === 200 && afterPause.data.spot.is_video_ready === false, '掲載停止後は動画制作候補から外れる');
     const stoppedJobs = await request('GET', '/api/admin/network-operations', undefined, adminLogin.data.token);
     assert(!stoppedJobs.data.video_jobs.some(job => job.spot_id === spotId), '掲載停止後は未着手の動画制作キューからも外れる');
+    assert(stoppedJobs.data.published_jobs.some(job => job.job_id === videoJob.job_id), '掲載停止後もすでにSNS公開済みの動画は停止対象にしない');
   } finally {
     server.close();
   }
