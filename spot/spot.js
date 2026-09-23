@@ -13,6 +13,7 @@ const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const TEST_INVITATION_TOKEN = 'GOEN_TEST_INVITATION_2026';
+const isManagementPage = /\/spot\/mypage\.html$/i.test(window.location.pathname);
 
 document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
@@ -37,6 +38,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (!currentToken) {
+    if (isManagementPage) {
+      showError('紹介先マイページは専用URLから開きます', '登録後に発行された、貴社・貴店専用の管理URLを開いてください。共通URLでは他社の情報は表示できません。');
+      return;
+    }
     // PUBLIC SITESから開く紹介先ページは、招待URLの貼り付けを求めず、
     // 最初から説明・参考動画・入力フォームを表示する。
     isDemoInvitation = true;
@@ -50,10 +55,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function showError(title, message) {
-  document.getElementById('loading-view').style.display = 'none';
-  document.getElementById('invite-view').style.display = 'none';
-  document.getElementById('start-view').style.display = 'none';
-  document.getElementById('main-view').style.display = 'none';
+  ['loading-view', 'invite-view', 'start-view', 'main-view'].forEach(id => {
+    const element = document.getElementById(id); if (element) element.style.display = 'none';
+  });
   document.getElementById('error-view').style.display = 'block';
   document.getElementById('error-title').textContent = title;
   document.getElementById('error-message').textContent = message;
@@ -131,7 +135,7 @@ async function submitInvitationRegistration(event) {
     return;
   }
   alert('登録を受け付けました。続けて写真の追加と紹介許諾をお願いします。\n管理用URLはブックマークして保管してください。');
-  window.location.replace(`${window.location.pathname}?token=${encodeURIComponent(res.data.management_token)}`);
+  window.location.replace(`${window.location.pathname.replace(/index\.html$/i, '')}mypage.html?token=${encodeURIComponent(res.data.management_token)}`);
 }
 
 // デモでは入力・画像選択の操作感だけを確認する。内容はブラウザを閉じると消え、外部へ送信しない。
@@ -302,6 +306,7 @@ function handlePermTypeChange(type) {
 
 function setupDropzone() {
   const dropzone = document.getElementById('dropzone');
+  if (!dropzone) return;
   ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
     dropzone.addEventListener(eventName, preventDefaults, false);
   });
