@@ -104,6 +104,31 @@ body {
   margin: 16px 0;
 }
 
+.invitation-letter {
+  border-left: 5px solid var(--primary);
+}
+
+.invitation-letter-from {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.invitation-letter p:not(.invitation-letter-from) {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.invitation-letter .invitation-letter-note {
+  background: var(--success-light);
+  border-radius: 6px;
+  color: #006644;
+  font-weight: 700;
+  margin-bottom: 0;
+  padding: 10px 12px;
+}
+
 .reference-video-card h3 {
   font-size: 15px;
   margin-bottom: 10px;
