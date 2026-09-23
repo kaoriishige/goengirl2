@@ -11,14 +11,19 @@ let isDemoInvitation = false;
 const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const TEST_INVITATION_TOKEN = 'GOEN_TEST_INVITATION_2026';
 
 document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
   currentToken = urlParams.get('token') || '';
   currentInviteToken = urlParams.get('invite') || '';
-  isDemoInvitation = urlParams.get('demo') === '1';
+  isDemoInvitation = urlParams.get('demo') === '1' || currentInviteToken === TEST_INVITATION_TOKEN;
 
   if (currentInviteToken) {
+    if (isDemoInvitation) {
+      showDemoInvitation();
+      return;
+    }
     await verifyInvitation();
     return;
   }
