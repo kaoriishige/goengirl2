@@ -9,6 +9,7 @@ let currentProfile = null;
 let uploadedAssets = [];
 let isDemoInvitation = false;
 let isPublicRegistration = false;
+let isDemoManagement = false;
 const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -30,6 +31,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
 
+  if (isManagementPage && !currentToken) {
+    showDemoManagement();
+    return;
+  }
+
   // 課金・Cloud Run接続前でも、紹介先に渡す画面そのものを確認できる固定デモURL。
   // 個人情報や写真は一切送信・保存しない。
   if (isDemoInvitation) {
@@ -38,10 +44,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (!currentToken) {
-    if (isManagementPage) {
-      showError('紹介先マイページは専用URLから開きます', '登録後に発行された、貴社・貴店専用の管理URLを開いてください。共通URLでは他社の情報は表示できません。');
-      return;
-    }
     // PUBLIC SITESから開く紹介先ページは、招待URLの貼り付けを求めず、
     // 最初から説明・参考動画・入力フォームを表示する。
     isDemoInvitation = true;
@@ -120,7 +122,7 @@ async function submitInvitationRegistration(event) {
     contact_email: document.getElementById('reg-contact-email').value.trim(),
     contact_phone: document.getElementById('reg-contact-phone').value.trim()
   };
-  if (isDemoInvitation) {
+  if (isDemoInvitation || isDemoManagement) {
     const required = ['name', 'address', 'category', 'experience', 'contact_person_name', 'contact_person_role', 'contact_email'];
     if (required.some(key => !payload[key])) {
       alert('テストとして、必須項目の表示・入力確認までできます。必須項目を入力してください。');
@@ -155,6 +157,40 @@ function openDemoManagementPage(payload) {
   notice.textContent = isPublicRegistration
     ? '現在は検証表示です。ここで選んだ画像や入力内容はこのブラウザ内だけで確認でき、外部へ保存・送信されません。実登録はCloud Run接続後に有効になります。'
     : 'テストモードです。ここで選んだ画像や入力内容はこのブラウザ内だけで確認でき、外部へ保存・送信されません。';
+  document.getElementById('main-view').prepend(notice);
+  setupDropzone();
+}
+
+// 共通URLでは他社の実データを出さず、紹介先が操作する管理画面の全体像だけを確認できる。
+function showDemoManagement() {
+  isDemoManagement = true;
+  document.getElementById('loading-view').style.display = 'none';
+  currentSpotData = {
+    spot: {
+      name: 'テスト紹介先ホテル', address: '栃木県那須塩原市 ご縁町1-2-3', category: '宿泊施設',
+      experience: '温泉と地元食材を楽しめる、紹介動画用のテスト見どころです。', official_url: 'https://example.com',
+      network_status: 'ACTIVE', is_video_ready: true
+    },
+    recommender_name: 'ご縁ガール提携企業・店舗（テスト表示）',
+    operator_info: { org_name: 'ご縁ガール運営事務局', contact_person: '運営担当', phone: '0287-00-0000', email: 'info@goengirl.com' },
+    allowed_actions: ['edit_profile']
+  };
+  currentProfile = { spot: currentSpotData.spot, assets: [{ inspected_status: 'APPROVED' }], private_info: {} };
+  renderSpotView(currentSpotData);
+  document.getElementById('profile-name').value = currentSpotData.spot.name;
+  document.getElementById('profile-address').value = currentSpotData.spot.address;
+  document.getElementById('profile-category').value = currentSpotData.spot.category;
+  document.getElementById('profile-experience').value = currentSpotData.spot.experience;
+  document.getElementById('profile-official-url').value = currentSpotData.spot.official_url;
+  renderNetworkStatus(currentProfile);
+  renderVideoReviews([{
+    job_id: 'DEMO_VIDEO_REVIEW', source_store_id: 'テスト紹介元', status: 'AWAITING_SPOT_REVIEW',
+    preview_url: '../assets/karino-milk-reference.mp4', spot_review_status: 'PENDING'
+  }]);
+  const notice = document.createElement('div');
+  notice.className = 'alert-box alert-info';
+  notice.style.marginBottom = '16px';
+  notice.textContent = '画面確認用デモです。実際の紹介先には、登録後に発行される専用URLをお送りします。この画面での変更・回答は保存されません。';
   document.getElementById('main-view').prepend(notice);
   setupDropzone();
 }
@@ -241,6 +277,7 @@ async function decideVideoReview(jobId, action) {
   const notesElement = document.getElementById(`review-notes-${jobId}`);
   const notes = notesElement ? notesElement.value.trim() : '';
   const labels = { APPROVE: '公開可', REQUEST_REVISION: '修正依頼', STOP: '掲載停止' };
+  if (isDemoManagement) return alert(`画面確認用デモです。「${labels[action]}」は実際の紹介先専用URLで保存されます。`);
   if (!confirm(`この動画を「${labels[action]}」として送信します。よろしいですか？`)) return;
   const res = await window.goenApi.decideSpotVideoReview({ token: currentToken, job_id: jobId, action, notes });
   if (!res.ok) return alert('送信できませんでした: ' + (res.error || '確認してください'));
@@ -264,6 +301,7 @@ function renderNetworkStatus(profile) {
 }
 
 async function saveSpotProfile() {
+  if (isDemoManagement) return alert('画面確認用デモのため保存されません。実際は紹介先ごとの専用URLで保存できます。');
   const res = await window.goenApi.updateSpotProfile({
     token: currentToken,
     name: document.getElementById('profile-name').value.trim(),
@@ -281,6 +319,7 @@ async function saveSpotProfile() {
 }
 
 async function toggleSpotPublication() {
+  if (isDemoManagement) return alert('画面確認用デモのため変更されません。実際は紹介先ごとの専用URLで停止できます。');
   const action = currentProfile?.spot?.network_status === 'ACTIVE' ? 'PAUSE' : 'ACTIVATE';
   const message = action === 'PAUSE'
     ? '新しい紹介動画への利用を停止します。よろしいですか？'
@@ -378,7 +417,7 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
   `;
   listContainer.appendChild(itemEl);
 
-  if (isDemoInvitation) {
+  if (isDemoInvitation || isDemoManagement) {
     uploadedAssets.push(`DEMO_${uploadedAssets.length + 1}`);
     itemEl.innerHTML = `
       <span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
