@@ -8,6 +8,9 @@ let currentSpotData = null;
 let currentProfile = null;
 let uploadedAssets = [];
 let isDemoInvitation = false;
+const MAX_IMAGE_ASSETS = 10;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
@@ -106,7 +109,7 @@ async function submitInvitationRegistration(event) {
       alert('テストとして、必須項目の表示・入力確認までできます。必須項目を入力してください。');
       return;
     }
-    alert('テスト登録を確認しました。入力内容は外部へ送信・保存していません。実際の登録URLはCloud Run接続後に店舗ごとに発行します。');
+    openDemoManagementPage(payload);
     return;
   }
   const res = await window.goenApi.registerInvitedSpot(payload);
@@ -116,6 +119,25 @@ async function submitInvitationRegistration(event) {
   }
   alert('登録を受け付けました。続けて写真の追加と紹介許諾をお願いします。\n管理用URLはブックマークして保管してください。');
   window.location.replace(`${window.location.pathname}?token=${encodeURIComponent(res.data.management_token)}`);
+}
+
+// デモでは入力・画像選択の操作感だけを確認する。内容はブラウザを閉じると消え、外部へ送信しない。
+function openDemoManagementPage(payload) {
+  document.getElementById('invite-view').style.display = 'none';
+  currentSpotData = {
+    spot: { name: payload.name, experience: payload.experience, network_status: 'DEMO', is_video_ready: false },
+    recommender_name: '【テスト用】ご縁ガール提携店舗',
+    operator_info: { org_name: 'ご縁ガール運営事務局' },
+    allowed_actions: []
+  };
+  renderSpotView(currentSpotData);
+  document.getElementById('profile-management-card').style.display = 'none';
+  const notice = document.createElement('div');
+  notice.className = 'alert-box alert-info';
+  notice.style.marginBottom = '16px';
+  notice.textContent = 'テストモードです。ここで選んだ画像や入力内容はこのブラウザ内だけで確認でき、外部へ保存・送信されません。';
+  document.getElementById('main-view').prepend(notice);
+  setupDropzone();
 }
 
 async function verifyToken() {
@@ -250,21 +272,46 @@ function setupDropzone() {
 
 async function handleFileSelect(files) {
   if (!files || files.length === 0) return;
-
-  for (const file of Array.from(files)) {
+  const remaining = MAX_IMAGE_ASSETS - uploadedAssets.length;
+  if (remaining <= 0) {
+    alert(`写真は最大${MAX_IMAGE_ASSETS}枚までです。`);
+    return;
+  }
+  const selected = Array.from(files);
+  if (selected.length > remaining) {
+    alert(`あと${remaining}枚登録できます。最初の${remaining}枚だけ追加します。`);
+  }
+  for (const file of selected.slice(0, remaining)) {
     await uploadSingleFile(file);
   }
 }
 
 async function uploadSingleFile(file) {
+  if (!ACCEPTED_IMAGE_TYPES.has(file.type)) {
+    alert(`${file.name} は登録できません。JPG、PNG、WEBPを選択してください。`);
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    alert(`${file.name} は10MBを超えています。`);
+    return;
+  }
   const listContainer = document.getElementById('uploaded-files-list');
   const itemEl = document.createElement('div');
   itemEl.style.cssText = 'background: #fafbfc; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;';
   itemEl.innerHTML = `
-    <span>📄 ${file.name} (${(file.size / 1024 / 1024).toFixed(2)}MB)</span>
+    <span>📄 ${escapeHtml(file.name)} (${(file.size / 1024 / 1024).toFixed(2)}MB)</span>
     <span style="color: var(--primary); font-weight: 700;">アップロード中...</span>
   `;
   listContainer.appendChild(itemEl);
+
+  if (isDemoInvitation) {
+    uploadedAssets.push(`DEMO_${uploadedAssets.length + 1}`);
+    itemEl.innerHTML = `
+      <span>✔ <strong>${escapeHtml(file.name)}</strong> (${(file.size / 1024 / 1024).toFixed(2)}MB)</span>
+      <span style="color: var(--success); font-weight: 700;">テスト登録済み（保存なし）</span>
+    `;
+    return;
+  }
 
   try {
     const baseUrl = (typeof getNetworkApiBaseUrl === 'function' && getNetworkApiBaseUrl()) || window.goenApi?.baseUrl || 'http://localhost:8090';
@@ -281,21 +328,25 @@ async function uploadSingleFile(file) {
     if (res.ok && json.success) {
       uploadedAssets.push(json.asset_id);
       itemEl.innerHTML = `
-        <span>✔ <strong>${file.name}</strong></span>
+        <span>✔ <strong>${escapeHtml(file.name)}</strong></span>
         <span style="color: var(--success); font-weight: 700;">アップロード完了 (検査中)</span>
       `;
     } else {
       itemEl.innerHTML = `
-        <span style="color: var(--danger);">✕ ${file.name}</span>
+        <span style="color: var(--danger);">✕ ${escapeHtml(file.name)}</span>
         <span style="color: var(--danger); font-size: 11px;">${json.error || '検査エラー'}</span>
       `;
     }
   } catch (err) {
     itemEl.innerHTML = `
-      <span style="color: var(--danger);">✕ ${file.name}</span>
+        <span style="color: var(--danger);">✕ ${escapeHtml(file.name)}</span>
       <span style="color: var(--danger); font-size: 11px;">通信エラー</span>
     `;
   }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
 }
 
 async function submitConsent(action) {
@@ -328,6 +379,11 @@ async function submitConsent(action) {
     partnership_intent: partnershipIntent,
     allowed_sns: ['instagram', 'tiktok', 'youtube']
   };
+
+  if (isDemoInvitation) {
+    alert('テストモードでは、許諾内容も保存・送信されません。写真の登録操作と画面確認だけを行えます。');
+    return;
+  }
 
   const res = await window.goenApi.submitSpotConsent(payload);
   if (res.ok) {

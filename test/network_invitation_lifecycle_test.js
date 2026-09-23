@@ -91,6 +91,15 @@ async function run() {
     const assetUpload = await upload(`/api/spot-portal/upload-asset?token=${encodeURIComponent(manageToken)}`, manageToken);
     assert(assetUpload.status === 201 && assetUpload.data.asset_id, '紹介先本人が公式写真を安全に登録できる');
 
+    // 最大10枚: 初回の1枚に加え9枚までは受け付け、11枚目は確実に遮断する。
+    let imageLimitAccepted = true;
+    for (let index = 0; index < 9; index += 1) {
+      const additional = await upload(`/api/spot-portal/upload-asset?token=${encodeURIComponent(manageToken)}`, manageToken);
+      imageLimitAccepted = imageLimitAccepted && additional.status === 201;
+    }
+    const overLimit = await upload(`/api/spot-portal/upload-asset?token=${encodeURIComponent(manageToken)}`, manageToken);
+    assert(imageLimitAccepted && overLimit.status === 409, '公式写真は10枚まで登録でき、11枚目は遮断される');
+
     const consent = await request('POST', '/api/spot-portal/consent', {
       token: manageToken,
       action: 'CONSENT',

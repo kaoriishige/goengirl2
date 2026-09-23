@@ -19,6 +19,7 @@ const bucket = bucketName ? admin.storage().bucket(bucketName) : null;
 const PORT = Number(process.env.PORT || 8080);
 const PROJECT_ID = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || 'goengirl-staging';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_IMAGE_ASSETS = 10;
 const INVITE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MANAGEMENT_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const allowedOrigins = new Set((process.env.ALLOWED_ORIGINS ||
@@ -270,6 +271,8 @@ async function route(req, res) {
     const credential = await portalByToken(url.searchParams.get('token'), 'submit_assets');
     if (!credential) return json(res, 401, { error: 'この管理URLは無効か、有効期限が切れています' });
     if (!bucket) return json(res, 503, { error: 'Storageが設定されていません' });
+    const existingAssets = await db.collection('networkAssets').where('spotId', '==', credential.data.spotId).limit(MAX_IMAGE_ASSETS).get();
+    if (existingAssets.size >= MAX_IMAGE_ASSETS) return json(res, 409, { error: `写真は最大${MAX_IMAGE_ASSETS}枚までです` });
     const contentType = text(req.headers['content-type'], 100).toLowerCase();
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) return json(res, 400, { error: 'JPEG、PNG、WebP画像のみアップロードできます' });
     const bytes = await readBody(req, MAX_UPLOAD_BYTES); if (!bytes.length) return json(res, 400, { error: '画像ファイルを選択してください' });

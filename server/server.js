@@ -684,6 +684,10 @@ const server = http.createServer(async (req, res) => {
       }
 
       const spotId = verifyResult.spot_id;
+      const assetCount = db.prepare('SELECT COUNT(*) AS count FROM spot_assets WHERE spot_id = ?').get(spotId).count;
+      if (assetCount >= 10) {
+        return sendJson(res, 409, { error: '写真は最大10枚までです' });
+      }
       const originalFilename = decodeURIComponent(req.headers['x-filename'] || 'upload.jpg');
       const declaredMimeType = req.headers['content-type'] || 'image/jpeg';
 
