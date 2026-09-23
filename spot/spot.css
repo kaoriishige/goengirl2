@@ -96,6 +96,39 @@ body {
   padding-bottom: 8px;
 }
 
+.reference-video-card {
+  background: #f8fbff;
+  border: 1px solid #b3d4ff;
+  border-radius: var(--radius);
+  padding: 18px;
+  margin: 16px 0;
+}
+
+.reference-video-card h3 {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+
+.reference-video-card p,
+.learn-more {
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.reference-video {
+  display: block;
+  width: 100%;
+  max-height: 430px;
+  border-radius: 8px;
+  background: #101214;
+}
+
+.learn-more a,
+.reference-video-card a {
+  color: var(--primary);
+  font-weight: 700;
+}
+
 /* インフォメーションボックス */
 .alert-box {
   border-radius: 8px;

@@ -30,11 +30,26 @@
     <div id="start-view" style="display: none;">
       <header class="header-card">
         <span class="header-badge">ご縁ネットワーク 紹介先専用</span>
-        <h1 class="header-title">紹介用の公式情報を登録する</h1>
-        <p class="header-desc">ご縁ガールの提携企業・店舗から紹介を受けた施設・店舗様のための登録ページです。</p>
+        <h1 class="header-title">紹介動画の配信をご案内するページです</h1>
+        <p class="header-desc">ご縁ガールに登録している企業・店舗から紹介を受けた、企業・店舗様のための入力ページです。</p>
       </header>
       <section class="card">
-        <h2 class="card-title"><span>📩</span> 招待URLから登録してください</h2>
+        <h2 class="card-title"><span>🎬</span> 30〜60秒の紹介動画を、紹介元のSNSで配信します</h2>
+        <p style="font-size:14px; margin-bottom:12px;">この登録は、貴社・貴店の公式情報とご提供写真をもとに、<strong>ご縁ガールに登録している企業・店舗が30〜60秒の紹介動画を制作し、紹介元の公式SNSで配信してよいか</strong>を確認するためのものです。</p>
+        <div class="alert-box alert-info">
+          <strong>お客様が貴社・貴店を知り、来店を検討するきっかけづくりを目指します。</strong><br>
+          配信の時期・回数・来店等の成果を保証するものではありません。紹介先として選ばれた場合に限り、承諾いただいた登録内容と素材の範囲で動画を配信します。
+        </div>
+        <div class="reference-video-card">
+          <h3>参考動画（狩野みるく）</h3>
+          <video class="reference-video" controls preload="metadata" playsinline>
+            <source src="../assets/karino-milk-reference.mp4" type="video/mp4">
+            お使いのブラウザでは動画を再生できません。
+          </video>
+          <p>動画の雰囲気・構成をご確認ください。ご登録後も、写真の変更・削除・新規動画への掲載停止を申し出ることができます。</p>
+        </div>
+        <p class="learn-more"><a href="../lp/" target="_blank" rel="noopener noreferrer">ご縁ガールについて詳しく見る ↗</a></p>
+        <h2 class="card-title" style="margin-top:24px;"><span>📩</span> 招待URLから登録してください</h2>
         <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">紹介元の店舗から届いた招待URLを開くと、貴施設ご自身で紹介文・写真・掲載許諾を登録できます。紹介元の店舗が、貴施設の素材や情報を代わりに入力することはありません。</p>
         <ol style="font-size:13px; padding-left:20px; margin-bottom:18px; line-height:1.9;">
           <li>紹介元から届いた招待URLを開く</li>
@@ -56,11 +71,20 @@
     <div id="invite-view" style="display: none;">
       <header class="header-card">
         <span class="header-badge">ご縁ネットワーク 紹介先登録</span>
-        <h1 class="header-title">紹介用の公式情報を登録する</h1>
+        <h1 class="header-title">紹介動画の配信をご案内します</h1>
         <p class="header-desc" id="invite-source-message">ご縁ガール提携店舗様から、地域紹介のご招待が届いています。</p>
       </header>
       <section class="alert-box alert-info" style="font-size:13px;">
-        写真・紹介文・掲載許諾は、貴施設ご自身が登録・管理します。紹介した店舗が、貴施設の情報や素材を入力することはありません。
+        <strong>ご登録いただいた内容は、紹介先として選ばれた場合に、紹介元企業・店舗の公式SNSで配信する30〜60秒の紹介動画に使用します。</strong><br>
+        写真・紹介文・掲載許諾は、貴施設ご自身が登録・管理します。紹介した店舗が、貴施設の情報や素材を代わりに入力することはありません。配信の成果は保証されません。
+      </section>
+      <section class="reference-video-card">
+        <h3>参考動画（狩野みるく）</h3>
+        <video class="reference-video" controls preload="metadata" playsinline>
+          <source src="../assets/karino-milk-reference.mp4" type="video/mp4">
+          お使いのブラウザでは動画を再生できません。
+        </video>
+        <p><a href="../lp/" target="_blank" rel="noopener noreferrer">ご縁ガールについて詳しく見る ↗</a></p>
       </section>
       <form class="card" onsubmit="submitInvitationRegistration(event)">
         <h2 class="card-title"><span>🏢</span> 施設の基本情報</h2>
@@ -74,7 +98,7 @@
         <div class="form-group"><label class="form-label">役職・ご担当 <span style="color:var(--danger);">*</span></label><input id="reg-contact-role" class="form-input" required></div>
         <div class="form-group"><label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label><input id="reg-contact-email" type="email" class="form-input" required></div>
         <div class="form-group"><label class="form-label">電話番号（任意）</label><input id="reg-contact-phone" type="tel" class="form-input"></div>
-        <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required style="margin-top:4px;"><span>入力した内容は自施設の公式情報であり、後ほど紹介用写真・掲載許諾を登録することを確認しました。</span></label>
+        <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required style="margin-top:4px;"><span>入力した内容は自施設の公式情報であり、選ばれた場合に承諾した内容・写真を用いた30〜60秒の紹介動画が、紹介元企業・店舗の公式SNSで配信されることを確認しました。</span></label>
         <div class="btn-group"><button type="submit" class="btn btn-primary">登録して紹介先マイページへ進む</button></div>
       </form>
     </div>
