@@ -232,6 +232,34 @@ class GoenApiClient {
     });
   }
 
+  // 紹介元企業・店舗が運営へ送る動画制作依頼
+  async createVideoProductionRequest(payload) {
+    return await this.request('/api/video-production-requests', {
+      method: 'POST', body: JSON.stringify(payload)
+    });
+  }
+
+  async uploadVideoProductionRequestAsset(requestId, file, caption) {
+    const url = `${this.baseUrl || API_BASE_URL}/api/video-production-requests/${encodeURIComponent(requestId)}/assets`;
+    const headers = {
+      'Content-Type': file.type || 'application/octet-stream',
+      'X-Filename': encodeURIComponent(file.name),
+      'X-Asset-Caption': encodeURIComponent(caption)
+    };
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    try {
+      const res = await fetch(url, { method: 'POST', headers, body: file });
+      const data = await res.json().catch(() => ({}));
+      return res.ok ? { ok: true, data } : { ok: false, status: res.status, error: data.error || `HTTP ${res.status} Error` };
+    } catch (error) {
+      return { ok: false, error: error.message || '通信エラー' };
+    }
+  }
+
+  async getVideoProductionRequests() {
+    return await this.request('/api/video-production-requests');
+  }
+
   // 掲載停止
   async suspendSpot(spotId, reason) {
     return await this.request(`/api/spots/${spotId}/suspend`, {

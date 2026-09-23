@@ -50,24 +50,24 @@ function renderPartnerGoenNetworkTab() {
 
       <div>
         <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none; padding:8px 16px;" onclick="switchPartnerGoenSubtab('nominate')">
-          ＋ 紹介先を招待する
+          ＋ 紹介先へ登録URLを発行
         </button>
       </div>
     </div>
 
-    <!-- 4つのサブタブ切り替えバー -->
+    <!-- 紹介先を招待してから動画制作を依頼する、一つの流れ -->
     <div style="background: #fff; border: 1px solid var(--partner-line); border-radius: 8px; padding: 6px; margin-bottom: 20px; display: flex; gap: 6px; overflow-x: auto;">
       <button class="btn btn-sm ${partnerGoenSubtab === 'available' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('available')">
-        📍 紹介できる施設
+        ① 紹介できる施設一覧
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'nominate' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('nominate')">
-        ✉️ 紹介先を招待する
+        ② 登録URLを発行
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'connected' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('connected')">
-        🤝 あなたがつないだご縁
+        ③ 紹介先の進捗一覧
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'received' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('received')">
-        💌 あなたに届いたご縁
+        紹介・公開の通知
       </button>
     </div>
 
@@ -150,7 +150,7 @@ async function renderPartnerGoenCurrentSubtab() {
                         ${isReady ? '' : 'disabled'}
                         style="font-size:12px; font-weight:700;"
                         onclick="handleSelectSpotForMonthlyVideo('${s.spot_id}', '${escapeHtml(s.name)}')">
-                  今月の動画に選ぶ
+                  この紹介先で動画制作を依頼
                 </button>
               </div>
             </div>
@@ -163,7 +163,7 @@ async function renderPartnerGoenCurrentSubtab() {
     // 紹介元は先方の写真・住所・許可を入力しない。登録用URLだけを発行する。
     container.innerHTML = `
       <div class="card" style="max-width: 640px; margin: 0 auto;">
-        <h3 class="card-title">✉️ 紹介したい施設へ登録URLを送る</h3>
+        <h3 class="card-title">✉️ 紹介先へ登録URLを発行する</h3>
         <p style="font-size:13px; color:#6b778c; margin-bottom:16px;">
           先方の店名・住所・写真・紹介文を入力する必要はありません。URLを送ると、先方自身が公式情報と紹介許諾を登録します。承諾・素材確認後は、全国の提携店舗が紹介先として利用できます。
         </p>
@@ -188,7 +188,7 @@ async function renderPartnerGoenCurrentSubtab() {
 
     container.innerHTML = `
       <div class="card">
-        <h3 class="card-title">🤝 自店舗がつないだご縁の履歴一覧</h3>
+        <h3 class="card-title">🤝 紹介先の進捗一覧</h3>
         <p style="font-size:13px; color:#6b778c; margin-bottom:14px;">
           自店舗が推薦した施設、および動画で紹介した施設の進捗状況です。
         </p>
@@ -198,7 +198,7 @@ async function renderPartnerGoenCurrentSubtab() {
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>紹介先施設ID</th>
+                  <th>紹介先企業・店舗</th>
                   <th>ステータス</th>
                   <th>ご縁の深まり（進捗）</th>
                   <th>公開設定</th>
@@ -208,7 +208,7 @@ async function renderPartnerGoenCurrentSubtab() {
               <tbody>
                 ${edges.map(e => `
                   <tr>
-                    <td><strong>${e.target_spot_id}</strong></td>
+                    <td><strong>${escapeHtml(e.target_spot_name || e.target_spot_id)}</strong><br><small>${escapeHtml(e.target_spot_category || '')}</small></td>
                     <td><span class="badge badge-success">${e.status}</span></td>
                     <td>
                       ${e.status === 'NOMINATED' ? '① 推薦受付済（運営連絡中）' :
@@ -280,7 +280,7 @@ function copyNetworkInvitationUrl() {
 
 // 今月の動画に選定
 async function handleSelectSpotForMonthlyVideo(spotId, spotName) {
-  if (!confirm(`「${spotName}」を今月の地域紹介動画（スロット2）の紹介先に設定しますか？`)) {
+  if (!confirm(`「${spotName}」の紹介動画を運営へ制作依頼しますか？\n紹介先本人の承諾済み情報・写真だけを使用します。`)) {
     return;
   }
 
@@ -289,7 +289,7 @@ async function handleSelectSpotForMonthlyVideo(spotId, spotName) {
 
   const res = await window.goenApi.selectSpotForVideo(projectId, spotId);
   if (res.ok) {
-    alert(`「${spotName}」を今月の動画に設定しました！\n紹介先施設へ「貴施設が紹介動画に選ばれました」の通知を発行いたしました。`);
+    alert(`「${spotName}」の動画制作を運営へ依頼しました！\n紹介先への選定通知と、運営の制作キュー登録が完了しました。`);
     // 月間動画タブがあれば反映
     if (window.renderPartnerMonthlyVideosTab) {
       window.renderPartnerMonthlyVideosTab();

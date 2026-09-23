@@ -60,6 +60,26 @@ body {
   overflow-x: hidden;
 }
 
+/* 初回利用者が最初に行う3操作を明確にする */
+.partner-first-actions {
+  background: linear-gradient(135deg, #fff7ed, #fff);
+  border: 1px solid #fed7aa;
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  margin: 22px 0;
+}
+.partner-first-actions-head { display:flex; justify-content:space-between; gap:20px; align-items:end; margin-bottom:16px; }
+.partner-first-actions h2 { font-size:20px; color:#7c2d12; }
+.partner-first-actions-head p { max-width:440px; color:var(--text-muted); font-size:13px; }
+.partner-eyebrow { display:block; color:#c2410c; font-weight:800; font-size:12px; margin-bottom:4px; }
+.partner-action-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+.partner-action-card { appearance:none; border:1px solid #fed7aa; background:#fff; border-radius:12px; padding:16px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:4px; transition:transform .15s, box-shadow .15s; color:var(--text-main); }
+.partner-action-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); border-color:#f97316; }
+.partner-action-card > span { width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:#ea580c; color:#fff; font-weight:800; }
+.partner-action-card strong { font-size:15px; margin-top:4px; }
+.partner-action-card small { color:var(--text-muted); font-size:12px; }
+@media (max-width: 780px) { .partner-first-actions-head { display:block; } .partner-first-actions-head p { margin-top:8px; } .partner-action-grid { grid-template-columns:1fr; } }
+
 /* --------------------------------------------------------------------------
    サイドバー
    -------------------------------------------------------------------------- */

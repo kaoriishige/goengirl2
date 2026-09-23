@@ -195,6 +195,74 @@ const server = http.createServer(async (req, res) => {
     }
 
     // =========================================================================
+    // 2-B. 紹介元企業・店舗 → 運営の動画制作依頼 API
+    // =========================================================================
+    if (pathname === '/api/video-production-requests' && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '店舗オーナー権限が必要です' });
+      const body = await parseBody(req);
+      const requestType = body.request_type === 'NEIGHBOR' ? 'NEIGHBOR' : 'SELF';
+      const themeTitle = String(body.theme_title || '').trim();
+      const description = String(body.description || '').trim();
+      if (!themeTitle || !description) return sendJson(res, 400, { error: '動画テーマと伝えたい内容を入力してください' });
+      let targetSpotId = null;
+      if (requestType === 'NEIGHBOR') {
+        targetSpotId = String(body.target_spot_id || '').trim();
+        const target = db.prepare(`SELECT spot_id FROM spots_public WHERE spot_id = ? AND network_status = 'ACTIVE' AND is_video_ready = 1`).get(targetSpotId);
+        if (!target) return sendJson(res, 409, { error: '紹介先は、本人の許諾と運営の素材承認が完了した施設から選んでください' });
+      }
+      const now = new Date().toISOString();
+      const requestId = `VREQ_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+      db.prepare(`
+        INSERT INTO video_production_requests (
+          request_id, store_id, request_type, target_spot_id, theme_title, description, status, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'WAITING_FOR_ASSETS', ?, ?)
+      `).run(requestId, session.store_id, requestType, targetSpotId, themeTitle.slice(0, 200), description.slice(0, 4000), now, now);
+      return sendJson(res, 201, { success: true, request_id: requestId, message: '制作依頼を作成しました。写真と画像ごとの説明を送ると運営キューへ提出されます。' });
+    }
+
+    if (pathname === '/api/video-production-requests' && method === 'GET') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: '認証が必要です' });
+      const isAdmin = session.role === 'super_admin';
+      const requests = db.prepare(`
+        SELECT r.*, s.name AS target_spot_name,
+          (SELECT COUNT(*) FROM video_production_request_assets a WHERE a.request_id = r.request_id) AS asset_count
+        FROM video_production_requests r LEFT JOIN spots_public s ON s.spot_id = r.target_spot_id
+        ${isAdmin ? '' : 'WHERE r.store_id = ?'} ORDER BY r.created_at DESC LIMIT 100
+      `).all(...(isAdmin ? [] : [session.store_id]));
+      return sendJson(res, 200, { requests });
+    }
+
+    if (pathname.match(/^\/api\/video-production-requests\/([^/]+)\/assets$/) && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '店舗オーナー権限が必要です' });
+      const requestId = decodeURIComponent(pathname.split('/')[3]);
+      const request = db.prepare('SELECT * FROM video_production_requests WHERE request_id = ? AND store_id = ?').get(requestId, session.store_id);
+      if (!request) return sendJson(res, 404, { error: '制作依頼が見つかりません' });
+      const count = db.prepare('SELECT COUNT(*) AS count FROM video_production_request_assets WHERE request_id = ?').get(requestId).count;
+      if (count >= 5) return sendJson(res, 409, { error: '制作依頼に添付できる写真は最大5枚です' });
+      const originalFilename = decodeURIComponent(req.headers['x-filename'] || 'upload.jpg');
+      let caption = '';
+      try { caption = decodeURIComponent(String(req.headers['x-asset-caption'] || '')).trim(); } catch (_) { /* validation below */ }
+      if (!caption || caption.length > 300) return sendJson(res, 400, { error: '画像ごとの内容を1〜300文字で入力してください' });
+      const buffer = await parseBinaryBody(req);
+      const inspected = inspectAndSaveAsset(buffer, originalFilename, req.headers['content-type'] || 'image/jpeg', `REQUEST_${requestId}`);
+      if (inspected.error) return sendJson(res, inspected.status || 400, { error: inspected.error });
+      const asset = inspected.asset;
+      db.prepare(`
+        INSERT INTO video_production_request_assets (
+          request_asset_id, request_id, filename, original_name, mime_type, file_size, file_path, caption, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(asset.asset_id, requestId, asset.filename, asset.original_name, asset.mime_type, asset.file_size, asset.file_path, caption, new Date().toISOString());
+      const updatedCount = count + 1;
+      if (updatedCount >= 3) {
+        db.prepare(`UPDATE video_production_requests SET status = 'SUBMITTED', updated_at = ? WHERE request_id = ?`).run(new Date().toISOString(), requestId);
+      }
+      return sendJson(res, 201, { success: true, asset_id: asset.asset_id, asset_count: updatedCount, status: updatedCount >= 3 ? 'SUBMITTED' : 'WAITING_FOR_ASSETS' });
+    }
+
+    // =========================================================================
     // 3. 施設マスター API (公開情報 vs 非公開情報の物理分離)
     // =========================================================================
     if (pathname === '/api/spots/public' && method === 'GET') {
@@ -407,7 +475,13 @@ const server = http.createServer(async (req, res) => {
         FROM video_production_jobs j JOIN spots_public s ON s.spot_id = j.spot_id
         WHERE j.status = 'PUBLISHED' ORDER BY j.updated_at DESC LIMIT 50
       `).all();
-      return sendJson(res, 200, { pending_assets: pendingAssets, invitations, paused_spots: pausedSpots, video_jobs: videoJobs, published_jobs: publishedJobs });
+      const productionRequests = db.prepare(`
+        SELECT r.*, (SELECT COUNT(*) FROM video_production_request_assets a WHERE a.request_id = r.request_id) AS asset_count
+        FROM video_production_requests r
+        WHERE r.status IN ('WAITING_FOR_ASSETS', 'SUBMITTED', 'IN_PRODUCTION')
+        ORDER BY r.created_at ASC
+      `).all();
+      return sendJson(res, 200, { pending_assets: pendingAssets, invitations, paused_spots: pausedSpots, video_jobs: videoJobs, published_jobs: publishedJobs, production_requests: productionRequests });
     }
 
     if (pathname.match(/^\/api\/admin\/assets\/([^/]+)\/approve$/) && method === 'POST') {
@@ -1113,7 +1187,11 @@ const server = http.createServer(async (req, res) => {
       if (!session) return sendJson(res, 401, { error: '認証が必要です' });
 
       // 店舗オーナーは自店舗が関係するエッジのみ取得可能（他店舗の非公開関係は遮断）
-      let sql = 'SELECT * FROM goen_edges';
+      let sql = `
+        SELECT e.*, s.name AS target_spot_name, s.category AS target_spot_category,
+          s.network_status AS target_network_status, s.is_video_ready AS target_is_video_ready
+        FROM goen_edges e LEFT JOIN spots_public s ON s.spot_id = e.target_spot_id
+      `;
       const params = [];
       if (session.role === 'store_owner') {
         sql += ' WHERE source_store_id = ? OR target_spot_id = ?';
@@ -1238,10 +1316,33 @@ const server = http.createServer(async (req, res) => {
         VALUES (?, ?, 'SELECTED', ?, ?, ?)
       `).run('EVT_' + Date.now(), edgeId, JSON.stringify({ store_id: session.store_id, project_id, task_id: contactTaskResult.task_id }), project_id, new Date().toISOString());
 
+      // 「紹介先を選ぶ」だけで終わらせず、運営の制作依頼キューにも実データとして登録する。
+      let productionRequest = db.prepare(`
+        SELECT request_id FROM video_production_requests
+        WHERE store_id = ? AND request_type = 'NEIGHBOR' AND target_spot_id = ?
+          AND status IN ('WAITING_FOR_ASSETS', 'SUBMITTED', 'IN_PRODUCTION') LIMIT 1
+      `).get(session.store_id, spot_id);
+      if (!productionRequest) {
+        const requestId = `VREQ_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+        const now = new Date().toISOString();
+        db.prepare(`
+          INSERT INTO video_production_requests (
+            request_id, store_id, request_type, target_spot_id, theme_title, description, status, created_at, updated_at
+          ) VALUES (?, ?, 'NEIGHBOR', ?, ?, ?, 'SUBMITTED', ?, ?)
+        `).run(
+          requestId, session.store_id, spot_id,
+          `${spot.name} 様の地域紹介動画`,
+          `紹介先本人が登録・許諾し、運営が承認した公式情報と写真を用いて制作します。紹介元: ${session.display_name || session.username}`,
+          now, now
+        );
+        productionRequest = { request_id: requestId };
+      }
+
       return sendJson(res, 200, {
         success: true,
-        message: '今月の動画枠に紹介先施設を結びつけ、選定通知タスクを作成しました',
-        contact_task: contactTaskResult
+        message: '紹介先を選定し、紹介先通知と運営の動画制作依頼を作成しました',
+        contact_task: contactTaskResult,
+        production_request_id: productionRequest.request_id
       });
     }
 

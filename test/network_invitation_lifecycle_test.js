@@ -48,6 +48,21 @@ function upload(endpoint, token) {
   });
 }
 
+function uploadProductionRequestAsset(requestId, token, caption) {
+  return new Promise((resolve, reject) => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+    const req = http.request(new URL(`${BASE_URL}/api/video-production-requests/${encodeURIComponent(requestId)}/assets`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/png', 'X-Filename': 'hotel-photo.png', 'X-Asset-Caption': encodeURIComponent(caption), Authorization: `Bearer ${token}` }
+    }, res => {
+      let raw = '';
+      res.on('data', chunk => raw += chunk);
+      res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(raw) }));
+    });
+    req.on('error', reject); req.write(png); req.end();
+  });
+}
+
 async function run() {
   const failures = [];
   const assert = (condition, label) => {
@@ -68,6 +83,18 @@ async function run() {
     const storeLogin = await request('POST', '/api/auth/login', { username: 'hotel_c001', password: 'c001_secret_2026' });
     const adminLogin = await request('POST', '/api/auth/login', { username: 'admin', password: 'admin_secret_2026' });
     assert(storeLogin.status === 200 && adminLogin.status === 200, '紹介元店舗・運営がログインできる');
+
+    const selfRequest = await request('POST', '/api/video-production-requests', {
+      request_type: 'SELF', theme_title: '秋の朝食ビュッフェ', description: '地元野菜を使った朝食の魅力を伝えたい'
+    }, storeLogin.data.token);
+    assert(selfRequest.status === 201 && selfRequest.data.request_id, '紹介元が自店動画の制作依頼を運営キューへ作成できる');
+    let requestAssetsUploaded = true;
+    for (const caption of ['朝食会場の全景', '地元野菜の料理', '明るい客室']) {
+      const requestAsset = await uploadProductionRequestAsset(selfRequest.data.request_id, storeLogin.data.token, caption);
+      requestAssetsUploaded = requestAssetsUploaded && requestAsset.status === 201;
+    }
+    const adminRequests = await request('GET', '/api/video-production-requests', undefined, adminLogin.data.token);
+    assert(requestAssetsUploaded && adminRequests.data.requests.some(item => item.request_id === selfRequest.data.request_id && item.status === 'SUBMITTED' && item.asset_count === 3), '画像ごとの内容付きで運営の制作依頼キューへ提出される');
 
     const invitation = await request('POST', '/api/network/invitations', { recipient_note: '受入テスト用' }, storeLogin.data.token);
     const inviteToken = invitation.data.invite_token;

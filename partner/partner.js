@@ -4,6 +4,7 @@
 
 const PARTNER_STORAGE_KEY = "goen_girl_partner_db";
 const ADMIN_STORAGE_KEY = "goen_girl_admin_db_permanent";
+let selectedVideoRequestAssets = [];
 
 // デフォルトデータ（店舗初期データ）
 const DEFAULT_PARTNER_DB = {
@@ -383,13 +384,13 @@ function switchTab(tabId) {
   // タイトル更新
   const titles = {
     dashboard: "📊 ダッシュボード",
-    "monthly-videos": "⭐ 今月の動画4本 (企画確認・承認・SNS投稿報告)",
-    "partner-goen-network": "🌸 ご縁ネットワーク (地域施設紹介・推薦)",
+    "monthly-videos": "③ 動画の進捗・確認・納品",
+    "partner-goen-network": "② 紹介先を招待・管理する",
     guide: "📖 設置店まるわかりスタートガイド",
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
     delivery: "🎬 納品動画・テキスト受取",
     "photo-tips": "📸 画像提供＆発信内容の重要注意点",
-    request: "✉️ 素材提供・次月企画リクエスト",
+    request: "① 自店の動画を運営へ依頼する",
     inquiry: "💬 運営事務局への問い合わせ",
     reservations: "🎫 グッズ現地受取予約管理",
     "pop-download": "🖨️ 店頭POP・販促ツールDL"
@@ -435,28 +436,68 @@ function setupForms() {
 
   const formRequest = document.getElementById("form-video-request");
   if (formRequest) {
-    formRequest.addEventListener("submit", (e) => {
+    formRequest.addEventListener("submit", async (e) => {
       e.preventDefault();
       const shop = partnerStore.getCurrentShop();
       const vType = document.getElementById("req-video-type").value;
       const targetShop = document.getElementById("req-target-shop").value;
       const themeTitle = document.getElementById("req-theme-title").value;
       const desc = document.getElementById("req-description").value;
+      const statusEl = document.getElementById("video-request-submit-status");
+
+      if (selectedVideoRequestAssets.length < 3 || selectedVideoRequestAssets.length > 5) {
+        alert("写真は3枚〜5枚選択してください。");
+        return;
+      }
+      const captions = selectedVideoRequestAssets.map((_, index) => document.getElementById(`req-image-caption-${index}`)?.value.trim() || "");
+      if (captions.some(caption => !caption)) {
+        alert("すべての写真に「この画像で伝えたいこと」を入力してください。");
+        return;
+      }
+      if (vType === "neighbor" && !targetShop) {
+        alert("紹介先を選択してください。紹介先本人の登録・許諾・写真承認が完了した施設だけを選べます。");
+        return;
+      }
+      if (!window.goenApi) {
+        alert("動画制作依頼の接続を開始できませんでした。");
+        return;
+      }
+
+      if (statusEl) { statusEl.style.display = "block"; statusEl.style.color = "var(--info)"; statusEl.textContent = "運営の制作キューへ登録しています…"; }
+      const created = await window.goenApi.createVideoProductionRequest({
+        request_type: vType === "neighbor" ? "NEIGHBOR" : "SELF",
+        target_spot_id: vType === "neighbor" ? targetShop : null,
+        theme_title: themeTitle,
+        description: desc
+      });
+      if (!created.ok) {
+        if (statusEl) { statusEl.style.color = "var(--primary)"; statusEl.textContent = `送信できませんでした：${created.error}`; }
+        return;
+      }
+      for (let index = 0; index < selectedVideoRequestAssets.length; index += 1) {
+        const uploaded = await window.goenApi.uploadVideoProductionRequestAsset(created.data.request_id, selectedVideoRequestAssets[index], captions[index]);
+        if (!uploaded.ok) {
+          if (statusEl) { statusEl.style.color = "var(--primary)"; statusEl.textContent = `画像の登録に失敗しました：${uploaded.error}`; }
+          return;
+        }
+      }
 
       if (!shop.requests) shop.requests = [];
       shop.requests.push({
-        id: "REQ_" + Date.now(),
+        id: created.data.request_id,
         date: new Date().toLocaleString("ja-JP"),
         type: vType,
         targetShop: vType === "neighbor" ? targetShop : "",
         themeTitle,
         desc,
-        status: "受付完了・制作スケジュール調整中"
+        status: "運営制作キューへ提出済み"
       });
 
       partnerStore.save(partnerStore.data);
-      alert("✅ 運営事務局へ企画・素材要望を送信しました！\n担当者（菊地）より内容を確認し、制作を進行いたします。");
+      alert("✅ 運営の動画制作キューへ登録しました！\n写真の内容と企画をもとに、運営が制作を進めます。");
+      if (statusEl) { statusEl.style.color = "var(--success)"; statusEl.textContent = "制作依頼を送信しました。運用管理画面の制作キューに登録済みです。"; }
       formRequest.reset();
+      selectedVideoRequestAssets = [];
       document.getElementById("req-file-preview-list").innerHTML = "";
     });
   }
@@ -1395,15 +1436,16 @@ function handlePhotoSelect(input) {
   if (!listEl || !input.files) return;
 
   listEl.innerHTML = "";
-  const count = input.files.length;
-  for (let i = 0; i < Math.min(count, 5); i++) {
-    const file = input.files[i];
+  const files = Array.from(input.files).slice(0, 5);
+  if (input.files.length > 5) alert("写真は最大5枚です。最初の5枚を選択しました。");
+  selectedVideoRequestAssets = files;
+  files.forEach((file, index) => {
     const previewDiv = document.createElement("div");
-    previewDiv.style.cssText = "background:#f1f5f9; padding:4px 8px; border-radius:4px; font-size:11px; display:flex; align-items:center; gap:4px;";
-    previewDiv.textContent = `📷 ${file.name} (${Math.round(file.size/1024)}KB)`;
+    previewDiv.style.cssText = "background:#f8fafc; border:1px solid #e2e8f0; padding:10px 12px; border-radius:8px; font-size:12px;";
+    previewDiv.innerHTML = `<strong>📷 写真${index + 1}: ${escapeHtml(file.name)}</strong> <small>(${(file.size / 1024 / 1024).toFixed(2)}MB)</small><label style="display:block; margin-top:7px; font-weight:700;">この画像で伝えたいこと <span style="color:#c84127;">*</span></label><input id="req-image-caption-${index}" class="form-input" maxlength="300" placeholder="例：ロビーの全景。駅から徒歩3分の便利さを伝えてください" style="margin-top:4px;">`;
     listEl.appendChild(previewDiv);
-  }
-  showToast(`${count}枚の写真素材を選択しました！`);
+  });
+  showToast(`${files.length}枚の写真を選択しました。画像ごとの説明を入力してください。`);
 }
 
 // ==========================================================================

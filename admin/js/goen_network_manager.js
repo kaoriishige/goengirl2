@@ -165,12 +165,14 @@ function renderNetworkOperations(data) {
   const paused = data.paused_spots || [];
   const videoJobs = data.video_jobs || [];
   const publishedJobs = data.published_jobs || [];
+  const productionRequests = data.production_requests || [];
   content.innerHTML = `
     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px;">
       <div style="background:#fff0b3; padding:12px; border-radius:8px;"><strong>${pending.length}件</strong><br><small>素材の確認待ち</small></div>
       <div style="background:#deebff; padding:12px; border-radius:8px;"><strong>${invites.filter(i => i.status === 'PENDING').length}件</strong><br><small>登録待ちの招待URL</small></div>
       <div style="background:#ffebe6; padding:12px; border-radius:8px;"><strong>${paused.length}件</strong><br><small>掲載停止中</small></div>
       <div style="background:#e3fcef; padding:12px; border-radius:8px;"><strong>${videoJobs.length}件</strong><br><small>動画制作待ち</small></div>
+      <div style="background:#e6f6fb; padding:12px; border-radius:8px;"><strong>${productionRequests.length}件</strong><br><small>企業・店舗からの制作依頼</small></div>
       <div style="background:#f4f5f7; padding:12px; border-radius:8px;"><strong>${publishedJobs.length}件</strong><br><small>SNS公開済み（停止対象外）</small></div>
     </div>
     ${pending.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px;"><strong>素材確認待ち</strong>${pending.map(asset => `
@@ -191,6 +193,12 @@ function renderNetworkOperations(data) {
         ${canMarkPublished ? `<div style="display:flex; gap:6px; margin-top:8px;"><input class="form-control" id="sns-post-${job.job_id}" type="url" placeholder="紹介元SNSの公開済み https:// URL" style="max-width:360px;"><button class="btn btn-primary btn-sm" onclick="markVideoPublished('${job.job_id}')">SNS公開済みにする</button></div>` : ''}
       </div>`;
     }).join('')}</div>` : ''}
+    ${productionRequests.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px; margin-top:14px;"><strong>企業・店舗からの動画制作依頼</strong>${productionRequests.map(request => `
+      <div style="padding:8px 0; border-bottom:1px solid #f0f1f3;">
+        <strong>${escapeHtml(request.theme_title)}</strong> <span class="badge badge-success">${escapeHtml(request.status)}</span><br>
+        <small>紹介元: ${escapeHtml(request.store_id)} ／ ${request.request_type === 'SELF' ? '自店動画' : '紹介先動画'} ／ 写真 ${request.asset_count}枚</small><br>
+        <small>${escapeHtml(request.description)}</small>
+      </div>`).join('')}</div>` : ''}
   `;
 }
 

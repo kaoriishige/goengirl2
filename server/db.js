@@ -331,6 +331,32 @@ function initSchema() {
       UNIQUE(spot_id, source_store_id, status),
       FOREIGN KEY (spot_id) REFERENCES spots_public(spot_id) ON DELETE CASCADE
     );
+
+    -- 16. 紹介元企業・店舗から運営へ送る、自店・紹介先動画の実制作依頼。
+    CREATE TABLE IF NOT EXISTS video_production_requests (
+      request_id TEXT PRIMARY KEY,
+      store_id TEXT NOT NULL,
+      request_type TEXT NOT NULL, -- SELF / NEIGHBOR
+      target_spot_id TEXT,
+      theme_title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'WAITING_FOR_ASSETS', -- WAITING_FOR_ASSETS / SUBMITTED / IN_PRODUCTION / COMPLETED / CANCELLED
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS video_production_request_assets (
+      request_asset_id TEXT PRIMARY KEY,
+      request_id TEXT NOT NULL,
+      filename TEXT NOT NULL,
+      original_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      file_size INTEGER NOT NULL,
+      file_path TEXT NOT NULL,
+      caption TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (request_id) REFERENCES video_production_requests(request_id) ON DELETE CASCADE
+    );
   `);
 
   // 既存の検証DBを壊さず、ネットワーク公開状態を追加する。

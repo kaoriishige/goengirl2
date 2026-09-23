@@ -44,42 +44,39 @@
         <span>ダッシュボード</span>
       </button>
 
-      <div class="nav-section-label">START GUIDE</div>
-      <button class="nav-btn" data-tab="guide">
-        <span class="nav-icon">📖</span>
-        <span>設置店まるわかりガイド</span>
+      <div class="nav-section-label">まず行う3つの操作</div>
+      <button class="nav-btn" data-tab="request">
+        <span class="nav-icon">①</span>
+        <span>自店の動画を依頼する</span>
+      </button>
+      <button class="nav-btn" data-tab="partner-goen-network" id="nav-btn-partner-goen-network">
+        <span class="nav-icon">②</span>
+        <span>紹介先を招待・管理する</span>
+      </button>
+      <button class="nav-btn" data-tab="monthly-videos">
+        <span class="nav-icon">③</span>
+        <span>動画の進捗・確認・納品</span>
+        <span class="nav-badge" id="badge-delivery-count">4本</span>
       </button>
 
-      <div class="nav-section-label">VIDEO & COMMUNITY</div>
-      <button class="nav-btn" data-tab="monthly-videos" style="background: rgba(3, 105, 161, 0.08); border-left: 3px solid #0284c7; font-weight: 700;">
-        <span class="nav-icon">⭐</span>
-        <span>今月の動画4本 (進行・承認)</span>
-        <span class="nav-badge" style="background: #0284c7; color: #fff;">月4本</span>
-      </button>
-      <button class="nav-btn" data-tab="partner-goen-network" id="nav-btn-partner-goen-network" style="background: rgba(0, 135, 90, 0.08); border-left: 3px solid #00875a; font-weight: 700;">
-        <span class="nav-icon">🌸</span>
-        <span>ご縁ネットワーク (施設紹介・推薦)</span>
-      </button>
-      <button class="nav-btn" data-tab="tieup">
-        <span class="nav-icon">🤝</span>
-        <span>地域のご縁をつなぐ動画</span>
-        <span class="nav-badge" id="badge-neighbor-count">3件</span>
-      </button>
+      <div class="nav-section-label">その他の機能</div>
       <button class="nav-btn" data-tab="delivery">
         <span class="nav-icon">🎬</span>
-        <span>納品動画・テキスト受取</span>
-        <span class="nav-badge" id="badge-delivery-count">4本</span>
+        <span>過去の納品動画・投稿文</span>
+      </button>
+      <button class="nav-btn" data-tab="guide">
+        <span class="nav-icon">📖</span>
+        <span>はじめてガイド</span>
       </button>
       <button class="nav-btn" data-tab="photo-tips">
         <span class="nav-icon">📸</span>
-        <span>画像提供＆発信の注意点</span>
+        <span>写真の撮り方・注意点</span>
       </button>
-      <button class="nav-btn" data-tab="request">
-        <span class="nav-icon">✉️</span>
-        <span>素材提供・企画リクエスト</span>
+      <button class="nav-btn" data-tab="tieup">
+        <span class="nav-icon">🤝</span>
+        <span>旧・近隣紹介記録</span>
+        <span class="nav-badge" id="badge-neighbor-count">3件</span>
       </button>
-
-      <div class="nav-section-label">SUPPORT & STORE</div>
       <button class="nav-btn" data-tab="inquiry">
         <span class="nav-icon">💬</span>
         <span>運営への問い合わせ</span>
@@ -159,6 +156,18 @@
             </div>
           </div>
         </div>
+
+        <section class="partner-first-actions" aria-label="まず行う操作">
+          <div class="partner-first-actions-head">
+            <div><span class="partner-eyebrow">はじめての方はここから</span><h2>動画制作は、次の3つだけです</h2></div>
+            <p>紹介先の情報を代理入力する必要はありません。紹介先には登録URLを送るだけです。</p>
+          </div>
+          <div class="partner-action-grid">
+            <button class="partner-action-card" onclick="switchTab('request')"><span>①</span><strong>自店の動画を依頼</strong><small>写真3〜5枚と画像ごとの説明を送る</small></button>
+            <button class="partner-action-card" onclick="switchTab('partner-goen-network')"><span>②</span><strong>紹介先を招待・管理</strong><small>登録URLを発行し、進捗を確認する</small></button>
+            <button class="partner-action-card" onclick="switchTab('monthly-videos')"><span>③</span><strong>動画を確認・納品</strong><small>制作状況、修正、SNS投稿を管理する</small></button>
+          </div>
+        </section>
 
         <!-- KPI グリッド -->
         <div class="kpi-grid">
@@ -706,9 +715,14 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title"><span class="icon">✉️</span> 動画素材提供 ＆ 次月企画リクエスト</h2>
-              <p class="card-subtitle">翌月の動画制作に向けて、店舗の写真（3〜5枚）と、アピールしたい企画テーマを運営事務局へ送信します。</p>
+              <h2 class="card-title"><span class="icon">🎬</span> 自店の動画を運営へ依頼する</h2>
+              <p class="card-subtitle">テーマ・伝えたいこと・写真3〜5枚を送るだけです。写真ごとに「この画像で何を伝えるか」を入力してください。</p>
             </div>
+          </div>
+
+          <div class="alert-box alert-info" style="margin-bottom:18px; font-size:13px;">
+            <strong>ここで送った内容は運営の制作依頼キューへ登録されます。</strong><br>
+            自店動画は「自店体験動画」を選択してください。紹介先の動画は、先に「紹介先を招待・管理する」で本人登録と許諾を完了させてから依頼します。
           </div>
 
           <form id="form-video-request">
@@ -744,14 +758,16 @@
                 <div class="file-upload-sub">JPG, PNG, WebP対応（スマホ撮影の縦写真がおすすめ）</div>
               </div>
               <input type="file" id="req-file-input" multiple accept="image/*" style="display: none;" onchange="handlePhotoSelect(this)">
-              <div id="req-file-preview-list" style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;"></div>
+              <div id="req-file-preview-list" style="display: flex; flex-direction:column; gap: 8px; margin-top: 10px;"></div>
+              <div class="form-help">各画像に「何が写っているか」「動画で伝えたいこと」を入力してください。</div>
             </div>
 
             <div style="margin-top: 24px; text-align: right;">
               <button type="submit" class="btn btn-primary">
-                <span>✉️ 運営事務局へ企画・素材を送信する</span>
+                <span>🎬 運営へ動画制作を依頼する</span>
               </button>
             </div>
+            <p id="video-request-submit-status" style="display:none; margin-top:12px; font-size:13px;"></p>
           </form>
         </div>
       </section>
