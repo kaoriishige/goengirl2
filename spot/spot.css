@@ -278,6 +278,18 @@ body {
   margin-bottom: 8px;
 }
 
+.registration-photo-section {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 24px;
+}
+
+.registration-photo-section > p {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: -4px 0 14px;
+}
+
 /* フォーム項目 */
 .form-group {
   margin-bottom: 16px;

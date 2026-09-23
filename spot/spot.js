@@ -65,6 +65,7 @@ function showDemoInvitation() {
   document.getElementById('invite-source-message').textContent = isPublicRegistration
     ? 'ご縁ガールプロジェクトの紹介先企業・店舗様へ、紹介動画配信のご案内です。'
     : '【テスト用】ご縁ガール提携店舗様から、地域紹介のご招待が届いています。入力内容は保存・送信されません。';
+  setupRegistrationDropzone();
 }
 
 function showStartView() {
@@ -284,7 +285,17 @@ function setupDropzone() {
   });
 }
 
-async function handleFileSelect(files) {
+function setupRegistrationDropzone() {
+  const dropzone = document.getElementById('registration-dropzone');
+  if (!dropzone || dropzone.dataset.ready) return;
+  dropzone.dataset.ready = 'true';
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropzone.addEventListener(eventName, event => { event.preventDefault(); event.stopPropagation(); }, false);
+  });
+  dropzone.addEventListener('drop', event => handleRegistrationFileSelect(event.dataTransfer.files));
+}
+
+async function handleFileSelect(files, listId = 'uploaded-files-list') {
   if (!files || files.length === 0) return;
   const remaining = MAX_IMAGE_ASSETS - uploadedAssets.length;
   if (remaining <= 0) {
@@ -296,11 +307,15 @@ async function handleFileSelect(files) {
     alert(`あと${remaining}枚登録できます。最初の${remaining}枚だけ追加します。`);
   }
   for (const file of selected.slice(0, remaining)) {
-    await uploadSingleFile(file);
+    await uploadSingleFile(file, listId);
   }
 }
 
-async function uploadSingleFile(file) {
+async function handleRegistrationFileSelect(files) {
+  await handleFileSelect(files, 'registration-uploaded-files-list');
+}
+
+async function uploadSingleFile(file, listId = 'uploaded-files-list') {
   if (!ACCEPTED_IMAGE_TYPES.has(file.type)) {
     alert(`${file.name} は登録できません。JPG、PNG、WEBPを選択してください。`);
     return;
@@ -309,7 +324,8 @@ async function uploadSingleFile(file) {
     alert(`${file.name} は10MBを超えています。`);
     return;
   }
-  const listContainer = document.getElementById('uploaded-files-list');
+  const listContainer = document.getElementById(listId);
+  if (!listContainer) return;
   const itemEl = document.createElement('div');
   itemEl.style.cssText = 'background: #fafbfc; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;';
   itemEl.innerHTML = `

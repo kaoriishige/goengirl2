@@ -101,6 +101,17 @@
         <div class="form-group"><label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label><input id="reg-category" class="form-input" placeholder="例: 宿泊施設、飲食店、観光施設" required></div>
         <div class="form-group"><label class="form-label">紹介したい内容・見どころ <span style="color:var(--danger);">*</span></label><textarea id="reg-experience" class="form-textarea" rows="3" placeholder="公式情報として動画で紹介してよい内容をご記入ください" required></textarea></div>
         <div class="form-group"><label class="form-label">公式サイト（任意）</label><input id="reg-official-url" type="url" class="form-input" placeholder="https://..."></div>
+        <section class="registration-photo-section" id="registration-photo-section">
+          <h2 class="card-title"><span>📸</span> 紹介動画で使ってよい公式写真</h2>
+          <p>外観・内観・商品・料理・サービス等の公式写真を追加してください。<strong>最大10枚、1枚10MBまで</strong>登録できます。</p>
+          <div class="dropzone" id="registration-dropzone" onclick="document.getElementById('registration-file-input').click()">
+            <div class="dropzone-icon">📁</div>
+            <p style="font-weight:700; font-size:14px; margin-bottom:4px;">クリックまたは写真をここにドロップ</p>
+            <p style="font-size:12px; color:var(--text-muted);">対応形式: JPG、PNG、WEBP</p>
+            <input type="file" id="registration-file-input" style="display:none;" accept="image/jpeg,image/png,image/webp" multiple onchange="handleRegistrationFileSelect(this.files)">
+          </div>
+          <div id="registration-uploaded-files-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+        </section>
         <h2 class="card-title" style="margin-top:28px;"><span>✍️</span> 管理担当者</h2>
         <div class="form-group"><label class="form-label">お名前 <span style="color:var(--danger);">*</span></label><input id="reg-contact-name" class="form-input" required></div>
         <div class="form-group"><label class="form-label">役職・ご担当 <span style="color:var(--danger);">*</span></label><input id="reg-contact-role" class="form-input" required></div>
