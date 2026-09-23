@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (!currentToken) {
-    showError('URLが無効です', '確認用URLのトークンパラメータが指定されていません。');
+    showStartView();
     return;
   }
 
@@ -30,10 +30,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 function showError(title, message) {
   document.getElementById('loading-view').style.display = 'none';
   document.getElementById('invite-view').style.display = 'none';
+  document.getElementById('start-view').style.display = 'none';
   document.getElementById('main-view').style.display = 'none';
   document.getElementById('error-view').style.display = 'block';
   document.getElementById('error-title').textContent = title;
   document.getElementById('error-message').textContent = message;
+}
+
+function showStartView() {
+  document.getElementById('loading-view').style.display = 'none';
+  document.getElementById('error-view').style.display = 'none';
+  document.getElementById('invite-view').style.display = 'none';
+  document.getElementById('main-view').style.display = 'none';
+  document.getElementById('start-view').style.display = 'block';
+}
+
+function openReceivedInvitation() {
+  const value = document.getElementById('received-invite-url').value.trim();
+  const message = document.getElementById('start-view-message');
+  try {
+    const target = new URL(value);
+    if (target.origin !== window.location.origin || target.pathname !== window.location.pathname || !target.searchParams.get('invite')) {
+      throw new Error('invalid invite URL');
+    }
+    window.location.assign(target.toString());
+  } catch (_) {
+    message.textContent = 'ご縁ガールから届いた招待URLを、そのまま貼り付けてください。';
+    message.style.display = 'block';
+  }
 }
 
 async function verifyInvitation() {

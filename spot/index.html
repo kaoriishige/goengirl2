@@ -26,6 +26,31 @@
       </div>
     </div>
 
+    <!-- 招待URLをまだ開いていない紹介先にも、用途が分かる入口を常に表示する -->
+    <div id="start-view" style="display: none;">
+      <header class="header-card">
+        <span class="header-badge">ご縁ネットワーク 紹介先専用</span>
+        <h1 class="header-title">紹介用の公式情報を登録する</h1>
+        <p class="header-desc">ご縁ガールの提携企業・店舗から紹介を受けた施設・店舗様のための登録ページです。</p>
+      </header>
+      <section class="card">
+        <h2 class="card-title"><span>📩</span> 招待URLから登録してください</h2>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">紹介元の店舗から届いた招待URLを開くと、貴施設ご自身で紹介文・写真・掲載許諾を登録できます。紹介元の店舗が、貴施設の素材や情報を代わりに入力することはありません。</p>
+        <ol style="font-size:13px; padding-left:20px; margin-bottom:18px; line-height:1.9;">
+          <li>紹介元から届いた招待URLを開く</li>
+          <li>施設情報と管理担当者を登録する</li>
+          <li>紹介用写真と掲載許諾を登録する</li>
+          <li>以後は紹介先マイページで写真変更・掲載停止ができます</li>
+        </ol>
+        <div class="form-group">
+          <label class="form-label">受け取った招待URL</label>
+          <input id="received-invite-url" type="url" class="form-input" placeholder="https://goen-girl.netlify.app/spot/?invite=...">
+        </div>
+        <div class="btn-group"><button type="button" class="btn btn-primary" onclick="openReceivedInvitation()">招待URLを開く</button></div>
+        <p id="start-view-message" style="display:none; color:var(--danger); font-size:12px; margin-top:12px;"></p>
+      </section>
+    </div>
+
     <!-- 招待URLを受け取った紹介先自身による初回登録 -->
     <div id="invite-view" style="display: none;">
       <header class="header-card">
