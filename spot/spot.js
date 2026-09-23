@@ -8,6 +8,7 @@ let currentSpotData = null;
 let currentProfile = null;
 let uploadedAssets = [];
 let isDemoInvitation = false;
+let isPublicRegistration = false;
 const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -36,7 +37,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (!currentToken) {
-    showStartView();
+    // PUBLIC SITESから開く紹介先ページは、招待URLの貼り付けを求めず、
+    // 最初から説明・参考動画・入力フォームを表示する。
+    isDemoInvitation = true;
+    isPublicRegistration = true;
+    showDemoInvitation();
     return;
   }
 
@@ -57,7 +62,9 @@ function showError(title, message) {
 function showDemoInvitation() {
   document.getElementById('loading-view').style.display = 'none';
   document.getElementById('invite-view').style.display = 'block';
-  document.getElementById('invite-source-message').textContent = '【テスト用】ご縁ガール提携店舗様から、地域紹介のご招待が届いています。入力内容は保存・送信されません。';
+  document.getElementById('invite-source-message').textContent = isPublicRegistration
+    ? 'ご縁ガールプロジェクトの紹介先企業・店舗様へ、紹介動画配信のご案内です。'
+    : '【テスト用】ご縁ガール提携店舗様から、地域紹介のご招待が届いています。入力内容は保存・送信されません。';
 }
 
 function showStartView() {
@@ -140,7 +147,9 @@ function openDemoManagementPage(payload) {
   const notice = document.createElement('div');
   notice.className = 'alert-box alert-info';
   notice.style.marginBottom = '16px';
-  notice.textContent = 'テストモードです。ここで選んだ画像や入力内容はこのブラウザ内だけで確認でき、外部へ保存・送信されません。';
+  notice.textContent = isPublicRegistration
+    ? '現在は検証表示です。ここで選んだ画像や入力内容はこのブラウザ内だけで確認でき、外部へ保存・送信されません。実登録はCloud Run接続後に有効になります。'
+    : 'テストモードです。ここで選んだ画像や入力内容はこのブラウザ内だけで確認でき、外部へ保存・送信されません。';
   document.getElementById('main-view').prepend(notice);
   setupDropzone();
 }
