@@ -7,14 +7,23 @@ let currentInviteToken = '';
 let currentSpotData = null;
 let currentProfile = null;
 let uploadedAssets = [];
+let isDemoInvitation = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
   currentToken = urlParams.get('token') || '';
   currentInviteToken = urlParams.get('invite') || '';
+  isDemoInvitation = urlParams.get('demo') === '1';
 
   if (currentInviteToken) {
     await verifyInvitation();
+    return;
+  }
+
+  // 課金・Cloud Run接続前でも、紹介先に渡す画面そのものを確認できる固定デモURL。
+  // 個人情報や写真は一切送信・保存しない。
+  if (isDemoInvitation) {
+    showDemoInvitation();
     return;
   }
 
@@ -35,6 +44,12 @@ function showError(title, message) {
   document.getElementById('error-view').style.display = 'block';
   document.getElementById('error-title').textContent = title;
   document.getElementById('error-message').textContent = message;
+}
+
+function showDemoInvitation() {
+  document.getElementById('loading-view').style.display = 'none';
+  document.getElementById('invite-view').style.display = 'block';
+  document.getElementById('invite-source-message').textContent = '【テスト用】ご縁ガール提携店舗様から、地域紹介のご招待が届いています。入力内容は保存・送信されません。';
 }
 
 function showStartView() {
@@ -85,6 +100,15 @@ async function submitInvitationRegistration(event) {
     contact_email: document.getElementById('reg-contact-email').value.trim(),
     contact_phone: document.getElementById('reg-contact-phone').value.trim()
   };
+  if (isDemoInvitation) {
+    const required = ['name', 'address', 'category', 'experience', 'contact_person_name', 'contact_person_role', 'contact_email'];
+    if (required.some(key => !payload[key])) {
+      alert('テストとして、必須項目の表示・入力確認までできます。必須項目を入力してください。');
+      return;
+    }
+    alert('テスト登録を確認しました。入力内容は外部へ送信・保存していません。実際の登録URLはCloud Run接続後に店舗ごとに発行します。');
+    return;
+  }
   const res = await window.goenApi.registerInvitedSpot(payload);
   if (!res.ok) {
     alert('登録できませんでした: ' + (res.error || '入力内容をご確認ください。'));
