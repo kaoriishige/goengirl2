@@ -30,6 +30,9 @@
   const GoenFirebase = {
     config: firebaseConfig,
     cloudRunApiBaseUrl: "", // Cloud Runデプロイ後に発行されたURLを設定（例: "https://goengirl-staging-api-xxxxx-an.a.run.app"）
+    // 招待・紹介先本人管理だけを先行して実API化するための専用URL。
+    // デプロイ完了後に Cloud Run の URL を入れる。空欄の間はローカル検証APIを使う。
+    cloudRunNetworkApiBaseUrl: "",
     app: null,
     auth: null,
     db: null,

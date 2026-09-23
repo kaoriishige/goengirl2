@@ -13,6 +13,17 @@ function getApiBaseUrl() {
   return 'http://localhost:8090';
 }
 
+function getNetworkApiBaseUrl() {
+  if (typeof window !== 'undefined') {
+    if (window.GOEN_NETWORK_API_BASE_URL) return window.GOEN_NETWORK_API_BASE_URL;
+    if (window.GoenFirebase?.cloudRunNetworkApiBaseUrl) return window.GoenFirebase.cloudRunNetworkApiBaseUrl;
+  }
+  if (typeof process !== 'undefined' && process.env && process.env.NETWORK_API_BASE_URL) {
+    return process.env.NETWORK_API_BASE_URL;
+  }
+  return '';
+}
+
 const API_BASE_URL = getApiBaseUrl();
 
 class GoenApiClient {
@@ -41,7 +52,8 @@ class GoenApiClient {
   }
 
   async request(path, options = {}) {
-    const url = `${this.baseUrl || API_BASE_URL}${path}`;
+    const networkBaseUrl = options.network === true ? getNetworkApiBaseUrl() : '';
+    const url = `${networkBaseUrl || this.baseUrl || API_BASE_URL}${path}`;
     const headers = {
       'Content-Type': 'application/json',
       ...(options.headers || {})
@@ -51,9 +63,18 @@ class GoenApiClient {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
+    // Cloud Runでは LocalStorage の疑似セッションを使わず、Firebase が発行した
+    // 署名付きIDトークンを送る。未ログインの紹介先ページはトークン不要で利用できる。
+    if (networkBaseUrl && typeof window !== 'undefined' && window.GoenFirebase?.getIdToken) {
+      const firebaseToken = await window.GoenFirebase.getIdToken();
+      if (firebaseToken) headers['Authorization'] = `Bearer ${firebaseToken}`;
+    }
+
+    const { network: _network, ...fetchOptions } = options;
+
     try {
       const res = await fetch(url, {
-        ...options,
+        ...fetchOptions,
         headers
       });
 
@@ -77,7 +98,7 @@ class GoenApiClient {
       return {
         ok: false,
         status: 0,
-        error: 'APIサーバーとの通信に失敗しました (http://localhost:8090)'
+        error: `APIサーバーとの通信に失敗しました (${networkBaseUrl || 'http://localhost:8090'})`
       };
     }
   }
@@ -141,57 +162,57 @@ class GoenApiClient {
   async createNetworkInvitation(recipientNote = '') {
     return await this.request('/api/network/invitations', {
       method: 'POST',
-      body: JSON.stringify({ recipient_note: recipientNote })
+      body: JSON.stringify({ recipient_note: recipientNote }), network: true
     });
   }
 
   async getNetworkInvitations() {
-    return await this.request('/api/network/invitations');
+    return await this.request('/api/network/invitations', { network: true });
   }
 
   async verifyNetworkInvitation(inviteToken) {
     return await this.request('/api/spot-portal/invitation/verify', {
       method: 'POST',
-      body: JSON.stringify({ invite_token: inviteToken })
+      body: JSON.stringify({ invite_token: inviteToken }), network: true
     });
   }
 
   async registerInvitedSpot(data) {
     return await this.request('/api/spot-portal/register', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data), network: true
     });
   }
 
   async getSpotProfile(token) {
     return await this.request('/api/spot-portal/profile', {
       method: 'POST',
-      body: JSON.stringify({ token })
+      body: JSON.stringify({ token }), network: true
     });
   }
 
   async updateSpotProfile(data) {
     return await this.request('/api/spot-portal/profile', {
       method: 'PUT',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data), network: true
     });
   }
 
   async setSpotPublication(token, action) {
     return await this.request('/api/spot-portal/publication', {
       method: 'POST',
-      body: JSON.stringify({ token, action })
+      body: JSON.stringify({ token, action }), network: true
     });
   }
 
   async getNetworkOperations() {
-    return await this.request('/api/admin/network-operations');
+    return await this.request('/api/admin/network-operations', { network: true });
   }
 
   async approveSpotAsset(assetId) {
     return await this.request(`/api/admin/assets/${encodeURIComponent(assetId)}/approve`, {
       method: 'POST',
-      body: JSON.stringify({})
+      body: JSON.stringify({}), network: true
     });
   }
 
@@ -309,7 +330,7 @@ class GoenApiClient {
   async verifySpotPortal(token) {
     return await this.request('/api/spot-portal/verify', {
       method: 'POST',
-      body: JSON.stringify({ token })
+      body: JSON.stringify({ token }), network: true
     });
   }
 
@@ -317,7 +338,7 @@ class GoenApiClient {
   async submitSpotConsent(data) {
     return await this.request('/api/spot-portal/consent', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data), network: true
     });
   }
 

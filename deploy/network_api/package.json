@@ -1,0 +1,15 @@
+{
+  "name": "goengirl-network-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ご縁ネットワークの招待・紹介先管理用 Cloud Run API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --check server.js"
+  },
+  "engines": { "node": ">=22.0.0" },
+  "dependencies": {
+    "firebase-admin": "^13.1.0"
+  }
+}

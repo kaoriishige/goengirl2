@@ -243,7 +243,7 @@ async function uploadSingleFile(file) {
   listContainer.appendChild(itemEl);
 
   try {
-    const baseUrl = window.goenApi?.baseUrl || 'http://localhost:8090';
+    const baseUrl = (typeof getNetworkApiBaseUrl === 'function' && getNetworkApiBaseUrl()) || window.goenApi?.baseUrl || 'http://localhost:8090';
     const res = await fetch(`${baseUrl}/api/spot-portal/upload-asset?token=${encodeURIComponent(currentToken)}`, {
       method: 'POST',
       headers: {
