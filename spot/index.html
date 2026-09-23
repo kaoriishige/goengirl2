@@ -26,6 +26,33 @@
       </div>
     </div>
 
+    <!-- 招待URLを受け取った紹介先自身による初回登録 -->
+    <div id="invite-view" style="display: none;">
+      <header class="header-card">
+        <span class="header-badge">ご縁ネットワーク 紹介先登録</span>
+        <h1 class="header-title">紹介用の公式情報を登録する</h1>
+        <p class="header-desc" id="invite-source-message">ご縁ガール提携店舗様から、地域紹介のご招待が届いています。</p>
+      </header>
+      <section class="alert-box alert-info" style="font-size:13px;">
+        写真・紹介文・掲載許諾は、貴施設ご自身が登録・管理します。紹介した店舗が、貴施設の情報や素材を入力することはありません。
+      </section>
+      <form class="card" onsubmit="submitInvitationRegistration(event)">
+        <h2 class="card-title"><span>🏢</span> 施設の基本情報</h2>
+        <div class="form-group"><label class="form-label">施設・店舗名 <span style="color:var(--danger);">*</span></label><input id="reg-name" class="form-input" required></div>
+        <div class="form-group"><label class="form-label">所在地 <span style="color:var(--danger);">*</span></label><input id="reg-address" class="form-input" required></div>
+        <div class="form-group"><label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label><input id="reg-category" class="form-input" placeholder="例: 宿泊施設、飲食店、観光施設" required></div>
+        <div class="form-group"><label class="form-label">紹介したい内容・見どころ <span style="color:var(--danger);">*</span></label><textarea id="reg-experience" class="form-textarea" rows="3" placeholder="公式情報として動画で紹介してよい内容をご記入ください" required></textarea></div>
+        <div class="form-group"><label class="form-label">公式サイト（任意）</label><input id="reg-official-url" type="url" class="form-input" placeholder="https://..."></div>
+        <h2 class="card-title" style="margin-top:28px;"><span>✍️</span> 管理担当者</h2>
+        <div class="form-group"><label class="form-label">お名前 <span style="color:var(--danger);">*</span></label><input id="reg-contact-name" class="form-input" required></div>
+        <div class="form-group"><label class="form-label">役職・ご担当 <span style="color:var(--danger);">*</span></label><input id="reg-contact-role" class="form-input" required></div>
+        <div class="form-group"><label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label><input id="reg-contact-email" type="email" class="form-input" required></div>
+        <div class="form-group"><label class="form-label">電話番号（任意）</label><input id="reg-contact-phone" type="tel" class="form-input"></div>
+        <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required style="margin-top:4px;"><span>入力した内容は自施設の公式情報であり、後ほど紹介用写真・掲載許諾を登録することを確認しました。</span></label>
+        <div class="btn-group"><button type="submit" class="btn btn-primary">登録して紹介先マイページへ進む</button></div>
+      </form>
+    </div>
+
     <!-- メインコンテンツ -->
     <div id="main-view" style="display: none;">
       <!-- ヘッダー -->
@@ -37,6 +64,25 @@
           本企画は地域の魅力を発信し、相互の回遊を生み出す取り組みです。
         </p>
       </header>
+
+      <!-- 紹介先自身が常に更新・停止できる管理領域 -->
+      <section class="card" id="profile-management-card">
+        <h2 class="card-title"><span>⚙️</span> 紹介先マイページ</h2>
+        <div id="profile-network-status" class="alert-box alert-info" style="font-size:13px; margin-bottom:16px;"></div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">ここで変更した内容は、以後に作られる紹介動画の候補へ反映されます。紹介を停止すると、新規動画には使われません。</p>
+        <div class="form-group"><label class="form-label">施設・店舗名</label><input id="profile-name" class="form-input"></div>
+        <div class="form-group"><label class="form-label">所在地</label><input id="profile-address" class="form-input"></div>
+        <div class="form-group"><label class="form-label">業種・カテゴリー</label><input id="profile-category" class="form-input"></div>
+        <div class="form-group"><label class="form-label">紹介文・見どころ</label><textarea id="profile-experience" class="form-textarea" rows="3"></textarea></div>
+        <div class="form-group"><label class="form-label">公式サイト</label><input id="profile-official-url" type="url" class="form-input"></div>
+        <div class="form-group"><label class="form-label">管理担当者名</label><input id="profile-contact-name" class="form-input"></div>
+        <div class="form-group"><label class="form-label">役職・ご担当</label><input id="profile-contact-role" class="form-input"></div>
+        <div class="form-group"><label class="form-label">管理用メールアドレス</label><input id="profile-contact-email" type="email" class="form-input"></div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-secondary" onclick="saveSpotProfile()">内容を保存する</button>
+          <button type="button" class="btn btn-danger" id="profile-publication-button" onclick="toggleSpotPublication()">紹介を停止する</button>
+        </div>
+      </section>
 
       <!-- 1. 無料紹介と有料参加の違い（明確な方針明示） -->
       <section class="alert-box alert-success" style="font-size: 13px;">

@@ -6,6 +6,7 @@
  */
 
 const assert = require('node:assert');
+const server = require('../server/server.js');
 
 const API_BASE = 'http://localhost:8090';
 
@@ -24,6 +25,16 @@ async function runTests() {
 
   let passed = 0;
   let total = 0;
+
+  if (!server.listening) {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(8090, () => {
+        server.off('error', reject);
+        resolve();
+      });
+    });
+  }
 
   async function test(name, fn) {
     total++;
@@ -384,7 +395,9 @@ async function runTests() {
   }
 }
 
-runTests().catch(err => {
-  console.error('Test Execution Fatal Error:', err);
-  process.exit(1);
-});
+runTests()
+  .catch(err => {
+    console.error('Test Execution Fatal Error:', err);
+    process.exitCode = 1;
+  })
+  .finally(() => server.close());

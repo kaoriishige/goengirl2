@@ -77,6 +77,16 @@ async function runTests() {
   }
 
   try {
+    // 個別実行でも外部プロセスに依存せず、検証用APIを起動する。
+    if (!server.listening) {
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(8090, () => {
+          server.off('error', reject);
+          resolve();
+        });
+      });
+    }
     // -------------------------------------------------------------------------
     // 認証準備
     // -------------------------------------------------------------------------

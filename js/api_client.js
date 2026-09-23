@@ -137,6 +137,64 @@ class GoenApiClient {
     });
   }
 
+  // 紹介先には相手の情報入力を求めず、登録用URLだけを発行する
+  async createNetworkInvitation(recipientNote = '') {
+    return await this.request('/api/network/invitations', {
+      method: 'POST',
+      body: JSON.stringify({ recipient_note: recipientNote })
+    });
+  }
+
+  async getNetworkInvitations() {
+    return await this.request('/api/network/invitations');
+  }
+
+  async verifyNetworkInvitation(inviteToken) {
+    return await this.request('/api/spot-portal/invitation/verify', {
+      method: 'POST',
+      body: JSON.stringify({ invite_token: inviteToken })
+    });
+  }
+
+  async registerInvitedSpot(data) {
+    return await this.request('/api/spot-portal/register', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async getSpotProfile(token) {
+    return await this.request('/api/spot-portal/profile', {
+      method: 'POST',
+      body: JSON.stringify({ token })
+    });
+  }
+
+  async updateSpotProfile(data) {
+    return await this.request('/api/spot-portal/profile', {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async setSpotPublication(token, action) {
+    return await this.request('/api/spot-portal/publication', {
+      method: 'POST',
+      body: JSON.stringify({ token, action })
+    });
+  }
+
+  async getNetworkOperations() {
+    return await this.request('/api/admin/network-operations');
+  }
+
+  async approveSpotAsset(assetId) {
+    return await this.request(`/api/admin/assets/${encodeURIComponent(assetId)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  }
+
   // 掲載停止
   async suspendSpot(spotId, reason) {
     return await this.request(`/api/spots/${spotId}/suspend`, {

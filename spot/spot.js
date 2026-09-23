@@ -3,12 +3,20 @@
  */
 
 let currentToken = '';
+let currentInviteToken = '';
 let currentSpotData = null;
+let currentProfile = null;
 let uploadedAssets = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
   currentToken = urlParams.get('token') || '';
+  currentInviteToken = urlParams.get('invite') || '';
+
+  if (currentInviteToken) {
+    await verifyInvitation();
+    return;
+  }
 
   if (!currentToken) {
     showError('URLが無効です', '確認用URLのトークンパラメータが指定されていません。');
@@ -21,10 +29,45 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function showError(title, message) {
   document.getElementById('loading-view').style.display = 'none';
+  document.getElementById('invite-view').style.display = 'none';
   document.getElementById('main-view').style.display = 'none';
   document.getElementById('error-view').style.display = 'block';
   document.getElementById('error-title').textContent = title;
   document.getElementById('error-message').textContent = message;
+}
+
+async function verifyInvitation() {
+  const res = await window.goenApi.verifyNetworkInvitation(currentInviteToken);
+  if (!res.ok) {
+    showError('招待URLにアクセスできません', res.error || 'この招待URLは無効か、有効期限が切れています。');
+    return;
+  }
+  document.getElementById('loading-view').style.display = 'none';
+  document.getElementById('invite-view').style.display = 'block';
+  document.getElementById('invite-source-message').textContent = `${res.data.invitation.source_store_name} 様から、地域紹介のご招待が届いています。`;
+}
+
+async function submitInvitationRegistration(event) {
+  event.preventDefault();
+  const payload = {
+    invite_token: currentInviteToken,
+    name: document.getElementById('reg-name').value.trim(),
+    address: document.getElementById('reg-address').value.trim(),
+    category: document.getElementById('reg-category').value.trim(),
+    experience: document.getElementById('reg-experience').value.trim(),
+    official_url: document.getElementById('reg-official-url').value.trim(),
+    contact_person_name: document.getElementById('reg-contact-name').value.trim(),
+    contact_person_role: document.getElementById('reg-contact-role').value.trim(),
+    contact_email: document.getElementById('reg-contact-email').value.trim(),
+    contact_phone: document.getElementById('reg-contact-phone').value.trim()
+  };
+  const res = await window.goenApi.registerInvitedSpot(payload);
+  if (!res.ok) {
+    alert('登録できませんでした: ' + (res.error || '入力内容をご確認ください。'));
+    return;
+  }
+  alert('登録を受け付けました。続けて写真の追加と紹介許諾をお願いします。\n管理用URLはブックマークして保管してください。');
+  window.location.replace(`${window.location.pathname}?token=${encodeURIComponent(res.data.management_token)}`);
 }
 
 async function verifyToken() {
@@ -36,6 +79,11 @@ async function verifyToken() {
 
   currentSpotData = res.data;
   renderSpotView(res.data);
+  if (res.data.allowed_actions?.includes('edit_profile')) {
+    await loadSpotProfile();
+  } else {
+    document.getElementById('profile-management-card').style.display = 'none';
+  }
 }
 
 function renderSpotView(data) {
@@ -57,6 +105,70 @@ function renderSpotView(data) {
     `;
     document.getElementById('footer-operator-text').textContent = `${info.org_name} (TEL: ${info.phone})`;
   }
+}
+
+async function loadSpotProfile() {
+  const res = await window.goenApi.getSpotProfile(currentToken);
+  if (!res.ok) {
+    alert('紹介先マイページを読み込めませんでした: ' + res.error);
+    return;
+  }
+  currentProfile = res.data;
+  const spot = res.data.spot;
+  const priv = res.data.private_info || {};
+  document.getElementById('profile-name').value = spot.name || '';
+  document.getElementById('profile-address').value = spot.address || '';
+  document.getElementById('profile-category').value = spot.category || '';
+  document.getElementById('profile-experience').value = spot.experience || '';
+  document.getElementById('profile-official-url').value = spot.official_url || '';
+  document.getElementById('profile-contact-name').value = priv.contact_person_name || '';
+  document.getElementById('profile-contact-role').value = priv.contact_person_role || '';
+  document.getElementById('profile-contact-email').value = priv.contact_email || '';
+  renderNetworkStatus(res.data);
+}
+
+function renderNetworkStatus(profile) {
+  const spot = profile.spot;
+  const approvedAssets = (profile.assets || []).filter(asset => asset.inspected_status === 'APPROVED').length;
+  const pendingAssets = (profile.assets || []).filter(asset => asset.inspected_status === 'PENDING').length;
+  const isActive = spot.network_status === 'ACTIVE';
+  const box = document.getElementById('profile-network-status');
+  box.className = `alert-box ${isActive ? 'alert-success' : 'alert-info'}`;
+  box.innerHTML = isActive
+    ? `✔ <strong>紹介先リストに掲載中です。</strong> 許諾済み・承認済み素材 ${approvedAssets} 件を、今後の紹介動画に利用できます。`
+    : `⏳ <strong>現在は紹介動画に利用されません。</strong> 状態: ${spot.network_status || 'DRAFT'} ／ 承認済み素材 ${approvedAssets} 件・確認中素材 ${pendingAssets} 件。素材の登録・許諾・運営確認がそろうと掲載されます。`;
+  const button = document.getElementById('profile-publication-button');
+  button.textContent = isActive ? '紹介を停止する' : '紹介を再開する';
+  button.className = isActive ? 'btn btn-danger' : 'btn btn-primary';
+}
+
+async function saveSpotProfile() {
+  const res = await window.goenApi.updateSpotProfile({
+    token: currentToken,
+    name: document.getElementById('profile-name').value.trim(),
+    address: document.getElementById('profile-address').value.trim(),
+    category: document.getElementById('profile-category').value.trim(),
+    experience: document.getElementById('profile-experience').value.trim(),
+    official_url: document.getElementById('profile-official-url').value.trim(),
+    contact_person_name: document.getElementById('profile-contact-name').value.trim(),
+    contact_person_role: document.getElementById('profile-contact-role').value.trim(),
+    contact_email: document.getElementById('profile-contact-email').value.trim()
+  });
+  if (!res.ok) return alert('保存できませんでした: ' + res.error);
+  alert('紹介用プロフィールを保存しました。');
+  await verifyToken();
+}
+
+async function toggleSpotPublication() {
+  const action = currentProfile?.spot?.network_status === 'ACTIVE' ? 'PAUSE' : 'ACTIVATE';
+  const message = action === 'PAUSE'
+    ? '新しい紹介動画への利用を停止します。よろしいですか？'
+    : '紹介先リストへの掲載を再開します。よろしいですか？';
+  if (!confirm(message)) return;
+  const res = await window.goenApi.setSpotPublication(currentToken, action);
+  if (!res.ok) return alert('更新できませんでした: ' + res.error);
+  alert(res.data.message);
+  await verifyToken();
 }
 
 function handlePermTypeChange(type) {
@@ -107,7 +219,8 @@ async function uploadSingleFile(file) {
   listContainer.appendChild(itemEl);
 
   try {
-    const res = await fetch(`http://localhost:8090/api/spot-portal/upload-asset?token=${encodeURIComponent(currentToken)}`, {
+    const baseUrl = window.goenApi?.baseUrl || 'http://localhost:8090';
+    const res = await fetch(`${baseUrl}/api/spot-portal/upload-asset?token=${encodeURIComponent(currentToken)}`, {
       method: 'POST',
       headers: {
         'Content-Type': file.type || 'application/octet-stream',
@@ -171,7 +284,7 @@ async function submitConsent(action) {
   const res = await window.goenApi.submitSpotConsent(payload);
   if (res.ok) {
     alert(action === 'CONSENT' ? 'ご承諾を安全に受け付けました。誠にありがとうございます！' : '辞退のご連絡を受け付けました。ご協力ありがとうございました。');
-    window.location.reload();
+    await verifyToken();
   } else {
     alert('エラー: ' + (res.error || '送信に失敗しました'));
   }

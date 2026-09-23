@@ -90,6 +90,7 @@ function initSchema() {
       reservation_req TEXT,
       notice TEXT,
       category_type TEXT NOT NULL, -- PARTNER_STORE / COOPERATIVE_SPOT / ADMIN_CANDIDATE / STORE_NOMINATED
+      network_status TEXT NOT NULL DEFAULT 'DRAFT', -- DRAFT / PENDING_REVIEW / ACTIVE / PAUSED
       is_video_ready INTEGER NOT NULL DEFAULT 0, -- 0:不可, 1:可能（サーバー判定）
       is_test_data INTEGER NOT NULL DEFAULT 0,  -- 0:実データ, 1:受入テスト用
       created_at TEXT NOT NULL,
@@ -161,6 +162,19 @@ function initSchema() {
       revoked INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       FOREIGN KEY (spot_id) REFERENCES spots_public(spot_id) ON DELETE CASCADE
+    );
+
+    -- 8-B. 招待URL。紹介する店舗は相手の素材を入力せず、URLだけを渡す。
+    CREATE TABLE IF NOT EXISTS network_invitations (
+      invitation_id TEXT PRIMARY KEY,
+      invite_token TEXT UNIQUE NOT NULL,
+      source_store_id TEXT NOT NULL,
+      recipient_note TEXT,
+      status TEXT NOT NULL DEFAULT 'PENDING', -- PENDING / REGISTERED / EXPIRED / CANCELLED
+      spot_id TEXT,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      registered_at TEXT
     );
 
     -- 9. 新規施設推薦履歴
@@ -298,6 +312,13 @@ function initSchema() {
       version INTEGER NOT NULL DEFAULT 1 -- 楽観的ロック
     );
   `);
+
+  // 既存の検証DBを壊さず、ネットワーク公開状態を追加する。
+  try {
+    db.exec("ALTER TABLE spots_public ADD COLUMN network_status TEXT NOT NULL DEFAULT 'DRAFT'");
+  } catch (e) {
+    // 既に追加済みの場合は何もしない
+  }
 
   seedInitialData();
 }

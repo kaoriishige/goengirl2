@@ -8,6 +8,7 @@
 const http = require('node:http');
 const { hashPassword, verifyPassword, hashPass } = require('../server/auth');
 const { db } = require('../server/db');
+const server = require('../server/server.js');
 
 const BASE_URL = process.env.API_BASE_URL || 'http://localhost:8090';
 
@@ -51,6 +52,15 @@ async function runSecurityAuditTests() {
   }
 
   try {
+    if (!server.listening) {
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(8090, () => {
+          server.off('error', reject);
+          resolve();
+        });
+      });
+    }
     // -------------------------------------------------------------------------
     // 1. パスワードハッシュアルゴリズムの検証
     // -------------------------------------------------------------------------
@@ -145,8 +155,10 @@ async function runSecurityAuditTests() {
   console.log('================================================================\n');
 
   if (failed > 0) {
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
-runSecurityAuditTests();
+runSecurityAuditTests()
+  .catch(err => { console.error('テスト実行時例外:', err); process.exitCode = 1; })
+  .finally(() => server.close());

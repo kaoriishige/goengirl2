@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { execSync } = require('node:child_process');
+const server = require('../server/server.js');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -56,6 +57,15 @@ async function runBuildSecurityTests() {
   }
 
   try {
+    if (!server.listening) {
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(8090, () => {
+          server.off('error', reject);
+          resolve();
+        });
+      });
+    }
     // -------------------------------------------------------------------------
     // 1. Netlify公開ビルド出力 (dist/) の検査
     // -------------------------------------------------------------------------
@@ -170,8 +180,10 @@ async function runBuildSecurityTests() {
   console.log('================================================================\n');
 
   if (failed > 0) {
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
-runBuildSecurityTests();
+runBuildSecurityTests()
+  .catch(err => { console.error('テスト実行時例外:', err); process.exitCode = 1; })
+  .finally(() => server.close());

@@ -1,0 +1,131 @@
+/**
+ * 招待URL → 紹介先本人登録 → 素材・許諾 → 運営承認 → 掲載停止の全体フロー検証
+ */
+const http = require('node:http');
+const server = require('../server/server.js');
+
+const BASE_URL = 'http://localhost:8090';
+
+function request(method, endpoint, body, token) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(new URL(BASE_URL + endpoint), {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+    }, res => {
+      let raw = '';
+      res.on('data', chunk => raw += chunk);
+      res.on('end', () => {
+        let data = {};
+        try { data = JSON.parse(raw); } catch (_) { data = { raw }; }
+        resolve({ status: res.statusCode, data });
+      });
+    });
+    req.on('error', reject);
+    if (body !== undefined) req.write(JSON.stringify(body));
+    req.end();
+  });
+}
+
+function upload(endpoint, token) {
+  return new Promise((resolve, reject) => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+    const req = http.request(new URL(BASE_URL + endpoint), {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/png', 'X-Filename': 'official-photo.png', Authorization: `Bearer ${token}` }
+    }, res => {
+      let raw = '';
+      res.on('data', chunk => raw += chunk);
+      res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(raw) }));
+    });
+    req.on('error', reject);
+    req.write(png);
+    req.end();
+  });
+}
+
+async function run() {
+  const failures = [];
+  const assert = (condition, label) => {
+    if (condition) console.log(`✅ ${label}`);
+    else { console.error(`❌ ${label}`); failures.push(label); }
+  };
+
+  try {
+    if (!server.listening) {
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(8090, () => {
+          server.off('error', reject);
+          resolve();
+        });
+      });
+    }
+    const storeLogin = await request('POST', '/api/auth/login', { username: 'hotel_c001', password: 'c001_secret_2026' });
+    const adminLogin = await request('POST', '/api/auth/login', { username: 'admin', password: 'admin_secret_2026' });
+    assert(storeLogin.status === 200 && adminLogin.status === 200, '紹介元店舗・運営がログインできる');
+
+    const invitation = await request('POST', '/api/network/invitations', { recipient_note: '受入テスト用' }, storeLogin.data.token);
+    const inviteToken = invitation.data.invite_token;
+    assert(invitation.status === 201 && inviteToken, '紹介元は先方データなしで招待URLを発行できる');
+
+    const verify = await request('POST', '/api/spot-portal/invitation/verify', { invite_token: inviteToken });
+    assert(verify.status === 200 && verify.data.invitation.source_store_id === 'C001', '紹介先は招待URLで推薦元を確認できる');
+
+    const registered = await request('POST', '/api/spot-portal/register', {
+      invite_token: inviteToken,
+      name: `[TEST] 招待登録施設 ${Date.now()}`,
+      address: '栃木県那須塩原市テスト町1-2-3',
+      category: '観光施設',
+      experience: '招待URLから本人が登録した公式の見どころ',
+      contact_person_name: '登録担当者',
+      contact_person_role: '支配人',
+      contact_email: 'invited-test@example.com'
+    });
+    const manageToken = registered.data.management_token;
+    const spotId = registered.data.spot_id;
+    assert(registered.status === 201 && manageToken && spotId, '紹介先本人が自施設を登録し管理URLを取得できる');
+
+    const profile = await request('POST', '/api/spot-portal/profile', { token: manageToken });
+    assert(profile.status === 200 && profile.data.private_info.contact_email === 'invited-test@example.com', '紹介先本人だけが自分の非公開連絡先を確認できる');
+
+    const assetUpload = await upload(`/api/spot-portal/upload-asset?token=${encodeURIComponent(manageToken)}`, manageToken);
+    assert(assetUpload.status === 201 && assetUpload.data.asset_id, '紹介先本人が公式写真を安全に登録できる');
+
+    const consent = await request('POST', '/api/spot-portal/consent', {
+      token: manageToken,
+      action: 'CONSENT',
+      permission_type: 'COMMON',
+      granter_name: '登録担当者',
+      granter_role: '支配人',
+      allowed_sns: ['instagram']
+    });
+    assert(consent.status === 200, '紹介先本人がネットワーク共通許諾を登録できる');
+
+    const operations = await request('GET', '/api/admin/network-operations', undefined, adminLogin.data.token);
+    assert(operations.status === 200 && operations.data.pending_assets.some(asset => asset.asset_id === assetUpload.data.asset_id), '運営ページに素材確認キューが表示される');
+
+    const approved = await request('POST', `/api/admin/assets/${encodeURIComponent(assetUpload.data.asset_id)}/approve`, {}, adminLogin.data.token);
+    assert(approved.status === 200, '運営が公式素材を承認できる');
+
+    const publicList = await request('GET', '/api/spots/public');
+    const activeSpot = publicList.data.spots.find(spot => spot.spot_id === spotId);
+    assert(activeSpot && activeSpot.is_video_ready && activeSpot.network_status === 'ACTIVE', '許諾・素材承認後に全店舗の紹介先リストへ掲載される');
+
+    const paused = await request('POST', '/api/spot-portal/publication', { token: manageToken, action: 'PAUSE' });
+    assert(paused.status === 200 && paused.data.network_status === 'PAUSED', '紹介先本人が新規動画への利用を即時停止できる');
+
+    const afterPause = await request('GET', `/api/spots/${spotId}/public`);
+    assert(afterPause.status === 200 && afterPause.data.spot.is_video_ready === false, '掲載停止後は動画制作候補から外れる');
+  } finally {
+    server.close();
+  }
+
+  if (failures.length) process.exitCode = 1;
+  else console.log('\n✅ 招待URLから掲載停止までの全体フローが成功しました');
+}
+
+run().catch(error => {
+  console.error(error);
+  server.close();
+  process.exitCode = 1;
+});

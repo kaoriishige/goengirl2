@@ -50,7 +50,7 @@ function renderPartnerGoenNetworkTab() {
 
       <div>
         <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none; padding:8px 16px;" onclick="switchPartnerGoenSubtab('nominate')">
-          ＋ 新しい施設を推薦する
+          ＋ 紹介先を招待する
         </button>
       </div>
     </div>
@@ -61,7 +61,7 @@ function renderPartnerGoenNetworkTab() {
         📍 紹介できる施設
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'nominate' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('nominate')">
-        ✍️ 新しい施設を推薦する
+        ✉️ 紹介先を招待する
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'connected' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('connected')">
         🤝 あなたがつないだご縁
@@ -160,57 +160,23 @@ async function renderPartnerGoenCurrentSubtab() {
     `;
 
   } else if (partnerGoenSubtab === 'nominate') {
-    // 新しい施設を推薦するフォーム
+    // 紹介元は先方の写真・住所・許可を入力しない。登録用URLだけを発行する。
     container.innerHTML = `
       <div class="card" style="max-width: 640px; margin: 0 auto;">
-        <h3 class="card-title">✍️ お客様に紹介したい近隣施設を推薦する</h3>
+        <h3 class="card-title">✉️ 紹介したい施設へ登録URLを送る</h3>
         <p style="font-size:13px; color:#6b778c; margin-bottom:16px;">
-          入力はおすすめ理由や体験してほしいことに絞り、先方への交渉や素材集めは運営事務局が代行いたします。
+          先方の店名・住所・写真・紹介文を入力する必要はありません。URLを送ると、先方自身が公式情報と紹介許諾を登録します。承諾・素材確認後は、全国の提携店舗が紹介先として利用できます。
         </p>
-
-        <form onsubmit="handlePartnerNominateSubmit(event)">
+        <form onsubmit="handleCreateNetworkInvitation(event)">
           <div class="form-group">
-            <label class="form-label">施設・店舗名 <span style="color:red;">*</span></label>
-            <input type="text" id="nom-name" class="form-input" placeholder="例: 手打ち蕎麦処 柏屋" required>
+            <label class="form-label">送信先メモ（任意・この画面だけに表示）</label>
+            <input type="text" id="invite-recipient-note" class="form-input" placeholder="例: お取引先のご担当者様">
           </div>
-
-          <div class="form-group">
-            <label class="form-label">所在地（住所または最寄り駅など） <span style="color:red;">*</span></label>
-            <input type="text" id="nom-address" class="form-input" placeholder="例: 栃木県那須塩原市大原間西1-12-8" required>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">公式ホームページまたはSNSのURL（任意）</label>
-            <input type="url" id="nom-url" class="form-input" placeholder="https://...">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">お客様におすすめしたい理由 <span style="color:red;">*</span></label>
-            <textarea id="nom-reason" class="form-textarea" rows="3" placeholder="例: 当ホテルの宿泊者によくおすすめしている十割蕎麦の名店で、鴨せいろが絶品だから。" required></textarea>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">体験してほしいこと・見どころ <span style="color:red;">*</span></label>
-            <input type="text" id="nom-experience" class="form-input" placeholder="例: 石臼挽き十割蕎麦の芳醇な香りとコシ" required>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">先方とのご関係（任意）</label>
-            <input type="text" id="nom-relationship" class="form-input" placeholder="例: 支配人がプライベートで通っている、お客様への案内先、など">
-          </div>
-
-          <div class="form-group" style="background:#f4f5f7; padding:12px; border-radius:6px;">
-            <label style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="checkbox" id="nom-allow-name" checked>
-              <span>先方へ連絡する際、「当店舗からの推薦」であることをお伝えしてよい</span>
-            </label>
-            <small style="color:#6b778c; display:block; margin-left:24px;">チェックを外すと「近隣の提携パートナー様」と匿名でご案内します。</small>
-          </div>
-
           <div style="text-align:right; margin-top:20px;">
-            <button type="submit" class="btn btn-primary">運営事務局へ推薦を送信する</button>
+            <button type="submit" class="btn btn-primary">登録URLを発行する</button>
           </div>
         </form>
+        <div id="network-invitation-result" style="display:none; margin-top:18px;"></div>
       </div>
     `;
 
@@ -284,34 +250,32 @@ async function renderPartnerGoenCurrentSubtab() {
   }
 }
 
-// 推薦送信処理
-async function handlePartnerNominateSubmit(e) {
+// 招待URL発行。紹介元が紹介先のデータを保持・入力しない設計。
+async function handleCreateNetworkInvitation(e) {
   e.preventDefault();
-  const name = document.getElementById('nom-name').value.trim();
-  const address = document.getElementById('nom-address').value.trim();
-  const officialUrl = document.getElementById('nom-url').value.trim();
-  const reason = document.getElementById('nom-reason').value.trim();
-  const experience = document.getElementById('nom-experience').value.trim();
-  const relationship = document.getElementById('nom-relationship').value.trim();
-  const allowNameDisclosure = document.getElementById('nom-allow-name').checked;
-
-  const payload = {
-    name,
-    address,
-    official_url: officialUrl,
-    reason,
-    experience,
-    relationship,
-    allow_name_disclosure: allowNameDisclosure
-  };
-
-  const res = await window.goenApi.createSpot(payload);
+  const note = document.getElementById('invite-recipient-note').value.trim();
+  const res = await window.goenApi.createNetworkInvitation(note);
   if (res.ok) {
-    alert('新しい施設の推薦を送信しました！\n運営事務局にて重複確認および先方への確認URL送付を行ってまいります。');
-    switchPartnerGoenSubtab('connected');
+    const url = `${window.location.origin}/spot/?invite=${encodeURIComponent(res.data.invite_token)}`;
+    const result = document.getElementById('network-invitation-result');
+    result.style.display = 'block';
+    result.innerHTML = `
+      <div style="background:#e3fcef; border:1px solid #00875a; border-radius:8px; padding:14px;">
+        <strong>✔ 登録URLを発行しました</strong>
+        <p style="font-size:12px; margin:6px 0 10px;">このURLを紹介したい施設へお送りください。有効期限は30日間です。</p>
+        <input id="network-invite-url" class="form-input" readonly value="${url}" style="font-size:11px; margin-bottom:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyNetworkInvitationUrl()">URLをコピーする</button>
+      </div>`;
   } else {
     alert('エラー: ' + res.error);
   }
+}
+
+function copyNetworkInvitationUrl() {
+  const input = document.getElementById('network-invite-url');
+  input.select();
+  navigator.clipboard?.writeText(input.value).then(() => alert('登録URLをコピーしました。'))
+    .catch(() => document.execCommand('copy'));
 }
 
 // 今月の動画に選定

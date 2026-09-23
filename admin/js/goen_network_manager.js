@@ -36,6 +36,18 @@ function renderGoenNetworkTab() {
       </div>
     </div>
 
+    <!-- 運営が例外だけを確認するキュー。紹介元・紹介先に素材収集をさせない。 -->
+    <div class="card" id="network-operations-panel" style="margin-bottom: 16px; padding: 16px 18px;">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 class="card-title">🛡️ 運営確認キュー</h3>
+          <p class="card-subtitle">招待URLの進捗、紹介先が登録した素材の確認、掲載停止を一か所で管理します。</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="loadNetworkOperations()">更新</button>
+      </div>
+      <div id="network-operations-content" style="font-size:13px; color:#6b778c; padding:8px 0;">運営キューを読み込み中...</div>
+    </div>
+
     <!-- 検索フィルターバー -->
     <div class="card" style="margin-bottom: 16px; padding: 14px 18px;">
       <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
@@ -96,6 +108,42 @@ function renderGoenNetworkTab() {
     <div id="goen-modal-area"></div>
   `;
 
+  loadGoenSpotsFromApi();
+  loadNetworkOperations();
+}
+
+async function loadNetworkOperations() {
+  const content = document.getElementById('network-operations-content');
+  if (!content) return;
+  const res = await window.goenApi.getNetworkOperations();
+  if (!res.ok) {
+    content.innerHTML = '<span style="color:#de350b;">運営キューを表示するには運営管理者としてログインしてください。</span>';
+    return;
+  }
+  const data = res.data;
+  const pending = data.pending_assets || [];
+  const invites = data.invitations || [];
+  const paused = data.paused_spots || [];
+  content.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px;">
+      <div style="background:#fff0b3; padding:12px; border-radius:8px;"><strong>${pending.length}件</strong><br><small>素材の確認待ち</small></div>
+      <div style="background:#deebff; padding:12px; border-radius:8px;"><strong>${invites.filter(i => i.status === 'PENDING').length}件</strong><br><small>登録待ちの招待URL</small></div>
+      <div style="background:#ffebe6; padding:12px; border-radius:8px;"><strong>${paused.length}件</strong><br><small>掲載停止中</small></div>
+    </div>
+    ${pending.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px;"><strong>素材確認待ち</strong>${pending.map(asset => `
+      <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #f0f1f3;">
+        <span>${escapeHtml(asset.spot_name)} — ${escapeHtml(asset.original_name)}</span>
+        <button class="btn btn-primary btn-sm" onclick="approveNetworkAsset('${asset.asset_id}')">承認して掲載可能にする</button>
+      </div>`).join('')}</div>` : '<span>現在、確認待ちの素材はありません。</span>'}
+  `;
+}
+
+async function approveNetworkAsset(assetId) {
+  if (!confirm('この素材を紹介動画に使用できる公式素材として承認しますか？')) return;
+  const res = await window.goenApi.approveSpotAsset(assetId);
+  if (!res.ok) return alert('承認できませんでした: ' + res.error);
+  alert('素材を承認しました。許諾済みの施設は紹介先リストへ自動掲載されます。');
+  loadNetworkOperations();
   loadGoenSpotsFromApi();
 }
 
