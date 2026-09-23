@@ -35,13 +35,42 @@ const {
 
 const PORT = process.env.PORT || 8090;
 
+// 許諾・運営承認がそろった紹介先だけを制作工程へ送る。ここでは動画を生成せず、
+// Cloud Run の台本・レンダリングワーカーが安全に取得するためのキューを記録する。
+function enqueueVideoProduction(spotId, permissionId, triggerReason) {
+  const now = new Date().toISOString();
+  const sources = db.prepare(`
+    SELECT source_store_id FROM goen_edges
+    WHERE target_spot_id = ? AND status != 'TERMINATED'
+  `).all(spotId);
+  const sourceStoreIds = sources.length ? sources.map(row => row.source_store_id) : [null];
+  const jobs = [];
+  for (const sourceStoreId of sourceStoreIds) {
+    const existing = db.prepare(`
+      SELECT job_id FROM video_production_jobs
+      WHERE spot_id = ? AND source_store_id IS ?
+        AND status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING')
+      LIMIT 1
+    `).get(spotId, sourceStoreId);
+    if (existing) { jobs.push(existing.job_id); continue; }
+    const jobId = `VIDEOJOB_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    db.prepare(`
+      INSERT INTO video_production_jobs (
+        job_id, spot_id, source_store_id, permission_id, status, trigger_reason, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, 'READY_FOR_SCRIPT', ?, ?, ?)
+    `).run(jobId, spotId, sourceStoreId, permissionId, triggerReason, now, now);
+    jobs.push(jobId);
+  }
+  return jobs;
+}
+
 // JSON レスポンスヘルパー
 function sendJson(res, statusCode, data) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id, X-Filename, X-Asset-Caption'
   });
   res.end(JSON.stringify(data));
 }
@@ -107,7 +136,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id'
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id, X-Filename, X-Asset-Caption'
     });
     return res.end();
   }
@@ -357,7 +386,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 403, { error: '運営管理者権限が必要です' });
       }
       const pendingAssets = db.prepare(`
-        SELECT a.asset_id, a.spot_id, a.original_name, a.asset_type, a.created_at, s.name AS spot_name
+        SELECT a.asset_id, a.spot_id, a.original_name, a.asset_type, a.caption, a.created_at, s.name AS spot_name
         FROM spot_assets a JOIN spots_public s ON s.spot_id = a.spot_id
         WHERE a.inspected_status = 'PENDING' ORDER BY a.created_at ASC
       `).all();
@@ -366,7 +395,13 @@ const server = http.createServer(async (req, res) => {
         FROM network_invitations ORDER BY created_at DESC LIMIT 20
       `).all();
       const pausedSpots = db.prepare(`SELECT spot_id, name, updated_at FROM spots_public WHERE network_status = 'PAUSED' ORDER BY updated_at DESC`).all();
-      return sendJson(res, 200, { pending_assets: pendingAssets, invitations, paused_spots: pausedSpots });
+      const videoJobs = db.prepare(`
+        SELECT j.job_id, j.spot_id, j.source_store_id, j.status, j.trigger_reason, j.created_at, s.name AS spot_name
+        FROM video_production_jobs j JOIN spots_public s ON s.spot_id = j.spot_id
+        WHERE j.status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING')
+        ORDER BY j.created_at ASC
+      `).all();
+      return sendJson(res, 200, { pending_assets: pendingAssets, invitations, paused_spots: pausedSpots, video_jobs: videoJobs });
     }
 
     if (pathname.match(/^\/api\/admin\/assets\/([^/]+)\/approve$/) && method === 'POST') {
@@ -387,7 +422,10 @@ const server = http.createServer(async (req, res) => {
         db.prepare(`UPDATE spots_public SET category_type = 'COOPERATIVE_SPOT', network_status = 'ACTIVE', is_video_ready = 1, updated_at = ? WHERE spot_id = ?`)
           .run(now, asset.spot_id);
       }
-      return sendJson(res, 200, { success: true, spot_id: asset.spot_id, message: '素材を承認しました' });
+      const videoJobIds = permission && spot && spot.network_status !== 'PAUSED'
+        ? enqueueVideoProduction(asset.spot_id, permission.permission_id, '素材承認と紹介許諾が完了')
+        : [];
+      return sendJson(res, 200, { success: true, spot_id: asset.spot_id, video_job_ids: videoJobIds, message: '素材を承認し、紹介先一覧への掲載と動画制作キューへの登録を行いました' });
     }
 
     if (pathname === '/api/spot-portal/invitation/verify' && method === 'POST') {
@@ -564,8 +602,13 @@ const server = http.createServer(async (req, res) => {
       const action = body.action;
       if (!['PAUSE', 'ACTIVATE'].includes(action)) return sendJson(res, 400, { error: '操作が不正です' });
       if (action === 'PAUSE') {
+        const now = new Date().toISOString();
         db.prepare(`UPDATE spots_public SET network_status = 'PAUSED', is_video_ready = 0, updated_at = ? WHERE spot_id = ?`)
-          .run(new Date().toISOString(), verified.spot_id);
+          .run(now, verified.spot_id);
+        db.prepare(`
+          UPDATE video_production_jobs SET status = 'STOPPED', stopped_at = ?, updated_at = ?
+          WHERE spot_id = ? AND status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING')
+        `).run(now, now, verified.spot_id);
         return sendJson(res, 200, { success: true, network_status: 'PAUSED', message: '新しい紹介動画への利用を停止しました' });
       }
       const permission = db.prepare(`SELECT permission_id FROM spot_permissions WHERE spot_id = ? AND status = 'ACTIVE' AND valid_until > ? LIMIT 1`)
@@ -602,6 +645,10 @@ const server = http.createServer(async (req, res) => {
       if (action === 'DECLINE') {
         // 辞退
         db.prepare("UPDATE spots_public SET category_type = 'ADMIN_CANDIDATE', is_video_ready = 0 WHERE spot_id = ?").run(spotId);
+        db.prepare(`
+          UPDATE video_production_jobs SET status = 'STOPPED', stopped_at = ?, updated_at = ?
+          WHERE spot_id = ? AND status IN ('READY_FOR_SCRIPT', 'SCRIPT_READY', 'RENDERING')
+        `).run(new Date().toISOString(), new Date().toISOString(), spotId);
         revokeSpotToken(token);
         return sendJson(res, 200, { success: true, message: '辞退のご連絡を受け付けました。ご協力ありがとうございました。' });
       }
@@ -639,6 +686,9 @@ const server = http.createServer(async (req, res) => {
         SET category_type = 'COOPERATIVE_SPOT', is_video_ready = ?, network_status = ?, updated_at = ?
         WHERE spot_id = ?
       `).run(approvedAsset ? 1 : 0, approvedAsset ? 'ACTIVE' : 'PENDING_REVIEW', new Date().toISOString(), spotId);
+      const videoJobIds = approvedAsset
+        ? enqueueVideoProduction(spotId, permId, '紹介許諾と承認済み素材がそろった')
+        : [];
 
       // 担当者情報を更新
       db.prepare(`
@@ -672,7 +722,13 @@ const server = http.createServer(async (req, res) => {
         );
       }
 
-      return sendJson(res, 200, { success: true, message: '承諾を安全に登録いたしました。ご縁をつなげてまいります！' });
+      return sendJson(res, 200, {
+        success: true,
+        video_job_ids: videoJobIds,
+        message: approvedAsset
+          ? '承諾を登録し、紹介先一覧と動画制作キューへ登録しました'
+          : '承諾を登録しました。運営による写真承認後、紹介先一覧と動画制作キューへ自動登録されます'
+      });
     }
 
     // 素材アップロード（バイナリ検査＆保存）
@@ -690,6 +746,11 @@ const server = http.createServer(async (req, res) => {
       }
       const originalFilename = decodeURIComponent(req.headers['x-filename'] || 'upload.jpg');
       const declaredMimeType = req.headers['content-type'] || 'image/jpeg';
+      let assetCaption = '';
+      try { assetCaption = decodeURIComponent(String(req.headers['x-asset-caption'] || '')).trim(); } catch (_) { /* validation below */ }
+      if (!assetCaption || assetCaption.length > 300) {
+        return sendJson(res, 400, { error: '画像ごとに、動画で紹介してよい内容を1〜300文字で入力してください' });
+      }
 
       const buffer = await parseBinaryBody(req);
       const inspectResult = inspectAndSaveAsset(buffer, originalFilename, declaredMimeType, spotId);
@@ -706,7 +767,7 @@ const server = http.createServer(async (req, res) => {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
       `).run(
         asset.asset_id, asset.spot_id, asset.asset_type, asset.filename, asset.original_name,
-        asset.mime_type, asset.file_size, asset.file_path, '紹介先アップロード素材',
+        asset.mime_type, asset.file_size, asset.file_path, assetCaption,
         '紹介先施設ご提供', new Date().toISOString()
       );
 

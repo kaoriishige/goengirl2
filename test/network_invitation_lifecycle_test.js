@@ -31,7 +31,12 @@ function upload(endpoint, token) {
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
     const req = http.request(new URL(BASE_URL + endpoint), {
       method: 'POST',
-      headers: { 'Content-Type': 'image/png', 'X-Filename': 'official-photo.png', Authorization: `Bearer ${token}` }
+      headers: {
+        'Content-Type': 'image/png',
+        'X-Filename': 'official-photo.png',
+        'X-Asset-Caption': encodeURIComponent('施設の正面外観と入口'),
+        Authorization: `Bearer ${token}`
+      }
     }, res => {
       let raw = '';
       res.on('data', chunk => raw += chunk);
@@ -111,10 +116,14 @@ async function run() {
     assert(consent.status === 200, '紹介先本人がネットワーク共通許諾を登録できる');
 
     const operations = await request('GET', '/api/admin/network-operations', undefined, adminLogin.data.token);
-    assert(operations.status === 200 && operations.data.pending_assets.some(asset => asset.asset_id === assetUpload.data.asset_id), '運営ページに素材確認キューが表示される');
+    const queuedAsset = operations.data.pending_assets.find(asset => asset.asset_id === assetUpload.data.asset_id);
+    assert(operations.status === 200 && queuedAsset && queuedAsset.caption === '施設の正面外観と入口', '運営ページに画像内容付きの素材確認キューが表示される');
 
     const approved = await request('POST', `/api/admin/assets/${encodeURIComponent(assetUpload.data.asset_id)}/approve`, {}, adminLogin.data.token);
-    assert(approved.status === 200, '運営が公式素材を承認できる');
+    assert(approved.status === 200 && approved.data.video_job_ids.length > 0, '運営が公式素材を承認し動画制作キューへ自動登録できる');
+
+    const jobs = await request('GET', '/api/admin/network-operations', undefined, adminLogin.data.token);
+    assert(jobs.data.video_jobs.some(job => job.spot_id === spotId && job.status === 'READY_FOR_SCRIPT'), '運用管理ページに動画制作待ちが表示される');
 
     const publicList = await request('GET', '/api/spots/public');
     const activeSpot = publicList.data.spots.find(spot => spot.spot_id === spotId);
@@ -125,6 +134,8 @@ async function run() {
 
     const afterPause = await request('GET', `/api/spots/${spotId}/public`);
     assert(afterPause.status === 200 && afterPause.data.spot.is_video_ready === false, '掲載停止後は動画制作候補から外れる');
+    const stoppedJobs = await request('GET', '/api/admin/network-operations', undefined, adminLogin.data.token);
+    assert(!stoppedJobs.data.video_jobs.some(job => job.spot_id === spotId), '掲載停止後は未着手の動画制作キューからも外れる');
   } finally {
     server.close();
   }

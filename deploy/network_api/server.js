@@ -41,7 +41,7 @@ function cors(req, res) {
     res.setHeader('vary', 'Origin');
   }
   res.setHeader('access-control-allow-methods', 'GET,POST,PUT,OPTIONS');
-  res.setHeader('access-control-allow-headers', 'Authorization,Content-Type,X-Filename');
+  res.setHeader('access-control-allow-headers', 'Authorization,Content-Type,X-Filename,X-Asset-Caption');
   res.setHeader('access-control-max-age', '600');
 }
 async function readJson(req) {
@@ -275,11 +275,14 @@ async function route(req, res) {
     if (existingAssets.size >= MAX_IMAGE_ASSETS) return json(res, 409, { error: `写真は最大${MAX_IMAGE_ASSETS}枚までです` });
     const contentType = text(req.headers['content-type'], 100).toLowerCase();
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) return json(res, 400, { error: 'JPEG、PNG、WebP画像のみアップロードできます' });
+    let caption = '';
+    try { caption = decodeURIComponent(String(req.headers['x-asset-caption'] || '')).trim(); } catch (_) { /* validation below */ }
+    if (!caption || caption.length > 300) return json(res, 400, { error: '画像ごとに、動画で紹介してよい内容を1〜300文字で入力してください' });
     const bytes = await readBody(req, MAX_UPLOAD_BYTES); if (!bytes.length) return json(res, 400, { error: '画像ファイルを選択してください' });
     const assetId = id('ASSET'); const filename = safeFileName(decodeURIComponent(String(req.headers['x-filename'] || 'upload')));
     const objectName = `network-assets/${credential.data.spotId}/${assetId}/${filename}`;
     await bucket.file(objectName).save(bytes, { contentType, resumable: false, metadata: { cacheControl: 'private, max-age=0' } });
-    await db.collection('networkAssets').doc(assetId).set({ spotId: credential.data.spotId, asset_type: 'PHOTO', original_name: filename, mime_type: contentType, file_size: bytes.length, storage_path: objectName, inspected_status: 'PENDING', createdAt: now() });
+    await db.collection('networkAssets').doc(assetId).set({ spotId: credential.data.spotId, asset_type: 'PHOTO', original_name: filename, caption, mime_type: contentType, file_size: bytes.length, storage_path: objectName, inspected_status: 'PENDING', createdAt: now() });
     return json(res, 201, { success: true, asset_id: assetId });
   }
 

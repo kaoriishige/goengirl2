@@ -311,6 +311,22 @@ function initSchema() {
       updated_at TEXT NOT NULL,
       version INTEGER NOT NULL DEFAULT 1 -- 楽観的ロック
     );
+
+    -- 15. 紹介先登録から自動で作る動画制作キュー。
+    -- 実際のレンダリング処理は別ワーカーがこのキューだけを取得して実行する。
+    CREATE TABLE IF NOT EXISTS video_production_jobs (
+      job_id TEXT PRIMARY KEY,
+      spot_id TEXT NOT NULL,
+      source_store_id TEXT,
+      permission_id TEXT NOT NULL,
+      status TEXT NOT NULL, -- READY_FOR_SCRIPT / SCRIPT_READY / RENDERING / DELIVERED / STOPPED
+      trigger_reason TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      stopped_at TEXT,
+      UNIQUE(spot_id, source_store_id, status),
+      FOREIGN KEY (spot_id) REFERENCES spots_public(spot_id) ON DELETE CASCADE
+    );
   `);
 
   // 既存の検証DBを壊さず、ネットワーク公開状態を追加する。

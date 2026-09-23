@@ -163,17 +163,24 @@ function renderNetworkOperations(data) {
   const pending = data.pending_assets || [];
   const invites = data.invitations || [];
   const paused = data.paused_spots || [];
+  const videoJobs = data.video_jobs || [];
   content.innerHTML = `
     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px;">
       <div style="background:#fff0b3; padding:12px; border-radius:8px;"><strong>${pending.length}件</strong><br><small>素材の確認待ち</small></div>
       <div style="background:#deebff; padding:12px; border-radius:8px;"><strong>${invites.filter(i => i.status === 'PENDING').length}件</strong><br><small>登録待ちの招待URL</small></div>
       <div style="background:#ffebe6; padding:12px; border-radius:8px;"><strong>${paused.length}件</strong><br><small>掲載停止中</small></div>
+      <div style="background:#e3fcef; padding:12px; border-radius:8px;"><strong>${videoJobs.length}件</strong><br><small>動画制作待ち</small></div>
     </div>
     ${pending.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px;"><strong>素材確認待ち</strong>${pending.map(asset => `
       <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #f0f1f3;">
-        <span>${escapeHtml(asset.spot_name)} — ${escapeHtml(asset.original_name)}</span>
+        <span>${escapeHtml(asset.spot_name)} — ${escapeHtml(asset.original_name)}<br><small>画像の内容：${escapeHtml(asset.caption || '未入力')}</small></span>
         <button class="btn btn-primary btn-sm" onclick="approveNetworkAsset('${asset.asset_id}')">承認して掲載可能にする</button>
       </div>`).join('')}</div>` : '<span>現在、確認待ちの素材はありません。</span>'}
+    ${videoJobs.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px; margin-top:14px;"><strong>自動動画制作キュー</strong>${videoJobs.map(job => `
+      <div style="padding:8px 0; border-bottom:1px solid #f0f1f3;">
+        <strong>${escapeHtml(job.spot_name)}</strong> <span class="badge badge-success">${escapeHtml(job.status)}</span><br>
+        <small>紹介元：${escapeHtml(job.source_store_id || '運営')} ／ ${escapeHtml(job.trigger_reason || '')}</small>
+      </div>`).join('')}</div>` : ''}
   `;
 }
 

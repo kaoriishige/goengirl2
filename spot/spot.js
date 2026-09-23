@@ -324,12 +324,19 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
     alert(`${file.name} は10MBを超えています。`);
     return;
   }
+  const caption = window.prompt(`「${file.name}」の内容を入力してください。\n例：店舗正面の外観（昼）／人気ランチ／客室の様子`, '');
+  if (caption === null) return;
+  const normalizedCaption = caption.trim();
+  if (!normalizedCaption || normalizedCaption.length > 300) {
+    alert('画像の内容を1〜300文字で入力してください。');
+    return;
+  }
   const listContainer = document.getElementById(listId);
   if (!listContainer) return;
   const itemEl = document.createElement('div');
   itemEl.style.cssText = 'background: #fafbfc; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;';
   itemEl.innerHTML = `
-    <span>📄 ${escapeHtml(file.name)} (${(file.size / 1024 / 1024).toFixed(2)}MB)</span>
+    <span>📄 ${escapeHtml(file.name)}<br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
     <span style="color: var(--primary); font-weight: 700;">アップロード中...</span>
   `;
   listContainer.appendChild(itemEl);
@@ -337,7 +344,7 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
   if (isDemoInvitation) {
     uploadedAssets.push(`DEMO_${uploadedAssets.length + 1}`);
     itemEl.innerHTML = `
-      <span>✔ <strong>${escapeHtml(file.name)}</strong> (${(file.size / 1024 / 1024).toFixed(2)}MB)</span>
+      <span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
       <span style="color: var(--success); font-weight: 700;">テスト登録済み（保存なし）</span>
     `;
     return;
@@ -349,7 +356,8 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
       method: 'POST',
       headers: {
         'Content-Type': file.type || 'application/octet-stream',
-        'X-Filename': encodeURIComponent(file.name)
+        'X-Filename': encodeURIComponent(file.name),
+        'X-Asset-Caption': encodeURIComponent(normalizedCaption)
       },
       body: file
     });
@@ -358,7 +366,7 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
     if (res.ok && json.success) {
       uploadedAssets.push(json.asset_id);
       itemEl.innerHTML = `
-        <span>✔ <strong>${escapeHtml(file.name)}</strong></span>
+        <span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
         <span style="color: var(--success); font-weight: 700;">アップロード完了 (検査中)</span>
       `;
     } else {
