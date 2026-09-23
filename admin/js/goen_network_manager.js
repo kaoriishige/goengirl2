@@ -8,10 +8,35 @@ let currentGoenFilterReady = 'ALL';
 let currentGoenFilterPref = 'ALL';
 let allSpotsCache = [];
 
+function isGoenNetworkDemo() {
+  return new URLSearchParams(window.location.search).get('demo') === '1';
+}
+
+// 課金・Cloud Run接続前に、運営側の確認フローを画面で検証するためだけの固定データ。
+// 本番データ、紹介先が入力した内容、個人情報とは接続しない。
+const GOEN_NETWORK_DEMO = {
+  invitations: [
+    { invitation_id: 'DEMO-INV-001', source_store_id: 'STORE_DEMO_NASU', recipient_note: '紹介先テスト用URLを送付済み', status: 'PENDING', expires_at: '2026-10-24T00:00:00.000Z', created_at: '2026-09-24T00:00:00.000Z' },
+    { invitation_id: 'DEMO-INV-002', source_store_id: 'STORE_DEMO_NASU', recipient_note: '登録・写真提供済み', status: 'REGISTERED', spot_id: 'DEMO-SPOT-001', registered_at: '2026-09-24T01:00:00.000Z', created_at: '2026-09-24T00:00:00.000Z' }
+  ],
+  pending_assets: [
+    { asset_id: 'DEMO-ASSET-001', spot_id: 'DEMO-SPOT-001', spot_name: 'テスト紹介施設', original_name: '外観写真_01.jpg', asset_type: 'PHOTO', inspected_status: 'PENDING', created_at: '2026-09-24T01:05:00.000Z' }
+  ],
+  paused_spots: [
+    { spot_id: 'DEMO-SPOT-002', name: 'テスト掲載停止施設', updated_at: '2026-09-24T02:00:00.000Z' }
+  ],
+  spots: [
+    { spot_id: 'DEMO-SPOT-001', name: 'テスト紹介施設', category_type: 'STORE_NOMINATED', address: '栃木県那須塩原市 テスト町', experience: '紹介先本人が登録した見どころ', network_status: 'PENDING_REVIEW', is_video_ready: false },
+    { spot_id: 'DEMO-SPOT-002', name: 'テスト掲載停止施設', category_type: 'COOPERATIVE_SPOT', address: '栃木県那須塩原市 テスト町', experience: '掲載停止の確認用', network_status: 'PAUSED', is_video_ready: false },
+    { spot_id: 'DEMO-SPOT-003', name: 'テスト掲載中施設', category_type: 'COOPERATIVE_SPOT', address: '栃木県那須塩原市 テスト町', experience: '許諾・素材承認済みの確認用', network_status: 'ACTIVE', is_video_ready: true }
+  ]
+};
+
 function renderGoenNetworkTab() {
   const container = document.getElementById('tab-goen-network');
   if (!container) return;
 
+  const demo = isGoenNetworkDemo();
   container.innerHTML = `
     <!-- ヘッダーバナー -->
     <div style="background: linear-gradient(135deg, #0747a6, #0052cc); border-radius: 12px; padding: 20px 24px; color: #fff; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(7,71,166,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
@@ -19,7 +44,7 @@ function renderGoenNetworkTab() {
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 24px;">🌸</span>
           <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">ご縁ネットワーク基盤（地域紹介可能施設・許諾管理）</h2>
-          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">ACID SQLite 共有基盤連動中</span>
+          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">${demo ? 'テストデータ表示（保存なし）' : 'ローカル検証API連動中'}</span>
         </div>
         <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">
           4区分管理（参加店 / 協力施設 / 運営候補 / 店舗推薦） | 公開・非公開情報の物理分離 | ネットワーク共通許可・個別許可判定 | 手動送信記録
@@ -45,6 +70,8 @@ function renderGoenNetworkTab() {
         </div>
         <button class="btn btn-secondary btn-sm" onclick="loadNetworkOperations()">更新</button>
       </div>
+
+      ${demo ? '<div style="margin-top:12px; width:100%; background:rgba(255,255,255,0.16); padding:8px 10px; border-radius:6px; font-size:12px;">これは画面確認専用の固定テストデータです。紹介先の実データ・画像・個人情報は表示していません。</div>' : ''}
       <div id="network-operations-content" style="font-size:13px; color:#6b778c; padding:8px 0;">運営キューを読み込み中...</div>
     </div>
 
@@ -115,12 +142,21 @@ function renderGoenNetworkTab() {
 async function loadNetworkOperations() {
   const content = document.getElementById('network-operations-content');
   if (!content) return;
+  if (isGoenNetworkDemo()) {
+    renderNetworkOperations(GOEN_NETWORK_DEMO);
+    return;
+  }
   const res = await window.goenApi.getNetworkOperations();
   if (!res.ok) {
     content.innerHTML = '<span style="color:#de350b;">運営キューを表示するには運営管理者としてログインしてください。</span>';
     return;
   }
-  const data = res.data;
+  renderNetworkOperations(res.data);
+}
+
+function renderNetworkOperations(data) {
+  const content = document.getElementById('network-operations-content');
+  if (!content) return;
   const pending = data.pending_assets || [];
   const invites = data.invitations || [];
   const paused = data.paused_spots || [];
@@ -139,6 +175,17 @@ async function loadNetworkOperations() {
 }
 
 async function approveNetworkAsset(assetId) {
+  if (isGoenNetworkDemo()) {
+    const asset = GOEN_NETWORK_DEMO.pending_assets.find(item => item.asset_id === assetId);
+    if (!asset) return;
+    GOEN_NETWORK_DEMO.pending_assets = GOEN_NETWORK_DEMO.pending_assets.filter(item => item.asset_id !== assetId);
+    const spot = GOEN_NETWORK_DEMO.spots.find(item => item.spot_id === asset.spot_id);
+    if (spot) { spot.category_type = 'COOPERATIVE_SPOT'; spot.network_status = 'ACTIVE'; spot.is_video_ready = true; }
+    renderNetworkOperations(GOEN_NETWORK_DEMO);
+    renderSpotsTable(GOEN_NETWORK_DEMO.spots);
+    alert('テスト承認を画面上で反映しました。実データは保存されません。');
+    return;
+  }
   if (!confirm('この素材を紹介動画に使用できる公式素材として承認しますか？')) return;
   const res = await window.goenApi.approveSpotAsset(assetId);
   if (!res.ok) return alert('承認できませんでした: ' + res.error);
@@ -152,6 +199,12 @@ async function loadGoenSpotsFromApi() {
   if (!tbody) return;
 
   tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 24px;">APIサーバーより最新データを取得中...</td></tr>';
+
+  if (isGoenNetworkDemo()) {
+    allSpotsCache = GOEN_NETWORK_DEMO.spots;
+    renderSpotsTable(allSpotsCache);
+    return;
+  }
 
   const res = await window.goenApi.getPublicSpots();
   if (!res.ok) {
