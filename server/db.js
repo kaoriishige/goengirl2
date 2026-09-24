@@ -170,6 +170,7 @@ function initSchema() {
       invite_token TEXT UNIQUE NOT NULL,
       source_store_id TEXT NOT NULL,
       recipient_note TEXT,
+      recipient_customer_visit_confirmed INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'PENDING', -- PENDING / REGISTERED / EXPIRED / CANCELLED
       spot_id TEXT,
       expires_at TEXT NOT NULL,
@@ -369,7 +370,8 @@ function initSchema() {
     "ALTER TABLE video_production_jobs ADD COLUMN preview_url TEXT",
     "ALTER TABLE video_production_jobs ADD COLUMN spot_review_status TEXT NOT NULL DEFAULT 'NOT_REQUESTED'",
     "ALTER TABLE video_production_jobs ADD COLUMN review_notes TEXT",
-    "ALTER TABLE video_production_jobs ADD COLUMN reviewed_at TEXT"
+    "ALTER TABLE video_production_jobs ADD COLUMN reviewed_at TEXT",
+    "ALTER TABLE network_invitations ADD COLUMN recipient_customer_visit_confirmed INTEGER NOT NULL DEFAULT 0"
   ]) {
     try { db.exec(statement); } catch (_) { /* 既存DBでは追加済み */ }
   }

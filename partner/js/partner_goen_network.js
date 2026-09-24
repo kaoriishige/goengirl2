@@ -44,7 +44,7 @@ function renderPartnerGoenNetworkTab() {
           <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">現在店舗: ${storeInfo.name} (${currentShopId})</span>
         </div>
         <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">
-          自店舗専用衣装のキャラクターが、地域の魅力的な施設を紹介して回遊を生み出します。紹介先へ「あなたからのご縁」が伝わります。
+          承諾済みの紹介先動画を優先すると、地域の新しいお客様へ届きます。承諾待ちの月は自店動画4本でも運用できます。
         </p>
       </div>
 
@@ -165,13 +165,17 @@ async function renderPartnerGoenCurrentSubtab() {
       <div class="card" style="max-width: 640px; margin: 0 auto;">
         <h3 class="card-title">✉️ 紹介先へ登録URLを発行する</h3>
         <p style="font-size:13px; color:#6b778c; margin-bottom:16px;">
-          先方の店名・住所・写真・紹介文を入力する必要はありません。URLを送ると、先方自身が公式情報と紹介許諾を登録します。承諾・素材確認後は、全国の提携店舗が紹介先として利用できます。
+          先方の店名・住所・写真・紹介文を入力する必要はありません。URLを送ると、先方自身が公式情報と紹介許諾を登録します。<strong>招待できるのは、一般のお客様が実際に来店・利用できる企業・店舗だけです。</strong>
         </p>
         <form onsubmit="handleCreateNetworkInvitation(event)">
           <div class="form-group">
             <label class="form-label">送信先メモ（任意・この画面だけに表示）</label>
             <input type="text" id="invite-recipient-note" class="form-input" placeholder="例: お取引先のご担当者様">
           </div>
+          <label style="display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid #de350b; background:#fff7f2; border-radius:8px; font-size:13px; line-height:1.6; cursor:pointer;">
+            <input type="checkbox" id="invite-customer-visit-confirmation" required style="margin-top:4px; transform:scale(1.2);">
+            <span><strong>必須確認：</strong>この紹介先は、一般のお客様が実際に来店・利用できる企業・店舗です。来店利用できない事務所・代理店・取引先のみの会社ではありません。</span>
+          </label>
           <div style="text-align:right; margin-top:20px;">
             <button type="submit" class="btn btn-primary">登録URLを発行する</button>
           </div>
@@ -254,7 +258,12 @@ async function renderPartnerGoenCurrentSubtab() {
 async function handleCreateNetworkInvitation(e) {
   e.preventDefault();
   const note = document.getElementById('invite-recipient-note').value.trim();
-  const res = await window.goenApi.createNetworkInvitation(note);
+  const customerVisitConfirmed = document.getElementById('invite-customer-visit-confirmation').checked;
+  if (!customerVisitConfirmed) {
+    alert('紹介先が一般のお客様の来店・利用先であることを確認してください。');
+    return;
+  }
+  const res = await window.goenApi.createNetworkInvitation(note, customerVisitConfirmed);
   if (res.ok) {
     const url = `${window.location.origin}/spot/?invite=${encodeURIComponent(res.data.invite_token)}`;
     const result = document.getElementById('network-invitation-result');

@@ -159,10 +159,13 @@ class GoenApiClient {
   }
 
   // 紹介先には相手の情報入力を求めず、登録用URLだけを発行する
-  async createNetworkInvitation(recipientNote = '') {
+  async createNetworkInvitation(recipientNote = '', recipientCustomerVisitConfirmed = false) {
     return await this.request('/api/network/invitations', {
       method: 'POST',
-      body: JSON.stringify({ recipient_note: recipientNote }), network: true
+      body: JSON.stringify({
+        recipient_note: recipientNote,
+        recipient_customer_visit_confirmed: recipientCustomerVisitConfirmed === true
+      }), network: true
     });
   }
 

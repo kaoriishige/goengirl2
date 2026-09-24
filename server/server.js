@@ -425,13 +425,16 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 403, { error: '提携企業・店舗のログインが必要です' });
       }
       const body = await parseBody(req);
+      if (body.recipient_customer_visit_confirmed !== true) {
+        return sendJson(res, 400, { error: '紹介先は、一般のお客様が実際に来店・利用できる企業・店舗であることの確認が必須です' });
+      }
       const invitationId = 'INV_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex');
       const inviteToken = 'SEC_INV_' + crypto.randomBytes(32).toString('hex');
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       db.prepare(`
         INSERT INTO network_invitations (
-          invitation_id, invite_token, source_store_id, recipient_note, status, expires_at, created_at
-        ) VALUES (?, ?, ?, ?, 'PENDING', ?, ?)
+          invitation_id, invite_token, source_store_id, recipient_note, recipient_customer_visit_confirmed, status, expires_at, created_at
+        ) VALUES (?, ?, ?, ?, 1, 'PENDING', ?, ?)
       `).run(invitationId, inviteToken, session.store_id, String(body.recipient_note || '').slice(0, 200), expiresAt, new Date().toISOString());
       return sendJson(res, 201, { success: true, invitation_id: invitationId, invite_token: inviteToken, expires_at: expiresAt });
     }
@@ -442,7 +445,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 403, { error: '運営管理者権限が必要です' });
       }
       const invitations = db.prepare(`
-        SELECT invitation_id, source_store_id, recipient_note, status, spot_id, expires_at, created_at, registered_at
+        SELECT invitation_id, source_store_id, recipient_note, recipient_customer_visit_confirmed, status, spot_id, expires_at, created_at, registered_at
         FROM network_invitations ORDER BY created_at DESC LIMIT 100
       `).all();
       return sendJson(res, 200, { invitations });
@@ -459,7 +462,7 @@ const server = http.createServer(async (req, res) => {
         WHERE a.inspected_status = 'PENDING' ORDER BY a.created_at ASC
       `).all();
       const invitations = db.prepare(`
-        SELECT invitation_id, source_store_id, recipient_note, status, spot_id, expires_at, created_at, registered_at
+        SELECT invitation_id, source_store_id, recipient_note, recipient_customer_visit_confirmed, status, spot_id, expires_at, created_at, registered_at
         FROM network_invitations ORDER BY created_at DESC LIMIT 20
       `).all();
       const pausedSpots = db.prepare(`SELECT spot_id, name, updated_at FROM spots_public WHERE network_status = 'PAUSED' ORDER BY updated_at DESC`).all();

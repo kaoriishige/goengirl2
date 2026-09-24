@@ -96,7 +96,13 @@ async function run() {
     const adminRequests = await request('GET', '/api/video-production-requests', undefined, adminLogin.data.token);
     assert(requestAssetsUploaded && adminRequests.data.requests.some(item => item.request_id === selfRequest.data.request_id && item.status === 'SUBMITTED' && item.asset_count === 3), '画像ごとの内容付きで運営の制作依頼キューへ提出される');
 
-    const invitation = await request('POST', '/api/network/invitations', { recipient_note: '受入テスト用' }, storeLogin.data.token);
+    const invitationWithoutVisitConfirmation = await request('POST', '/api/network/invitations', { recipient_note: '受入テスト用' }, storeLogin.data.token);
+    assert(invitationWithoutVisitConfirmation.status === 400, '来店・利用先である必須確認なしでは紹介先招待を発行できない');
+
+    const invitation = await request('POST', '/api/network/invitations', {
+      recipient_note: '受入テスト用',
+      recipient_customer_visit_confirmed: true
+    }, storeLogin.data.token);
     const inviteToken = invitation.data.invite_token;
     assert(invitation.status === 201 && inviteToken, '紹介元は先方データなしで招待URLを発行できる');
 
