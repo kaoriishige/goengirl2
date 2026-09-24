@@ -1,33 +1,60 @@
 /**
  * 参加企業・店舗自身を、全国の紹介先企業・店舗リストへ掲載する画面。
- * 本人ログインのAPIでのみ更新し、画像には1枚ずつ紹介コメントを必須にする。
+ * ログイン時は本人のAPIへ更新し、ログイン前はブラウザ内だけのテストとして確認できる。
+ * 画像には1枚ずつ紹介コメントを必須にする。
  */
 
 let partnerListingFiles = [];
+let partnerListingDemoMode = false;
+const PARTNER_LISTING_DEMO_STORAGE_KEY = 'goen_partner_self_listing_demo_v1';
 
 function listingEscape(value) {
   return String(value || '').replace(/[&<>'"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch]));
+}
+
+function getPartnerListingDemo() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PARTNER_LISTING_DEMO_STORAGE_KEY) || '{}');
+    return { profile: saved.profile || {}, assets: Array.isArray(saved.assets) ? saved.assets : [] };
+  } catch (_) {
+    return { profile: {}, assets: [] };
+  }
+}
+
+function savePartnerListingDemo(data) {
+  localStorage.setItem(PARTNER_LISTING_DEMO_STORAGE_KEY, JSON.stringify(data));
+}
+
+function clearPartnerListingDemo() {
+  localStorage.removeItem(PARTNER_LISTING_DEMO_STORAGE_KEY);
+  partnerListingFiles = [];
+  renderPartnerSelfNetworkListing();
 }
 
 async function renderPartnerSelfNetworkListing() {
   const container = document.getElementById('partner-self-network-listing-container');
   if (!container) return;
   container.innerHTML = '<div class="card"><p>自店舗の紹介情報を読み込み中…</p></div>';
-  const result = await window.goenApi.getPartnerNetworkProfile();
-  if (!result.ok) {
-    container.innerHTML = `<div class="card"><h2 class="card-title">🏪 自店を紹介先企業・店舗リストへ掲載</h2><p style="color:#de350b;">ログイン済みの参加企業・店舗だけが登録できます。ローカル検証サーバーへログインしてからお試しください。</p></div>`;
-    return;
+  let result;
+  try {
+    result = await window.goenApi.getPartnerNetworkProfile();
+  } catch (_) {
+    result = { ok: false };
   }
-  const profile = result.data.profile || {};
+  partnerListingDemoMode = !result.ok;
+  const demo = partnerListingDemoMode ? getPartnerListingDemo() : null;
+  const profile = partnerListingDemoMode ? demo.profile : (result.data.profile || {});
   const fallback = window.partnerStore ? window.partnerStore.getCurrentShop().info : {};
-  const assets = result.data.assets || [];
+  const assets = partnerListingDemoMode ? demo.assets : (result.data.assets || []);
   const remaining = Math.max(0, 10 - assets.length);
   container.innerHTML = `
     <div class="card">
       <div class="card-header"><div><h2 class="card-title">🏪 自店を紹介先企業・店舗リストへ掲載</h2>
         <p class="card-subtitle">ご縁ガール参加企業・店舗は、他の参加企業・店舗から紹介される候補として掲載します。紹介文と画像ごとのコメントを登録してください。</p></div></div>
-      <div class="alert-box alert-info" style="margin-bottom:18px; font-size:13px;">
-        <strong>掲載のしくみ：</strong>保存すると、紹介先企業・店舗リストに「ご縁ガール参加企業・店舗」として表示されます。ほかの参加店舗が紹介動画の候補として選べます。画像は最大10枚、画像ごとに動画で伝えたい内容を入力します。
+      <div class="alert-box ${partnerListingDemoMode ? 'alert-warning' : 'alert-info'}" style="margin-bottom:18px; font-size:13px;">
+        ${partnerListingDemoMode
+          ? '<strong>🧪 テストモード（ログイン不要）：</strong>入力・画像最大10枚・画像ごとのコメント・保存後の表示を、このブラウザ内だけで確認できます。<strong>実際の紹介先企業・店舗リストには登録されません。</strong>'
+          : '<strong>掲載のしくみ：</strong>保存すると、紹介先企業・店舗リストに「ご縁ガール参加企業・店舗」として表示されます。ほかの参加店舗が紹介動画の候補として選べます。画像は最大10枚、画像ごとに動画で伝えたい内容を入力します。'}
       </div>
       <form id="partner-self-listing-form">
         <div class="form-group"><label class="form-label">企業・店舗名 <span class="req">必須</span></label><input class="form-input" id="listing-name" required value="${listingEscape(profile.name || fallback.name)}"></div>
@@ -37,12 +64,14 @@ async function renderPartnerSelfNetworkListing() {
         <div class="form-group"><label class="form-label">他店から紹介してほしい内容 <span class="req">必須</span></label><textarea class="form-textarea" id="listing-experience" required maxlength="1000" placeholder="例：駅から徒歩3分。朝食ビュッフェと客室からの眺めを紹介してほしい。">${listingEscape(profile.experience || '')}</textarea></div>
         <div class="form-group"><label class="form-label">営業時間（任意）</label><input class="form-input" id="listing-hours" value="${listingEscape(profile.business_hours || '')}" placeholder="例：チェックイン 15:00〜"></div>
         <label style="display:flex; gap:10px; align-items:flex-start; margin:18px 0; padding:12px; border:1px solid #0052cc; background:#deebff; border-radius:8px; font-size:13px; line-height:1.6;"><input id="listing-consent" type="checkbox" required ${profile.listing_consent ? 'checked' : ''} style="margin-top:4px; transform:scale(1.2);"><span><strong>掲載許可：</strong>自店舗の登録内容を、ご縁ガール参加企業・店舗の紹介先リストに掲載し、紹介動画の候補として利用することを許可します。</span></label>
-        <button class="btn btn-primary" type="submit">紹介先リストへ保存する</button><p id="listing-save-status" style="display:none; margin:10px 0 0;"></p>
+        <button class="btn btn-primary" type="submit">${partnerListingDemoMode ? 'テスト保存する（このブラウザ内）' : '紹介先リストへ保存する'}</button>
+        ${partnerListingDemoMode ? '<button class="btn btn-secondary" type="button" onclick="clearPartnerListingDemo()" style="margin-left:8px;">テスト入力を消す</button>' : ''}
+        <p id="listing-save-status" style="display:none; margin:10px 0 0;"></p>
       </form>
     </div>
     <div class="card" style="margin-top:20px;">
       <h3 class="card-title">📸 紹介用画像と画像ごとのコメント（${assets.length} / 10枚）</h3>
-      <p style="font-size:13px;color:#6b778c;">先に上の紹介情報を保存してから、追加する画像を選択してください。画像は最大10枚です。</p>
+      <p style="font-size:13px;color:#6b778c;">先に上の紹介情報を保存してから、追加する画像を選択してください。画像は最大10枚です。${partnerListingDemoMode ? ' テスト中の画像はブラウザ内の表示確認用で、サーバーへは送信されません。' : ''}</p>
       ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;"><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません。</p>'}
       <div id="listing-upload-area" ${remaining ? '' : 'style="display:none"'}>
         <input id="listing-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple ${remaining ? '' : 'disabled'}>
@@ -64,7 +93,7 @@ async function savePartnerSelfListing(event) {
   event.preventDefault();
   const status = document.getElementById('listing-save-status');
   status.style.display = 'block'; status.style.color = '#42526e'; status.textContent = '保存しています…';
-  const result = await window.goenApi.savePartnerNetworkProfile({
+  const profile = {
     name: document.getElementById('listing-name').value.trim(),
     category: document.getElementById('listing-category').value.trim(),
     address: document.getElementById('listing-address').value.trim(),
@@ -72,7 +101,16 @@ async function savePartnerSelfListing(event) {
     experience: document.getElementById('listing-experience').value.trim(),
     business_hours: document.getElementById('listing-hours').value.trim(),
     listing_consent: document.getElementById('listing-consent').checked
-  });
+  };
+  if (partnerListingDemoMode) {
+    const demo = getPartnerListingDemo();
+    demo.profile = profile;
+    savePartnerListingDemo(demo);
+    status.style.color = '#00875a';
+    status.textContent = 'テスト保存しました。このブラウザ内で表示を確認できます。ログイン後に実際の紹介先リストへ登録します。';
+    return;
+  }
+  const result = await window.goenApi.savePartnerNetworkProfile(profile);
   status.style.color = result.ok ? '#00875a' : '#de350b';
   status.textContent = result.ok ? '保存しました。紹介先企業・店舗リストへ掲載されています。' : `保存できません：${result.error}`;
 }
@@ -92,6 +130,25 @@ async function uploadPartnerListingImages() {
   if (captions.length !== partnerListingFiles.length || captions.some(caption => !caption)) { alert('すべての画像に紹介コメントを入力してください。'); return; }
   const status = document.getElementById('listing-upload-status');
   status.style.display = 'block'; status.style.color = '#42526e';
+  if (partnerListingDemoMode) {
+    const demo = getPartnerListingDemo();
+    partnerListingFiles.forEach((file, index) => {
+      demo.assets.push({
+        asset_id: `DEMO_${Date.now()}_${index}`,
+        original_name: file.name,
+        mime_type: file.type,
+        file_size: file.size,
+        caption: captions[index],
+        created_at: new Date().toISOString()
+      });
+    });
+    savePartnerListingDemo(demo);
+    partnerListingFiles = [];
+    status.style.color = '#00875a';
+    status.textContent = 'テスト画像と紹介コメントを保存しました。実ファイルはサーバーへ送信していません。';
+    setTimeout(renderPartnerSelfNetworkListing, 500);
+    return;
+  }
   for (let index = 0; index < partnerListingFiles.length; index += 1) {
     status.textContent = `${index + 1} / ${partnerListingFiles.length} 枚を登録しています…`;
     const result = await window.goenApi.uploadPartnerNetworkProfileAsset(partnerListingFiles[index], captions[index]);
@@ -103,3 +160,4 @@ async function uploadPartnerListingImages() {
 }
 
 window.renderPartnerSelfNetworkListing = renderPartnerSelfNetworkListing;
+window.clearPartnerListingDemo = clearPartnerListingDemo;
