@@ -315,6 +315,25 @@ body {
   gap: 8px;
 }
 
+.back-to-dashboard {
+  appearance: none;
+  border: 1px solid var(--partner-line, #dfe1e6);
+  background: #fff;
+  color: #0747a6;
+  border-radius: 7px;
+  padding: 7px 11px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.back-to-dashboard:hover,
+.back-to-dashboard:focus-visible {
+  background: #deebff;
+  border-color: #0747a6;
+}
+
 .topbar-right {
   display: flex;
   align-items: center;

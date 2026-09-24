@@ -400,6 +400,10 @@ function switchTab(tabId) {
   if (titleEl) {
     titleEl.innerHTML = `<span>${titles[tabId] || "提携店舗管理ポータル"}</span>`;
   }
+  const backButton = document.getElementById("back-to-dashboard");
+  if (backButton) {
+    backButton.hidden = tabId === "dashboard";
+  }
   if (tabId === "monthly-videos" && window.renderPartnerMonthlyVideoSection) {
     renderPartnerMonthlyVideoSection();
   }
