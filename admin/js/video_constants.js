@@ -144,6 +144,7 @@ function generateInitialMonthlyProjects() {
       // 添付いただいた納品デモ。動画確認・納品画面の実表示テストに使用する。
       video_url: "../assets/nasu-midcity-demo-01-web.mp4",
       is_demo_delivery: true,
+      delivery_type: "FINAL_DEMO",
       delivery_date: "2026-09-10",
       caption: "JR那須塩原駅西口から徒歩3分の那須ミッドシティホテルです🏨✨\n朝食ビュッフェでは地元名産の『那須御養卵』をたっぷり使った焼きたてフレンチトーストが大人気！\nロビーでは守護ガール『狩野みるくちゃん』の等身大パネルがお出迎え中🌸\n\n【公式案内】https://goengirl.com/join/?ref=C001_01",
       hashtags: "#ご縁ガール #那須ミッドシティホテル #狩野みるく #那須観光 #那須ホテル #駅近ホテル #朝食ビュッフェ",
@@ -169,6 +170,7 @@ function generateInitialMonthlyProjects() {
       status: VIDEO_STATUS.DELIVERED,
       video_url: "../assets/nasu-midcity-demo-02-web.mp4",
       is_demo_delivery: true,
+      delivery_type: "FINAL_DEMO",
       delivery_date: "2026-09-12",
       caption: "那須ミッドシティホテルから車でたったの5分🚗💨\n地元那須産の厳選そば粉を使った『手打ち蕎麦処 柏屋』さんをご紹介！\n香ばしい鴨せいろは出汁の旨味が染み渡る絶品です✨\n\n【取材・掲載許可済】手打ち蕎麦処 柏屋 様\n【公式案内】https://goengirl.com/join/?ref=C001_02",
       hashtags: "#ご縁ガール #那須グルメ #手打ち蕎麦柏屋 #鴨せいろ #那須ミッドシティホテル #狩野みるく #地域周遊",
@@ -194,6 +196,7 @@ function generateInitialMonthlyProjects() {
       status: VIDEO_STATUS.WAIT_STORE_REVIEW,
       video_url: "../assets/nasu-midcity-demo-03-web.mp4",
       is_demo_delivery: true,
+      delivery_type: "PREVIEW_DEMO",
       delivery_date: "2026-09-18",
       caption: "那須ミッドシティホテル宿泊者＆ご縁ガール巡礼者限定！🎁\nフロントにて特製アクリルスタンドが新登場✨\n秋の那須紅葉ドライブの拠点にぜひご縁を結びにいらしてくださいね🍁\n\n【公式案内】https://goengirl.com/join/?ref=C001_03",
       hashtags: "#ご縁ガール #那須ミッドシティホテル #限定アクスタ #聖地巡礼 #那須旅行 #秋の那須",
@@ -490,12 +493,21 @@ class VideoProductionStore {
       PROJ_202609_C001_02: '../assets/nasu-midcity-demo-02-web.mp4',
       PROJ_202609_C001_03: '../assets/nasu-midcity-demo-03-web.mp4'
     };
+    const demoDeliveryTypes = {
+      PROJ_202609_C001_01: 'FINAL_DEMO',
+      PROJ_202609_C001_02: 'FINAL_DEMO',
+      PROJ_202609_C001_03: 'PREVIEW_DEMO'
+    };
     let changed = false;
     for (const project of data.projects || []) {
       if (!demoVideos[project.project_id]) continue;
       if (project.video_url !== demoVideos[project.project_id] || project.is_demo_delivery !== true) {
         project.video_url = demoVideos[project.project_id];
         project.is_demo_delivery = true;
+        changed = true;
+      }
+      if (project.delivery_type !== demoDeliveryTypes[project.project_id]) {
+        project.delivery_type = demoDeliveryTypes[project.project_id];
         changed = true;
       }
       if (project.project_id === 'PROJ_202609_C001_03' && project.status === VIDEO_STATUS.APPROVED) {

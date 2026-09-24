@@ -62,6 +62,7 @@ function renderPartnerMonthlyVideoSection() {
           const isDelivered = p.status === "納品済み";
           const isApproved = p.status === "承認済み";
           const isReviewWait = p.status === "店舗確認待ち" || p.status === "運営確認待ち";
+          const isPreviewSample = p.delivery_type === "PREVIEW_DEMO" || p.delivery_type === "PREVIEW";
           
           let cardBorder = "#e2e8f0";
           if (isDelivered) cardBorder = "#10b981";
@@ -93,11 +94,14 @@ function renderPartnerMonthlyVideoSection() {
                 </h4>
 
                 ${p.video_url ? `
-                  <div style="margin: 0 0 12px; border: 1px solid ${p.is_demo_delivery ? '#38bdf8' : '#dbe4ee'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
-                    ${p.is_demo_delivery ? '<div style="font-size:11px;font-weight:800;color:#0369a1;margin-bottom:6px;">▶ 添付デモ動画｜納品画面の表示例</div>' : ''}
-                    <video controls preload="metadata" playsinline style="width:100%;max-height:360px;border-radius:6px;background:#0f172a;display:block;">
-                      <source src="${escapeHtml(p.video_url)}" type="video/mp4">お使いのブラウザは動画再生に対応していません。
-                    </video>
+                  <div style="margin: 0 0 12px; border: 1px solid ${isPreviewSample ? '#f59e0b' : p.is_demo_delivery ? '#38bdf8' : '#dbe4ee'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
+                    ${p.is_demo_delivery ? `<div style="font-size:11px;font-weight:800;color:${isPreviewSample ? '#b45309' : '#0369a1'};margin-bottom:6px;">${isPreviewSample ? '▶ 確認用SAMPLE動画｜紹介元・紹介先が確認する表示例' : '▶ 本納品動画｜紹介元だけが受け取る表示例（SAMPLEなし）'}</div>` : ''}
+                    <div style="position:relative;">
+                      <video controls preload="metadata" playsinline style="width:100%;max-height:360px;border-radius:6px;background:#0f172a;display:block;">
+                        <source src="${escapeHtml(p.video_url)}" type="video/mp4">お使いのブラウザは動画再生に対応していません。
+                      </video>
+                      ${isPreviewSample ? '<div aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;border-radius:6px;"><span style="transform:rotate(-22deg);font-size:clamp(28px,7vw,54px);font-weight:900;letter-spacing:.12em;color:rgba(255,255,255,.84);text-shadow:0 2px 5px rgba(0,0,0,.75);border:3px solid rgba(255,255,255,.8);padding:6px 14px;">SAMPLE<br><small style="font-size:.36em;letter-spacing:.08em;">確認用動画</small></span></div>' : ''}
+                    </div>
                   </div>
                 ` : ''}
                 
