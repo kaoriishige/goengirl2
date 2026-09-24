@@ -45,7 +45,10 @@ function renderPartnerMonthlyVideoSection() {
     </div>
 
     <!-- 今月の動画4本 カードグリッド -->
-    <div style="margin-bottom: 30px;">
+      <div style="margin-bottom: 30px;">
+      <div style="background:#e0f2fe; border:1px solid #7dd3fc; border-radius:8px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#0c4a6e;">
+        <strong>🧪 添付デモ動画を3本表示中</strong><br>納品済み動画は「動画DL・本文コピー・SNS投稿報告」、確認待ち動画は「承認・修正依頼」の操作を試せます。これは納品画面の動作確認用サンプルです。
+      </div>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
         <div>
           <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0 0 4px;">🎬 2026年9月度 配信動画4本</h3>
@@ -88,6 +91,15 @@ function renderPartnerMonthlyVideoSection() {
                 <h4 style="margin: 0 0 8px; font-size: 13px; font-weight: 700; line-height: 1.5; color: #1e293b;">
                   ${escapeHtml(p.title)}
                 </h4>
+
+                ${p.video_url ? `
+                  <div style="margin: 0 0 12px; border: 1px solid ${p.is_demo_delivery ? '#38bdf8' : '#dbe4ee'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
+                    ${p.is_demo_delivery ? '<div style="font-size:11px;font-weight:800;color:#0369a1;margin-bottom:6px;">▶ 添付デモ動画｜納品画面の表示例</div>' : ''}
+                    <video controls preload="metadata" playsinline style="width:100%;max-height:360px;border-radius:6px;background:#0f172a;display:block;">
+                      <source src="${escapeHtml(p.video_url)}" type="video/mp4">お使いのブラウザは動画再生に対応していません。
+                    </video>
+                  </div>
+                ` : ''}
                 
                 <div style="background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 11px; color: #92400e; line-height: 1.5;">
                   <strong>冒頭3秒の惹きつけ:</strong><br>
