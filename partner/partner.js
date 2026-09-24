@@ -617,6 +617,11 @@ function renderAll() {
 function renderDashboard() {
   const shop = partnerStore.getCurrentShop();
   const info = shop.info;
+  const videoProjects = window.videoStore ? window.videoStore.getProjects(info.id) : [];
+  // 「今月」という曖昧な表示を避け、動画データに実在する対象月を必ず明記する。
+  const targetMonth = videoProjects.map(project => project.month).filter(Boolean).sort().at(-1) || '2026-09';
+  const [targetYear, targetMonthNumber] = targetMonth.split('-');
+  const targetMonthLabel = `${targetYear}年${Number(targetMonthNumber)}月度`;
 
   // ヒーローカード
   document.getElementById("hero-shop-id").textContent = info.id;
@@ -631,8 +636,16 @@ function renderDashboard() {
   if (avatarImg) avatarImg.src = info.characterImg;
 
   // KPI
-  const videoCount = (shop.deliveries || []).length;
+  const videoCount = videoProjects.filter(project => project.month === targetMonth).length || (shop.deliveries || []).length;
   document.getElementById("kpi-video-count").innerHTML = `${videoCount} <small style="font-size:14px; font-weight:normal;">/ 4本</small>`;
+  const videoLabel = document.getElementById('kpi-video-month-label');
+  if (videoLabel) videoLabel.innerHTML = `${targetMonthLabel}の納品動画 <span>🎬</span>`;
+  const videoStatus = document.getElementById('kpi-video-month-status');
+  if (videoStatus) videoStatus.textContent = `✔ ${targetMonthLabel}分（検証データ）の状況`;
+  const ruleTitle = document.getElementById('monthly-rule-title');
+  if (ruleTitle) ruleTitle.textContent = `${targetMonthLabel}の動画運用ルール`;
+  const ruleMonth = document.getElementById('monthly-rule-month');
+  if (ruleMonth) ruleMonth.textContent = `${targetMonthLabel}（検証データ）`;
   
   const neighborCount = (shop.neighbors || []).length;
   document.getElementById("kpi-neighbor-count").innerHTML = `${neighborCount} <small style="font-size:14px; font-weight:normal;">箇所</small>`;

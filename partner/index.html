@@ -178,17 +178,17 @@
         </section>
 
         <section class="alert-box alert-info" style="margin: 0 0 20px;">
-          <strong>毎月4本の動画運用ルール</strong><br>
-          月ごとに4枠を管理します。紹介先の<strong>承諾・素材登録が完了した動画を優先</strong>すると、新しいお客様へ届き、地域で紹介が広がります。承諾待ち・素材待ちの枠は、<strong>自店舗の動画4本</strong>にしても構いません。<br>
+          <strong id="monthly-rule-title">対象月の動画運用ルール</strong><br>
+          <span id="monthly-rule-month">対象月を確認中</span>の4枠を管理します。紹介先の<strong>承諾・素材登録が完了した動画を優先</strong>すると、新しいお客様へ届き、地域で紹介が広がります。承諾待ち・素材待ちの枠は、<strong>自店舗の動画4本</strong>にしても構いません。<br>
           <strong>必須：</strong>紹介先として招待できるのは、一般のお客様が実際に来店・利用できる企業・店舗だけです。取引先の事務所、代理店、来店利用できない会社は紹介先にできません。
         </section>
 
         <!-- KPI グリッド -->
         <div class="kpi-grid">
           <div class="kpi-card">
-            <span class="kpi-label">今月の納品動画 <span>🎬</span></span>
+            <span class="kpi-label" id="kpi-video-month-label">対象月の納品動画 <span>🎬</span></span>
             <div class="kpi-value" id="kpi-video-count">4 <small style="font-size:14px; font-weight:normal;">/ 4本</small></div>
-            <span class="kpi-desc" style="color:var(--success);">✔ 今月分はすべて納品完了済み</span>
+            <span class="kpi-desc" id="kpi-video-month-status" style="color:var(--success);">対象月を確認中</span>
           </div>
 
           <div class="kpi-card gold">

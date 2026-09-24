@@ -11,6 +11,9 @@ function renderPartnerMonthlyVideoSection() {
 
   // videoStore から該当店舗の4プロジェクトを取得
   const projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+  const targetMonth = projects.map(project => project.month).filter(Boolean).sort().at(-1) || '2026-09';
+  const [targetYear, targetMonthNumber] = targetMonth.split('-');
+  const targetMonthLabel = `${targetYear}年${Number(targetMonthNumber)}月度`;
   const binding = window.CHARACTER_BINDINGS ? window.CHARACTER_BINDINGS[storeId] : null;
   const costume = binding && window.COSTUME_MASTER ? window.COSTUME_MASTER[binding.costume_id] : null;
 
@@ -51,10 +54,10 @@ function renderPartnerMonthlyVideoSection() {
       </div>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
         <div>
-          <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0 0 4px;">🎬 2026年9月度 配信動画4本</h3>
+          <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0 0 4px;">🎬 ${targetMonthLabel} 配信動画4本</h3>
           <p style="font-size: 12px; color: #64748b; margin: 0;">1本あたり5〜10分でサクッと確認・承認できます。面倒な長文入力は不要です。</p>
         </div>
-        <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px;">今月分 4本編成完了</span>
+        <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px;">${targetMonthLabel}分 4本編成完了</span>
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
