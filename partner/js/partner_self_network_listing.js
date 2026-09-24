@@ -1,0 +1,105 @@
+/**
+ * 参加企業・店舗自身を、全国の紹介先企業・店舗リストへ掲載する画面。
+ * 本人ログインのAPIでのみ更新し、画像には1枚ずつ紹介コメントを必須にする。
+ */
+
+let partnerListingFiles = [];
+
+function listingEscape(value) {
+  return String(value || '').replace(/[&<>'"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch]));
+}
+
+async function renderPartnerSelfNetworkListing() {
+  const container = document.getElementById('partner-self-network-listing-container');
+  if (!container) return;
+  container.innerHTML = '<div class="card"><p>自店舗の紹介情報を読み込み中…</p></div>';
+  const result = await window.goenApi.getPartnerNetworkProfile();
+  if (!result.ok) {
+    container.innerHTML = `<div class="card"><h2 class="card-title">🏪 自店を紹介先企業・店舗リストへ掲載</h2><p style="color:#de350b;">ログイン済みの参加企業・店舗だけが登録できます。ローカル検証サーバーへログインしてからお試しください。</p></div>`;
+    return;
+  }
+  const profile = result.data.profile || {};
+  const fallback = window.partnerStore ? window.partnerStore.getCurrentShop().info : {};
+  const assets = result.data.assets || [];
+  const remaining = Math.max(0, 10 - assets.length);
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-header"><div><h2 class="card-title">🏪 自店を紹介先企業・店舗リストへ掲載</h2>
+        <p class="card-subtitle">ご縁ガール参加企業・店舗は、他の参加企業・店舗から紹介される候補として掲載します。紹介文と画像ごとのコメントを登録してください。</p></div></div>
+      <div class="alert-box alert-info" style="margin-bottom:18px; font-size:13px;">
+        <strong>掲載のしくみ：</strong>保存すると、紹介先企業・店舗リストに「ご縁ガール参加企業・店舗」として表示されます。ほかの参加店舗が紹介動画の候補として選べます。画像は最大10枚、画像ごとに動画で伝えたい内容を入力します。
+      </div>
+      <form id="partner-self-listing-form">
+        <div class="form-group"><label class="form-label">企業・店舗名 <span class="req">必須</span></label><input class="form-input" id="listing-name" required value="${listingEscape(profile.name || fallback.name)}"></div>
+        <div class="form-group"><label class="form-label">業種 <span class="req">必須</span></label><input class="form-input" id="listing-category" required value="${listingEscape(profile.category || fallback.industry)}" placeholder="例：ホテル・旅館"></div>
+        <div class="form-group"><label class="form-label">住所 <span class="req">必須</span></label><input class="form-input" id="listing-address" required value="${listingEscape(profile.address || fallback.address)}"></div>
+        <div class="form-group"><label class="form-label">公式サイト（任意）</label><input class="form-input" id="listing-url" type="url" value="${listingEscape(profile.official_url || '')}" placeholder="https://..."></div>
+        <div class="form-group"><label class="form-label">他店から紹介してほしい内容 <span class="req">必須</span></label><textarea class="form-textarea" id="listing-experience" required maxlength="1000" placeholder="例：駅から徒歩3分。朝食ビュッフェと客室からの眺めを紹介してほしい。">${listingEscape(profile.experience || '')}</textarea></div>
+        <div class="form-group"><label class="form-label">営業時間（任意）</label><input class="form-input" id="listing-hours" value="${listingEscape(profile.business_hours || '')}" placeholder="例：チェックイン 15:00〜"></div>
+        <label style="display:flex; gap:10px; align-items:flex-start; margin:18px 0; padding:12px; border:1px solid #0052cc; background:#deebff; border-radius:8px; font-size:13px; line-height:1.6;"><input id="listing-consent" type="checkbox" required ${profile.listing_consent ? 'checked' : ''} style="margin-top:4px; transform:scale(1.2);"><span><strong>掲載許可：</strong>自店舗の登録内容を、ご縁ガール参加企業・店舗の紹介先リストに掲載し、紹介動画の候補として利用することを許可します。</span></label>
+        <button class="btn btn-primary" type="submit">紹介先リストへ保存する</button><p id="listing-save-status" style="display:none; margin:10px 0 0;"></p>
+      </form>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <h3 class="card-title">📸 紹介用画像と画像ごとのコメント（${assets.length} / 10枚）</h3>
+      <p style="font-size:13px;color:#6b778c;">先に上の紹介情報を保存してから、追加する画像を選択してください。画像は最大10枚です。</p>
+      ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;"><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません。</p>'}
+      <div id="listing-upload-area" ${remaining ? '' : 'style="display:none"'}>
+        <input id="listing-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple ${remaining ? '' : 'disabled'}>
+        <small style="display:block;margin-top:6px;color:#6b778c;">残り${remaining}枚。選択した各画像に、動画で伝えたい内容を入力してください。</small>
+        <div id="listing-new-image-comments" style="margin-top:12px;"></div>
+        <button id="listing-upload-button" type="button" class="btn btn-secondary" style="display:none; margin-top:12px;">画像とコメントを追加する</button>
+      </div>
+      <p id="listing-upload-status" style="display:none; margin:10px 0 0;"></p>
+    </div>`;
+
+  document.getElementById('partner-self-listing-form').addEventListener('submit', savePartnerSelfListing);
+  const input = document.getElementById('listing-image-input');
+  if (input) input.addEventListener('change', () => selectPartnerListingImages(remaining));
+  const uploadButton = document.getElementById('listing-upload-button');
+  if (uploadButton) uploadButton.addEventListener('click', uploadPartnerListingImages);
+}
+
+async function savePartnerSelfListing(event) {
+  event.preventDefault();
+  const status = document.getElementById('listing-save-status');
+  status.style.display = 'block'; status.style.color = '#42526e'; status.textContent = '保存しています…';
+  const result = await window.goenApi.savePartnerNetworkProfile({
+    name: document.getElementById('listing-name').value.trim(),
+    category: document.getElementById('listing-category').value.trim(),
+    address: document.getElementById('listing-address').value.trim(),
+    official_url: document.getElementById('listing-url').value.trim(),
+    experience: document.getElementById('listing-experience').value.trim(),
+    business_hours: document.getElementById('listing-hours').value.trim(),
+    listing_consent: document.getElementById('listing-consent').checked
+  });
+  status.style.color = result.ok ? '#00875a' : '#de350b';
+  status.textContent = result.ok ? '保存しました。紹介先企業・店舗リストへ掲載されています。' : `保存できません：${result.error}`;
+}
+
+function selectPartnerListingImages(remaining) {
+  const input = document.getElementById('listing-image-input');
+  const files = Array.from(input.files || []);
+  if (files.length > remaining) { alert(`追加できる画像は残り${remaining}枚です。`); input.value = ''; return; }
+  partnerListingFiles = files;
+  const container = document.getElementById('listing-new-image-comments');
+  container.innerHTML = files.map((file, index) => `<div class="form-group" style="padding:10px;border:1px solid #dfe1e6;border-radius:8px;margin-bottom:10px;"><strong style="font-size:13px;">${listingEscape(file.name)}</strong><label class="form-label" style="margin-top:8px;">この画像で紹介したい内容 <span class="req">必須</span></label><textarea class="form-textarea listing-image-caption" data-index="${index}" maxlength="300" required placeholder="例：朝食ビュッフェの地元食材と明るい会場の雰囲気"></textarea></div>`).join('');
+  document.getElementById('listing-upload-button').style.display = files.length ? 'inline-flex' : 'none';
+}
+
+async function uploadPartnerListingImages() {
+  const captions = Array.from(document.querySelectorAll('.listing-image-caption')).map(item => item.value.trim());
+  if (captions.length !== partnerListingFiles.length || captions.some(caption => !caption)) { alert('すべての画像に紹介コメントを入力してください。'); return; }
+  const status = document.getElementById('listing-upload-status');
+  status.style.display = 'block'; status.style.color = '#42526e';
+  for (let index = 0; index < partnerListingFiles.length; index += 1) {
+    status.textContent = `${index + 1} / ${partnerListingFiles.length} 枚を登録しています…`;
+    const result = await window.goenApi.uploadPartnerNetworkProfileAsset(partnerListingFiles[index], captions[index]);
+    if (!result.ok) { status.style.color = '#de350b'; status.textContent = `登録できません：${result.error}`; return; }
+  }
+  partnerListingFiles = [];
+  status.style.color = '#00875a'; status.textContent = '画像と紹介コメントを登録しました。';
+  setTimeout(renderPartnerSelfNetworkListing, 500);
+}
+
+window.renderPartnerSelfNetworkListing = renderPartnerSelfNetworkListing;

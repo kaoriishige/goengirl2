@@ -53,6 +53,10 @@
         <span class="nav-icon">②</span>
         <span>紹介先を招待・管理する</span>
       </button>
+      <button class="nav-btn" data-tab="self-network-listing">
+        <span class="nav-icon">🏪</span>
+        <span>自店を紹介先リストへ掲載</span>
+      </button>
       <button class="nav-btn" data-tab="monthly-videos">
         <span class="nav-icon">③</span>
         <span>動画の進捗・確認・納品</span>
@@ -166,6 +170,7 @@
             <button class="partner-action-card" onclick="switchTab('request')"><span>①</span><strong>自店の動画を依頼</strong><small>写真3〜5枚と画像ごとの説明を送る</small></button>
             <button class="partner-action-card" onclick="switchTab('partner-goen-network')"><span>②</span><strong>紹介先を招待・管理</strong><small>登録URLを発行し、進捗を確認する</small></button>
             <button class="partner-action-card" onclick="switchTab('monthly-videos')"><span>③</span><strong>動画を確認・納品</strong><small>制作状況、修正、SNS投稿を管理する</small></button>
+            <button class="partner-action-card" onclick="switchTab('self-network-listing')"><span>🏪</span><strong>自店も紹介先へ掲載</strong><small>紹介情報と画像10枚を登録し、他店から選ばれる</small></button>
           </div>
         </section>
 
@@ -904,6 +909,10 @@
         <div id="partner-monthly-video-container"></div>
       </section>
 
+      <section class="tab-pane" id="tab-self-network-listing">
+        <div id="partner-self-network-listing-container"></div>
+      </section>
+
       <!-- ご縁ネットワーク TAB (施設紹介・推薦・ご縁履歴) -->
       <section class="tab-pane" id="tab-partner-goen-network">
         <!-- Rendered by js/partner_goen_network.js -->
@@ -1044,6 +1053,7 @@
   <script src="../admin/js/video_constants.js"></script>
   <script src="js/partner_monthly_video.js"></script>
   <script src="js/partner_goen_network.js"></script>
+  <script src="js/partner_self_network_listing.js"></script>
   <script src="partner.js?v=20260921_monthly"></script>
 </body>
 </html>

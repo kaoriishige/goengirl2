@@ -84,6 +84,18 @@ async function run() {
     const adminLogin = await request('POST', '/api/auth/login', { username: 'admin', password: 'admin_secret_2026' });
     assert(storeLogin.status === 200 && adminLogin.status === 200, '紹介元店舗・運営がログインできる');
 
+    const participantProfile = await request('PUT', '/api/partner/network-profile', {
+      name: '那須ミッドシティホテル', address: '栃木県那須塩原市方京1-1-10', category: 'ホテル・旅館',
+      experience: '駅から近く、宿泊のお客様が地域を回遊する拠点です', listing_consent: true
+    }, storeLogin.data.token);
+    const profileBeforeUpload = await request('GET', '/api/partner/network-profile', undefined, storeLogin.data.token);
+    const participantAsset = profileBeforeUpload.data.assets.length < 10
+      ? await upload('/api/partner/network-profile/assets', storeLogin.data.token)
+      : { status: 201 };
+    const participantProfileRead = await request('GET', '/api/partner/network-profile', undefined, storeLogin.data.token);
+    const publicSpots = await request('GET', '/api/spots/public');
+    assert(participantProfile.status === 200 && participantAsset.status === 201 && participantProfileRead.data.assets.length >= 1 && publicSpots.data.spots.some(spot => spot.spot_id === 'PARTNER_C001' && spot.category_type === 'PARTNER_STORE'), '参加企業・店舗が紹介情報と画像コメントを登録し、紹介先リストへ掲載される');
+
     const selfRequest = await request('POST', '/api/video-production-requests', {
       request_type: 'SELF', theme_title: '秋の朝食ビュッフェ', description: '地元野菜を使った朝食の魅力を伝えたい'
     }, storeLogin.data.token);

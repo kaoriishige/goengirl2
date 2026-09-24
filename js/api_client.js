@@ -173,6 +173,24 @@ class GoenApiClient {
     return await this.request('/api/network/invitations', { network: true });
   }
 
+  // 参加企業・店舗自身を紹介先企業リストへ掲載するプロフィール
+  async getPartnerNetworkProfile() {
+    return await this.request('/api/partner/network-profile', { network: true });
+  }
+
+  async savePartnerNetworkProfile(profile) {
+    return await this.request('/api/partner/network-profile', {
+      method: 'PUT', body: JSON.stringify(profile), network: true
+    });
+  }
+
+  async uploadPartnerNetworkProfileAsset(file, caption) {
+    return await this.request('/api/partner/network-profile/assets', {
+      method: 'POST', body: file, binary: true,
+      headers: { 'Content-Type': file.type || 'image/jpeg', 'X-Filename': encodeURIComponent(file.name), 'X-Asset-Caption': encodeURIComponent(caption) }, network: true
+    });
+  }
+
   async verifyNetworkInvitation(inviteToken) {
     return await this.request('/api/spot-portal/invitation/verify', {
       method: 'POST',

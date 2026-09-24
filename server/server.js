@@ -293,6 +293,78 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { spots: result });
     }
 
+    // 参加企業・店舗は、自店を「紹介先企業リスト」にも掲載できる。
+    // 操作できるのは当該店舗でログインした本人だけで、画像ごとの説明も必須。
+    if (pathname === '/api/partner/network-profile' && method === 'GET') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '提携企業・店舗のログインが必要です' });
+      const profile = db.prepare(`
+        SELECT p.store_id, p.listing_consent, s.*
+        FROM participant_spot_profiles p JOIN spots_public s ON s.spot_id = p.spot_id
+        WHERE p.store_id = ?
+      `).get(session.store_id);
+      const assets = profile
+        ? db.prepare(`SELECT asset_id, original_name, mime_type, file_size, caption, created_at FROM spot_assets WHERE spot_id = ? ORDER BY created_at DESC`).all(profile.spot_id)
+        : [];
+      return sendJson(res, 200, { profile: profile || null, assets, max_assets: 10 });
+    }
+
+    if (pathname === '/api/partner/network-profile' && method === 'PUT') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '提携企業・店舗のログインが必要です' });
+      const body = await parseBody(req);
+      const required = ['name', 'address', 'category', 'experience'];
+      if (required.some(key => !String(body[key] || '').trim())) return sendJson(res, 400, { error: '店舗名・住所・業種・紹介コメントを入力してください' });
+      if (body.listing_consent !== true) return sendJson(res, 400, { error: '紹介先企業リストへの掲載許可が必要です' });
+      const now = new Date().toISOString();
+      let profile = db.prepare('SELECT * FROM participant_spot_profiles WHERE store_id = ?').get(session.store_id);
+      const spotId = profile ? profile.spot_id : `PARTNER_${session.store_id}`;
+      if (!profile) {
+        db.prepare(`
+          INSERT INTO spots_public (
+            spot_id, name, name_kana, pref_code, city_code, region_id, address, lat, lng, category,
+            official_url, experience, business_hours, holiday, reservation_req, notice, category_type,
+            network_status, is_video_ready, is_test_data, created_at, updated_at
+          ) VALUES (?, ?, ?, '00', '00000', 'PARTNER_NETWORK', ?, 0, 0, ?, ?, ?, ?, '', '', '', 'PARTNER_STORE', 'ACTIVE', 1, 0, ?, ?)
+        `).run(spotId, body.name.trim(), String(body.name_kana || body.name).trim(), body.address.trim(), body.category.trim(),
+          String(body.official_url || '').trim(), body.experience.trim(), String(body.business_hours || '').trim(), now, now);
+        db.prepare(`INSERT INTO spots_private (spot_id, internal_memo, registration_channel, updated_at) VALUES (?, '参加企業・店舗本人が紹介先掲載用に登録', 'PARTNER_SELF_LISTING', ?)`)
+          .run(spotId, now);
+        db.prepare(`INSERT INTO participant_spot_profiles (store_id, spot_id, listing_consent, created_at, updated_at) VALUES (?, ?, 1, ?, ?)`)
+          .run(session.store_id, spotId, now, now);
+      } else {
+        db.prepare(`
+          UPDATE spots_public SET name = ?, name_kana = ?, address = ?, category = ?, official_url = ?, experience = ?, business_hours = ?,
+            category_type = 'PARTNER_STORE', network_status = 'ACTIVE', is_video_ready = 1, updated_at = ? WHERE spot_id = ?
+        `).run(body.name.trim(), String(body.name_kana || body.name).trim(), body.address.trim(), body.category.trim(),
+          String(body.official_url || '').trim(), body.experience.trim(), String(body.business_hours || '').trim(), now, spotId);
+        db.prepare('UPDATE participant_spot_profiles SET listing_consent = 1, updated_at = ? WHERE store_id = ?').run(now, session.store_id);
+      }
+      return sendJson(res, 200, { success: true, spot_id: spotId, message: '自店舗を紹介先企業リストへ掲載しました' });
+    }
+
+    if (pathname === '/api/partner/network-profile/assets' && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '提携企業・店舗のログインが必要です' });
+      const profile = db.prepare('SELECT spot_id FROM participant_spot_profiles WHERE store_id = ?').get(session.store_id);
+      if (!profile) return sendJson(res, 409, { error: '先に自店舗の紹介情報を保存してください' });
+      const count = db.prepare('SELECT COUNT(*) AS count FROM spot_assets WHERE spot_id = ?').get(profile.spot_id).count;
+      if (count >= 10) return sendJson(res, 409, { error: '紹介用画像は最大10枚までです' });
+      const originalFilename = decodeURIComponent(req.headers['x-filename'] || 'partner-image.jpg');
+      let caption = '';
+      try { caption = decodeURIComponent(String(req.headers['x-asset-caption'] || '')).trim(); } catch (_) { /* validation below */ }
+      if (!caption || caption.length > 300) return sendJson(res, 400, { error: '画像ごとの紹介コメントを1〜300文字で入力してください' });
+      const result = inspectAndSaveAsset(await parseBinaryBody(req), originalFilename, req.headers['content-type'] || 'image/jpeg', profile.spot_id);
+      if (result.error) return sendJson(res, result.status || 400, { error: result.error });
+      const asset = result.asset;
+      db.prepare(`
+        INSERT INTO spot_assets (asset_id, spot_id, asset_type, filename, original_name, mime_type, file_size, file_path, caption, copyright_owner, inspected_status, inspected_at, inspected_by, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '参加企業・店舗本人提供', 'APPROVED', ?, ?, ?)
+      `).run(asset.asset_id, profile.spot_id, asset.asset_type, asset.filename, asset.original_name, asset.mime_type, asset.file_size, asset.file_path,
+        caption, new Date().toISOString(), session.username, new Date().toISOString());
+      return sendJson(res, 201, { success: true, asset_id: asset.asset_id, asset_count: count + 1 });
+    }
+
     if (pathname.match(/^\/api\/spots\/([^/]+)\/public$/) && method === 'GET') {
       const spotId = pathname.split('/')[3];
       const spot = db.prepare('SELECT * FROM spots_public WHERE spot_id = ?').get(spotId);

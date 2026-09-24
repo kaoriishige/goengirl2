@@ -386,6 +386,7 @@ function switchTab(tabId) {
     dashboard: "📊 ダッシュボード",
     "monthly-videos": "③ 動画の進捗・確認・納品",
     "partner-goen-network": "② 紹介先を招待・管理する",
+    "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 設置店まるわかりスタートガイド",
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
     delivery: "🎬 納品動画・テキスト受取",
@@ -404,6 +405,9 @@ function switchTab(tabId) {
   }
   if (tabId === "partner-goen-network" && window.renderPartnerGoenNetworkTab) {
     renderPartnerGoenNetworkTab();
+  }
+  if (tabId === "self-network-listing" && window.renderPartnerSelfNetworkListing) {
+    renderPartnerSelfNetworkListing();
   }
 
   // モバイルメニューを閉じる

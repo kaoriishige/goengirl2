@@ -121,8 +121,8 @@ async function renderPartnerGoenCurrentSubtab() {
             <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
               <div>
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
-                  <span class="badge ${s.category_type === 'COOPERATIVE_SPOT' ? 'badge-success' : 'badge-secondary'}">
-                    ${s.category_type === 'COOPERATIVE_SPOT' ? '✔ 紹介協力施設 (承諾済)' : '運営登録候補'}
+                  <span class="badge ${(s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE') ? 'badge-success' : 'badge-secondary'}">
+                    ${s.category_type === 'PARTNER_STORE' ? '✔ ご縁ガール参加企業・店舗' : s.category_type === 'COOPERATIVE_SPOT' ? '✔ 紹介協力施設 (承諾済)' : '運営登録候補'}
                   </span>
                   <span style="font-size:12px; font-weight:700; color:#0052cc;">
                     直線距離: 約 ${s.distanceKm} km

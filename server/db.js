@@ -178,6 +178,16 @@ function initSchema() {
       registered_at TEXT
     );
 
+    -- 8-C. 参加企業・店舗自身を、紹介先企業リストにも掲載するための紐付け。
+    CREATE TABLE IF NOT EXISTS participant_spot_profiles (
+      store_id TEXT PRIMARY KEY,
+      spot_id TEXT UNIQUE NOT NULL,
+      listing_consent INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (spot_id) REFERENCES spots_public(spot_id) ON DELETE CASCADE
+    );
+
     -- 9. 新規施設推薦履歴
     CREATE TABLE IF NOT EXISTS spot_nominations (
       nomination_id TEXT PRIMARY KEY,
