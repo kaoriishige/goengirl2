@@ -44,6 +44,15 @@ for (const file of ROOT_FILES) {
 // 3. 静的ディレクトリの再帰コピー関数（バックアップや作業ファイルを除外）
 const EXCLUDE_EXTENSIONS = ['.backup.html', '.backup.js', '.backup.css', '.ps1', '.sqlite', '.db'];
 const EXCLUDE_DIRS = ['server', 'test', 'scripts', '.git', '.gemini', 'node_modules'];
+// Netlify CDN は 10MB を超える動画を安定して配信できず、公開全体が失敗する場合がある。
+// 元動画は assets/ に保管し、公開には *-web.mp4 の軽量版だけを使用する。
+const SOURCE_VIDEO_FILES = new Set([
+  'karino-milk-sample.mp4',
+  'otawara-chika-sample.mp4',
+  'karino-milk-reference.mp4',
+  'nasuno-tsutsuji-sample.mp4'
+]);
+const MAX_PUBLIC_VIDEO_BYTES = 10 * 1024 * 1024;
 
 function copyDirRecursive(srcDir, destDir) {
   if (!fs.existsSync(destDir)) {
@@ -61,6 +70,7 @@ function copyDirRecursive(srcDir, destDir) {
     } else {
       // 除外拡張子判定
       const shouldExclude = EXCLUDE_EXTENSIONS.some(ext => entry.name.endsWith(ext)) ||
+                            SOURCE_VIDEO_FILES.has(entry.name) ||
                             entry.name.includes('.backup') ||
                             entry.name.startsWith('scratch_');
       if (!shouldExclude) {
@@ -145,6 +155,20 @@ function scanForForbiddenFiles(dir) {
   }
 }
 scanForForbiddenFiles(DIST_DIR);
+
+// D. Netlify の安定した公開サイズを超える動画が含まれていないか検査
+function scanForLargePublicVideos(dir) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      scanForLargePublicVideos(full);
+    } else if (entry.name.toLowerCase().endsWith('.mp4') && fs.statSync(full).size > MAX_PUBLIC_VIDEO_BYTES) {
+      throw new Error(`❌ 公開停止: Netlify向け動画は10MB未満にしてください: ${full}`);
+    }
+  }
+}
+scanForLargePublicVideos(DIST_DIR);
 
 // C. 公開データファイル内に個人情報・非公開項目が含まれていないかテキスト走査
 const distMasterContent = fs.readFileSync(path.join(distDataDir, 'master.json'), 'utf8');

@@ -185,7 +185,7 @@ function showDemoManagement() {
   renderNetworkStatus(currentProfile);
   renderVideoReviews([{
     job_id: 'DEMO_VIDEO_REVIEW', source_store_id: 'テスト紹介元', status: 'AWAITING_SPOT_REVIEW',
-    preview_url: '../assets/karino-milk-reference.mp4', spot_review_status: 'PENDING'
+    preview_url: '../assets/karino-milk-reference-web.mp4', spot_review_status: 'PENDING'
   }]);
   const notice = document.createElement('div');
   notice.className = 'alert-box alert-info';

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1684" height="1191" viewBox="0 0 1684 1191" role="img" aria-labelledby="title desc">
+  <title id="title">ご縁ガール 紹介動画ネットワークの全体像</title>
+  <desc id="desc">運営事務局、参加企業・店舗、紹介先企業・店舗の間で、招待、素材登録、動画制作、確認、SNS配信が進む流れ。</desc>
+  <defs>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#124fa7"/><stop offset="1" stop-color="#0b2f70"/></linearGradient>
+    <linearGradient id="source" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eff7ff"/><stop offset="1" stop-color="#dbeeff"/></linearGradient>
+    <linearGradient id="target" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5ea"/><stop offset="1" stop-color="#ffe6ca"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#13315c" flood-opacity=".16"/></filter>
+    <marker id="arrowBlue" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#1459bc"/></marker>
+    <marker id="arrowOrange" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#e07123"/></marker>
+    <style>
+      .jp { font-family: 'Yu Gothic','Meiryo',Arial,sans-serif; fill:#173153; }
+      .h1 { font-size:42px; font-weight:700; fill:#fff; }
+      .sub { font-size:19px; fill:#dcecff; }
+      .box-title { font-size:26px; font-weight:700; }
+      .box-sub { font-size:17px; fill:#526b88; }
+      .item { font-size:18px; font-weight:600; }
+      .small { font-size:15px; fill:#5d708a; }
+      .step { font-size:19px; font-weight:700; fill:#fff; }
+      .caption { font-size:16px; font-weight:700; }
+      .note { font-size:16px; fill:#425b76; }
+    </style>
+  </defs>
+
+  <rect width="1684" height="1191" fill="#f6f9fd"/>
+  <rect x="0" y="0" width="1684" height="150" fill="url(#head)"/>
+  <text class="jp h1" x="80" y="68">ご縁ガール｜紹介動画ネットワークの全体像</text>
+  <text class="jp sub" x="80" y="108">紹介元・紹介先・運営が、それぞれ自分の役割だけを行い、SNS配信まで安全に進める仕組み</text>
+  <rect x="1290" y="41" rx="27" width="310" height="57" fill="#ffffff" opacity=".15"/>
+  <text class="jp" x="1335" y="77" font-size="19" font-weight="700" fill="#fff">30〜60秒 紹介動画</text>
+
+  <!-- Top parties -->
+  <g filter="url(#shadow)">
+    <rect x="80" y="205" width="430" height="272" rx="22" fill="url(#source)" stroke="#7db7ef" stroke-width="2"/>
+    <rect x="627" y="188" width="430" height="306" rx="22" fill="#fff" stroke="#407bc9" stroke-width="3"/>
+    <rect x="1174" y="205" width="430" height="272" rx="22" fill="url(#target)" stroke="#eba15c" stroke-width="2"/>
+  </g>
+  <circle cx="128" cy="257" r="25" fill="#1976d2"/><text x="128" y="266" text-anchor="middle" font-size="28">🏪</text>
+  <text class="jp box-title" x="170" y="261">参加企業・店舗（紹介元）</text>
+  <text class="jp box-sub" x="112" y="296">ご縁ガールに参加している企業・店舗</text>
+  <line x1="112" x2="478" y1="320" y2="320" stroke="#b6d5f5"/>
+  <text class="jp item" x="116" y="355">● 自店の動画を依頼する</text>
+  <text class="jp item" x="116" y="392">● 紹介したい店舗へ登録URLを送る</text>
+  <text class="jp item" x="116" y="429">● 完成動画を自店のSNSで配信する</text>
+
+  <circle cx="675" cy="245" r="25" fill="#124fa7"/><text x="675" y="254" text-anchor="middle" font-size="27">⚙</text>
+  <text class="jp box-title" x="716" y="250">ご縁ガール運営事務局</text>
+  <text class="jp box-sub" x="660" y="285">全体の品質・公開・制作進捗を管理</text>
+  <line x1="660" x2="1024" y1="309" y2="309" stroke="#a9c9ee"/>
+  <text class="jp item" x="664" y="344">● 素材と掲載許可を確認</text>
+  <text class="jp item" x="664" y="381">● 動画制作・完成動画URLを登録</text>
+  <text class="jp item" x="664" y="418">● 修正依頼・公開可の状態を管理</text>
+  <text class="jp small" x="664" y="456">※公開可になるまで、SNSには配信しません</text>
+
+  <circle cx="1222" cy="257" r="25" fill="#e2822e"/><text x="1222" y="266" text-anchor="middle" font-size="28">🏢</text>
+  <text class="jp box-title" x="1264" y="261">紹介先企業・店舗</text>
+  <text class="jp box-sub" x="1206" y="296">紹介される企業・店舗</text>
+  <line x1="1206" x2="1572" y1="320" y2="320" stroke="#f3c593"/>
+  <text class="jp item" x="1210" y="355">● 自社情報・写真・説明を登録</text>
+  <text class="jp item" x="1210" y="392">● 完成動画を確認・修正依頼</text>
+  <text class="jp item" x="1210" y="429">● 「公開可」を選んで配信を許可</text>
+
+  <!-- links -->
+  <path d="M510 326 C550 326,575 326,627 326" fill="none" stroke="#1459bc" stroke-width="5" marker-end="url(#arrowBlue)"/>
+  <rect x="516" y="282" width="104" height="31" rx="15" fill="#e2f0ff"/><text class="jp caption" x="568" y="304" text-anchor="middle">制作依頼</text>
+  <path d="M1057 326 C1095 326,1122 326,1174 326" fill="none" stroke="#e07123" stroke-width="5" marker-end="url(#arrowOrange)"/>
+  <rect x="1063" y="282" width="104" height="31" rx="15" fill="#fff0df"/><text class="jp caption" x="1115" y="304" text-anchor="middle">確認依頼</text>
+  <path d="M1174 454 C1090 540,595 540,510 454" fill="none" stroke="#e07123" stroke-width="4" stroke-dasharray="10 8" marker-end="url(#arrowOrange)"/>
+  <rect x="712" y="511" width="260" height="38" rx="19" fill="#fff2e4"/><text class="jp caption" x="842" y="536" text-anchor="middle">公開可後、紹介元SNSで配信</text>
+
+  <!-- workflow -->
+  <text class="jp" x="80" y="612" font-size="29" font-weight="700">動画が完成・配信されるまでの流れ</text>
+  <line x1="80" x2="1604" y1="632" y2="632" stroke="#d9e5f4" stroke-width="2"/>
+  <g filter="url(#shadow)">
+    <rect x="80" y="682" width="235" height="230" rx="18" fill="#fff"/>
+    <rect x="375" y="682" width="235" height="230" rx="18" fill="#fff"/>
+    <rect x="670" y="682" width="235" height="230" rx="18" fill="#fff"/>
+    <rect x="965" y="682" width="235" height="230" rx="18" fill="#fff"/>
+    <rect x="1260" y="682" width="344" height="230" rx="18" fill="#fff"/>
+  </g>
+  <g>
+    <circle cx="118" cy="724" r="24" fill="#1b72d2"/><text class="jp step" x="118" y="731" text-anchor="middle">1</text>
+    <text class="jp" x="112" y="777" font-size="22" font-weight="700">招待URLを送る</text>
+    <text class="jp note" x="112" y="816">紹介元が、紹介先へ</text><text class="jp note" x="112" y="842">案内URLを送信</text>
+  </g>
+  <g>
+    <circle cx="413" cy="724" r="24" fill="#e2822e"/><text class="jp step" x="413" y="731" text-anchor="middle">2</text>
+    <text class="jp" x="407" y="777" font-size="22" font-weight="700">素材を登録</text>
+    <text class="jp note" x="407" y="816">紹介先が写真・説明・</text><text class="jp note" x="407" y="842">掲載許可を登録</text>
+  </g>
+  <g>
+    <circle cx="708" cy="724" r="24" fill="#124fa7"/><text class="jp step" x="708" y="731" text-anchor="middle">3</text>
+    <text class="jp" x="702" y="777" font-size="22" font-weight="700">動画を制作</text>
+    <text class="jp note" x="702" y="816">運営が素材を確認し</text><text class="jp note" x="702" y="842">30〜60秒動画を制作</text>
+  </g>
+  <g>
+    <circle cx="1003" cy="724" r="24" fill="#e2822e"/><text class="jp step" x="1003" y="731" text-anchor="middle">4</text>
+    <text class="jp" x="997" y="777" font-size="22" font-weight="700">紹介先が確認</text>
+    <text class="jp note" x="997" y="816">再生して確認。</text><text class="jp note" x="997" y="842">公開可または修正依頼</text>
+  </g>
+  <g>
+    <circle cx="1298" cy="724" r="24" fill="#2ca56f"/><text class="jp step" x="1298" y="731" text-anchor="middle">5</text>
+    <text class="jp" x="1292" y="777" font-size="22" font-weight="700">SNSで配信</text>
+    <text class="jp note" x="1292" y="816">紹介先の公開可後に、</text><text class="jp note" x="1292" y="842">紹介元の公式SNSで配信</text>
+  </g>
+  <path d="M315 797 H365" stroke="#1459bc" stroke-width="4" marker-end="url(#arrowBlue)"/>
+  <path d="M610 797 H660" stroke="#1459bc" stroke-width="4" marker-end="url(#arrowBlue)"/>
+  <path d="M905 797 H955" stroke="#1459bc" stroke-width="4" marker-end="url(#arrowBlue)"/>
+  <path d="M1200 797 H1250" stroke="#1459bc" stroke-width="4" marker-end="url(#arrowBlue)"/>
+
+  <!-- rule -->
+  <rect x="80" y="988" width="1524" height="122" rx="18" fill="#eaf3ff" stroke="#a9c9ee" stroke-width="2"/>
+  <circle cx="130" cy="1049" r="27" fill="#124fa7"/><text x="130" y="1058" text-anchor="middle" font-size="27" fill="#fff">✓</text>
+  <text class="jp" x="178" y="1035" font-size="22" font-weight="700">大切なルール</text>
+  <text class="jp note" x="178" y="1072">紹介先企業・店舗が「公開可」を選ぶまでSNS配信はしません。公開可後の配信停止の判断は、紹介元・運営の配信管理ルールに従います。</text>
+</svg>
