@@ -7,6 +7,7 @@
 let partnerListingFiles = [];
 let partnerListingDemoMode = false;
 const PARTNER_LISTING_DEMO_STORAGE_KEY = 'goen_partner_self_listing_demo_v1';
+const partnerListingDemoPreviewUrls = {};
 
 function listingEscape(value) {
   return String(value || '').replace(/[&<>'"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch]));
@@ -27,6 +28,8 @@ function savePartnerListingDemo(data) {
 
 function clearPartnerListingDemo() {
   localStorage.removeItem(PARTNER_LISTING_DEMO_STORAGE_KEY);
+  Object.values(partnerListingDemoPreviewUrls).forEach(url => URL.revokeObjectURL(url));
+  Object.keys(partnerListingDemoPreviewUrls).forEach(key => delete partnerListingDemoPreviewUrls[key]);
   partnerListingFiles = [];
   renderPartnerSelfNetworkListing();
 }
@@ -72,7 +75,7 @@ async function renderPartnerSelfNetworkListing() {
     <div class="card" style="margin-top:20px;">
       <h3 class="card-title">📸 紹介用画像と画像ごとのコメント（${assets.length} / 10枚）</h3>
       <p style="font-size:13px;color:#6b778c;">先に上の紹介情報を保存してから、追加する画像を選択してください。画像は最大10枚です。${partnerListingDemoMode ? ' テスト中の画像はブラウザ内の表示確認用で、サーバーへは送信されません。' : ''}</p>
-      ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;display:flex;justify-content:space-between;gap:12px;"><div><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div><button type="button" class="btn btn-secondary listing-remove-asset" data-asset-id="${listingEscape(asset.asset_id)}" style="height:32px;white-space:nowrap;">削除</button></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません。</p>'}
+      ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;display:flex;justify-content:space-between;gap:12px;"><div style="display:flex;gap:10px;"><img class="listing-asset-image" data-asset-id="${listingEscape(asset.asset_id)}" alt="${listingEscape(asset.original_name)}" style="display:none;width:88px;height:66px;object-fit:cover;border:1px solid #dfe1e6;border-radius:5px;"><div><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div></div><button type="button" class="btn btn-secondary listing-remove-asset" data-asset-id="${listingEscape(asset.asset_id)}" style="height:32px;white-space:nowrap;">削除</button></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません。</p>'}
       <div id="listing-upload-area" ${remaining ? '' : 'style="display:none"'}>
         <input id="listing-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple ${remaining ? '' : 'disabled'}>
         <small style="display:block;margin-top:6px;color:#6b778c;">残り${remaining}枚。選択した各画像に、動画で伝えたい内容を入力してください。</small>
@@ -90,6 +93,23 @@ async function renderPartnerSelfNetworkListing() {
   container.querySelectorAll('.listing-remove-asset').forEach(button => {
     button.addEventListener('click', () => removePartnerListingImage(button.dataset.assetId));
   });
+  container.querySelectorAll('.listing-asset-image').forEach(image => loadPartnerListingImagePreview(image));
+}
+
+async function loadPartnerListingImagePreview(image) {
+  const assetId = image.dataset.assetId;
+  if (!assetId) return;
+  if (partnerListingDemoMode && partnerListingDemoPreviewUrls[assetId]) {
+    image.src = partnerListingDemoPreviewUrls[assetId];
+    image.style.display = 'block';
+    return;
+  }
+  if (partnerListingDemoMode || !window.goenApi?.getPartnerNetworkProfileAssetImage) return;
+  const result = await window.goenApi.getPartnerNetworkProfileAssetImage(assetId);
+  if (result.ok) {
+    image.src = result.data.url;
+    image.style.display = 'block';
+  }
 }
 
 async function savePartnerSelfListing(event) {
@@ -136,14 +156,16 @@ async function uploadPartnerListingImages() {
   if (partnerListingDemoMode) {
     const demo = getPartnerListingDemo();
     partnerListingFiles.forEach((file, index) => {
+      const assetId = `DEMO_${Date.now()}_${index}`;
       demo.assets.push({
-        asset_id: `DEMO_${Date.now()}_${index}`,
+        asset_id: assetId,
         original_name: file.name,
         mime_type: file.type,
         file_size: file.size,
         caption: captions[index],
         created_at: new Date().toISOString()
       });
+      partnerListingDemoPreviewUrls[assetId] = URL.createObjectURL(file);
     });
     savePartnerListingDemo(demo);
     partnerListingFiles = [];
@@ -168,6 +190,10 @@ async function removePartnerListingImage(assetId) {
     const demo = getPartnerListingDemo();
     demo.assets = demo.assets.filter(asset => asset.asset_id !== assetId);
     savePartnerListingDemo(demo);
+    if (partnerListingDemoPreviewUrls[assetId]) {
+      URL.revokeObjectURL(partnerListingDemoPreviewUrls[assetId]);
+      delete partnerListingDemoPreviewUrls[assetId];
+    }
     renderPartnerSelfNetworkListing();
     return;
   }

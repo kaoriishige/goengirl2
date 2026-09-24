@@ -5,6 +5,7 @@
 const PARTNER_STORAGE_KEY = "goen_girl_partner_db";
 const ADMIN_STORAGE_KEY = "goen_girl_admin_db_permanent";
 let selectedVideoRequestAssets = [];
+const selectedVideoRequestAssetPreviewUrls = new Map();
 
 // デフォルトデータ（店舗初期データ）
 const DEFAULT_PARTNER_DB = {
@@ -505,6 +506,8 @@ function setupForms() {
       alert("✅ 運営の動画制作キューへ登録しました！\n写真の内容と企画をもとに、運営が制作を進めます。");
       if (statusEl) { statusEl.style.color = "var(--success)"; statusEl.textContent = "制作依頼を送信しました。運用管理画面の制作キューに登録済みです。"; }
       formRequest.reset();
+      selectedVideoRequestAssetPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+      selectedVideoRequestAssetPreviewUrls.clear();
       selectedVideoRequestAssets = [];
       document.getElementById("req-file-preview-list").innerHTML = "";
     });
@@ -1441,6 +1444,8 @@ window.handleCustomPhotoUpload = handleCustomPhotoUpload;
 // ==========================================================================
 function handlePhotoSelect(input) {
   if (!input.files) return;
+  selectedVideoRequestAssetPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+  selectedVideoRequestAssetPreviewUrls.clear();
   const files = Array.from(input.files).slice(0, 5);
   if (input.files.length > 5) alert("写真は最大5枚です。最初の5枚を選択しました。");
   selectedVideoRequestAssets = files;
@@ -1460,7 +1465,12 @@ function renderVideoRequestAssetPreviews(captions = []) {
   selectedVideoRequestAssets.forEach((file, index) => {
     const previewDiv = document.createElement("div");
     previewDiv.style.cssText = "background:#f8fafc; border:1px solid #e2e8f0; padding:10px 12px; border-radius:8px; font-size:12px;";
-    previewDiv.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;"><strong>📷 写真${index + 1}: ${escapeHtml(file.name)}</strong><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;white-space:nowrap;">この写真を削除</button></div><small>(${(file.size / 1024 / 1024).toFixed(2)}MB)</small><label style="display:block; margin-top:7px; font-weight:700;">この画像で伝えたいこと <span style="color:#c84127;">*</span></label><input id="req-image-caption-${index}" class="form-input" maxlength="300" value="${escapeHtml(currentCaptions[index])}" placeholder="例：ロビーの全景。駅から徒歩3分の便利さを伝えてください" style="margin-top:4px;">`;
+    let previewUrl = selectedVideoRequestAssetPreviewUrls.get(file);
+    if (!previewUrl) {
+      previewUrl = URL.createObjectURL(file);
+      selectedVideoRequestAssetPreviewUrls.set(file, previewUrl);
+    }
+    previewDiv.innerHTML = `<div style="display:flex;gap:10px;"><img src="${previewUrl}" alt="${escapeHtml(file.name)}" style="width:88px;height:66px;object-fit:cover;border-radius:5px;border:1px solid #dfe1e6;"><div style="flex:1;"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;"><strong>📷 写真${index + 1}: ${escapeHtml(file.name)}</strong><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;white-space:nowrap;">この写真を削除</button></div><small>(${(file.size / 1024 / 1024).toFixed(2)}MB)</small><label style="display:block; margin-top:7px; font-weight:700;">この画像で伝えたいこと <span style="color:#c84127;">*</span></label><input id="req-image-caption-${index}" class="form-input" maxlength="300" value="${escapeHtml(currentCaptions[index])}" placeholder="例：ロビーの全景。駅から徒歩3分の便利さを伝えてください" style="margin-top:4px;"></div></div>`;
     previewDiv.querySelector('button').addEventListener('click', () => removeVideoRequestAsset(index));
     listEl.appendChild(previewDiv);
   });
@@ -1468,7 +1478,10 @@ function renderVideoRequestAssetPreviews(captions = []) {
 
 function removeVideoRequestAsset(index) {
   const captions = selectedVideoRequestAssets.map((_, itemIndex) => document.getElementById(`req-image-caption-${itemIndex}`)?.value || '');
-  selectedVideoRequestAssets.splice(index, 1);
+  const [removedFile] = selectedVideoRequestAssets.splice(index, 1);
+  const previewUrl = selectedVideoRequestAssetPreviewUrls.get(removedFile);
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  selectedVideoRequestAssetPreviewUrls.delete(removedFile);
   captions.splice(index, 1);
   const input = document.getElementById('req-file-input');
   if (input) input.value = '';

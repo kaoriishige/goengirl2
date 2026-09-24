@@ -47,6 +47,26 @@ function removeManagedUpload(filePath) {
   }
 }
 
+function sendPrivateImage(res, asset) {
+  const root = path.resolve(UPLOADS_DIR);
+  const target = path.resolve(asset.file_path || '');
+  if (!target.startsWith(`${root}${path.sep}`) || !fs.existsSync(target)) {
+    return sendJson(res, 404, { error: '画像ファイルが見つかりません' });
+  }
+  const allowedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  if (!allowedMimeTypes.has(asset.mime_type)) return sendJson(res, 415, { error: '表示できない画像形式です' });
+  const content = fs.readFileSync(target);
+  res.writeHead(200, {
+    'Content-Type': asset.mime_type,
+    'Content-Length': content.length,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Authorization'
+  });
+  return res.end(content);
+}
+
 // 許諾・運営承認がそろった紹介先だけを制作工程へ送る。ここでは動画を生成せず、
 // Cloud Run の台本・レンダリングワーカーが安全に取得するためのキューを記録する。
 function enqueueVideoProduction(spotId, permissionId, triggerReason) {
@@ -292,6 +312,16 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { success: true, asset_count: count });
     }
 
+    if (pathname.match(/^\/api\/video-production-requests\/([^/]+)\/assets\/([^/]+)\/image$/) && method === 'GET') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '店舗オーナー権限が必要です' });
+      const [, requestId, assetId] = pathname.match(/^\/api\/video-production-requests\/([^/]+)\/assets\/([^/]+)\/image$/);
+      const request = db.prepare('SELECT request_id FROM video_production_requests WHERE request_id = ? AND store_id = ?').get(decodeURIComponent(requestId), session.store_id);
+      const asset = request && db.prepare('SELECT * FROM video_production_request_assets WHERE request_asset_id = ? AND request_id = ?').get(decodeURIComponent(assetId), request.request_id);
+      if (!asset) return sendJson(res, 404, { error: '画像が見つかりません' });
+      return sendPrivateImage(res, asset);
+    }
+
     // =========================================================================
     // 3. 施設マスター API (公開情報 vs 非公開情報の物理分離)
     // =========================================================================
@@ -406,6 +436,16 @@ const server = http.createServer(async (req, res) => {
       db.prepare('DELETE FROM spot_assets WHERE asset_id = ?').run(asset.asset_id);
       removeManagedUpload(asset.file_path);
       return sendJson(res, 200, { success: true });
+    }
+
+    if (pathname.match(/^\/api\/partner\/network-profile\/assets\/([^/]+)\/image$/) && method === 'GET') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '提携企業・店舗のログインが必要です' });
+      const profile = db.prepare('SELECT spot_id FROM participant_spot_profiles WHERE store_id = ?').get(session.store_id);
+      const assetId = decodeURIComponent(pathname.split('/')[5]);
+      const asset = profile && db.prepare('SELECT * FROM spot_assets WHERE asset_id = ? AND spot_id = ?').get(assetId, profile.spot_id);
+      if (!asset) return sendJson(res, 404, { error: '画像が見つかりません' });
+      return sendPrivateImage(res, asset);
     }
 
     if (pathname.match(/^\/api\/spots\/([^/]+)\/public$/) && method === 'GET') {
@@ -1058,6 +1098,15 @@ const server = http.createServer(async (req, res) => {
       db.prepare('DELETE FROM spot_assets WHERE asset_id = ?').run(asset.asset_id);
       removeManagedUpload(asset.file_path);
       return sendJson(res, 200, { success: true });
+    }
+
+    if (pathname.match(/^\/api\/spot-portal\/assets\/([^/]+)\/image$/) && method === 'GET') {
+      const verified = verifySpotToken(parsedUrl.query.token, 'view');
+      if (!verified.valid) return sendJson(res, verified.status || 401, { error: verified.reason });
+      const assetId = decodeURIComponent(pathname.split('/')[4]);
+      const asset = db.prepare('SELECT * FROM spot_assets WHERE asset_id = ? AND spot_id = ?').get(assetId, verified.spot_id);
+      if (!asset) return sendJson(res, 404, { error: '画像が見つかりません' });
+      return sendPrivateImage(res, asset);
     }
 
     // =========================================================================

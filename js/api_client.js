@@ -158,6 +158,28 @@ class GoenApiClient {
     });
   }
 
+  // 認証ヘッダーを付けたまま、非公開の画像をブラウザ表示用Blobとして取得する。
+  async requestImage(path, options = {}) {
+    const networkBaseUrl = options.network === true ? getNetworkApiBaseUrl() : '';
+    const url = `${networkBaseUrl || this.baseUrl || API_BASE_URL}${path}`;
+    const headers = {};
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    if (networkBaseUrl && typeof window !== 'undefined' && window.GoenFirebase?.getIdToken) {
+      const firebaseToken = await window.GoenFirebase.getIdToken();
+      if (firebaseToken) headers.Authorization = `Bearer ${firebaseToken}`;
+    }
+    try {
+      const res = await fetch(url, { headers });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return { ok: false, status: res.status, error: data.error || `HTTP ${res.status} Error` };
+      }
+      return { ok: true, data: { url: URL.createObjectURL(await res.blob()) } };
+    } catch (error) {
+      return { ok: false, error: error.message || '画像を取得できませんでした' };
+    }
+  }
+
   // 紹介先には相手の情報入力を求めず、登録用URLだけを発行する
   async createNetworkInvitation(recipientNote = '', recipientCustomerVisitConfirmed = false) {
     return await this.request('/api/network/invitations', {
@@ -195,6 +217,10 @@ class GoenApiClient {
     return await this.request(`/api/partner/network-profile/assets/${encodeURIComponent(assetId)}`, {
       method: 'DELETE', network: true
     });
+  }
+
+  async getPartnerNetworkProfileAssetImage(assetId) {
+    return await this.requestImage(`/api/partner/network-profile/assets/${encodeURIComponent(assetId)}/image`, { network: true });
   }
 
   async verifyNetworkInvitation(inviteToken) {
@@ -287,6 +313,10 @@ class GoenApiClient {
     return await this.request(`/api/video-production-requests/${encodeURIComponent(requestId)}/assets/${encodeURIComponent(assetId)}`, {
       method: 'DELETE'
     });
+  }
+
+  async getVideoProductionRequestAssetImage(requestId, assetId) {
+    return await this.requestImage(`/api/video-production-requests/${encodeURIComponent(requestId)}/assets/${encodeURIComponent(assetId)}/image`);
   }
 
   async getVideoProductionRequests() {

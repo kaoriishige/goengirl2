@@ -409,10 +409,11 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
   }
   const listContainer = document.getElementById(listId);
   if (!listContainer) return;
+  const previewUrl = URL.createObjectURL(file);
   const itemEl = document.createElement('div');
   itemEl.style.cssText = 'background: #fafbfc; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;';
   itemEl.innerHTML = `
-    <span>📄 ${escapeHtml(file.name)}<br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
+    <span style="display:flex;gap:10px;align-items:center;"><img src="${previewUrl}" alt="${escapeHtml(file.name)}" style="width:76px;height:58px;object-fit:cover;border-radius:5px;border:1px solid var(--border);"><span>📄 ${escapeHtml(file.name)}<br><small>内容：${escapeHtml(normalizedCaption)}</small></span></span>
     <span style="color: var(--primary); font-weight: 700;">アップロード中...</span>
   `;
   listContainer.appendChild(itemEl);
@@ -421,10 +422,10 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
     const assetId = `DEMO_${uploadedAssets.length + 1}`;
     uploadedAssets.push(assetId);
     itemEl.innerHTML = `
-      <span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
+      <span style="display:flex;gap:10px;align-items:center;"><img src="${previewUrl}" alt="${escapeHtml(file.name)}" style="width:76px;height:58px;object-fit:cover;border-radius:5px;border:1px solid var(--border);"><span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span></span>
       <span style="display:flex;gap:8px;align-items:center;"><span style="color: var(--success); font-weight: 700;">テスト登録済み（保存なし）</span><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;">削除</button></span>
     `;
-    itemEl.querySelector('button').addEventListener('click', () => deleteUploadedSpotAsset(assetId, itemEl));
+    itemEl.querySelector('button').addEventListener('click', () => deleteUploadedSpotAsset(assetId, itemEl, previewUrl));
     return;
   }
 
@@ -444,10 +445,10 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
     if (res.ok && json.success) {
       uploadedAssets.push(json.asset_id);
       itemEl.innerHTML = `
-        <span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
+        <span style="display:flex;gap:10px;align-items:center;"><img src="${previewUrl}" alt="${escapeHtml(file.name)}" style="width:76px;height:58px;object-fit:cover;border-radius:5px;border:1px solid var(--border);"><span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span></span>
         <span style="display:flex;gap:8px;align-items:center;"><span style="color: var(--success); font-weight: 700;">アップロード完了 (検査中)</span><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;">削除</button></span>
       `;
-      itemEl.querySelector('button').addEventListener('click', () => deleteUploadedSpotAsset(json.asset_id, itemEl));
+      itemEl.querySelector('button').addEventListener('click', () => deleteUploadedSpotAsset(json.asset_id, itemEl, previewUrl));
     } else {
       itemEl.innerHTML = `
         <span style="color: var(--danger);">✕ ${escapeHtml(file.name)}</span>
@@ -462,10 +463,11 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
   }
 }
 
-async function deleteUploadedSpotAsset(assetId, itemEl) {
+async function deleteUploadedSpotAsset(assetId, itemEl, previewUrl) {
   if (!assetId || !confirm('この画像と入力した内容を削除しますか？')) return;
   if (isDemoInvitation || isDemoManagement) {
     uploadedAssets = uploadedAssets.filter(id => id !== assetId);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
     itemEl.remove();
     return;
   }
@@ -475,6 +477,7 @@ async function deleteUploadedSpotAsset(assetId, itemEl) {
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.success) { alert(`削除できません：${json.error || '通信エラー'}`); return; }
     uploadedAssets = uploadedAssets.filter(id => id !== assetId);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
     itemEl.remove();
   } catch (_) {
     alert('削除できません。通信状態を確認してください。');
