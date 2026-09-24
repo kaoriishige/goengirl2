@@ -971,6 +971,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; height: auto;" onclick="document.getElementById('input-custom-photo').click()">
                   📷 別の写真に変更
                 </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-custom-photo" style="display:none;font-size:11px;padding:2px 8px;height:auto;" onclick="clearCustomPhotoUpload()">写真を削除</button>
                 <input type="file" id="input-custom-photo" accept="image/*" style="display: none;" onchange="handleCustomPhotoUpload(this)">
               </div>
               <h4 id="preview-place-name" style="margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">店舗名</h4>

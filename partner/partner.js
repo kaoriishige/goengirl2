@@ -1294,7 +1294,11 @@ function applySelectedPlace(place) {
   document.getElementById("preview-place-category").textContent = place.category;
   document.getElementById("preview-place-address").textContent = "📍 " + place.address;
   document.getElementById("preview-place-hours").textContent = "⏰ " + place.hours;
-  document.getElementById("preview-place-photo").src = place.photoUrl;
+  const placePhoto = document.getElementById("preview-place-photo");
+  placePhoto.src = place.photoUrl;
+  placePhoto.dataset.originalSrc = place.photoUrl;
+  placePhoto.dataset.originalPhotoType = place.photoType || 'exterior';
+  document.getElementById('btn-clear-custom-photo').style.display = 'none';
   const mapLink = document.getElementById("preview-place-maplink");
   if (mapLink) mapLink.href = place.googleMapUrl;
 
@@ -1389,11 +1393,31 @@ function handleCustomPhotoUpload(input) {
     }
     const descEl = document.getElementById("preview-photo-desc");
     if (descEl) descEl.textContent = "※ アップロードされた外観写真をAI動画テンプレートの背景に使用します";
+    const clearButton = document.getElementById('btn-clear-custom-photo');
+    if (clearButton) clearButton.style.display = 'inline-flex';
 
     showToast("📷 店舗の外観写真を差し替えました！");
   };
 
   reader.readAsDataURL(file);
+}
+
+function clearCustomPhotoUpload() {
+  const image = document.getElementById('preview-place-photo');
+  if (!image?.dataset.originalSrc) return;
+  image.src = image.dataset.originalSrc;
+  document.getElementById('neighbor-photo-url').value = image.dataset.originalSrc;
+  document.getElementById('neighbor-photo-type').value = image.dataset.originalPhotoType || 'exterior';
+  const input = document.getElementById('input-custom-photo');
+  if (input) input.value = '';
+  const badge = document.getElementById('preview-photo-badge');
+  if (badge) { badge.textContent = '📷 外観写真'; badge.style.background = 'rgba(0, 0, 0, 0.72)'; }
+  const source = document.getElementById('preview-source-badge');
+  if (source) { source.textContent = '✔ Googleマップ公式データ'; source.style.color = '#059669'; }
+  const description = document.getElementById('preview-photo-desc');
+  if (description) description.textContent = '※ Googleマップ公式の外観写真をAI動画の背景として使用します';
+  const clearButton = document.getElementById('btn-clear-custom-photo');
+  if (clearButton) clearButton.style.display = 'none';
 }
 
 function applyReasonPreset(presetText) {
@@ -1438,6 +1462,7 @@ window.applyReasonPreset = applyReasonPreset;
 window.selectPlaceItemFromDb = selectPlaceItemFromDb;
 window.selectPlaceCustom = selectPlaceCustom;
 window.handleCustomPhotoUpload = handleCustomPhotoUpload;
+window.clearCustomPhotoUpload = clearCustomPhotoUpload;
 
 // ==========================================================================
 // 写真アップロード選択ハンドラ（モックプレビュー）

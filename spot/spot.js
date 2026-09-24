@@ -250,7 +250,41 @@ async function loadSpotProfile() {
   document.getElementById('profile-contact-role').value = priv.contact_person_role || '';
   document.getElementById('profile-contact-email').value = priv.contact_email || '';
   renderNetworkStatus(res.data);
+  renderExistingSpotAssets(res.data.assets || []);
   renderVideoReviews(res.data.video_reviews || []);
+}
+
+async function renderExistingSpotAssets(assets) {
+  const list = document.getElementById('uploaded-files-list');
+  if (!list || !isManagementPage) return;
+  uploadedAssets = assets.map(asset => asset.asset_id);
+  if (!assets.length) {
+    list.innerHTML = '<small style="color:var(--text-muted);">登録済みの写真はありません。</small>';
+    return;
+  }
+  list.innerHTML = '';
+  for (const asset of assets) {
+    const item = document.createElement('div');
+    item.style.cssText = 'background:#fafbfc; border:1px solid var(--border); border-radius:6px; padding:10px 14px; font-size:13px; display:flex; justify-content:space-between; gap:10px; align-items:center;';
+    const pending = asset.inspected_status !== 'APPROVED';
+    item.innerHTML = `<div style="display:flex;gap:10px;align-items:center;"><div class="spot-saved-image" style="width:76px;height:58px;background:#eef2f7;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;">読込中</div><div><strong>📷 ${escapeHtml(asset.original_name)}</strong><br><small>内容：${escapeHtml(asset.caption)}</small><br><small>${pending ? '運営確認中' : '運営承認済み'}</small></div></div>${pending ? '<button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;">削除</button>' : '<small style="color:var(--text-muted);">承認後の削除は運営へ依頼</small>'}`;
+    if (pending) item.querySelector('button').addEventListener('click', async () => {
+      if (!confirm('この画像と内容を削除しますか？')) return;
+      const baseUrl = (typeof getNetworkApiBaseUrl === 'function' && getNetworkApiBaseUrl()) || window.goenApi?.baseUrl || 'http://localhost:8090';
+      const response = await fetch(`${baseUrl}/api/spot-portal/assets/${encodeURIComponent(asset.asset_id)}?token=${encodeURIComponent(currentToken)}`, { method: 'DELETE' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) return alert(`削除できません：${result.error || '通信エラー'}`);
+      await loadSpotProfile();
+    });
+    list.appendChild(item);
+    if (window.goenApi?.getSpotAssetImage) {
+      const preview = await window.goenApi.getSpotAssetImage(currentToken, asset.asset_id);
+      if (preview.ok) {
+        const holder = item.querySelector('.spot-saved-image');
+        holder.innerHTML = `<img src="${preview.data.url}" alt="${escapeHtml(asset.original_name)}" style="width:76px;height:58px;object-fit:cover;border-radius:5px;">`;
+      }
+    }
+  }
 }
 
 function renderVideoReviews(reviews) {

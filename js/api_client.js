@@ -244,6 +244,10 @@ class GoenApiClient {
     });
   }
 
+  async getSpotAssetImage(token, assetId) {
+    return await this.requestImage(`/api/spot-portal/assets/${encodeURIComponent(assetId)}/image?token=${encodeURIComponent(token)}`, { network: true });
+  }
+
   async updateSpotProfile(data) {
     return await this.request('/api/spot-portal/profile', {
       method: 'PUT',
