@@ -8,6 +8,7 @@ let partnerListingFiles = [];
 let partnerListingDemoMode = false;
 const PARTNER_LISTING_DEMO_STORAGE_KEY = 'goen_partner_self_listing_demo_v1';
 const partnerListingDemoPreviewUrls = {};
+const partnerListingSelectedPreviewUrls = new Map();
 
 function listingEscape(value) {
   return String(value || '').replace(/[&<>'"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch]));
@@ -30,6 +31,8 @@ function clearPartnerListingDemo() {
   localStorage.removeItem(PARTNER_LISTING_DEMO_STORAGE_KEY);
   Object.values(partnerListingDemoPreviewUrls).forEach(url => URL.revokeObjectURL(url));
   Object.keys(partnerListingDemoPreviewUrls).forEach(key => delete partnerListingDemoPreviewUrls[key]);
+  partnerListingSelectedPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+  partnerListingSelectedPreviewUrls.clear();
   partnerListingFiles = [];
   renderPartnerSelfNetworkListing();
 }
@@ -142,10 +145,40 @@ function selectPartnerListingImages(remaining) {
   const input = document.getElementById('listing-image-input');
   const files = Array.from(input.files || []);
   if (files.length > remaining) { alert(`追加できる画像は残り${remaining}枚です。`); input.value = ''; return; }
+  partnerListingSelectedPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+  partnerListingSelectedPreviewUrls.clear();
   partnerListingFiles = files;
+  renderPartnerListingSelectedImages();
+}
+
+function renderPartnerListingSelectedImages(captions = []) {
   const container = document.getElementById('listing-new-image-comments');
-  container.innerHTML = files.map((file, index) => `<div class="form-group" style="padding:10px;border:1px solid #dfe1e6;border-radius:8px;margin-bottom:10px;"><strong style="font-size:13px;">${listingEscape(file.name)}</strong><label class="form-label" style="margin-top:8px;">この画像で紹介したい内容 <span class="req">必須</span></label><textarea class="form-textarea listing-image-caption" data-index="${index}" maxlength="300" required placeholder="例：朝食ビュッフェの地元食材と明るい会場の雰囲気"></textarea></div>`).join('');
-  document.getElementById('listing-upload-button').style.display = files.length ? 'inline-flex' : 'none';
+  if (!container) return;
+  const existingCaptions = partnerListingFiles.map((_, index) => captions[index] ?? document.querySelector(`.listing-image-caption[data-index="${index}"]`)?.value ?? '');
+  container.innerHTML = partnerListingFiles.map((file, index) => {
+    let previewUrl = partnerListingSelectedPreviewUrls.get(file);
+    if (!previewUrl) {
+      previewUrl = URL.createObjectURL(file);
+      partnerListingSelectedPreviewUrls.set(file, previewUrl);
+    }
+    return `<div class="form-group" style="padding:10px;border:1px solid #dfe1e6;border-radius:8px;margin-bottom:10px;"><div style="display:flex;gap:10px;align-items:flex-start;"><img src="${previewUrl}" alt="${listingEscape(file.name)}" style="width:96px;height:72px;object-fit:cover;border:1px solid #dfe1e6;border-radius:5px;"><div style="flex:1;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong style="font-size:13px;">${listingEscape(file.name)}</strong><button type="button" class="btn btn-secondary listing-remove-selected-image" data-index="${index}" style="padding:4px 8px;font-size:11px;white-space:nowrap;">この画像を削除</button></div><label class="form-label" style="margin-top:8px;">この画像で紹介したい内容 <span class="req">必須</span></label><textarea class="form-textarea listing-image-caption" data-index="${index}" maxlength="300" required placeholder="例：朝食ビュッフェの地元食材と明るい会場の雰囲気">${listingEscape(existingCaptions[index])}</textarea></div></div></div>`;
+  }).join('');
+  container.querySelectorAll('.listing-remove-selected-image').forEach(button => {
+    button.addEventListener('click', () => removePartnerListingSelectedImage(Number(button.dataset.index)));
+  });
+  document.getElementById('listing-upload-button').style.display = partnerListingFiles.length ? 'inline-flex' : 'none';
+}
+
+function removePartnerListingSelectedImage(index) {
+  const captions = partnerListingFiles.map((_, itemIndex) => document.querySelector(`.listing-image-caption[data-index="${itemIndex}"]`)?.value || '');
+  const [removedFile] = partnerListingFiles.splice(index, 1);
+  const previewUrl = partnerListingSelectedPreviewUrls.get(removedFile);
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  partnerListingSelectedPreviewUrls.delete(removedFile);
+  captions.splice(index, 1);
+  const input = document.getElementById('listing-image-input');
+  if (input) input.value = '';
+  renderPartnerListingSelectedImages(captions);
 }
 
 async function uploadPartnerListingImages() {
@@ -168,6 +201,8 @@ async function uploadPartnerListingImages() {
       partnerListingDemoPreviewUrls[assetId] = URL.createObjectURL(file);
     });
     savePartnerListingDemo(demo);
+    partnerListingSelectedPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    partnerListingSelectedPreviewUrls.clear();
     partnerListingFiles = [];
     status.style.color = '#00875a';
     status.textContent = 'テスト画像と紹介コメントを保存しました。実ファイルはサーバーへ送信していません。';
@@ -180,6 +215,8 @@ async function uploadPartnerListingImages() {
     if (!result.ok) { status.style.color = '#de350b'; status.textContent = `登録できません：${result.error}`; return; }
   }
   partnerListingFiles = [];
+  partnerListingSelectedPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+  partnerListingSelectedPreviewUrls.clear();
   status.style.color = '#00875a'; status.textContent = '画像と紹介コメントを登録しました。';
   setTimeout(renderPartnerSelfNetworkListing, 500);
 }
