@@ -168,13 +168,9 @@ async function renderPartnerGoenCurrentSubtab() {
           先方の店名・住所・写真・紹介文を入力する必要はありません。URLを送ると、先方自身が公式情報と紹介許諾を登録します。<strong>招待できるのは、一般のお客様が実際に来店・利用できる企業・店舗だけです。</strong>
         </p>
         <form onsubmit="handleCreateNetworkInvitation(event)">
-          <div class="form-group">
-            <label class="form-label">送信先メモ（任意・この画面だけに表示）</label>
-            <input type="text" id="invite-recipient-note" class="form-input" placeholder="例: お取引先のご担当者様">
-          </div>
           <label style="display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid #de350b; background:#fff7f2; border-radius:8px; font-size:13px; line-height:1.6; cursor:pointer;">
             <input type="checkbox" id="invite-customer-visit-confirmation" required style="margin-top:4px; transform:scale(1.2);">
-            <span><strong>必須確認：</strong>この紹介先は、一般のお客様が実際に来店・利用できる企業・店舗です。来店利用できない事務所・代理店・取引先のみの会社ではありません。</span>
+            <span><strong>必須確認：</strong>この紹介先は、一般のお客様が実際に来店・利用できる企業・店舗です。来店利用できない事務所・代理店・取引先のみの会社は、紹介できません。</span>
           </label>
           <div style="text-align:right; margin-top:20px;">
             <button type="submit" class="btn btn-primary">登録URLを発行する</button>
@@ -257,13 +253,12 @@ async function renderPartnerGoenCurrentSubtab() {
 // 招待URL発行。紹介元が紹介先のデータを保持・入力しない設計。
 async function handleCreateNetworkInvitation(e) {
   e.preventDefault();
-  const note = document.getElementById('invite-recipient-note').value.trim();
   const customerVisitConfirmed = document.getElementById('invite-customer-visit-confirmation').checked;
   if (!customerVisitConfirmed) {
     alert('紹介先が一般のお客様の来店・利用先であることを確認してください。');
     return;
   }
-  const res = await window.goenApi.createNetworkInvitation(note, customerVisitConfirmed);
+  const res = await window.goenApi.createNetworkInvitation('', customerVisitConfirmed);
   if (res.ok) {
     const url = `${window.location.origin}/spot/?invite=${encodeURIComponent(res.data.invite_token)}`;
     const result = document.getElementById('network-invitation-result');
