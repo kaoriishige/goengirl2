@@ -1440,20 +1440,39 @@ window.handleCustomPhotoUpload = handleCustomPhotoUpload;
 // 写真アップロード選択ハンドラ（モックプレビュー）
 // ==========================================================================
 function handlePhotoSelect(input) {
-  const listEl = document.getElementById("req-file-preview-list");
-  if (!listEl || !input.files) return;
-
-  listEl.innerHTML = "";
+  if (!input.files) return;
   const files = Array.from(input.files).slice(0, 5);
   if (input.files.length > 5) alert("写真は最大5枚です。最初の5枚を選択しました。");
   selectedVideoRequestAssets = files;
-  files.forEach((file, index) => {
+  renderVideoRequestAssetPreviews();
+  showToast(`${files.length}枚の写真を選択しました。画像ごとの説明を入力してください。`);
+}
+
+function renderVideoRequestAssetPreviews(captions = []) {
+  const listEl = document.getElementById("req-file-preview-list");
+  if (!listEl) return;
+  const currentCaptions = selectedVideoRequestAssets.map((_, index) => captions[index] ?? document.getElementById(`req-image-caption-${index}`)?.value ?? "");
+  listEl.innerHTML = "";
+  if (!selectedVideoRequestAssets.length) {
+    listEl.innerHTML = '<small style="color:#64748b;">選択中の写真はありません。</small>';
+    return;
+  }
+  selectedVideoRequestAssets.forEach((file, index) => {
     const previewDiv = document.createElement("div");
     previewDiv.style.cssText = "background:#f8fafc; border:1px solid #e2e8f0; padding:10px 12px; border-radius:8px; font-size:12px;";
-    previewDiv.innerHTML = `<strong>📷 写真${index + 1}: ${escapeHtml(file.name)}</strong> <small>(${(file.size / 1024 / 1024).toFixed(2)}MB)</small><label style="display:block; margin-top:7px; font-weight:700;">この画像で伝えたいこと <span style="color:#c84127;">*</span></label><input id="req-image-caption-${index}" class="form-input" maxlength="300" placeholder="例：ロビーの全景。駅から徒歩3分の便利さを伝えてください" style="margin-top:4px;">`;
+    previewDiv.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;"><strong>📷 写真${index + 1}: ${escapeHtml(file.name)}</strong><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;white-space:nowrap;">この写真を削除</button></div><small>(${(file.size / 1024 / 1024).toFixed(2)}MB)</small><label style="display:block; margin-top:7px; font-weight:700;">この画像で伝えたいこと <span style="color:#c84127;">*</span></label><input id="req-image-caption-${index}" class="form-input" maxlength="300" value="${escapeHtml(currentCaptions[index])}" placeholder="例：ロビーの全景。駅から徒歩3分の便利さを伝えてください" style="margin-top:4px;">`;
+    previewDiv.querySelector('button').addEventListener('click', () => removeVideoRequestAsset(index));
     listEl.appendChild(previewDiv);
   });
-  showToast(`${files.length}枚の写真を選択しました。画像ごとの説明を入力してください。`);
+}
+
+function removeVideoRequestAsset(index) {
+  const captions = selectedVideoRequestAssets.map((_, itemIndex) => document.getElementById(`req-image-caption-${itemIndex}`)?.value || '');
+  selectedVideoRequestAssets.splice(index, 1);
+  captions.splice(index, 1);
+  const input = document.getElementById('req-file-input');
+  if (input) input.value = '';
+  renderVideoRequestAssetPreviews(captions);
 }
 
 // ==========================================================================

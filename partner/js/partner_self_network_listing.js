@@ -72,7 +72,7 @@ async function renderPartnerSelfNetworkListing() {
     <div class="card" style="margin-top:20px;">
       <h3 class="card-title">📸 紹介用画像と画像ごとのコメント（${assets.length} / 10枚）</h3>
       <p style="font-size:13px;color:#6b778c;">先に上の紹介情報を保存してから、追加する画像を選択してください。画像は最大10枚です。${partnerListingDemoMode ? ' テスト中の画像はブラウザ内の表示確認用で、サーバーへは送信されません。' : ''}</p>
-      ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;"><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません。</p>'}
+      ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;display:flex;justify-content:space-between;gap:12px;"><div><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div><button type="button" class="btn btn-secondary listing-remove-asset" data-asset-id="${listingEscape(asset.asset_id)}" style="height:32px;white-space:nowrap;">削除</button></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません。</p>'}
       <div id="listing-upload-area" ${remaining ? '' : 'style="display:none"'}>
         <input id="listing-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple ${remaining ? '' : 'disabled'}>
         <small style="display:block;margin-top:6px;color:#6b778c;">残り${remaining}枚。選択した各画像に、動画で伝えたい内容を入力してください。</small>
@@ -87,6 +87,9 @@ async function renderPartnerSelfNetworkListing() {
   if (input) input.addEventListener('change', () => selectPartnerListingImages(remaining));
   const uploadButton = document.getElementById('listing-upload-button');
   if (uploadButton) uploadButton.addEventListener('click', uploadPartnerListingImages);
+  container.querySelectorAll('.listing-remove-asset').forEach(button => {
+    button.addEventListener('click', () => removePartnerListingImage(button.dataset.assetId));
+  });
 }
 
 async function savePartnerSelfListing(event) {
@@ -157,6 +160,20 @@ async function uploadPartnerListingImages() {
   partnerListingFiles = [];
   status.style.color = '#00875a'; status.textContent = '画像と紹介コメントを登録しました。';
   setTimeout(renderPartnerSelfNetworkListing, 500);
+}
+
+async function removePartnerListingImage(assetId) {
+  if (!assetId || !confirm('この画像と紹介コメントを削除しますか？')) return;
+  if (partnerListingDemoMode) {
+    const demo = getPartnerListingDemo();
+    demo.assets = demo.assets.filter(asset => asset.asset_id !== assetId);
+    savePartnerListingDemo(demo);
+    renderPartnerSelfNetworkListing();
+    return;
+  }
+  const result = await window.goenApi.deletePartnerNetworkProfileAsset(assetId);
+  if (!result.ok) { alert(`削除できません：${result.error}`); return; }
+  renderPartnerSelfNetworkListing();
 }
 
 window.renderPartnerSelfNetworkListing = renderPartnerSelfNetworkListing;

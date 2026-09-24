@@ -101,12 +101,17 @@ async function run() {
     }, storeLogin.data.token);
     assert(selfRequest.status === 201 && selfRequest.data.request_id, '紹介元が自店動画の制作依頼を運営キューへ作成できる');
     let requestAssetsUploaded = true;
+    const requestAssetIds = [];
     for (const caption of ['朝食会場の全景', '地元野菜の料理', '明るい客室']) {
       const requestAsset = await uploadProductionRequestAsset(selfRequest.data.request_id, storeLogin.data.token, caption);
       requestAssetsUploaded = requestAssetsUploaded && requestAsset.status === 201;
+      requestAssetIds.push(requestAsset.data.asset_id);
     }
     const adminRequests = await request('GET', '/api/video-production-requests', undefined, adminLogin.data.token);
     assert(requestAssetsUploaded && adminRequests.data.requests.some(item => item.request_id === selfRequest.data.request_id && item.status === 'SUBMITTED' && item.asset_count === 3), '画像ごとの内容付きで運営の制作依頼キューへ提出される');
+    const removedRequestAsset = await request('DELETE', `/api/video-production-requests/${encodeURIComponent(selfRequest.data.request_id)}/assets/${encodeURIComponent(requestAssetIds[0])}`, undefined, storeLogin.data.token);
+    const requestsAfterRemove = await request('GET', '/api/video-production-requests', undefined, storeLogin.data.token);
+    assert(removedRequestAsset.status === 200 && requestsAfterRemove.data.requests.some(item => item.request_id === selfRequest.data.request_id && item.asset_count === 2 && item.status === 'WAITING_FOR_ASSETS'), '紹介元が制作開始前の誤った画像を削除できる');
 
     const invitationWithoutVisitConfirmation = await request('POST', '/api/network/invitations', { recipient_note: '受入テスト用' }, storeLogin.data.token);
     assert(invitationWithoutVisitConfirmation.status === 400, '来店・利用先である必須確認なしでは紹介先招待を発行できない');

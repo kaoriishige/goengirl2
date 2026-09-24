@@ -418,11 +418,13 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
   listContainer.appendChild(itemEl);
 
   if (isDemoInvitation || isDemoManagement) {
-    uploadedAssets.push(`DEMO_${uploadedAssets.length + 1}`);
+    const assetId = `DEMO_${uploadedAssets.length + 1}`;
+    uploadedAssets.push(assetId);
     itemEl.innerHTML = `
       <span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
-      <span style="color: var(--success); font-weight: 700;">テスト登録済み（保存なし）</span>
+      <span style="display:flex;gap:8px;align-items:center;"><span style="color: var(--success); font-weight: 700;">テスト登録済み（保存なし）</span><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;">削除</button></span>
     `;
+    itemEl.querySelector('button').addEventListener('click', () => deleteUploadedSpotAsset(assetId, itemEl));
     return;
   }
 
@@ -443,8 +445,9 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
       uploadedAssets.push(json.asset_id);
       itemEl.innerHTML = `
         <span>✔ <strong>${escapeHtml(file.name)}</strong><br><small>内容：${escapeHtml(normalizedCaption)}</small></span>
-        <span style="color: var(--success); font-weight: 700;">アップロード完了 (検査中)</span>
+        <span style="display:flex;gap:8px;align-items:center;"><span style="color: var(--success); font-weight: 700;">アップロード完了 (検査中)</span><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;">削除</button></span>
       `;
+      itemEl.querySelector('button').addEventListener('click', () => deleteUploadedSpotAsset(json.asset_id, itemEl));
     } else {
       itemEl.innerHTML = `
         <span style="color: var(--danger);">✕ ${escapeHtml(file.name)}</span>
@@ -456,6 +459,25 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
         <span style="color: var(--danger);">✕ ${escapeHtml(file.name)}</span>
       <span style="color: var(--danger); font-size: 11px;">通信エラー</span>
     `;
+  }
+}
+
+async function deleteUploadedSpotAsset(assetId, itemEl) {
+  if (!assetId || !confirm('この画像と入力した内容を削除しますか？')) return;
+  if (isDemoInvitation || isDemoManagement) {
+    uploadedAssets = uploadedAssets.filter(id => id !== assetId);
+    itemEl.remove();
+    return;
+  }
+  const baseUrl = (typeof getNetworkApiBaseUrl === 'function' && getNetworkApiBaseUrl()) || window.goenApi?.baseUrl || 'http://localhost:8090';
+  try {
+    const res = await fetch(`${baseUrl}/api/spot-portal/assets/${encodeURIComponent(assetId)}?token=${encodeURIComponent(currentToken)}`, { method: 'DELETE' });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) { alert(`削除できません：${json.error || '通信エラー'}`); return; }
+    uploadedAssets = uploadedAssets.filter(id => id !== assetId);
+    itemEl.remove();
+  } catch (_) {
+    alert('削除できません。通信状態を確認してください。');
   }
 }
 

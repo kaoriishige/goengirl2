@@ -35,6 +35,18 @@ const {
 
 const PORT = process.env.PORT || 8090;
 
+// アップロード用ディレクトリ配下のファイルだけを削除する。
+// DBに記録された任意パスを削除対象にしないための二重確認。
+function removeManagedUpload(filePath) {
+  if (!filePath) return;
+  const root = path.resolve(UPLOADS_DIR);
+  const target = path.resolve(filePath);
+  if (!target.startsWith(`${root}${path.sep}`)) return;
+  try { fs.unlinkSync(target); } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 // 許諾・運営承認がそろった紹介先だけを制作工程へ送る。ここでは動画を生成せず、
 // Cloud Run の台本・レンダリングワーカーが安全に取得するためのキューを記録する。
 function enqueueVideoProduction(spotId, permissionId, triggerReason) {
@@ -262,6 +274,24 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { success: true, asset_id: asset.asset_id, asset_count: updatedCount, status: updatedCount >= 3 ? 'SUBMITTED' : 'WAITING_FOR_ASSETS' });
     }
 
+    // 依頼者本人は、運営の制作開始前なら誤って追加した素材を取り消せる。
+    if (pathname.match(/^\/api\/video-production-requests\/([^/]+)\/assets\/([^/]+)$/) && method === 'DELETE') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '店舗オーナー権限が必要です' });
+      const [, requestId, assetId] = pathname.match(/^\/api\/video-production-requests\/([^/]+)\/assets\/([^/]+)$/);
+      const request = db.prepare('SELECT * FROM video_production_requests WHERE request_id = ? AND store_id = ?').get(decodeURIComponent(requestId), session.store_id);
+      if (!request) return sendJson(res, 404, { error: '制作依頼が見つかりません' });
+      if (!['WAITING_FOR_ASSETS', 'SUBMITTED'].includes(request.status)) return sendJson(res, 409, { error: '運営が制作を開始したため、素材は削除できません。運営へ修正依頼をしてください' });
+      const asset = db.prepare('SELECT * FROM video_production_request_assets WHERE request_asset_id = ? AND request_id = ?').get(decodeURIComponent(assetId), request.request_id);
+      if (!asset) return sendJson(res, 404, { error: '画像が見つかりません' });
+      db.prepare('DELETE FROM video_production_request_assets WHERE request_asset_id = ?').run(asset.request_asset_id);
+      removeManagedUpload(asset.file_path);
+      const count = db.prepare('SELECT COUNT(*) AS count FROM video_production_request_assets WHERE request_id = ?').get(request.request_id).count;
+      db.prepare('UPDATE video_production_requests SET status = ?, updated_at = ? WHERE request_id = ?')
+        .run(count >= 3 ? 'SUBMITTED' : 'WAITING_FOR_ASSETS', new Date().toISOString(), request.request_id);
+      return sendJson(res, 200, { success: true, asset_count: count });
+    }
+
     // =========================================================================
     // 3. 施設マスター API (公開情報 vs 非公開情報の物理分離)
     // =========================================================================
@@ -363,6 +393,19 @@ const server = http.createServer(async (req, res) => {
       `).run(asset.asset_id, profile.spot_id, asset.asset_type, asset.filename, asset.original_name, asset.mime_type, asset.file_size, asset.file_path,
         caption, new Date().toISOString(), session.username, new Date().toISOString());
       return sendJson(res, 201, { success: true, asset_id: asset.asset_id, asset_count: count + 1 });
+    }
+
+    if (pathname.match(/^\/api\/partner\/network-profile\/assets\/([^/]+)$/) && method === 'DELETE') {
+      const session = getSession(req);
+      if (!session || session.role !== 'store_owner') return sendJson(res, 403, { error: '提携企業・店舗のログインが必要です' });
+      const profile = db.prepare('SELECT spot_id FROM participant_spot_profiles WHERE store_id = ?').get(session.store_id);
+      if (!profile) return sendJson(res, 404, { error: '自店舗の掲載情報が見つかりません' });
+      const assetId = decodeURIComponent(pathname.split('/').pop());
+      const asset = db.prepare('SELECT * FROM spot_assets WHERE asset_id = ? AND spot_id = ?').get(assetId, profile.spot_id);
+      if (!asset) return sendJson(res, 404, { error: '画像が見つかりません' });
+      db.prepare('DELETE FROM spot_assets WHERE asset_id = ?').run(asset.asset_id);
+      removeManagedUpload(asset.file_path);
+      return sendJson(res, 200, { success: true });
     }
 
     if (pathname.match(/^\/api\/spots\/([^/]+)\/public$/) && method === 'GET') {
@@ -1001,6 +1044,20 @@ const server = http.createServer(async (req, res) => {
       );
 
       return sendJson(res, 201, { success: true, asset_id: asset.asset_id });
+    }
+
+    // 紹介先本人は、運営の素材承認前なら誤入力した写真を削除できる。
+    if (pathname.match(/^\/api\/spot-portal\/assets\/([^/]+)$/) && method === 'DELETE') {
+      const token = parsedUrl.query.token;
+      const verified = verifySpotToken(token, 'submit_assets');
+      if (!verified.valid) return sendJson(res, verified.status || 401, { error: verified.reason });
+      const assetId = decodeURIComponent(pathname.split('/').pop());
+      const asset = db.prepare('SELECT * FROM spot_assets WHERE asset_id = ? AND spot_id = ?').get(assetId, verified.spot_id);
+      if (!asset) return sendJson(res, 404, { error: '画像が見つかりません' });
+      if (asset.inspected_status === 'APPROVED') return sendJson(res, 409, { error: '運営承認後の素材は削除できません。掲載停止または運営への修正依頼をしてください' });
+      db.prepare('DELETE FROM spot_assets WHERE asset_id = ?').run(asset.asset_id);
+      removeManagedUpload(asset.file_path);
+      return sendJson(res, 200, { success: true });
     }
 
     // =========================================================================

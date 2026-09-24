@@ -191,6 +191,12 @@ class GoenApiClient {
     });
   }
 
+  async deletePartnerNetworkProfileAsset(assetId) {
+    return await this.request(`/api/partner/network-profile/assets/${encodeURIComponent(assetId)}`, {
+      method: 'DELETE', network: true
+    });
+  }
+
   async verifyNetworkInvitation(inviteToken) {
     return await this.request('/api/spot-portal/invitation/verify', {
       method: 'POST',
@@ -275,6 +281,12 @@ class GoenApiClient {
     } catch (error) {
       return { ok: false, error: error.message || '通信エラー' };
     }
+  }
+
+  async deleteVideoProductionRequestAsset(requestId, assetId) {
+    return await this.request(`/api/video-production-requests/${encodeURIComponent(requestId)}/assets/${encodeURIComponent(assetId)}`, {
+      method: 'DELETE'
+    });
   }
 
   async getVideoProductionRequests() {
