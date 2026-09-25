@@ -304,6 +304,7 @@ function switchAdminTab(tabId) {
     hiroba: "ご縁ひろば・通報モデレーション管理",
     "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
     "video-production": "全国1,000店舗対応 動画制作統合管理システム (月4,000本)",
+    "voice-talents": "声優・音声登録管理（実装前の運用設計）",
     "goen-network": "ご縁ネットワーク基盤（地域紹介可能施設・許諾管理）",
     "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
     meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳"
@@ -314,6 +315,7 @@ function switchAdminTab(tabId) {
   if (tabId === "hiroba") renderAdminHiroba();
   if (tabId === "partner-portal") renderAdminPartnerPortal();
   if (tabId === "video-production" && window.renderVideoProductionTab) renderVideoProductionTab();
+  if (tabId === "voice-talents" && window.renderVoiceTalentTab) renderVoiceTalentTab();
   if (tabId === "goen-network" && window.renderGoenNetworkTab) renderGoenNetworkTab();
   if (tabId === "supply-chain") renderSupplyChainAll();
   if (tabId === "meetings") renderMeetingsAll();

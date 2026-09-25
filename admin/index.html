@@ -57,6 +57,9 @@
       <button class="nav-item" data-tab="video-production" style="background: rgba(0, 82, 204, 0.1); border-left: 3px solid #0052cc; font-weight: 700;">
         <span class="nav-icon">🎬</span> 動画制作管理 (1,000店舗)
       </button>
+      <button class="nav-item" data-tab="voice-talents" style="background: rgba(101, 84, 192, 0.10); border-left: 3px solid #6554c0; font-weight: 700;">
+        <span class="nav-icon">🎙️</span> 声優・音声登録管理（設計）
+      </button>
       <button class="nav-item" data-tab="goen-network" id="nav-btn-goen-network" style="background: rgba(0, 135, 90, 0.08); border-left: 3px solid #00875a; font-weight: 700;">
         <span class="nav-icon">🌸</span> ご縁ネットワーク (地域施設管理)
       </button>
@@ -881,6 +884,11 @@
         <!-- Rendered by js/video_manager.js -->
       </section>
 
+      <!-- 声優招待・録音・動画連携の運用設計。実録音やAI音声生成はまだ接続しない。 -->
+      <section class="tab-pane" id="tab-voice-talents">
+        <!-- Rendered by js/voice_talent_manager.js -->
+      </section>
+
       <!-- 14. ご縁ネットワーク TAB (地域施設・許諾管理) -->
       <section class="tab-pane" id="tab-goen-network">
         <!-- Rendered by js/goen_network_manager.js -->
@@ -1601,6 +1609,7 @@
   <script src="js/character_binding.js"></script>
   <script src="js/video_constants.js"></script>
   <script src="js/video_manager.js"></script>
+  <script src="js/voice_talent_manager.js?v=20260926_voice_design"></script>
   <script src="js/goen_network_manager.js"></script>
   <script src="admin.js?v=20260920_clean"></script>
 </body>
