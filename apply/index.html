@@ -123,6 +123,29 @@
                   <label for="app-address">パネル設置場所・住所 <span class="req">必須</span></label>
                   <input type="text" id="app-address" name="address" required placeholder="例: 栃木県那須塩原市方京1-1-10" autocomplete="street-address">
                 </div>
+
+                <!-- ログイン情報登録ボックス -->
+                <div class="form-field full-width" style="background: #f0f7ff; border: 1px solid #cce0ff; border-radius: 8px; padding: 16px; margin-top: 8px;">
+                  <h4 style="font-size: 0.95rem; font-weight: 700; color: #0052cc; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span>🔐</span> 紹介元（参加）店舗 管理ページ ログイン情報登録
+                  </h4>
+                  <p style="font-size: 0.82rem; color: #42526e; margin-bottom: 12px; line-height: 1.4;">
+                    契約締結後、動画依頼・近隣紹介管理・成果確認を行う「提携店舗管理ポータル」へ入るためのログイン情報です。<br>
+                    <strong>ログインID</strong>: 上記で入力されたご連絡先メールアドレス（または本申込完了時に自動発行される店舗ID）
+                  </p>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div>
+                      <label for="app-password" style="font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 4px;">管理画面パスワード <span class="req">必須</span></label>
+                      <input type="password" id="app-password" name="password" required minlength="8" placeholder="半角英数8文字以上" autocomplete="new-password">
+                      <small style="color: #6b778c; font-size: 0.75rem;">※ 半角英数字8文字以上</small>
+                    </div>
+                    <div>
+                      <label for="app-password-confirm" style="font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 4px;">パスワード（確認用） <span class="req">必須</span></label>
+                      <input type="password" id="app-password-confirm" name="password_confirm" required minlength="8" placeholder="同じパスワードを再入力" autocomplete="new-password">
+                      <small style="color: #6b778c; font-size: 0.75rem;">※ 確認のため再入力</small>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -498,8 +521,8 @@
             <strong id="success-login-email">info@example.com</strong>
           </div>
           <div class="account-row">
-            <span>初期パスワード：</span>
-            <strong id="success-initial-pw">goen2026!secure</strong>
+            <span>ご登録パスワード：</span>
+            <strong id="success-initial-pw">ご設定いただいたパスワード</strong>
           </div>
         </div>
 

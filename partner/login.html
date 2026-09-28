@@ -254,7 +254,7 @@
       <div class="card-header">
         <div class="card-icon">🔐</div>
         <h1 class="card-title">提携店舗パートナー ログイン</h1>
-        <p class="card-desc">通常導入企業・店舗様専用ポータルです。<br>発行された店舗IDまたはメールアドレスを入力してください。</p>
+        <p class="card-desc">紹介元（参加）企業・店舗様専用の管理ポータルです。<br>本申し込みページで登録された<strong>メールアドレス（または店舗ID）</strong>と<strong>パスワード</strong>を入力してください。</p>
       </div>
 
       <div class="alert-box" id="login-alert"></div>
@@ -384,11 +384,18 @@
       sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify({
         shopId: matchedId,
         shopName: matchedShop.info?.name || matchedId,
+        email: matchedShop.info?.email || "",
         loginAt: new Date().toISOString()
       }));
 
-      // ポータルへ遷移
-      window.location.href = `./index.html?shopId=${matchedId}`;
+      // リダイレクト先があればそこへ、なければ管理トップへ
+      const urlParams = new URLSearchParams(window.location.search);
+      const redirectUrl = urlParams.get("redirect");
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
+      } else {
+        window.location.href = `./index.html?shopId=${matchedId}`;
+      }
     });
 
     // デモログインボタン
@@ -400,7 +407,13 @@
           shopName: btn.querySelector("span").textContent,
           loginAt: new Date().toISOString()
         }));
-        window.location.href = `./index.html?shopId=${shopId}`;
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectUrl = urlParams.get("redirect");
+        if (redirectUrl) {
+          window.location.href = redirectUrl;
+        } else {
+          window.location.href = `./index.html?shopId=${shopId}`;
+        }
       });
     });
   </script>

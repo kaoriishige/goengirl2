@@ -341,10 +341,36 @@ class PartnerStore {
 
 const partnerStore = new PartnerStore();
 
+const SESSION_AUTH_KEY = "goen_girl_partner_session";
+
+// ==========================================================================
+// ログイン認証ガード（未ログイン時はログイン画面へ強制リダイレクト）
+// ==========================================================================
+function checkAuthGuard() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    // デバッグ・開発用のバイパスオプション
+    if (params.get("bypass_auth") === "true") return true;
+
+    const sessionRaw = sessionStorage.getItem(SESSION_AUTH_KEY);
+    if (!sessionRaw) {
+      // 未ログイン状態：ログイン画面へリダイレクト
+      const currentTarget = window.location.pathname + window.location.search;
+      window.location.replace(`login.html?redirect=${encodeURIComponent(currentTarget)}`);
+      return false;
+    }
+  } catch (e) {
+    console.warn("Auth check error:", e);
+  }
+  return true;
+}
+
 // ==========================================================================
 // イベントリスナー初期化
 // ==========================================================================
 document.addEventListener("DOMContentLoaded", () => {
+  if (!checkAuthGuard()) return;
+
   setupNavigation();
   setupShopSelect();
   setupForms();

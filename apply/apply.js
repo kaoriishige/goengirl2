@@ -133,19 +133,37 @@ function handleFormSubmit(event) {
 
   // 2. フォーム値の収集
   const form = event.target;
-  const companyName = form.companyName.value.trim();
-  const branchName = form.branchName.value.trim();
+  const companyName = form.companyName ? form.companyName.value.trim() : (form.company ? form.company.value.trim() : "");
+  const branchName = form.branchName ? form.branchName.value.trim() : (form.shop_name ? form.shop_name.value.trim() : "");
   const representative = form.representative.value.trim();
   const address = form.address.value.trim();
   const phone = form.phone.value.trim();
   const email = form.email.value.trim();
   const industry = form.industry.value;
-  const paymentMethod = form.paymentMethod.value;
-  const character = form.characterSelect.value;
-  const notes = form.notes.value.trim();
+  const paymentMethod = form.paymentMethod ? form.paymentMethod.value : "credit_card";
+  const character = form.characterSelect ? form.characterSelect.value : (form.character ? form.character.value : "狩野みるく");
+  const notes = form.notes ? form.notes.value.trim() : "";
+
+  // ログイン用パスワードの検証
+  const password = form.password ? form.password.value.trim() : "";
+  const passwordConfirm = form.password_confirm ? form.password_confirm.value.trim() : "";
+
+  if (password.length < 8) {
+    alert("提携店舗管理画面用のパスワードは半角英数字8文字以上で設定してください。");
+    const pwdInput = document.getElementById("app-password");
+    if (pwdInput) pwdInput.focus();
+    return;
+  }
+
+  if (password !== passwordConfirm) {
+    alert("確認用パスワードが一致しません。もう一度ご確認ください。");
+    const pwdConfirmInput = document.getElementById("app-password-confirm");
+    if (pwdConfirmInput) pwdConfirmInput.focus();
+    return;
+  }
 
   const costs = calculateCosts();
-  const shopName = branchName ? `${companyName} (${branchName})` : companyName;
+  const shopName = branchName || companyName;
 
   // 3. パートナーDBへ保存
   let partnerDb = {};
@@ -157,7 +175,7 @@ function handleFormSubmit(event) {
   }
 
   const newShopId = generateNextShopId(partnerDb);
-  const tempPassword = generateTempPassword();
+  const registeredPassword = password;
 
   const newShopData = {
     info: {
@@ -175,7 +193,7 @@ function handleFormSubmit(event) {
       costume: "通常導入企業 公式ライセンス設置",
       plan: `初年度定期動画 + ${costs.snsMeta.monthly > 0 ? "投稿代行 (" + costs.snsMeta.label + ")" : "標準納品"}`,
       status: "契約中",
-      password: tempPassword,
+      password: registeredPassword,
       paymentMethod: paymentMethod === "credit_card" ? "クレジットカード決済（Stripe継続課金）" : "銀行口座自動引落（Web口振）",
       contractDate: new Date().toISOString().split("T")[0],
       firstPaymentAmount: costs.firstPayment,
@@ -218,20 +236,54 @@ function handleFormSubmit(event) {
   } catch (e) {}
 
   // 5. 完了モーダル表示
-  document.getElementById("modal-shop-name").textContent = shopName;
-  document.getElementById("modal-shop-id").textContent = newShopId;
-  document.getElementById("modal-temp-pwd").textContent = tempPassword;
-  document.getElementById("modal-first-payment").textContent = formatYen(costs.firstPayment);
-  document.getElementById("modal-payment-method").textContent =
-    paymentMethod === "credit_card" ? "クレジットカード自動継続決済" : "銀行口座引き落とし（Web口振）";
-
-  const modal = document.getElementById("complete-modal");
-  modal.style.display = "flex";
-
-  // ポータル遷移ボタンの設定
-  document.getElementById("btn-goto-portal").onclick = function() {
-    window.location.href = `../partner/?shopId=${newShopId}`;
-  };
+  const modalSuccess = document.getElementById("modal-apply-success");
+  if (modalSuccess) {
+    const sId = document.getElementById("success-shop-id");
+    if (sId) sId.textContent = newShopId;
+    const sName = document.getElementById("success-shop-name");
+    if (sName) sName.textContent = shopName;
+    const sEmail = document.getElementById("success-login-email");
+    if (sEmail) sEmail.textContent = email;
+    const sPw = document.getElementById("success-initial-pw");
+    if (sPw) sPw.textContent = registeredPassword;
+    const sDesc = document.getElementById("success-payment-desc");
+    if (sDesc) {
+      sDesc.innerHTML = `
+        <div>・決済方法: <strong>${newShopData.info.paymentMethod}</strong></div>
+        <div>・初回ご請求額: <strong>${formatYen(costs.firstPayment)}</strong>（初期導入費＋初月分）</div>
+        <div>・月額ランニング: <strong>${formatYen(costs.monthlyRunning)} / 月</strong>（翌月以降）</div>
+      `;
+    }
+    const btnGoto = document.getElementById("btn-goto-partner-portal");
+    if (btnGoto) {
+      btnGoto.href = `../partner/?shopId=${newShopId}`;
+    }
+    modalSuccess.style.display = "flex";
+  } else {
+    // フォールバック
+    const modalFallback = document.getElementById("complete-modal");
+    if (modalFallback) {
+      const elName = document.getElementById("modal-shop-name");
+      if (elName) elName.textContent = shopName;
+      const elId = document.getElementById("modal-shop-id");
+      if (elId) elId.textContent = newShopId;
+      const pwdEl = document.getElementById("modal-temp-pwd");
+      if (pwdEl) pwdEl.textContent = registeredPassword;
+      const elFirst = document.getElementById("modal-first-payment");
+      if (elFirst) elFirst.textContent = formatYen(costs.firstPayment);
+      const elMethod = document.getElementById("modal-payment-method");
+      if (elMethod) {
+        elMethod.textContent = paymentMethod === "credit_card" ? "クレジットカード自動継続決済" : "銀行口座引き落とし（Web口振）";
+      }
+      modalFallback.style.display = "flex";
+      const btnPortal = document.getElementById("btn-goto-portal");
+      if (btnPortal) {
+        btnPortal.onclick = function() {
+          window.location.href = `../partner/?shopId=${newShopId}`;
+        };
+      }
+    }
+  }
 }
 
 // 初期化
