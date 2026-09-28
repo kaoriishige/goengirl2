@@ -159,101 +159,289 @@ const PORTAL_DATA = {
     }
   ],
   goods: [
+    // --- 1. 木製グッズ (4種) ---
     {
-      id: "g1",
-      name: "ご縁結び御朱印カード (那須乃つつじ)",
-      nameEn: "Goen Shrine Stamp Card (Tsutsuji)",
-      character: "那須乃つつじ",
-      characterEn: "Tsutsuji Nasuno",
-      spotName: "高野山真言宗 高福寺",
-      spotNameEn: "Kofukuji Temple",
-      price: 500,
-      category: "御朱印風カード",
-      categoryEn: "Shrine Stamp Card",
-      image: "../assets/nasuno-tsutsuji.png",
-      isNew: true,
-      stockStatus: "好評販売中",
-      stockStatusEn: "In Stock"
-    },
-    {
-      id: "g2",
-      name: "アクリルスタンド 巫女Ver. (那須乃つつじ)",
-      nameEn: "Acrylic Stand Shrine Maiden Ver. (Tsutsuji)",
-      character: "那須乃つつじ",
-      characterEn: "Tsutsuji Nasuno",
-      spotName: "高野山真言宗 高福寺 / ベルツ",
-      spotNameEn: "Kofukuji Temple / Belz",
-      price: 1500,
-      category: "アクリルスタンド",
-      categoryEn: "Acrylic Stand",
-      image: "../assets/nasuno-tsutsuji.png",
-      isNew: true,
-      stockStatus: "残りわずか",
-      stockStatusEn: "Low Stock"
-    },
-    {
-      id: "g3",
-      name: "みるくアイススプーン (狩野みるく)",
-      nameEn: "Milk Ice Cream Spoon (Milk)",
+      id: "wood-key-small",
+      name: "木製キーホルダー 小",
+      nameEn: "Wooden Keychain (Small)",
       character: "狩野みるく",
       characterEn: "Milk Karino",
-      spotName: "那須ミッドシティホテル",
-      spotNameEn: "Nasu Mid-City Hotel",
-      price: 600,
-      category: "食器・雑貨",
-      categoryEn: "Tableware & Goods",
-      image: "../assets/karino-milk.png",
-      isNew: true,
-      stockStatus: "好評販売中",
-      stockStatusEn: "In Stock"
-    },
-    {
-      id: "g4",
-      name: "アクリルキーホルダー スーツVer. (狩野みるく)",
-      nameEn: "Acrylic Keychain Hotel Suit Ver. (Milk)",
-      character: "狩野みるく",
-      characterEn: "Milk Karino",
-      spotName: "那須ミッドシティホテル / 田中屋",
-      spotNameEn: "Nasu Mid-City Hotel / Tanakaya",
+      spotName: "那須ミッドシティホテル / 各提携店舗",
+      spotNameEn: "Nasu Mid-City Hotel / All Partner Spots",
       price: 700,
-      category: "キーホルダー",
-      categoryEn: "Keychain",
+      wholesalePrice: 400,
+      size: "3 × 60 × 50 mm",
+      category: "木製グッズ",
+      categoryEn: "Wooden Goods",
+      categoryKey: "wood",
       image: "../assets/karino-milk.png",
       isNew: true,
       stockStatus: "好評販売中",
-      stockStatusEn: "In Stock"
+      stockStatusEn: "In Stock",
+      description: "地元産天然木を使用した温もりあふれるキーホルダー（小サイズ）。バッグや鍵に付けやすいコンパクト仕様（3×60×50mm）。",
+      descriptionEn: "Compact wooden keychain made from natural local wood with rich engraved warmth (3x60x50mm)."
     },
     {
-      id: "g5",
-      name: "与一の矢 アクリルチャーム (大俵ちか)",
-      nameEn: "Archer's Arrow Charm (Chika)",
+      id: "wood-key-large",
+      name: "木製キーホルダー 大",
+      nameEn: "Wooden Keychain (Large)",
       character: "大俵ちか",
       characterEn: "Chika Otawara",
-      spotName: "光丸山法輪寺",
-      spotNameEn: "Mitsumaruyama Horinji Temple",
-      price: 700,
-      category: "チャーム",
-      categoryEn: "Charm",
+      spotName: "光丸山法輪寺 / 各提携店舗",
+      spotNameEn: "Mitsumaruyama Horinji Temple / All Partner Spots",
+      price: 800,
+      wholesalePrice: 500,
+      size: "3 × 80 × 50 mm",
+      category: "木製グッズ",
+      categoryEn: "Wooden Goods",
+      categoryKey: "wood",
       image: "../assets/otawara-chika.png",
       isNew: true,
       stockStatus: "好評販売中",
-      stockStatusEn: "In Stock"
+      stockStatusEn: "In Stock",
+      description: "木目が美しく彫刻の存在感が際立つ大判木製キーホルダー（3×80×50mm）。手になじむ上質な質感。",
+      descriptionEn: "Large engraved wooden keychain with prominent character art and natural grain (3x80x50mm)."
     },
     {
-      id: "g6",
-      name: "ご縁結び缶バッジ 3種セット",
-      nameEn: "Goen Button Badge 3-Piece Set",
-      character: "3人集合",
-      characterEn: "All 3 Characters",
-      spotName: "各提携店舗・道の駅",
-      spotNameEn: "All Partner Spots & Roadside Stations",
-      price: 800,
-      category: "缶バッジ",
-      categoryEn: "Button Badge",
-      image: "../assets/goen-girl-logo.png",
-      isNew: false,
+      id: "wood-stand-small",
+      name: "木製スタンド 小",
+      nameEn: "Wooden Standee (Small)",
+      character: "那須乃つつじ",
+      characterEn: "Tsutsuji Nasuno",
+      spotName: "高野山真言宗 高福寺 / 各提携店舗",
+      spotNameEn: "Kofukuji Temple / All Partner Spots",
+      price: 1000,
+      wholesalePrice: 700,
+      size: "3 × 70 × 50 mm",
+      category: "木製グッズ",
+      categoryEn: "Wooden Goods",
+      categoryKey: "wood",
+      image: "../assets/nasuno-tsutsuji.png",
+      isNew: true,
       stockStatus: "好評販売中",
-      stockStatusEn: "In Stock"
+      stockStatusEn: "In Stock",
+      description: "デスクやお部屋に飾りやすい、天然木の優しい風合いが魅力のミニキャラクタースタンド（3×70×50mm）。",
+      descriptionEn: "Charming natural wood mini standee for desks, shelves, or travel displays (3x70x50mm)."
+    },
+    {
+      id: "wood-stand-large",
+      name: "木製スタンド 大",
+      nameEn: "Wooden Standee (Large)",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
+      spotName: "那須ミッドシティホテル / 各提携店舗",
+      spotNameEn: "Nasu Mid-City Hotel / All Partner Spots",
+      price: 1300,
+      wholesalePrice: 1000,
+      size: "3 × 120 × 70 mm",
+      category: "木製グッズ",
+      categoryEn: "Wooden Goods",
+      categoryKey: "wood",
+      image: "../assets/karino-milk.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "高さ120mmの堂々としたスケール。木の温かみと高級感を兼ね備えたプレミアムスタンド（3×120×70mm）。",
+      descriptionEn: "Premium 120mm tall wooden standee combining natural craft texture with striking presence (3x120x70mm)."
+    },
+
+    // --- 2. 縁起物 (3種) ---
+    {
+      id: "wood-ema-badge",
+      name: "木製絵馬バッジ",
+      nameEn: "Wooden Ema Badge",
+      character: "大俵ちか",
+      characterEn: "Chika Otawara",
+      spotName: "光丸山法輪寺 / 各提携店舗",
+      spotNameEn: "Mitsumaruyama Horinji Temple / All Partner Spots",
+      price: 600,
+      wholesalePrice: 450,
+      size: "3 × 60 × 45 mm",
+      category: "縁起物",
+      categoryEn: "Lucky Charms",
+      categoryKey: "charm",
+      image: "../assets/otawara-chika.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "ミニサイズの絵馬型木製バッジ。ご縁結びや開運の願いを込めてカバンや帽子に身につけられます（3×60×45mm）。",
+      descriptionEn: "Mini wooden prayer plaque (Ema) badge bringing good fortune and protective blessings (3x60x45mm)."
+    },
+    {
+      id: "acrylic-amulet",
+      name: "アクリル御守り（寺社仏閣限定）",
+      nameEn: "Acrylic Amulet (Temple & Shrine Exclusive)",
+      character: "那須乃つつじ",
+      characterEn: "Tsutsuji Nasuno",
+      spotName: "高野山真言宗 高福寺 / 光丸山法輪寺",
+      spotNameEn: "Kofukuji Temple / Mitsumaruyama Horinji Temple",
+      price: 800,
+      wholesalePrice: 500,
+      size: "3 × 70 × 45 mm",
+      category: "縁起物",
+      categoryEn: "Lucky Charms",
+      categoryKey: "charm",
+      image: "../assets/nasuno-tsutsuji.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      note: "祈祷料含 / 寺社仏閣限定",
+      noteEn: "Includes prayer fee / Temple Exclusive",
+      description: "提携寺社仏閣現地限定授与。ご縁祈願・良縁成就の祈祷が込められた透明感あふれる特製御守り（3×70×45mm・祈祷料含）。",
+      descriptionEn: "Temple-exclusive blessed acrylic protective amulet infused with authentic prayer for sacred connections (3x70x45mm)."
+    },
+    {
+      id: "wood-ema-large",
+      name: "木製絵馬",
+      nameEn: "Wooden Ema Plaque",
+      character: "那須乃つつじ",
+      characterEn: "Tsutsuji Nasuno",
+      spotName: "高野山真言宗 高福寺 / 境内絵馬掛",
+      spotNameEn: "Kofukuji Temple / Sacred Grounds",
+      price: 1000,
+      wholesalePrice: 850,
+      size: "5 × 120 × 90 mm",
+      category: "縁起物",
+      categoryEn: "Lucky Charms",
+      categoryKey: "charm",
+      image: "../assets/nasuno-tsutsuji.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "厚さ5mmの本格木製絵馬。願い事を書き込んで境内の絵馬掛けへ奉納、または旅の思い出としてお持ち帰りいただけます（5×120×90mm）。",
+      descriptionEn: "Authentic 5mm thick wooden prayer tablet. Dedicate your wish at temple grounds or bring home as a cherished souvenir (5x120x90mm)."
+    },
+
+    // --- 3. アクリル製 (4種) ---
+    {
+      id: "acrylic-key-small",
+      name: "アクキー 小",
+      nameEn: "Acrylic Keychain (Small)",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
+      spotName: "那須ミッドシティホテル / 各提携店舗",
+      spotNameEn: "Nasu Mid-City Hotel / All Partner Spots",
+      price: 700,
+      wholesalePrice: 400,
+      size: "3 × 60 × 50 mm",
+      category: "アクリル製",
+      categoryEn: "Acrylic Goods",
+      categoryKey: "acrylic",
+      image: "../assets/karino-milk.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      note: "寺社仏閣は800円(祈願料含)",
+      noteEn: "Temples: ¥800 (with prayer fee)",
+      description: "聖地巡礼の定番コレクション！高精細フルカラー印刷でどこへでも連れて行ける人気キーホルダー（3×60×50mm ※寺社仏閣は800円祈願料含）。",
+      descriptionEn: "Classic pilgrimage keychain with crisp full-color character print (3x60x50mm, Temples ¥800 with prayer fee)."
+    },
+    {
+      id: "acrylic-key-large",
+      name: "アクキー 大",
+      nameEn: "Acrylic Keychain (Large)",
+      character: "大俵ちか",
+      characterEn: "Chika Otawara",
+      spotName: "光丸山法輪寺 / 各提携店舗",
+      spotNameEn: "Mitsumaruyama Horinji Temple / All Partner Spots",
+      price: 800,
+      wholesalePrice: 500,
+      size: "3 × 80 × 50 mm",
+      category: "アクリル製",
+      categoryEn: "Acrylic Goods",
+      categoryKey: "acrylic",
+      image: "../assets/otawara-chika.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "大迫力80mmサイズのアクリルキーホルダー。守護ガールの衣装や細部までしっかり楽しめる存在感（3×80×50mm）。",
+      descriptionEn: "Prominent 80mm acrylic keychain highlighting character expressions and costume details (3x80x50mm)."
+    },
+    {
+      id: "acrylic-stand-small",
+      name: "アクスタ 小",
+      nameEn: "Acrylic Stand (Small)",
+      character: "狩野みるく",
+      characterEn: "Milk Karino",
+      spotName: "那須ミッドシティホテル / 各提携店舗",
+      spotNameEn: "Nasu Mid-City Hotel / All Partner Spots",
+      price: 1000,
+      wholesalePrice: 700,
+      size: "3 × 70 × 50 mm",
+      category: "アクリル製",
+      categoryEn: "Acrylic Goods",
+      categoryKey: "acrylic",
+      image: "../assets/karino-milk.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "旅先カフェでの記念撮影やご当地グルメと一緒に撮るのに最適なポータブルアクリルスタンド（3×70×50mm）。",
+      descriptionEn: "Portable acrylic stand perfect for taking travel photos alongside local gourmet dishes (3x70x50mm)."
+    },
+    {
+      id: "acrylic-stand-large",
+      name: "アクスタ 大",
+      nameEn: "Acrylic Stand (Large)",
+      character: "那須乃つつじ",
+      characterEn: "Tsutsuji Nasuno",
+      spotName: "高野山真言宗 高福寺 / 各提携店舗",
+      spotNameEn: "Kofukuji Temple / All Partner Spots",
+      price: 1300,
+      wholesalePrice: 1000,
+      size: "3 × 120 × 70 mm",
+      category: "アクリル製",
+      categoryEn: "Acrylic Goods",
+      categoryKey: "acrylic",
+      image: "../assets/nasuno-tsutsuji.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "高さ120mmの大型プレミアムアクリルスタンド。店頭の等身大パネルをお部屋で楽しめるファンのマストアイテム（3×120×70mm）。",
+      descriptionEn: "Premium 120mm large acrylic stand recreating the life-sized shrine standee in your room (3x120x70mm)."
+    },
+
+    // --- 4. ご縁印 (2種) ---
+    {
+      id: "goen-in-washi",
+      name: "ご縁印 和紙",
+      nameEn: "Goen Stamp Seal (Japanese Washi)",
+      character: "3人集合 / 各守護ガール",
+      characterEn: "All Characters",
+      spotName: "各提携社寺・ホテル・観光施設",
+      spotNameEn: "All Partner Shrines, Temples & Hotels",
+      price: 500,
+      wholesalePrice: 200,
+      size: "和紙特製サイズ",
+      category: "ご縁印",
+      categoryEn: "Goen Seals",
+      categoryKey: "seal",
+      image: "../assets/nasuno-tsutsuji.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "伝統の和紙に金箔・ご縁印影をあしらった格式ある公式ご縁印。ご縁帳に大切に保管し、旅の思い出を刻みます。",
+      descriptionEn: "Traditional Japanese Washi paper pilgrimage seal decorated with gold accents and sacred stamps."
+    },
+    {
+      id: "skeleton",
+      name: "ご縁印 スケルトン",
+      nameEn: "Goen Stamp Seal (Clear Skeleton)",
+      character: "3人集合 / 各守護ガール",
+      characterEn: "All Characters",
+      spotName: "各提携社寺・ホテル・観光施設",
+      spotNameEn: "All Partner Shrines, Temples & Hotels",
+      price: 600,
+      wholesalePrice: 250,
+      size: "クリア特製サイズ",
+      category: "ご縁印",
+      categoryEn: "Goen Seals",
+      categoryKey: "seal",
+      image: "../assets/karino-milk.png",
+      isNew: true,
+      stockStatus: "好評販売中",
+      stockStatusEn: "In Stock",
+      description: "透け感が美しい透明クリアスケルトン仕様のご縁印。現地の空や風景にかざしてSNS映えする記念写真が撮影できます。",
+      descriptionEn: "Modern clear transparent seal. Hold it up against skies and scenery for creative pilgrimage photos."
     }
   ],
   collabs: [
@@ -808,13 +996,33 @@ function renderPanels() {
   `).join("");
 }
 
+let currentGoodsCategory = "all";
+
+function filterGoodsByCategory(catKey) {
+  currentGoodsCategory = catKey;
+  // ボタンのアクティブ状態更新
+  const buttons = document.querySelectorAll(".goods-cat-btn");
+  buttons.forEach(btn => {
+    if (btn.dataset.category === catKey) {
+      btn.classList.add("active");
+    } else {
+      btn.classList.remove("active");
+    }
+  });
+  renderGoods();
+}
+
 function renderGoods() {
   const container = document.getElementById("goods-container");
   if (!container) return;
   const isEn = currentLang === "en";
   const t = PORTAL_I18N[currentLang];
 
-  container.innerHTML = PORTAL_DATA.goods.map(g => `
+  const filteredGoods = currentGoodsCategory === "all" 
+    ? PORTAL_DATA.goods 
+    : PORTAL_DATA.goods.filter(g => g.categoryKey === currentGoodsCategory);
+
+  container.innerHTML = filteredGoods.map(g => `
     <div class="poka-card" onclick="openDetailModal('goods', '${g.id}')">
       <div class="poka-card-img-wrap">
         <img src="${g.image}" alt="${isEn ? g.nameEn : g.name}" class="poka-card-img">
@@ -823,10 +1031,16 @@ function renderGoods() {
         <span class="poka-badge-category">${isEn ? g.categoryEn : g.category}</span>
       </div>
       <div class="poka-card-body">
-        <p class="poka-card-character">${isEn ? g.characterEn : g.character}</p>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <p class="poka-card-character" style="margin: 0;">${isEn ? g.characterEn : g.character}</p>
+          <span style="font-size: 10px; background: #f1f5f9; color: #475569; padding: 2px 6px; border-radius: 4px; font-weight: 600;">📏 ${g.size}</span>
+        </div>
         <h3 class="poka-card-title">${isEn ? g.nameEn : g.name}</h3>
         <p class="poka-card-spot">🏬 ${isEn ? g.spotNameEn : g.spotName}</p>
-        <p class="poka-card-price">¥${g.price.toLocaleString()} <small>${t.taxIncluded}</small></p>
+        <div style="display: flex; align-items: baseline; gap: 6px; margin-top: 4px;">
+          <p class="poka-card-price" style="margin: 0;">¥${g.price.toLocaleString()} <small>${t.taxIncluded}</small></p>
+          ${g.note ? `<span style="font-size: 10px; color: #b45309; font-weight: 700;">(${isEn ? (g.noteEn || g.note) : g.note})</span>` : ''}
+        </div>
         <div style="margin-top: 6px; font-size: 11px; color: #2563eb; font-weight: 700;">
           ${t.reserveNote}
         </div>
@@ -912,25 +1126,77 @@ function openDetailModal(type, id) {
   const desc = isEn ? (item.descriptionEn || item.description || "") : (item.description || "");
   const addr = isEn ? (item.addressEn || item.address || "") : (item.address || "");
 
-  content.innerHTML = `
-    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-      <img src="${item.image}" alt="${title}" style="max-width: 140px; border-radius: 12px; background: #fdfbf7; border: 1px solid #e6e1eb; object-fit: contain;">
-      <div style="flex: 1; min-width: 200px;">
-        <span style="display: inline-block; font-size: 11px; color: #564a7e; font-weight: 700; background: #f0ecf8; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;">
-          ${character}
-        </span>
-        <h3 style="font-size: 18px; margin-bottom: 10px; color: #2c2836;">${title}</h3>
-        <p style="font-size: 13px; color: #564a7e; font-weight: 700; margin-bottom: 6px;">📍 ${spot}</p>
-        ${addr ? `<p style="font-size: 12px; color: #6f687d; margin-bottom: 12px;">${addr}</p>` : ''}
-        ${desc ? `<p style="font-size: 13px; line-height: 1.7; color: #4b4458;">${desc}</p>` : ''}
-        <div style="margin-top: 18px; display: flex; gap: 10px;">
-          <a href="../join/" class="btn-hero-primary" style="font-size: 13px; padding: 8px 18px; text-decoration: none;">
-            ${isEn ? "🎁 Free Join & Start Pilgrimage" : "🎁 無料登録して聖地巡礼を始める"}
-          </a>
+  if (type === "goods") {
+    content.innerHTML = `
+      <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+        <img src="${item.image}" alt="${title}" style="max-width: 140px; border-radius: 12px; background: #fdfbf7; border: 1px solid #e6e1eb; object-fit: contain;">
+        <div style="flex: 1; min-width: 220px;">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
+            <span style="font-size: 11px; color: #564a7e; font-weight: 700; background: #f0ecf8; padding: 2px 8px; border-radius: 999px;">
+              ${character}
+            </span>
+            <span style="font-size: 11px; color: #0284c7; font-weight: 700; background: #e0f2fe; padding: 2px 8px; border-radius: 999px;">
+              ${isEn ? item.categoryEn : item.category}
+            </span>
+          </div>
+          <h3 style="font-size: 18px; margin-bottom: 8px; color: #2c2836;">${title}</h3>
+          <p style="font-size: 13px; color: #564a7e; font-weight: 700; margin-bottom: 4px;">📍 ${spot}</p>
+          
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <span style="color: #64748b; font-size: 11px;">希望小売価格:</span><br>
+              <strong style="font-size: 15px; color: #b01b4c;">¥${item.price.toLocaleString()}</strong> <small style="font-size: 10px; color: #64748b;">(税込)</small>
+            </div>
+            <div>
+              <span style="color: #64748b; font-size: 11px;">サイズ:</span><br>
+              <strong style="color: #1e293b;">${item.size}</strong>
+            </div>
+            ${item.note ? `
+              <div style="grid-column: 1 / -1; color: #b45309; font-weight: 600; font-size: 11px;">
+                ※ ${isEn ? (item.noteEn || item.note) : item.note}
+              </div>
+            ` : ''}
+          </div>
+
+          ${desc ? `<p style="font-size: 13px; line-height: 1.7; color: #4b4458; margin-bottom: 14px;">${desc}</p>` : ''}
+          
+          <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="../member/#goods" class="btn-hero-primary" style="font-size: 13px; padding: 8px 18px; text-decoration: none;">
+              ${isEn ? "🎫 Reserve Pickup on MyPage" : "🎫 マイページで受取予約・コレクション"}
+            </a>
+            <a href="../join/" class="btn-hero-secondary" style="font-size: 13px; padding: 8px 14px; text-decoration: none;">
+              ${isEn ? "Free Join" : "無料会員登録"}
+            </a>
+          </div>
         </div>
       </div>
-    </div>
-  `;
+    `;
+  } else {
+    content.innerHTML = `
+      <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+        <img src="${item.image}" alt="${title}" style="max-width: 140px; border-radius: 12px; background: #fdfbf7; border: 1px solid #e6e1eb; object-fit: contain;">
+        <div style="flex: 1; min-width: 200px;">
+          <span style="display: inline-block; font-size: 11px; color: #564a7e; font-weight: 700; background: #f0ecf8; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;">
+            ${character}
+          </span>
+          <h3 style="font-size: 18px; margin-bottom: 10px; color: #2c2836;">${title}</h3>
+          <p style="font-size: 13px; color: #564a7e; font-weight: 700; margin-bottom: 6px;">📍 ${spot}</p>
+          ${addr ? `<p style="font-size: 12px; color: #6f687d; margin-bottom: 12px;">${addr}</p>` : ''}
+          ${desc ? `<p style="font-size: 13px; line-height: 1.7; color: #4b4458;">${desc}</p>` : ''}
+          <div style="margin-top: 18px; display: flex; gap: 10px;">
+            <a href="../join/" class="btn-hero-primary" style="font-size: 13px; padding: 8px 18px; text-decoration: none;">
+              ${isEn ? "🎁 Free Join & Start Pilgrimage" : "🎁 無料登録して聖地巡礼を始める"}
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
   modal.classList.add("open");
 }
+
+if (typeof window !== "undefined") {
+  window.filterGoodsByCategory = filterGoodsByCategory;
+}
+

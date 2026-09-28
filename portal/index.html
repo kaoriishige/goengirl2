@@ -319,6 +319,15 @@
     <div class="section-header-area">
       <h2 class="section-title" data-i18n="goodsSectionTitle">新着グッズ一覧（コレクション＆現地受取予約）</h2>
       <span style="font-size: 13px; color: var(--goen-text-muted);" data-i18n="goodsSectionSubtitle">現地限定アイテムをマイページで「欲しい／持っている」コレクション管理できます</span>
+      
+      <!-- カテゴリフィルタータブ -->
+      <div class="goods-category-filter">
+        <button class="goods-cat-btn active" data-category="all" onclick="filterGoodsByCategory('all')">すべて (13種)</button>
+        <button class="goods-cat-btn" data-category="wood" onclick="filterGoodsByCategory('wood')">🌲 木製グッズ (4種)</button>
+        <button class="goods-cat-btn" data-category="charm" onclick="filterGoodsByCategory('charm')">⛩️ 縁起物・御守り (3種)</button>
+        <button class="goods-cat-btn" data-category="acrylic" onclick="filterGoodsByCategory('acrylic')">✨ アクリル製 (4種)</button>
+        <button class="goods-cat-btn" data-category="seal" onclick="filterGoodsByCategory('seal')">📜 ご縁印 (2種)</button>
+      </div>
     </div>
     <div class="card-grid" id="goods-container">
       <!-- Rendered by portal.js -->

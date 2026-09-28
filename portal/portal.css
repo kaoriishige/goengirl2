@@ -1321,3 +1321,40 @@ body {
   background: rgba(255, 255, 255, 0.25);
 }
 
+/* Goods Category Filter Buttons */
+.goods-category-filter {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.goods-cat-btn {
+  background: #fff;
+  border: 1px solid var(--goen-border);
+  color: var(--goen-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.goods-cat-btn:hover {
+  border-color: var(--goen-purple);
+  color: var(--goen-purple);
+  transform: translateY(-1px);
+}
+
+.goods-cat-btn.active {
+  background: linear-gradient(135deg, var(--goen-purple), var(--goen-purple-light));
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(86, 74, 126, 0.25);
+}
+
+
