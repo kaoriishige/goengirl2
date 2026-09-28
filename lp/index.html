@@ -49,10 +49,10 @@
         <a href="#characters">キャラクター</a>
         <a href="#videos">動画</a>
         <a href="#how">仕組み</a>
-        <a href="../apply/" style="color: #b01b4c; font-weight: 800;">📝 本申し込み</a>
-        <a href="../partner/login.html" style="color: #0052cc; font-weight: 700;">🔐 店舗ログイン</a>
+        <a href="#plans">プラン</a>
+        <a href="../apply/" style="color: #b01b4c; font-weight: 700;">📝 本申し込み</a>
       </nav>
-      <a href="../apply/" class="header-cta" style="background: linear-gradient(135deg, #b01b4c 0%, #d82b60 100%);">正式本申し込み</a>
+      <a href="#modal-meeting-booking" class="header-cta" onclick="openMeetingModal(); return false;" data-event="cta_inquiry_click">無料導入相談</a>
     </header>
 
     <main id="main-content">
@@ -63,10 +63,9 @@
           <h1 id="hero-title">人とご縁で、<br>日本を豊かに。</h1>
           <p class="hero-lead">地域の魅力を、来店・来訪のきっかけに変える。</p>
           <p class="hero-body">ご縁ガールは、来店・来訪のきっかけづくりや継続的なSNS発信に課題を抱える地域ビジネスのためのキャラクターIPです。等身大パネル・限定グッズ・<strong>店舗用PR動画制作 ＆ 運営側公式SNSでの国内外（インバウンド英語動画）配信</strong>に加え、<strong>将来的に提供予定の公式会員アプリの対象機能（GPSチェックイン・スタンプ帳・グッズ現地受取予約・ファンコミュニティ「ご縁ひろば」）</strong>を含む構想により、店舗を知り、訪問を検討するきっかけを提供します。来店数・売上等の成果を保証するものではありません。</p>
-          <div class="cta-group" style="display: flex; gap: 12px; flex-wrap: wrap;">
-            <a href="../apply/" class="cta-primary" style="background: linear-gradient(135deg, #b01b4c 0%, #d82b60 100%);">正式本申し込み（全課金・即時発行） <span aria-hidden="true">→</span></a>
-            <a href="../partner/login.html" class="cta-secondary" style="border: 2px solid #0052cc; color: #0052cc; font-weight: 700;">提携店舗ログイン ↗</a>
-            <a href="#modal-meeting-booking" class="cta-secondary" onclick="openMeetingModal(); return false;" style="font-size: 0.9rem;">導入相談（Meet予約）</a>
+          <div class="cta-group">
+            <a href="#modal-meeting-booking" class="cta-primary" onclick="openMeetingModal(); return false;" data-event="cta_inquiry_click">無料導入相談（オンライン面談予約） <span aria-hidden="true">→</span></a>
+            <a href="../apply/" class="cta-secondary" style="border: 2px solid #b01b4c; color: #b01b4c; font-weight: 700;">今すぐ正式本申し込みする</a>
           </div>
         </div>
         <div class="hero-visual" aria-label="ご縁ガールのキャラクター紹介">
@@ -845,7 +844,7 @@
         <nav class="footer-links">
           <a href="../contract-terms.html" style="color: #f3d487; font-weight: 700;">📄 契約重要事項 (PDF)</a>
           <a href="../portal/">情報ポータル</a>
-          <a href="../partner/">企業・店舗用管理ページ</a>
+          <a href="../partner/login.html">提携店舗ログイン</a>
           <a href="../join/">ファン会員登録</a>
           <a href="../member/">会員マイページ</a>
           <a href="../privacy.html">プライバシーポリシー</a>
