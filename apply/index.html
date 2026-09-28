@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ご縁ガール 通常導入企業 本申し込み — 公式オンライン契約申込</title>
+  <meta name="description" content="ご縁ガール通常導入企業用 パネル・指定導入グッズ・SNS動画制作／納品・投稿代行サービス契約に基づく公式オンライン本申し込みフォームです。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="apply.css?v=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header class="apply-header">
+    <div class="apply-header-inner">
+      <a href="../lp/" class="apply-brand" title="ご縁ガール 公式LPへ">
+        <img src="../assets/goen-girl-logo.png?v=2" alt="ご縁ガール" class="apply-logo">
+        <span class="apply-brand-badge">通常導入企業 本申し込みシステム</span>
+      </a>
+      <div class="apply-header-links">
+        <a href="../contract-terms.html" target="_blank" class="apply-link-text">契約重要事項 ↗</a>
+        <a href="../tokusho.html" target="_blank" class="apply-link-text">特定商取引法表記 ↗</a>
+        <a href="../partner/" class="btn-partner-login-link">🏢 提携店舗ログイン</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="apply-main">
+    <div class="apply-container">
+
+      <!-- タイトルバナー -->
+      <div class="apply-hero-banner">
+        <div class="apply-hero-tag">FORMAL APPLICATION &amp; CONTRACT</div>
+        <h1 class="apply-hero-title">ご縁ガール 通常導入企業 本申し込み</h1>
+        <p class="apply-hero-sub">
+          『ご縁ガール通常導入企業用 パネル・指定導入グッズ・SNS 動画制作／納品・投稿代行サービス契約書』に基づく正式なお申し込み手続きです。
+        </p>
+        <div class="apply-contract-meta">
+          <span>甲（運営事業者）：ティーズデリー（代表者：菊地 孝史）</span>
+          <span>最低利用期間：初年度12利用月</span>
+          <span>自動課金対応：クレジットカード決済 / 銀行口座引き落とし</span>
+        </div>
+      </div>
+
+      <!-- 申込フォーム & リアルタイム見積サマリーの2カラムレイアウト -->
+      <div class="apply-layout">
+
+        <!-- 左カラム: 入力フォーム -->
+        <div class="apply-form-col">
+          <form id="form-formal-apply" onsubmit="handleFormalApplySubmit(event)">
+
+            <!-- STEP 1: 企業・店舗・設置場所情報 -->
+            <section class="apply-card">
+              <div class="apply-card-header">
+                <span class="step-badge">STEP 1</span>
+                <div>
+                  <h2 class="apply-card-title">貴社名・店舗・設置場所情報</h2>
+                  <p class="apply-card-desc">契約の当事者（乙）となる法人・個人事業主および設置場所の情報を入力してください。</p>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-field full-width">
+                  <label for="app-company">貴社名・法人名（または屋号） <span class="req">必須</span></label>
+                  <input type="text" id="app-company" name="company" required placeholder="例: 株式会社那須グランドホテル / ○○寺" autocomplete="organization">
+                </div>
+
+                <div class="form-field">
+                  <label for="app-representative">代表者氏名 <span class="req">必須</span></label>
+                  <input type="text" id="app-representative" name="representative" required placeholder="例: 山田 太郎">
+                </div>
+
+                <div class="form-field">
+                  <label for="app-contact-name">契約ご担当者氏名 <span class="req">必須</span></label>
+                  <input type="text" id="app-contact-name" name="contact_name" required placeholder="例: 佐藤 一郎" autocomplete="name">
+                </div>
+
+                <div class="form-field">
+                  <label for="app-email">ご連絡先メールアドレス（ログインID） <span class="req">必須</span></label>
+                  <input type="email" id="app-email" name="email" required placeholder="例: info@example-hotel.com" autocomplete="email">
+                  <small class="field-hint">※ 本申込完了後、このメールアドレス宛てにポータル初期ログイン情報をお送りします。</small>
+                </div>
+
+                <div class="form-field">
+                  <label for="app-phone">電話番号 <span class="req">必須</span></label>
+                  <input type="tel" id="app-phone" name="phone" required placeholder="例: 0287-67-1400" autocomplete="tel">
+                </div>
+
+                <div class="form-field full-width">
+                  <label for="app-shop-name">導入店舗・施設名 <span class="req">必須</span></label>
+                  <input type="text" id="app-shop-name" name="shop_name" required placeholder="例: 那須ミッドシティホテル">
+                </div>
+
+                <div class="form-field">
+                  <label for="app-industry">業種 <span class="req">必須</span></label>
+                  <select id="app-industry" name="industry" required>
+                    <option value="">選択してください</option>
+                    <option value="ホテル・旅館">ホテル・旅館</option>
+                    <option value="寺社・仏閣">寺社・仏閣</option>
+                    <option value="飲食店・カフェ">飲食店・カフェ</option>
+                    <option value="小売・お土産・物販">小売・お土産・物販</option>
+                    <option value="観光・レジャー施設">観光・レジャー施設</option>
+                    <option value="自治体・DMO">自治体・DMO</option>
+                    <option value="その他">その他</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label for="app-start-date">サービス開始希望月 <span class="req">必須</span></label>
+                  <select id="app-start-date" name="start_date" required onchange="calculateFormalQuote()">
+                    <option value="2026-10-01">2026年10月1日〜 (初年度: 2026年10月〜2027年9月)</option>
+                    <option value="2026-11-01">2026年11月1日〜 (初年度: 2026年11月〜2027年10月)</option>
+                    <option value="2026-12-01">2026年12月1日〜 (初年度: 2026年12月〜2027年11月)</option>
+                    <option value="2027-01-01">2027年1月1日〜 (初年度: 2027年1月〜2027年12月)</option>
+                  </select>
+                </div>
+
+                <div class="form-field full-width">
+                  <label for="app-address">パネル設置場所・住所 <span class="req">必須</span></label>
+                  <input type="text" id="app-address" name="address" required placeholder="例: 栃木県那須塩原市方京1-1-10" autocomplete="street-address">
+                </div>
+              </div>
+            </section>
+
+            <!-- STEP 2: キャラクター＆設置先衣装・体験設定 -->
+            <section class="apply-card">
+              <div class="apply-card-header">
+                <span class="step-badge">STEP 2</span>
+                <div>
+                  <h2 class="apply-card-title">キャラクター ＆ 店舗専用衣装・体験設定</h2>
+                  <p class="apply-card-desc">店舗の守護ガールおよび、パネル・動画で着用する「店舗専用コラボ衣装」を設定します。</p>
+                </div>
+              </div>
+
+              <div class="character-select-grid">
+                <label class="char-option-card">
+                  <input type="radio" name="character_choice" value="CHAR_MILK" checked onchange="handleCharSelect('CHAR_MILK')">
+                  <div class="char-card-content">
+                    <img src="../assets/karino-milk.png" alt="狩野みるく" class="char-thumb">
+                    <div class="char-meta">
+                      <span class="char-region-tag">那須塩原市</span>
+                      <strong class="char-name-label">狩野みるく</strong>
+                      <small class="char-feature">ホテル・カフェ・駅前・元気な笑顔</small>
+                    </div>
+                  </div>
+                </label>
+
+                <label class="char-option-card">
+                  <input type="radio" name="character_choice" value="CHAR_TSUTSUJI" onchange="handleCharSelect('CHAR_TSUTSUJI')">
+                  <div class="char-card-content">
+                    <img src="../assets/nasuno-tsutsuji.png" alt="那須乃つつじ" class="char-thumb">
+                    <div class="char-meta">
+                      <span class="char-region-tag" style="background:#fff0f5; color:#e9588d;">那須町</span>
+                      <strong class="char-name-label">那須乃つつじ</strong>
+                      <small class="char-feature">寺社仏閣・観光名所・清楚な和装</small>
+                    </div>
+                  </div>
+                </label>
+
+                <label class="char-option-card">
+                  <input type="radio" name="character_choice" value="CHAR_CHIKA" onchange="handleCharSelect('CHAR_CHIKA')">
+                  <div class="char-card-content">
+                    <img src="../assets/otawara-chika.png" alt="大俵ちか" class="char-thumb">
+                    <div class="char-meta">
+                      <span class="char-region-tag" style="background:#fff2e8; color:#c84127;">大田原市</span>
+                      <strong class="char-name-label">大俵ちか</strong>
+                      <small class="char-feature">伝統・お祭り・食・勇ましい法被</small>
+                    </div>
+                  </div>
+                </label>
+              </div>
+
+              <div class="form-field full-width" style="margin-top: 16px;">
+                <label for="app-costume-setting">店舗専用衣装・体験設定のご希望 <span class="req">必須</span></label>
+                <input type="text" id="app-costume-setting" name="costume_setting" required placeholder="例: ホテルフロント制服コラボ、寺院参拝装束、カフェエプロン姿、割烹白衣姿 など">
+                <small class="field-hint">※ 契約に基づき、甲（ティーズデリー）のみが店舗専用の衣装イラストをデザイン・制作します（他店との重複ゼロ保証）。</small>
+              </div>
+            </section>
+
+            <!-- STEP 3: パネル・指定導入グッズ・料金プラン（すべての課金選択） -->
+            <section class="apply-card">
+              <div class="apply-card-header">
+                <span class="step-badge">STEP 3</span>
+                <div>
+                  <h2 class="apply-card-title">パネル・指定導入グッズ・料金プラン選択</h2>
+                  <p class="apply-card-desc">契約書（第3条・第13条）に定められた通常導入の必須パッケージを選択します。</p>
+                </div>
+              </div>
+
+              <!-- ① パネル選択 -->
+              <div class="package-section-block">
+                <div class="block-title-row">
+                  <span class="block-num">1</span>
+                  <h3 class="block-title">キャラクターパネルの選択（必須購入・制作着手前払い）</h3>
+                </div>
+
+                <div class="choice-cards-grid">
+                  <label class="choice-box">
+                    <input type="radio" name="panel_type" value="life" checked onchange="calculateFormalQuote()">
+                    <div class="choice-box-inner">
+                      <div class="choice-badge-rec">一番人気・推奨</div>
+                      <strong class="choice-title">等身大パネル (1枚)</strong>
+                      <div class="choice-price">¥150,000 <small>(税込 ¥165,000)</small></div>
+                      <p class="choice-desc">店頭・ロビーでお客様を出迎え。QR不要のスマホカメラチェックイン（100pt）の基準シンボルになります。</p>
+                    </div>
+                  </label>
+
+                  <label class="choice-box">
+                    <input type="radio" name="panel_type" value="sd" onchange="calculateFormalQuote()">
+                    <div class="choice-box-inner">
+                      <strong class="choice-title">SDパネル 高さ50cm (1枚)</strong>
+                      <div class="choice-price">¥110,000 <small>(税込 ¥121,000)</small></div>
+                      <p class="choice-desc">レジ横やカウンター、卓上などの省スペースに最適。コンパクトながら高い誘客・チェックイン効果を発揮します。</p>
+                    </div>
+                  </label>
+
+                  <label class="choice-box">
+                    <input type="radio" name="panel_type" value="existing" onchange="calculateFormalQuote()">
+                    <div class="choice-box-inner">
+                      <strong class="choice-title">既設正規パネル利用 (例外)</strong>
+                      <div class="choice-price">¥0 <small>(パネル代不要)</small></div>
+                      <p class="choice-desc">※ すでに購入済みの正規ご縁ガールパネルをお持ちの場合の例外選択です（運営の事前確認を要します）。</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- ② 指定導入グッズ（必須購入） -->
+              <div class="package-section-block">
+                <div class="block-title-row">
+                  <span class="block-num">2</span>
+                  <h3 class="block-title">指定導入グッズ（通常導入必須購入品・契約書第17条）</h3>
+                </div>
+                <div class="mandatory-goods-box">
+                  <div class="goods-notice-badge">契約書第3条第4項・第17条第1項 必須要件</div>
+                  <p style="font-size: 13px; line-height: 1.6; margin-bottom: 12px; color: #1e293b;">
+                    通常導入では、パネルと同時に<strong>「アクリルキーホルダー 100個」＋「ご縁印 100枚」</strong>を卸値にて購入いただきます。店頭物販で完売時に導入費用の大部分を回収可能です。
+                  </p>
+
+                  <div class="form-grid-2">
+                    <div class="form-field">
+                      <label>アクリルキーホルダー (100個)</label>
+                      <select id="app-goods-ak" name="goods_ak" onchange="calculateFormalQuote()">
+                        <option value="small" selected>アクキー 小 (卸値400円×100個 = 税込44,000円 / 定価700円)</option>
+                        <option value="large">アクキー 大 (卸値500円×100個 = 税込55,000円 / 定価800円)</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label>ご縁印 (100枚)</label>
+                      <select id="app-goods-in" name="goods_in" onchange="calculateFormalQuote()">
+                        <option value="washi" selected>ご縁印 和紙 (卸値200円×100枚 = 税込22,000円 / 定価500円)</option>
+                        <option value="skeleton">ご縁印 スケルトン (卸値250円×100枚 = 税込27,500円 / 定価600円)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="goods-calc-result" id="goods-calc-result-text">
+                    指定導入グッズ小計：<strong>¥66,000</strong> (税込) ［完売時の店頭想定売上: ¥120,000］
+                  </div>
+                </div>
+              </div>
+
+              <!-- ③ 初年度SNS動画料金プラン（12利用月） -->
+              <div class="package-section-block">
+                <div class="block-title-row">
+                  <span class="block-num">3</span>
+                  <h3 class="block-title">初年度SNS定期動画サービス プラン選択（月4本制作・納品）</h3>
+                </div>
+
+                <div class="choice-cards-grid">
+                  <label class="choice-box">
+                    <input type="radio" name="video_plan" value="monthly" checked onchange="calculateFormalQuote()">
+                    <div class="choice-box-inner">
+                      <div class="choice-badge-rec">手軽な毎月払い</div>
+                      <strong class="choice-title">月額前払いプラン</strong>
+                      <div class="choice-price">月額 ¥10,000 <small>(税込 ¥11,000 / 月)</small></div>
+                      <p class="choice-desc">12利用月総額 ¥132,000 (税込)。各利用月の開始前に毎月自動決済されます。</p>
+                    </div>
+                  </label>
+
+                  <label class="choice-box">
+                    <input type="radio" name="video_plan" value="annual" onchange="calculateFormalQuote()">
+                    <div class="choice-box-inner">
+                      <div class="choice-badge-discount">¥22,000 お得！</div>
+                      <strong class="choice-title">初年度年間一括前払いプラン</strong>
+                      <div class="choice-price">年間 ¥100,000 <small>(税込 ¥110,000 / 年)</small></div>
+                      <p class="choice-desc">12利用月分の特別割引料金。中途解約時は未提供月数を按分して全額返金（解約精算金なし）。</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- ④ 投稿代行オプション -->
+              <div class="package-section-block">
+                <div class="block-title-row">
+                  <span class="block-num">4</span>
+                  <h3 class="block-title">動画配信オプション（SNS投稿代行 ※任意選択）</h3>
+                </div>
+                <div class="form-field full-width">
+                  <select id="app-post-option" name="post_option" onchange="calculateFormalQuote()">
+                    <option value="none" selected>利用しない（納品動画を自社でInstagram/TikTok等へ投稿） — ¥0</option>
+                    <option value="1media">1媒体投稿代行 (月4投稿) — 月額 ¥5,000 (税込 ¥5,500/月) ＋ 初期連携 ¥11,000</option>
+                    <option value="2media">2媒体投稿代行 (最大月8投稿) — 月額 ¥8,000 (税込 ¥8,800/月) ＋ 初期連携 ¥11,000</option>
+                    <option value="4media">4媒体投稿代行 (最大月16投稿) — 月額 ¥15,000 (税込 ¥16,500/月) ＋ 初期連携 ¥11,000</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- ⑤ 決済方法の選択（完全自動化対応） -->
+              <div class="package-section-block">
+                <div class="block-title-row">
+                  <span class="block-num">5</span>
+                  <h3 class="block-title">決済方法の選択（完全自動化対応・契約書第13条）</h3>
+                </div>
+
+                <div class="choice-cards-grid">
+                  <label class="choice-box">
+                    <input type="radio" name="payment_method" value="credit_card" checked onchange="calculateFormalQuote()">
+                    <div class="choice-box-inner">
+                      <div class="choice-badge-rec">即日完了・推奨</div>
+                      <strong class="choice-title">💳 クレジットカード決済 (Stripe)</strong>
+                      <p class="choice-desc">初期費用（パネル＋指定グッズ）の即時自動決済、および毎月の月額料金の完全自動引き落としに対応。</p>
+                    </div>
+                  </label>
+
+                  <label class="choice-box">
+                    <input type="radio" name="payment_method" value="bank_debit" onchange="calculateFormalQuote()">
+                    <div class="choice-box-inner">
+                      <strong class="choice-title">🏦 銀行口座引き落とし（口座振替）</strong>
+                      <p class="choice-desc">印鑑不要のWeb口座振替受付。全国のメガバンク・地銀・ゆうちょ口座から毎月自動で引き落とされます。</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- STEP 4: 契約書別紙（P15〜17）の全重要確認事項 -->
+            <section class="apply-card">
+              <div class="apply-card-header">
+                <span class="step-badge">STEP 4</span>
+                <div>
+                  <h2 class="apply-card-title">お申込み前の重要事項 ＆ 契約確認（全項目必須）</h2>
+                  <p class="apply-card-desc">契約書別紙『通常導入企業申込内容確認書』に記載された確認事項です。各項目を必ずご確認ください。</p>
+                </div>
+              </div>
+
+              <div class="contract-checklist-box">
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>初年度はパネル＋指定導入グッズ＋月4本動画を一体契約し、動画は12利用月必須であることを確認しました。</span>
+                </label>
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>指定導入グッズはアクリルキーホルダー100個＋ご縁印100枚が必須購入であることを確認しました。</span>
+                </label>
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>動画の基本料金にSNS投稿作業は含まれず、自社投稿または投稿代行オプション利用であることを確認しました。</span>
+                </label>
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>制作着手前後・納品後のパネルおよび指定導入グッズの取消・実費精算ルールを確認しました。</span>
+                </label>
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>初年度年間一括の未提供月返金と、月額プラン中途解約精算金（月額2ヶ月分上限22,000円）の違いを確認しました。</span>
+                </label>
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>初年度途中の自己都合解約は本契約全体の終了となり、パネル展示・グッズ販売等も終了することを確認しました。</span>
+                </label>
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>初年度12利用月満了後は定期動画の継続義務がなく、2年目以降は月額10,000円（税別）の継続定期動画または1本5,000円（税別）の単品動画制作を選べることを確認しました。</span>
+                </label>
+                <label class="checklist-item">
+                  <input type="checkbox" required class="contract-chk">
+                  <span>初年度満了後に定期動画だけを終了した場合でも、パネル展示および正規グッズ販売は継続できることを確認しました。</span>
+                </label>
+              </div>
+
+              <div class="legal-consent-row">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 700; color: #1e293b;">
+                  <input type="checkbox" id="consent-official-terms" required style="width: 20px; height: 20px; accent-color: #0052cc;">
+                  <span>
+                    『<a href="../contract-terms.html" target="_blank" style="color: #0052cc; text-decoration: underline;">ご縁ガール通常導入企業用 サービス契約書</a>』および『<a href="../privacy.html" target="_blank" style="color: #0052cc; text-decoration: underline;">プライバシーポリシー</a>』に同意し、正式に本申し込みを行います。
+                  </span>
+                </label>
+              </div>
+
+              <!-- 送信ボタン -->
+              <div class="submit-action-area">
+                <button type="submit" class="btn-submit-formal" id="btn-submit-formal">
+                  <span>📝</span>
+                  <span>契約内容を確定し、本申し込みを完了する</span>
+                </button>
+                <p class="submit-legal-notice">
+                  ※ 送信と同時に、ご登録いただいたメールアドレス宛てに「本申込内容確認書」および「提携店舗管理ポータルの初期ログイン情報」を自動送付いたします。
+                </p>
+              </div>
+            </section>
+          </form>
+        </div>
+
+        <!-- 右カラム: リアルタイム課金見積サマリー（固定表示カード） -->
+        <div class="apply-summary-col">
+          <div class="quote-summary-sticky">
+            <div class="quote-card-header">
+              <span class="quote-tag">LIVE QUOTE</span>
+              <h3 class="quote-title">お支払い見積りサマリー</h3>
+              <small class="quote-desc">選択内容に合わせてリアルタイム自動計算中</small>
+            </div>
+
+            <div class="quote-details-list">
+              <div class="quote-row">
+                <span class="quote-label" id="summary-panel-name">等身大パネル (1枚)</span>
+                <span class="quote-val" id="summary-panel-price">¥165,000</span>
+              </div>
+              <div class="quote-row">
+                <span class="quote-label" id="summary-goods-name">指定導入グッズ (アクキー100+印100)</span>
+                <span class="quote-val" id="summary-goods-price">¥66,000</span>
+              </div>
+              <div class="quote-row">
+                <span class="quote-label" id="summary-init-option-name">初期アカウント連携料金</span>
+                <span class="quote-val" id="summary-init-option-price">¥0</span>
+              </div>
+
+              <div class="quote-divider"></div>
+
+              <div class="quote-row highlight-sub">
+                <span class="quote-label">初期導入費用 合計</span>
+                <span class="quote-val" id="summary-initial-total">¥231,000</span>
+              </div>
+
+              <div class="quote-divider"></div>
+
+              <div class="quote-row">
+                <span class="quote-label" id="summary-video-plan-name">初年度動画料金 (月額前払い)</span>
+                <span class="quote-val" id="summary-video-plan-price">¥11,000 / 月</span>
+              </div>
+              <div class="quote-row">
+                <span class="quote-label" id="summary-post-option-name">投稿代行オプション</span>
+                <span class="quote-val" id="summary-post-option-price">¥0 / 月</span>
+              </div>
+
+              <div class="quote-row highlight-monthly">
+                <span class="quote-label">毎月のお支払い（月額課金）</span>
+                <span class="quote-val" id="summary-monthly-total">¥11,000 / 月</span>
+              </div>
+
+              <div class="quote-grand-box">
+                <div class="grand-label">初年度 概算総額（税込）</div>
+                <div class="grand-amount" id="summary-grand-total">¥363,000</div>
+                <small class="grand-note" id="summary-payment-timing-note">
+                  ※ 初回お支払い（初期導入費＋初月分）：¥242,000（税込）
+                </small>
+              </div>
+            </div>
+
+            <div class="quote-footer-features">
+              <div>✔ ライセンス費用（ロイヤルティ）は一切不要（0円）</div>
+              <div>✔ 専属守護ガールによる月4本PRショート動画納品</div>
+              <div>✔ 全国1,000店舗・100万会員回遊ネットワークへの自動参加</div>
+              <div>✔ インボイス制度対応領収書・請求書を自動発行</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- 完了モーダル（本申込完了 ＆ 即時ログイン・決済案内） -->
+  <div id="modal-apply-success" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header-success">
+        <span class="modal-icon-spark">🎉</span>
+        <h2 class="modal-title">本申し込みが完了いたしました</h2>
+        <p class="modal-sub">『ご縁ガール通常導入企業用 申込内容確認書』を正常に受理いたしました。</p>
+      </div>
+      <div class="modal-body-content">
+        <div class="success-account-box">
+          <div class="box-title">🔑 発行された店舗専用アカウント情報</div>
+          <div class="account-row">
+            <span>店舗ID：</span>
+            <strong id="success-shop-id">C004</strong>
+          </div>
+          <div class="account-row">
+            <span>店舗名：</span>
+            <strong id="success-shop-name">那須グランドホテル</strong>
+          </div>
+          <div class="account-row">
+            <span>ログインID（メール）：</span>
+            <strong id="success-login-email">info@example.com</strong>
+          </div>
+          <div class="account-row">
+            <span>初期パスワード：</span>
+            <strong id="success-initial-pw">goen2026!secure</strong>
+          </div>
+        </div>
+
+        <div class="payment-auto-status-box">
+          <div class="pay-status-head">💳 選択された自動決済情報</div>
+          <div id="success-payment-desc" style="font-size: 13px; line-height: 1.6; color: #1e293b;">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div class="modal-next-steps">
+          <h4>🚀 今後のステップ</h4>
+          <ol>
+            <li>運営事務局（ティーズデリー 菊地）より、店舗専用衣装のデザインおよび初月動画の企画案をご案内します。</li>
+            <li>下記のボタンより「提携店舗管理ポータル（/partner/）」へログインし、早速自店の紹介情報や動画リクエストをご確認いただけます。</li>
+          </ol>
+        </div>
+
+        <div class="modal-actions">
+          <a id="btn-goto-partner-portal" href="../partner/" class="btn-primary-large">
+            🏢 提携店舗管理ポータルへログインする ➔
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="apply-footer">
+    <div>ご縁ガール運営事務局 / ティーズデリー（代表：菊地 孝史）</div>
+    <small>© 2026 TS DELY &amp; GOEN GIRL PROJECT. All Rights Reserved.</small>
+  </footer>
+
+  <script src="apply.js?v=1"></script>
+</body>
+</html>

@@ -267,6 +267,25 @@ class PartnerStore {
   constructor() {
     this.currentShopId = "C001";
     this.data = this.load();
+    this.initCurrentShopFromSessionOrUrl();
+  }
+
+  initCurrentShopFromSessionOrUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlShopId = params.get("shopId");
+      if (urlShopId && this.data[urlShopId]) {
+        this.currentShopId = urlShopId;
+        return;
+      }
+      const sess = sessionStorage.getItem("goen_girl_partner_session");
+      if (sess) {
+        const parsed = JSON.parse(sess);
+        if (parsed.shopId && this.data[parsed.shopId]) {
+          this.currentShopId = parsed.shopId;
+        }
+      }
+    } catch (e) {}
   }
 
   load() {
@@ -427,6 +446,18 @@ function switchTab(tabId) {
 function setupShopSelect() {
   const select = document.getElementById("select-partner-shop");
   if (select) {
+    select.innerHTML = "";
+    Object.keys(partnerStore.data).forEach(shopId => {
+      const s = partnerStore.data[shopId];
+      const opt = document.createElement("option");
+      opt.value = shopId;
+      opt.textContent = `${s.info?.name || shopId} (${shopId})`;
+      if (shopId === partnerStore.currentShopId) {
+        opt.selected = true;
+      }
+      select.appendChild(opt);
+    });
+
     select.addEventListener("change", (e) => {
       partnerStore.setCurrentShop(e.target.value);
     });

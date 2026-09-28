@@ -38,6 +38,16 @@
   to = "/admin/"
   status = 301
 
+[[redirects]]
+  from = "/partner"
+  to = "/partner/"
+  status = 301
+
+[[redirects]]
+  from = "/apply"
+  to = "/apply/"
+  status = 301
+
 
 [[headers]]
   for = "/*"
