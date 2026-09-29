@@ -1,35 +1,43 @@
 /**
  * ご縁ガール 通常導入企業用 本申し込みシステム スクリプト
- * 契約書（全17ページ）・別紙「通常導入企業申込内容確認書」完全準拠
+ * 契約書（全17ページ）および別紙「通常導入企業申込内容確認書」完全準拠
  */
 
 const PARTNER_STORAGE_KEY = "goen_girl_partner_db";
 const SESSION_AUTH_KEY = "goen_girl_partner_session";
 
-// 料金マスタ（税込）
+// 料金マスタ（税込表記）
 const PRICING = {
   panel: {
-    full: 165000,
-    sd: 121000,
-    none: 0
+    life: { name: "等身大パネル (1枚)", price: 165000 },
+    sd: { name: "SDパネル 高さ50cm (1枚)", price: 121000 },
+    existing: { name: "既設正規パネル利用 (例外)", price: 0 }
   },
-  keyholder: {
-    small: 44000,
-    large: 55000
-  },
-  seal: {
-    washi: 22000,
-    skeleton: 27500
+  goods: {
+    ak_small: { name: "アクキー小(100個)", cost: 44000, retail: 70000 },
+    ak_large: { name: "アクキー大(100個)", cost: 55000, retail: 80000 },
+    in_washi: { name: "ご縁印和紙(100枚)", cost: 22000, retail: 50000 },
+    in_skeleton: { name: "ご縁印スケルトン(100枚)", cost: 27500, retail: 60000 }
   },
   video: {
-    monthly: { initial: 11000, monthly: 11000, annualTotal: 132000, label: "月額前払い（11,000円/月）" },
-    annual: { initial: 110000, monthly: 0, annualTotal: 110000, label: "初年度年間一括（110,000円）" }
+    monthly: {
+      name: "初年度動画料金 (月額前払い)",
+      monthlyCost: 11000,
+      annualTotal: 132000,
+      label: "¥11,000 / 月"
+    },
+    annual: {
+      name: "初年度動画料金 (年間一括前払い)",
+      monthlyCost: 0,
+      annualTotal: 110000,
+      label: "¥110,000 (一括)"
+    }
   },
-  sns: {
-    none: { setup: 0, monthly: 0, label: "希望しない（0円）" },
-    "1sns": { setup: 11000, monthly: 5500, label: "1媒体（月額 5,500円）" },
-    "2sns": { setup: 11000, monthly: 8800, label: "2媒体（月額 8,800円）" },
-    "4sns": { setup: 11000, monthly: 16500, label: "4媒体フル運用（月額 16,500円）" }
+  postOption: {
+    none: { name: "投稿代行なし", setup: 0, monthly: 0, label: "¥0 / 月" },
+    "1media": { name: "1媒体投稿代行 (月4投稿)", setup: 11000, monthly: 5500, label: "¥5,500 / 月" },
+    "2media": { name: "2媒体投稿代行 (月8投稿)", setup: 11000, monthly: 8800, label: "¥8,800 / 月" },
+    "4media": { name: "4媒体フル投稿代行 (月16投稿)", setup: 11000, monthly: 16500, label: "¥16,500 / 月" }
   }
 };
 
@@ -37,59 +45,121 @@ function formatYen(num) {
   return "¥" + Number(num).toLocaleString();
 }
 
-// リアルタイム課金計算
-function calculateCosts() {
-  const panelType = document.querySelector('input[name="panelType"]:checked')?.value || "full";
-  const keyType = document.querySelector('input[name="keyholderType"]:checked')?.value || "small";
-  const sealType = document.querySelector('input[name="sealType"]:checked')?.value || "washi";
-  const videoPlan = document.querySelector('input[name="videoPlan"]:checked')?.value || "monthly";
-  const snsPlan = document.querySelector('input[name="snsPlan"]:checked')?.value || "none";
+/**
+ * リアルタイム課金見積計算
+ */
+function calculateFormalQuote() {
+  // 1. パネル
+  const panelType = document.querySelector('input[name="panel_type"]:checked')?.value || "life";
+  const panelData = PRICING.panel[panelType] || PRICING.panel.life;
 
-  const panelCost = PRICING.panel[panelType] || 0;
-  const goodsCost = (PRICING.keyholder[keyType] || 0) + (PRICING.seal[sealType] || 0);
-  const snsSetup = PRICING.sns[snsPlan]?.setup || 0;
-  const initialSetupTotal = panelCost + goodsCost + snsSetup;
+  // 2. 指定導入グッズ
+  const akSelect = document.getElementById("app-goods-ak")?.value || "small";
+  const inSelect = document.getElementById("app-goods-in")?.value || "washi";
 
-  const videoMeta = PRICING.video[videoPlan];
-  const snsMeta = PRICING.sns[snsPlan];
+  const akData = akSelect === "large" ? PRICING.goods.ak_large : PRICING.goods.ak_small;
+  const inData = inSelect === "skeleton" ? PRICING.goods.in_skeleton : PRICING.goods.in_washi;
 
-  // 運用月額（2ヶ月目以降の継続月額）
-  const monthlyRunning = (videoPlan === "monthly" ? videoMeta.monthly : 0) + snsMeta.monthly;
+  const goodsTotalCost = akData.cost + inData.cost;
+  const goodsTotalRetail = akData.retail + inData.retail;
 
-  // 初回決済額（初期費用 ＋ 初月/年間動画費 ＋ 初月投稿代行）
-  const firstPayment = initialSetupTotal + videoMeta.initial + (snsMeta.monthly > 0 ? snsMeta.monthly : 0);
+  // グッズ小計表示の更新
+  const goodsCalcResult = document.getElementById("goods-calc-result-text");
+  if (goodsCalcResult) {
+    goodsCalcResult.innerHTML = `指定導入グッズ小計：<strong>${formatYen(goodsTotalCost)}</strong> (税込) ［完売時の店頭想定売上: ${formatYen(goodsTotalRetail)}］`;
+  }
 
-  // 初年度総額
-  const annualTotal = initialSetupTotal + videoMeta.annualTotal + (snsMeta.monthly * 12);
+  // 3. 動画プラン
+  const videoPlan = document.querySelector('input[name="video_plan"]:checked')?.value || "monthly";
+  const videoData = PRICING.video[videoPlan] || PRICING.video.monthly;
 
-  // DOM反映
-  document.getElementById("sum-panel").textContent = formatYen(panelCost);
-  document.getElementById("sum-goods").textContent = formatYen(goodsCost);
-  document.getElementById("sum-initial-total").textContent = formatYen(initialSetupTotal);
+  // 4. 投稿代行オプション
+  const postOptionKey = document.getElementById("app-post-option")?.value || "none";
+  const postData = PRICING.postOption[postOptionKey] || PRICING.postOption.none;
 
-  document.getElementById("sum-video-plan").textContent = videoMeta.label;
-  document.getElementById("sum-video-cost").textContent = videoPlan === "monthly" ? "¥11,000/月" : "¥110,000 一括";
+  // 初期導入費用 合計（パネル ＋ 指定グッズ ＋ 投稿代行初期連携）
+  const initialTotal = panelData.price + goodsTotalCost + postData.setup;
 
-  document.getElementById("sum-sns-plan").textContent = snsMeta.label;
-  document.getElementById("sum-sns-cost").textContent = formatYen(snsMeta.monthly) + "/月";
-  document.getElementById("sum-monthly-total").textContent = formatYen(monthlyRunning) + "/月";
+  // 毎月の月額お支払い（2ヶ月目以降の継続費用）
+  const monthlyRunningTotal = (videoPlan === "monthly" ? videoData.monthlyCost : 0) + postData.monthly;
 
-  document.getElementById("sum-first-payment").textContent = formatYen(firstPayment);
-  document.getElementById("sum-annual-total").textContent = formatYen(annualTotal);
+  // 初回お支払い額（初期導入費用 ＋ 初月/年間動画費 ＋ 初月投稿代行）
+  const firstPaymentAmount = initialTotal + (videoPlan === "annual" ? videoData.annualTotal : videoData.monthlyCost) + (postData.monthly > 0 ? postData.monthly : 0);
+
+  // 初年度概算総額（初年度12ヶ月の全合計）
+  const grandTotal = initialTotal + videoData.annualTotal + (postData.monthly * 12);
+
+  // --- 見積サマリーDOMの更新 ---
+  const elPanelName = document.getElementById("summary-panel-name");
+  const elPanelPrice = document.getElementById("summary-panel-price");
+  if (elPanelName) elPanelName.textContent = panelData.name;
+  if (elPanelPrice) elPanelPrice.textContent = formatYen(panelData.price);
+
+  const elGoodsName = document.getElementById("summary-goods-name");
+  const elGoodsPrice = document.getElementById("summary-goods-price");
+  if (elGoodsName) elGoodsName.textContent = `指定導入グッズ (${akSelect === "large" ? "アクキー大" : "アクキー小"}＋${inSelect === "skeleton" ? "透印" : "和紙印"})`;
+  if (elGoodsPrice) elGoodsPrice.textContent = formatYen(goodsTotalCost);
+
+  const elInitOptionName = document.getElementById("summary-init-option-name");
+  const elInitOptionPrice = document.getElementById("summary-init-option-price");
+  if (elInitOptionName) elInitOptionName.textContent = postData.setup > 0 ? "投稿代行 初期アカウント連携" : "初期アカウント連携料金";
+  if (elInitOptionPrice) elInitOptionPrice.textContent = formatYen(postData.setup);
+
+  const elInitialTotal = document.getElementById("summary-initial-total");
+  if (elInitialTotal) elInitialTotal.textContent = formatYen(initialTotal);
+
+  const elVideoPlanName = document.getElementById("summary-video-plan-name");
+  const elVideoPlanPrice = document.getElementById("summary-video-plan-price");
+  if (elVideoPlanName) elVideoPlanName.textContent = videoData.name;
+  if (elVideoPlanPrice) elVideoPlanPrice.textContent = videoData.label;
+
+  const elPostOptionName = document.getElementById("summary-post-option-name");
+  const elPostOptionPrice = document.getElementById("summary-post-option-price");
+  if (elPostOptionName) elPostOptionName.textContent = postData.name;
+  if (elPostOptionPrice) elPostOptionPrice.textContent = postData.label;
+
+  const elMonthlyTotal = document.getElementById("summary-monthly-total");
+  if (elMonthlyTotal) elMonthlyTotal.textContent = formatYen(monthlyRunningTotal) + " / 月";
+
+  const elGrandTotal = document.getElementById("summary-grand-total");
+  if (elGrandTotal) elGrandTotal.textContent = formatYen(grandTotal);
+
+  const elTimingNote = document.getElementById("summary-payment-timing-note");
+  if (elTimingNote) {
+    elTimingNote.textContent = `※ 初回お支払い（初期導入費＋初月分）：${formatYen(firstPaymentAmount)}（税込）`;
+  }
 
   return {
-    panelCost,
-    goodsCost,
-    initialSetupTotal,
-    videoMeta,
-    snsMeta,
-    monthlyRunning,
-    firstPayment,
-    annualTotal
+    panelData,
+    goodsTotalCost,
+    initialTotal,
+    videoData,
+    postData,
+    monthlyRunningTotal,
+    firstPaymentAmount,
+    grandTotal
   };
 }
 
-// 店舗IDの自動採番（C001, C002, ... から空いている次の番号を生成）
+/**
+ * キャラクター選択イベント
+ */
+function handleCharSelect(charKey) {
+  const costumeInput = document.getElementById("app-costume-setting");
+  if (!costumeInput) return;
+
+  const placeholders = {
+    CHAR_MILK: "例: ホテルフロント制服コラボ、カフェエプロン姿、駅前案内係 など",
+    CHAR_TSUTSUJI: "例: 寺院特別参拝装束、観光名所ガイド袴、和菓子店前掛け など",
+    CHAR_CHIKA: "例: 伝統の法被コラボ、割烹・居酒屋白衣、地元グルメ法被 など"
+  };
+
+  costumeInput.placeholder = placeholders[charKey] || "例: 店舗制服コラボ衣装、施設専用装束 など";
+}
+
+/**
+ * 店舗ID自動採番（C001, C002, ... の次の番号）
+ */
 function generateNextShopId(existingDb) {
   let maxNum = 3;
   if (existingDb) {
@@ -105,109 +175,118 @@ function generateNextShopId(existingDb) {
   return "C" + String(nextNum).padStart(3, "0");
 }
 
-// 初期パスワード生成（英字小文字+数字 6文字）
-function generateTempPassword() {
-  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-  let pwd = "goen";
-  for (let i = 0; i < 4; i++) {
-    pwd += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return pwd;
-}
-
-// フォーム送信処理
-function handleFormSubmit(event) {
+/**
+ * 本申し込みフォーム送信処理
+ */
+function handleFormalApplySubmit(event) {
   event.preventDefault();
 
-  // 1. 同意チェックボックスの確認（8項目全て必須）
-  const agreementCheckboxes = document.querySelectorAll('.agreement-checklist input[type="checkbox"]');
-  let allAgreed = true;
-  agreementCheckboxes.forEach(cb => {
-    if (!cb.checked) allAgreed = false;
-  });
+  // 1. 同意チェックボックスの検証（STEP 4 の全8項目 ＋ 契約同意）
+  const checkBoxes = document.querySelectorAll(".contract-chk");
+  for (const chk of checkBoxes) {
+    if (!chk.checked) {
+      alert("『お申込み前の重要事項 ＆ 契約確認』の全項目をご確認の上、すべてチェックしてください。");
+      chk.focus();
+      return;
+    }
+  }
 
-  if (!allAgreed) {
-    alert("契約内容・特約事項の確認チェックボックス（8項目）をすべてご確認・同意の上チェックしてください。");
+  const consentTerms = document.getElementById("consent-official-terms");
+  if (consentTerms && !consentTerms.checked) {
+    alert("サービス契約書およびプライバシーポリシーへの同意チェックが必要です。");
+    consentTerms.focus();
     return;
   }
 
   // 2. フォーム値の収集
   const form = event.target;
-  const companyName = form.companyName ? form.companyName.value.trim() : (form.company ? form.company.value.trim() : "");
-  const branchName = form.branchName ? form.branchName.value.trim() : (form.shop_name ? form.shop_name.value.trim() : "");
-  const representative = form.representative.value.trim();
-  const address = form.address.value.trim();
-  const phone = form.phone.value.trim();
-  const email = form.email.value.trim();
-  const industry = form.industry.value;
-  const paymentMethod = form.paymentMethod ? form.paymentMethod.value : "credit_card";
-  const character = form.characterSelect ? form.characterSelect.value : (form.character ? form.character.value : "狩野みるく");
-  const notes = form.notes ? form.notes.value.trim() : "";
+  const company = document.getElementById("app-company")?.value.trim() || "";
+  const representative = document.getElementById("app-representative")?.value.trim() || "";
+  const contactName = document.getElementById("app-contact-name")?.value.trim() || "";
+  const email = document.getElementById("app-email")?.value.trim() || "";
+  const phone = document.getElementById("app-phone")?.value.trim() || "";
+  const shopName = document.getElementById("app-shop-name")?.value.trim() || company;
+  const industry = document.getElementById("app-industry")?.value || "一般小売・観光施設";
+  const startDate = document.getElementById("app-start-date")?.value || "2026-10-01";
+  const address = document.getElementById("app-address")?.value.trim() || "";
+  const costumeSetting = document.getElementById("app-costume-setting")?.value.trim() || "通常導入企業 公式ライセンス設置";
 
   // ログイン用パスワードの検証
-  const password = form.password ? form.password.value.trim() : "";
-  const passwordConfirm = form.password_confirm ? form.password_confirm.value.trim() : "";
+  const password = document.getElementById("app-password")?.value.trim() || "";
+  const passwordConfirm = document.getElementById("app-password-confirm")?.value.trim() || "";
 
   if (password.length < 8) {
     alert("提携店舗管理画面用のパスワードは半角英数字8文字以上で設定してください。");
-    const pwdInput = document.getElementById("app-password");
-    if (pwdInput) pwdInput.focus();
+    document.getElementById("app-password")?.focus();
     return;
   }
 
   if (password !== passwordConfirm) {
-    alert("確認用パスワードが一致しません。もう一度ご確認ください。");
-    const pwdConfirmInput = document.getElementById("app-password-confirm");
-    if (pwdConfirmInput) pwdConfirmInput.focus();
+    alert("パスワード（確認用）が一致しません。もう一度ご確認ください。");
+    document.getElementById("app-password-confirm")?.focus();
     return;
   }
 
-  const costs = calculateCosts();
-  const shopName = branchName || companyName;
+  // キャラクター名取得
+  const charChoice = document.querySelector('input[name="character_choice"]:checked')?.value || "CHAR_MILK";
+  const charNames = {
+    CHAR_MILK: "狩野みるく",
+    CHAR_TSUTSUJI: "那須乃つつじ",
+    CHAR_CHIKA: "大俵ちか"
+  };
+  const character = charNames[charChoice] || "狩野みるく";
 
-  // 3. パートナーDBへ保存
+  // 決済方法
+  const paymentMethod = document.querySelector('input[name="payment_method"]:checked')?.value || "credit_card";
+  const paymentMethodLabel = paymentMethod === "credit_card"
+    ? "クレジットカード決済（Stripe完全自動化・継続課金）"
+    : "銀行口座引き落とし（Web口座振替自動引落）";
+
+  // 計算値の取得
+  const quote = calculateFormalQuote();
+
+  // 3. 店舗DBへの保存
   let partnerDb = {};
   try {
     const raw = localStorage.getItem(PARTNER_STORAGE_KEY);
     if (raw) partnerDb = JSON.parse(raw);
   } catch (e) {
-    console.warn("Could not read partner DB:", e);
+    console.warn("Could not parse partner DB:", e);
   }
 
   const newShopId = generateNextShopId(partnerDb);
-  const registeredPassword = password;
 
   const newShopData = {
     info: {
       id: newShopId,
       name: shopName,
-      companyName: companyName,
-      branchName: branchName,
+      companyName: company,
       representative: representative,
-      industry: industry || "一般小売・観光施設",
+      contactName: contactName,
+      industry: industry,
       phone: phone,
       email: email,
       address: address,
       character: character,
-      characterImg: "../assets/karino-milk.png",
-      costume: "通常導入企業 公式ライセンス設置",
-      plan: `初年度定期動画 + ${costs.snsMeta.monthly > 0 ? "投稿代行 (" + costs.snsMeta.label + ")" : "標準納品"}`,
+      characterImg: charChoice === "CHAR_TSUTSUJI" ? "../assets/nasuno-tsutsuji.png" : (charChoice === "CHAR_CHIKA" ? "../assets/otawara-chika.png" : "../assets/karino-milk.png"),
+      costume: costumeSetting,
+      plan: `初年度定期動画(月4本) + ${quote.panelData.name}`,
       status: "契約中",
-      password: registeredPassword,
-      paymentMethod: paymentMethod === "credit_card" ? "クレジットカード決済（Stripe継続課金）" : "銀行口座自動引落（Web口振）",
+      password: password,
+      startDate: startDate,
+      paymentMethod: paymentMethodLabel,
       contractDate: new Date().toISOString().split("T")[0],
-      firstPaymentAmount: costs.firstPayment,
-      monthlyRunningAmount: costs.monthlyRunning,
-      annualTotalAmount: costs.annualTotal,
-      notes: notes
+      firstPaymentAmount: quote.firstPaymentAmount,
+      monthlyRunningAmount: quote.monthlyRunningTotal,
+      annualTotalAmount: quote.grandTotal
     },
     deliveries: [
       {
         id: "DELIV_INIT_01",
         type: "self",
         title: `【公式提携記念】${shopName} 様のご縁ガール導入ショート動画`,
-        caption: `${shopName} 様へ「ご縁ガール」の公式等身大パネル・導入グッズが設置されました！\n守護ガール「${character}」とともに地域の魅力を全国へ発信してまいります。`,
-        hashtags: `#ご縁ガール #${character} #${companyName} #地域創生`,
+        caption: `${shopName} 様へ「ご縁ガール」の公式等身大パネル・導入グッズが設置されました！✨\n守護ガール「${character}」とともに地域の魅力を全国へ発信してまいります。\n\n📍${address}\n☎ ${phone}`,
+        hashtags: `#ご縁ガール #${character} #${company} #地域創生 #聖地巡礼`,
         videoSrc: "../assets/karino-milk-sample-web.mp4",
         deliveryDate: new Date().toISOString().split("T")[0],
         posted: false
@@ -225,7 +304,7 @@ function handleFormSubmit(event) {
     console.error("Failed to save to partner DB:", e);
   }
 
-  // 4. 自動ログインセッションをセット
+  // 4. 自動ログインセッションをセット（直後に管理画面へそのまま入れる）
   try {
     sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify({
       shopId: newShopId,
@@ -235,71 +314,60 @@ function handleFormSubmit(event) {
     }));
   } catch (e) {}
 
-  // 5. 完了モーダル表示
-  const modalSuccess = document.getElementById("modal-apply-success");
-  if (modalSuccess) {
-    const sId = document.getElementById("success-shop-id");
-    if (sId) sId.textContent = newShopId;
-    const sName = document.getElementById("success-shop-name");
-    if (sName) sName.textContent = shopName;
-    const sEmail = document.getElementById("success-login-email");
-    if (sEmail) sEmail.textContent = email;
-    const sPw = document.getElementById("success-initial-pw");
-    if (sPw) sPw.textContent = registeredPassword;
-    const sDesc = document.getElementById("success-payment-desc");
-    if (sDesc) {
-      sDesc.innerHTML = `
-        <div>・決済方法: <strong>${newShopData.info.paymentMethod}</strong></div>
-        <div>・初回ご請求額: <strong>${formatYen(costs.firstPayment)}</strong>（初期導入費＋初月分）</div>
-        <div>・月額ランニング: <strong>${formatYen(costs.monthlyRunning)} / 月</strong>（翌月以降）</div>
+  // 5. 完了モーダルの表示
+  const modal = document.getElementById("modal-apply-success");
+  if (modal) {
+    const elId = document.getElementById("success-shop-id");
+    if (elId) elId.textContent = newShopId;
+
+    const elName = document.getElementById("success-shop-name");
+    if (elName) elName.textContent = shopName;
+
+    const elEmail = document.getElementById("success-login-email");
+    if (elEmail) elEmail.textContent = email;
+
+    const elPw = document.getElementById("success-initial-pw");
+    if (elPw) elPw.textContent = password;
+
+    const elPayDesc = document.getElementById("success-payment-desc");
+    if (elPayDesc) {
+      elPayDesc.innerHTML = `
+        <div style="margin-bottom: 4px;">・決済方法：<strong>${paymentMethodLabel}</strong></div>
+        <div style="margin-bottom: 4px;">・初回ご請求額：<strong style="color: #b01b4c; font-size: 15px;">${formatYen(quote.firstPaymentAmount)}</strong>（初期導入費＋初月分）</div>
+        <div>・翌月以降月額：<strong>${formatYen(quote.monthlyRunningTotal)} / 月</strong></div>
       `;
     }
+
     const btnGoto = document.getElementById("btn-goto-partner-portal");
     if (btnGoto) {
       btnGoto.href = `../partner/?shopId=${newShopId}`;
     }
-    modalSuccess.style.display = "flex";
-  } else {
-    // フォールバック
-    const modalFallback = document.getElementById("complete-modal");
-    if (modalFallback) {
-      const elName = document.getElementById("modal-shop-name");
-      if (elName) elName.textContent = shopName;
-      const elId = document.getElementById("modal-shop-id");
-      if (elId) elId.textContent = newShopId;
-      const pwdEl = document.getElementById("modal-temp-pwd");
-      if (pwdEl) pwdEl.textContent = registeredPassword;
-      const elFirst = document.getElementById("modal-first-payment");
-      if (elFirst) elFirst.textContent = formatYen(costs.firstPayment);
-      const elMethod = document.getElementById("modal-payment-method");
-      if (elMethod) {
-        elMethod.textContent = paymentMethod === "credit_card" ? "クレジットカード自動継続決済" : "銀行口座引き落とし（Web口振）";
-      }
-      modalFallback.style.display = "flex";
-      const btnPortal = document.getElementById("btn-goto-portal");
-      if (btnPortal) {
-        btnPortal.onclick = function() {
-          window.location.href = `../partner/?shopId=${newShopId}`;
-        };
-      }
-    }
+
+    modal.style.display = "flex";
   }
 }
 
 // 初期化
 document.addEventListener("DOMContentLoaded", () => {
-  // ラジオボタン変更監視
-  const radios = document.querySelectorAll('input[type="radio"]');
-  radios.forEach(r => {
-    r.addEventListener("change", calculateCosts);
+  // 初回見積もり計算
+  calculateFormalQuote();
+
+  // ラジオボタンやセレクトボックスの変更リスナー
+  document.querySelectorAll('input[type="radio"]').forEach(radio => {
+    radio.addEventListener("change", calculateFormalQuote);
   });
 
-  // 初回計算
-  calculateCosts();
+  const akSelect = document.getElementById("app-goods-ak");
+  if (akSelect) akSelect.addEventListener("change", calculateFormalQuote);
 
-  // フォーム送信
-  const form = document.getElementById("application-form");
+  const inSelect = document.getElementById("app-goods-in");
+  if (inSelect) inSelect.addEventListener("change", calculateFormalQuote);
+
+  const postSelect = document.getElementById("app-post-option");
+  if (postSelect) postSelect.addEventListener("change", calculateFormalQuote);
+
+  const form = document.getElementById("form-formal-apply");
   if (form) {
-    form.addEventListener("submit", handleFormSubmit);
+    form.addEventListener("submit", handleFormalApplySubmit);
   }
 });
