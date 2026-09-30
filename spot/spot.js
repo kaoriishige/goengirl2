@@ -12,6 +12,14 @@ const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const TEST_INVITATION_TOKEN = 'GOEN_TEST_INVITATION_2026';
 const isManagementPage = /\/spot\/mypage\.html$/i.test(window.location.pathname);
 
+// 運営窓口情報（最新公式設定）
+const OPERATOR_INFO = {
+  org_name: 'ご縁ガール運営事務局',
+  contact_person: '菊地孝史',
+  phone: '090-1056-8611',
+  email: 'goengirl.ipc@gmail.com'
+};
+
 let currentToken = '';
 let currentInviteToken = '';
 let currentSpotData = null;
@@ -21,6 +29,7 @@ let pendingRegistrationAssets = []; // 登録前の画像バッファ（Base64�
 let isDemoInvitation = false;
 let isPublicRegistration = false;
 let isDemoManagement = false;
+let latestCreatedManagementUrl = '';
 
 // ==========================================
 // 1. ローカルストレージ・データヘルパー
@@ -82,6 +91,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   currentInviteToken = urlParams.get('invite') || '';
   isDemoInvitation = urlParams.get('demo') === '1' || currentInviteToken === TEST_INVITATION_TOKEN;
 
+  // 運営窓口情報のテキスト反映
+  applyOperatorInfoToDom();
+
   if (currentInviteToken) {
     if (isDemoInvitation) {
       showInvitationView();
@@ -92,6 +104,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (isManagementPage) {
+    // 登録直後のウェルカムバナー判定
+    if (urlParams.get('registered') === '1') {
+      const banner = document.getElementById('welcome-registration-banner');
+      if (banner) banner.style.display = 'block';
+    }
+
     if (currentToken) {
       await verifyToken();
     } else {
@@ -118,6 +136,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   await verifyToken();
   setupDropzone();
 });
+
+function applyOperatorInfoToDom() {
+  const opEl = document.getElementById('operator-info-text');
+  if (opEl) {
+    opEl.innerHTML = `
+      <strong>${OPERATOR_INFO.org_name}</strong><br>
+      運営担当：<strong>${OPERATOR_INFO.contact_person}</strong><br>
+      電話：<a href="tel:${OPERATOR_INFO.phone}" style="color: #0052cc; font-weight: 700;">${OPERATOR_INFO.phone}</a><br>
+      Email：<a href="mailto:${OPERATOR_INFO.email}" style="color: #0052cc; font-weight: 700;">${OPERATOR_INFO.email}</a>
+    `;
+  }
+  const footEl = document.getElementById('footer-operator-text');
+  if (footEl) {
+    footEl.textContent = `${OPERATOR_INFO.org_name} (担当：${OPERATOR_INFO.contact_person} / TEL: ${OPERATOR_INFO.phone} / Email: ${OPERATOR_INFO.email})`;
+  }
+}
 
 function showError(title, message) {
   ['loading-view', 'invite-view', 'start-view', 'main-view'].forEach(id => {
@@ -187,11 +221,20 @@ async function verifyInvitation() {
 }
 
 // ==========================================
-// 3. 登録フォーム送信（画像および店舗情報の完全保存）
+// 3. 登録フォーム送信（画像および店舗情報の完全保存＆完了モーダル表示）
 // ==========================================
 
 async function submitInvitationRegistration(event) {
   event.preventDefault();
+
+  const submitBtn = document.getElementById('btn-submit-registration');
+  const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>⏳ 登録データを保存しています...</span>';
+    submitBtn.style.opacity = '0.7';
+  }
 
   const name = document.getElementById('reg-name').value.trim();
   const address = document.getElementById('reg-address').value.trim();
@@ -205,6 +248,11 @@ async function submitInvitationRegistration(event) {
 
   if (!name || !address || !category || !experience || !contact_person_name || !contact_person_role || !contact_email) {
     alert('必須項目をすべて入力してください。');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnHtml;
+      submitBtn.style.opacity = '1';
+    }
     return;
   }
 
@@ -252,12 +300,72 @@ async function submitInvitationRegistration(event) {
     }
   }
 
-  const assetCount = pendingRegistrationAssets.length;
-  alert(`✅ 施設情報「${name}」と公式写真（${assetCount}枚）を正常に保存しました！\n紹介先マイページへ進みます。`);
+  // マイページURL生成
+  const mypageUrl = `${window.location.origin}${window.location.pathname.replace(/index\.html$/i, '')}mypage.html?token=${encodeURIComponent(managementToken)}&registered=1`;
+  latestCreatedManagementUrl = mypageUrl;
 
-  // マイページへ遷移
-  const redirectPath = `${window.location.pathname.replace(/index\.html$/i, '')}mypage.html?token=${encodeURIComponent(managementToken)}`;
-  window.location.assign(redirectPath);
+  // 完了モーダルの表示（ユーザーに「登録されたこと」を明示）
+  showRegistrationCompleteModal(payload, mypageUrl);
+
+  if (submitBtn) {
+    submitBtn.innerHTML = '<span>✅ 登録完了！</span>';
+    submitBtn.style.background = '#00875a';
+  }
+}
+
+function showRegistrationCompleteModal(spotData, mypageUrl) {
+  const modal = document.getElementById('modal-registration-complete');
+  if (!modal) {
+    // モーダルがなければ直接遷移
+    alert(`✅ 施設情報「${spotData.name}」と公式写真（${spotData.assets.length}枚）を正常に保存しました！\n紹介先マイページへ進みます。`);
+    window.location.assign(mypageUrl);
+    return;
+  }
+
+  document.getElementById('modal-complete-spot-name').textContent = `施設・店舗名: ${spotData.name}`;
+  document.getElementById('modal-complete-spot-address').textContent = spotData.address;
+  document.getElementById('modal-complete-asset-count').textContent = `${spotData.assets.length} 枚`;
+
+  const inputUrl = document.getElementById('modal-complete-mypage-url');
+  if (inputUrl) inputUrl.value = mypageUrl;
+
+  // 写真サムネイルの描画
+  const thumbsContainer = document.getElementById('modal-complete-asset-thumbs');
+  if (thumbsContainer) {
+    thumbsContainer.innerHTML = '';
+    if (spotData.assets && spotData.assets.length > 0) {
+      spotData.assets.forEach(asset => {
+        const img = document.createElement('img');
+        img.src = asset.dataUrl;
+        img.alt = asset.original_name;
+        img.style.cssText = 'width: 64px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); flex-shrink: 0;';
+        thumbsContainer.appendChild(img);
+      });
+    } else {
+      thumbsContainer.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">（写真の登録はありません。マイページからいつでも追加できます）</span>';
+    }
+  }
+
+  modal.classList.add('show');
+}
+
+function copyMyPageUrlFromModal() {
+  const input = document.getElementById('modal-complete-mypage-url');
+  if (!input) return;
+  input.select();
+  navigator.clipboard.writeText(input.value).then(() => {
+    alert('📋 マイページ専用URLをコピーしました！\nブラウザのブックマーク等に保存してご利用ください。');
+  }).catch(() => {
+    alert('URLを手動でコピーしてください: ' + input.value);
+  });
+}
+
+function proceedToMyPageFromModal() {
+  if (latestCreatedManagementUrl) {
+    window.location.assign(latestCreatedManagementUrl);
+  } else {
+    window.location.assign('mypage.html');
+  }
 }
 
 // ==========================================
@@ -470,7 +578,7 @@ async function verifyToken() {
     currentSpotData = {
       spot: localSpot,
       recommender_name: localSpot.recommender_name || 'ご縁ガール提携企業・店舗',
-      operator_info: { org_name: 'ご縁ガール運営事務局', contact_person: '運営担当', phone: '0287-00-0000', email: 'info@goengirl.com' },
+      operator_info: OPERATOR_INFO,
       allowed_actions: ['edit_profile']
     };
     currentProfile = {
@@ -491,6 +599,7 @@ async function verifyToken() {
       const res = await window.goenApi.verifySpotPortal(currentToken);
       if (res.ok) {
         currentSpotData = res.data;
+        if (!currentSpotData.operator_info) currentSpotData.operator_info = OPERATOR_INFO;
         renderSpotView(res.data);
         if (res.data.allowed_actions?.includes('edit_profile')) {
           await loadSpotProfile();
@@ -524,18 +633,19 @@ function renderSpotView(data) {
   const expEl = document.getElementById('spot-experience-text');
   if (expEl) expEl.textContent = spot.experience || '地域の魅力・体験のご紹介';
 
-  if (data.operator_info) {
-    const info = data.operator_info;
-    const opEl = document.getElementById('operator-info-text');
-    if (opEl) {
-      opEl.innerHTML = `
-        <strong>${info.org_name || 'ご縁ガール運営事務局'}</strong><br>
-        担当: ${info.contact_person || '運営担当'}<br>
-        TEL: ${info.phone || '0287-00-0000'} / Email: ${info.email || 'info@goengirl.com'}
-      `;
-    }
-    const footEl = document.getElementById('footer-operator-text');
-    if (footEl) footEl.textContent = `${info.org_name} (TEL: ${info.phone})`;
+  const opInfo = data.operator_info || OPERATOR_INFO;
+  const opEl = document.getElementById('operator-info-text');
+  if (opEl) {
+    opEl.innerHTML = `
+      <strong>${opInfo.org_name}</strong><br>
+      運営担当：<strong>${opInfo.contact_person}</strong><br>
+      電話：<a href="tel:${opInfo.phone}" style="color: #0052cc; font-weight: 700;">${opInfo.phone}</a><br>
+      Email：<a href="mailto:${opInfo.email}" style="color: #0052cc; font-weight: 700;">${opInfo.email}</a>
+    `;
+  }
+  const footEl = document.getElementById('footer-operator-text');
+  if (footEl) {
+    footEl.textContent = `${opInfo.org_name} (担当：${opInfo.contact_person} / TEL: ${opInfo.phone} / Email: ${opInfo.email})`;
   }
 }
 
@@ -669,7 +779,7 @@ function saveSpotProfile() {
 
   upsertStoredSpot(spot);
   alert('✅ 施設情報の内容を保存しました！');
-  renderSpotView({ spot, recommender_name: currentSpotData?.recommender_name, operator_info: currentSpotData?.operator_info });
+  renderSpotView({ spot, recommender_name: currentSpotData?.recommender_name, operator_info: OPERATOR_INFO });
 }
 
 function toggleSpotPublication() {
@@ -711,3 +821,5 @@ window.deletePendingAsset = deletePendingAsset;
 window.deleteSavedSpotAsset = deleteSavedSpotAsset;
 window.saveSpotProfile = saveSpotProfile;
 window.toggleSpotPublication = toggleSpotPublication;
+window.copyMyPageUrlFromModal = copyMyPageUrlFromModal;
+window.proceedToMyPageFromModal = proceedToMyPageFromModal;

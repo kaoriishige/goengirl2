@@ -118,8 +118,26 @@
         <div class="form-group"><label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label><input id="reg-contact-email" type="email" class="form-input" required></div>
         <div class="form-group"><label class="form-label">電話番号（任意）</label><input id="reg-contact-phone" type="tel" class="form-input"></div>
         <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required style="margin-top:4px;"><span>入力した内容は自施設の公式情報であり、選ばれた場合に承諾した内容・写真を用いた30〜60秒の紹介動画が、紹介元、またはご縁ガールプロジェクトに参加している企業・店舗の公式SNSで配信されることを確認しました。</span></label>
-        <div class="btn-group"><button type="submit" class="btn btn-primary">登録して紹介先マイページへ進む</button></div>
+                <div class="btn-group" style="margin-top: 20px;">
+          <button type="submit" class="btn btn-primary" id="btn-submit-registration" style="padding: 14px 28px; font-size: 16px; font-weight: 800; width: 100%; justify-content: center; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.3);">
+            <span>🚀 公式情報と写真を登録する（紹介先マイページ発行）</span>
+          </button>
+        </div>
       </form>
+      <!-- 運営窓口ご案内カード -->
+      <section class="operator-card">
+        <div class="operator-card-title">
+          <span>📞</span> ご縁ガール運営窓口・お問い合わせ
+        </div>
+        <div class="operator-card-content">
+          <strong>ご縁ガール運営事務局</strong><br>
+          運営担当：<strong>菊地 孝史</strong><br>
+          電話番号：<a href="tel:090-1056-8611" style="color: #0052cc; font-weight: 700; text-decoration: underline;">090-1056-8611</a><br>
+          Email：<a href="mailto:goengirl.ipc@gmail.com" style="color: #0052cc; font-weight: 700; text-decoration: underline;">goengirl.ipc@gmail.com</a><br>
+          <small style="color: var(--text-muted); display: block; margin-top: 4px;">※ ご不明点や素材写真の送付に関するご質問など、お気軽にお問い合わせください。</small>
+        </div>
+      </section>
+
     </div>
 
     <!-- メインコンテンツ -->
@@ -312,7 +330,7 @@
       </section>
 
       <footer style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 32px;">
-        <p id="footer-operator-text">ご縁ガール運営事務局</p>
+        <p id="footer-operator-text">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
         <small>© 2026 GOEN GIRL PROJECT</small>
       </footer>
     </div>
@@ -321,5 +339,50 @@
   <script src="../js/firebase_config.js"></script>
   <script src="../js/api_client.js"></script>
   <script src="spot.js"></script>
+
+  <!-- Modal: 登録完了モーダル -->
+  <div class="spot-modal-backdrop" id="modal-registration-complete">
+    <div class="spot-modal-card">
+      <div class="spot-modal-header">
+        <div class="reg-complete-badge">🎉 登録完了</div>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 800;">公式情報と写真の登録が完了しました！</h2>
+        <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">紹介動画の制作素材として大切にお預かりいたしました。</p>
+      </div>
+      <div class="spot-modal-body">
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+          <div style="font-weight: 800; color: #172b4d; font-size: 15px; margin-bottom: 6px;" id="modal-complete-spot-name"></div>
+          <div style="font-size: 12px; color: #555; margin-bottom: 4px;">📍 所在地: <span id="modal-complete-spot-address"></span></div>
+          <div style="font-size: 12px; color: #555; margin-bottom: 8px;">📸 保存された写真: <strong id="modal-complete-asset-count" style="color: #00875a;">0 枚</strong></div>
+          <div id="modal-complete-asset-thumbs" style="display: flex; gap: 8px; overflow-x: auto; padding: 6px 0;"></div>
+        </div>
+
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+          <strong style="color: #166534; font-size: 13px; display: block; margin-bottom: 4px;">🔑 あなた専用の「紹介先マイページ」が発行されました</strong>
+          <p style="font-size: 12px; color: #166534; margin-bottom: 8px; line-height: 1.5;">
+            この専用URLから、いつでも写真の追加・差し替え、掲載内容の変更、紹介配信の停止を行えます。
+          </p>
+          <div style="display: flex; gap: 6px;">
+            <input type="text" id="modal-complete-mypage-url" readonly style="flex: 1; font-size: 11px; padding: 6px 8px; border: 1px solid #86efac; border-radius: 4px; background: #fff;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyMyPageUrlFromModal()" style="white-space: nowrap; font-size: 11px;">📋 URLコピー</button>
+          </div>
+        </div>
+
+        <div class="operator-card" style="margin: 0;">
+          <div class="operator-card-title">📞 運営窓口・お問い合わせ</div>
+          <div class="operator-card-content" style="font-size: 12px;">
+            <strong>ご縁ガール運営事務局</strong>（運営担当：菊地孝史）<br>
+            電話：<a href="tel:090-1056-8611" style="color:#0052cc; font-weight:700;">090-1056-8611</a><br>
+            Email：<a href="mailto:goengirl.ipc@gmail.com" style="color:#0052cc; font-weight:700;">goengirl.ipc@gmail.com</a>
+          </div>
+        </div>
+      </div>
+      <div class="spot-modal-footer">
+        <button type="button" class="btn btn-primary" onclick="proceedToMyPageFromModal()" style="padding: 10px 24px; font-weight: 800;">
+          👉 紹介先マイページを開く
+        </button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

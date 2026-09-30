@@ -865,15 +865,15 @@ async function openSystemSettingsModal() {
     </div>
     <div class="form-group">
       <label class="form-label">担当者氏名</label>
-      <input type="text" id="setting-contact-person" class="form-input" value="${escapeHtml(settings.contact_person || '運営担当')}">
+      <input type="text" id="setting-contact-person" class="form-input" value="${escapeHtml(settings.contact_person || '菊地孝史')}">
     </div>
     <div class="form-group">
       <label class="form-label">連絡先電話番号</label>
-      <input type="text" id="setting-phone" class="form-input" value="${escapeHtml(settings.phone || '0287-00-0000')}">
+      <input type="text" id="setting-phone" class="form-input" value="${escapeHtml(settings.phone || '090-1056-8611')}">
     </div>
     <div class="form-group">
       <label class="form-label">連絡先メールアドレス</label>
-      <input type="text" id="setting-email" class="form-input" value="${escapeHtml(settings.email || 'info@goengirl.com')}">
+      <input type="text" id="setting-email" class="form-input" value="${escapeHtml(settings.email || 'goengirl.ipc@gmail.com')}">
     </div>
     <div style="text-align:right; margin-top:16px;">
       <button class="btn btn-primary" onclick="handleSaveSettings()">保存する</button>

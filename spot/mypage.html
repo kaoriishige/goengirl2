@@ -20,6 +20,18 @@
     </div>
 
     <main id="main-view" style="display:none;">
+      
+      <!-- 登録直後ウェルカムバナー -->
+      <div id="welcome-registration-banner" style="display: none; background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 5px solid #00875a; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+          <span style="font-size: 20px;">🎉</span>
+          <strong style="color: #166534; font-size: 15px;">ご案内登録が正常に完了しました！</strong>
+        </div>
+        <p style="color: #166534; font-size: 13px; margin: 0; line-height: 1.6;">
+          ご入力いただいた施設情報および公式写真をお預かりしました。<br>
+          このマイページでは、<strong>写真の追加・差し替え、掲載情報の変更、完成動画の事前確認</strong>がいつでも行えます。ブラウザのブックマークに保存してご利用ください。
+        </p>
+      </div>
       <header class="header-card">
         <span class="header-badge">ご縁ネットワーク 紹介先企業・店舗専用</span>
         <h1 class="header-title" id="spot-name-header">紹介先マイページ</h1>
@@ -31,7 +43,12 @@
         <table class="info-table">
           <tr><th>紹介元企業・店舗</th><td id="recommender-name">ご縁ガール提携企業・店舗</td></tr>
           <tr><th>紹介内容</th><td id="spot-experience-text"></td></tr>
-          <tr><th>運営窓口</th><td id="operator-info-text">ご縁ガール運営事務局</td></tr>
+          <tr><th>運営窓口</th><td id="operator-info-text">
+            <strong>ご縁ガール運営事務局</strong><br>
+            運営担当：菊地孝史<br>
+            電話：<a href="tel:090-1056-8611" style="color: #0052cc; font-weight: 700;">090-1056-8611</a><br>
+            Email：<a href="mailto:goengirl.ipc@gmail.com" style="color: #0052cc; font-weight: 700;">goengirl.ipc@gmail.com</a>
+          </td></tr>
         </table>
       </section>
 
@@ -72,7 +89,7 @@
       </section>
 
       <footer style="text-align:center; color:var(--text-muted); font-size:12px; margin-top:32px;">
-        <p id="footer-operator-text">ご縁ガール運営事務局</p>
+        <p id="footer-operator-text">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
         <small>© 2026 GOEN GIRL PROJECT</small>
       </footer>
     </main>
