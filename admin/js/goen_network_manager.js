@@ -8,6 +8,21 @@ let currentGoenFilterReady = 'ALL';
 let currentGoenFilterPref = 'ALL';
 let allSpotsCache = [];
 
+function getLocalSpotRegistrations() {
+  try {
+    const raw = localStorage.getItem('goen_spot_registrations_v1');
+    return raw ? JSON.parse(raw) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveLocalSpotRegistrations(spots) {
+  try {
+    localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+  } catch (_) {}
+}
+
 function isGoenNetworkDemo() {
   return new URLSearchParams(window.location.search).get('demo') === '1';
 }
@@ -149,12 +164,48 @@ async function loadNetworkOperations() {
     renderNetworkOperations(GOEN_NETWORK_DEMO);
     return;
   }
-  const res = await window.goenApi.getNetworkOperations();
-  if (!res.ok) {
-    content.innerHTML = '<span style="color:#de350b;">運営キューを表示するには運営管理者としてログインしてください。</span>';
-    return;
+
+  const localSpots = getLocalSpotRegistrations();
+  let opsData = {
+    pending_assets: [],
+    invitations: [],
+    paused_spots: [],
+    video_jobs: [],
+    published_jobs: [],
+    production_requests: []
+  };
+
+  if (window.goenApi?.getNetworkOperations) {
+    try {
+      const res = await window.goenApi.getNetworkOperations();
+      if (res.ok && res.data) {
+        opsData = res.data;
+      }
+    } catch (_) {}
   }
-  renderNetworkOperations(res.data);
+
+  // ローカル登録されたアセット（写真）をキューにマージ
+  localSpots.forEach(s => {
+    if (s.assets && s.assets.length > 0) {
+      s.assets.forEach(a => {
+        if (!opsData.pending_assets.some(pa => pa.asset_id === a.asset_id)) {
+          opsData.pending_assets.push({
+            asset_id: a.asset_id,
+            spot_id: s.spot_id,
+            spot_name: s.name,
+            original_name: a.original_name,
+            dataUrl: a.dataUrl,
+            caption: a.caption,
+            asset_type: 'PHOTO',
+            inspected_status: a.inspected_status || 'PENDING',
+            created_at: a.created_at || s.registered_at
+          });
+        }
+      });
+    }
+  });
+
+  renderNetworkOperations(opsData);
 }
 
 function renderNetworkOperations(data) {
@@ -177,7 +228,10 @@ function renderNetworkOperations(data) {
     </div>
     ${pending.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px;"><strong>素材確認待ち</strong>${pending.map(asset => `
       <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #f0f1f3;">
-        <span>${escapeHtml(asset.spot_name)} — ${escapeHtml(asset.original_name)}<br><small>画像の内容：${escapeHtml(asset.caption || '未入力')}</small></span>
+        <span style="display:flex; gap:10px; align-items:center;">
+          ${asset.dataUrl ? `<img src="${asset.dataUrl}" style="width:50px; height:38px; object-fit:cover; border-radius:4px; cursor:pointer;" onclick="window.open('${asset.dataUrl}')" title="クリックして拡大">` : ''}
+          <span>${escapeHtml(asset.spot_name)} — ${escapeHtml(asset.original_name)}<br><small>画像の内容：${escapeHtml(asset.caption || '未入力')}</small></span>
+        </span>
         <button class="btn btn-primary btn-sm" onclick="approveNetworkAsset('${asset.asset_id}')">承認して掲載可能にする</button>
       </div>`).join('')}</div>` : '<span>現在、確認待ちの素材はありません。</span>'}
     ${videoJobs.length ? `<div style="border-top:1px solid #dfe1e6; padding-top:10px; margin-top:14px;"><strong>自動動画制作・紹介先確認キュー</strong>${videoJobs.map(job => {
@@ -248,13 +302,40 @@ async function loadGoenSpotsFromApi() {
   const tbody = document.getElementById('goen-spots-tbody');
   if (!tbody) return;
 
-  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 24px;">APIサーバーより最新データを取得中...</td></tr>';
+  let spots = [];
+  const localSpots = getLocalSpotRegistrations();
 
-  if (isGoenNetworkDemo()) {
-    allSpotsCache = GOEN_NETWORK_DEMO.spots;
-    renderSpotsTable(allSpotsCache);
-    return;
+  if (window.goenApi?.getPublicSpots && !isGoenNetworkDemo()) {
+    try {
+      const res = await window.goenApi.getPublicSpots();
+      if (res.ok && res.data?.spots) {
+        spots = res.data.spots;
+      }
+    } catch (_) {}
+  } else if (isGoenNetworkDemo()) {
+    spots = [...GOEN_NETWORK_DEMO.spots];
   }
+
+  // ローカル登録スポットをマージ
+  localSpots.forEach(ls => {
+    if (!spots.some(s => s.spot_id === ls.spot_id)) {
+      spots.unshift({
+        spot_id: ls.spot_id,
+        name: ls.name,
+        name_kana: ls.name_kana || '',
+        category_type: ls.category_type || 'STORE_NOMINATED',
+        address: ls.address,
+        experience: ls.experience,
+        network_status: ls.network_status || 'ACTIVE',
+        is_video_ready: (ls.assets && ls.assets.length > 0) || false,
+        assets: ls.assets || []
+      });
+    }
+  });
+
+  allSpotsCache = spots;
+  renderSpotsTable(allSpotsCache);
+}
 
   const res = await window.goenApi.getPublicSpots();
   if (!res.ok) {
