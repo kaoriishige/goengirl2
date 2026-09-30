@@ -37,7 +37,7 @@ function renderVideoProductionTab() {
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 24px;">🎬</span>
           <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">全国1,000店舗対応・動画制作統合管理システム</h2>
-          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">第1段階：3店舗・3キャラ・月12本運用中</span>
+          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">全国提携店舗・キャラクター動画制作</span>
         </div>
         <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">
           全動画に店舗専用衣装のキャラクターが必ず登場 | 1テーマ1体験1行動 | Google無断取得ゼロ・許諾素材100%管理
@@ -47,10 +47,22 @@ function renderVideoProductionTab() {
       <div style="display: flex; align-items: center; gap: 10px;">
         <!-- 店舗絞り込み -->
         <select id="select-video-filter-store" class="form-select" style="background: #fff; color: #0747a6; font-weight: 700; font-size: 12px; height: 36px;" onchange="handleVideoFilterStoreChange(this.value)">
-          <option value="ALL" ${currentVideoFilterStore === "ALL" ? "selected" : ""}>🏢 全店舗表示 (3店舗 / 12本)</option>
-          <option value="C001" ${currentVideoFilterStore === "C001" ? "selected" : ""}>那須ミッドシティホテル (狩野みるく)</option>
-          <option value="C002" ${currentVideoFilterStore === "C002" ? "selected" : ""}>高野山真言宗 高福寺 (那須乃つつじ)</option>
-          <option value="C003" ${currentVideoFilterStore === "C003" ? "selected" : ""}>光丸山法輪寺 (大俵ちか)</option>
+          <option value="ALL" ${currentVideoFilterStore === "ALL" ? "selected" : ""}>🏢 全店舗表示</option>
+          ${(() => {
+            const shopsMap = new Map();
+            if (typeof getPartnerDb === "function") {
+              const pdb = getPartnerDb();
+              if (pdb) Object.keys(pdb).forEach(id => shopsMap.set(id, pdb[id]?.info?.name || id));
+            }
+            if (window.store && Array.isArray(window.store.data?.companies)) {
+              window.store.data.companies.forEach(c => { if (c && c.id) shopsMap.set(c.id, c.name || c.id); });
+            }
+            let html = "";
+            shopsMap.forEach((name, id) => {
+              html += `<option value="${escapeHtml(id)}" ${currentVideoFilterStore === id ? "selected" : ""}>${escapeHtml(name)} (${escapeHtml(id)})</option>`;
+            });
+            return html;
+          })()}
         </select>
 
         <!-- 一括AI生成ボタン -->
@@ -170,7 +182,7 @@ function renderVideoDashboard(container, projects) {
       <div class="kpi-card green">
         <div class="kpi-title">今月の制作予定 / 進行中</div>
         <div class="kpi-value">${total} <small style="font-size:14px;">本</small></div>
-        <div class="kpi-meta">3店舗 × 月4本 (100%編成済)</div>
+        <div class="kpi-meta">提携店舗 月間制作枠 (${total}本)</div>
       </div>
       <div class="kpi-card gold">
         <div class="kpi-title">承認・納品完了数</div>
@@ -193,7 +205,7 @@ function renderVideoDashboard(container, projects) {
     <div class="card" style="margin-bottom: 24px;">
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <h3 class="card-title">🎬 2026年9月度 動画制作パイプライン一覧 (全12本)</h3>
+          <h3 class="card-title">🎬 今月度 動画制作パイプライン一覧 (${total}本)</h3>
           <p class="card-subtitle">店舗専用衣装キャラクターのバインディング検査と品質検査をクリアしたプロジェクト一覧</p>
         </div>
         <button class="btn btn-primary btn-sm" onclick="switchVideoSubtab('plans')">企画・台本一覧を開く →</button>

@@ -1906,7 +1906,38 @@ function getPartnerDb() {
     const raw = localStorage.getItem(PARTNER_STORAGE_KEY_FOR_ADMIN);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed["C001"]) return parsed;
+      if (parsed && typeof parsed === "object") {
+        // 例題データのクリーンアップ
+        let changed = false;
+        for (const shopId in parsed) {
+          const shop = parsed[shopId];
+          if (!shop) continue;
+          if (Array.isArray(shop.deliveries) && shop.deliveries.length > 0) {
+            const before = shop.deliveries.length;
+            shop.deliveries = shop.deliveries.filter(d => !["DELIV_01", "DELIV_02", "DELIV_03", "DELIV_04", "DELIV_01_C002", "DELIV_01_C003"].includes(d.id));
+            if (shop.deliveries.length !== before) changed = true;
+          }
+          if (Array.isArray(shop.neighbors) && shop.neighbors.length > 0) {
+            const before = shop.neighbors.length;
+            shop.neighbors = shop.neighbors.filter(n => !["NB_01", "NB_02", "NB_03", "NB_C002_01", "NB_C002_02", "NB_C003_01"].includes(n.id));
+            if (shop.neighbors.length !== before) changed = true;
+          }
+          if (Array.isArray(shop.inquiries) && shop.inquiries.length > 0) {
+            const before = shop.inquiries.length;
+            shop.inquiries = shop.inquiries.filter(i => !["INQ_01"].includes(i.id));
+            if (shop.inquiries.length !== before) changed = true;
+          }
+          if (Array.isArray(shop.reservations) && shop.reservations.length > 0) {
+            const before = shop.reservations.length;
+            shop.reservations = shop.reservations.filter(r => !["RES-9801", "RES-9802", "RES-9803"].includes(r.id));
+            if (shop.reservations.length !== before) changed = true;
+          }
+        }
+        if (changed) {
+          localStorage.setItem(PARTNER_STORAGE_KEY_FOR_ADMIN, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
     }
   } catch (e) {
     console.warn("Error loading partner DB in admin:", e);
@@ -1922,7 +1953,57 @@ function savePartnerDb(db) {
   }
 }
 
+// 提携店舗セレクトボックス（納品フィルター＆納品先選択）を実データから動的に生成
+function populatePartnerShopSelects() {
+  const filterSelect = document.getElementById("select-filter-delivery-shop");
+  const targetSelect = document.getElementById("deliv-target-shop");
+
+  // 店舗リストの収集（PartnerDB + 登録企業Store）
+  const shopsMap = new Map();
+
+  const partnerDb = getPartnerDb();
+  if (partnerDb) {
+    Object.keys(partnerDb).forEach(id => {
+      const name = partnerDb[id]?.info?.name || id;
+      shopsMap.set(id, name);
+    });
+  }
+
+  if (window.store && Array.isArray(window.store.data?.companies)) {
+    window.store.data.companies.forEach(c => {
+      if (c && c.id) {
+        shopsMap.set(c.id, c.name || c.id);
+      }
+    });
+  }
+
+  // 1. 納品一覧フィルター
+  if (filterSelect) {
+    const cur = filterSelect.value || "ALL";
+    let opts = '<option value="ALL">すべての店舗</option>';
+    shopsMap.forEach((name, id) => {
+      opts += `<option value="${escapeHtml(id)}">${escapeHtml(name)} (${escapeHtml(id)})</option>`;
+    });
+    filterSelect.innerHTML = opts;
+    filterSelect.value = shopsMap.has(cur) || cur === "ALL" ? cur : "ALL";
+  }
+
+  // 2. 新規動画納品モーダルの納品先
+  if (targetSelect) {
+    if (shopsMap.size === 0) {
+      targetSelect.innerHTML = '<option value="" disabled selected>提携店舗が登録されていません</option>';
+    } else {
+      let opts = '<option value="" disabled selected>納品先店舗を選択してください</option>';
+      shopsMap.forEach((name, id) => {
+        opts += `<option value="${escapeHtml(id)}">${escapeHtml(name)} (${escapeHtml(id)})</option>`;
+      });
+      targetSelect.innerHTML = opts;
+    }
+  }
+}
+
 function renderAdminPartnerPortal() {
+  populatePartnerShopSelects();
   renderAdminPartnerInquiries();
   renderAdminPartnerRequests();
   renderAdminDeliveries();
@@ -2263,94 +2344,8 @@ window.renderAdminDeliveries = renderAdminDeliveries;
 const SUPPLY_CHAIN_STORAGE_KEY = "goen_girl_supply_chain_v1";
 
 const DEFAULT_SUPPLY_CHAIN_DATA = {
-  facilities: [
-    {
-      id: "fac_01",
-      pref: "栃木県",
-      city: "那須塩原市",
-      name: "社会福祉法人那須共生会 就労継続支援B型 あおぞらワークス",
-      type: "就労継続支援B型",
-      capacity: "月間3,000個",
-      address: "栃木県那須塩原市共綿1-2-3",
-      phone: "0287-62-1100",
-      rep: "支援員 山田 太郎",
-      goods: "アクリルスタンド、缶バッジ、御朱印カード、絵馬"
-    },
-    {
-      id: "fac_02",
-      pref: "栃木県",
-      city: "大田原市",
-      name: "NPO法人ひかり福祉会 就労継続支援B型 ひかり作業所",
-      type: "就労継続支援B型",
-      capacity: "月間2,500個",
-      address: "栃木県大田原市本町2-4-5",
-      phone: "0287-23-2200",
-      rep: "施設長 佐藤 和美",
-      goods: "アクリルスタンド、缶バッジ、絵馬、台紙セット"
-    },
-    {
-      id: "fac_03",
-      pref: "栃木県",
-      city: "那須町",
-      name: "社会福祉法人みどり会 就労継続支援B型 那須ふれあいの里",
-      type: "就労継続支援B型",
-      capacity: "月間2,000個",
-      address: "栃木県那須郡那須町湯本18-2",
-      phone: "0287-76-3300",
-      rep: "指導員 鈴木 健一",
-      goods: "絵馬、御朱印カード、缶バッジ、OPP個別包装"
-    },
-    {
-      id: "fac_04",
-      pref: "栃木県",
-      city: "矢板市",
-      name: "就労移行・B型多機能事業所 やいたワークス",
-      type: "就労移行支援",
-      capacity: "月間1,800個",
-      address: "栃木県矢板市本町8-12",
-      phone: "0287-43-4400",
-      rep: "支援員 高橋 宏",
-      goods: "アクリルスタンド、缶バッジ、OPP包装"
-    },
-    {
-      id: "fac_05",
-      pref: "福島県",
-      city: "白河市",
-      name: "社会福祉法人しらかわ福祉会 白河希望の家",
-      type: "就労継続支援B型",
-      capacity: "月間2,200個",
-      address: "福島県白河市中田12-1",
-      phone: "0248-22-5500",
-      rep: "施設長 遠藤 誠",
-      goods: "アクリルスタンド、缶バッジ、絵馬"
-    }
-  ],
-  suppliers: [
-    {
-      id: "sup_01",
-      name: "株式会社大日本サイン印刷 工場",
-      category: "パネル印刷（等身大/SD）",
-      leadTime: "店舗承認後 4営業日",
-      email: "order-panel@dainippon-sign-mock.jp",
-      note: "等身大スチレンパネル（スタンド金具同梱）を提携店舗へ直送（佐川急便）"
-    },
-    {
-      id: "sup_02",
-      name: "東京アクリル工芸 株式会社",
-      category: "グッズ製造（アクリル/缶バッジ）",
-      leadTime: "自動発注後 6営業日",
-      email: "order-acrylic@tokyo-craft-mock.jp",
-      note: "【最重要】就労支援施設宛て納品時に【店舗宛て印字済み送り状＆納品書】を必ず同梱すること"
-    },
-    {
-      id: "sup_03",
-      name: "日光美術印刷 ノベルティ事業部",
-      category: "印刷物（御朱印/絵馬/POP）",
-      leadTime: "発注後 5営業日",
-      email: "order-novelty@nikko-print-mock.jp",
-      note: "台紙・御朱印カード・絵馬を製造し、就労支援施設へ納品（店舗送り状同梱）"
-    }
-  ],
+  facilities: [],
+  suppliers: [],
   orders: []
 };
 
@@ -2359,14 +2354,34 @@ function getSupplyChainDb() {
     const raw = localStorage.getItem(SUPPLY_CHAIN_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.facilities && parsed.facilities.length > 0) {
-        // 例題・仮注文データを排除
-        if (Array.isArray(parsed.orders) && parsed.orders.length > 0) {
+      if (parsed && typeof parsed === "object") {
+        let changed = false;
+        // 例題就労支援施設（fac_01〜fac_05等）を排除
+        if (Array.isArray(parsed.facilities)) {
+          const before = parsed.facilities.length;
+          parsed.facilities = parsed.facilities.filter(f => f && f.id && !f.id.startsWith("fac_"));
+          if (parsed.facilities.length !== before) changed = true;
+        } else {
+          parsed.facilities = [];
+        }
+        // 例題発注業者（sup_01〜sup_03等）を排除
+        if (Array.isArray(parsed.suppliers)) {
+          const before = parsed.suppliers.length;
+          parsed.suppliers = parsed.suppliers.filter(s => s && s.id && !s.id.startsWith("sup_"));
+          if (parsed.suppliers.length !== before) changed = true;
+        } else {
+          parsed.suppliers = [];
+        }
+        // 例題注文データを排除
+        if (Array.isArray(parsed.orders)) {
           const before = parsed.orders.length;
           parsed.orders = parsed.orders.filter(o => o && o.id && !["ord_c001", "ord_c002", "ord_c003"].includes(o.id));
-          if (parsed.orders.length !== before) {
-            localStorage.setItem(SUPPLY_CHAIN_STORAGE_KEY, JSON.stringify(parsed));
-          }
+          if (parsed.orders.length !== before) changed = true;
+        } else {
+          parsed.orders = [];
+        }
+        if (changed) {
+          localStorage.setItem(SUPPLY_CHAIN_STORAGE_KEY, JSON.stringify(parsed));
         }
         return parsed;
       }
