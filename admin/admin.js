@@ -305,7 +305,7 @@ function switchAdminTab(tabId) {
     "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
     "video-production": "全国1,000店舗対応 動画制作統合管理システム (月4,000本)",
     "voice-talents": "声優・音声登録管理（実装前の運用設計）",
-    "goen-network": "ご縁ネットワーク基盤（地域紹介可能施設・許諾管理）",
+    "goen-network": "紹介先企業・店舗 登録管理 ＆ ご縁ネットワーク基盤（地域紹介施設・写真素材）",
     "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
     meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳",
     illustrators: "イラストレーター管理（登録・担当地域・納品修正・報酬振込先）"
@@ -1117,6 +1117,15 @@ function renderKPIs() {
 
   if (renEl) renEl.textContent = activeCount > 0 ? "100%" : "0%";
   if (renSubEl) renSubEl.textContent = activeCount > 0 ? "中途解約 0件 (1年自動更新)" : "提携企業数 0 件";
+  // 紹介先企業・店舗の登録件数KPI同期
+  try {
+    const rawSpots = localStorage.getItem('goen_spot_registrations_v1');
+    const spotList = rawSpots ? JSON.parse(rawSpots) : [];
+    const spotKpi = document.getElementById('kpi-spot-registration-count');
+    const spotBadge = document.getElementById('badge-spot-registrations');
+    if (spotKpi) spotKpi.textContent = `${spotList.length} 件`;
+    if (spotBadge) spotBadge.textContent = spotList.length.toString();
+  } catch (_) {}
 }
 
 function renderDashboard() {

@@ -60,8 +60,8 @@
       <button class="nav-item" data-tab="voice-talents" style="background: rgba(101, 84, 192, 0.10); border-left: 3px solid #6554c0; font-weight: 700;">
         <span class="nav-icon">🎙️</span> 声優・音声登録管理（設計）
       </button>
-      <button class="nav-item" data-tab="goen-network" id="nav-btn-goen-network" style="background: rgba(0, 135, 90, 0.08); border-left: 3px solid #00875a; font-weight: 700;">
-        <span class="nav-icon">🌸</span> ご縁ネットワーク (地域施設管理)
+      <button class="nav-item" data-tab="goen-network" id="nav-btn-goen-network" style="background: rgba(0, 82, 204, 0.08); border-left: 3px solid #0052cc; font-weight: 700;">
+        <span class="nav-icon">📩</span> 紹介先店舗・ご縁ネットワーク <span class="nav-badge" id="badge-spot-registrations" style="background:#0052cc; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:4px;">0</span>
       </button>
       <button class="nav-item" data-tab="supply-chain">
         <span class="nav-icon">🏭</span> サプライチェーン・就労支援
@@ -174,7 +174,13 @@
             <div class="kpi-title">サブスク年間継続率</div>
             <div class="kpi-value" id="kpi-renewal-rate">0%</div>
             <div class="kpi-meta" id="kpi-renewal-sub">提携企業数 0 件</div>
+          
+          <div class="kpi-card" style="border-left: 4px solid #0052cc; cursor: pointer; background: #fafcff;" onclick="switchAdminTab('goen-network')">
+            <div class="kpi-title" style="color: #0043a8;">📩 紹介先店舗 案内登録数</div>
+            <div class="kpi-value" id="kpi-spot-registration-count" style="color: #0052cc;">0 件</div>
+            <div class="kpi-meta"><span style="color: #0052cc; font-weight: 700;">写真・見どころ提供施設 ↗</span></div>
           </div>
+        </div>
         </div>
 
         <!-- Monthly Sales Trend Chart (CSS Grid Visual) -->
@@ -217,6 +223,17 @@
 
       <!-- 2. COMPANIES TAB -->
       <section class="tab-pane" id="tab-companies">
+        <!-- 紹介先店舗登録への誘導バナー -->
+        <div style="background: #f0f7ff; border: 1px solid #b9d5ff; border-radius: 8px; padding: 12px 18px; margin-bottom: 18px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong style="color: #0043a8;">📩 紹介先企業・店舗へのご案内 (spot/) から登録されたデータをお探しですか？</strong>
+            <p style="margin: 2px 0 0; color: #555; font-size: 12px;">Web案内から登録された紹介先店舗・提供写真素材は、専用の管理タブにリアルタイム集約されています。</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="switchAdminTab('goen-network')">
+            📩 紹介先登録一覧を見る ↗
+          </button>
+        </div>
+
         <div class="card-panel">
           <div class="card-panel-header">
             <div class="card-panel-title">提携企業・店舗一覧（全登録データ）</div>
