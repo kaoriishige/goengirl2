@@ -444,40 +444,13 @@ const CHARACTER_META = {
 
 // 企画投票の選択肢
 const VOTE_CANDIDATES = [
-  { id: "VOTE_01", title: "栃木3市連携 湯巡り御朱印スタンプラリー", titleEn: "3-City Onsen Sacred Shrine Stamp Rally", votes: 42, desc: "那須塩原・那須・大田原の温泉施設とコラボした特製スタンプ帳企画", descEn: "Special collectible pilgrimage stamp book across Shiobara, Nasu, and Otawara hot springs." },
-  { id: "VOTE_02", title: "狩野みるく 那須ミッドシティホテルコラボ 宿泊体験プラン", titleEn: "Milk Karino Hotel Mid-City Special Stay Plan", votes: 68, desc: "那須塩原の生乳を使用した特製チーズケーキ＆缶バッジセット", descEn: "Exclusive package with fresh local farm cheesecake & limited collectible badge." },
-  { id: "VOTE_03", title: "那須乃つつじ＆大俵ちか 合同秋祭りミニ色紙", titleEn: "Tsutsuji & Chika Joint Autumn Festival Shikishi", votes: 35, desc: "高野山真言宗 高福寺例大祭・与一まつり記念の合同記念品", descEn: "Joint artwork commemorating Kofukuji Grand Festival & Samurai Yoichi Matsuri." }
+  { id: "VOTE_01", title: "栃木3市連携 湯巡り御朱印スタンプラリー", titleEn: "3-City Onsen Sacred Shrine Stamp Rally", votes: 0, desc: "那須塩原・那須・大田原の温泉施設とコラボした特製スタンプ帳企画", descEn: "Special collectible pilgrimage stamp book across Shiobara, Nasu, and Otawara hot springs." },
+  { id: "VOTE_02", title: "狩野みるく 那須ミッドシティホテルコラボ 宿泊体験プラン", titleEn: "Milk Karino Hotel Mid-City Special Stay Plan", votes: 0, desc: "那須塩原の生乳を使用した特製チーズケーキ＆缶バッジセット", descEn: "Exclusive package with fresh local farm cheesecake & limited collectible badge." },
+  { id: "VOTE_03", title: "那須乃つつじ＆大俵ちか 合同秋祭りミニ色紙", titleEn: "Tsutsuji & Chika Joint Autumn Festival Shikishi", votes: 0, desc: "高野山真言宗 高福寺例大祭・与一まつり記念の合同記念品", descEn: "Joint artwork commemorating Kofukuji Grand Festival & Samurai Yoichi Matsuri." }
 ];
 
-// コミュニティ初期投稿データ
-const INITIAL_POSTS = [
-  {
-    id: "P001",
-    userName: "とちぎ巡礼団",
-    userNameEn: "Tochigi Pilgrim",
-    userPlan: "共創会員",
-    character: "狩野みるく",
-    spotName: "那須ミッドシティホテル",
-    region: "那須塩原市",
-    text: "那須ミッドシティホテルのロビーでみるくちゃんの等身大パネルに会えました！フロントの方も親切で最高でした。",
-    textEn: "Met Milk's life-sized standee right at the Nasu Mid-City Hotel lobby! The front desk staff was super helpful and welcoming.",
-    likes: 12,
-    date: "2026-09-17"
-  },
-  {
-    id: "P002",
-    userName: "つつじ推し",
-    userNameEn: "Tsutsuji Fan",
-    userPlan: "応援会員",
-    character: "那須乃つつじ",
-    spotName: "高野山真言宗 高福寺",
-    region: "那須町",
-    text: "高野山真言宗 高福寺でつつじちゃんの巫女装束を拝見！境内を散策しながら限定の御朱印も受けることができました。",
-    textEn: "Saw Tsutsuji in her sacred shrine maiden attire at Kofukuji Temple! Received the exclusive temple stamp while admiring the serene grounds.",
-    likes: 18,
-    date: "2026-09-16"
-  }
-];
+// コミュニティ初期投稿データ（※例題投稿は完全排除のクリーン状態）
+const INITIAL_POSTS = [];
 
 // Haversine距離計算（メートル）
 function calculateDistance(lat1, lon1, lat2, lon2) {
@@ -562,7 +535,17 @@ class MemberManager {
   loadPosts() {
     try {
       const stored = localStorage.getItem(this.postsKey);
-      if (stored) return JSON.parse(stored);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const cleaned = parsed.filter(p => p && p.id && !["P001", "P002"].includes(p.id));
+          if (cleaned.length !== parsed.length) {
+            localStorage.setItem(this.postsKey, JSON.stringify(cleaned));
+          }
+          return cleaned;
+        }
+        return parsed;
+      }
     } catch (e) {}
     localStorage.setItem(this.postsKey, JSON.stringify(INITIAL_POSTS));
     return JSON.parse(JSON.stringify(INITIAL_POSTS));

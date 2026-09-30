@@ -49,9 +49,7 @@ function renderPartnerMonthlyVideoSection() {
 
     <!-- 今月の動画4本 カードグリッド -->
       <div style="margin-bottom: 30px;">
-      <div style="background:#e0f2fe; border:1px solid #7dd3fc; border-radius:8px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#0c4a6e;">
-        <strong>🧪 添付デモ動画を3本表示中</strong><br>納品済み動画は「動画DL・本文コピー・SNS投稿報告」、確認待ち動画は「承認・修正依頼」の操作を試せます。これは納品画面の動作確認用サンプルです。
-      </div>
+      ${projects.length > 0 ? "" : '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px 20px; margin-bottom:18px; font-size:13px; color:#64748b; text-align:center;">現在、進行中または納品済みの動画はありません。</div>'}
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
         <div>
           <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0 0 4px;">🎬 ${targetMonthLabel} 配信動画4本</h3>

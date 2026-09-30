@@ -213,7 +213,13 @@ function renderVideoDashboard(container, projects) {
             </tr>
           </thead>
           <tbody>
-            ${projects.map(p => {
+            ${projects.length === 0 ? `
+              <tr>
+                <td colspan="7" style="text-align:center; padding:32px; color:#6b778c;">
+                  現在、進行中または納品済みの動画制作プロジェクトはありません。
+                </td>
+              </tr>
+            ` : projects.map(p => {
               let statusPillClass = "status-pending";
               if (p.status === "納品済み" || p.status === "承認済み") statusPillClass = "status-active";
               if (p.status.includes("確認待ち")) statusPillClass = "status-warning";
@@ -280,7 +286,13 @@ function renderVideoPlans(container, projects) {
             </tr>
           </thead>
           <tbody>
-            ${projects.map(p => `
+            ${projects.length === 0 ? `
+              <tr>
+                <td colspan="7" style="text-align:center; padding:32px; color:#6b778c;">
+                  現在、企画中の動画枠はありません。
+                </td>
+              </tr>
+            ` : projects.map(p => `
               <tr>
                 <td><code>${p.project_id.split('_').slice(-2).join('_')}</code></td>
                 <td><strong>${escapeHtml(p.store_name)}</strong><br><small>${p.month} #${p.slot_no}</small></td>

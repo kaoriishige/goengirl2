@@ -7,7 +7,7 @@ const ADMIN_STORAGE_KEY = "goen_girl_admin_db_permanent";
 let selectedVideoRequestAssets = [];
 const selectedVideoRequestAssetPreviewUrls = new Map();
 
-// デフォルトデータ（店舗初期データ）
+// デフォルトデータ（店舗初期データ：例題・仮データ完全排除のクリーン状態）
 const DEFAULT_PARTNER_DB = {
   // C001: 那須ミッドシティホテル
   "C001": {
@@ -25,130 +25,11 @@ const DEFAULT_PARTNER_DB = {
       plan: "PR動画月4本プラン + 等身大パネル",
       status: "契約中"
     },
-    deliveries: [
-      {
-        id: "DELIV_01",
-        type: "self",
-        title: "【那須塩原駅徒歩3分】那須観光・ビジネスの特等席！那須ミッドシティホテルへようこそ🌸",
-        caption: "JR那須塩原駅西口から徒歩3分の好アクセス！✨\n清潔で心地よい客室と、地元の旬の味覚をふんだんに取り入れた朝食ビュッフェが大好評のホテルです🏨\n\nロビーでは那須塩原市の守護ガール「狩野みるくちゃん」の等身大パネルが皆さまをお出迎え中！\nホテル限定のコラボグッズもフロントにて好評販売中です🎁\n那須へのご旅行やワーケーションに、ぜひご縁を結びにいらしてくださいね！\n\n📍栃木県那須塩原市方京1-1-10\n☎ 0287-67-1400\nチェックイン 15:00〜 / チェックアウト 10:00",
-        hashtags: "#ご縁ガール #那須ミッドシティホテル #狩野みるく #那須塩原 #那須観光 #那須ホテル #聖地巡礼 #ご当地キャラ #駅近ホテル #栃木旅行",
-        videoSrc: "../assets/karino-milk-sample-web.mp4",
-        deliveryDate: "2026-09-10",
-        posted: true
-      },
-      {
-        id: "DELIV_02",
-        type: "neighbor",
-        targetShop: "手打ち蕎麦処 柏屋",
-        targetSns: "@kashiwaya_soba",
-        title: "【ホテルから車で8分】地元民が通う名店！手打ち蕎麦処 柏屋さんの絶品鴨せいろ🥢",
-        caption: "那須ミッドシティホテルに泊まったらぜひ立ち寄ってほしい、地元で愛され続ける「手打ち蕎麦処 柏屋」さんをご紹介！✨\n\n地元那須産の厳選そば粉を石臼で丁寧に挽いた十割蕎麦は、芳醇な香りとコシが抜群！\n香ばしく焼き上げた鴨肉と葱の旨味が染み出たつゆでいただく「鴨せいろ」はまさに絶品です😋\n\n当ホテルの守護ガール・狩野みるくちゃんも太鼓判！\nホテルご宿泊の際のランチにぜひ足を運んでみてくださいね🌸\n\n📍那須塩原市大原間\n※取材・掲載ご協力：手打ち蕎麦処 柏屋 様",
-        hashtags: "#ご縁ガール #那須グルメ #手打ち蕎麦柏屋 #那須ランチ #鴨せいろ #那須塩原 #那須ミッドシティホテル #狩野みるく #地域周遊",
-        videoSrc: "../assets/karino-milk-sample-web.mp4",
-        deliveryDate: "2026-09-12",
-        posted: true
-      },
-      {
-        id: "DELIV_03",
-        type: "neighbor",
-        targetShop: "那須高原パン工房 ベルフルール",
-        targetSns: "@belles_fleurs_nasu",
-        title: "【旅のお土産に】契約農家の完熟とちおとめ使用🍓絶品プレミアムブレッド！",
-        caption: "ホテルスタッフもプライベートで買いに通う、那須の人気ベーカリー「ベルフルール」さんをご紹介🥐\n\n一番人気は栃木県産完熟とちおとめを練り込んだ「プレミアムブレッド」！\n袋を開けた瞬間にふわっと広がる甘いイチゴの香りと、もっちりしっとりした食感がたまりません🍓\n\n那須ミッドシティホテルでのご宿泊の帰り道に、ご家族やご友人へのお土産にも大人気です！\nみるくちゃんのアクスタと一緒に写真を撮るのもおすすめですよ✨\n\n📍栃木県那須塩原市\n※取材・掲載ご協力：那須高原パン工房 ベルフルール 様",
-        hashtags: "#ご縁ガール #那須パン屋 #ベルフルール #とちおとめブレッド #那須お土産 #那須ミッドシティホテル #狩野みるく #那須スイーツ",
-        videoSrc: "../assets/karino-milk-sample-web.mp4",
-        deliveryDate: "2026-09-15",
-        posted: false
-      },
-      {
-        id: "DELIV_04",
-        type: "neighbor",
-        targetShop: "黒磯ブロートハイム",
-        targetSns: "@kuroiso_brotheim",
-        title: "【レトロな黒磯の街歩き】香ばしいドイツパンと自家製ソーセージのサンドイッチ🥪",
-        caption: "ホテルから電車で1駅、アートとレトロなカフェで人気の黒磯エリアへ！\n本格的なライ麦パンと手作りデリカテッセンが並ぶ「黒磯ブロートハイム」さんをご紹介します🥨\n\n噛むほどに小麦の旨みが広がるブレッツェルや、ハーブ香る自家製ソーセージサンドはランチやおやつに最高！\n歴史ある街並みを散策しながら、ぜひ立ち寄ってみてくださいね🌸\n\n📍栃木県那須塩原市本町\n※取材・掲載ご協力：黒磯ブロートハイム 様",
-        hashtags: "#ご縁ガール #黒磯散策 #黒磯ブロートハイム #那須塩原カフェ #那須ミッドシティホテル #狩野みるく #ドイツパン",
-        videoSrc: "../assets/karino-milk-sample-web.mp4",
-        deliveryDate: "2026-09-18",
-        posted: false
-      }
-    ],
-    neighbors: [
-      {
-        id: "NB_01",
-        name: "手打ち蕎麦処 柏屋",
-        category: "飲食店（十割蕎麦・和食）",
-        address: "栃木県那須塩原市大原間西1-12-8",
-        hours: "11:00〜15:00 / 木曜定休",
-        photoUrl: "https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?auto=format&fit=crop&w=400&q=80",
-        googleMapUrl: "https://maps.google.com/?q=手打ち蕎麦処+柏屋",
-        reason: "当ホテルから車で約5分！石臼挽き十割蕎麦が絶品でランチに最適です。",
-        sns: "@kashiwaya_soba",
-        permission: "承諾済み（外観紹介OK）",
-        photosCount: 1,
-        videoStatus: "外観特化動画 納品済",
-        collabStatus: "Instagram共同投稿 完了"
-      },
-      {
-        id: "NB_02",
-        name: "那須高原パン工房 ベルフルール",
-        category: "ベーカリー・カフェ",
-        address: "栃木県那須郡那須町湯本494-15",
-        hours: "9:00〜17:00 / 年中無休",
-        photoUrl: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80",
-        googleMapUrl: "https://maps.google.com/?q=那須高原パン工房+ベルフルール",
-        reason: "那須旅行のお土産に大人気！とちおとめブレッドが名物です。",
-        sns: "@belles_fleurs_nasu",
-        permission: "承諾済み（外観紹介OK）",
-        photosCount: 1,
-        videoStatus: "外観特化動画 納品済",
-        collabStatus: "タグ付けシェア 依頼中"
-      },
-      {
-        id: "NB_03",
-        name: "黒磯ブロートハイム",
-        category: "ドイツパン・デリ",
-        address: "栃木県那須塩原市本町5-2",
-        hours: "10:00〜18:00 / 月火定休",
-        photoUrl: "https://images.unsplash.com/photo-1586985289688-ca3cf47d3e6e?auto=format&fit=crop&w=400&q=80",
-        googleMapUrl: "https://maps.google.com/?q=黒磯ブロートハイム",
-        reason: "本格ライ麦パンとサンドイッチ。黒磯街歩きのお供におすすめ。",
-        sns: "@kuroiso_brotheim",
-        permission: "承諾済み（外観紹介OK）",
-        photosCount: 1,
-        videoStatus: "外観特化動画 納品済",
-        collabStatus: "投稿予定"
-      }
-    ],
-    inquiries: [
-      {
-        id: "INQ_01",
-        date: "2026-09-14 11:30",
-        category: "動画に関する相談",
-        subject: "10月分の動画でハロウィン限定衣装の紹介を入れたいです",
-        message: "お世話になっております。那須ミッドシティホテルの泉です。\n10月のショート動画の1本で、フロントのハロウィン装飾と、みるくちゃんの限定グッズを一緒に紹介したいのですが可能でしょうか？写真素材は来週撮影してアップロードできます。",
-        status: "回答済",
-        reply: "泉様、いつもありがとうございます！ご縁ガール運営事務局の菊地です。\nハロウィン企画、大変素晴らしいですね！ぜひ10月第1週の動画として制作させていただきたく存じます。「素材提供・企画リクエスト」タブより、写真3〜5枚をお送りいただけますと幸いです。よろしくお願いいたします！"
-      }
-    ],
-    reservations: [
-      {
-        id: "RES-9801",
-        customerName: "佐藤 健一 様 (みるく推し)",
-        item: "那須ミッドシティホテル限定 狩野みるく アクリルスタンド",
-        date: "2026-09-22",
-        price: 1650,
-        status: "予約中（未引渡）"
-      },
-      {
-        id: "RES-9802",
-        customerName: "高橋 さくら 様",
-        item: "ご縁ガール 公式巡礼記念御朱印帳（那須塩原版）",
-        date: "2026-09-25",
-        price: 2200,
-        status: "予約中（未引渡）"
-      }
-    ]
+    deliveries: [],
+    neighbors: [],
+    inquiries: [],
+    reservations: [],
+    requests: []
   },
 
   // C002: 高野山真言宗 高福寺
@@ -157,64 +38,21 @@ const DEFAULT_PARTNER_DB = {
       id: "C002",
       name: "高野山真言宗 高福寺",
       industry: "寺社・仏閣",
-      representative: "社務所（住職）",
-      phone: "0287762301",
-      email: "info@nasu-yuzen.jp",
+      representative: "住職",
+      phone: "0287762247",
+      email: "info@kofukuji-nasu.jp",
       address: "栃木県那須郡那須町大字高久甲578",
       character: "那須乃つつじ",
       characterImg: "../assets/nasuno-tsutsuji.png",
-      costume: "清楚な和装・巫女風コラボ衣装 設置中",
+      costume: "参拝装束コラボ衣装 設置中",
       plan: "PR動画月4本プラン + 等身大パネル",
       status: "契約中"
     },
-    deliveries: [
-      {
-        id: "DELIV_01_C002",
-        type: "self",
-        title: "【那須の静寂と祈り】弘法大師ゆかりの古刹・高福寺で心洗われるひとときを🌸",
-        caption: "緑豊かな自然に抱かれた高野山真言宗「高福寺」。\n境内には那須町の守護ガール・那須乃つつじちゃんの清楚な和装パネルが設置されています✨\n参拝記念の限定御朱印や心安らぐお守りも社務所にて授与中。\n日々の喧騒を離れ、清らかなご縁を結びにお参りくださいね🙏",
-        hashtags: "#ご縁ガール #高福寺 #那須乃つつじ #那須町 #寺社巡り #限定御朱印 #パワースポット #和装キャラ",
-        videoSrc: "../assets/nasuno-tsutsuji-sample-web.mp4",
-        deliveryDate: "2026-09-10",
-        posted: true
-      },
-      {
-        id: "DELIV_02_C002",
-        type: "neighbor",
-        targetShop: "那須湯菜料理 芽瑠鼓",
-        targetSns: "@nasu_meruco",
-        title: "【参拝のあとに味わう】那須の旬野菜をたっぷり使った身体に優しい和食ランチ🍃",
-        caption: "高福寺へのご参拝と合わせてぜひ訪れてほしい、地元野菜の美味しさを引き出す「芽瑠鼓（めるこ）」さんをご紹介！\n色鮮やかな季節の小鉢が並ぶランチは、参拝後の心と身体を優しく満たしてくれます。\n那須乃つつじちゃんもおすすめの癒やしスポットです🌸",
-        hashtags: "#ご縁ガール #那須乃つつじ #高福寺 #那須グルメ #芽瑠鼓 #野菜ランチ #那須町観光 #地域周遊",
-        videoSrc: "../assets/nasuno-tsutsuji-sample-web.mp4",
-        deliveryDate: "2026-09-14",
-        posted: false
-      }
-    ],
-    neighbors: [
-      {
-        id: "NB_C002_01",
-        name: "那須湯菜料理 芽瑠鼓",
-        category: "飲食店（和食・野菜料理）",
-        reason: "お寺から車で5分。参拝客にぴったりの身体に優しい和食コースを提供。",
-        sns: "@nasu_meruco",
-        permission: "承諾済み（写真使用OK）",
-        photosCount: 4,
-        videoStatus: "動画完成・納品済",
-        collabStatus: "投稿予定"
-      }
-    ],
+    deliveries: [],
+    neighbors: [],
     inquiries: [],
-    reservations: [
-      {
-        id: "RES-9803",
-        customerName: "鈴木 美咲 様",
-        item: "高福寺限定 那須乃つつじ 参拝記念絵馬",
-        date: "2026-09-23",
-        price: 1200,
-        status: "予約中（未引渡）"
-      }
-    ]
+    reservations: [],
+    requests: []
   },
 
   // C003: 光丸山法輪寺
@@ -233,33 +71,11 @@ const DEFAULT_PARTNER_DB = {
       plan: "PR動画月4本プラン + 等身大パネル",
       status: "契約中"
     },
-    deliveries: [
-      {
-        id: "DELIV_01_C003",
-        type: "self",
-        title: "【大田原の守護ガール】大俵ちかちゃんがご案内！日本一の巨大天狗面と名刹・光丸山法輪寺👺",
-        caption: "西行法師ゆかりの西行桜や、日本一の大天狗面で知られる光丸山法輪寺！\n元気いっぱいな大田原市のご縁ガール「大俵ちかちゃん」の等身大パネルが参拝者の皆様をお出迎え中🏹\n一矢必中！ご縁の矢を放って、最高の出会いとご利益をつかみ取りましょう！",
-        hashtags: "#ご縁ガール #光丸山法輪寺 #大俵ちか #大田原市 #大天狗 #西行桜 #パワースポット #聖地巡礼",
-        videoSrc: "../assets/otawara-chika-sample-web.mp4",
-        deliveryDate: "2026-09-11",
-        posted: true
-      }
-    ],
-    neighbors: [
-      {
-        id: "NB_C003_01",
-        name: "なかがわ水遊園",
-        category: "観光・水族館",
-        reason: "大田原の那珂川の自然を体感できる大人気スポット。ファミリーにもおすすめ。",
-        sns: "@nakagawa_aquarium",
-        permission: "承諾済み（写真使用OK）",
-        photosCount: 5,
-        videoStatus: "制作準備中",
-        collabStatus: "承諾済み"
-      }
-    ],
+    deliveries: [],
+    neighbors: [],
     inquiries: [],
-    reservations: []
+    reservations: [],
+    requests: []
   }
 };
 
@@ -288,12 +104,54 @@ class PartnerStore {
     } catch (e) {}
   }
 
+  // 既存のブラウザキャッシュ内に残っている例題・デモデータを完全クリーンアップ
+  cleanDemoData(partnerDb) {
+    if (!partnerDb || typeof partnerDb !== "object") return false;
+    let modified = false;
+    for (const shopId in partnerDb) {
+      const shop = partnerDb[shopId];
+      if (!shop) continue;
+      if (Array.isArray(shop.deliveries) && shop.deliveries.length > 0) {
+        const before = shop.deliveries.length;
+        shop.deliveries = shop.deliveries.filter(d => !["DELIV_01", "DELIV_02", "DELIV_03", "DELIV_04", "DELIV_01_C002", "DELIV_01_C003"].includes(d.id));
+        if (shop.deliveries.length !== before) modified = true;
+      }
+      if (Array.isArray(shop.neighbors) && shop.neighbors.length > 0) {
+        const before = shop.neighbors.length;
+        shop.neighbors = shop.neighbors.filter(n => !["NB_01", "NB_02", "NB_03", "NB_C002_01", "NB_C002_02", "NB_C003_01"].includes(n.id));
+        if (shop.neighbors.length !== before) modified = true;
+      }
+      if (Array.isArray(shop.inquiries) && shop.inquiries.length > 0) {
+        const before = shop.inquiries.length;
+        shop.inquiries = shop.inquiries.filter(i => !["INQ_01"].includes(i.id));
+        if (shop.inquiries.length !== before) modified = true;
+      }
+      if (Array.isArray(shop.reservations) && shop.reservations.length > 0) {
+        const before = shop.reservations.length;
+        shop.reservations = shop.reservations.filter(r => !["RES-9801", "RES-9802", "RES-9803"].includes(r.id));
+        if (shop.reservations.length !== before) modified = true;
+      }
+      if (Array.isArray(shop.requests) && shop.requests.length > 0) {
+        const before = shop.requests.length;
+        shop.requests = shop.requests.filter(r => !["REQ-01", "REQ-02"].includes(r.id));
+        if (shop.requests.length !== before) modified = true;
+      }
+    }
+    return modified;
+  }
+
   load() {
     try {
       const stored = localStorage.getItem(PARTNER_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed && parsed["C001"]) return parsed;
+        if (parsed && typeof parsed === "object") {
+          const changed = this.cleanDemoData(parsed);
+          if (changed) {
+            localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
+          }
+          if (parsed["C001"]) return parsed;
+        }
       }
     } catch (e) {
       console.warn("Error loading partner DB:", e);

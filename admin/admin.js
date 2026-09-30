@@ -2351,71 +2351,7 @@ const DEFAULT_SUPPLY_CHAIN_DATA = {
       note: "台紙・御朱印カード・絵馬を製造し、就労支援施設へ納品（店舗送り状同梱）"
     }
   ],
-  orders: [
-    {
-      id: "ord_c001",
-      shopId: "C001",
-      shopName: "那須ミッドシティホテル",
-      pref: "栃木県",
-      city: "那須塩原市",
-      shopAddress: "栃木県那須塩原市方京1-1-10",
-      facilityId: "fac_01",
-      facilityName: "あおぞらワークス（那須塩原市）",
-      panelStatus: "店舗納品完了（設置稼働中）",
-      panelCarrier: "ヤマト運輸",
-      panelTrackingNo: "3892-1029-4401",
-      panelDesignApproved: true,
-      goodsStatus: "就労施設にて個別包装中",
-      goodsPkg: "ベーシックパック (アクスタ50個 / 缶バッジ100個)",
-      goodsFactoryDate: "2026-09-15 (出荷済)",
-      goodsFacilityDate: "2026-09-17 (施設受入・包装作業中)",
-      goodsShippingPlanDate: "2026-09-22 (店舗発送予定)",
-      storeCarrier: "佐川急便",
-      storeTrackingNo: "9910-4420-1123"
-    },
-    {
-      id: "ord_c002",
-      shopId: "C002",
-      shopName: "高福寺",
-      pref: "栃木県",
-      city: "那須塩原市",
-      shopAddress: "栃木県那須塩原市上厚崎345",
-      facilityId: "fac_01",
-      facilityName: "あおぞらワークス（那須塩原市）",
-      panelStatus: "印刷工場にて製造中",
-      panelCarrier: "佐川急便",
-      panelTrackingNo: "2841-9902-1188",
-      panelDesignApproved: true,
-      goodsStatus: "工場製造中（就労施設へ納品手配中）",
-      goodsPkg: "スターターパック (アクスタ30個 / 絵馬50枚)",
-      goodsFactoryDate: "2026-09-18 (工場製造中)",
-      goodsFacilityDate: "2026-09-21 (施設納品予定)",
-      goodsShippingPlanDate: "2026-09-24 (店舗発送予定)",
-      storeCarrier: "佐川急便",
-      storeTrackingNo: "印刷工場にて伝票同梱準備中"
-    },
-    {
-      id: "ord_c003",
-      shopId: "C003",
-      shopName: "光丸山法輪寺",
-      pref: "栃木県",
-      city: "大田原市",
-      shopAddress: "栃木県大田原市佐久山2553",
-      facilityId: "fac_02",
-      facilityName: "ひかり作業所（大田原市）",
-      panelStatus: "デザイン店舗確認待ち（未承認）",
-      panelCarrier: "-",
-      panelTrackingNo: "-",
-      panelDesignApproved: false,
-      goodsStatus: "店舗デザイン承認後に自動発注",
-      goodsPkg: "プレミアムパック (アクスタ100個 / 缶バッジ200個)",
-      goodsFactoryDate: "-",
-      goodsFacilityDate: "-",
-      goodsShippingPlanDate: "-",
-      storeCarrier: "-",
-      storeTrackingNo: "-"
-    }
-  ]
+  orders: []
 };
 
 function getSupplyChainDb() {
@@ -2423,7 +2359,17 @@ function getSupplyChainDb() {
     const raw = localStorage.getItem(SUPPLY_CHAIN_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.facilities && parsed.facilities.length > 0) return parsed;
+      if (parsed && parsed.facilities && parsed.facilities.length > 0) {
+        // 例題・仮注文データを排除
+        if (Array.isArray(parsed.orders) && parsed.orders.length > 0) {
+          const before = parsed.orders.length;
+          parsed.orders = parsed.orders.filter(o => o && o.id && !["ord_c001", "ord_c002", "ord_c003"].includes(o.id));
+          if (parsed.orders.length !== before) {
+            localStorage.setItem(SUPPLY_CHAIN_STORAGE_KEY, JSON.stringify(parsed));
+          }
+        }
+        return parsed;
+      }
     }
   } catch (e) {
     console.warn("Error loading supply chain DB:", e);

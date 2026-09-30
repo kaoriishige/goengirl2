@@ -48,6 +48,13 @@
         <span>ダッシュボード</span>
       </button>
 
+      <div class="nav-section-label">企画・紹介先アシスタント</div>
+      <button class="nav-btn" data-tab="industry-proposal" id="nav-btn-industry-proposal" style="background: rgba(99, 102, 241, 0.08); font-weight: 700; color: #4338ca;">
+        <span class="nav-icon">💡</span>
+        <span>業種別 企画＆紹介先提案</span>
+        <span class="nav-badge" style="background: #4f46e5; color: #fff;">AI提案</span>
+      </button>
+
       <div class="nav-section-label">まず行う3つの操作</div>
       <button class="nav-btn" data-tab="request">
         <span class="nav-icon">①</span>
@@ -731,6 +738,13 @@
       </section>
 
       <!-- ===================================================================
+           TAB: 業種別・紹介先＆動画制作企画 AI提案
+           =================================================================== -->
+      <section class="tab-pane" id="tab-industry-proposal">
+        <!-- Rendered by js/industry_proposal_engine.js -->
+      </section>
+
+      <!-- ===================================================================
            TAB 6: 素材提供・企画リクエスト
            =================================================================== -->
       <section class="tab-pane" id="tab-request">
@@ -740,6 +754,22 @@
               <h2 class="card-title"><span class="icon">🎬</span> 自店の動画を運営へ依頼する</h2>
               <p class="card-subtitle">テーマ・伝えたいこと・写真3〜5枚を送るだけです。写真ごとに「この画像で何を伝えるか」を入力してください。</p>
             </div>
+          </div>
+
+          <!-- 業種別企画提案クイック呼び出しバナー -->
+          <div style="background: linear-gradient(135deg, #eef2ff, #e0e7ff); border: 1px solid #c7d2fe; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 24px;">💡</span>
+              <div>
+                <strong style="color: #3730a3; font-size: 13px;">企画や紹介先でお悩みですか？</strong>
+                <p style="margin: 2px 0 0; font-size: 12px; color: #4338ca;">
+                  お寺・レジャー・道の駅・温泉など、業種に合わせた「おすすめ紹介先」と「30秒企画・セリフ案」を自動提案しています。
+                </p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm" style="background: #4f46e5; color: #fff; font-weight: 700; border: none; padding: 6px 14px;" onclick="switchTab('industry-proposal')">
+              💡 業種別AI提案を見る ↗
+            </button>
           </div>
 
           <div class="alert-box alert-info" style="margin-bottom:18px; font-size:13px;">
@@ -1066,6 +1096,7 @@
   <script src="js/partner_monthly_video.js"></script>
   <script src="js/partner_goen_network.js"></script>
   <script src="js/partner_self_network_listing.js?v=20260924_preview_remove"></script>
+  <script src="js/industry_proposal_engine.js"></script>
   <script src="partner.js?v=20260924_image_preview"></script>
 </body>
 </html>
