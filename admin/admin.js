@@ -3296,3 +3296,122 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
+
+
+// ==========================================
+// 企業・店舗管理のサブタブ切替（契約店舗 vs 紹介先店舗）
+// ==========================================
+function switchCompanySubtab(subtab) {
+  const btnContract = document.getElementById('btn-subtab-contract-companies');
+  const btnSpot = document.getElementById('btn-subtab-spot-companies');
+  const panelContract = document.getElementById('company-contract-subtab-panel');
+  const panelSpot = document.getElementById('company-spot-subtab-panel');
+
+  if (subtab === 'spots') {
+    if (btnContract) { btnContract.classList.remove('btn-primary'); btnContract.classList.add('btn-secondary'); }
+    if (btnSpot) { btnSpot.classList.remove('btn-secondary'); btnSpot.classList.add('btn-primary'); }
+    if (panelContract) panelContract.style.display = 'none';
+    if (panelSpot) panelSpot.style.display = 'block';
+    renderCompanySpotSubtab();
+  } else {
+    if (btnContract) { btnContract.classList.remove('btn-secondary'); btnContract.classList.add('btn-primary'); }
+    if (btnSpot) { btnSpot.classList.remove('btn-primary'); btnSpot.classList.add('btn-secondary'); }
+    if (panelContract) panelContract.style.display = 'block';
+    if (panelSpot) panelSpot.style.display = 'none';
+  }
+}
+window.switchCompanySubtab = switchCompanySubtab;
+
+function renderCompanySpotSubtab() {
+  const container = document.getElementById('company-spot-registrations-container');
+  const badgeSubtab = document.getElementById('badge-spot-subtab');
+  const badgeNav = document.getElementById('badge-spot-registrations');
+  let spots = [];
+  try {
+    const raw = localStorage.getItem('goen_spot_registrations_v1');
+    spots = raw ? JSON.parse(raw) : [];
+  } catch (_) { spots = []; }
+
+  if (badgeSubtab) badgeSubtab.textContent = spots.length.toString();
+  if (badgeNav) badgeNav.textContent = spots.length.toString();
+
+  if (!container) return;
+
+  if (spots.length === 0) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 32px 16px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0;">
+        <div style="font-size: 36px; margin-bottom: 8px;">📂</div>
+        <strong style="color: #172b4d; font-size: 14px; display: block; margin-bottom: 4px;">ご案内登録された紹介先企業・店舗はまだありません</strong>
+        <p style="font-size: 12px; color: #5e6c84; margin-bottom: 14px;">
+          提携店からの案内URL（spot/）経由で登録されたデータがここに表示されます。
+        </p>
+        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+          <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700;">
+            📩 紹介先登録フォームを開く ↗
+          </a>
+          <button class="btn btn-secondary btn-sm" style="border: 1px solid #0052cc; color: #0052cc;" onclick="if(window.addDemoSpotRegistration){window.addDemoSpotRegistration(); renderCompanySpotSubtab();}">
+            🧪 サンプル紹介先店舗を1件登録して確認する
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px;">';
+  spots.forEach(s => {
+    const priv = s.private_info || {};
+    const assets = s.assets || [];
+    const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
+    const isApproved = s.category_type === 'COOPERATIVE_SPOT';
+
+    let thumbsHtml = '';
+    if (assets.length > 0) {
+      thumbsHtml = assets.map(a => `
+        <div style="display: flex; flex-direction: column; align-items: center; width: 68px;">
+          <img src="${a.dataUrl || ''}" alt="${a.original_name || '写真'}" style="width: 68px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid #dfe1e6; cursor: pointer;" onclick="window.open('${a.dataUrl}')" title="クリックして拡大表示">
+          <small style="font-size: 10px; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center;" title="${a.caption || a.original_name}">${a.caption || '写真'}</small>
+        </div>
+      `).join('');
+    } else {
+      thumbsHtml = '<span style="font-size: 11px; color: #888;">写真未登録</span>';
+    }
+
+    html += `
+      <div style="background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+            <h4 style="font-size: 15px; font-weight: 800; color: #172b4d; margin: 0;">${s.name}</h4>
+            <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 10px;">
+              ${isApproved ? '✔ 承諾済' : '推薦候補'}
+            </span>
+          </div>
+          <div style="font-size: 11px; color: #5e6c84; margin-bottom: 8px; line-height: 1.5;">
+            <div>📍 ${s.address || '住所未登録'}</div>
+            <div>🏷️ ${s.category || '業種未登録'}</div>
+            <div>💡 ${s.experience || '見どころ未登録'}</div>
+          </div>
+          <div style="background: #f8fafc; border-radius: 4px; padding: 6px 8px; font-size: 11px; margin-bottom: 10px; border: 1px solid #edf2f7;">
+            <div>👤 担当: ${priv.contact_person_name || s.contact_person_name || '-'} / 📞 ${priv.contact_phone || s.contact_phone || '-'}</div>
+            <div>✉️ ${priv.contact_email || s.contact_email || '-'}</div>
+          </div>
+          <div style="margin-bottom: 10px;">
+            <div style="font-size: 11px; font-weight: 700; margin-bottom: 4px;">📸 写真 (${assets.length}枚):</div>
+            <div style="display: flex; gap: 6px; overflow-x: auto;">${thumbsHtml}</div>
+          </div>
+        </div>
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+          <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; color: #0052cc; text-decoration: none; font-weight: 700;">
+            ⚙️ マイページ ↗
+          </a>
+          <button class="btn btn-danger btn-sm" style="font-size: 11px;" onclick="if(window.deleteLocalSpotRegistration){window.deleteLocalSpotRegistration('${s.spot_id}'); renderCompanySpotSubtab();}">
+            削除
+          </button>
+        </div>
+      </div>
+    `;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+window.renderCompanySpotSubtab = renderCompanySpotSubtab;

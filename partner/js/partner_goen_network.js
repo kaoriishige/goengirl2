@@ -1,3 +1,11 @@
+
+function getPartnerLocalSpots() {
+  try {
+    const raw = localStorage.getItem('goen_spot_registrations_v1');
+    return raw ? JSON.parse(raw) : [];
+  } catch (_) { return []; }
+}
+
 /**
  * ご縁ガール 企業・店舗パートナーポータル：ご縁ネットワークUI
  * (partner/js/partner_goen_network.js)
@@ -101,7 +109,24 @@ async function renderPartnerGoenCurrentSubtab() {
       return;
     }
 
-    const spots = res.data.spots || [];
+    let spots = res.data.spots || [];
+    const localSpots = getPartnerLocalSpots();
+    localSpots.forEach(ls => {
+      if (!spots.some(s => s.spot_id === ls.spot_id)) {
+        spots.unshift({
+          spot_id: ls.spot_id,
+          name: ls.name,
+          category: ls.category || '紹介先施設',
+          category_type: ls.category_type || 'STORE_NOMINATED',
+          address: ls.address || '',
+          lat: 36.93,
+          lng: 139.98,
+          experience: ls.experience || '',
+          is_video_ready: (ls.assets && ls.assets.length > 0) || false,
+          assets: ls.assets || []
+        });
+      }
+    });
     // 自店舗からの直線距離を計算し、近隣順にソート
     const spotsWithDist = spots.map(s => {
       const dist = calculateDistanceKm(myCoords.lat, myCoords.lng, s.lat, s.lng);
@@ -184,7 +209,21 @@ async function renderPartnerGoenCurrentSubtab() {
     // あなたがつないだご縁
     container.innerHTML = '<p style="text-align:center; padding: 20px;">つないだご縁の履歴を取得中...</p>';
     const res = await window.goenApi.getGoenEdges();
-    const edges = res.ok ? res.data.edges : [];
+    let edges = res.ok ? [...res.data.edges] : [];
+    const localSpotsForEdges = getPartnerLocalSpots();
+    localSpotsForEdges.forEach(ls => {
+      if (!edges.some(e => e.target_spot_id === ls.spot_id)) {
+        edges.unshift({
+          edge_id: 'LOCAL_EDGE_' + ls.spot_id,
+          target_spot_id: ls.spot_id,
+          target_spot_name: ls.name,
+          target_spot_category: ls.category,
+          status: ls.category_type === 'COOPERATIVE_SPOT' ? 'CONSENTED' : 'NOMINATED',
+          public_setting: true,
+          created_at: ls.registered_at || new Date().toISOString()
+        });
+      }
+    });
 
     container.innerHTML = `
       <div class="card">

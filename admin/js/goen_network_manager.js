@@ -79,6 +79,29 @@ function renderGoenNetworkTab() {
       </div>
     </div>
 
+    <!-- 📩 紹介先企業・店舗の案内登録一覧（最優先表示） -->
+    <div class="card" style="margin-bottom: 24px; border: 2px solid #0052cc; box-shadow: 0 4px 16px rgba(0,82,204,0.12); border-radius: 10px; overflow: hidden;">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; background: #f0f7ff; margin: 0; padding: 16px 20px; border-bottom: 1px solid #cce0ff; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 class="card-title" style="color: #0747a6; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 800;">
+            <span style="font-size: 20px;">📩</span> WEB案内から登録された紹介先企業・店舗一覧
+          </h3>
+          <p class="card-subtitle" style="color: #42526e; margin-top: 4px; font-size: 12px;">
+            提携店からの案内URL（spot/）経由で、紹介先企業・店舗が自ら登録した公式情報・写真素材・担当者連絡先です。
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700; background: #0052cc; border-color: #0052cc;">
+            ＋ 紹介先ご案内・登録フォームを開く ↗
+          </a>
+          <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 最新状態に更新</button>
+        </div>
+      </div>
+      <div style="padding: 16px 20px;">
+        <div id="local-spot-registrations-container"></div>
+      </div>
+    </div>
+
     <!-- 運営が例外だけを確認するキュー。紹介元・紹介先に素材収集をさせない。 -->
     <div class="card" id="network-operations-panel" style="margin-bottom: 16px; padding: 16px 18px;">
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
@@ -153,6 +176,7 @@ function renderGoenNetworkTab() {
     <div id="goen-modal-area"></div>
   `;
 
+  renderLocalRegisteredSpotsSection();
   loadGoenSpotsFromApi();
   loadNetworkOperations();
 }
@@ -905,6 +929,66 @@ function escapeHtml(str) {
 // ==========================================
 // 紹介先企業・店舗（spot/）登録データの描画
 // ==========================================
+function addDemoSpotRegistration() {
+  const demoSpot = {
+    spot_id: 'SPOT_' + Date.now().toString(36),
+    management_token: 'tok_' + Math.random().toString(36).substring(2, 10),
+    name: '那須ハイランド温泉リゾート（サンプル登録）',
+    category: '温泉リゾート・ホテル',
+    address: '栃木県那須郡那須町高久乙3375',
+    experience: '源泉掛け流しの露天風呂と、地元那須の採れたて野菜を使った極上ディナーが楽しめるリゾートです。',
+    official_url: 'https://example.com/nasu-resort',
+    registered_at: new Date().toISOString(),
+    network_status: 'ACTIVE',
+    category_type: 'STORE_NOMINATED',
+    is_video_ready: true,
+    private_info: {
+      contact_person_name: '佐藤 健一',
+      contact_person_role: '総支配人',
+      contact_email: 'sato@example.com',
+      contact_phone: '0287-78-0000'
+    },
+    assets: [
+      {
+        asset_id: 'AST_' + Math.random().toString(36).substring(2, 8),
+        original_name: '露天風呂_展望.jpg',
+        caption: '夕暮れ時の露天風呂からの絶景パノラマビュー',
+        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200"><rect width="300" height="200" fill="%230052cc"/><text x="150" y="95" font-size="16" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">露天風呂 展望写真</text><text x="150" y="125" font-size="12" fill="%23b3d4ff" font-family="sans-serif" text-anchor="middle">公式提供写真 (高解像度)</text></svg>'
+      },
+      {
+        asset_id: 'AST_' + Math.random().toString(36).substring(2, 8),
+        original_name: 'レストラン料理.jpg',
+        caption: '地元那須和牛と旬の高原野菜コース',
+        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200"><rect width="300" height="200" fill="%23ff5630"/><text x="150" y="95" font-size="16" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">那須和牛ディナー</text><text x="150" y="125" font-size="12" fill="%23ffebe6" font-family="sans-serif" text-anchor="middle">料理写真 (高解像度)</text></svg>'
+      }
+    ]
+  };
+
+  const spots = getLocalSpotRegistrations();
+  spots.unshift(demoSpot);
+  saveLocalSpotRegistrations(spots);
+  renderLocalRegisteredSpotsSection();
+  loadGoenSpotsFromApi();
+  alert('サンプル紹介先店舗「' + demoSpot.name + '」を登録しました！一覧に表示されます。');
+}
+window.addDemoSpotRegistration = addDemoSpotRegistration;
+
+function approveLocalSpot(spotId) {
+  let spots = getLocalSpotRegistrations();
+  const target = spots.find(s => s.spot_id === spotId);
+  if (!target) return;
+  if (!confirm('「' + target.name + '」を紹介協力施設として本登録・承認しますか？\n承認すると、提携店舗が選定できる紹介可能施設一覧に正式反映されます。')) return;
+
+  target.category_type = 'COOPERATIVE_SPOT';
+  target.network_status = 'ACTIVE';
+  target.is_video_ready = true;
+  saveLocalSpotRegistrations(spots);
+  renderLocalRegisteredSpotsSection();
+  loadGoenSpotsFromApi();
+  alert('「' + target.name + '」を紹介協力施設として承認しました！');
+}
+window.approveLocalSpot = approveLocalSpot;
+
 function renderLocalRegisteredSpotsSection() {
   const container = document.getElementById('local-spot-registrations-container');
   const badgeEl = document.getElementById('badge-spot-registrations');
@@ -916,21 +1000,30 @@ function renderLocalRegisteredSpotsSection() {
 
   if (spots.length === 0) {
     container.innerHTML = `
-      <div style="text-align: center; padding: 32px 16px; color: #6b778c;">
-        <div style="font-size: 36px; margin-bottom: 8px;">📂</div>
-        <strong style="color: #172b4d; font-size: 14px;">ご案内登録された紹介先企業・店舗はまだありません</strong>
-        <p style="font-size: 12px; margin: 6px 0 16px;">
-          提携先企業から案内が送られ、紹介先企業・店舗が写真や情報を登録すると、ここに写真サムネイル・連絡先とともに即時表示されます。
+      <div style="text-align: center; padding: 36px 20px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0;">
+        <div style="font-size: 40px; margin-bottom: 8px;">📂</div>
+        <strong style="color: #172b4d; font-size: 15px; display: block; margin-bottom: 6px;">ご案内登録された紹介先企業・店舗はまだありません</strong>
+        <p style="font-size: 13px; color: #5e6c84; max-width: 540px; margin: 0 auto 18px; line-height: 1.5;">
+          提携店舗が発行した紹介先案内URL（または以下の登録フォーム）から紹介先企業・店舗が情報や写真を登録すると、ここに写真付きで即時表示されます。
         </p>
-        <a href="../spot/" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration: none; color: #0052cc;">
-          📩 紹介先ご案内・登録ページをテストする ↗
-        </a>
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration: none; font-weight: 700; padding: 8px 16px;">
+            📩 紹介先登録フォームを開いて入力する ↗
+          </a>
+          <button class="btn btn-secondary btn-sm" style="font-weight: 700; padding: 8px 16px; border: 1px solid #0052cc; color: #0052cc; background: #fff;" onclick="addDemoSpotRegistration()">
+            🧪 サンプル紹介先店舗を1件登録して確認する
+          </button>
+        </div>
       </div>
     `;
     return;
   }
 
   let html = `
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+      <span style="font-size: 13px; font-weight: 700; color: #0747a6;">現在 登録済み紹介先: ${spots.length} 件</span>
+      <span style="font-size: 12px; color: #6b778c;">※登録された店舗と提供写真は、提携店舗の「紹介先一覧」および動画制作素材として連携されます。</span>
+    </div>
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px;">
   `;
 
@@ -944,9 +1037,9 @@ function renderLocalRegisteredSpotsSection() {
     let thumbsHtml = '';
     if (assets.length > 0) {
       thumbsHtml = assets.map(a => `
-        <div style="display: flex; flex-direction: column; align-items: center; width: 68px;">
-          <img src="${a.dataUrl || ''}" alt="${escapeHtml(a.original_name)}" style="width: 68px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid #dfe1e6; cursor: pointer;" onclick="window.open('${a.dataUrl}')" title="クリックして拡大表示">
-          <small style="font-size: 10px; color: #666; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center;" title="${escapeHtml(a.caption || a.original_name)}">${escapeHtml(a.caption || '写真')}</small>
+        <div style="display: flex; flex-direction: column; align-items: center; width: 72px;">
+          <img src="${a.dataUrl || ''}" alt="${escapeHtml(a.original_name)}" style="width: 72px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid #dfe1e6; cursor: pointer; transition: transform 0.2s;" onclick="window.open('${a.dataUrl}')" title="クリックして拡大表示">
+          <small style="font-size: 10px; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center; margin-top: 2px;" title="${escapeHtml(a.caption || a.original_name)}">${escapeHtml(a.caption || '写真')}</small>
         </div>
       `).join('');
     } else {
@@ -954,47 +1047,57 @@ function renderLocalRegisteredSpotsSection() {
     }
 
     const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
+    const isApproved = s.category_type === 'COOPERATIVE_SPOT';
 
     html += `
-      <div style="background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+      <div style="background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: box-shadow 0.2s;">
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
             <div>
-              <h4 style="font-size: 16px; font-weight: 800; color: #172b4d; margin: 0 0 2px;">${escapeHtml(s.name)}</h4>
-              <span class="badge badge-warning" style="font-size: 10px;">紹介先登録 (推薦候補)</span>
+              <h4 style="font-size: 16px; font-weight: 800; color: #172b4d; margin: 0 0 4px;">${escapeHtml(s.name)}</h4>
+              <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 11px;">
+                ${isApproved ? '✔ 紹介協力施設 (承認済)' : '📩 紹介先登録 (推薦候補)'}
+              </span>
             </div>
             <span style="font-size: 11px; color: #6b778c;">${dateStr}</span>
           </div>
 
-          <div style="font-size: 12px; margin-bottom: 10px; line-height: 1.5;">
+          <div style="font-size: 12px; margin-bottom: 10px; line-height: 1.6;">
             <div>📍 <strong>所在地:</strong> ${escapeHtml(s.address)}</div>
             <div>🏷️ <strong>業種:</strong> ${escapeHtml(s.category)}</div>
-            <div>💡 <strong>見どころ:</strong> <span style="color: #444;">${escapeHtml(s.experience)}</span></div>
+            <div>💡 <strong>見どころ:</strong> <span style="color: #333;">${escapeHtml(s.experience)}</span></div>
             ${s.official_url ? `<div>🔗 <strong>公式サイト:</strong> <a href="${escapeHtml(s.official_url)}" target="_blank" style="color:#0052cc;">${escapeHtml(s.official_url)} ↗</a></div>` : ''}
           </div>
 
           <!-- 担当者・連絡先 -->
-          <div style="background: #f8fafc; border-radius: 6px; padding: 8px 10px; font-size: 11px; margin-bottom: 12px; border: 1px solid #edf2f7;">
+          <div style="background: #f8fafc; border-radius: 6px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px; border: 1px solid #edf2f7; line-height: 1.6;">
             <div>👤 <strong>担当者:</strong> ${escapeHtml(priv.contact_person_name || s.contact_person_name || '-')} (${escapeHtml(priv.contact_person_role || s.contact_person_role || '-')})</div>
-            <div>✉️ <strong>Email:</strong> <a href="mailto:${escapeHtml(priv.contact_email || s.contact_email || '')}" style="color:#0052cc;">${escapeHtml(priv.contact_email || s.contact_email || '-')}</a></div>
+            <div>✉️ <strong>Email:</strong> <a href="mailto:${escapeHtml(priv.contact_email || s.contact_email || '')}" style="color:#0052cc; font-weight: 600;">${escapeHtml(priv.contact_email || s.contact_email || '-')}</a></div>
             <div>📞 <strong>電話:</strong> ${escapeHtml(priv.contact_phone || s.contact_phone || '未入力')}</div>
           </div>
 
           <!-- 提供写真プレビュー -->
-          <div style="margin-bottom: 12px;">
-            <div style="font-size: 11px; font-weight: 700; color: #333; margin-bottom: 4px;">
+          <div style="margin-bottom: 14px;">
+            <div style="font-size: 12px; font-weight: 700; color: #333; margin-bottom: 6px;">
               📸 登録された公式写真 (${assets.length}枚):
             </div>
-            <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;">
+            <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;">
               ${thumbsHtml}
             </div>
           </div>
         </div>
 
-        <div style="border-top: 1px solid #f1f5f9; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-          <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; text-decoration: none; color: #0052cc; font-weight: 700;">
-            ⚙️ 紹介先マイページ確認 ↗
-          </a>
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; text-decoration: none; color: #0052cc; font-weight: 700;">
+              ⚙️ マイページ確認 ↗
+            </a>
+            ${!isApproved ? `
+              <button class="btn btn-success btn-sm" style="font-size: 11px; font-weight: 700;" onclick="approveLocalSpot('${s.spot_id}')">
+                ✔ 紹介協力施設として承認
+              </button>
+            ` : '<span style="font-size: 11px; color: #36b37e; font-weight: 700;">✔ 承認済</span>'}
+          </div>
           <button class="btn btn-danger btn-sm" style="font-size: 11px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
             削除
           </button>
