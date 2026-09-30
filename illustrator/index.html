@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>イラストレーター専用ポータル | ご縁ガール 公式クリエイター</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="illustrator.css?v=20261001_v1">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- サイドバー -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon">🎨</span>
+          <div>
+            <div class="brand-title">ご縁ガール</div>
+            <div class="brand-sub">クリエイターポータル</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="creator-badge-card">
+        <div class="creator-avatar" id="creator-avatar-preview">🎨</div>
+        <div class="creator-info">
+          <div class="creator-name" id="display-creator-name">未登録クリエイター</div>
+          <div class="creator-role" id="display-creator-area">担当エリア: 未設定</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-tab="submit">
+          <span class="nav-icon">📤</span>
+          <span>イラスト納品・提出</span>
+        </button>
+        <button class="nav-btn" data-tab="threads">
+          <span class="nav-icon">💬</span>
+          <span>運営とのやりとり・修正</span>
+          <span class="nav-badge" id="badge-threads-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="gallery">
+          <span class="nav-icon">🖼️</span>
+          <span>納品済みイラスト一覧</span>
+        </button>
+        <button class="nav-btn" data-tab="profile">
+          <span class="nav-icon">👤</span>
+          <span>プロフィール＆振込先</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footer-links">
+          <a href="../admin/" target="_blank">運営管理画面 ↗</a>
+          <a href="../portal/" target="_blank">ご縁ガール公式サイト ↗</a>
+        </div>
+        <small>&copy; 2026 GOEN GIRL CREATOR NETWORK</small>
+      </div>
+    </aside>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <h1 class="page-title" id="page-title">📤 イラスト納品・提出</h1>
+          <p class="page-desc" id="page-desc">企業・店舗コラボ衣装や等身大パネル、グッズ用イラストの納品受付</p>
+        </div>
+        <div class="topbar-actions">
+          <select id="select-active-illustrator" class="form-select" title="切り替え">
+            <!-- Filled dynamically -->
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="openNewIllustratorModal()">＋ 新規クリエイター登録</button>
+        </div>
+      </header>
+
+      <!-- 1. イラスト納品・提出タブ -->
+      <section class="tab-pane active" id="pane-submit">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">✨ 新規イラスト納品・バージョン提出</h2>
+              <p class="card-subtitle">作品画像をアップロードし、イラストネーミングと担当地域・提携店舗を選択してください。</p>
+            </div>
+            <span class="pill pill-primary">高解像度 PNG / JPG / PSD</span>
+          </div>
+
+          <form id="form-submit-illustration" onsubmit="handleIllustrationSubmit(event)">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="sub-title">イラストネーミング・作品タイトル <span class="req">*</span></label>
+                <input type="text" id="sub-title" required placeholder="例: 那須乃つつじ 秋の限定参拝法被スタイル" class="form-input">
+                <small class="form-hint">キャラクター名＋衣装・シチュエーションが分かる名称</small>
+              </div>
+
+              <div class="form-group">
+                <label for="sub-character">登場キャラクター <span class="req">*</span></label>
+                <select id="sub-character" required class="form-select">
+                  <option value="狩野みるく">狩野みるく (那須塩原市守護ガール)</option>
+                  <option value="那須乃つつじ">那須乃つつじ (那須町守護ガール)</option>
+                  <option value="大俵ちか">大俵ちか (大田原市守護ガール)</option>
+                  <option value="集合・その他">3人集合 / その他新キャラクター</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="sub-region">担当・対象地域 <span class="req">*</span></label>
+                <input type="text" id="sub-region" required placeholder="例: 栃木県那須塩原市 / 那須町" class="form-input">
+              </div>
+
+              <div class="form-group">
+                <label for="sub-target-shop">提携企業・店舗の指定（あれば）</label>
+                <select id="sub-target-shop" class="form-select">
+                  <option value="">-- 指定なし（地域共通・キービジュアル） --</option>
+                  <!-- Filled dynamically from stores -->
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="sub-category">イラスト用途・種別 <span class="req">*</span></label>
+                <select id="sub-category" required class="form-select">
+                  <option value="costume">店舗制服・オリジナルコラボ衣装</option>
+                  <option value="panel_stand">等身大スタンドパネル用（全身）</option>
+                  <option value="panel_sd">SDデフォルメキャラ（50cmパネル用）</option>
+                  <option value="goods">公式グッズ（アクスタ・絵馬・キーホルダー）</option>
+                  <option value="keyvisual">地域PRポスター・キービジュアル</option>
+                  <option value="sns_stamp">SNS動画・スタンプ用差分イラスト</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 画像ドラッグ＆ドロップアップロード -->
+            <div class="form-group">
+              <label>イラスト画像ファイル（高解像度プレビュー） <span class="req">*</span></label>
+              <div class="drop-zone" id="drop-zone-illustration">
+                <input type="file" id="input-illustration-file" accept="image/png,image/jpeg,image/webp" style="display: none;" onchange="handleFileSelected(event)">
+                <div class="drop-zone-prompt" id="drop-zone-prompt">
+                  <span class="drop-icon">🖼️</span>
+                  <strong>ここにイラスト画像をドラッグ＆ドロップ</strong>
+                  <p>または <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('input-illustration-file').click()">ファイルを選択</button></p>
+                  <small>PNG（背景透過推奨）, JPG, WebP（最大15MB）</small>
+                </div>
+                <div class="drop-zone-preview" id="drop-zone-preview" style="display: none;">
+                  <img id="img-preview" src="" alt="プレビュー">
+                  <div class="preview-info">
+                    <span id="preview-filename">filename.png</span>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="clearSelectedFile()">取り消す</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="sub-version">版数・進行ステージ</label>
+                <select id="sub-version" class="form-select">
+                  <option value="ラフ（構図・ポーズ確認）">ラフ提出（構図・ポーズ確認）</option>
+                  <option value="線画（ディテール確認）">線画提出（ディテール確認）</option>
+                  <option value="着彩初稿 (v1.0)" selected>着彩初稿 (v1.0)</option>
+                  <option value="修正版 (v1.1)">修正版 (v1.1)</option>
+                  <option value="最終納品版 (Complete)">最終納品版 (Complete / 納品)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="sub-notes">運営へのコメント・特記事項</label>
+                <textarea id="sub-notes" rows="2" class="form-textarea" placeholder="色味の調整ポイント、レイヤー構成や制作意図などをご記入ください。"></textarea>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button type="reset" class="btn btn-secondary" onclick="clearSelectedFile()">リセット</button>
+              <button type="submit" class="btn btn-primary" id="btn-submit-illustration">
+                <span>🚀 運営事務局へイラストを提出する</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2. 運営とのやりとり・修正タブ -->
+      <section class="tab-pane" id="pane-threads">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">💬 運営事務局とのやりとり・修正指示スレッド</h2>
+              <p class="card-subtitle">提出したイラストごとのチェック結果、修正リクエストへの返信や差し替えを行えます。</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="renderThreadsList()">🔄 更新</button>
+          </div>
+
+          <div class="threads-layout">
+            <!-- 左側：提出イラスト一覧 -->
+            <div class="submissions-list" id="submissions-list-container">
+              <!-- Rendered by JS -->
+            </div>
+
+            <!-- 右側：チャット・やりとりスレッド -->
+            <div class="thread-chat-pane" id="thread-chat-pane">
+              <div class="chat-placeholder">
+                <span>👈</span>
+                <p>左側のリストからイラストを選択すると、やりとりスレッドが表示されます。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 納品済みイラスト一覧ギャラリータブ -->
+      <section class="tab-pane" id="pane-gallery">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">🖼️ 納品済みイラスト・企業コラボギャラリー</h2>
+              <p class="card-subtitle">あなたが手掛けた守護ガールたちの衣装・パネル・グッズ用イラストのアーカイブです。</p>
+            </div>
+            <div class="gallery-filters">
+              <select id="gallery-filter-category" class="form-select" onchange="renderGallery()">
+                <option value="ALL">すべての用途</option>
+                <option value="costume">店舗コラボ衣装</option>
+                <option value="panel_stand">等身大パネル</option>
+                <option value="panel_sd">SDパネル</option>
+                <option value="goods">公式グッズ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="gallery-grid" id="gallery-grid-container">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. プロフィール＆振込先情報タブ -->
+      <section class="tab-pane" id="pane-profile">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">👤 イラストレーター情報 ＆ 支払い振込先口座</h2>
+              <p class="card-subtitle">制作報酬のお支払い先、源泉徴収・インボイス情報、担当エリアの設定</p>
+            </div>
+            <span class="pill pill-success">暗号化保存（外部非公開）</span>
+          </div>
+
+          <form id="form-creator-profile" onsubmit="handleProfileSave(event)">
+            <!-- セクション1: 基本プロフィール -->
+            <div class="form-section">
+              <h3 class="section-heading">🎨 基本プロフィール・担当エリア</h3>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-name">ペンネーム・活動名 <span class="req">*</span></label>
+                  <input type="text" id="prof-name" required placeholder="例: 絵師さくら" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-realname">ご本名（振込・契約用） <span class="req">*</span></label>
+                  <input type="text" id="prof-realname" required placeholder="例: 山田 花子" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label for="prof-email">連絡先メールアドレス <span class="req">*</span></label>
+                  <input type="email" id="prof-email" required placeholder="illust@example.com" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-phone">電話番号</label>
+                  <input type="tel" id="prof-phone" placeholder="090-0000-0000" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-portfolio">ポートフォリオ / X (Twitter) URL</label>
+                  <input type="url" id="prof-portfolio" placeholder="https://x.com/username" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-assigned-regions">担当・希望地域（都道府県・市町村） <span class="req">*</span></label>
+                  <input type="text" id="prof-assigned-regions" required placeholder="例: 栃木県那須塩原市、那須町、大田原市" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-assigned-characters">担当キャラクター</label>
+                  <input type="text" id="prof-assigned-characters" placeholder="例: 狩野みるく、那須乃つつじ" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-bio">自己紹介・作風・PR</label>
+                <textarea id="prof-bio" rows="2" class="form-textarea" placeholder="透明感のある和風テイストや元気なアニメ塗り、ミニキャラ等が得意です。"></textarea>
+              </div>
+            </div>
+
+            <!-- セクション2: 報酬振込先口座情報 -->
+            <div class="form-section highlight">
+              <h3 class="section-heading" style="color: #047857;">💳 報酬支払い 振込先口座情報</h3>
+              <p style="font-size: 12px; color: #047857; margin-bottom: 14px;">
+                制作費・版権料の振込先口座です。金融機関名、支店名、口座番号を正確にご入力ください。
+              </p>
+
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label for="bank-name">金融機関名 <span class="req">*</span></label>
+                  <input type="text" id="bank-name" required placeholder="例: 三井住友銀行 / ゆうちょ銀行" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="bank-branch">支店名（支店番号） <span class="req">*</span></label>
+                  <input type="text" id="bank-branch" required placeholder="例: 渋谷支店 (123)" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="bank-type">預金種別 <span class="req">*</span></label>
+                  <select id="bank-type" required class="form-select">
+                    <option value="普通" selected>普通預金</option>
+                    <option value="当座">当座預金</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label for="bank-number">口座番号（半角数字7桁） <span class="req">*</span></label>
+                  <input type="text" id="bank-number" required pattern="\d{7}" maxlength="7" placeholder="1234567" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="bank-holder">口座名義人（全角カタカナ） <span class="req">*</span></label>
+                  <input type="text" id="bank-holder" required placeholder="ヤマダ ハナコ" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="invoice-number">適格請求書発行事業者番号 (インボイス)</label>
+                  <input type="text" id="invoice-number" placeholder="T1234567890123 (任意)" class="form-input">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary" style="padding: 10px 28px;">
+                <span>💾 プロフィール＆振込先情報を保存</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: 新規イラストレーター追加 -->
+  <div class="modal-backdrop" id="modal-new-illustrator" onclick="if(event.target === this) closeNewIllustratorModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">✨ 新規イラストレーターの作成</h3>
+        <button class="modal-close" onclick="closeNewIllustratorModal()">&times;</button>
+      </div>
+      <form id="form-new-illustrator" onsubmit="handleNewIllustratorSubmit(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="new-illust-name">ペンネーム・活動名 <span class="req">*</span></label>
+            <input type="text" id="new-illust-name" required placeholder="例: 彩色あおい" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="new-illust-area">主な担当地域 <span class="req">*</span></label>
+            <input type="text" id="new-illust-area" required placeholder="例: 栃木県那須塩原市" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="new-illust-email">連絡先メールアドレス <span class="req">*</span></label>
+            <input type="email" id="new-illust-email" required placeholder="illust@example.com" class="form-input">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeNewIllustratorModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">作成してポータルを開く</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 画像拡大プレビューモーダル -->
+  <div class="modal-backdrop" id="modal-image-preview" onclick="if(event.target === this) closeImagePreviewModal()">
+    <div class="modal-card modal-image-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="preview-modal-title">作品プレビュー</h3>
+        <button class="modal-close" onclick="closeImagePreviewModal()">&times;</button>
+      </div>
+      <div class="modal-body modal-image-body">
+        <img id="preview-modal-img" src="" alt="拡大プレビュー">
+      </div>
+    </div>
+  </div>
+
+  <script src="illustrator.js?v=20261001_v1"></script>
+</body>
+</html>

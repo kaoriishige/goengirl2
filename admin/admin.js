@@ -307,7 +307,8 @@ function switchAdminTab(tabId) {
     "voice-talents": "声優・音声登録管理（実装前の運用設計）",
     "goen-network": "ご縁ネットワーク基盤（地域紹介可能施設・許諾管理）",
     "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
-    meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳"
+    meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳",
+    illustrators: "イラストレーター管理（登録・担当地域・納品修正・報酬振込先）"
   };
   document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
   if (tabId === "analytics") renderAnalytics();
@@ -319,6 +320,7 @@ function switchAdminTab(tabId) {
   if (tabId === "goen-network" && window.renderGoenNetworkTab) renderGoenNetworkTab();
   if (tabId === "supply-chain") renderSupplyChainAll();
   if (tabId === "meetings") renderMeetingsAll();
+  if (tabId === "illustrators" && window.renderIllustratorsTab) renderIllustratorsTab();
 
   // Auto scroll to content on mobile so user does not need to scroll down manually
   if (window.innerWidth <= 900) {
