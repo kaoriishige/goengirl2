@@ -1,4 +1,44 @@
 
+// 検索・フィルター状態管理
+let partnerSpotFilter = {
+  keyword: '',
+  category: 'ALL',
+  distance: 'ALL',
+  readyOnly: false
+};
+
+function handlePartnerSpotSearch() {
+  const keywordInput = document.getElementById('partner-spot-search-query');
+  const catSelect = document.getElementById('partner-spot-filter-category');
+  const distSelect = document.getElementById('partner-spot-filter-distance');
+  const readyCheck = document.getElementById('partner-spot-filter-ready');
+
+  partnerSpotFilter.keyword = keywordInput ? keywordInput.value.trim().toLowerCase() : '';
+  partnerSpotFilter.category = catSelect ? catSelect.value : 'ALL';
+  partnerSpotFilter.distance = distSelect ? distSelect.value : 'ALL';
+  partnerSpotFilter.readyOnly = readyCheck ? readyCheck.checked : false;
+
+  renderPartnerAvailableSpotsList();
+}
+window.handlePartnerSpotSearch = handlePartnerSpotSearch;
+
+function resetPartnerSpotFilter() {
+  partnerSpotFilter = { keyword: '', category: 'ALL', distance: 'ALL', readyOnly: false };
+  const keywordInput = document.getElementById('partner-spot-search-query');
+  const catSelect = document.getElementById('partner-spot-filter-category');
+  const distSelect = document.getElementById('partner-spot-filter-distance');
+  const readyCheck = document.getElementById('partner-spot-filter-ready');
+
+  if (keywordInput) keywordInput.value = '';
+  if (catSelect) catSelect.value = 'ALL';
+  if (distSelect) distSelect.value = 'ALL';
+  if (readyCheck) readyCheck.checked = false;
+
+  renderPartnerAvailableSpotsList();
+}
+window.resetPartnerSpotFilter = resetPartnerSpotFilter;
+
+
 function getPartnerLocalSpots() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
@@ -101,15 +141,18 @@ async function renderPartnerGoenCurrentSubtab() {
   const myCoords = STORE_COORDINATES[currentShopId] || STORE_COORDINATES['C001'];
 
   if (partnerGoenSubtab === 'available') {
-    container.innerHTML = '<p style="text-align:center; padding: 20px;">紹介可能な施設をAPIサーバーより取得中...</p>';
+    container.innerHTML = '<p style="text-align:center; padding: 20px;">紹介可能な施設データを取得中...</p>';
 
-    const res = await window.goenApi.getPublicSpots();
-    if (!res.ok) {
-      container.innerHTML = `<p style="color:red; text-align:center;">施設データの取得に失敗しました: ${res.error}</p>`;
-      return;
+    let spots = [];
+    if (window.goenApi?.getPublicSpots) {
+      try {
+        const res = await window.goenApi.getPublicSpots();
+        if (res.ok && res.data?.spots) {
+          spots = res.data.spots;
+        }
+      } catch (_) {}
     }
 
-    let spots = res.data.spots || [];
     const localSpots = getPartnerLocalSpots();
     localSpots.forEach(ls => {
       if (!spots.some(s => s.spot_id === ls.spot_id)) {
@@ -127,63 +170,75 @@ async function renderPartnerGoenCurrentSubtab() {
         });
       }
     });
-    // 自店舗からの直線距離を計算し、近隣順にソート
-    const spotsWithDist = spots.map(s => {
+
+    // 距離を計算
+    partnerAvailableSpots = spots.map(s => {
       const dist = calculateDistanceKm(myCoords.lat, myCoords.lng, s.lat, s.lng);
       return { ...s, distanceKm: parseFloat(dist) };
     }).sort((a, b) => a.distanceKm - b.distanceKm);
 
+    // 検索バー＋結果表示のHTML骨格
     container.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <span style="font-size:13px; color:#555;">自店舗（${myCoords.name}）から近い順に表示しています（全国施設も検索可能）</span>
-        <span style="font-size:12px; color:#6b778c;">※移動時間は推測せず直線距離を表示しています</span>
+      <!-- 検索・絞り込みフィルターカード -->
+      <div class="card" style="margin-bottom: 20px; border: 2px solid #0052cc; box-shadow: 0 4px 14px rgba(0,82,204,0.08); padding: 18px 20px; border-radius: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
+              <span>🔍</span> 紹介先リスト検索・絞り込み
+            </h3>
+            <span style="font-size: 12px; color: #5e6c84;">自店舗（${myCoords.name}）から近い順に表示。キーワード・業種・距離から紹介したい店舗を瞬時に検索できます。</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="resetPartnerSpotFilter()">
+            条件をクリア
+          </button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: center;">
+          <div style="grid-column: span 2; min-width: 260px;">
+            <input type="text" id="partner-spot-search-query" class="form-input" 
+                   placeholder="🔍 店舗名・地域（那須・日光等）・見どころで検索..." 
+                   value="${escapeHtml(partnerSpotFilter.keyword)}" 
+                   oninput="handlePartnerSpotSearch()" 
+                   style="height: 38px; font-size: 13px;">
+          </div>
+
+          <div>
+            <select id="partner-spot-filter-category" class="form-select" onchange="handlePartnerSpotSearch()" style="height: 38px; font-size: 13px;">
+              <option value="ALL" ${partnerSpotFilter.category === 'ALL' ? 'selected' : ''}>🏢 全業種</option>
+              <option value="宿泊" ${partnerSpotFilter.category === '宿泊' ? 'selected' : ''}>宿泊施設・ホテル・旅館</option>
+              <option value="飲食" ${partnerSpotFilter.category === '飲食' ? 'selected' : ''}>飲食店・レストラン・カフェ</option>
+              <option value="観光" ${partnerSpotFilter.category === '観光' ? 'selected' : ''}>観光施設・レジャー・体験</option>
+              <option value="寺社" ${partnerSpotFilter.category === '寺社' ? 'selected' : ''}>寺社・仏閣・歴史</option>
+              <option value="特産" ${partnerSpotFilter.category === '特産' ? 'selected' : ''}>特産品・お土産・ショップ</option>
+            </select>
+          </div>
+
+          <div>
+            <select id="partner-spot-filter-distance" class="form-select" onchange="handlePartnerSpotSearch()" style="height: 38px; font-size: 13px;">
+              <option value="ALL" ${partnerSpotFilter.distance === 'ALL' ? 'selected' : ''}>🌐 すべての距離（全国対応）</option>
+              <option value="15" ${partnerSpotFilter.distance === '15' ? 'selected' : ''}>🚗 15km以内（近隣・すぐ近く）</option>
+              <option value="30" ${partnerSpotFilter.distance === '30' ? 'selected' : ''}>🚗 30km以内（同一観光エリア）</option>
+              <option value="60" ${partnerSpotFilter.distance === '60' ? 'selected' : ''}>🚗 60km以内（広域・ドライブ）</option>
+            </select>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label style="font-size: 12px; font-weight: 700; color: #172b4d; display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;">
+              <input type="checkbox" id="partner-spot-filter-ready" 
+                     ${partnerSpotFilter.readyOnly ? 'checked' : ''} 
+                     onchange="handlePartnerSpotSearch()" 
+                     style="transform: scale(1.15);">
+              <span>✔ 今すぐ動画制作可能な店舗のみ</span>
+            </label>
+          </div>
+        </div>
       </div>
 
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
-        ${spotsWithDist.map(s => {
-          const isReady = s.is_video_ready;
-          return `
-            <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
-              <div>
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
-                  <span class="badge ${(s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE') ? 'badge-success' : 'badge-secondary'}">
-                    ${s.category_type === 'PARTNER_STORE' ? '✔ ご縁ガール参加企業・店舗' : s.category_type === 'COOPERATIVE_SPOT' ? '✔ 紹介協力施設 (承諾済)' : '運営登録候補'}
-                  </span>
-                  <span style="font-size:12px; font-weight:700; color:#0052cc;">
-                    直線距離: 約 ${s.distanceKm} km
-                  </span>
-                </div>
-
-                <h4 style="font-size:16px; font-weight:800; margin-bottom:4px; color:#172b4d;">${escapeHtml(s.name)}</h4>
-                <p style="font-size:12px; color:#6b778c; margin-bottom:8px;">📍 ${escapeHtml(s.address)} (${s.category})</p>
-
-                <div style="background:#fafbfc; border:1px solid #dfe1e6; border-radius:6px; padding:10px 12px; font-size:12px; margin-bottom:12px; min-height:48px;">
-                  <strong>体験できること:</strong><br>
-                  ${escapeHtml(s.experience)}
-                </div>
-
-                <div style="font-size:11px; color:#555; margin-bottom:12px;">
-                  営業時間: ${escapeHtml(s.business_hours || '未設定')} / 定休: ${escapeHtml(s.holiday || '未設定')}
-                </div>
-              </div>
-
-              <div style="border-top:1px solid #dfe1e6; padding-top:12px; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:11px; font-weight:700; color:${isReady ? 'green' : '#ffab00'};">
-                  ${isReady ? '✔ 今月の動画に選定可能' : '⏳ 許諾確認・素材準備中'}
-                </span>
-                <button class="btn btn-sm ${isReady ? 'btn-primary' : 'btn-secondary'}" 
-                        ${isReady ? '' : 'disabled'}
-                        style="font-size:12px; font-weight:700;"
-                        onclick="handleSelectSpotForMonthlyVideo('${s.spot_id}', '${escapeHtml(s.name)}')">
-                  この紹介先で動画制作を依頼
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
+      <!-- 検索結果件数と結果グリッド表示コンテナ -->
+      <div id="partner-available-spots-grid-container"></div>
     `;
 
+    renderPartnerAvailableSpotsList();
   } else if (partnerGoenSubtab === 'nominate') {
     // 紹介元は先方の写真・住所・許可を入力しない。登録用URLだけを発行する。
     container.innerHTML = `
@@ -341,3 +396,134 @@ async function handleSelectSpotForMonthlyVideo(spotId, spotName) {
     alert('選定できませんでした: ' + (res.error || '制作条件を満たしていません'));
   }
 }
+
+
+function renderPartnerAvailableSpotsList() {
+  const container = document.getElementById('partner-available-spots-grid-container');
+  if (!container) return;
+
+  const currentShopId = window.partnerStore ? window.partnerStore.currentShopId : 'C001';
+  const myCoords = STORE_COORDINATES[currentShopId] || STORE_COORDINATES['C001'];
+
+  // フィルタリング処理
+  const filtered = (partnerAvailableSpots || []).filter(s => {
+    // キーワード
+    if (partnerSpotFilter.keyword) {
+      const q = partnerSpotFilter.keyword;
+      const matchName = (s.name || '').toLowerCase().includes(q);
+      const matchAddr = (s.address || '').toLowerCase().includes(q);
+      const matchExp = (s.experience || '').toLowerCase().includes(q);
+      const matchCat = (s.category || '').toLowerCase().includes(q);
+      if (!matchName && !matchAddr && !matchExp && !matchCat) return false;
+    }
+
+    // 業種
+    if (partnerSpotFilter.category !== 'ALL') {
+      const c = partnerSpotFilter.category;
+      if (!(s.category || '').includes(c)) return false;
+    }
+
+    // 距離
+    if (partnerSpotFilter.distance !== 'ALL') {
+      const maxDist = parseFloat(partnerSpotFilter.distance);
+      if (s.distanceKm > maxDist) return false;
+    }
+
+    // 制作可能のみ
+    if (partnerSpotFilter.readyOnly) {
+      if (!s.is_video_ready) return false;
+    }
+
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 48px 20px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0; margin-top: 10px;">
+        <div style="font-size: 36px; margin-bottom: 8px;">🔍</div>
+        <strong style="color: #172b4d; font-size: 15px; display: block; margin-bottom: 6px;">条件に一致する紹介先店舗が見つかりませんでした</strong>
+        <p style="font-size: 13px; color: #5e6c84; margin-bottom: 16px;">
+          検索キーワードを変更するか、フィルター条件をリセットしてください。また、まだ登録されていない店舗には「② 登録URLを発行」から招待URLを送ることができます。
+        </p>
+        <button class="btn btn-secondary btn-sm" onclick="resetPartnerSpotFilter()">
+          検索条件をクリアする
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  let html = `
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+      <span style="font-size: 13px; font-weight: 700; color: #0747a6;">
+        検索結果: <strong>${filtered.length}</strong> 件の紹介先企業・店舗が見つかりました
+      </span>
+      <span style="font-size: 12px; color: #6b778c;">※直線距離が近い順に表示中</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+  `;
+
+  filtered.forEach(s => {
+    const isReady = s.is_video_ready;
+    const assets = s.assets || [];
+
+    let thumbsHtml = '';
+    if (assets.length > 0) {
+      thumbsHtml = assets.slice(0, 3).map(a => `
+        <img src="${a.dataUrl || ''}" alt="${escapeHtml(a.original_name || '写真')}" style="width: 58px; height: 42px; object-fit: cover; border-radius: 4px; border: 1px solid #dfe1e6;" title="${escapeHtml(a.caption || '公式写真')}">
+      `).join('');
+      if (assets.length > 3) {
+        thumbsHtml += `<span style="font-size: 10px; color: #666; align-self: center;">+${assets.length - 3}枚</span>`;
+      }
+    }
+
+    html += `
+      <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; border-radius: 8px; border: 1px solid #dfe1e6; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: box-shadow 0.2s;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+            <span class="badge ${(s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE') ? 'badge-success' : 'badge-secondary'}" style="font-size: 11px;">
+              ${s.category_type === 'PARTNER_STORE' ? '✔ ご縁ガール参加店' : s.category_type === 'COOPERATIVE_SPOT' ? '✔ 紹介協力施設 (承諾済)' : '推薦候補'}
+            </span>
+            <span style="font-size:12px; font-weight:800; color:#0052cc;">
+              直線距離: 約 ${s.distanceKm} km
+            </span>
+          </div>
+
+          <h4 style="font-size:16px; font-weight:800; margin-bottom:4px; color:#172b4d;">${escapeHtml(s.name)}</h4>
+          <p style="font-size:12px; color:#6b778c; margin-bottom:8px;">📍 ${escapeHtml(s.address)} (${escapeHtml(s.category)})</p>
+
+          <div style="background:#fafbfc; border:1px solid #dfe1e6; border-radius:6px; padding:10px 12px; font-size:12px; margin-bottom:12px; min-height:46px; line-height: 1.5;">
+            <strong>おすすめ・見どころ:</strong><br>
+            ${escapeHtml(s.experience || '公式情報確認中')}
+          </div>
+
+          ${assets.length > 0 ? `
+            <div style="margin-bottom: 12px;">
+              <span style="font-size: 11px; font-weight: 700; color: #333; display: block; margin-bottom: 4px;">📸 提供された公式写真 (${assets.length}枚):</span>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                ${thumbsHtml}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div style="border-top:1px solid #dfe1e6; padding-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap: wrap; gap: 6px;">
+          <span style="font-size:11px; font-weight:700; color:${isReady ? '#00875a' : '#ffab00'};">
+            ${isReady ? '✔ 今月の動画に選定可能' : '⏳ 許諾確認・素材準備中'}
+          </span>
+          <button class="btn btn-sm ${isReady ? 'btn-primary' : 'btn-secondary'}" 
+                  ${isReady ? '' : 'disabled'}
+                  style="font-size:12px; font-weight:700; background: ${isReady ? '#0052cc' : '#ebecf0'}; border: none;"
+                  onclick="handleSelectSpotForMonthlyVideo('${s.spot_id}', '${escapeHtml(s.name)}')">
+            🎬 この紹介先で動画制作を依頼
+          </button>
+        </div>
+      </div>
+    `;
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+window.renderPartnerAvailableSpotsList = renderPartnerAvailableSpotsList;
