@@ -1,11 +1,88 @@
 
+// ==========================================
+// 全国47都道府県マスター＆ドリルダウン状態管理
+// ==========================================
+const PARTNER_JAPAN_TREE = [
+  { region: '北海道・東北', prefs: ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県'] },
+  { region: '関東', prefs: ['茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県'] },
+  { region: '甲信越・北陸', prefs: ['新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県'] },
+  { region: '東海', prefs: ['岐阜県', '静岡県', '愛知県', '三重県'] },
+  { region: '近畿', prefs: ['滋賀県', '京都府', '大阪府', '兵庫県', '奈良県', '和歌山県'] },
+  { region: '中国・四国', prefs: ['鳥取県', '島根県', '岡山県', '広島県', '山口県', '徳島県', '香川県', '愛媛県', '高知県'] },
+  { region: '九州・沖縄', prefs: ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県'] }
+];
+
+function extractPartnerPrefAndArea(address) {
+  if (!address) return { pref: 'その他', area: '全域・その他' };
+  let foundPref = 'その他';
+  for (const r of PARTNER_JAPAN_TREE) {
+    for (const p of r.prefs) {
+      if (address.includes(p) || address.startsWith(p.replace(/[都府県]/, ''))) {
+        foundPref = p;
+        break;
+      }
+    }
+    if (foundPref !== 'その他') break;
+  }
+
+  let rest = address;
+  if (foundPref !== 'その他') rest = rest.replace(foundPref, '').trim();
+
+  const match = rest.match(/^([^0-9０-９\s]+?(市|区|町|村|郡[^0-9０-９\s]+?(町|村)))/);
+  let area = '全域・その他';
+  if (match) {
+    area = match[1];
+  } else {
+    const parts = rest.split(/[\s0-9０-９-]/);
+    if (parts[0] && parts[0].length >= 2) area = parts[0];
+  }
+  return { pref: foundPref, area };
+}
+
 // 検索・フィルター状態管理
 let partnerSpotFilter = {
+  mode: 'nearby', // 'nearby' (近隣距離順) または 'nationwide' (全国47都道府県)
   keyword: '',
   category: 'ALL',
   distance: 'ALL',
-  readyOnly: false
+  readyOnly: false,
+  selectedPref: null, // 全国モード時の選択県
+  selectedArea: null  // 全国モード時の選択エリア
 };
+
+function switchPartnerSearchMode(mode) {
+  partnerSpotFilter.mode = mode;
+  if (mode === 'nearby') {
+    partnerSpotFilter.selectedPref = null;
+    partnerSpotFilter.selectedArea = null;
+  }
+  renderPartnerGoenCurrentSubtab();
+}
+window.switchPartnerSearchMode = switchPartnerSearchMode;
+
+function selectPartnerNationwidePref(pref) {
+  partnerSpotFilter.selectedPref = pref;
+  partnerSpotFilter.selectedArea = null;
+  renderPartnerAvailableSpotsList();
+}
+window.selectPartnerNationwidePref = selectPartnerNationwidePref;
+
+function selectPartnerNationwideArea(area) {
+  partnerSpotFilter.selectedArea = area;
+  renderPartnerAvailableSpotsList();
+}
+window.selectPartnerNationwideArea = selectPartnerNationwideArea;
+
+function resetPartnerNationwideLevel(level) {
+  if (level === 'all') {
+    partnerSpotFilter.selectedPref = null;
+    partnerSpotFilter.selectedArea = null;
+  } else if (level === 'pref') {
+    partnerSpotFilter.selectedArea = null;
+  }
+  renderPartnerAvailableSpotsList();
+}
+window.resetPartnerNationwideLevel = resetPartnerNationwideLevel;
 
 function handlePartnerSpotSearch() {
   const keywordInput = document.getElementById('partner-spot-search-query');
@@ -23,7 +100,15 @@ function handlePartnerSpotSearch() {
 window.handlePartnerSpotSearch = handlePartnerSpotSearch;
 
 function resetPartnerSpotFilter() {
-  partnerSpotFilter = { keyword: '', category: 'ALL', distance: 'ALL', readyOnly: false };
+  partnerSpotFilter = { 
+    mode: partnerSpotFilter.mode, 
+    keyword: '', 
+    category: 'ALL', 
+    distance: 'ALL', 
+    readyOnly: false,
+    selectedPref: null,
+    selectedArea: null
+  };
   const keywordInput = document.getElementById('partner-spot-search-query');
   const catSelect = document.getElementById('partner-spot-filter-category');
   const distSelect = document.getElementById('partner-spot-filter-distance');
@@ -37,6 +122,7 @@ function resetPartnerSpotFilter() {
   renderPartnerAvailableSpotsList();
 }
 window.resetPartnerSpotFilter = resetPartnerSpotFilter;
+
 
 
 function getPartnerLocalSpots() {
@@ -141,7 +227,7 @@ async function renderPartnerGoenCurrentSubtab() {
   const myCoords = STORE_COORDINATES[currentShopId] || STORE_COORDINATES['C001'];
 
   if (partnerGoenSubtab === 'available') {
-    container.innerHTML = '<p style="text-align:center; padding: 20px;">紹介可能な施設データを取得中...</p>';
+    container.innerHTML = '<p style="text-align:center; padding: 20px;">紹介可能な全国施設データを取得中...</p>';
 
     let spots = [];
     if (window.goenApi?.getPublicSpots) {
@@ -177,16 +263,33 @@ async function renderPartnerGoenCurrentSubtab() {
       return { ...s, distanceKm: parseFloat(dist) };
     }).sort((a, b) => a.distanceKm - b.distanceKm);
 
-    // 検索バー＋結果表示のHTML骨格
+    // モード切替タブ ＆ 検索バーHTML
     container.innerHTML = `
+      <!-- モード切り替えバー（近隣 vs 日本全国47都道府県） -->
+      <div style="background: #fff; border: 1px solid #dfe1e6; border-radius: 10px; padding: 8px; margin-bottom: 18px; display: flex; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); flex-wrap: wrap;">
+        <button class="btn ${partnerSpotFilter.mode === 'nearby' ? 'btn-primary' : 'btn-secondary'}" 
+                style="flex: 1; min-width: 220px; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px;" 
+                onclick="switchPartnerSearchMode('nearby')">
+          <span>📍 自店舗（${escapeHtml(myCoords.name)}）の周辺から探す (距離順)</span>
+        </button>
+        <button class="btn ${partnerSpotFilter.mode === 'nationwide' ? 'btn-primary' : 'btn-secondary'}" 
+                style="flex: 1; min-width: 220px; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px;" 
+                onclick="switchPartnerSearchMode('nationwide')">
+          <span>🗾 日本全国 47都道府県から探す</span>
+          <span style="background: rgba(255,255,255,0.25); padding: 2px 7px; border-radius: 999px; font-size: 11px;">全国対応</span>
+        </button>
+      </div>
+
       <!-- 検索・絞り込みフィルターカード -->
       <div class="card" style="margin-bottom: 20px; border: 2px solid #0052cc; box-shadow: 0 4px 14px rgba(0,82,204,0.08); padding: 18px 20px; border-radius: 10px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
           <div>
             <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
-              <span>🔍</span> 紹介先リスト検索・絞り込み
+              <span>🔍</span> 紹介先リスト検索・条件絞り込み
             </h3>
-            <span style="font-size: 12px; color: #5e6c84;">自店舗（${myCoords.name}）から近い順に表示。キーワード・業種・距離から紹介したい店舗を瞬時に検索できます。</span>
+            <span style="font-size: 12px; color: #5e6c84;">
+              ${partnerSpotFilter.mode === 'nearby' ? '自店舗から近い順に表示中（距離・業種で絞り込み可能）' : '日本全国47都道府県の全登録施設から検索可能'}
+            </span>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="resetPartnerSpotFilter()">
             条件をクリア
@@ -196,7 +299,7 @@ async function renderPartnerGoenCurrentSubtab() {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: center;">
           <div style="grid-column: span 2; min-width: 260px;">
             <input type="text" id="partner-spot-search-query" class="form-input" 
-                   placeholder="🔍 店舗名・地域（那須・日光等）・見どころで検索..." 
+                   placeholder="🔍 全国店舗名・地域（那須・日光・京都・札幌等）・見どころで検索..." 
                    value="${escapeHtml(partnerSpotFilter.keyword)}" 
                    oninput="handlePartnerSpotSearch()" 
                    style="height: 38px; font-size: 13px;">
@@ -208,19 +311,21 @@ async function renderPartnerGoenCurrentSubtab() {
               <option value="宿泊" ${partnerSpotFilter.category === '宿泊' ? 'selected' : ''}>宿泊施設・ホテル・旅館</option>
               <option value="飲食" ${partnerSpotFilter.category === '飲食' ? 'selected' : ''}>飲食店・レストラン・カフェ</option>
               <option value="観光" ${partnerSpotFilter.category === '観光' ? 'selected' : ''}>観光施設・レジャー・体験</option>
-              <option value="寺社" ${partnerSpotFilter.category === '寺社' ? 'selected' : ''}>寺社・仏閣・歴史</option>
+              <option value="寺社" ${partnerSpotFilter.category === '寺社' ? 'selected' : ''}>寺社・仏閣・歴史名所</option>
               <option value="特産" ${partnerSpotFilter.category === '特産' ? 'selected' : ''}>特産品・お土産・ショップ</option>
             </select>
           </div>
 
-          <div>
-            <select id="partner-spot-filter-distance" class="form-select" onchange="handlePartnerSpotSearch()" style="height: 38px; font-size: 13px;">
-              <option value="ALL" ${partnerSpotFilter.distance === 'ALL' ? 'selected' : ''}>🌐 すべての距離（全国対応）</option>
-              <option value="15" ${partnerSpotFilter.distance === '15' ? 'selected' : ''}>🚗 15km以内（近隣・すぐ近く）</option>
-              <option value="30" ${partnerSpotFilter.distance === '30' ? 'selected' : ''}>🚗 30km以内（同一観光エリア）</option>
-              <option value="60" ${partnerSpotFilter.distance === '60' ? 'selected' : ''}>🚗 60km以内（広域・ドライブ）</option>
-            </select>
-          </div>
+          ${partnerSpotFilter.mode === 'nearby' ? `
+            <div>
+              <select id="partner-spot-filter-distance" class="form-select" onchange="handlePartnerSpotSearch()" style="height: 38px; font-size: 13px;">
+                <option value="ALL" ${partnerSpotFilter.distance === 'ALL' ? 'selected' : ''}>🌐 すべての距離</option>
+                <option value="15" ${partnerSpotFilter.distance === '15' ? 'selected' : ''}>🚗 15km以内（すぐ近く）</option>
+                <option value="30" ${partnerSpotFilter.distance === '30' ? 'selected' : ''}>🚗 30km以内（同一観光エリア）</option>
+                <option value="60" ${partnerSpotFilter.distance === '60' ? 'selected' : ''}>🚗 60km以内（広域・ドライブ）</option>
+              </select>
+            </div>
+          ` : ''}
 
           <div style="display: flex; align-items: center; gap: 8px;">
             <label style="font-size: 12px; font-weight: 700; color: #172b4d; display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;">
@@ -404,10 +509,168 @@ function renderPartnerAvailableSpotsList() {
 
   const currentShopId = window.partnerStore ? window.partnerStore.currentShopId : 'C001';
   const myCoords = STORE_COORDINATES[currentShopId] || STORE_COORDINATES['C001'];
+  const allSpots = partnerAvailableSpots || [];
 
-  // フィルタリング処理
-  const filtered = (partnerAvailableSpots || []).filter(s => {
-    // キーワード
+  // 都道府県別の件数を集計
+  const prefCounts = {};
+  allSpots.forEach(s => {
+    const { pref } = extractPartnerPrefAndArea(s.address);
+    prefCounts[pref] = (prefCounts[pref] || 0) + 1;
+  });
+
+  // ========================================================
+  // A. 【日本全国 47都道府県モード】の階層ドリルダウン表示
+  // ========================================================
+  if (partnerSpotFilter.mode === 'nationwide' && !partnerSpotFilter.keyword) {
+    let breadcrumbHtml = `
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 16px; padding: 10px 14px; background: #eef2f9; border-radius: 8px; flex-wrap: wrap;">
+        <span style="cursor: pointer; color: ${!partnerSpotFilter.selectedPref ? '#0052cc' : '#42526e'};" onclick="resetPartnerNationwideLevel('all')">
+          🗾 日本全国 (47都道府県)
+        </span>
+    `;
+
+    if (partnerSpotFilter.selectedPref) {
+      breadcrumbHtml += `
+        <span style="color: #8993a4;">＞</span>
+        <span style="cursor: pointer; color: ${!partnerSpotFilter.selectedArea ? '#0052cc' : '#42526e'};" onclick="resetPartnerNationwideLevel('pref')">
+          ${escapeHtml(partnerSpotFilter.selectedPref)} (${prefCounts[partnerSpotFilter.selectedPref] || 0}件)
+        </span>
+      `;
+    }
+
+    if (partnerSpotFilter.selectedArea) {
+      breadcrumbHtml += `
+        <span style="color: #8993a4;">＞</span>
+        <span style="color: #0747a6; font-weight: 800;">
+          📍 ${escapeHtml(partnerSpotFilter.selectedArea)}
+        </span>
+      `;
+    }
+    breadcrumbHtml += '</div>';
+
+    // 1. 都道府県が未選択の場合（地方ブロック別 47都道府県ボタン）
+    if (!partnerSpotFilter.selectedPref) {
+      let html = breadcrumbHtml;
+      html += `
+        <div style="margin-bottom: 16px;">
+          <div style="margin-bottom: 12px;">
+            <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
+              🗾 ステップ①：都道府県を選択してください
+            </h4>
+            <span style="font-size: 12px; color: #5e6c84;">日本全国47都道府県の中から、動画で紹介したい施設がある県をクリックしてください。</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+      `;
+
+      PARTNER_JAPAN_TREE.forEach(r => {
+        html += `
+          <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 12px 14px;">
+            <div style="font-size: 13px; font-weight: 800; color: #344563; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+              <span>📍</span> <span>${r.region}</span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        `;
+
+        r.prefs.forEach(p => {
+          const count = prefCounts[p] || 0;
+          const hasData = count > 0;
+          html += `
+            <button onclick="selectPartnerNationwidePref('${p}')" 
+                    style="padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: ${hasData ? '800' : '600'}; border: 1px solid ${hasData ? '#0052cc' : '#c1c7d0'}; background: ${hasData ? '#0052cc' : '#fff'}; color: ${hasData ? '#fff' : '#172b4d'}; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s;">
+              <span>${p}</span>
+              <span style="font-size: 11px; padding: 1px 6px; border-radius: 999px; background: ${hasData ? '#ffffff' : '#ebecf0'}; color: ${hasData ? '#0052cc' : '#5e6c84'}; font-weight: 700;">
+                ${count}
+              </span>
+            </button>
+          `;
+        });
+
+        html += `
+            </div>
+          </div>
+        `;
+      });
+
+      html += '</div></div>';
+      container.innerHTML = html;
+      return;
+    }
+
+    // 2. 県が選択され、エリアが未選択の場合（エリア一覧ボタン）
+    const prefSpots = allSpots.filter(s => {
+      const { pref } = extractPartnerPrefAndArea(s.address);
+      return pref === partnerSpotFilter.selectedPref;
+    });
+
+    if (partnerSpotFilter.selectedPref && !partnerSpotFilter.selectedArea) {
+      let html = breadcrumbHtml;
+      const areaCounts = {};
+      prefSpots.forEach(s => {
+        const { area } = extractPartnerPrefAndArea(s.address);
+        areaCounts[area] = (areaCounts[area] || 0) + 1;
+      });
+      const areaList = Object.keys(areaCounts);
+
+      html += `
+        <div style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
+                📍 ステップ②：【${escapeHtml(partnerSpotFilter.selectedPref)}】の地域・エリアを選択
+              </h4>
+              <span style="font-size: 12px; color: #5e6c84;">地域をクリックすると、紹介可能な店舗一覧が表示されます。</span>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="resetPartnerNationwideLevel('all')">
+              ← 都道府県一覧に戻る
+            </button>
+          </div>
+      `;
+
+      if (prefSpots.length === 0) {
+        html += `
+          <div style="text-align: center; padding: 32px 20px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0;">
+            <div style="font-size: 32px; margin-bottom: 8px;">📂</div>
+            <strong style="color: #172b4d; font-size: 14px; display: block; margin-bottom: 4px;">${escapeHtml(partnerSpotFilter.selectedPref)} に登録された紹介先店舗はまだありません</strong>
+            <p style="font-size: 12px; color: #5e6c84; margin-bottom: 14px;">
+              「② 登録URLを発行」から、紹介したい店舗へ招待状を送付してご縁をつなげることができます。
+            </p>
+            <button class="btn btn-primary btn-sm" onclick="switchPartnerGoenSubtab('nominate')">
+              ＋ ${escapeHtml(partnerSpotFilter.selectedPref)} の店舗へ招待URLを発行 ↗
+            </button>
+          </div>
+        `;
+      } else {
+        html += `
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+            <button onclick="selectPartnerNationwideArea('全域・すべての地域')" 
+                    style="padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 800; border: 2px solid #0052cc; background: #f0f7ff; color: #0052cc; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+              <span>🌐 全域（すべての地域）</span>
+              <span style="background: #0052cc; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px;">${prefSpots.length}件</span>
+            </button>
+        `;
+        areaList.forEach(a => {
+          html += `
+            <button onclick="selectPartnerNationwideArea('${a}')" 
+                    style="padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; border: 1px solid #dfe1e6; background: #fff; color: #172b4d; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+              <span>📍 ${escapeHtml(a)}</span>
+              <span style="background: #ebecf0; color: #172b4d; font-size: 11px; padding: 2px 7px; border-radius: 999px;">${areaCounts[a]}件</span>
+            </button>
+          `;
+        });
+        html += '</div>';
+      }
+      html += '</div>';
+      container.innerHTML = html;
+      return;
+    }
+  }
+
+  // ========================================================
+  // B. 施設カード一覧（近隣モード または 全国エリア選択後 または キーワード検索時）
+  // ========================================================
+  const filtered = allSpots.filter(s => {
+    // キーワード検索（全国横断）
     if (partnerSpotFilter.keyword) {
       const q = partnerSpotFilter.keyword;
       const matchName = (s.name || '').toLowerCase().includes(q);
@@ -417,14 +680,21 @@ function renderPartnerAvailableSpotsList() {
       if (!matchName && !matchAddr && !matchExp && !matchCat) return false;
     }
 
+    // 全国モードの県・エリア絞り込み
+    if (partnerSpotFilter.mode === 'nationwide' && !partnerSpotFilter.keyword) {
+      const { pref, area } = extractPartnerPrefAndArea(s.address);
+      if (partnerSpotFilter.selectedPref && pref !== partnerSpotFilter.selectedPref) return false;
+      if (partnerSpotFilter.selectedArea && partnerSpotFilter.selectedArea !== '全域・すべての地域' && area !== partnerSpotFilter.selectedArea) return false;
+    }
+
     // 業種
     if (partnerSpotFilter.category !== 'ALL') {
       const c = partnerSpotFilter.category;
       if (!(s.category || '').includes(c)) return false;
     }
 
-    // 距離
-    if (partnerSpotFilter.distance !== 'ALL') {
+    // 近隣モードの距離
+    if (partnerSpotFilter.mode === 'nearby' && partnerSpotFilter.distance !== 'ALL') {
       const maxDist = parseFloat(partnerSpotFilter.distance);
       if (s.distanceKm > maxDist) return false;
     }
@@ -437,13 +707,27 @@ function renderPartnerAvailableSpotsList() {
     return true;
   });
 
+  let breadcrumbHeader = '';
+  if (partnerSpotFilter.mode === 'nationwide' && partnerSpotFilter.selectedPref) {
+    breadcrumbHeader = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+        <div style="font-size: 13px; font-weight: 700; color: #0747a6;">
+          🗾 ${escapeHtml(partnerSpotFilter.selectedPref)} ＞ 📍 ${escapeHtml(partnerSpotFilter.selectedArea || '全域')} （該当: ${filtered.length}件）
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="resetPartnerNationwideLevel('pref')">
+          ← 地域選択に戻る
+        </button>
+      </div>
+    `;
+  }
+
   if (filtered.length === 0) {
-    container.innerHTML = `
+    container.innerHTML = breadcrumbHeader + `
       <div style="text-align: center; padding: 48px 20px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0; margin-top: 10px;">
         <div style="font-size: 36px; margin-bottom: 8px;">🔍</div>
         <strong style="color: #172b4d; font-size: 15px; display: block; margin-bottom: 6px;">条件に一致する紹介先店舗が見つかりませんでした</strong>
         <p style="font-size: 13px; color: #5e6c84; margin-bottom: 16px;">
-          検索キーワードを変更するか、フィルター条件をリセットしてください。また、まだ登録されていない店舗には「② 登録URLを発行」から招待URLを送ることができます。
+          検索キーワードを変更するか、フィルター条件をリセットしてください。
         </p>
         <button class="btn btn-secondary btn-sm" onclick="resetPartnerSpotFilter()">
           検索条件をクリアする
@@ -453,12 +737,13 @@ function renderPartnerAvailableSpotsList() {
     return;
   }
 
-  let html = `
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+  let html = breadcrumbHeader + `
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
       <span style="font-size: 13px; font-weight: 700; color: #0747a6;">
-        検索結果: <strong>${filtered.length}</strong> 件の紹介先企業・店舗が見つかりました
+        ${partnerSpotFilter.mode === 'nearby' ? '自店舗（' + escapeHtml(myCoords.name) + '）近隣順:' : '全国施設一覧:'} 
+        <strong>${filtered.length}</strong> 件の紹介先企業・店舗を表示中
       </span>
-      <span style="font-size: 12px; color: #6b778c;">※直線距離が近い順に表示中</span>
+      <span style="font-size: 12px; color: #6b778c;">※写真・見どころを確認してワンクリックで動画制作を依頼できます</span>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
@@ -486,7 +771,7 @@ function renderPartnerAvailableSpotsList() {
               ${s.category_type === 'PARTNER_STORE' ? '✔ ご縁ガール参加店' : s.category_type === 'COOPERATIVE_SPOT' ? '✔ 紹介協力施設 (承諾済)' : '推薦候補'}
             </span>
             <span style="font-size:12px; font-weight:800; color:#0052cc;">
-              直線距離: 約 ${s.distanceKm} km
+              ${s.distanceKm < 900 ? '約 ' + s.distanceKm + ' km' : '全国エリア'}
             </span>
           </div>
 
@@ -526,4 +811,3 @@ function renderPartnerAvailableSpotsList() {
   html += '</div>';
   container.innerHTML = html;
 }
-window.renderPartnerAvailableSpotsList = renderPartnerAvailableSpotsList;
