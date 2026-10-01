@@ -84,10 +84,10 @@ function renderGoenNetworkTab() {
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; background: #f0f7ff; margin: 0; padding: 16px 20px; border-bottom: 1px solid #cce0ff; flex-wrap: wrap; gap: 10px;">
         <div>
           <h3 class="card-title" style="color: #0747a6; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 800;">
-            <span style="font-size: 20px;">📩</span> WEB案内から登録された紹介先企業・店舗一覧
+            <span style="font-size: 20px;">🗾</span> 全国ご縁ネットワーク：紹介先企業・店舗 階層検索＆登録管理
           </h3>
           <p class="card-subtitle" style="color: #42526e; margin-top: 4px; font-size: 12px;">
-            提携店からの案内URL（spot/）経由で、紹介先企業・店舗が自ら登録した公式情報・写真素材・担当者連絡先です。
+            【全国対応】都道府県を選択 ＞ 地域・エリアを選択 ＞ 施設名をクリックすると、公式写真素材や詳細データが表示されます。
           </p>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
@@ -927,8 +927,118 @@ function escapeHtml(str) {
 }
 
 // ==========================================
-// 紹介先企業・店舗（spot/）登録データの描画
+// 紹介先企業・店舗 階層ドリルダウン管理ロジック
+// (日本全国 ＞ 都道府県 ＞ 地域・エリア ＞ 施設名 ＞ 詳細データ)
 // ==========================================
+
+const JAPAN_PREFECTURES_TREE = [
+  {
+    region: '北海道・東北',
+    prefs: ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県']
+  },
+  {
+    region: '関東',
+    prefs: ['茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県']
+  },
+  {
+    region: '甲信越・北陸',
+    prefs: ['新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県']
+  },
+  {
+    region: '東海',
+    prefs: ['岐阜県', '静岡県', '愛知県', '三重県']
+  },
+  {
+    region: '近畿',
+    prefs: ['滋賀県', '京都府', '大阪府', '兵庫県', '奈良県', '和歌山県']
+  },
+  {
+    region: '中国・四国',
+    prefs: ['鳥取県', '島根県', '岡山県', '広島県', '山口県', '徳島県', '香川県', '愛媛県', '高知県']
+  },
+  {
+    region: '九州・沖縄',
+    prefs: ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県']
+  }
+];
+
+// ドリルダウンナビゲーション状態
+let currentDrillPref = null;   // 選択中の都道府県名 (例: "栃木県")
+let currentDrillArea = null;   // 選択中の地域名 (例: "那須町", "全域")
+let currentDrillSpotId = null; // 選択中の施設ID (例: "SPOT_xxx")
+
+// 住所から都道府県と地域エリアを抽出
+function extractPrefAndArea(address) {
+  if (!address) return { pref: 'その他', area: '全域・その他' };
+  let foundPref = 'その他';
+  for (const r of JAPAN_PREFECTURES_TREE) {
+    for (const p of r.prefs) {
+      if (address.includes(p) || address.startsWith(p.replace(/[都府県]/, ''))) {
+        foundPref = p;
+        break;
+      }
+    }
+    if (foundPref !== 'その他') break;
+  }
+
+  let rest = address;
+  if (foundPref !== 'その他') {
+    rest = rest.replace(foundPref, '').trim();
+  }
+
+  // 市区町村を抽出
+  const match = rest.match(/^([^0-9０-９\s]+?(市|区|町|村|郡[^0-9０-９\s]+?(町|村)))/);
+  let area = '全域・その他';
+  if (match) {
+    area = match[1];
+  } else {
+    const parts = rest.split(/[\s0-9０-９-]/);
+    if (parts[0] && parts[0].length >= 2) {
+      area = parts[0];
+    }
+  }
+
+  return { pref: foundPref, area };
+}
+
+// ドリルダウンの選択アクション
+function selectDrillPref(pref) {
+  currentDrillPref = pref;
+  currentDrillArea = null;
+  currentDrillSpotId = null;
+  renderLocalRegisteredSpotsSection();
+}
+window.selectDrillPref = selectDrillPref;
+
+function selectDrillArea(area) {
+  currentDrillArea = area;
+  currentDrillSpotId = null;
+  renderLocalRegisteredSpotsSection();
+}
+window.selectDrillArea = selectDrillArea;
+
+function selectDrillSpot(spotId) {
+  currentDrillSpotId = spotId;
+  renderLocalRegisteredSpotsSection();
+}
+window.selectDrillSpot = selectDrillSpot;
+
+function resetDrilldown(level) {
+  if (level === 'all') {
+    currentDrillPref = null;
+    currentDrillArea = null;
+    currentDrillSpotId = null;
+  } else if (level === 'pref') {
+    currentDrillArea = null;
+    currentDrillSpotId = null;
+  } else if (level === 'area') {
+    currentDrillSpotId = null;
+  }
+  renderLocalRegisteredSpotsSection();
+}
+window.resetDrilldown = resetDrilldown;
+
+// サンプル登録機能
 function addDemoSpotRegistration() {
   const demoSpot = {
     spot_id: 'SPOT_' + Date.now().toString(36),
@@ -967,9 +1077,15 @@ function addDemoSpotRegistration() {
   const spots = getLocalSpotRegistrations();
   spots.unshift(demoSpot);
   saveLocalSpotRegistrations(spots);
+
+  // 自動的にそのスポットの県とエリアを選択して表示
+  currentDrillPref = '栃木県';
+  currentDrillArea = '那須郡那須町';
+  currentDrillSpotId = demoSpot.spot_id;
+
   renderLocalRegisteredSpotsSection();
   loadGoenSpotsFromApi();
-  alert('サンプル紹介先店舗「' + demoSpot.name + '」を登録しました！一覧に表示されます。');
+  alert('サンプル紹介先店舗「' + demoSpot.name + '」を栃木県那須郡那須町に登録しました！');
 }
 window.addDemoSpotRegistration = addDemoSpotRegistration;
 
@@ -989,136 +1105,392 @@ function approveLocalSpot(spotId) {
 }
 window.approveLocalSpot = approveLocalSpot;
 
+function deleteLocalSpotRegistration(spotId) {
+  if (!confirm('この紹介先店舗の登録データを削除しますか？')) return;
+  let spots = getLocalSpotRegistrations();
+  spots = spots.filter(s => s.spot_id !== spotId);
+  saveLocalSpotRegistrations(spots);
+  currentDrillSpotId = null;
+  renderLocalRegisteredSpotsSection();
+  loadGoenSpotsFromApi();
+  alert('紹介先データを削除しました。');
+}
+window.deleteLocalSpotRegistration = deleteLocalSpotRegistration;
+
+// ==========================================
+// メイン描画関数：ドリルダウンUI
+// ==========================================
 function renderLocalRegisteredSpotsSection() {
   const container = document.getElementById('local-spot-registrations-container');
   const badgeEl = document.getElementById('badge-spot-registrations');
   const spots = getLocalSpotRegistrations();
 
   if (badgeEl) badgeEl.textContent = spots.length.toString();
-
   if (!container) return;
 
-  if (spots.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 36px 20px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0;">
-        <div style="font-size: 40px; margin-bottom: 8px;">📂</div>
-        <strong style="color: #172b4d; font-size: 15px; display: block; margin-bottom: 6px;">ご案内登録された紹介先企業・店舗はまだありません</strong>
-        <p style="font-size: 13px; color: #5e6c84; max-width: 540px; margin: 0 auto 18px; line-height: 1.5;">
-          提携店舗が発行した紹介先案内URL（または以下の登録フォーム）から紹介先企業・店舗が情報や写真を登録すると、ここに写真付きで即時表示されます。
-        </p>
-        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-          <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration: none; font-weight: 700; padding: 8px 16px;">
-            📩 紹介先登録フォームを開いて入力する ↗
-          </a>
-          <button class="btn btn-secondary btn-sm" style="font-weight: 700; padding: 8px 16px; border: 1px solid #0052cc; color: #0052cc; background: #fff;" onclick="addDemoSpotRegistration()">
-            🧪 サンプル紹介先店舗を1件登録して確認する
+  // 都道府県別の登録件数を集計
+  const prefCounts = {};
+  spots.forEach(s => {
+    const { pref } = extractPrefAndArea(s.address);
+    prefCounts[pref] = (prefCounts[pref] || 0) + 1;
+  });
+
+  // パンくずリスト HTML
+  let breadcrumbHtml = `
+    <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 16px; padding: 10px 14px; background: #eef2f9; border-radius: 8px; flex-wrap: wrap;">
+      <span style="cursor: pointer; color: ${!currentDrillPref ? '#0052cc' : '#42526e'};" onclick="resetDrilldown('all')">
+        🗾 日本全国 (47都道府県)
+      </span>
+  `;
+
+  if (currentDrillPref) {
+    breadcrumbHtml += `
+      <span style="color: #8993a4;">＞</span>
+      <span style="cursor: pointer; color: ${!currentDrillArea ? '#0052cc' : '#42526e'};" onclick="resetDrilldown('pref')">
+        ${escapeHtml(currentDrillPref)} (${prefCounts[currentDrillPref] || 0}件)
+      </span>
+    `;
+  }
+
+  if (currentDrillArea) {
+    breadcrumbHtml += `
+      <span style="color: #8993a4;">＞</span>
+      <span style="cursor: pointer; color: ${!currentDrillSpotId ? '#0052cc' : '#42526e'};" onclick="resetDrilldown('area')">
+        📍 ${escapeHtml(currentDrillArea)}
+      </span>
+    `;
+  }
+
+  if (currentDrillSpotId) {
+    const selectedSpot = spots.find(s => s.spot_id === currentDrillSpotId);
+    if (selectedSpot) {
+      breadcrumbHtml += `
+        <span style="color: #8993a4;">＞</span>
+        <span style="color: #0747a6; font-weight: 800;">
+          🏢 ${escapeHtml(selectedSpot.name)}
+        </span>
+      `;
+    }
+  }
+
+  breadcrumbHtml += '</div>';
+
+  // ========================================================
+  // ステップ①：都道府県が未選択の場合（47都道府県を地方別に表示）
+  // ========================================================
+  if (!currentDrillPref) {
+    let html = breadcrumbHtml;
+    html += `
+      <div style="margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
+              🗾 ステップ①：都道府県を選択してください
+            </h4>
+            <span style="font-size: 12px; color: #5e6c84;">日本全国47都道府県の中から、確認・管理したい県をクリックしてください。</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-secondary btn-sm" style="font-size: 11px; border: 1px solid #0052cc; color: #0052cc;" onclick="addDemoSpotRegistration()">
+              🧪 サンプル施設を登録してテスト
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+    `;
+
+    JAPAN_PREFECTURES_TREE.forEach(r => {
+      html += `
+        <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 12px 14px;">
+          <div style="font-size: 13px; font-weight: 800; color: #344563; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <span>📍</span> <span>${r.region}</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      `;
+
+      r.prefs.forEach(p => {
+        const count = prefCounts[p] || 0;
+        const hasData = count > 0;
+        html += `
+          <button onclick="selectDrillPref('${p}')" 
+                  style="padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: ${hasData ? '800' : '600'}; border: 1px solid ${hasData ? '#0052cc' : '#c1c7d0'}; background: ${hasData ? '#0052cc' : '#fff'}; color: ${hasData ? '#fff' : '#172b4d'}; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s;">
+            <span>${p}</span>
+            <span style="font-size: 11px; padding: 1px 6px; border-radius: 999px; background: ${hasData ? '#ffffff' : '#ebecf0'}; color: ${hasData ? '#0052cc' : '#5e6c84'}; font-weight: 700;">
+              ${count}
+            </span>
           </button>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+    });
+
+    html += `
         </div>
       </div>
     `;
+
+    container.innerHTML = html;
     return;
   }
 
-  let html = `
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-      <span style="font-size: 13px; font-weight: 700; color: #0747a6;">現在 登録済み紹介先: ${spots.length} 件</span>
-      <span style="font-size: 12px; color: #6b778c;">※登録された店舗と提供写真は、提携店舗の「紹介先一覧」および動画制作素材として連携されます。</span>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px;">
-  `;
+  // ========================================================
+  // ステップ②：地域・エリアが未選択の場合（県内のエリア一覧を表示）
+  // ========================================================
+  const prefSpots = spots.filter(s => {
+    const { pref } = extractPrefAndArea(s.address);
+    return pref === currentDrillPref;
+  });
 
-  spots.forEach(s => {
-    const priv = s.private_info || {};
-    const assets = s.assets || [];
-    const dateStr = new Date(s.registered_at || s.created_at || Date.now()).toLocaleString('ja-JP', {
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  if (currentDrillPref && !currentDrillArea) {
+    let html = breadcrumbHtml;
+
+    // 県内のエリアを集計
+    const areaCounts = {};
+    prefSpots.forEach(s => {
+      const { area } = extractPrefAndArea(s.address);
+      areaCounts[area] = (areaCounts[area] || 0) + 1;
     });
 
-    let thumbsHtml = '';
-    if (assets.length > 0) {
-      thumbsHtml = assets.map(a => `
-        <div style="display: flex; flex-direction: column; align-items: center; width: 72px;">
-          <img src="${a.dataUrl || ''}" alt="${escapeHtml(a.original_name)}" style="width: 72px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid #dfe1e6; cursor: pointer; transition: transform 0.2s;" onclick="window.open('${a.dataUrl}')" title="クリックして拡大表示">
-          <small style="font-size: 10px; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center; margin-top: 2px;" title="${escapeHtml(a.caption || a.original_name)}">${escapeHtml(a.caption || '写真')}</small>
-        </div>
-      `).join('');
-    } else {
-      thumbsHtml = '<span style="font-size: 11px; color: #888;">写真未登録</span>';
-    }
-
-    const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
-    const isApproved = s.category_type === 'COOPERATIVE_SPOT';
+    const areaList = Object.keys(areaCounts);
 
     html += `
-      <div style="background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: box-shadow 0.2s;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <div>
-              <h4 style="font-size: 16px; font-weight: 800; color: #172b4d; margin: 0 0 4px;">${escapeHtml(s.name)}</h4>
-              <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 11px;">
-                ${isApproved ? '✔ 紹介協力施設 (承認済)' : '📩 紹介先登録 (推薦候補)'}
-              </span>
-            </div>
-            <span style="font-size: 11px; color: #6b778c;">${dateStr}</span>
+      <div style="margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
+              📍 ステップ②：【${escapeHtml(currentDrillPref)}】の地域・エリアを選択してください
+            </h4>
+            <span style="font-size: 12px; color: #5e6c84;">地域をクリックすると、そのエリアに登録された施設名一覧が表示されます。</span>
           </div>
+          <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('all')">
+            ← 都道府県一覧に戻る
+          </button>
+        </div>
+    `;
 
-          <div style="font-size: 12px; margin-bottom: 10px; line-height: 1.6;">
-            <div>📍 <strong>所在地:</strong> ${escapeHtml(s.address)}</div>
-            <div>🏷️ <strong>業種:</strong> ${escapeHtml(s.category)}</div>
-            <div>💡 <strong>見どころ:</strong> <span style="color: #333;">${escapeHtml(s.experience)}</span></div>
-            ${s.official_url ? `<div>🔗 <strong>公式サイト:</strong> <a href="${escapeHtml(s.official_url)}" target="_blank" style="color:#0052cc;">${escapeHtml(s.official_url)} ↗</a></div>` : ''}
-          </div>
-
-          <!-- 担当者・連絡先 -->
-          <div style="background: #f8fafc; border-radius: 6px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px; border: 1px solid #edf2f7; line-height: 1.6;">
-            <div>👤 <strong>担当者:</strong> ${escapeHtml(priv.contact_person_name || s.contact_person_name || '-')} (${escapeHtml(priv.contact_person_role || s.contact_person_role || '-')})</div>
-            <div>✉️ <strong>Email:</strong> <a href="mailto:${escapeHtml(priv.contact_email || s.contact_email || '')}" style="color:#0052cc; font-weight: 600;">${escapeHtml(priv.contact_email || s.contact_email || '-')}</a></div>
-            <div>📞 <strong>電話:</strong> ${escapeHtml(priv.contact_phone || s.contact_phone || '未入力')}</div>
-          </div>
-
-          <!-- 提供写真プレビュー -->
-          <div style="margin-bottom: 14px;">
-            <div style="font-size: 12px; font-weight: 700; color: #333; margin-bottom: 6px;">
-              📸 登録された公式写真 (${assets.length}枚):
-            </div>
-            <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;">
-              ${thumbsHtml}
-            </div>
+    if (prefSpots.length === 0) {
+      html += `
+        <div style="text-align: center; padding: 32px 20px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0;">
+          <div style="font-size: 32px; margin-bottom: 8px;">📂</div>
+          <strong style="color: #172b4d; font-size: 14px; display: block; margin-bottom: 4px;">${escapeHtml(currentDrillPref)} に登録された紹介先企業・店舗はまだありません</strong>
+          <p style="font-size: 12px; color: #5e6c84; margin-bottom: 14px;">
+            提携店からの案内URL（spot/）経由で登録されるか、新規登録フォームから追加できます。
+          </p>
+          <div style="display: flex; gap: 8px; justify-content: center;">
+            <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700;">
+              ＋ ${escapeHtml(currentDrillPref)} の紹介先を新規登録 ↗
+            </a>
+            <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('all')">
+              他の都道府県を見る
+            </button>
           </div>
         </div>
+      `;
+    } else {
+      html += `
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+          <button onclick="selectDrillArea('全域・すべての地域')" 
+                  style="padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 800; border: 2px solid #0052cc; background: #f0f7ff; color: #0052cc; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <span>🌐 全域（すべての地域）</span>
+            <span style="background: #0052cc; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px;">${prefSpots.length}件</span>
+          </button>
+      `;
 
-        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-          <div style="display: flex; gap: 6px; align-items: center;">
-            <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; text-decoration: none; color: #0052cc; font-weight: 700;">
-              ⚙️ マイページ確認 ↗
-            </a>
-            ${!isApproved ? `
-              <button class="btn btn-success btn-sm" style="font-size: 11px; font-weight: 700;" onclick="approveLocalSpot('${s.spot_id}')">
-                ✔ 紹介協力施設として承認
-              </button>
-            ` : '<span style="font-size: 11px; color: #36b37e; font-weight: 700;">✔ 承認済</span>'}
+      areaList.forEach(a => {
+        html += `
+          <button onclick="selectDrillArea('${a}')" 
+                  style="padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; border: 1px solid #dfe1e6; background: #fff; color: #172b4d; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <span>📍 ${escapeHtml(a)}</span>
+            <span style="background: #ebecf0; color: #172b4d; font-size: 11px; padding: 2px 7px; border-radius: 999px;">${areaCounts[a]}件</span>
+          </button>
+        `;
+      });
+
+      html += '</div>';
+    }
+
+    html += '</div>';
+    container.innerHTML = html;
+    return;
+  }
+
+  // ========================================================
+  // ステップ③：施設名が未選択の場合（該当エリアの施設名一覧を表示）
+  // ========================================================
+  const targetSpots = prefSpots.filter(s => {
+    if (currentDrillArea === '全域・すべての地域') return true;
+    const { area } = extractPrefAndArea(s.address);
+    return area === currentDrillArea;
+  });
+
+  if (currentDrillPref && currentDrillArea && !currentDrillSpotId) {
+    let html = breadcrumbHtml;
+    html += `
+      <div style="margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
+              🏢 ステップ③：施設名をクリックしてデータを開く
+            </h4>
+            <span style="font-size: 12px; color: #5e6c84;">確認したい施設名をクリックすると、写真素材・担当者・見どころ詳細が表示されます。</span>
           </div>
-          <button class="btn btn-danger btn-sm" style="font-size: 11px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
+          <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('pref')">
+            ← 地域選択に戻る
+          </button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
+    `;
+
+    targetSpots.forEach(s => {
+      const assets = s.assets || [];
+      const isApproved = s.category_type === 'COOPERATIVE_SPOT';
+      html += `
+        <div onclick="selectDrillSpot('${s.spot_id}')" 
+             style="background: #fff; border: 2px solid #dfe1e6; border-radius: 8px; padding: 14px 16px; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05);"
+             onmouseover="this.style.borderColor='#0052cc'; this.style.transform='translateY(-2px)';"
+             onmouseout="this.style.borderColor='#dfe1e6'; this.style.transform='none';">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+            <h5 style="margin: 0; font-size: 15px; font-weight: 800; color: #0052cc;">
+              🏢 ${escapeHtml(s.name)}
+            </h5>
+            <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 10px;">
+              ${isApproved ? '✔ 承認済' : '推薦候補'}
+            </span>
+          </div>
+          <div style="font-size: 12px; color: #5e6c84; margin-bottom: 8px;">
+            <div>🏷️ <strong>業種:</strong> ${escapeHtml(s.category || '未設定')}</div>
+            <div>📍 <strong>所在地:</strong> ${escapeHtml(s.address || '未設定')}</div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 8px; font-size: 11px;">
+            <span style="color: #0747a6; font-weight: 700;">📸 公式写真 ${assets.length}枚</span>
+            <span style="color: #0052cc; font-weight: 700;">詳細データを見る ↗</span>
+          </div>
+        </div>
+      `;
+    });
+
+    html += `
+        </div>
+      </div>
+    `;
+    container.innerHTML = html;
+    return;
+  }
+
+  // ========================================================
+  // ステップ④：施設名が選択された場合（詳細データ・写真・担当者を表示）
+  // ========================================================
+  const selectedSpot = spots.find(s => s.spot_id === currentDrillSpotId);
+  if (!selectedSpot) {
+    currentDrillSpotId = null;
+    renderLocalRegisteredSpotsSection();
+    return;
+  }
+
+  const s = selectedSpot;
+  const priv = s.private_info || {};
+  const assets = s.assets || [];
+  const dateStr = new Date(s.registered_at || s.created_at || Date.now()).toLocaleString('ja-JP', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+  const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
+  const isApproved = s.category_type === 'COOPERATIVE_SPOT';
+
+  let thumbsHtml = '';
+  if (assets.length > 0) {
+    thumbsHtml = assets.map(a => `
+      <div style="display: flex; flex-direction: column; align-items: center; width: 110px;">
+        <img src="${a.dataUrl || ''}" alt="${escapeHtml(a.original_name)}" style="width: 110px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid #dfe1e6; cursor: pointer; transition: transform 0.2s;" onclick="window.open('${a.dataUrl}')" title="クリックして高解像度で拡大表示">
+        <small style="font-size: 11px; color: #444; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center; margin-top: 4px;" title="${escapeHtml(a.caption || a.original_name)}">${escapeHtml(a.caption || a.original_name || '写真')}</small>
+      </div>
+    `).join('');
+  } else {
+    thumbsHtml = '<span style="font-size: 12px; color: #888;">写真未登録</span>';
+  }
+
+  let html = breadcrumbHtml;
+  html += `
+    <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+      <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #172b4d;">
+        ✨ ステップ④：【${escapeHtml(s.name)}】の詳細データ・公式写真素材
+      </h4>
+      <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('area')">
+        ← 施設名一覧に戻る
+      </button>
+    </div>
+
+    <div style="background: #fff; border: 2px solid #0052cc; border-radius: 10px; padding: 20px; box-shadow: 0 4px 14px rgba(0,82,204,0.08);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <h3 style="font-size: 20px; font-weight: 800; color: #0747a6; margin: 0;">${escapeHtml(s.name)}</h3>
+            <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 12px; padding: 3px 8px;">
+              ${isApproved ? '✔ 紹介協力施設 (承認済)' : '📩 紹介先登録 (推薦候補)'}
+            </span>
+          </div>
+          <small style="color: #6b778c; font-size: 12px;">施設ID: <code>${s.spot_id}</code> ｜ 登録日時: ${dateStr}</small>
+        </div>
+
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <a href="${mypageUrl}" target="_blank" class="btn btn-primary btn-sm" style="font-size: 12px; text-decoration: none; font-weight: 700;">
+            ⚙️ 紹介先マイページを開く ↗
+          </a>
+          ${!isApproved ? `
+            <button class="btn btn-success btn-sm" style="font-size: 12px; font-weight: 700;" onclick="approveLocalSpot('${s.spot_id}')">
+              ✔ 紹介協力施設として承認
+            </button>
+          ` : '<span style="font-size: 12px; color: #36b37e; font-weight: 700;">✔ 承認済・紹介可能</span>'}
+          <button class="btn btn-danger btn-sm" style="font-size: 12px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
             削除
           </button>
         </div>
       </div>
-    `;
-  });
 
-  html += '</div>';
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px;">
+        <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.6;">
+          <div style="font-weight: 800; color: #172b4d; margin-bottom: 6px; border-bottom: 1px solid #ebecf0; padding-bottom: 4px;">
+            📍 基本情報・体験見どころ
+          </div>
+          <div><strong>業種区分:</strong> ${escapeHtml(s.category)}</div>
+          <div><strong>所在地:</strong> ${escapeHtml(s.address)}</div>
+          ${s.official_url ? `<div><strong>公式サイト:</strong> <a href="${escapeHtml(s.official_url)}" target="_blank" style="color:#0052cc;">${escapeHtml(s.official_url)} ↗</a></div>` : ''}
+          <div style="margin-top: 8px;">
+            <strong>体験・おすすめポイント:</strong>
+            <p style="margin: 4px 0 0; color: #333; background: #fff; border: 1px solid #dfe1e6; border-radius: 6px; padding: 8px 10px;">
+              ${escapeHtml(s.experience || '未登録')}
+            </p>
+          </div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.6;">
+          <div style="font-weight: 800; color: #172b4d; margin-bottom: 6px; border-bottom: 1px solid #ebecf0; padding-bottom: 4px;">
+            👤 担当者・非公開連絡先
+          </div>
+          <div><strong>担当者名:</strong> ${escapeHtml(priv.contact_person_name || s.contact_person_name || '-')}</div>
+          <div><strong>役職・部署:</strong> ${escapeHtml(priv.contact_person_role || s.contact_person_role || '-')}</div>
+          <div><strong>Email:</strong> <a href="mailto:${escapeHtml(priv.contact_email || s.contact_email || '')}" style="color:#0052cc; font-weight: 600;">${escapeHtml(priv.contact_email || s.contact_email || '-')}</a></div>
+          <div><strong>電話番号:</strong> ${escapeHtml(priv.contact_phone || s.contact_phone || '未入力')}</div>
+          <small style="color: #6b778c; margin-top: 6px; display: block;">※連絡先情報は公開ページ（ポータル・LP）には非表示の安全設計です。</small>
+        </div>
+      </div>
+
+      <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px;">
+        <div style="font-size: 14px; font-weight: 800; color: #172b4d; margin-bottom: 10px;">
+          📸 登録された公式写真素材 (${assets.length}枚) <span style="font-size: 11px; font-weight: normal; color: #5e6c84;">(クリックすると拡大表示できます)</span>
+        </div>
+        <div style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px;">
+          ${thumbsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+
   container.innerHTML = html;
 }
 
-function deleteLocalSpotRegistration(spotId) {
-  if (!confirm('この紹介先店舗の登録データを削除しますか？')) return;
-  let spots = getLocalSpotRegistrations();
-  spots = spots.filter(s => s.spot_id !== spotId);
-  saveLocalSpotRegistrations(spots);
-  renderLocalRegisteredSpotsSection();
-  loadGoenSpotsFromApi();
-  alert('紹介先データを削除しました。');
-}
-
 window.renderLocalRegisteredSpotsSection = renderLocalRegisteredSpotsSection;
-window.deleteLocalSpotRegistration = deleteLocalSpotRegistration;
