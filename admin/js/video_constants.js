@@ -46,80 +46,7 @@ const THEME_CATEGORIES = [
 ];
 
 // 他施設紹介先マスター（掲載許諾管理済み・Google/SNS無断取得ゼロ）
-const APPROVED_SPOTS_MASTER = [
-  {
-    spot_id: "SPOT_01",
-    name: "手打ち蕎麦処 柏屋",
-    region_id: "REG_NASUSHIOBARA",
-    region_name: "那須塩原市",
-    category: "飲食店（石臼挽き十割蕎麦）",
-    distance_from_c001: "車で5分 (2.1km)",
-    travel_time: "5分",
-    experience: "毎朝石臼で挽く芳醇な香りの十割蕎麦と鴨せいろ体験",
-    reason: "ホテル宿泊者のランチに一番選ばれている、地元民熱愛の名店",
-    permission_status: "許可済み", // 許可依頼前 / 許可依頼中 / 条件付き許可 / 許可済み / 不許可 / 許可期限切れ
-    permission_date: "2026-08-15",
-    permission_expires: "2027-08-14",
-    licensed_asset_ids: ["ASSET_KASHIWAYA_EXTERIOR_01", "ASSET_KASHIWAYA_SOBA_01"],
-    character_id: "CHAR_MILK",
-    next_destination: "那須塩原駅西口駅前広場（狩野みるくパネル）",
-    past_featured_count: 3
-  },
-  {
-    spot_id: "SPOT_02",
-    name: "那須高原パン工房 ベルフルール",
-    region_id: "REG_NASUMACHI",
-    region_name: "那須町",
-    category: "ベーカリー・お土産",
-    distance_from_c001: "車で15分 (8.5km)",
-    travel_time: "15分",
-    experience: "契約農家の完熟とちおとめを練り込んだプレミアムブレッド",
-    reason: "チェックアウト後のお土産購入スポットとして女性・ファミリーに絶賛",
-    permission_status: "許可済み",
-    permission_date: "2026-08-20",
-    permission_expires: "2027-08-19",
-    licensed_asset_ids: ["ASSET_BELLE_EXTERIOR_01", "ASSET_BELLE_BREAD_01"],
-    character_id: "CHAR_TSUTSUJI",
-    next_destination: "高野山真言宗 高福寺（つつじ等身大パネル）",
-    past_featured_count: 2
-  },
-  {
-    spot_id: "SPOT_03",
-    name: "黒磯ブロートハイム",
-    region_id: "REG_NASUSHIOBARA",
-    region_name: "那須塩原市",
-    category: "ドイツパン・デリ",
-    distance_from_c001: "電車1駅＋徒歩4分 (4.2km)",
-    travel_time: "10分",
-    experience: "石窯で焼き上げる本格ブレッツェルと自家製ソーセージ",
-    reason: "黒磯レトロカフェ街の街歩きのお供に最適",
-    permission_status: "許可済み",
-    permission_date: "2026-09-01",
-    permission_expires: "2027-08-31",
-    licensed_asset_ids: ["ASSET_BROTHEIM_EXTERIOR_01"],
-    character_id: "CHAR_MILK",
-    next_destination: "那須ミッドシティホテル ロビー",
-    past_featured_count: 1
-  },
-  {
-    spot_id: "SPOT_04",
-    name: "大田原とうがらしの郷 吉岡食品",
-    region_id: "REG_OTAWARA",
-    region_name: "大田原市",
-    category: "ご当地特産品・直売処",
-    distance_from_c001: "車で22分 (13km)",
-    travel_time: "22分",
-    experience: "日本一の辛さを誇る「栃木三鷹とうがらし」の焙煎見学と特製一味調合",
-    reason: "大田原市の守護ガール「大俵ちか」の聖地巡礼コラボ先",
-    permission_status: "許可済み",
-    permission_date: "2026-08-10",
-    permission_expires: "2027-08-09",
-    licensed_asset_ids: ["ASSET_YOSHIOKA_EXTERIOR_01", "ASSET_YOSHIOKA_SPICE_01"],
-    character_id: "CHAR_CHIKA",
-    next_destination: "光丸山法輪寺（大俵ちか天狗パネル）",
-    past_featured_count: 4
-  }
-];
+const APPROVED_SPOTS_MASTER = [];
 
 // 初期12本（3店舗 × 月4本）のプロジェクトデータ生成
 function generateInitialMonthlyProjects() {
@@ -138,13 +65,11 @@ class VideoProductionStore {
       const raw = localStorage.getItem(VIDEO_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.projects)) {
-          // 例題・仮プロジェクトを排除
-          const before = parsed.projects.length;
-          parsed.projects = parsed.projects.filter(p => p && p.project_id && !p.project_id.startsWith("PROJ_202609_"));
-          if (parsed.projects.length !== before) {
-            localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
-          }
+        if (parsed) {
+          // 例題・仮プロジェクトおよび仮スポットを完全排除
+          parsed.projects = (parsed.projects || []).filter(p => p && p.project_id && !p.project_id.startsWith("PROJ_202609_") && !p.store_name?.includes("那須ミッドシティ") && !p.store_name?.includes("高福寺") && !p.store_name?.includes("法輪寺"));
+          parsed.spots = (parsed.spots || []).filter(s => s && !s.spot_id?.startsWith("SPOT_0") && !s.name?.includes("柏屋") && !s.name?.includes("ベルフルール") && !s.name?.includes("黒磯ブロートハイム") && !s.name?.includes("吉岡食品"));
+          localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
           return parsed;
         }
       }
@@ -154,10 +79,10 @@ class VideoProductionStore {
 
     const initial = {
       projects: [],
-      spots: APPROVED_SPOTS_MASTER,
-      costumes: COSTUME_MASTER,
-      bindings: CHARACTER_BINDINGS,
-      characters: CHARACTER_MASTER,
+      spots: [],
+      costumes: typeof COSTUME_MASTER !== 'undefined' ? COSTUME_MASTER : {},
+      bindings: typeof CHARACTER_BINDINGS !== 'undefined' ? CHARACTER_BINDINGS : {},
+      characters: typeof CHARACTER_MASTER !== 'undefined' ? CHARACTER_MASTER : {},
       metrics: {
         total_contract_stores: 0,
         target_monthly_videos: 0,

@@ -54,86 +54,11 @@ const CHARACTER_MASTER = {
   }
 };
 
-const COSTUME_MASTER = {
-  "COST_C001_HOTEL": {
-    costume_id: "COST_C001_HOTEL",
-    character_id: "CHAR_MILK",
-    store_id: "C001",
-    store_name: "那須ミッドシティホテル",
-    costume_name: "ホテル制服コラボ・フロントコンシェルジュ衣装",
-    base_image: "../assets/karino-milk.png",
-    colors: ["ネイビー", "ゴールド", "ホワイト"],
-    accessories: ["ホテルネームプレート", "スカーフ"],
-    approval_status: "approved",
-    approved_at: "2026-09-01T00:00:00Z",
-    active: true
-  },
-  "COST_C002_TEMPLE": {
-    costume_id: "COST_C002_TEMPLE",
-    character_id: "CHAR_TSUTSUJI",
-    store_id: "C002",
-    store_name: "高野山真言宗 高福寺",
-    costume_name: "寺社祈願・つつじ和装コラボ衣装",
-    base_image: "../assets/nasuno-tsutsuji.png",
-    colors: ["若草色", "桜色", "白"],
-    accessories: ["数珠", "ご縁結び水引髪飾り"],
-    approval_status: "approved",
-    approved_at: "2026-09-01T00:00:00Z",
-    active: true
-  },
-  "COST_C003_TOURIS": {
-    costume_id: "COST_C003_TOURIS",
-    character_id: "CHAR_CHIKA",
-    store_id: "C003",
-    store_name: "光丸山法輪寺",
-    costume_name: "参道案内・法輪天狗ご当地羽織衣装",
-    base_image: "../assets/otawara-chika.png",
-    colors: ["朱色", "黒", "金"],
-    accessories: ["一矢必中弓矢チャーム", "法輪扇子"],
-    approval_status: "approved",
-    approved_at: "2026-09-01T00:00:00Z",
-    active: true
-  }
-};
+// 本番用衣装マスター（初期状態：店舗契約・衣装制作承認時に動的登録）
+const COSTUME_MASTER = {};
 
-const CHARACTER_BINDINGS = {
-  "C001": {
-    store_id: "C001",
-    store_name: "那須ミッドシティホテル",
-    character_id: "CHAR_MILK",
-    costume_id: "COST_C001_HOTEL",
-    voice_id: "ja-JP-Neural2-B",
-    reference_asset_ids: ["ASSET_C001_LOBBY", "ASSET_C001_EXTERIOR"],
-    binding_version: 1,
-    approved_at: "2026-09-01T10:00:00Z",
-    approved_by: "super_admin_kikuchi",
-    active: true
-  },
-  "C002": {
-    store_id: "C002",
-    store_name: "高野山真言宗 高福寺",
-    character_id: "CHAR_TSUTSUJI",
-    costume_id: "COST_C002_TEMPLE",
-    voice_id: "ja-JP-Neural2-A",
-    reference_asset_ids: ["ASSET_C002_KEIDAI", "ASSET_C002_HONDO"],
-    binding_version: 1,
-    approved_at: "2026-09-01T10:00:00Z",
-    approved_by: "super_admin_kikuchi",
-    active: true
-  },
-  "C003": {
-    store_id: "C003",
-    store_name: "光丸山法輪寺",
-    character_id: "CHAR_CHIKA",
-    costume_id: "COST_C003_TOURIS",
-    voice_id: "ja-JP-Neural2-C",
-    reference_asset_ids: ["ASSET_C003_TORII", "ASSET_C003_TENGU"],
-    binding_version: 1,
-    approved_at: "2026-09-01T10:00:00Z",
-    approved_by: "super_admin_kikuchi",
-    active: true
-  }
-};
+// 本番用キャラクターバインディング台帳（初期状態：店舗申込・契約確定時に動的登録）
+const CHARACTER_BINDINGS = {};
 
 class CharacterBindingValidator {
   /**

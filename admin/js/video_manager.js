@@ -225,198 +225,21 @@ function renderVideoDashboard(container, projects) {
             </tr>
           </thead>
           <tbody>
-            ${projects.length === 0 ? `
+            ${spots.length === 0 ? `
               <tr>
                 <td colspan="7" style="text-align:center; padding:32px; color:#6b778c;">
-                  現在、進行中または納品済みの動画制作プロジェクトはありません。
+                  現在、登録済みの他施設紹介先はありません。「ご縁ネットワーク」より近隣施設を招待・推薦してください。
                 </td>
               </tr>
-            ` : projects.map(p => {
-              let statusPillClass = "status-pending";
-              if (p.status === "納品済み" || p.status === "承認済み") statusPillClass = "status-active";
-              if (p.status.includes("確認待ち")) statusPillClass = "status-warning";
-
-              const typeBadge = p.type === "self" 
-                ? `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">🏢 自店体験</span>`
-                : `<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">🤝 地域紹介</span>`;
-
-              return `
-                <tr>
-                  <td><strong>#${p.slot_no}</strong></td>
-                  <td>
-                    <strong>${escapeHtml(p.store_name)}</strong><br>
-                    <small style="color:#0052cc; font-weight:700;">${escapeHtml(p.character_id === "CHAR_MILK" ? "狩野みるく (ホテル制服)" : p.character_id === "CHAR_TSUTSUJI" ? "那須乃つつじ (寺社和装)" : "大俵ちか (法輪羽織)")}</small>
-                  </td>
-                  <td>
-                    <span style="font-size:11px; background:#edf2f7; padding:2px 6px; border-radius:4px; font-weight:700;">${escapeHtml(p.theme_category)}</span>
-                  </td>
-                  <td>${typeBadge}</td>
-                  <td>
-                    <div style="font-size:12px; font-weight:700; max-width:280px;">${escapeHtml(p.title)}</div>
-                    <small style="color:#6b778c; display:block; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.hook_3sec)}</small>
-                  </td>
-                  <td>
-                    <span class="status-pill ${statusPillClass}" style="font-size:11px;">${escapeHtml(p.status)}</span>
-                  </td>
-                  <td>
-                    <button class="btn btn-secondary btn-sm" onclick="openProjectDetailModal('${p.project_id}')">詳細・プレビュー</button>
-                  </td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-// --------------------------------------------------------------------------
-// 2. 月間動画企画 (12本枠)
-// --------------------------------------------------------------------------
-function renderVideoPlans(container, projects) {
-  container.innerHTML = `
-    <div class="card">
-      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <h3 class="card-title">📅 月間動画企画・構成マスター（1テーマ1体験1行動）</h3>
-          <p class="card-subtitle">初期設定パターンB（自店2本・他施設地域紹介2本）。冒頭3秒の視聴理由（フック）を徹底。</p>
-        </div>
-        <div style="font-size:12px; color:#555;">※ Gemini Flash API準拠のJSON Schema台本管理</div>
-      </div>
-      <div class="table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>店舗 / 月</th>
-              <th>構成種別</th>
-              <th>冒頭3秒フック (禁止表現排除済)</th>
-              <th>台本概要・ストーリー</th>
-              <th>次の回遊先</th>
-              <th>ステータス</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${projects.length === 0 ? `
-              <tr>
-                <td colspan="7" style="text-align:center; padding:32px; color:#6b778c;">
-                  現在、企画中の動画枠はありません。
-                </td>
-              </tr>
-            ` : projects.map(p => `
-              <tr>
-                <td><code>${p.project_id.split('_').slice(-2).join('_')}</code></td>
-                <td><strong>${escapeHtml(p.store_name)}</strong><br><small>${p.month} #${p.slot_no}</small></td>
-                <td>${p.type === "self" ? "自店PR" : `地域紹介 (${escapeHtml(p.target_spot || "近隣")})`}</td>
-                <td><strong style="color:#d9381e;">${escapeHtml(p.hook_3sec)}</strong></td>
-                <td><div style="font-size:11px; line-height:1.5; max-width:320px;">${escapeHtml(p.script_summary)}</div></td>
-                <td><span style="font-size:11px; color:#0052cc; font-weight:700;">${escapeHtml(p.target_spot || "ロビーパネル＆次の聖地")}</span></td>
-                <td><span class="badge badge-info" style="font-size:11px;">${escapeHtml(p.status)}</span></td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-// --------------------------------------------------------------------------
-// 4. キャラクター・衣装マスター & character_binding
-// --------------------------------------------------------------------------
-function renderVideoBindings(container) {
-  const bindings = Object.values(window.CHARACTER_BINDINGS || {});
-  const costumes = Object.values(window.COSTUME_MASTER || {});
-
-  container.innerHTML = `
-    <div class="card" style="margin-bottom:24px;">
-      <div class="card-header">
-        <div>
-          <h3 class="card-title">🔒 character_binding（キャラクター・店舗専用衣装 固定バインディング台帳）</h3>
-          <p class="card-subtitle">店舗担当者やAIによる自由選択を禁止。サーバー側で厳格に固定照合され、不一致時は動画生成が即時停止されます。</p>
-        </div>
-        <span class="badge badge-success">3店舗 承認済・固定中</span>
-      </div>
-      <div class="table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>店舗ID / 店舗名</th>
-              <th>指定守護ガール</th>
-              <th>承認済み店舗専用衣装</th>
-              <th>指定音声ID</th>
-              <th>承認日時 / 承認者</th>
-              <th>バリデーション状態</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${bindings.map(b => `
-              <tr>
-                <td><strong>${escapeHtml(b.store_name)}</strong><br><code>${b.store_id}</code></td>
-                <td>
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    <img src="../assets/${b.character_id === "CHAR_MILK" ? "karino-milk.png" : b.character_id === "CHAR_TSUTSUJI" ? "nasuno-tsutsuji.png" : "otawara-chika.png"}" style="width:36px; height:36px; border-radius:999px; object-fit:cover; border:2px solid #0052cc;">
-                    <div>
-                      <strong>${escapeHtml(b.character_id === "CHAR_MILK" ? "狩野みるく" : b.character_id === "CHAR_TSUTSUJI" ? "那須乃つつじ" : "大俵ちか")}</strong><br>
-                      <small style="color:#6b778c;">${b.character_id}</small>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <strong style="color:#0747a6;">${escapeHtml(window.COSTUME_MASTER[b.costume_id]?.costume_name || b.costume_id)}</strong><br>
-                  <small style="color:#00875a;">✔ 変更禁止部位・カラー照合済</small>
-                </td>
-                <td><code>${b.voice_id}</code></td>
-                <td><small>${b.approved_at.split('T')[0]} (${b.approved_by})</small></td>
-                <td><span class="badge badge-success" style="font-size:11px;">✔ 完全一致・常時ロック中</span></td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-// --------------------------------------------------------------------------
-// 5. 地域・紹介先マスター (掲載許可・Google無断取得ゼロ)
-// --------------------------------------------------------------------------
-function renderVideoSpots(container) {
-  const spots = window.APPROVED_SPOTS_MASTER || [];
-
-  container.innerHTML = `
-    <div class="card">
-      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <h3 class="card-title">📍 許諾済み地域・紹介先マスター（掲載許可・法的所有権管理）</h3>
-          <p class="card-subtitle">Googleマップ・ストリートビュー・第三者SNS画像の自動取得を完全排除。書面・管理画面許諾済みの公式素材のみを使用。</p>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="alert('新規紹介先の許諾申請フォームを開きます（モック）')">＋ 新規紹介先の許可依頼を作成</button>
-      </div>
-      <div class="table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>紹介先スポット名</th>
-              <th>地域 / カテゴリ</th>
-              <th>那須ミッドシティホテルからの移動</th>
-              <th>体験できること・おすすめ理由</th>
-              <th>許諾ステータス</th>
-              <th>許可有効期限</th>
-              <th>紹介回数</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${spots.map(s => `
+            ` : spots.map(s => `
               <tr>
                 <td><strong>${escapeHtml(s.name)}</strong></td>
-                <td>${escapeHtml(s.region_name)}<br><small style="color:#6b778c;">${escapeHtml(s.category)}</small></td>
-                <td><strong>${escapeHtml(s.distance_from_c001)}</strong></td>
-                <td><div style="font-size:11px; max-width:280px;">${escapeHtml(s.experience)}</div></td>
+                <td>${escapeHtml(s.region_name)}</td>
+                <td>${escapeHtml(s.category)}</td>
+                <td>${escapeHtml(s.distance_from_c001 || '近隣')}</td>
+                <td><small style="color:#555;">${escapeHtml(s.experience)}</small></td>
                 <td><span class="badge badge-success">${escapeHtml(s.permission_status)}</span></td>
-                <td><small>${s.permission_expires}</small></td>
-                <td><span style="font-weight:700;">${s.past_featured_count}</span> 回</td>
+                <td><span class="badge badge-info">${s.past_featured_count || 0}回紹介済</span></td>
               </tr>
             `).join("")}
           </tbody>
