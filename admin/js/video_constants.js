@@ -98,7 +98,22 @@ class VideoProductionStore {
   }
 
   // 既にブラウザへ保存された旧デモデータにも、新しい納品サンプル動画を反映する。
-  migrateMidcityDemoVideos(data) {
+  migrateMidcityDemoVideos(data) {}
+
+  addProject(project) {
+    if (!this.data.projects) this.data.projects = [];
+    this.data.projects.unshift(project);
+    this.save(this.data);
+    return project;
+  }
+
+  deleteProject(projectId) {
+    if (!this.data.projects) return;
+    this.data.projects = this.data.projects.filter(p => p.project_id !== projectId);
+    this.save(this.data);
+  }
+
+  _old_migrateMidcityDemoVideos(data) {
     const demoVideos = {
       PROJ_202609_C001_01: '../assets/nasu-midcity-demo-01-web.mp4',
       PROJ_202609_C001_02: '../assets/nasu-midcity-demo-02-web.mp4',
