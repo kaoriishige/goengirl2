@@ -427,37 +427,98 @@ function renderVideoSpots(container) {
 }
 
 // --------------------------------------------------------------------------
-// 7. AI動画生成 (Veo 3.1 Fast / Gemini Omni / Mock)
+// 7. AI動画生成 (Kling AI / Veo 3.1 Fast / Gemini Omni / Mock)
 // --------------------------------------------------------------------------
+let selectedVideoProvider = "kling"; // デフォルトでKling AI（キャラ・少女表現でエラーにならない）
+
 function renderVideoGenerator(container, projects) {
   container.innerHTML = `
     <div class="card" style="margin-bottom:24px;">
-      <div class="card-header">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
-          <h3 class="card-title">🎬 AI動画生成エンジン（VideoProvider切替 ＆ バッチ生成）</h3>
-          <p class="card-subtitle">Google Veo 3.1 Fast API / Gemini Omni Flash を抽象化したVideoProvider構成。システム管理者のみ切替可能。</p>
+          <h3 class="card-title">🎬 AI動画生成エンジン（Kling AI / Veo / 抽象化プロバイダー切替）</h3>
+          <p class="card-subtitle">キャラクター動画のセーフティ制限をクリアし、低コストで月4,000本を量産する動画生成エンジン設定</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="openKlingSettingsModal()">⚙️ Kling AI API設定</button>
         </div>
       </div>
+
+      <!-- セーフティガードレールに関する注意喚起＆Kling推奨理由 -->
+      <div style="margin: 16px 20px 0; background: #fff8e6; border: 1px solid #ffe380; border-radius: 8px; padding: 12px 16px; font-size: 12px; color: #7a4f01; line-height: 1.6;">
+        <strong>💡 キャラクター・看板娘動画における生成エンジンの選定について：</strong><br>
+        Google Flow / Vertex AI (Veo) では、Responsible AI（児童安全ポリシー）が極めて厳格なため、「少女（girl）」「看板娘」「着物・制服の美少女」等のプロンプトで <code>SAFETY_VIOLATION</code> エラーが多発します。<br>
+        そのため、ご縁ガールでは<strong>キャラクターの立ち絵から破綻なく動かせる【Kling AI (Image-to-Video)】を標準推奨プロバイダー</strong>として接続しています。
+      </div>
+
       <div style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-        <div style="border: 1px solid #0052cc; border-radius: 8px; padding: 16px; background: #f4f8ff;">
-          <h4 style="margin:0 0 6px; font-size:14px; color:#0747a6;">⚡ Google Veo 3.1 Fast API</h4>
-          <p style="font-size:12px; color:#555; margin:0 0 10px;">月4,000本大量生成向け標準プロバイダー。5〜8秒シーンの超高速生成と店舗衣装の安定合成。</p>
-          <span class="badge badge-success">本番稼働可能</span>
+        <!-- Kling AI -->
+        <div style="border: 2px solid ${selectedVideoProvider === 'kling' ? '#0052cc' : '#dfe1e6'}; border-radius: 8px; padding: 16px; background: ${selectedVideoProvider === 'kling' ? '#f4f8ff' : '#fff'}; position:relative; cursor:pointer;" onclick="selectVideoEngine('kling')">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+            <h4 style="margin:0; font-size:14px; color:#0747a6;">🚀 Kling AI API (推奨・標準)</h4>
+            <span class="badge badge-success" style="font-size:10px;">格安: 約10円/本</span>
+          </div>
+          <p style="font-size:12px; color:#555; margin:0 0 10px; line-height:1.5;">
+            快手(Kuaishou)提供。Image-to-Video性能世界一。等身大パネル・立ち絵素材からキャラクターの破綻なく縦型9:16ショート動画を生成。<strong>少女・キャラクター表現でエラーになりません。</strong>
+          </p>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; font-weight:700; color:${selectedVideoProvider === 'kling' ? '#0052cc' : '#6b778c'};">
+              ${selectedVideoProvider === 'kling' ? '✔ 現在選択中（アクティブ）' : 'クリックして選択'}
+            </span>
+            <small style="color:#6b778c;">I2V / 5秒〜10秒</small>
+          </div>
         </div>
-        <div style="border: 1px solid #ddd; border-radius: 8px; padding: 16px; background: #fafafa;">
-          <h4 style="margin:0 0 6px; font-size:14px; color:#333;">🔮 Gemini Omni Flash (次世代)</h4>
-          <p style="font-size:12px; color:#555; margin:0 0 10px;">正式リリース時にシームレス切替可能な抽象化スロット。リアルタイム対話動画向け。</p>
-          <span class="badge badge-warning">待機中 (接続準備済)</span>
+
+        <!-- Google Veo -->
+        <div style="border: 1px solid ${selectedVideoProvider === 'veo' ? '#0052cc' : '#dfe1e6'}; border-radius: 8px; padding: 16px; background: ${selectedVideoProvider === 'veo' ? '#f4f8ff' : '#fafafa'}; cursor:pointer;" onclick="selectVideoEngine('veo')">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+            <h4 style="margin:0; font-size:14px; color:#333;">⚡ Google Veo 3.1 Fast API</h4>
+            <span class="badge badge-warning" style="font-size:10px;">セーフティ注意</span>
+          </div>
+          <p style="font-size:12px; color:#555; margin:0 0 10px; line-height:1.5;">
+            風景・料理・外観の実写背景生成に強力。人物・少女プロンプトにはセーフティフィルター回避が必要。
+          </p>
+          <span style="font-size:11px; font-weight:700; color:${selectedVideoProvider === 'veo' ? '#0052cc' : '#6b778c'};">
+            ${selectedVideoProvider === 'veo' ? '✔ 現在選択中' : 'クリックして選択'}
+          </span>
         </div>
-        <div style="border: 1px solid #36b37e; border-radius: 8px; padding: 16px; background: #e3fcef;">
-          <h4 style="margin:0 0 6px; font-size:14px; color:#006644;">🧪 Mock Engine (第1段階運用中)</h4>
-          <p style="font-size:12px; color:#555; margin:0 0 10px;">API利用料実費ゼロで全自動検査・FFmpeg編集フローを完全シミュレート可能。</p>
-          <span class="badge badge-success">現在選択中</span>
+
+        <!-- Mock / Simulator -->
+        <div style="border: 1px solid ${selectedVideoProvider === 'mock' ? '#00875a' : '#dfe1e6'}; border-radius: 8px; padding: 16px; background: ${selectedVideoProvider === 'mock' ? '#e3fcef' : '#fafafa'}; cursor:pointer;" onclick="selectVideoEngine('mock')">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+            <h4 style="margin:0; font-size:14px; color:#006644;">🧪 Mock Engine (検証シミュレータ)</h4>
+            <span class="badge badge-success" style="font-size:10px;">費用0円</span>
+          </div>
+          <p style="font-size:12px; color:#555; margin:0 0 10px; line-height:1.5;">
+            API課金実費ゼロで全自動検査・FFmpeg編集・納品パイプラインをテスト可能。
+          </p>
+          <span style="font-size:11px; font-weight:700; color:${selectedVideoProvider === 'mock' ? '#006644' : '#6b778c'};">
+            ${selectedVideoProvider === 'mock' ? '✔ 現在選択中' : 'クリックして選択'}
+          </span>
         </div>
       </div>
     </div>
   `;
 }
+
+function selectVideoEngine(engine) {
+  selectedVideoProvider = engine;
+  if (window.VideoProviderFactory) {
+    window.currentVideoProviderInstance = window.VideoProviderFactory.getProvider(engine);
+  }
+  renderVideoProductionTab();
+}
+window.selectVideoEngine = selectVideoEngine;
+
+function openKlingSettingsModal() {
+  const currentKey = localStorage.getItem("KLING_ACCESS_KEY") || "";
+  const key = prompt("【Kling AI API Access Key 設定】\\nklingai.com の Developer Portal で取得した Access Key を入力してください:\\n(未設定の場合は自動で安全なシミュレーションモードが動作します)", currentKey);
+  if (key !== null) {
+    localStorage.setItem("KLING_ACCESS_KEY", key.trim());
+    alert("✅ Kling AI API の設定をブラウザに保存しました！\\n動画生成時は Kling AI の Image-to-Video エンジンが自動呼出されます。");
+  }
+}
+window.openKlingSettingsModal = openKlingSettingsModal;
 
 // --------------------------------------------------------------------------
 // 11. 修正依頼 (タイムコード指定キュー)

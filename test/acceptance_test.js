@@ -41,7 +41,8 @@ function apiUpload(endpoint, buffer, filename, mimeType) {
     const url = new URL(BASE_URL + endpoint);
     const headers = {
       'Content-Type': mimeType,
-      'X-Filename': encodeURIComponent(filename)
+      'X-Filename': encodeURIComponent(filename),
+      'X-Asset-Caption': encodeURIComponent('テスト用店舗外観写真・看板娘紹介用')
     };
     const req = http.request(url, { method: 'POST', headers }, (res) => {
       let data = '';

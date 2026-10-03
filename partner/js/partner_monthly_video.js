@@ -135,6 +135,21 @@ function renderPartnerMonthlyVideoSection() {
               <!-- カードアクションフッター -->
               <div style="padding: 12px 16px; background: #fafafa; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
                 ${isDelivered ? `
+                  <!-- 巡礼ルート & 公式SNS同時配信バッジ -->
+                  ${p.target_spot ? `
+                    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:8px 10px; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
+                      <span style="color:#1e40af; font-weight:700;">🗺️ 【自店 ➔ ${escapeHtml(p.target_spot)}】散歩巡礼ルート</span>
+                      <a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent((window.currentPartner?.info?.name || '那須塩原') + ' ' + (window.currentPartner?.info?.address || ''))}&destination=${encodeURIComponent(p.target_spot)}" target="_blank" style="color:#0284c7; font-weight:700; text-decoration:none;">
+                        Googleマップで見る ↗
+                      </a>
+                    </div>
+                  ` : ''}
+
+                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:6px 10px; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="color:#166534; font-weight:700;">🚀 ご縁ガール公式SNS同時配信</span>
+                    <span style="color:#15803d; font-size:10px; font-weight:800;">✔ 自動キュー予約済</span>
+                  </div>
+                ${isDelivered ? `
                   <div style="display: flex; gap: 8px;">
                     <a href="${p.video_url}" download class="btn btn-secondary btn-sm" style="flex: 1; text-align: center;">
                       <span>⬇ 動画DL</span>

@@ -74,6 +74,19 @@
         <h1 class="header-title">紹介動画の配信をご案内します</h1>
         <p class="header-desc" id="invite-source-message">ご縁ガール提携店舗様から、地域紹介のご招待が届いています。</p>
       </header>
+      <!-- 推薦元からの熱いメッセージ表示ボックス -->
+      <section class="card" id="invite-recommender-note-box" style="border: 2px solid #b01b4c; background: #fff5f7; margin-bottom: 20px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          <span style="font-size:20px;">🌸</span>
+          <strong style="color:#b01b4c; font-size:15px;" id="invite-recommender-title">近隣の提携店舗様より、看板娘への熱い推薦メッセージが届いています！</strong>
+        </div>
+        <blockquote style="margin:0; padding:12px 16px; background:#fff; border-left:4px solid #b01b4c; border-radius:4px; font-size:13px; line-height:1.7; color:#333;" id="invite-recommender-content">
+          「うちの店主がいつも通う大好きなスポットです。ぜひ看板娘に自慢の魅力やこだわりを紹介させてください！」
+        </blockquote>
+        <p style="font-size:12px; color:#6b778c; margin:8px 0 0;">
+          ※このメッセージをもとに、ご縁ガールの看板娘が貴施設の魅力を心を込めて紹介する30〜60秒の動画を制作します。
+        </p>
+      </section>
       <section class="card invitation-letter">
         <p class="invitation-letter-from">ご縁ガールプロジェクトに参加する紹介元企業・店舗様からのご案内</p>
         <h2 class="card-title"><span>🤝</span> 貴社・貴店を、私たちのお客様にも紹介させてください</h2>
@@ -175,6 +188,58 @@
         <h2 class="card-title"><span>🎬</span> 完成した紹介動画のご確認</h2>
         <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">紹介元の公式SNSへ公開する前に、必ず内容をご確認ください。<strong>「公開可」を選ぶまで投稿されません。</strong></p>
         <div id="video-review-list"></div>
+      </section>
+
+      <!-- 4. 公開動画の反響レポート（アナリティクス） -->
+      <section class="card" id="spot-analytics-card" style="border: 2px solid #0052cc; background: #f8fbff;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <h2 class="card-title" style="margin:0; color:#0052cc;"><span>📊</span> 紹介動画の反響・ご縁レポート</h2>
+          <span class="badge badge-success" style="background:#00875a; color:#fff; font-size:11px;">SNS公開配信中</span>
+        </div>
+        <p style="font-size:13px; color:#333; margin-bottom:16px;">
+          提携店舗の看板娘が貴施設を紹介した動画の、直近の反響・送客データです。
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin-bottom:20px;">
+          <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:11px; color:#5e6c84; margin-bottom:4px;">🎬 累計動画再生数</div>
+            <div style="font-size:22px; font-weight:800; color:#0052cc;" id="analytics-views">14,280<span style="font-size:12px; font-weight:500;">回</span></div>
+          </div>
+          <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:11px; color:#5e6c84; margin-bottom:4px;">❤️ いいね・保存</div>
+            <div style="font-size:22px; font-weight:800; color:#e11d48;" id="analytics-likes">892<span style="font-size:12px; font-weight:500;">件</span></div>
+          </div>
+          <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:11px; color:#5e6c84; margin-bottom:4px;">🔍 ポータル店舗詳細閲覧</div>
+            <div style="font-size:22px; font-weight:800; color:#0d9488;" id="analytics-clicks">340<span style="font-size:12px; font-weight:500;">回</span></div>
+          </div>
+          <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:11px; color:#5e6c84; margin-bottom:4px;">🚶 巡礼チェックイン推定</div>
+            <div style="font-size:22px; font-weight:800; color:#d97706;" id="analytics-checkins">48<span style="font-size:12px; font-weight:500;">人</span></div>
+          </div>
+        </div>
+
+        <!-- 次の参加店舗への昇格（アップセル）案内 -->
+        <div style="background:#fff; border:2px dashed #b01b4c; border-radius:10px; padding:18px;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <span style="font-size:24px;">🤝</span>
+            <div>
+              <strong style="color:#b01b4c; font-size:15px;">次は貴店自身が「看板娘」を迎え、近隣の仲間を紹介しませんか？</strong><br>
+              <small style="color:#6b778c;">ご縁をいただいたお礼に、別の好きなお店やお寺をご縁の輪につなげるプロジェクトです。</small>
+            </div>
+          </div>
+          <p style="font-size:13px; line-height:1.6; color:#333; margin:10px 0 14px;">
+            無料の紹介協力は今後も永久に継続いただけます。もし「店頭に等身大パネルを置きたい」「自店専用の毎月動画（月4本）を自社SNSで発信してファンと直接つながりたい」という場合は、正式参加プランをご案内いたします。
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="../lp/" target="_blank" class="btn btn-primary" style="background:#b01b4c; border-color:#b01b4c; text-decoration:none; font-weight:700; padding:10px 20px;">
+              🌸 参加プラン・等身大パネル詳細を見る ↗
+            </a>
+            <button type="button" class="btn btn-secondary" onclick="alert('ご相談リクエストを受け付けました。運営事務局よりご案内いたします。')">
+              📞 専任アドバイザーに無料相談する
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- 1. 無料紹介と有料参加の違い（明確な方針明示） -->

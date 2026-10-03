@@ -347,18 +347,34 @@ async function renderPartnerGoenCurrentSubtab() {
   } else if (partnerGoenSubtab === 'nominate') {
     // 紹介元は先方の写真・住所・許可を入力しない。登録用URLだけを発行する。
     container.innerHTML = `
-      <div class="card" style="max-width: 640px; margin: 0 auto;">
+      <div class="card" style="max-width: 680px; margin: 0 auto;">
         <h3 class="card-title">✉️ 紹介先へ登録URLを発行する</h3>
         <p style="font-size:13px; color:#6b778c; margin-bottom:16px;">
-          先方の店名・住所・写真・紹介文を入力する必要はありません。URLを送ると、先方自身が公式情報と紹介許諾を登録します。<strong>招待できるのは、一般のお客様が実際に来店・利用できる企業・店舗だけです。</strong>
+          先方の公式情報や写真は先方自身が登録します。<strong>あなたのお店からは「なぜ紹介したいのか」「看板娘に語らせたい自慢のポイント」をメッセージとして添えて招待状をお届けします。</strong>
         </p>
         <form onsubmit="handleCreateNetworkInvitation(event)">
-          <label style="display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid #de350b; background:#fff7f2; border-radius:8px; font-size:13px; line-height:1.6; cursor:pointer;">
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label" style="font-weight: 700; font-size: 13px;">
+              紹介したい施設・店舗名（仮） <span style="font-size:11px; color:#6b778c;">※後から先方が正式名称を登録します</span>
+            </label>
+            <input type="text" id="invite-target-name" class="form-input" placeholder="例：手打ち蕎麦 〇〇庵、〇〇神社、カフェ△△" style="font-size: 13px;">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label class="form-label" style="font-weight: 700; font-size: 13px; color: #b01b4c;">
+              🌸 店主からの推薦コメント・看板娘への依頼 <span style="background:#fce8e6; color:#c5221f; font-size:10px; padding:2px 6px; border-radius:4px;">超重要・動画の核になります</span>
+            </label>
+            <textarea id="invite-recommender-note" class="form-textarea" rows="3" required placeholder="例：うちの店主が週1で通う絶品の手打ち蕎麦！出汁の香りと店主夫婦の温かい人柄を、看板娘に心を込めて紹介してほしい！食後の散歩に最高の場所です。" style="font-size: 13px; line-height: 1.6;"></textarea>
+            <small style="color: #6b778c; font-size: 11px;">※この熱い推薦コメントが、先方へのご案内画面に温かく表示され、AI動画の台本（看板娘のセリフ）の主軸になります。</small>
+          </div>
+
+          <label style="display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid #0052cc; background:#f0f7ff; border-radius:8px; font-size:13px; line-height:1.6; cursor:pointer; margin-bottom: 16px;">
             <input type="checkbox" id="invite-customer-visit-confirmation" required style="margin-top:4px; transform:scale(1.2);">
-            <span><strong>必須確認：</strong>この紹介先は、一般のお客様が実際に来店・利用できる企業・店舗です。来店利用できない事務所・代理店・取引先のみの会社は、紹介できません。</span>
+            <span><strong>必須確認：</strong>この紹介先は、一般のお客様が実際に来店・参拝・利用できる企業・店舗・施設です。</span>
           </label>
-          <div style="text-align:right; margin-top:20px;">
-            <button type="submit" class="btn btn-primary">登録URLを発行する</button>
+
+          <div style="text-align:right;">
+            <button type="submit" class="btn btn-primary" style="padding: 10px 24px; font-weight: 700;">🤝 推薦メッセージ付きでURLを発行する</button>
           </div>
         </form>
         <div id="network-invitation-result" style="display:none; margin-top:18px;"></div>
@@ -457,17 +473,38 @@ async function handleCreateNetworkInvitation(e) {
     alert('紹介先が一般のお客様の来店・利用先であることを確認してください。');
     return;
   }
-  const res = await window.goenApi.createNetworkInvitation('', customerVisitConfirmed);
+  const targetName = document.getElementById('invite-target-name')?.value.trim() || '';
+  const recommenderNote = document.getElementById('invite-recommender-note')?.value.trim() || '';
+  if (!recommenderNote) {
+    alert('看板娘に語らせたい店主からの推薦コメントを入力してください。');
+    return;
+  }
+
+  const res = await window.goenApi.createNetworkInvitation(recommenderNote, customerVisitConfirmed);
   if (res.ok) {
-    const url = `${window.location.origin}/spot/?invite=${encodeURIComponent(res.data.invite_token)}`;
+    const recommenderShop = (window.currentPartner && window.currentPartner.info && window.currentPartner.info.name) || '近隣の提携店舗';
+    const params = new URLSearchParams({
+      invite: res.data.invite_token,
+      from: recommenderShop,
+      note: recommenderNote,
+      target: targetName
+    });
+    const url = `${window.location.origin}/spot/?${params.toString()}`;
     const result = document.getElementById('network-invitation-result');
     result.style.display = 'block';
     result.innerHTML = `
-      <div style="background:#e3fcef; border:1px solid #00875a; border-radius:8px; padding:14px;">
-        <strong>✔ 登録URLを発行しました</strong>
-        <p style="font-size:12px; margin:6px 0 10px;">このURLを紹介したい施設へお送りください。有効期限は30日間です。</p>
+      <div style="background:#e3fcef; border:1px solid #00875a; border-radius:8px; padding:16px;">
+        <strong style="color:#00875a; font-size:14px;">✔ 推薦メッセージ付き登録URLを発行しました！</strong>
+        <p style="font-size:12px; margin:8px 0 12px; color:#172b4d;">
+          以下のURLを紹介したい施設様へLINEやメールでお送りください。<br>
+          先方画面には、<strong>「${escapeHtml(recommenderShop)}様からの推薦メッセージ」</strong>として大切に表示されます。（有効期限: 30日間）
+        </p>
+        <div style="background:#fff; border:1px dashed #00875a; padding:10px; border-radius:6px; margin-bottom:10px; font-size:12px;">
+          <strong>添えられた推薦コメント:</strong><br>
+          「${escapeHtml(recommenderNote)}」
+        </div>
         <input id="network-invite-url" class="form-input" readonly value="${url}" style="font-size:11px; margin-bottom:8px;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="copyNetworkInvitationUrl()">URLをコピーする</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="copyNetworkInvitationUrl()">📋 招待URLをコピーする</button>
       </div>`;
   } else {
     alert('エラー: ' + res.error);
@@ -477,7 +514,7 @@ async function handleCreateNetworkInvitation(e) {
 function copyNetworkInvitationUrl() {
   const input = document.getElementById('network-invite-url');
   input.select();
-  navigator.clipboard?.writeText(input.value).then(() => alert('登録URLをコピーしました。'))
+  navigator.clipboard?.writeText(input.value).then(() => alert('推薦メッセージ付き登録URLをコピーしました！'))
     .catch(() => document.execCommand('copy'));
 }
 
