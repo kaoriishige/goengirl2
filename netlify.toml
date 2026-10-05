@@ -48,6 +48,16 @@
   to = "/apply/"
   status = 301
 
+[[redirects]]
+  from = "/voice"
+  to = "/voice/"
+  status = 301
+
+[[redirects]]
+  from = "/illustrator"
+  to = "/illustrator/"
+  status = 301
+
 
 [[headers]]
   for = "/*"
