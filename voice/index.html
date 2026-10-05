@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>声優・ボイスクリエイター専用ポータル | ご縁ガール 公式キャスト</title>
+  <meta name="description" content="ご縁ガール公式声優キャスト専用ポータル。地域守護ガールのキャラクターボイス収録・提出、AI音声利用同意、セリフ確認、報酬管理を行えます。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="voice.css?v=20261005_v1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%F0%9F%8E%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- サイドバー -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <a href="../portal/" class="brand" title="ご縁ガール ポータルへ">
+          <span class="brand-icon">🎙️</span>
+          <div>
+            <div class="brand-title">ご縁ガール</div>
+            <div class="brand-sub">声優・ボイスキャスト専用</div>
+          </div>
+        </a>
+      </div>
+
+      <!-- 声優バッジカード -->
+      <div class="talent-badge-card">
+        <div class="talent-avatar" id="display-talent-avatar">🎙️</div>
+        <div class="talent-info">
+          <div class="talent-name" id="display-talent-name">声優キャスト</div>
+          <div class="talent-char" id="display-talent-char">担当キャラクター</div>
+        </div>
+      </div>
+
+      <!-- ナビゲーションメニュー -->
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-tab="studio">
+          <span class="nav-icon">🎙️</span>
+          <span>ボイス収録・提出</span>
+        </button>
+        <button class="nav-btn" data-tab="submissions">
+          <span class="nav-icon">📁</span>
+          <span>提出済みボイス一覧</span>
+        </button>
+        <button class="nav-btn" data-tab="scripts">
+          <span class="nav-icon">📖</span>
+          <span>公式セリフ・原稿集</span>
+        </button>
+        <button class="nav-btn" data-tab="messages">
+          <span class="nav-icon">💬</span>
+          <span>運営からの連絡・承認</span>
+          <span class="nav-badge" id="badge-messages-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="profile">
+          <span class="nav-icon">👤</span>
+          <span>プロフィール＆振込先</span>
+        </button>
+      </nav>
+
+      <!-- サイドバーフッター -->
+      <div class="sidebar-footer">
+        <div class="footer-links">
+          <a href="../admin/" target="_blank">運営管理画面 ↗</a>
+          <a href="../illustrator/" target="_blank">イラストレーターポータル ↗</a>
+          <a href="../partner/" target="_blank">提携店舗ポータル ↗</a>
+          <a href="../portal/" target="_blank">公式ポータル ↗</a>
+        </div>
+        <small>&copy; 2026 GOEN GIRL VOICE CAST NETWORK</small>
+      </div>
+    </aside>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+      <!-- トップバー -->
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <h1 class="page-title" id="page-title">🎙️ 声優・ボイスクリエイターポータル</h1>
+          <p class="page-desc" id="page-desc">地域キャラクターのボイス収録・提出・AI音声モデル連携管理</p>
+        </div>
+        <div class="topbar-actions">
+          <select id="select-active-talent" class="form-select" style="min-width: 220px;" title="声優アカウントの切り替え">
+            <!-- Filled dynamically -->
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="openNewTalentModal()">＋ 新規キャスト登録</button>
+        </div>
+      </header>
+
+      <!-- 招待受付用バナー（URLに?invite=がある場合表示） -->
+      <div id="invite-welcome-banner" style="display: none; margin: 20px 32px 0; background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 12px; padding: 16px 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 24px;">💌</span>
+            <div>
+              <strong style="color: #4338ca; font-size: 14px;">ご縁ガール 守護ガール声優キャストへのご招待を受け付けました</strong>
+              <p style="margin: 2px 0 0; font-size: 12px; color: #475569;">招待コード: <code id="invite-code-display" style="background:#fff; padding:2px 6px; border-radius:4px; font-weight:700;"></code></p>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openNewTalentModal()">招待内容で本登録する</button>
+        </div>
+      </div>
+
+      <!-- 1. ボイス収録・提出タブ -->
+      <section class="tab-pane active" id="pane-studio">
+        <!-- ヒーローバナー -->
+        <div class="hero-banner">
+          <div>
+            <h2><span>🌸</span> 全国1,000店舗をあなたの声で元気に</h2>
+            <p>
+              ブラウザ上での直接マイク録音、または高音質音声ファイル（MP3/WAV）のアップロードに対応。<br>
+              承認された音声は、提携店舗の月次PRショート動画（15〜60秒）の公式音声・AI音声モデルとして安全に活用されます。
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 12px 18px; font-size: 12px; text-align: right;">
+            <div style="font-weight: 700;">🔒 AI音声安全ポリシー完全準拠</div>
+            <div style="opacity: 0.9; margin-top: 4px;">無断外部生成ゼロ・本人の事前同意100%管理</div>
+          </div>
+        </div>
+
+        <!-- スタジオレコーダー -->
+        <div class="recorder-card">
+          <span class="recorder-status-tag">🎙️ ブラウザ簡易録音スタジオ</span>
+          <h2 style="font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">
+            指定セリフをマイクに向かって収録してください
+          </h2>
+          <p style="font-size: 12px; color: #64748b; margin-bottom: 16px;">
+            ※マイクが使えない場合や本格機材での収録データをお持ちの場合は、下部のファイル選択よりアップロード可能です。
+          </p>
+
+          <!-- お手本原稿ボックス -->
+          <div class="script-box">
+            <div class="script-box-label">
+              <span>【収録推奨サンプルセリフ】</span>
+              <span style="font-weight: normal; color: #64748b;">※「公式セリフ・原稿集」タブから他のセリフも選べます</span>
+            </div>
+            <div class="script-text" id="studio-current-script">
+              「こんにちは！那須塩原市の守護ガール、狩野みるくだよ！自然豊かで美味しいミルクが自慢のこの街を、めいっぱい案内しちゃうね！」
+            </div>
+          </div>
+
+          <!-- マイク録音コントロール -->
+          <div class="mic-control-area">
+            <button type="button" class="mic-button" id="btn-mic-record" onclick="toggleRecording()" title="クリックして録音開始 / 停止">
+              🎙️
+            </button>
+            <div class="record-timer" id="record-timer">00:00</div>
+            <div class="waveform-bars" id="waveform-area">
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+              <span class="waveform-bar"></span>
+            </div>
+            <p style="font-size: 11px; color: #64748b;">
+              ボタンをクリックして録音開始（最大60秒）。もう一度クリックすると完了します。
+            </p>
+          </div>
+
+          <!-- 録音試聴プレビューボックス -->
+          <div class="audio-result-box" id="record-preview-box" style="display: none;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">🎧</span>
+              <strong style="font-size: 13px; color: #1e293b;">収録ボイスのプレビュー:</strong>
+            </div>
+            <audio id="record-preview-audio" controls class="audio-player-custom"></audio>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetRecording()">録り直す</button>
+          </div>
+
+          <!-- ファイルアップロード代替 -->
+          <div style="margin-top: 24px; padding-top: 18px; border-top: 1px dashed #cbd5e1;">
+            <label style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 8px;">
+              または、録音済み音声ファイル（MP3 / WAV / M4A / 20MB以内）を選択:
+            </label>
+            <input type="file" accept="audio/*" class="form-input" style="max-width: 380px; margin: 0 auto;" onchange="handleAudioFileUpload(event)">
+          </div>
+        </div>
+
+        <!-- ボイス提出フォーム -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📝 収録ボイス情報の入力と提出</h3>
+              <p class="card-subtitle">作品タイトルや読み上げた原稿を入力して、運営へ提出してください。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <form id="form-voice-studio" onsubmit="handleVoiceSubmit(event)">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="voice-sub-title">ボイスタイトル <span class="req">*</span></label>
+                  <input type="text" id="voice-sub-title" required class="form-input" placeholder="例: 公式自己紹介ボイス（標準語Ver.）">
+                </div>
+                <div class="form-group">
+                  <label for="voice-sub-category">利用カテゴリ <span class="req">*</span></label>
+                  <select id="voice-sub-category" required class="form-select">
+                    <option value="自己紹介・看板娘">自己紹介・看板娘</option>
+                    <option value="店舗案内・おすすめ">店舗案内・おすすめ</option>
+                    <option value="名所・観光スポット紹介">名所・観光スポット紹介</option>
+                    <option value="方言・ご当地決め台詞">方言・ご当地決め台詞</option>
+                    <option value="季節・イベント限定">季節・イベント限定</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="voice-sub-script">読み上げた原稿・セリフ内容</label>
+                <textarea id="voice-sub-script" rows="3" class="form-textarea" placeholder="収録したセリフの全文を入力してください。"></textarea>
+              </div>
+
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px;">
+                <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 12px; color: #334155; cursor: pointer;">
+                  <input type="checkbox" required checked style="margin-top: 2px;">
+                  <span>
+                    <strong>【AI音声利用およびライセンス同意】</strong><br>
+                    提出した音声データは、ご縁ガール公式ショート動画および提携店舗PR動画の制作目的の範囲内で利用されることに同意します。（利用停止はいつでもマイページから申請可能です）
+                  </span>
+                </label>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                <button type="submit" class="btn btn-primary btn-lg" id="btn-submit-voice" disabled>
+                  🚀 運営へボイス素材を提出する
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 提出済みボイス一覧タブ -->
+      <section class="tab-pane" id="pane-submissions">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">📁 提出済みボイス素材 ＆ 審査ステータス</h2>
+              <p class="card-subtitle">あなたが提出した音声ファイル、運営による音質検査結果、動画への連携状況を確認できます。</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="renderSubmissionsList()">🔄 更新</button>
+          </div>
+          <div class="card-body">
+            <div id="submissions-list-container">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 公式セリフ・原稿集タブ -->
+      <section class="tab-pane" id="pane-scripts">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">📖 地域守護ガール 公式セリフ・原稿集</h2>
+              <p class="card-subtitle">キャラクターごとの代表セリフや店舗紹介テンプレートです。ワンクリックで収録画面へセットできます。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="preset-script-text">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 運営からの連絡・承認タブ -->
+      <section class="tab-pane" id="pane-messages">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">💬 運営事務局からの連絡・審査通知</h2>
+              <p class="card-subtitle">ボイス素材の承認連絡、追加収録のご相談、ショート動画完成のお知らせが届きます。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="messages-list-container">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. プロフィール＆振込先タブ -->
+      <section class="tab-pane" id="pane-profile">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">👤 声優プロフィール ＆ 出演料振込先設定</h2>
+              <p class="card-subtitle">所属情報、SNSアカウント、動画出演料・ライセンス料のお振込口座を管理します。</p>
+            </div>
+            <div id="profile-consent-status"></div>
+          </div>
+          <div class="card-body">
+            <form id="form-talent-profile" onsubmit="handleProfileSave(event)">
+              <h4 style="font-size: 14px; font-weight: 800; color: #1e293b; margin-bottom: 12px; border-bottom: 2px solid #ede9fe; padding-bottom: 6px;">
+                ① 基本情報・担当キャラクター
+              </h4>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-name">芸名・キャスト名 <span class="req">*</span></label>
+                  <input type="text" id="prof-name" required class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-agency">所属事務所 / 形態</label>
+                  <input type="text" id="prof-agency" class="form-input" placeholder="例: フリーランス / 株式会社〇〇所属">
+                </div>
+                <div class="form-group">
+                  <label for="prof-email">連絡先メールアドレス <span class="req">*</span></label>
+                  <input type="email" id="prof-email" required class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-phone">電話番号 <span class="req">*</span></label>
+                  <input type="tel" id="prof-phone" required class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-char">担当キャラクター</label>
+                  <select id="prof-char" class="form-select">
+                    <option value="狩野みるく">狩野みるく (那須塩原市)</option>
+                    <option value="那須乃つつじ">那須乃つつじ (那須町)</option>
+                    <option value="大俵ちか">大俵ちか (大田原市)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="prof-area">担当地域・活動拠点</label>
+                  <input type="text" id="prof-area" class="form-input" placeholder="例: 栃木県那須塩原市">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-bio">自己紹介・声質・実績</label>
+                <textarea id="prof-bio" rows="2" class="form-textarea" placeholder="声質の特徴やこれまでの出演実績を入力してください。"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-sns">公式SNS・Web（X / YouTube / ポートフォリオ等）</label>
+                <input type="text" id="prof-sns" class="form-input" placeholder="例: @milk_voice_cast">
+              </div>
+
+              <h4 style="font-size: 14px; font-weight: 800; color: #1e293b; margin: 28px 0 12px; border-bottom: 2px solid #ede9fe; padding-bottom: 6px;">
+                ② 報酬振込先口座 ＆ インボイス登録
+              </h4>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-bank-name">金融機関名</label>
+                  <input type="text" id="prof-bank-name" class="form-input" placeholder="例: 足利銀行 / 三菱UFJ銀行">
+                </div>
+                <div class="form-group">
+                  <label for="prof-branch-name">支店名</label>
+                  <input type="text" id="prof-branch-name" class="form-input" placeholder="例: 本店 / 黒磯支店">
+                </div>
+                <div class="form-group">
+                  <label for="prof-account-type">預金種目</label>
+                  <select id="prof-account-type" class="form-select">
+                    <option value="普通">普通</option>
+                    <option value="当座">当座</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="prof-account-number">口座番号（7桁）</label>
+                  <input type="text" id="prof-account-number" class="form-input" placeholder="例: 1234567">
+                </div>
+                <div class="form-group">
+                  <label for="prof-account-holder">口座名義（カタカナ）</label>
+                  <input type="text" id="prof-account-holder" class="form-input" placeholder="例: カノウ ミルク">
+                </div>
+                <div class="form-group">
+                  <label for="prof-invoice">適格請求書発行事業者登録番号（インボイス）</label>
+                  <input type="text" id="prof-invoice" class="form-input" placeholder="例: T1234567890123（お持ちの場合のみ）">
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">💾 プロフィールと振込先を保存する</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 新規声優キャスト登録モーダル -->
+  <div class="modal-backdrop" id="modal-new-talent">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🎙️ 新規声優キャスト登録</h3>
+        <button type="button" class="modal-close" onclick="closeNewTalentModal()">&times;</button>
+      </div>
+      <form id="form-new-talent" onsubmit="handleNewTalentSubmit(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="new-talent-name">芸名・キャスト名 <span class="req">*</span></label>
+            <input type="text" id="new-talent-name" required class="form-input" placeholder="例: 桜木 結衣">
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="new-talent-email">メールアドレス <span class="req">*</span></label>
+              <input type="email" id="new-talent-email" required class="form-input" placeholder="cast@example.com">
+            </div>
+            <div class="form-group">
+              <label for="new-talent-phone">電話番号 <span class="req">*</span></label>
+              <input type="tel" id="new-talent-phone" required class="form-input" placeholder="090-1234-5678">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="new-talent-char">希望・担当キャラクター <span class="req">*</span></label>
+              <select id="new-talent-char" required class="form-select">
+                <option value="狩野みるく">狩野みるく (那須塩原市守護ガール)</option>
+                <option value="那須乃つつじ">那須乃つつじ (那須町守護ガール)</option>
+                <option value="大俵ちか">大俵ちか (大田原市守護ガール)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="new-talent-area">活動地域・都道府県</label>
+              <input type="text" id="new-talent-area" class="form-input" placeholder="例: 栃木県那須塩原市">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="new-talent-agency">所属形態</label>
+            <input type="text" id="new-talent-agency" class="form-input" placeholder="例: フリーランス / 〇〇事務所">
+          </div>
+          <div class="form-group">
+            <label for="new-talent-scope">利用許諾範囲</label>
+            <select id="new-talent-scope" class="form-select">
+              <option value="SNS動画・地域紹介動画">SNS動画・地域紹介動画（標準）</option>
+              <option value="SNS動画のみ">SNS動画のみ</option>
+              <option value="テスト・確認用のみ">テスト・確認用のみ</option>
+            </select>
+          </div>
+          <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 12px 14px; margin-top: 14px;">
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #3b276e; cursor: pointer;">
+              <input type="checkbox" id="new-talent-consent" required style="margin-top: 2px;">
+              <span>
+                <strong>【AI音声利用・安全規約への同意】</strong><br>
+                本人の音声を元にしたショート動画用AI音声モデルの学習・生成、および提携店舗のPR動画配信における利用に同意します。
+              </span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeNewTalentModal()">キャンセル</button>
+          <button type="submit" class="btn btn-primary">登録を完了する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast-notice" id="toast-notice"></div>
+
+  <script src="voice.js?v=20261005_v1"></script>
+</body>
+</html>
