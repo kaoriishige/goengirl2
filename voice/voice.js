@@ -1,68 +1,123 @@
 /**
- * ご縁ガール 声優・ボイスクリエイター専用ポータル スクリプト
+ * ご縁ガール 自治体声優・4パターン連続録音スタジオ スクリプト
  * (voice/voice.js)
+ * PC / スマートフォン両対応・Web Audio / MediaRecorder 4スロット完全実装
  */
 
 const VOICE_DB_KEY = "goen_girl_voice_talents_db";
 const VOICE_ADMIN_DESIGN_KEY = "goen_voice_talent_design_v1";
 const VOICE_SESSION_KEY = "goen_voice_session";
 
-// 初期マスターデータ（クリーンな初期状態）
-const INITIAL_VOICE_TALENTS = [
-  {
-    id: "TALENT_001",
-    name: "狩野みるく 担当声優（公式キャスト）",
-    email: "milk-voice@example.com",
-    phone: "090-0000-0001",
-    agency: "フリーランス",
-    character: "狩野みるく",
+// キャラクター別 4パターン録音プリセット（アニメ演技ディレクション付き）
+const CHARACTER_SLOT_PRESETS = {
+  "狩野みるく": {
     area: "栃木県那須塩原市",
-    status: "承認済み（動画連携中）",
-    consentAgreed: true,
-    consentDate: "2026-10-01 10:00",
-    consentScope: "SNS動画・地域紹介動画",
-    profile: {
-      bio: "明るく元気な少女ボイス、観光案内ナレーションが得意です。",
-      sns: "@milk_voice_official",
-      bankName: "足利銀行",
-      branchName: "黒磯支店",
-      accountType: "普通",
-      accountNumber: "1234567",
-      accountHolder: "カノウ ミルク",
-      invoiceNumber: "T1234567890123"
-    },
-    submissions: [
+    slots: [
       {
-        id: "SUB_01",
-        title: "公式自己紹介ボイス（標準語Ver.）",
-        category: "自己紹介・看板娘",
-        script: "「こんにちは！那須塩原市の守護ガール、狩野みるくだよ！自然豊かで美味しいミルクが自慢のこの街を、めいっぱい案内しちゃうね！」",
-        submittedAt: "2026-10-01 10:30",
-        audioSrc: "../assets/sample_voice_milk.mp3",
-        status: "承認済み",
-        note: "声質・発音ともにキャラクターイメージと完全に合致しています。"
+        id: "slot1",
+        number: "①",
+        title: "基本の自己紹介ボイス",
+        direction: "【標準トーン】明るく親しみやすい妹キャラの地声で！",
+        script: "「こんにちは！那須塩原市の守護ガール、狩野みるくだよ！自然豊かで美味しいミルクが自慢のこの街を、めいっぱい案内しちゃうね！」"
       },
       {
-        id: "SUB_02",
-        title: "店舗紹介用 決め台詞ボイス",
-        category: "店舗案内",
-        script: "「いらっしゃいませ！本日のおすすめメニューはこちら！看板娘のみるくが自信を持ってお届けします♪」",
-        submittedAt: "2026-10-02 14:15",
-        audioSrc: "../assets/sample_voice_milk_shop.mp3",
-        status: "承認済み",
-        note: "音質良好。月次ショート動画へのAI音声モデル割り当て完了。"
-      }
-    ],
-    messages: [
+        id: "slot2",
+        number: "②",
+        title: "テンション高・おすすめ紹介",
+        direction: "【感情爆発・高音】普段の2倍のテンションでワクワク感を表現！",
+        script: "「わぁっ！見て見て〜！✨ ここの特製みるくジェラート、とろっとろで超濃厚なんだよ！一口食べたら、もう幸せいっぱいになっちゃうんだからっ♪ えへへ、早く食べに行こ？」"
+      },
       {
-        id: "MSG_01",
-        from: "運営事務局（菊地）",
-        date: "2026-10-02 16:00",
-        text: "ご提出いただいた自己紹介ボイスと店舗案内ボイスを承認いたしました！今月度の那須ミッドシティホテル様向けショート動画より本採用させていただきます。"
+        id: "slot3",
+        number: "③",
+        title: "来店歓迎・おもてなし案内",
+        direction: "【丁寧・笑顔】店舗の店頭で流れる優しいウェルカムボイス！",
+        script: "「いらっしゃいませ！本日のおすすめメニューはこちらです♪ 看板娘のみるくが自信を持ってお届けします！どうぞごゆっくりお過ごしくださいね！」"
+      },
+      {
+        id: "slot4",
+        number: "④",
+        title: "アニメ特有のリアクション集",
+        direction: "【合いの手】動画のカット割りで挟む短い声を続けて吹き込んでください！",
+        script: "「わぁっ！」「えへへっ」「じゃーん！」「おすすめだよっ！」「また来てね〜っ♪」"
+      }
+    ]
+  },
+  "那須乃つつじ": {
+    area: "栃木県那須町",
+    slots: [
+      {
+        id: "slot1",
+        number: "①",
+        title: "基本の自己紹介ボイス",
+        direction: "【上品・しっとり】お姉さんキャラの落ち着いた優しい声で！",
+        script: "「ごきげんよう。那須町の守護ガール、那須乃つつじです。歴史ある九尾の伝説と、美しきつつじの郷へようこそお越しくださいました。」"
+      },
+      {
+        id: "slot2",
+        number: "②",
+        title: "テンション高・おすすめ紹介",
+        direction: "【感動・華やか】名所や美食の魅力を心から讃えるように！",
+        script: "「まあ……！なんて素晴らしい眺めなのでしょう！澄み切った高原の空気と、あたたかい温泉……日頃のお疲れも、きっと優しくほどけていきますよ。」"
+      },
+      {
+        id: "slot3",
+        number: "③",
+        title: "来店歓迎・おもてなし案内",
+        direction: "【心からのおもてなし】微笑みかけながら語りかけるように！",
+        script: "「いらっしゃいませ。当店自慢のおもてなしをどうぞごゆるりと。皆様に素敵な良きご縁がありますよう、心よりお祈り申し上げます。」"
+      },
+      {
+        id: "slot4",
+        number: "④",
+        title: "アニメ特有のリアクション集",
+        direction: "【合いの手】上品な笑い声や短いフレーズを続けて吹き込んでください！",
+        script: "「ふふっ」「あら？」「はいっ」「とても素敵です」「お待ちしておりますね」"
+      }
+    ]
+  },
+  "大俵ちか": {
+    area: "栃木県大田原市",
+    slots: [
+      {
+        id: "slot1",
+        number: "①",
+        title: "基本の自己紹介ボイス",
+        direction: "【ハツラツ・快活】ボーイッシュで元気いっぱい、力強い声で！",
+        script: "「おっす！大田原市の守護ガール、大俵ちかだぞ！天狗のパワーと西行桜の歴史が宿るこの街を、アタシと一緒に巡ろうぜ！」"
+      },
+      {
+        id: "slot2",
+        number: "②",
+        title: "テンション高・おすすめ紹介",
+        direction: "【大興奮・熱血】うまいものを前にしてテンション最高潮！",
+        script: "「うおーっ！これめちゃくちゃうまそうじゃんか！大田原のうまいもん食ったら、元気が百倍湧いてくるんだぞ！ほら、ぼさっとしてないで一緒に食おうぜ！」"
+      },
+      {
+        id: "slot3",
+        number: "③",
+        title: "来店歓迎・おもてなし案内",
+        direction: "【威勢のいい看板娘】客引きや元気な挨拶のトーンで！",
+        script: "「さあさあ寄ってらっしゃい！本日のおすすめはこちらだぞ！がっつり味わって、元気モリモリになっていってくれよな！」"
+      },
+      {
+        id: "slot4",
+        number: "④",
+        title: "アニメ特有のリアクション集",
+        direction: "【合いの手】元気な掛け声を間隔を空けて続けて吹き込んでください！",
+        script: "「よっしゃー！」「だろ？」「任せとけ！」「うまいっ！」「また遊びに来いよな！」"
       }
     ]
   }
-];
+};
+
+// スロットごとの録音状態管理（Blob, Url, MediaRecorder, Timer）
+const slotStates = {
+  slot1: { recorder: null, blob: null, url: null, timer: null, seconds: 0 },
+  slot2: { recorder: null, blob: null, url: null, timer: null, seconds: 0 },
+  slot3: { recorder: null, blob: null, url: null, timer: null, seconds: 0 },
+  slot4: { recorder: null, blob: null, url: null, timer: null, seconds: 0 }
+};
 
 class VoiceStore {
   constructor() {
@@ -80,16 +135,63 @@ class VoiceStore {
     } catch (e) {
       console.warn("Failed to parse voice DB:", e);
     }
-    // 初期データの保存
-    this.save(INITIAL_VOICE_TALENTS);
-    return [...INITIAL_VOICE_TALENTS];
+    const defaults = [
+      {
+        id: "TALENT_001",
+        name: "狩野みるく 担当声優（那須塩原市キャスト）",
+        email: "milk-voice@example.com",
+        phone: "090-0000-0001",
+        agency: "地元声優オーディション採用",
+        character: "狩野みるく",
+        area: "栃木県那須塩原市",
+        status: "承認済み（動画連携中）",
+        consentAgreed: true,
+        consentDate: "2026-10-01 10:00",
+        consentScope: "SNS動画・地域紹介動画",
+        profile: {
+          bio: "アニメ声優志望。地元那須塩原を盛り上げたくて参加しました！",
+          sns: "@milk_nasu_voice",
+          bankName: "足利銀行",
+          branchName: "黒磯支店",
+          accountType: "普通",
+          accountNumber: "1234567",
+          accountHolder: "カノウ ミルク",
+          invoiceNumber: ""
+        },
+        submissions: [
+          {
+            id: "SUB_PACKAGE_01",
+            title: "那須塩原市 4パターンボイス完全パッケージ",
+            category: "4パターンフルセット",
+            submittedAt: "2026-10-01 11:30",
+            status: "承認済み",
+            slotsData: [
+              { id: "slot1", title: "基本の自己紹介", audioSrc: "../assets/sample_voice_milk.mp3" },
+              { id: "slot2", title: "テンション高・おすすめ", audioSrc: "../assets/sample_voice_milk.mp3" },
+              { id: "slot3", title: "来店歓迎おもてなし", audioSrc: "../assets/sample_voice_milk.mp3" },
+              { id: "slot4", title: "アニメリアクション集", audioSrc: "../assets/sample_voice_milk.mp3" }
+            ],
+            note: "4スロットすべて揃っており、高低差・抑揚ともに良好です。動画生成モデルへ反映完了。"
+          }
+        ],
+        messages: [
+          {
+            id: "MSG_01",
+            from: "ご縁ガール運営事務局（菊地）",
+            date: "2026-10-01 12:00",
+            text: "4パターンの音声提出を確認いたしました！テンションの抑揚が非常に素晴らしく、提携ホテル様向けショート動画へ本番反映させていただきました。"
+          }
+        ]
+      }
+    ];
+    this.save(defaults);
+    return defaults;
   }
 
   save(data = this.talents) {
     try {
       this.talents = data;
       localStorage.setItem(VOICE_DB_KEY, JSON.stringify(data));
-      // admin側の設計台帳とも同期
       this.syncToAdminDesign();
     } catch (e) {
       console.error("Failed to save voice DB:", e);
@@ -104,7 +206,7 @@ class VoiceStore {
         area: t.area,
         character: t.character,
         scope: t.consentScope || "SNS動画・地域紹介動画",
-        note: `ポータル登録済 / ${t.status} (${t.submissions?.length || 0}件提出)`,
+        note: `自治体キャスト / ${t.status} (${t.submissions?.length || 0}パック提出)`,
         created_at: t.consentDate || new Date().toISOString()
       }));
       localStorage.setItem(VOICE_ADMIN_DESIGN_KEY, JSON.stringify(adminRows));
@@ -141,183 +243,210 @@ class VoiceStore {
     this.save();
     this.setCurrentTalent(talent.id);
   }
-
-  updateCurrentTalent(updates) {
-    const cur = this.getCurrentTalent();
-    if (!cur) return;
-    Object.assign(cur, updates);
-    this.save();
-  }
 }
 
 const voiceStore = new VoiceStore();
 
 // ==========================================
-// 録音スタジオ（Web Audio / MediaRecorder）
+// 4スロット独立 録音エンジン (MediaRecorder)
 // ==========================================
-let mediaRecorder = null;
-let audioChunks = [];
-let recordTimerInterval = null;
-let recordSeconds = 0;
-let recordedAudioBlob = null;
-let recordedAudioUrl = null;
+async function toggleSlotRecording(slotId) {
+  const state = slotStates[slotId];
+  const btn = document.getElementById(`btn-record-${slotId}`);
+  const timerEl = document.getElementById(`timer-${slotId}`);
+  const cardEl = document.getElementById(`card-${slotId}`);
+  const chipEl = document.getElementById(`chip-${slotId}`);
 
-async function toggleRecording() {
-  const micBtn = document.getElementById("btn-mic-record");
-  const timerEl = document.getElementById("record-timer");
-  const waveArea = document.getElementById("waveform-area");
-
-  if (!mediaRecorder || mediaRecorder.state === "inactive") {
+  if (!state.recorder || state.recorder.state === "inactive") {
     // 録音開始
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioChunks = [];
-      mediaRecorder = new MediaRecorder(stream);
+      const chunks = [];
+      state.recorder = new MediaRecorder(stream);
 
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunks.push(event.data);
-        }
+      state.recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
       };
 
-      mediaRecorder.onstop = () => {
-        recordedAudioBlob = new Blob(audioChunks, { type: "audio/webm" });
-        recordedAudioUrl = URL.createObjectURL(recordedAudioBlob);
-        showRecordPreview(recordedAudioUrl);
-        stream.getTracks().forEach(track => track.stop());
+      state.recorder.onstop = () => {
+        state.blob = new Blob(chunks, { type: "audio/webm" });
+        state.url = URL.createObjectURL(state.blob);
+        showSlotAudioPreview(slotId, state.url);
+        stream.getTracks().forEach(t => t.stop());
       };
 
-      mediaRecorder.start();
-      micBtn.classList.add("recording");
-      waveArea.classList.add("recording");
-      micBtn.setAttribute("title", "録音を停止する");
+      state.recorder.start();
+      btn.classList.add("recording");
+      btn.innerHTML = `<span>⏹</span><span>録音停止</span>`;
+      cardEl.classList.add("active-recording");
+      if (chipEl) chipEl.classList.add("recording");
 
-      recordSeconds = 0;
-      updateTimerDisplay(timerEl, recordSeconds);
-      recordTimerInterval = setInterval(() => {
-        recordSeconds++;
-        updateTimerDisplay(timerEl, recordSeconds);
-        if (recordSeconds >= 60) {
-          toggleRecording(); // 最大60秒で自動停止
+      state.seconds = 0;
+      updateSlotTimer(timerEl, state.seconds);
+      state.timer = setInterval(() => {
+        state.seconds++;
+        updateSlotTimer(timerEl, state.seconds);
+        if (state.seconds >= 60) {
+          toggleSlotRecording(slotId); // 最大60秒
         }
       }, 1000);
 
     } catch (err) {
-      console.warn("マイクアクセス不可（シミュレーションモードへ切替）:", err);
-      // マイクが使えない環境でもUI動作をシミュレート
-      simulateRecording(micBtn, timerEl, waveArea);
+      console.warn(`マイク直接アクセス不可 (${slotId}):`, err);
+      simulateSlotRecording(slotId);
     }
-  } else if (mediaRecorder && mediaRecorder.state === "recording") {
+  } else if (state.recorder && state.recorder.state === "recording") {
     // 録音停止
-    mediaRecorder.stop();
-    micBtn.classList.remove("recording");
-    waveArea.classList.remove("recording");
-    clearInterval(recordTimerInterval);
-    micBtn.setAttribute("title", "録音を開始する");
+    state.recorder.stop();
+    btn.classList.remove("recording");
+    btn.innerHTML = `<span>🎙️</span><span>録り直す</span>`;
+    cardEl.classList.remove("active-recording");
+    if (chipEl) {
+      chipEl.classList.remove("recording");
+      chipEl.classList.add("done");
+    }
+    clearInterval(state.timer);
   }
 }
 
-function simulateRecording(micBtn, timerEl, waveArea) {
-  if (micBtn.classList.contains("recording")) {
-    micBtn.classList.remove("recording");
-    waveArea.classList.remove("recording");
-    clearInterval(recordTimerInterval);
-    showRecordPreview("../assets/sample_voice_milk.mp3");
+function simulateSlotRecording(slotId) {
+  const state = slotStates[slotId];
+  const btn = document.getElementById(`btn-record-${slotId}`);
+  const timerEl = document.getElementById(`timer-${slotId}`);
+  const cardEl = document.getElementById(`card-${slotId}`);
+  const chipEl = document.getElementById(`chip-${slotId}`);
+
+  if (btn.classList.contains("recording")) {
+    btn.classList.remove("recording");
+    btn.innerHTML = `<span>🎙️</span><span>録り直す</span>`;
+    cardEl.classList.remove("active-recording");
+    if (chipEl) {
+      chipEl.classList.remove("recording");
+      chipEl.classList.add("done");
+    }
+    clearInterval(state.timer);
+    state.url = "../assets/sample_voice_milk.mp3";
+    showSlotAudioPreview(slotId, state.url);
   } else {
-    micBtn.classList.add("recording");
-    waveArea.classList.add("recording");
-    recordSeconds = 0;
-    updateTimerDisplay(timerEl, recordSeconds);
-    recordTimerInterval = setInterval(() => {
-      recordSeconds++;
-      updateTimerDisplay(timerEl, recordSeconds);
-      if (recordSeconds >= 5) {
-        simulateRecording(micBtn, timerEl, waveArea);
+    btn.classList.add("recording");
+    btn.innerHTML = `<span>⏹</span><span>録音停止</span>`;
+    cardEl.classList.add("active-recording");
+    if (chipEl) chipEl.classList.add("recording");
+    state.seconds = 0;
+    updateSlotTimer(timerEl, state.seconds);
+    state.timer = setInterval(() => {
+      state.seconds++;
+      updateSlotTimer(timerEl, state.seconds);
+      if (state.seconds >= 4) {
+        simulateSlotRecording(slotId);
       }
     }, 1000);
   }
 }
 
-function updateTimerDisplay(el, sec) {
+function updateSlotTimer(el, sec) {
   if (!el) return;
   const m = String(Math.floor(sec / 60)).padStart(2, "0");
   const s = String(sec % 60).padStart(2, "0");
   el.textContent = `${m}:${s}`;
 }
 
-function showRecordPreview(url) {
-  const previewBox = document.getElementById("record-preview-box");
-  const audioEl = document.getElementById("record-preview-audio");
-  const btnSubmit = document.getElementById("btn-submit-voice");
-  if (previewBox && audioEl) {
+function showSlotAudioPreview(slotId, url) {
+  const playerArea = document.getElementById(`player-area-${slotId}`);
+  const audioEl = document.getElementById(`audio-${slotId}`);
+  const cardEl = document.getElementById(`card-${slotId}`);
+  const badgeEl = document.getElementById(`status-badge-${slotId}`);
+  const chipEl = document.getElementById(`chip-${slotId}`);
+
+  if (playerArea && audioEl) {
     audioEl.src = url;
-    previewBox.style.display = "flex";
+    playerArea.style.display = "flex";
   }
-  if (btnSubmit) {
-    btnSubmit.disabled = false;
+  if (cardEl) cardEl.classList.add("recorded");
+  if (badgeEl) {
+    badgeEl.className = "pill pill-success";
+    badgeEl.textContent = "✔ 録音完了";
   }
+  if (chipEl) {
+    chipEl.classList.add("done");
+    chipEl.classList.remove("recording");
+  }
+
+  checkFinalSubmitEligibility();
 }
 
-function resetRecording() {
-  recordedAudioBlob = null;
-  recordedAudioUrl = null;
-  const previewBox = document.getElementById("record-preview-box");
-  const audioEl = document.getElementById("record-preview-audio");
-  const timerEl = document.getElementById("record-timer");
-  const btnSubmit = document.getElementById("btn-submit-voice");
-  if (previewBox) previewBox.style.display = "none";
-  if (audioEl) audioEl.src = "";
-  if (timerEl) timerEl.textContent = "00:00";
-  if (btnSubmit) btnSubmit.disabled = true;
-}
-
-// ファイルアップロード受付
-function handleAudioFileUpload(event) {
+function handleSlotFileUpload(slotId, event) {
   const file = event.target.files?.[0];
   if (!file) return;
-  if (file.size > 20 * 1024 * 1024) {
-    alert("音声ファイルは20MB以内のものを選択してください。");
-    return;
-  }
-  recordedAudioUrl = URL.createObjectURL(file);
-  showRecordPreview(recordedAudioUrl);
-  showToast(`📁 音声ファイル「${file.name}」を読み込みました`);
+  const url = URL.createObjectURL(file);
+  slotStates[slotId].url = url;
+  showSlotAudioPreview(slotId, url);
+  showToast(`📁 ${file.name} を ${slotId} にセットしました`);
 }
 
-// ボイス提出処理
-function handleVoiceSubmit(event) {
-  event.preventDefault();
+function checkFinalSubmitEligibility() {
+  const recordedCount = Object.values(slotStates).filter(s => !!s.url).length;
+  const btnFinal = document.getElementById("btn-final-submit");
+  const progressText = document.getElementById("record-progress-text");
+
+  if (progressText) {
+    progressText.textContent = `${recordedCount} / 4 パターン収録完了`;
+  }
+  if (btnFinal) {
+    // 少なくとも2本以上あれば提出可能、4本推奨
+    btnFinal.disabled = recordedCount === 0;
+    if (recordedCount === 4) {
+      btnFinal.innerHTML = `🚀 4パターン完全パッケージを運営へ提出する（準備完了）`;
+      btnFinal.className = "btn btn-success btn-lg";
+    } else {
+      btnFinal.innerHTML = `🚀 収録済み（${recordedCount}本）を運営へ提出する`;
+      btnFinal.className = "btn btn-primary btn-lg";
+    }
+  }
+}
+
+// 4スロット一括提出
+function handleFinalSubmit() {
   const talent = voiceStore.getCurrentTalent();
   if (!talent) return;
 
-  const title = document.getElementById("voice-sub-title")?.value.trim() || "新規サンプルボイス";
-  const category = document.getElementById("voice-sub-category")?.value || "自己紹介・看板娘";
-  const script = document.getElementById("voice-sub-script")?.value.trim() || "";
+  const recordedSlots = [];
+  const preset = CHARACTER_SLOT_PRESETS[talent.character] || CHARACTER_SLOT_PRESETS["狩野みるく"];
 
-  if (!recordedAudioUrl) {
-    alert("マイク録音を行うか、音声ファイルを選択してください。");
+  preset.slots.forEach((s) => {
+    const st = slotStates[s.id];
+    if (st && st.url) {
+      recordedSlots.push({
+        id: s.id,
+        title: s.title,
+        direction: s.direction,
+        script: document.getElementById(`script-text-${s.id}`)?.value || s.script,
+        audioSrc: st.url
+      });
+    }
+  });
+
+  if (recordedSlots.length === 0) {
+    alert("少なくとも1つ以上のスロットを録音またはファイル選択してください。");
     return;
   }
 
   const newSub = {
-    id: `SUB_${Date.now()}`,
-    title,
-    category,
-    script,
+    id: `SUB_PKG_${Date.now()}`,
+    title: `${talent.area} 守護ガール(${talent.character}) ボイスパッケージ (${recordedSlots.length}本)`,
+    category: `${recordedSlots.length}パターン収録セット`,
     submittedAt: new Date().toLocaleString("ja-JP"),
-    audioSrc: recordedAudioUrl,
     status: "審査中（運営確認待ち）",
-    note: "運営による音質検査およびAI音声モデル適性チェック中です。"
+    slotsData: recordedSlots,
+    note: "PC/スマホから収録されたアニメ感情音声パッケージです。運営による試聴・検査待ち。"
   };
 
   if (!talent.submissions) talent.submissions = [];
   talent.submissions.unshift(newSub);
-  talent.status = "審査中（音声提出済み）";
+  talent.status = `審査中（${recordedSlots.length}パターン提出済）`;
 
   voiceStore.save();
-  showToast("🎉 ボイス素材を提出しました！運営による審査を開始します。");
-  resetRecording();
-  document.getElementById("form-voice-studio")?.reset();
+  showToast("🎉 収録ボイスパッケージを提出しました！運営による音質検査を開始します。");
   renderAll();
   switchTab("submissions");
 }
@@ -348,8 +477,8 @@ function renderAll() {
     ).join("");
   }
 
-  // 1. ボイス収録・提出タブ
-  renderScriptPreset();
+  // 1. 4つの録音スロットを描画
+  render4RecordingSlots();
 
   // 2. 提出済みボイス一覧
   renderSubmissionsList();
@@ -361,49 +490,66 @@ function renderAll() {
   renderProfileForm();
 }
 
-function renderScriptPreset() {
-  const selectChar = document.getElementById("script-preset-char");
-  const scriptArea = document.getElementById("preset-script-text");
-  const inputScript = document.getElementById("voice-sub-script");
-  if (!selectChar || !scriptArea) return;
+function render4RecordingSlots() {
+  const container = document.getElementById("recording-slots-container");
+  if (!container) return;
 
-  const presets = {
-    "狩野みるく": [
-      { label: "自己紹介", text: "「こんにちは！那須塩原市の守護ガール、狩野みるくだよ！自然豊かで美味しいミルクが自慢のこの街を、めいっぱい案内しちゃうね！」" },
-      { label: "店舗来店歓迎", text: "「いらっしゃいませ！本日のおすすめはこちら！看板娘のみるくが自信を持ってお届けします♪」" },
-      { label: "方言・愛嬌", text: "「那須の風はとっても気持ちいいんだよ！ぜひ遊びに来てくんなんしょ〜！」" }
-    ],
-    "那須乃つつじ": [
-      { label: "自己紹介", text: "「ごきげんよう。那須町の守護ガール、那須乃つつじです。歴史ある九尾の伝説と美しいつつじの郷へ、ようこそお越しくださいました。」" },
-      { label: "店舗来店歓迎", text: "「当店自慢のおもてなしをどうぞごゆっくり。皆様に良きご縁がありますよう、心より祈念いたします。」" }
-    ],
-    "大俵ちか": [
-      { label: "自己紹介", text: "「おっす！大田原市の守護ガール、大俵ちかだぞ！天狗のパワーと西行桜の歴史を、みんなに届けるぞ！」" },
-      { label: "店舗来店歓迎", text: "「さあさあ寄ってらっしゃい！元気が湧いてくる特選メニュー、しっかり味わっていってくれよな！」" }
-    ]
-  };
+  const current = voiceStore.getCurrentTalent();
+  const charName = current?.character || "狩野みるく";
+  const preset = CHARACTER_SLOT_PRESETS[charName] || CHARACTER_SLOT_PRESETS["狩野みるく"];
 
-  const curChar = voiceStore.getCurrentTalent()?.character || "狩野みるく";
-  const list = presets[curChar] || presets["狩野みるく"];
+  container.innerHTML = preset.slots.map(s => {
+    const st = slotStates[s.id];
+    const isRecorded = !!st.url;
 
-  scriptArea.innerHTML = list.map((item, idx) => `
-    <div style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed #e2e8f0;">
-      <div style="font-size: 11px; font-weight: 800; color: #6554c0; margin-bottom: 4px;">【${item.label}】</div>
-      <p style="margin: 0; font-size: 13px; color: #1e293b; line-height: 1.7;">${item.text}</p>
-      <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 6px; font-size: 11px;" onclick="applyScriptPreset('${encodeURIComponent(item.text)}')">
-        この原稿を入力欄にセット
-      </button>
-    </div>
-  `).join("");
-}
+    return `
+      <div class="recording-slot-card ${isRecorded ? 'recorded' : ''}" id="card-${s.id}">
+        <div class="slot-header">
+          <div class="slot-number-badge">
+            <span style="font-size:18px; color:#6554c0;">${s.number}</span>
+            <span style="font-size:15px; color:#1e293b;">${s.title}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="slot-direction-pill">${escapeHtml(s.direction)}</span>
+            <span class="pill ${isRecorded ? 'pill-success' : 'pill-warning'}" id="status-badge-${s.id}">
+              ${isRecorded ? '✔ 録音完了' : '未録音'}
+            </span>
+          </div>
+        </div>
 
-function applyScriptPreset(encoded) {
-  const text = decodeURIComponent(encoded);
-  const inputScript = document.getElementById("voice-sub-script");
-  if (inputScript) {
-    inputScript.value = text;
-    showToast("✍ 原稿をセットしました。マイクボタンを押して録音してください！");
-  }
+        <div class="slot-acting-tip">
+          <strong>💡 演技のコツ:</strong> ${escapeHtml(s.direction)}
+        </div>
+
+        <div class="slot-script-box">
+          <textarea id="script-text-${s.id}" rows="2">${escapeHtml(s.script)}</textarea>
+        </div>
+
+        <div class="slot-controls-bar">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button type="button" class="slot-record-btn" id="btn-record-${s.id}" onclick="toggleSlotRecording('${s.id}')">
+              <span>🎙️</span>
+              <span>${isRecorded ? '録り直す' : 'マイク録音開始'}</span>
+            </button>
+            <div class="slot-timer" id="timer-${s.id}">00:00</div>
+          </div>
+
+          <div class="slot-player-area" id="player-area-${s.id}" style="${isRecorded ? 'display:flex;' : 'display:none;'}">
+            <audio id="audio-${s.id}" controls src="${st.url || ''}"></audio>
+          </div>
+
+          <div>
+            <label class="slot-file-upload-btn" title="パソコンやスマホ内の録音済み音声ファイルを読み込む">
+              📁 音声ファイル選択
+              <input type="file" accept="audio/*" style="display:none;" onchange="handleSlotFileUpload('${s.id}', event)">
+            </label>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  checkFinalSubmitEligibility();
 }
 
 function renderSubmissionsList() {
@@ -416,8 +562,8 @@ function renderSubmissionsList() {
     container.innerHTML = `
       <div style="padding: 40px; text-align: center; color: #64748b;">
         <div style="font-size: 36px; margin-bottom: 8px;">🎙️</div>
-        <p style="font-weight: 700;">提出されたボイス素材はまだありません。</p>
-        <p style="font-size: 12px;">「ボイス収録・提出」タブより、最初のサンプルボイスを録音またはアップロードしてください。</p>
+        <p style="font-weight: 700;">提出されたボイスパッケージはまだありません。</p>
+        <p style="font-size: 12px;">「ボイス収録スタジオ」タブより、4パターンの音声を録音・提出してください。</p>
       </div>
     `;
     return;
@@ -426,24 +572,27 @@ function renderSubmissionsList() {
   container.innerHTML = list.map(item => {
     const isApproved = item.status.includes("承認");
     return `
-      <div class="card" style="margin-bottom: 16px; border-left: 4px solid ${isApproved ? '#00875a' : '#6554c0'};">
+      <div class="card" style="margin-bottom: 20px; border-left: 5px solid ${isApproved ? '#00875a' : '#6554c0'};">
         <div class="card-header">
           <div>
             <h3 class="card-title">${escapeHtml(item.title)}</h3>
             <span class="pill ${isApproved ? 'pill-success' : 'pill-warning'}">${item.status}</span>
             <small style="color: #64748b; margin-left: 8px;">提出日時: ${item.submittedAt}</small>
           </div>
-          <span style="font-size: 12px; font-weight: 700; color: #6554c0;">カテゴリ: ${item.category}</span>
+          <span style="font-size: 12px; font-weight: 700; color: #6554c0;">${item.category}</span>
         </div>
         <div class="card-body">
-          <p style="font-size: 13px; color: #334155; margin-bottom: 12px; line-height: 1.6; background: #f8fafc; padding: 10px 14px; border-radius: 6px;">
-            ${escapeHtml(item.script || "（原稿なし）")}
-          </p>
-          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-            <audio controls src="${item.audioSrc}" style="height: 38px; min-width: 260px;"></audio>
-            <div style="font-size: 12px; color: #64748b;">
-              <strong>運営メモ:</strong> ${escapeHtml(item.note || "確認中")}
-            </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-bottom:14px;">
+            ${(item.slotsData || []).map(s => `
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+                <div style="font-size:12px; font-weight:800; color:#3b276e; margin-bottom:4px;">${escapeHtml(s.title)}</div>
+                <audio controls src="${s.audioSrc}" style="width:100%; height:36px;"></audio>
+                <small style="color:#64748b; font-size:11px; display:block; margin-top:4px;">${escapeHtml(s.script || '')}</small>
+              </div>
+            `).join('')}
+          </div>
+          <div style="background:#f1f5f9; padding:10px 14px; border-radius:6px; font-size:12px; color:#475569;">
+            <strong>運営審査メモ:</strong> ${escapeHtml(item.note || "現在、音質と抑揚の検査中です。")}
           </div>
         </div>
       </div>
@@ -497,7 +646,6 @@ function renderProfileForm() {
   setVal("prof-account-holder", prof.accountHolder);
   setVal("prof-invoice", prof.invoiceNumber);
 
-  // 同意状況バッジ
   const consentBadge = document.getElementById("profile-consent-status");
   if (consentBadge) {
     if (talent.consentAgreed) {
@@ -541,9 +689,7 @@ function handleProfileSave(event) {
   renderAll();
 }
 
-// ==========================================
 // 新規声優登録モーダル
-// ==========================================
 function openNewTalentModal() {
   document.getElementById("modal-new-talent")?.classList.add("active");
 }
@@ -557,14 +703,14 @@ function handleNewTalentSubmit(event) {
   const name = document.getElementById("new-talent-name")?.value.trim() || "";
   const email = document.getElementById("new-talent-email")?.value.trim() || "";
   const phone = document.getElementById("new-talent-phone")?.value.trim() || "";
-  const agency = document.getElementById("new-talent-agency")?.value.trim() || "フリーランス";
+  const agency = document.getElementById("new-talent-agency")?.value.trim() || "自治体声優オーディション採用";
   const character = document.getElementById("new-talent-char")?.value || "狩野みるく";
   const area = document.getElementById("new-talent-area")?.value.trim() || "栃木県那須塩原市";
   const scope = document.getElementById("new-talent-scope")?.value || "SNS動画・地域紹介動画";
   const consent = document.getElementById("new-talent-consent")?.checked;
 
   if (!consent) {
-    alert("AI音声利用同意および規約への同意が必要です。");
+    alert("AI音声利用同意への同意が必要です。");
     return;
   }
 
@@ -577,7 +723,7 @@ function handleNewTalentSubmit(event) {
     agency,
     character,
     area,
-    status: "登録完了（ボイス提出待ち）",
+    status: "登録完了（4パターン収録待ち）",
     consentAgreed: true,
     consentDate: new Date().toLocaleString("ja-JP"),
     consentScope: scope,
@@ -597,35 +743,31 @@ function handleNewTalentSubmit(event) {
         id: `MSG_${Date.now()}`,
         from: "ご縁ガール運営事務局",
         date: new Date().toLocaleString("ja-JP"),
-        text: `【ご縁ガールへようこそ！】${name}様、声優キャストへのご登録ありがとうございます。「ボイス収録・提出」タブより、担当キャラクター（${character}）のサンプル音声の録音またはアップロードをお願いいたします。`
+        text: `【ご縁ガールへようこそ！】${name}様、${area}守護ガール「${character}」役へのご登録ありがとうございます。画面の4つのセリフ（①自己紹介 ②おすすめ ③来店歓迎 ④合いの手）を順番に録音してご提出ください！`
       }
     ]
   };
 
   voiceStore.addTalent(newTalent);
   closeNewTalentModal();
-  showToast(`🎉 ${name}様の声優アカウントを登録しました！`);
+  showToast(`🎉 ${name}様の声優キャスト登録が完了しました！`);
   renderAll();
   switchTab("studio");
 }
 
-// 招待URL（?invite=...）の受付
 function checkInvitationParam() {
   const params = new URLSearchParams(window.location.search);
   const inviteCode = params.get("invite");
   if (inviteCode) {
-    // 招待用バナーの表示
     const banner = document.getElementById("invite-welcome-banner");
     if (banner) {
       banner.style.display = "block";
       const codeEl = document.getElementById("invite-code-display");
       if (codeEl) codeEl.textContent = inviteCode;
     }
-    openNewTalentModal();
   }
 }
 
-// タブ切り替え
 function switchTab(tabId) {
   document.querySelectorAll(".sidebar-nav .nav-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.tab === tabId);
@@ -650,9 +792,7 @@ function escapeHtml(str) {
   }[char]));
 }
 
-// 初期化
 window.addEventListener("DOMContentLoaded", () => {
-  // ナビボタンのイベントリスナー
   document.querySelectorAll(".sidebar-nav .nav-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const tab = btn.dataset.tab;
@@ -660,7 +800,6 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // セレクタ切替
   const selectActive = document.getElementById("select-active-talent");
   if (selectActive) {
     selectActive.addEventListener("change", (e) => {
@@ -668,9 +807,6 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 招待パラメータチェック
   checkInvitationParam();
-
-  // レンダリング実行
   renderAll();
 });

@@ -1,6 +1,7 @@
 /**
  * ご縁ガール 運営管理コンソール：声優・音声登録管理マネージャー
  * (admin/js/voice_talent_manager.js)
+ * 自治体4パターン収録ボイスの試聴・審査・承認
  */
 
 const VOICE_TALENT_DESIGN_STORAGE_KEY = 'goen_voice_talent_design_v1';
@@ -29,20 +30,13 @@ function getVoiceTalentDesigns() {
           status: t.status || '承認待ち',
           submissionsCount: t.submissions?.length || 0,
           submissions: t.submissions || [],
-          note: t.profile?.bio || 'ポータル登録キャスト',
+          note: t.profile?.bio || '自治体声優キャスト',
           created_at: t.consentDate || new Date().toISOString()
         }));
       }
     }
-    const legacy = JSON.parse(localStorage.getItem(VOICE_TALENT_DESIGN_STORAGE_KEY) || '[]');
-    return Array.isArray(legacy) ? legacy : [];
-  } catch (_) {
-    return [];
-  }
-}
-
-function saveVoiceTalentDesigns(rows) {
-  localStorage.setItem(VOICE_TALENT_DESIGN_STORAGE_KEY, JSON.stringify(rows));
+  } catch (_) {}
+  return [];
 }
 
 function renderVoiceTalentTab() {
@@ -54,29 +48,29 @@ function renderVoiceTalentTab() {
     <div class="card-panel" style="border-top:4px solid #6554c0;">
       <div class="card-panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
-          <div class="card-panel-title">🎙️ 声優・音声登録管理 ＆ キャスト運用コンソール</div>
-          <p class="card-panel-subtitle">声優専用ポータル（voice/）と連動し、本人登録・AI音声利用同意・ボイス収録・運営承認・動画連携を一元管理します。</p>
+          <div class="card-panel-title">🎙️ 自治体声優 4パターンボイス管理・審査コンソール</div>
+          <p class="card-panel-subtitle">声優専用スタジオ（/voice/）でPC・スマホから提出された4パターンの音声を試聴し、動画生成モデルへ承認します。</p>
         </div>
         <div style="display: flex; gap: 8px;">
           <a href="../voice/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; background:#6554c0; font-weight:700;">
-            🎙️ 声優専用ポータルを開く ↗
+            🎙️ 声優専用スタジオを開く ↗
           </a>
           <button class="btn btn-secondary btn-sm" onclick="renderVoiceTalentTab()">🔄 最新データに更新</button>
         </div>
       </div>
       <div style="margin:14px 0;padding:12px 14px;border:1px solid #c4b5fd;background:#f5f3ff;border-radius:8px;font-size:13px;line-height:1.7;color:#3b276e;">
-        <strong>【システム連携状況】：</strong>声優専用ポータル（<code>/voice/</code>）が稼働中。声優本人がブラウザで録音・提出したボイス素材をリアルタイムに試聴・審査・承認できます。
+        <strong>【4パターン収録システム稼働中】：</strong>各地の声優がPC/スマホで録音した「①自己紹介 ②テンション高 ③来店歓迎 ④合いの手集」を以下で試聴・検査できます。
       </div>
     </div>
 
     <!-- 5ステップ運用フロー -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0;">
       ${[
-        ['①', '運営が招待・設計', '担当エリア・キャラクター・利用条件を設定'],
-        ['②', '声優本人が専用登録', '氏名・連絡先・本人確認・利用同意を送信'],
-        ['③', '本人が録音・提出', 'ブラウザ簡易スタジオでマイク録音・提出'],
-        ['④', '運営が音質審査・承認', '音質・契約・担当範囲を確認して有効化'],
-        ['⑤', '動画生成へ連携', '承認済み音声プロフィールを月次動画へ割当']
+        ['①', '運営が招待URL発行', '担当自治体・キャラクターを指定してURLを声優へ送付'],
+        ['②', '声優がURLを開く', 'PCまたはスマホで専用スタジオ（/voice/）を開く'],
+        ['③', '4パターンを録音', '画面のセリフを見ながらマイクで①〜④を順番に収録'],
+        ['④', '運営が試聴・審査', '音質・抑揚・テンションを聴いてワンクリック承認'],
+        ['⑤', '動画生成へ本番反映', '店舗向け月次ショート動画の公式音声として自動合成']
       ].map(([step, title, detail]) => `
         <div style="background:#fff;border:1px solid #dfe1e6;border-radius:8px;padding:14px;min-height:122px;">
           <strong style="color:#6554c0;font-size:18px;">${step}</strong><br>
@@ -90,8 +84,8 @@ function renderVoiceTalentTab() {
     <div class="card-panel">
       <div class="card-panel-header">
         <div>
-          <div class="card-panel-title">声優・音声プロフィール台帳（${rows.length}名）</div>
-          <p class="card-panel-subtitle">登録された声優キャスト、提出ボイスの試聴、審査ステータス、招待URLの発行</p>
+          <div class="card-panel-title">自治体声優キャスト台帳（${rows.length}名）</div>
+          <p class="card-panel-subtitle">提出ボイスの試聴、審査ステータス、招待URLコピー</p>
         </div>
       </div>
       ${rows.length ? `
@@ -100,51 +94,55 @@ function renderVoiceTalentTab() {
             <thead>
               <tr>
                 <th>声優・キャスト名</th>
-                <th>担当エリア</th>
+                <th>担当自治体</th>
                 <th>担当キャラクター</th>
-                <th>利用許諾範囲</th>
-                <th>ボイス提出数</th>
+                <th>提出パッケージ</th>
                 <th>ステータス</th>
                 <th>実務操作</th>
               </tr>
             </thead>
             <tbody>
-              ${rows.map(row => `
-                <tr>
-                  <td>
-                    <strong>${voiceTalentEscape(row.name)}</strong><br>
-                    <small style="color:#5e6c84;">${voiceTalentEscape(row.note || 'メモなし')}</small>
-                  </td>
-                  <td>${voiceTalentEscape(row.area)}</td>
-                  <td><span class="pill" style="background:#ede9fe; color:#5b21b6; font-weight:700;">${voiceTalentEscape(row.character)}</span></td>
-                  <td>${voiceTalentEscape(row.scope)}</td>
-                  <td>
-                    <strong>${row.submissionsCount} 件</strong>
-                    ${row.submissions?.length > 0 ? `<br><small style="color:#00875a;">最新: ${voiceTalentEscape(row.submissions[0].title)}</small>` : ''}
-                  </td>
-                  <td>
-                    <span class="billing-badge" style="background:${row.status.includes('承認') ? '#e3fcef; color:#00875a;' : '#fff7d6; color:#8d6a00;'}">
-                      ${voiceTalentEscape(row.status)}
-                    </span>
-                  </td>
-                  <td>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="copyTalentInviteUrl('${row.id}')" title="声優本人用の招待URLをコピー">
-                        🔗 招待URLコピー
-                      </button>
-                      <button class="btn btn-sm" style="font-size:11px; background:#e3fcef; color:#006644; border:1px solid #abf5d1;" onclick="approveVoiceTalent('${row.id}')">
-                        ✔ 承認
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              `).join('')}
+              ${rows.map(row => {
+                const latestPkg = row.submissions?.[0];
+                return `
+                  <tr>
+                    <td>
+                      <strong>${voiceTalentEscape(row.name)}</strong><br>
+                      <small style="color:#5e6c84;">${voiceTalentEscape(row.note || 'メモなし')}</small>
+                    </td>
+                    <td>${voiceTalentEscape(row.area)}</td>
+                    <td><span class="pill" style="background:#ede9fe; color:#5b21b6; font-weight:700;">${voiceTalentEscape(row.character)}</span></td>
+                    <td>
+                      <strong>${row.submissionsCount} セット</strong>
+                      ${latestPkg ? `<br><small style="color:#00875a;">最新: ${voiceTalentEscape(latestPkg.title)}</small>` : ''}
+                    </td>
+                    <td>
+                      <span class="billing-badge" style="background:${row.status.includes('承認') ? '#e3fcef; color:#00875a;' : '#fff7d6; color:#8d6a00;'}">
+                        ${voiceTalentEscape(row.status)}
+                      </span>
+                    </td>
+                    <td>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openTalentAudioModal('${row.id}')" title="4パターンの音声を試聴する">
+                          🎧 音声を試聴 (${latestPkg?.slotsData?.length || 0}本)
+                        </button>
+                        <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="copyTalentInviteUrl('${row.id}')" title="声優本人用の招待URLをコピー">
+                          🔗 招待URL
+                        </button>
+                        <button class="btn btn-sm" style="font-size:11px; background:#e3fcef; color:#006644; border:1px solid #abf5d1;" onclick="approveVoiceTalent('${row.id}')">
+                          ✔ 承認
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
       ` : `
         <div style="padding:22px;border:1px dashed #c4b5fd;border-radius:8px;text-align:center;color:#5e6c84;">
-          まだ登録された声優はいません。下のフォームで最初のキャスト招待を設計してください。
+          まだ登録された声優はいません。下のフォームで最初の自治体キャスト招待を設計してください。
         </div>
       `}
     </div>
@@ -153,19 +151,19 @@ function renderVoiceTalentTab() {
     <div class="card-panel">
       <div class="card-panel-header">
         <div>
-          <div class="card-panel-title">新規声優キャストの招待・設計</div>
-          <p class="card-panel-subtitle">ここで設定した内容をもとに、声優専用登録ポータルの個別招待URL（推測困難トークン付き）を発行できます。</p>
+          <div class="card-panel-title">新規自治体声優キャストの招待URL発行</div>
+          <p class="card-panel-subtitle">自治体名とキャラクターを指定して、声優に送る専用URLを発行します。</p>
         </div>
       </div>
       <form id="voice-talent-design-form">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
           <div class="form-group">
             <label>声優名・管理名 <span style="color:#de350b;">必須</span></label>
-            <input id="voice-talent-name" required placeholder="例：那須乃つつじ担当 桜木 結衣" class="form-input">
+            <input id="voice-talent-name" required placeholder="例：那須塩原市 狩野みるく役 桜木結衣" class="form-input">
           </div>
           <div class="form-group">
-            <label>担当エリア <span style="color:#de350b;">必須</span></label>
-            <input id="voice-talent-area" required placeholder="例：栃木県那須町" class="form-input">
+            <label>担当自治体 <span style="color:#de350b;">必須</span></label>
+            <input id="voice-talent-area" required placeholder="例: 栃木県那須塩原市" class="form-input">
           </div>
           <div class="form-group">
             <label>担当キャラクター <span style="color:#de350b;">必須</span></label>
@@ -186,15 +184,28 @@ function renderVoiceTalentTab() {
         </div>
         <div class="form-group">
           <label>運営メモ（任意）</label>
-          <input id="voice-talent-note" placeholder="例：契約確認後に正式録音を依頼。公開前は運営承認必須。" class="form-input">
+          <input id="voice-talent-note" placeholder="例：地域オーディション採用。4パターン収録完了後に本番動画へ割り当て。" class="form-input">
         </div>
-        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:10px 0 16px;">
-          <input id="voice-talent-consent-plan" type="checkbox" required checked style="margin-top:3px;">
-          <span>本人のAI音声利用同意、録音データの安全保管、利用停止時の取扱いを声優ポータルで必ず確認する設計にします。</span>
-        </label>
-        <button type="submit" class="btn btn-primary" style="background:#6554c0;">＋ 招待設計を追加し、専用ポータルへ連携</button>
+        <button type="submit" class="btn btn-primary" style="background:#6554c0;">＋ 招待を発行し、声優ポータルへ反映</button>
         <span id="voice-talent-design-status" style="margin-left:10px;font-size:13px;color:#00875a;font-weight:700;"></span>
       </form>
+    </div>
+
+    <!-- 4パターン試聴モーダル -->
+    <div class="modal-backdrop" id="modal-talent-audio" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center;">
+      <div class="modal-card" style="background:#fff; border-radius:12px; max-width:650px; width:90%; max-height:85vh; overflow-y:auto; padding:24px; box-shadow:0 12px 32px rgba(0,0,0,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+          <h3 id="modal-talent-audio-title" style="margin:0; font-size:16px; color:#1e293b;">🎧 4パターン収録音声の試聴</h3>
+          <button type="button" onclick="closeTalentAudioModal()" style="background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
+        </div>
+        <div id="modal-talent-audio-body">
+          <!-- Rendered dynamically -->
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #e2e8f0; padding-top:14px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeTalentAudioModal()">閉じる</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-modal-approve-talent" style="background:#00875a;">✔ この音声を承認する</button>
+        </div>
+      </div>
     </div>
   `;
 
@@ -210,7 +221,6 @@ function addVoiceTalentDesign(event) {
   const scope = document.getElementById('voice-talent-scope').value;
   const note = document.getElementById('voice-talent-note').value.trim();
 
-  // 声優DBへ追加
   let db = [];
   try {
     const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
@@ -224,7 +234,7 @@ function addVoiceTalentDesign(event) {
     area,
     character,
     consentScope: scope,
-    status: '招待中（未登録）',
+    status: '招待中（未録音）',
     profile: { bio: note },
     submissions: [],
     messages: []
@@ -234,15 +244,15 @@ function addVoiceTalentDesign(event) {
   renderVoiceTalentTab();
 
   const status = document.getElementById('voice-talent-design-status');
-  if (status) status.textContent = `✔ 「${name}」様の招待を設計し、声優ポータルへ反映しました！`;
+  if (status) status.textContent = `✔ 「${name}」様の招待URLを発行しました！`;
 }
 
 function copyTalentInviteUrl(talentId) {
   const url = `${window.location.origin}/voice/?invite=${talentId}`;
   navigator.clipboard.writeText(url).then(() => {
-    alert(`📋 声優専用招待URLをコピーしました！\n\n${url}\n\nこのURLを声優キャスト様へお送りください。`);
+    alert(`📋 声優専用招待URLをコピーしました！\n\n${url}\n\nこのURLを声優様（LINEやメール）へお送りください。PCでもスマホでも開いて録音できます。`);
   }).catch(() => {
-    prompt('以下のURLをコピーして声優様へお送りください:', url);
+    prompt('以下のURLを声優様へお送りください:', url);
   });
 }
 
@@ -257,11 +267,73 @@ function approveVoiceTalent(talentId) {
   if (talent) {
     talent.status = '承認済み（動画連携中）';
     localStorage.setItem(VOICE_TALENTS_DB_STORAGE_KEY, JSON.stringify(db));
-    alert(`✅ 「${talent.name}」様のステータスを【承認済み（動画連携中）】に更新しました！`);
+    alert(`✅ 「${talent.name}」様の音声を【承認済み（動画連携中）】に更新しました！`);
     renderVoiceTalentTab();
   }
+}
+
+function openTalentAudioModal(talentId) {
+  let db = [];
+  try {
+    const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
+    if (raw) db = JSON.parse(raw);
+  } catch (_) {}
+
+  const talent = db.find(t => t.id === talentId);
+  if (!talent) return;
+
+  const modal = document.getElementById('modal-talent-audio');
+  const titleEl = document.getElementById('modal-talent-audio-title');
+  const bodyEl = document.getElementById('modal-talent-audio-body');
+  const btnApprove = document.getElementById('btn-modal-approve-talent');
+
+  if (titleEl) titleEl.textContent = `🎧 ${talent.name} 様の4パターン収録音声`;
+  if (btnApprove) {
+    btnApprove.onclick = () => {
+      approveVoiceTalent(talentId);
+      closeTalentAudioModal();
+    };
+  }
+
+  const latestPkg = talent.submissions?.[0];
+  const slots = latestPkg?.slotsData || [];
+
+  if (bodyEl) {
+    if (slots.length === 0) {
+      bodyEl.innerHTML = `<p style="padding:20px; text-align:center; color:#64748b;">まだ音声パッケージは提出されていません。</p>`;
+    } else {
+      bodyEl.innerHTML = `
+        <div style="font-size:12px; color:#475569; margin-bottom:12px;">
+          <strong>提出日時:</strong> ${latestPkg.submittedAt} / <strong>パッケージ:</strong> ${latestPkg.title}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          ${slots.map(s => `
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px 16px;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <strong style="color:#6554c0; font-size:13px;">${voiceTalentEscape(s.title)}</strong>
+                <small style="color:#64748b;">${voiceTalentEscape(s.direction || '')}</small>
+              </div>
+              <audio controls src="${s.audioSrc}" style="width:100%; height:38px; margin-bottom:6px;"></audio>
+              <div style="font-size:12px; color:#334155; line-height:1.6; background:#fff; padding:6px 10px; border-radius:4px;">
+                ${voiceTalentEscape(s.script || '（セリフなし）')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeTalentAudioModal() {
+  const modal = document.getElementById('modal-talent-audio');
+  if (modal) modal.style.display = 'none';
 }
 
 window.renderVoiceTalentTab = renderVoiceTalentTab;
 window.copyTalentInviteUrl = copyTalentInviteUrl;
 window.approveVoiceTalent = approveVoiceTalent;
+window.openTalentAudioModal = openTalentAudioModal;
+window.closeTalentAudioModal = closeTalentAudioModal;
