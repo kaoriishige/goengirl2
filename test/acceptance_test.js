@@ -403,6 +403,15 @@ async function runTests() {
     assert(checkPublicRes.status === 404,
       'テスト20-3: 削除後の施設データは公開APIから 404 で完全に消去されている');
 
+    // テスト20-4: 全施設データの一括リセットAPI（全件0件化）
+    const clearAllRes = await api('POST', '/api/spots/clear-all', null, adminToken);
+    assert(clearAllRes.status === 200 && clearAllRes.data.success === true,
+      'テスト20-4: 管理者権限による全施設データの一括リセットが 200 で正常終了する');
+
+    const allSpotsAfterClear = await api('GET', '/api/spots/public', null);
+    assert(allSpotsAfterClear.status === 200 && allSpotsAfterClear.data.spots.length === 0,
+      'テスト20-5: 一括リセット後、公開施設一覧が確実に 0 件になっている');
+
   } catch (err) {
     console.error('テスト実行時例外:', err);
     failed++;

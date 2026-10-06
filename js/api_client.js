@@ -180,6 +180,13 @@ class GoenApiClient {
     });
   }
 
+  // 全施設データのリセット（運営管理者：データを0件にする）
+  async clearAllSpots() {
+    return await this.request('/api/spots/clear-all', {
+      method: 'POST'
+    });
+  }
+
   // 認証ヘッダーを付けたまま、非公開の画像をブラウザ表示用Blobとして取得する。
   async requestImage(path, options = {}) {
     const networkBaseUrl = options.network === true ? getNetworkApiBaseUrl() : '';

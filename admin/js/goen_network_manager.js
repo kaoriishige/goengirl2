@@ -76,6 +76,9 @@ function renderGoenNetworkTab() {
         <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:700; border:none;" onclick="openNewSpotModal()">
           ＋ 新規施設を登録
         </button>
+        <button class="btn btn-danger btn-sm" style="font-weight:700; font-size:12px; background:#de350b; border:none;" onclick="clearAllGoenNetworkData()" title="サーバーDBおよびローカル登録データをすべて0件にリセット">
+          🗑️ 全データを0件にリセット
+        </button>
       </div>
     </div>
 
@@ -90,11 +93,12 @@ function renderGoenNetworkTab() {
             【全国対応】都道府県を選択 ＞ 地域・エリアを選択 ＞ 施設名をクリックすると、公式写真素材や詳細データが表示されます。
           </p>
         </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700; background: #0052cc; border-color: #0052cc;">
             ＋ 紹介先ご案内・登録フォームを開く ↗
           </a>
           <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 最新状態に更新</button>
+          <button class="btn btn-secondary btn-sm" style="color: #de350b; font-size: 11px;" onclick="clearAllGoenNetworkData()" title="全紹介先登録データをクリア">🗑️ 全データ初期化 (0件)</button>
         </div>
       </div>
       <div style="padding: 16px 20px;">
@@ -917,6 +921,52 @@ async function handleDeleteSpot(spotId, spotName = '') {
   }
 }
 window.handleDeleteSpot = handleDeleteSpot;
+
+// ご縁ネットワーク全データのリセット（サーバーDBおよびローカルストレージのデータを完全0件化）
+async function clearAllGoenNetworkData() {
+  if (!confirm('⚠️ 【警告】ご縁ネットワークの全登録データ（紹介先企業・店舗、施設マスター、写真素材、許諾情報）を完全に0件にリセットしますか？\n\n※この操作は取り消せません。\n※サーバーDBおよびローカルストレージに保存された全施設データが完全に消去されます。')) {
+    return;
+  }
+
+  // 1. サーバーAPI呼出
+  if (window.goenApi && window.goenApi.clearAllSpots) {
+    try {
+      const res = await window.goenApi.clearAllSpots();
+      if (!res.ok) {
+        console.warn('Server clear failed:', res.error);
+      }
+    } catch (e) {
+      console.warn('API error:', e);
+    }
+  }
+
+  // 2. ローカルストレージクリア
+  try {
+    localStorage.removeItem('goen_spot_registrations_v1');
+    localStorage.removeItem('goen_spot_tokens_v1');
+  } catch (_) {}
+
+  // 3. ドリルダウン状態リセット
+  currentDrillPref = null;
+  currentDrillArea = null;
+  currentDrillSpotId = null;
+
+  // 4. 再描画
+  renderLocalRegisteredSpotsSection();
+  if (typeof loadGoenSpotsFromApi === 'function') {
+    await loadGoenSpotsFromApi();
+  }
+  if (typeof loadNetworkOperations === 'function') {
+    loadNetworkOperations();
+  }
+  if (typeof renderCompanySpotSubtab === 'function') {
+    renderCompanySpotSubtab();
+  }
+
+  alert('ご縁ネットワークの登録データを完全に0件にリセットしました。');
+}
+window.clearAllGoenNetworkData = clearAllGoenNetworkData;
+
 
 // 写真素材の個別削除
 async function deleteSpotPhotoAsset(spotId, assetIdentifier) {

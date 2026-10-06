@@ -628,6 +628,42 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { success: true, message: `写真素材 [${assetId}] を削除しました` });
     }
 
+    // 施設マスター全消去（運営管理者権限：データを0件にリセット）
+    if (pathname === '/api/spots/clear-all' && method === 'POST') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+
+      // 全素材ファイルの削除
+      const assets = db.prepare('SELECT file_path FROM spot_assets').all();
+      for (const a of assets) {
+        removeManagedUpload(a.file_path);
+      }
+
+      try {
+        db.exec('BEGIN');
+        db.prepare('DELETE FROM spot_assets').run();
+        db.prepare('DELETE FROM spot_permissions').run();
+        db.prepare('DELETE FROM spot_tokens').run();
+        db.prepare('DELETE FROM contact_tasks').run();
+        db.prepare('DELETE FROM contact_preferences').run();
+        db.prepare('DELETE FROM participant_spot_profiles').run();
+        db.prepare('DELETE FROM network_invitations WHERE spot_id IS NOT NULL').run();
+        db.prepare('DELETE FROM spot_nominations').run();
+        db.prepare('DELETE FROM goen_events').run();
+        db.prepare('DELETE FROM goen_edges').run();
+        db.prepare('DELETE FROM spots_private').run();
+        db.prepare('DELETE FROM spots_public').run();
+        db.exec('COMMIT');
+      } catch (e) {
+        try { db.exec('ROLLBACK'); } catch (_) {}
+        throw e;
+      }
+
+      return sendJson(res, 200, { success: true, message: 'すべての地域紹介施設および写真素材データを完全に0件にリセットしました' });
+    }
+
     // =========================================================================
     // 3-B. ご縁ネットワーク招待。紹介元は相手の情報を収集せず、URLだけを送る。
     // =========================================================================
