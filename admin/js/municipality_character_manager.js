@@ -16,7 +16,7 @@ function munEscapeHtml(str) {
  * 3段階ドリルダウンUI（全国47都道府県 ＞ 市区町村自治体・公式キャラ ＞ 登録企業・店舗＆衣装制作）。
  */
 
-const MUNICIPALITY_STORAGE_KEY = "goen_girl_municipalities_master_v1";
+const MUNICIPALITY_STORAGE_KEY = "goen_girl_municipalities_master_v2";
 
 // 47都道府県の地方別定義
 const JAPAN_REGIONS_MASTER = [
@@ -54,17 +54,7 @@ const DEFAULT_MUNICIPALITIES = [
       firstPerson: "わたし",
       fixedPrompt: "masterpiece, 1girl, solo, Milk Karino, milk-tea blonde hair, voluminous half-up ponytail with large vivid pink ribbon, cheerful lively round face, sparkling aquamarine blue eyes, sunny radiant smile, identical facial features and hairstyle strictly preserved"
     },
-    stores: [
-      {
-        storeId: "C001",
-        storeName: "那須高原 森のベーカリー＆カフェ（サンプル提携店）",
-        industry: "カフェ・ベーカリー",
-        costumeTitle: "焼きたてベーカリー・ギャルソンエプロン",
-        costumeStatus: "CONFIRMED",
-        costumeDesc: "麻混ナチュラルベージュブラウス、胸当て付き帆布エプロン、店名ロゴ刺繍",
-        palette: ["#4a2c11", "#d4a373", "#fefae0"]
-      }
-    ]
+    stores: []
   },
   {
     id: "MUN_NASUMACHI",
@@ -90,17 +80,7 @@ const DEFAULT_MUNICIPALITIES = [
       firstPerson: "わたくし",
       fixedPrompt: "masterpiece, 1girl, solo, Tsutsuji Nasuno, sleek jet-black glossy straight long hair, vibrant pink and magenta azalea flower hair ornament on right temple, serene elegant oval face, tranquil wisteria purple eyes, refined graceful gentle smile, identical facial features and hairstyle strictly preserved"
     },
-    stores: [
-      {
-        storeId: "C002",
-        storeName: "那須高原温泉郷 湯守りの宿（サンプル提携店）",
-        industry: "ホテル・温泉旅館",
-        costumeTitle: "源泉おもてなし作務衣＆サロンエプロン",
-        costumeStatus: "CONFIRMED",
-        costumeDesc: "藍染め調作務衣風上着、白インナー、和柄サロンエプロン、木製名札",
-        palette: ["#1a365d", "#c5a059", "#ffffff"]
-      }
-    ]
+    stores: []
   },
   {
     id: "MUN_OTAWARA",
@@ -126,28 +106,45 @@ const DEFAULT_MUNICIPALITIES = [
       firstPerson: "あたい / わたし",
       fixedPrompt: "masterpiece, 1girl, solo, Chika Otawara, light chestnut-brown lively short bob hair, vermilion red decorative hairpin, bright energetic face with charming snaggletooth / yaeba, warm amber eyes, enthusiastic beaming expression, identical facial features and hairstyle strictly preserved"
     },
-    stores: [
-      {
-        storeId: "C003",
-        storeName: "大田原名物 とうがらし本舗（サンプル提携店）",
-        industry: "和食・物産・菓子",
-        costumeTitle: "看板娘・現代風前掛け作務衣",
-        costumeStatus: "CONFIRMED",
-        costumeDesc: "藍染め上着に朱色たすき掛け、帆前掛け（店名白抜き文字）、そろばんチャーム",
-        palette: ["#1d2a44", "#c0392b", "#f5f5dc"]
-      }
-    ]
+    stores: []
   }
 ];
 
 function getMunicipalitiesMaster() {
   try {
+    // 過去のv1ストレージをクリーンアップ
+    if (localStorage.getItem("goen_girl_municipalities_master_v1")) {
+      try { localStorage.removeItem("goen_girl_municipalities_master_v1"); } catch (_) {}
+    }
+
     const raw = localStorage.getItem(MUNICIPALITY_STORAGE_KEY);
-    if (!raw) return DEFAULT_MUNICIPALITIES;
-    const parsed = JSON.parse(raw);
-    return (Array.isArray(parsed) && parsed.length > 0) ? parsed : DEFAULT_MUNICIPALITIES;
+    let list = null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        list = parsed;
+      }
+    }
+
+    if (!list) {
+      list = JSON.parse(JSON.stringify(DEFAULT_MUNICIPALITIES));
+    }
+
+    // サンプル提携店データ（C001, C002, C003 等）を確実に除去
+    list.forEach(m => {
+      if (m.stores && Array.isArray(m.stores)) {
+        m.stores = m.stores.filter(s =>
+          !s.storeName?.includes("サンプル提携店") &&
+          !["C001", "C002", "C003"].includes(s.storeId)
+        );
+      } else {
+        m.stores = [];
+      }
+    });
+
+    return list;
   } catch (_) {
-    return DEFAULT_MUNICIPALITIES;
+    return JSON.parse(JSON.stringify(DEFAULT_MUNICIPALITIES));
   }
 }
 
