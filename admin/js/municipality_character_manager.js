@@ -1,3 +1,12 @@
+
+function munEscapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>'"]/g, function(tag) {
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+    return map[tag] || tag;
+  });
+}
+
 /**
  * ご縁ガール 運営コンソール：自治体キャラクター台帳 ＆ 店舗衣装制作 統合管理マネージャー
  * (admin/js/municipality_character_manager.js)
@@ -134,7 +143,9 @@ const DEFAULT_MUNICIPALITIES = [
 function getMunicipalitiesMaster() {
   try {
     const raw = localStorage.getItem(MUNICIPALITY_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : DEFAULT_MUNICIPALITIES;
+    if (!raw) return DEFAULT_MUNICIPALITIES;
+    const parsed = JSON.parse(raw);
+    return (Array.isArray(parsed) && parsed.length > 0) ? parsed : DEFAULT_MUNICIPALITIES;
   } catch (_) {
     return DEFAULT_MUNICIPALITIES;
   }
@@ -147,8 +158,8 @@ function saveMunicipalitiesMaster(list) {
 }
 
 // ドリルダウンナビゲーションステート
-let currentDrillPref = null; // 例: "栃木県"
-let currentDrillMunId = null; // 例: "MUN_NASUSHIOBARA"
+let munDrillPref = "栃木県"; // 初期表示を導入実績エリア「栃木県」に設定（「日本全国」をクリックで47都道府県一覧へ戻れます）
+let munDrillMunId = null; // 例: "MUN_NASUSHIOBARA"
 
 /**
  * 自治体キャラクター＆店舗衣装統合管理タブの描画（3段階ドリルダウンUI）
@@ -165,21 +176,21 @@ function renderMunicipalityCharactersTab() {
     prefCounts[m.pref] = (prefCounts[m.pref] || 0) + 1;
   });
 
-  const selectedMun = currentDrillMunId ? muns.find(m => m.id === currentDrillMunId) : null;
+  const selectedMun = munDrillMunId ? muns.find(m => m.id === munDrillMunId) : null;
 
   // パンくずリスト HTML
   let breadcrumbHtml = `
     <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 20px; padding: 12px 18px; background: #eef2f9; border-radius: 8px; flex-wrap: wrap; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">
-      <span style="cursor: pointer; color: ${!currentDrillPref ? '#0052cc' : '#42526e'};" onclick="resetDrillToAll()">
+      <span style="cursor: pointer; color: ${!munDrillPref ? '#0052cc' : '#42526e'};" onclick="resetDrillToAll()">
         🗾 日本全国 (47都道府県)
       </span>
   `;
 
-  if (currentDrillPref) {
+  if (munDrillPref) {
     breadcrumbHtml += `
       <span style="color: #8993a4;">＞</span>
-      <span style="cursor: pointer; color: ${!currentDrillMunId ? '#0052cc' : '#42526e'};" onclick="resetDrillToPref('${currentDrillPref}')">
-        📍 ${escapeHtml(currentDrillPref)} (${prefCounts[currentDrillPref] || 0}自治体)
+      <span style="cursor: pointer; color: ${!munDrillMunId ? '#0052cc' : '#42526e'};" onclick="resetDrillToPref('${munDrillPref}')">
+        📍 ${munEscapeHtml(munDrillPref)} (${prefCounts[munDrillPref] || 0}自治体)
       </span>
     `;
   }
@@ -188,7 +199,7 @@ function renderMunicipalityCharactersTab() {
     breadcrumbHtml += `
       <span style="color: #8993a4;">＞</span>
       <span style="color: #0747a6; font-weight: 800;">
-        👑 ${escapeHtml(selectedMun.region)}（${escapeHtml(selectedMun.characterName)}）
+        👑 ${munEscapeHtml(selectedMun.region)}（${munEscapeHtml(selectedMun.characterName)}）
       </span>
       <span style="color: #8993a4;">＞</span>
       <span style="color: #00875a; font-weight: 800;">
@@ -215,7 +226,7 @@ function renderMunicipalityCharactersTab() {
       </div>
 
       <div style="display: flex; gap: 10px;">
-        <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none; padding: 10px 16px;" onclick="openNewMunicipalityModal('${currentDrillPref || '栃木県'}')">
+        <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none; padding: 10px 16px;" onclick="openNewMunicipalityModal('${munDrillPref || '栃木県'}')">
           ＋ 新規自治体・守護ガールを立ち上げる
         </button>
       </div>
@@ -225,7 +236,7 @@ function renderMunicipalityCharactersTab() {
   // ========================================================
   // ステップ①：都道府県が未選択の場合（47都道府県を地方別に表示）
   // ========================================================
-  if (!currentDrillPref) {
+  if (!munDrillPref) {
     let html = bannerHtml + breadcrumbHtml;
     html += `
       <div class="card" style="padding: 24px; border-radius: 12px; border: 1px solid #dfe1e6; margin-bottom: 24px;">
@@ -272,8 +283,8 @@ function renderMunicipalityCharactersTab() {
   // ========================================================
   // ステップ②：市町村が未選択の場合（選んだ県内の市町村・キャラを表示）
   // ========================================================
-  if (!currentDrillMunId) {
-    const prefMuns = muns.filter(m => m.pref === currentDrillPref);
+  if (!munDrillMunId) {
+    const prefMuns = muns.filter(m => m.pref === munDrillPref);
 
     let html = bannerHtml + breadcrumbHtml;
     html += `
@@ -281,12 +292,12 @@ function renderMunicipalityCharactersTab() {
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <div>
             <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #172b4d;">
-              📍 ステップ②：${escapeHtml(currentDrillPref)} 内の「市区町村」をクリックしてください
+              📍 ステップ②：${munEscapeHtml(munDrillPref)} 内の「市区町村」をクリックしてください
             </h3>
             <span style="font-size: 12px; color: #5e6c84;">市町村をクリックすると、その自治体に登録されている提携企業・店舗一覧が表示されます。</span>
           </div>
-          <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none;" onclick="openNewMunicipalityModal('${currentDrillPref}')">
-            ＋ ${escapeHtml(currentDrillPref)} に新しい市区町村・キャラを追加
+          <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none;" onclick="openNewMunicipalityModal('${munDrillPref}')">
+            ＋ ${munEscapeHtml(munDrillPref)} に新しい市区町村・キャラを追加
           </button>
         </div>
 
@@ -294,13 +305,13 @@ function renderMunicipalityCharactersTab() {
           <div style="text-align: center; padding: 48px 16px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0;">
             <div style="font-size: 36px; margin-bottom: 8px;">🗾</div>
             <strong style="color: #172b4d; font-size: 15px; display: block; margin-bottom: 4px;">
-              ${escapeHtml(currentDrillPref)} に登録された自治体・キャラクターはまだありません
+              ${munEscapeHtml(munDrillPref)} に登録された自治体・キャラクターはまだありません
             </strong>
             <p style="font-size: 12px; color: #5e6c84; margin-bottom: 16px;">
               初めて導入が決まった際は、「＋ 新しい市区町村・キャラを追加」からプロフィールと公式守護ガールを立ち上げてください。
             </p>
-            <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none;" onclick="openNewMunicipalityModal('${currentDrillPref}')">
-              ＋ ${escapeHtml(currentDrillPref)} の第1号キャラクターをAI生成・立ち上げる
+            <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none;" onclick="openNewMunicipalityModal('${munDrillPref}')">
+              ＋ ${munEscapeHtml(munDrillPref)} の第1号キャラクターをAI生成・立ち上げる
             </button>
           </div>
         ` : `
@@ -315,20 +326,20 @@ function renderMunicipalityCharactersTab() {
                   <div style="flex: 1; min-width: 0;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                       <span style="font-size: 11px; background: #deebff; color: #0747a6; font-weight: 700; padding: 2px 6px; border-radius: 4px;">
-                        ${escapeHtml(m.pref)}
+                        ${munEscapeHtml(m.pref)}
                       </span>
                       <span style="font-size: 11px; color: #00875a; font-weight: 800;">
                         🏢 登録店舗: ${storeCount}件 ➔
                       </span>
                     </div>
                     <strong style="font-size: 16px; color: #172b4d; display: block;">
-                      ${escapeHtml(m.region)}
+                      ${munEscapeHtml(m.region)}
                     </strong>
                     <div style="font-size: 13px; font-weight: 800; color: #0052cc; margin-top: 2px;">
-                      公式ガール: ${escapeHtml(m.characterName)}
+                      公式ガール: ${munEscapeHtml(m.characterName)}
                     </div>
                     <small style="color: #6b778c; font-size: 11px; display: block; margin-top: 4px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
-                      特産: ${escapeHtml(m.profile.specialty || '-')}
+                      特産: ${munEscapeHtml(m.profile.specialty || '-')}
                     </small>
                   </div>
                 </div>
@@ -359,9 +370,9 @@ function renderMunicipalityCharactersTab() {
             <span style="font-size: 22px;">👑</span>
             <div>
               <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0747a6;">
-                ${escapeHtml(mun.pref)} ${escapeHtml(mun.region)} 公式守護ガール：${escapeHtml(mun.characterName)}
+                ${munEscapeHtml(mun.pref)} ${munEscapeHtml(mun.region)} 公式守護ガール：${munEscapeHtml(mun.characterName)}
               </h3>
-              <small style="color: #42526e; font-size: 12px;">自治体ID: ${escapeHtml(mun.id)} ｜ キャラクターID: ${escapeHtml(mun.characterId)}</small>
+              <small style="color: #42526e; font-size: 12px;">自治体ID: ${munEscapeHtml(mun.id)} ｜ キャラクターID: ${munEscapeHtml(mun.characterId)}</small>
             </div>
           </div>
           <div style="display: flex; gap: 8px; align-items: center;">
@@ -369,7 +380,7 @@ function renderMunicipalityCharactersTab() {
               🔒 名前・顔・髪型 完全同一台帳
             </span>
             <button class="btn btn-secondary btn-sm" onclick="resetDrillToPref('${mun.pref}')">
-              ⬅️ ${escapeHtml(mun.pref)} の他市町村を選ぶ
+              ⬅️ ${munEscapeHtml(mun.pref)} の他市町村を選ぶ
             </button>
           </div>
         </div>
@@ -384,7 +395,7 @@ function renderMunicipalityCharactersTab() {
               </div>
             </div>
             <div style="margin-top: 8px; font-size: 11px; color: #5e6c84;">
-              🎙️ <strong>声優:</strong> ${escapeHtml(mun.cv)}
+              🎙️ <strong>声優:</strong> ${munEscapeHtml(mun.cv)}
             </div>
           </div>
 
@@ -392,22 +403,22 @@ function renderMunicipalityCharactersTab() {
           <div>
             <div style="background: #fff; border: 1px solid #ebecf0; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px;">
               <div style="font-size: 11px; color: #0747a6; font-weight: 800;">キャッチフレーズ</div>
-              <strong style="font-size: 14px; color: #172b4d;">『${escapeHtml(mun.profile.catchphrase)}』</strong>
+              <strong style="font-size: 14px; color: #172b4d;">『${munEscapeHtml(mun.profile.catchphrase)}』</strong>
             </div>
 
             <table style="width: 100%; font-size: 12px; border-collapse: collapse; margin-bottom: 12px;">
               <tbody>
                 <tr style="border-bottom: 1px solid #ebecf0;">
                   <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84; width: 120px; background: #fafbfc;">自治体の特産・名所</td>
-                  <td style="padding: 6px 8px; color: #172b4d;">${escapeHtml(mun.profile.specialty)}</td>
+                  <td style="padding: 6px 8px; color: #172b4d;">${munEscapeHtml(mun.profile.specialty)}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid #ebecf0;">
                   <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84; background: #fafbfc;">顔立ち（瞳・表情）</td>
-                  <td style="padding: 6px 8px; color: #0052cc; font-weight: 700;">${escapeHtml(mun.features.face)}</td>
+                  <td style="padding: 6px 8px; color: #0052cc; font-weight: 700;">${munEscapeHtml(mun.features.face)}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid #ebecf0;">
                   <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84; background: #fafbfc;">髪型（髪色・装飾）</td>
-                  <td style="padding: 6px 8px; color: #0052cc; font-weight: 700;">${escapeHtml(mun.features.hair)}</td>
+                  <td style="padding: 6px 8px; color: #0052cc; font-weight: 700;">${munEscapeHtml(mun.features.hair)}</td>
                 </tr>
               </tbody>
             </table>
@@ -420,10 +431,10 @@ function renderMunicipalityCharactersTab() {
         <div class="card-header" style="background: #f0fdf4; padding: 16px 20px; border-bottom: 1px solid #bbf7d0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
             <h3 class="card-title" style="margin: 0; font-size: 17px; font-weight: 800; color: #166534; display: flex; align-items: center; gap: 8px;">
-              <span>🏢</span> 【${escapeHtml(mun.region)}】登録企業・店舗 ＆ 専用衣装制作台帳
+              <span>🏢</span> 【${munEscapeHtml(mun.region)}】登録企業・店舗 ＆ 専用衣装制作台帳
             </h3>
             <p class="card-subtitle" style="margin: 4px 0 0; font-size: 12px; color: #42526e;">
-              ${escapeHtml(mun.characterName)}の同一の顔・髪型に着せる、各企業・店舗専用の衣装（制服・エプロン等）の登録・制作進行です。
+              ${munEscapeHtml(mun.characterName)}の同一の顔・髪型に着せる、各企業・店舗専用の衣装（制服・エプロン等）の登録・制作進行です。
             </p>
           </div>
           <div style="display: flex; gap: 8px;">
@@ -453,7 +464,7 @@ function renderMunicipalityCharactersTab() {
                 <tr>
                   <td colspan="6" style="text-align: center; padding: 48px 16px; color: #888;">
                     <div style="font-size: 36px; margin-bottom: 8px;">🏢</div>
-                    <strong>${escapeHtml(mun.region)} に登録された提携企業・店舗はまだありません</strong><br>
+                    <strong>${munEscapeHtml(mun.region)} に登録された提携企業・店舗はまだありません</strong><br>
                     <span style="font-size: 12px; color: #5e6c84;">「✨ この店舗のAI衣装を提案する」または「＋ 提携店舗・衣装を手動登録」から登録してください。</span>
                   </td>
                 </tr>
@@ -480,20 +491,20 @@ function renderMunStoreRow(mun, s) {
   return `
     <tr style="border-bottom: 1px solid #ebecf0;">
       <td style="padding: 14px 16px;">
-        <strong style="color: #172b4d; font-size: 14px; display: block;">${escapeHtml(s.storeName)}</strong>
-        <small style="color: #6b778c;">ID: ${escapeHtml(s.storeId || '-')}</small>
+        <strong style="color: #172b4d; font-size: 14px; display: block;">${munEscapeHtml(s.storeName)}</strong>
+        <small style="color: #6b778c;">ID: ${munEscapeHtml(s.storeId || '-')}</small>
       </td>
       <td style="padding: 14px 16px;">
         <span style="background: #f4f5f7; padding: 2px 8px; border-radius: 4px; font-size: 12px; color: #42526e;">
-          ${escapeHtml(s.industry || '一般')}
+          ${munEscapeHtml(s.industry || '一般')}
         </span>
       </td>
       <td style="padding: 14px 16px;">
-        <strong style="color: #0052cc; font-size: 13px;">${escapeHtml(s.costumeTitle)}</strong>
-        <small style="display: block; color: #5e6c84; font-size: 11px;">キャラ: ${escapeHtml(mun.characterName)}（名前・顔・髪型同一）</small>
+        <strong style="color: #0052cc; font-size: 13px;">${munEscapeHtml(s.costumeTitle)}</strong>
+        <small style="display: block; color: #5e6c84; font-size: 11px;">キャラ: ${munEscapeHtml(mun.characterName)}（名前・顔・髪型同一）</small>
       </td>
       <td style="padding: 14px 16px;">
-        <div style="font-size: 12px; color: #344563; margin-bottom: 4px;">${escapeHtml(s.costumeDesc || '-')}</div>
+        <div style="font-size: 12px; color: #344563; margin-bottom: 4px;">${munEscapeHtml(s.costumeDesc || '-')}</div>
         <div style="display: flex; gap: 4px;">
           ${(s.palette || []).map(c => `
             <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: ${c}; border: 1px solid rgba(0,0,0,0.15);" title="${c}"></span>
@@ -517,28 +528,28 @@ function renderMunStoreRow(mun, s) {
 
 // ドリルダウンナビゲーション操作関数群
 function selectDrillPref(pref) {
-  currentDrillPref = pref;
-  currentDrillMunId = null;
+  munDrillPref = pref;
+  munDrillMunId = null;
   renderMunicipalityCharactersTab();
 }
 
 function selectDrillMunId(munId) {
-  currentDrillMunId = munId;
+  munDrillMunId = munId;
   const muns = getMunicipalitiesMaster();
   const target = muns.find(m => m.id === munId);
-  if (target) currentDrillPref = target.pref;
+  if (target) munDrillPref = target.pref;
   renderMunicipalityCharactersTab();
 }
 
 function resetDrillToAll() {
-  currentDrillPref = null;
-  currentDrillMunId = null;
+  munDrillPref = null;
+  munDrillMunId = null;
   renderMunicipalityCharactersTab();
 }
 
 function resetDrillToPref(pref) {
-  currentDrillPref = pref;
-  currentDrillMunId = null;
+  munDrillPref = pref;
+  munDrillMunId = null;
   renderMunicipalityCharactersTab();
 }
 
@@ -753,8 +764,8 @@ function submitNewMunicipality(e) {
     };
   }
 
-  currentDrillPref = pref;
-  currentDrillMunId = munId;
+  munDrillPref = pref;
+  munDrillMunId = munId;
   closeNewMunicipalityModal();
   renderMunicipalityCharactersTab();
 

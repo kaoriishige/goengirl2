@@ -345,7 +345,10 @@ function switchAdminTab(tabId) {
     "goen-network": "紹介先企業・店舗 登録管理 ＆ ご縁ネットワーク基盤（地域紹介施設・写真素材）",
     "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
     meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳",
-    illustrators: "イラストレーター管理（登録・担当地域・納品修正・報酬振込先）"
+    illustrators: "イラストレーター管理（登録・担当地域・納品修正・報酬振込先）",
+    "municipality-characters": "全国自治体キャラクター台帳 ＆ 企業・店舗衣装制作",
+    "workflow-pipeline": "通常導入 15ステップ全自動パイプライン",
+    "ai-costume-studio": "AI衣装デザイン提案スタジオ"
   };
   document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
   if (tabId === "analytics") renderAnalytics();
