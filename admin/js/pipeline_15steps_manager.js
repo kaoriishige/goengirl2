@@ -9,7 +9,7 @@
 const WORKFLOW_15_STEPS = [
   { step: 1, key: "STEP_01", title: "営業・LP問合せ・面談", desc: "ランディングページ・営業後のリアル/オンライン打ち合わせ", icon: "🤝", group: "商談・契約" },
   { step: 2, key: "STEP_02", title: "導入決定（本申込）", desc: "プラン確定・契約合意・本申し込み受領", icon: "📝", group: "商談・契約" },
-  { step: 3, key: "STEP_03", title: "AI衣装デザイン提案打ち合わせ", desc: "1自治体1キャラ厳守。店舗専用衣装をAIで3パターン提案・決定", icon: "👗", group: "制作・準備" },
+  { step: 3, key: "STEP_03", title: "AI衣装デザイン提案打ち合わせ", desc: "名前と顔は固定。店舗専用の衣装と髪型アレンジをAIで3パターン提案・決定", icon: "👗", group: "制作・準備" },
   { step: 4, key: "STEP_04", title: "イラストレーター作画依頼", desc: "決定衣装の作画指示書・プロンプトをイラストレーターへ発注", icon: "🎨", group: "制作・準備" },
   { step: 5, key: "STEP_05", title: "デザイン最終決定・受領", desc: "完成イラストの納品確認・店舗との最終合意", icon: "✨", group: "制作・準備" },
   { step: 6, key: "STEP_06", title: "パネル・グッズ印刷発注", desc: "等身大/SDパネル、アクキー100個、ご縁印100枚の製造手配", icon: "🏭", group: "製造・決済" },
