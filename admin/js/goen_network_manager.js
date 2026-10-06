@@ -11,7 +11,12 @@ let allSpotsCache = [];
 function getLocalSpotRegistrations() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
-    return raw ? JSON.parse(raw) : [];
+    const spots = raw ? JSON.parse(raw) : [];
+    const filtered = spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.name?.includes('那須ミッドシティホテル') && !s.address?.includes('方京1-1-10'));
+    if (filtered.length !== spots.length) {
+      saveLocalSpotRegistrations(filtered);
+    }
+    return filtered;
   } catch (_) {
     return [];
   }

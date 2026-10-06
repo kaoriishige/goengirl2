@@ -56,19 +56,6 @@
   ],
   "facilities": [
     {
-      "id": "FAC_C001",
-      "name": "那須ミッドシティホテル",
-      "regionId": "REG_NASUSHIOBARA",
-      "industry": "ホテル・旅館",
-      "address": "栃木県那須塩原市方京1-1-10",
-      "lat": 36.933365,
-      "lng": 140.017654,
-      "allowedDistance": 200,
-      "status": "open",
-      "openingHours": "ロビー 24時間 / フロント受付 7:00〜23:00",
-      "description": "JR那須塩原駅西口より徒歩3分。ビジネス・那須観光の拠点として最適なホテル。"
-    },
-    {
       "id": "FAC_C002",
       "name": "高野山真言宗 高福寺",
       "regionId": "REG_NASUMACHI",
@@ -97,14 +84,6 @@
   ],
   "costumes": [
     {
-      "id": "COST_MILK_HOTEL",
-      "characterId": "CHAR_MILK",
-      "facilityId": "FAC_C001",
-      "name": "那須ミッドシティホテル制服",
-      "image": "../assets/karino-milk.png",
-      "desc": "那須ミッドシティホテルのフロントスタッフ制服をスマートに着こなすみるく。"
-    },
-    {
       "id": "COST_TSUTSUJI_SHRINE",
       "characterId": "CHAR_TSUTSUJI",
       "facilityId": "FAC_C002",
@@ -123,13 +102,6 @@
   ],
   "panels": [
     {
-      "id": "PANEL_C001_1",
-      "facilityId": "FAC_C001",
-      "costumeId": "COST_MILK_HOTEL",
-      "locationName": "ホテル1Fロビー",
-      "panelType": "等身大パネル"
-    },
-    {
       "id": "PANEL_C002_1",
       "facilityId": "FAC_C002",
       "costumeId": "COST_TSUTSUJI_SHRINE",
@@ -145,19 +117,6 @@
     }
   ],
   "goods": [
-    {
-      "id": "wood-key-small",
-      "name": "木製キーホルダー 小",
-      "category": "木製グッズ",
-      "size": "3 × 60 × 50 mm",
-      "price": 700,
-      "wholesalePrice": 400,
-      "characterId": "CHAR_MILK",
-      "facilityId": "FAC_C001",
-      "image": "../assets/karino-milk.png",
-      "stockStatus": "在庫あり",
-      "canReserve": true
-    },
     {
       "id": "wood-key-large",
       "name": "木製キーホルダー 大",
@@ -181,19 +140,6 @@
       "characterId": "CHAR_TSUTSUJI",
       "facilityId": "FAC_C002",
       "image": "../assets/nasuno-tsutsuji.png",
-      "stockStatus": "在庫あり",
-      "canReserve": true
-    },
-    {
-      "id": "wood-stand-large",
-      "name": "木製スタンド 大",
-      "category": "木製グッズ",
-      "size": "3 × 120 × 70 mm",
-      "price": 1300,
-      "wholesalePrice": 1000,
-      "characterId": "CHAR_MILK",
-      "facilityId": "FAC_C001",
-      "image": "../assets/karino-milk.png",
       "stockStatus": "在庫あり",
       "canReserve": true
     },
@@ -237,19 +183,6 @@
       "canReserve": true
     },
     {
-      "id": "acrylic-key-small",
-      "name": "アクキー 小",
-      "category": "アクリル製",
-      "size": "3 × 60 × 50 mm",
-      "price": 700,
-      "wholesalePrice": 400,
-      "characterId": "CHAR_MILK",
-      "facilityId": "FAC_C001",
-      "image": "../assets/karino-milk.png",
-      "stockStatus": "在庫あり",
-      "canReserve": true
-    },
-    {
       "id": "acrylic-key-large",
       "name": "アクキー 大",
       "category": "アクリル製",
@@ -259,19 +192,6 @@
       "characterId": "CHAR_CHIKA",
       "facilityId": "FAC_C003",
       "image": "../assets/otawara-chika.png",
-      "stockStatus": "在庫あり",
-      "canReserve": true
-    },
-    {
-      "id": "acrylic-stand-small",
-      "name": "アクスタ 小",
-      "category": "アクリル製",
-      "size": "3 × 70 × 50 mm",
-      "price": 1000,
-      "wholesalePrice": 700,
-      "characterId": "CHAR_MILK",
-      "facilityId": "FAC_C001",
-      "image": "../assets/karino-milk.png",
       "stockStatus": "在庫あり",
       "canReserve": true
     },
@@ -298,19 +218,6 @@
       "characterId": "CHAR_TSUTSUJI",
       "facilityId": "FAC_C002",
       "image": "../assets/nasuno-tsutsuji.png",
-      "stockStatus": "在庫あり",
-      "canReserve": false
-    },
-    {
-      "id": "skeleton",
-      "name": "ご縁印 スケルトン",
-      "category": "ご縁印",
-      "size": "クリア特製サイズ",
-      "price": 600,
-      "wholesalePrice": 250,
-      "characterId": "CHAR_MILK",
-      "facilityId": "FAC_C001",
-      "image": "../assets/karino-milk.png",
       "stockStatus": "在庫あり",
       "canReserve": false
     }

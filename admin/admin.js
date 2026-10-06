@@ -131,12 +131,25 @@ class AdminStore {
   }
 
   load() {
+    let deletedIds = [];
+    try {
+      deletedIds = JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]");
+    } catch (_) {}
+    if (!deletedIds.includes("C001")) {
+      deletedIds.push("C001");
+      localStorage.setItem("goen_girl_deleted_company_ids", JSON.stringify(deletedIds));
+    }
+
     // 1. Try permanent storage first
     try {
       const stored = localStorage.getItem(this.storageKey);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && Array.isArray(parsed.companies)) {
+          parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
+          parsed.panels = (parsed.panels || []).filter(p => !deletedIds.includes(p.companyId) && !p.companyName?.includes("那須ミッドシティホテル"));
+          parsed.payments = (parsed.payments || []).filter(p => !deletedIds.includes(p.companyId));
+          this.save(parsed);
           return parsed;
         }
       }
@@ -156,11 +169,12 @@ class AdminStore {
         if (val) {
           const parsed = JSON.parse(val);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            // It was companies array
-            const rescued = { companies: parsed, panels: [], goods: [], payments: [] };
+            const filtered = parsed.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
+            const rescued = { companies: filtered, panels: [], goods: [], payments: [] };
             this.save(rescued);
             return rescued;
           } else if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
+            parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
             this.save(parsed);
             return parsed;
           }
@@ -180,8 +194,31 @@ class AdminStore {
         res = await fetch("../data/companies.json?v=" + Date.now()).catch(() => null);
       }
       if (res && res.ok) {
-        const companies = await res.json();
-        if (Array.isArray(companies) && companies.length > 0) {
+        let companies = await res.json();
+        let deletedIds = [];
+        try {
+          deletedIds = JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]");
+        } catch (_) {}
+        if (!deletedIds.includes("C001")) deletedIds.push("C001");
+
+        if (Array.isArray(companies)) {
+          companies = companies.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
+        } else {
+          companies = [];
+        }
+
+        if (companies.length === 0) {
+          if (!this.data.companies.length) {
+            this.data.companies = [];
+            this.data.panels = [];
+            this.data.payments = [];
+            this.save();
+            if (typeof renderAll === "function") renderAll();
+            return;
+          }
+        }
+
+        if (companies.length > 0) {
           const currentFirst = this.data.companies[0]?.name;
           const serverFirst = companies[0]?.name;
           const isDifferent = !this.data.companies.length || (currentFirst !== serverFirst) || (this.data.companies[0]?.totalAmount !== companies[0]?.totalAmount);
@@ -1120,7 +1157,8 @@ function renderKPIs() {
   // 紹介先企業・店舗の登録件数KPI同期
   try {
     const rawSpots = localStorage.getItem('goen_spot_registrations_v1');
-    const spotList = rawSpots ? JSON.parse(rawSpots) : [];
+    let spotList = rawSpots ? JSON.parse(rawSpots) : [];
+    spotList = spotList.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.name?.includes('那須ミッドシティホテル') && !s.address?.includes('方京1-1-10'));
     const spotKpi = document.getElementById('kpi-spot-registration-count');
     const spotBadge = document.getElementById('badge-spot-registrations');
     if (spotKpi) spotKpi.textContent = `${spotList.length} 件`;
@@ -1377,6 +1415,14 @@ function deleteCompany(id) {
     store.data.companies = store.data.companies.filter(c => c.id !== id);
     store.data.panels = store.data.panels.filter(p => p.companyId !== id);
     store.data.payments = store.data.payments.filter(p => p.companyId !== id);
+
+    let deletedIds = [];
+    try {
+      deletedIds = JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]");
+    } catch (_) {}
+    if (!deletedIds.includes(id)) deletedIds.push(id);
+    localStorage.setItem("goen_girl_deleted_company_ids", JSON.stringify(deletedIds));
+
     store.save();
     renderAll();
   }
@@ -3332,6 +3378,7 @@ function renderCompanySpotSubtab() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
     spots = raw ? JSON.parse(raw) : [];
+    spots = spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.name?.includes('那須ミッドシティホテル') && !s.address?.includes('方京1-1-10'));
   } catch (_) { spots = []; }
 
   if (badgeSubtab) badgeSubtab.textContent = spots.length.toString();
