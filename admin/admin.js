@@ -1612,19 +1612,21 @@ function renderAnalytics() {
   const cocEl = document.getElementById("kpi-member-cocreation");
   const retEl = document.getElementById("kpi-paid-retention");
 
-  let freeCount = 1;
+  let freeCount = 0;
   let supCount = 0;
   let cocCount = 0;
 
-  if (m) {
-    if (m.plan === "supporter") { freeCount = 0; supCount = 1; }
-    else if (m.plan === "cocreation") { freeCount = 0; cocCount = 1; }
+  // 実会員（ログインまたは本登録済）が存在する場合のみカウント
+  if (m && m.isLoggedIn) {
+    if (m.plan === "supporter") { supCount = 1; }
+    else if (m.plan === "cocreation") { cocCount = 1; }
+    else if (m.plan === "free") { freeCount = 1; }
   }
 
   if (freeEl) freeEl.textContent = `${freeCount} 名`;
   if (supEl) supEl.textContent = `${supCount} 名`;
   if (cocEl) cocEl.textContent = `${cocCount} 名`;
-  if (retEl) retEl.textContent = "100%";
+  if (retEl) retEl.textContent = (supCount + cocCount > 0) ? "100%" : "0%";
 
   // 回遊指標
   const firstVisEl = document.getElementById("analytics-first-visitors");
@@ -1632,7 +1634,7 @@ function renderAnalytics() {
   const reg3El = document.getElementById("analytics-region-3-users");
   const multiRegEl = document.getElementById("analytics-multi-regions");
 
-  const checkins = m && m.checkins ? m.checkins : [];
+  const checkins = (m && m.isLoggedIn && m.checkins) ? m.checkins : [];
   const visitedFacilities = [...new Set(checkins.map(c => c.spotId))];
   const visitedRegions = [...new Set(checkins.map(c => c.regionId))];
 
@@ -1649,13 +1651,13 @@ function renderAnalytics() {
 
   let grantSum = 0;
   let consSum = 0;
-  if (m && m.ledger) {
+  if (m && m.isLoggedIn && m.ledger) {
     m.ledger.forEach(l => {
       if (l.amount > 0) grantSum += l.amount;
       else consSum += Math.abs(l.amount);
     });
-  } else {
-    grantSum = m ? m.points : 100;
+  } else if (m && m.isLoggedIn) {
+    grantSum = m.points || 0;
   }
 
   if (ptsGrantEl) ptsGrantEl.textContent = `${grantSum.toLocaleString()} pt`;
