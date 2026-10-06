@@ -1,13 +1,13 @@
 /**
- * ご縁ガール 運営コンソール：AI衣装＆ヘアスタイルデザイン提案スタジオ
+ * ご縁ガール 運営コンソール：AI衣装デザイン提案スタジオ
  * (admin/js/ai_costume_studio.js)
  * 
- * 【重要要件】
- * 自治体で固定なのは「名前」と「顔」のみ！
- * 髪型（ヘアスタイル・アレンジ）および衣装は、店舗の業種・世界観に合わせてAIがセットでデザイン提案。
+ * 【絶対厳守ルール】
+ * 1自治体で「名前」「顔」「髪型」はすべて完全同一・固定！
+ * 店舗ごとに変わるのは【衣装のみ】！
  */
 
-// 1. 各自治体・守護ガールの固定アイデンティティ（名前・顔・瞳・チャームポイントのみ固定）
+// 1. 各自治体・守護ガールの固定アイデンティティ（名前・顔・髪型を完全固定）
 const GOEN_CHAR_IDENTITIES = {
   CHAR_MILK: {
     id: "CHAR_MILK",
@@ -17,14 +17,14 @@ const GOEN_CHAR_IDENTITIES = {
     image: "../assets/karino-milk.png",
     cv: "公募オーディション選定中",
     features: {
-      face: "明るく天真爛漫な丸顔、透き通るような白い肌、輝くアクアマリンブルーの大きな瞳、元気なスマイル",
-      hairColor: "ミルクティーブロンド（髪色は保持、アレンジ自由）",
+      face: "明るく天真爛漫な丸顔、透き通るような肌、輝くアクアマリンブルーの瞳、元気なスマイル",
+      hair: "ミルクティーブロンドの豊かなロングヘア、ハーフアップ（大きなピンクリボンで固定）",
       height: "155cm",
-      charm: "元気な笑顔、人懐っこさ、大きな瞳",
+      charm: "大きなピンクリボン、ハーフアップ金髪、元気な笑顔",
       personality: "好奇心旺盛で行動力抜群。美味しいものと温泉巡りが大好き。"
     },
-    // 顔・瞳・表情のみを完全固定（髪型は衣装プロンプトで自由に指定）
-    fixedFacePrompt: "masterpiece, 1girl, solo, Milk Karino, cheerful lively round face, sparkling aquamarine blue eyes, sunny radiant smile, milk-tea blonde hair, identical facial structure and eye appearance strictly preserved"
+    // 名前・顔・髪型すべてを厳格に固定するプロンプト
+    fixedPrompt: "masterpiece, 1girl, solo, Milk Karino, milk-tea blonde hair, voluminous half-up ponytail with large vivid pink ribbon, cheerful lively round face, sparkling aquamarine blue eyes, sunny radiant smile, identical facial features and hairstyle strictly preserved, exact same hair and face"
   },
   CHAR_TSUTSUJI: {
     id: "CHAR_TSUTSUJI",
@@ -35,12 +35,12 @@ const GOEN_CHAR_IDENTITIES = {
     cv: "公募オーディション選定中",
     features: {
       face: "清楚で気品ある卵形の輪郭、澄んだ藤紫色の瞳、控えめで穏やかな微笑み",
-      hairColor: "艶やかな漆黒（髪色は保持、アレンジ自由）",
+      hair: "艶やかな漆黒のストレートロング、那須町の町花「ツツジ」の深紅・マゼンタの生花髪飾り",
       height: "162cm",
-      charm: "清楚で気品ある眼差し、凛とした立ち居振る舞い",
+      charm: "ツツジの花飾り、黒髪ストレートロング、凛とした立ち居振る舞い",
       personality: "穏やかで礼儀正しく、歴史や寺社・自然の物語を大切にする大和撫子。"
     },
-    fixedFacePrompt: "masterpiece, 1girl, solo, Tsutsuji Nasuno, serene elegant oval face, tranquil wisteria purple eyes, refined graceful gentle smile, glossy jet-black hair, identical facial structure and eye appearance strictly preserved"
+    fixedPrompt: "masterpiece, 1girl, solo, Tsutsuji Nasuno, sleek jet-black glossy straight long hair, vibrant pink and magenta azalea flower hair ornament on right temple, serene elegant oval face, tranquil wisteria purple eyes, refined graceful gentle smile, identical facial features and hairstyle strictly preserved, exact same hair and face"
   },
   CHAR_CHIKA: {
     id: "CHAR_CHIKA",
@@ -51,16 +51,16 @@ const GOEN_CHAR_IDENTITIES = {
     cv: "公募オーディション選定中",
     features: {
       face: "活発で愛嬌のある表情、人懐っこい八重歯（yaeba）、情熱的な琥珀色の瞳",
-      hairColor: "ライトブラウン（栗色、髪色は保持、アレンジ自由）",
+      hair: "軽快なライトブラウン（栗色）のアクティブショートボブ、朱色の和風ヘアピン",
       height: "158cm",
-      charm: "八重歯、愛嬌のある表情、元気いっぱいの笑顔",
+      charm: "八重歯、朱色のヘアピン、アクティブショートボブ",
       personality: "元気いっぱいで頼れる姉御肌。お祭りと地元グルメ（特にとうがらし）が大好物。"
     },
-    fixedFacePrompt: "masterpiece, 1girl, solo, Chika Otawara, bright energetic face with charming snaggletooth / yaeba, warm amber eyes, enthusiastic beaming expression, light chestnut-brown hair, identical facial structure and eye appearance strictly preserved"
+    fixedPrompt: "masterpiece, 1girl, solo, Chika Otawara, light chestnut-brown lively short bob hair, vermilion red decorative hairpin, bright energetic face with charming snaggletooth / yaeba, warm amber eyes, enthusiastic beaming expression, identical facial features and hairstyle strictly preserved, exact same hair and face"
   }
 };
 
-// 2. 業種別のデザイン提案生成ルール（髪型アレンジ＋衣装のセット提案）
+// 2. 業種別の衣装デザイン提案生成ルール（髪型は一切変えず、衣装のみ3パターン提案）
 const INDUSTRY_DESIGN_RULES = {
   hotel: {
     category: "ホテル・温泉リゾート",
@@ -70,8 +70,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternA: {
       title: "コンシェルジュ・ラグジュアリー制服",
       style: "フォーマル・格式と清潔感",
-      hairStyle: "品格漂うフレンチシニヨン（夜会巻き風まとめ髪）に上品なヘアバレッタ",
-      hairPrompt: "elegant french twist updo hairstyle, neat and tidy chignon",
       tops: "上質なネイビーのテーラードジャケットにゴールドパイピングの襟元、清楚な立ち襟ブラウス",
       bottoms: "プリーツ入り膝下丈スカート（動きやすさと品格を両立）",
       acc: "胸元に金色の名札バッジ、細身のリボンタイ、ウエストマークの細ベルト",
@@ -81,8 +79,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternB: {
       title: "源泉おもてなし作務衣＆サロンエプロン",
       style: "リゾート・温泉・親しみやすさ",
-      hairStyle: "サイドにすっきりまとめた低めサイドテール、または和風かんざしアレンジ",
-      hairPrompt: "low side ponytail, subtle Japanese ornamental hair stick (kanzashi)",
       tops: "藍染め調のモダンな作務衣風上着に白インナー、袖口を留める共布のたすき",
       bottoms: "動きやすい八分丈の作務衣パンツ、または和風ラップスカート",
       acc: "和柄サロンエプロン、木製ネームタグ、腰元に小さな巾着袋",
@@ -92,8 +88,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternC: {
       title: "高原リゾート・モーニングドレス",
       style: "華やか・写真映え・オリジナルコラボ",
-      hairStyle: "ふんわりカールしたハーフアップに、店舗キーカラーのリボンオーナメント",
-      hairPrompt: "wavy soft curled half-up hairstyle with ribbon ornament",
       tops: "高原の朝をイメージしたパステルブルーと生成りのベスト重ね着スタイル",
       bottoms: "ふんわり広がるAラインフレアスカート",
       acc: "店舗の特製アメニティやウェルカムドリンクのトレイを持つポーズ、特製ブローチ",
@@ -109,8 +103,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternA: {
       title: "クラシック・バリスタ制服",
       style: "本格派・こだわり・トラッド",
-      hairStyle: "クラシカルな編み込みまとめ髪（カフェキャスケット・ベレー帽との組み合わせ）",
-      hairPrompt: "braided neat updo, wearing chic cafe barista beret / flat cap",
       tops: "深煎り珈琲色のベストに純白のオックスフォードシャツ、シックな蝶ネクタイ",
       bottoms: "センタープレス入りのスラックスまたは上品なタイトスカート",
       acc: "胸元に真鍮製ネームプレート、珈琲豆ピンバッジ",
@@ -120,8 +112,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternB: {
       title: "焼きたてベーカリー・ギャルソンエプロン",
       style: "現場・清潔感・親しみ",
-      hairStyle: "元気で実用的な高めポニーテール、または衛生的な三角巾・バンダナ結び",
-      hairPrompt: "high energetic ponytail, neat bakery bandana headscarf",
       tops: "麻混のナチュラルベージュブラウスに、胸当て付きデニム/帆布エプロン",
       bottoms: "チェック柄のキュロットスカートまたはチノパンツ",
       acc: "エプロン中央に店名ロゴの刺繍、ウエストにペン差しポケットと手ぬぐい",
@@ -131,8 +121,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternC: {
       title: "パティスリー・スイーツフルール",
       style: "甘口・写真映え・SNS特化",
-      hairStyle: "ツインお団子ヘア（スイーツトッピング風ヘアアクセ付き）",
-      hairPrompt: "cute double bun hairstyle (odango hair) with charming pastry accessories",
       tops: "クリーム色とベリーピンクのパティシエ風ダブルボタンコックコート（七分袖）",
       bottoms: "レースのあしらわれたプリーツスカート",
       acc: "首元にふんわりスカーフ、名物スイーツ（ケーキやクロワッサン）のマスコットブローチ",
@@ -148,8 +136,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternA: {
       title: "老舗料亭・格式の若女将着物",
       style: "伝統・上品・格式",
-      hairStyle: "本格的な日本髪風の清楚な結い上げ（夜会巻き・鼈甲風のかんざし）",
-      hairPrompt: "traditional Japanese elegant updo hair, tortoise shell kanzashi hair ornament",
       tops: "落ち着いた藍色または桜色の小紋着物、半襟には上品な地模様",
       bottoms: "伝統的な着物仕立て、足元は白足袋",
       acc: "博多織の名古屋帯、真田紐の帯締め、木製名札",
@@ -159,8 +145,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternB: {
       title: "看板娘・現代風前掛け作務衣",
       style: "活気・お祭り・看板娘",
-      hairStyle: "ねじり手ぬぐいハチマキ＋元気なショートポニーテール",
-      hairPrompt: "short energetic ponytail, Japanese tenugui headband",
       tops: "藍染め調の上着に袖まくり用のたすき掛け、白のVネックインナー",
       bottoms: "動きやすい八分丈パンツに藍色の帆前掛け（店名白抜き文字）",
       acc: "腰元にそろばんチャーム、手ぬぐい、特製木札",
@@ -170,8 +154,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternC: {
       title: "銘菓コラボ・甘味処エプロン着物",
       style: "可愛らしい・和洋折衷・スイーツ",
-      hairStyle: "大正ロマン風の耳隠しウェーブヘア、または大きめリボンのハーフアップ",
-      hairPrompt: "Taisho-roman style wavy hair with retro large ribbon accessory",
       tops: "短め丈のモダン小紋着物に、純白のフリル付きカフェエプロンを重ね着",
       bottoms: "小豆色（あずきいろ）の袴風スカート",
       acc: "店舗自慢の銘菓（温泉まんじゅう、団子等）をデザインした帯留め",
@@ -187,8 +169,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternA: {
       title: "清浄の巫女装束（正式参拝仕様）",
       style: "神聖・清廉・伝統",
-      hairStyle: "背中で一本に束ねた巫女丈長（たけなが）結びのストレート",
-      hairPrompt: "traditional miko takenaga tied hair, white washi paper tie at back",
       tops: "純白の白衣（びゃくえ）に朱赤の緋袴（ひばかま）",
       bottoms: "端正に折り目のついた緋袴",
       acc: "麻の注連縄ベルト、ご縁印を手に持てるポーズ、木製お札",
@@ -198,8 +178,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternB: {
       title: "現代風・案内巡礼スタイル",
       style: "散策・ガイド・親しみ",
-      hairStyle: "歩きやすく清楚な三つ編みスタイル、または上品なサイド編み込み",
-      hairPrompt: "neat side braid hairstyle, tranquil and graceful",
       tops: "白のスタンドカラーブラウスに朱色のケープ・羽織",
       bottoms: "膝下丈のプリーツ袴スカート",
       acc: "ご縁印帳バッグを斜めがけ、店舗/寺社限定のお守りチャーム",
@@ -209,8 +187,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternC: {
       title: "特別開帳・雅（みやび）装束",
       style: "豪華・特別な記念・格式",
-      hairStyle: "格式ある雅な結髪（花簪・金糸飾り付き）",
-      hairPrompt: "ceremonial elegant Japanese updo with gold thread hair ribbons and floral hairpin",
       tops: "金糸刺繍が施された千早（ちはや）を羽織った特別祭事衣装",
       bottoms: "濃紫または深緑の特別な袴",
       acc: "神楽鈴または和傘を携えるポーズ、金の帯留め",
@@ -226,8 +202,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternA: {
       title: "公式ブランド・アンバサダー制服",
       style: "公式・信頼感・清潔感",
-      hairStyle: "すっきりとまとめたハーフアップ、または知的なサイド寄せスタイル",
-      hairPrompt: "smart neat half-up style, professional and approachable",
       tops: "店舗キーカラーを取り入れたスマートなブレザージャケット、クレリックシャツ",
       bottoms: "動きやすいストレートパンツまたは清楚なプリーツスカート",
       acc: "ゴールドのアライアンスピンバッジ、名札",
@@ -237,8 +211,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternB: {
       title: "ストアスタッフ・カジュアルエプロン",
       style: "店頭実務・現場・親しみ",
-      hairStyle: "アクティブなショートポニーテール、またはカジュアルヘアバンド",
-      hairPrompt: "active bouncy ponytail with casual matching hairband",
       tops: "ボーダーまたは無地のポロシャツに、ショート丈のワークエプロン",
       bottoms: "ストレッチチノパンツまたはデニムスカート",
       acc: "胸元にポップな店舗ロゴ缶バッジ、ポケットにペンとメモ帳",
@@ -248,8 +220,6 @@ const INDUSTRY_DESIGN_RULES = {
     patternC: {
       title: "地域特産コラボ・フェスティバル",
       style: "お祭り・名産品アピール・賑やか",
-      hairStyle: "祭り風のねじりヘア、またはサイド高めポニーテール",
-      hairPrompt: "festive high side ponytail, lively Japanese festival style",
       tops: "店舗名・特産品ロゴを染め抜いた短め丈の法被（はっぴ）に白Tシャツ",
       bottoms: "黒のショートパンツまたは七分丈クロップドパンツ",
       acc: "手ぬぐいのたすき、特産品を抱えるポーズ、提灯チャーム",
@@ -260,7 +230,7 @@ const INDUSTRY_DESIGN_RULES = {
 };
 
 /**
- * AI衣装＆ヘアスタイルデザイン提案を生成するメインエンジン
+ * AI衣装デザイン提案を生成するメインエンジン（名前・顔・髪型は完全固定）
  */
 function generateAICostumeProposals(input) {
   const charId = input.characterId || "CHAR_MILK";
@@ -274,7 +244,7 @@ function generateAICostumeProposals(input) {
   const customItems = input.customItems || "特製商品・おもてなしアイテム";
   const shopConcept = input.shopConcept || "地域の皆様に愛される温もりのおもてなし";
 
-  // 3つの提案パターンを構築（顔・名前は固定、髪型＋衣装をセット提案）
+  // 3つの提案パターンを構築（名前・顔・髪型は同一、衣装のみ3パターン）
   const patterns = [
     {
       patternKey: "A",
@@ -282,8 +252,8 @@ function generateAICostumeProposals(input) {
       subtitle: "格式と信頼感・店舗の顔としてお客様を迎えるプロフェッショナル仕様",
       spec: rules.patternA,
       palette: [customColor, rules.colors[1] || "#d4af37", "#ffffff"],
-      aiPrompt: `${char.fixedFacePrompt}, ${rules.patternA.hairPrompt}, wearing ${shopName} official uniform, ${rules.patternA.tops}, ${rules.patternA.bottoms}, ${rules.patternA.acc}, ${rules.patternA.shoes}, elegant posture, clean hotel/shop interior background, extremely detailed costume texture, 8k resolution anime art`,
-      summary: `${shopName}様の公式制服として、店頭やロビーで圧倒的な清潔感と信頼感を放つスタイルです。${char.name}の公式の顔立ちを生かしつつ、衣装に合わせた【${rules.patternA.hairStyle}】と制服でプロフェッショナルを表現します。`
+      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} official uniform, ${rules.patternA.tops}, ${rules.patternA.bottoms}, ${rules.patternA.acc}, ${rules.patternA.shoes}, elegant posture, clean hotel/shop interior background, extremely detailed costume texture, 8k resolution anime art`,
+      summary: `${shopName}様の公式制服として、店頭やロビーで圧倒的な清潔感と信頼感を放つスタイルです。${char.name}の公式の容姿（顔立ち・髪型【${char.features.hair.split('、')[0]}】）はそのままに、店舗専用の制服でプロフェッショナルを表現します。`
     },
     {
       patternKey: "B",
@@ -291,8 +261,8 @@ function generateAICostumeProposals(input) {
       subtitle: "実務とおもてなし・日常の温もりと距離の近さを伝えるアクティブ仕様",
       spec: rules.patternB,
       palette: [rules.colors[1] || "#c0392b", customColor, "#f5f5dc"],
-      aiPrompt: `${char.fixedFacePrompt}, ${rules.patternB.hairPrompt}, wearing ${shopName} working apron attire, ${rules.patternB.tops}, ${rules.patternB.bottoms}, ${rules.patternB.acc}, ${rules.patternB.shoes}, holding ${customItems}, friendly welcoming pose, warm shop ambient lighting, detailed fabric texture, masterpiece anime illustration`,
-      summary: `お客様との距離をぐっと縮める、温かみあふれるワークスタイルです。作業しやすい【${rules.patternB.hairStyle}】とエプロン姿で、${customItems}を手にした親しみやすい姿をお届けします。`
+      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} working apron attire, ${rules.patternB.tops}, ${rules.patternB.bottoms}, ${rules.patternB.acc}, ${rules.patternB.shoes}, holding ${customItems}, friendly welcoming pose, warm shop ambient lighting, detailed fabric texture, masterpiece anime illustration`,
+      summary: `お客様との距離をぐっと縮める、温かみあふれるワークスタイルです。${char.name}の親しみやすい容姿（顔立ち・髪型）を維持したまま、${customItems}を手にした店舗専用エプロン姿でお届けします。`
     },
     {
       patternKey: "C",
@@ -300,8 +270,8 @@ function generateAICostumeProposals(input) {
       subtitle: "SNS拡散・看板商品アピール・フォトジェニックな限定コラボ仕様",
       spec: rules.patternC,
       palette: [customColor, "#ff5630", "#fff0b3"],
-      aiPrompt: `${char.fixedFacePrompt}, ${rules.patternC.hairPrompt}, wearing ${shopName} special promotional collaboration dress, ${rules.patternC.tops}, ${rules.patternC.bottoms}, ${rules.patternC.acc}, ${rules.patternC.shoes}, featuring motif of ${customItems}, cute charming photogenic pose, vibrant aesthetic, high quality key visual art`,
-      summary: `${shopName}様の名物・看板商品（${customItems}）を衣装や髪型アレンジ【${rules.patternC.hairStyle}】に華やかに取り入れた特別仕様です。観光客が思わずスマホカメラで撮影し、SNSに投稿したくなる抜群のフォトジェニック性を誇ります。`
+      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} special promotional collaboration dress, ${rules.patternC.tops}, ${rules.patternC.bottoms}, ${rules.patternC.acc}, ${rules.patternC.shoes}, featuring motif of ${customItems}, cute charming photogenic pose, vibrant aesthetic, high quality key visual art`,
+      summary: `${shopName}様の名物・看板商品（${customItems}）を衣装の装飾に取り入れた特別仕様です。${char.name}の公式ビジュアル（顔・髪型）はそのままに、観光客が思わずスマホカメラで撮影したくなるフォトジェニックな専用衣装です。`
     }
   ];
 
@@ -328,12 +298,12 @@ function renderAICostumeStudio(containerId = "tab-ai-costume-studio") {
       <div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 26px;">👗</span>
-          <h2 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">AI衣装＆ヘアスタイル提案スタジオ（打ち合わせ自動化）</h2>
-          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">名前・顔立ち完全固定 ｜ 髪型・衣装自由デザイン</span>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">AI店舗専用衣装デザイン提案スタジオ（打ち合わせ自動化）</h2>
+          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">名前・顔・髪型完全同一 ｜ 衣装のみ店舗専用</span>
         </div>
         <p style="margin: 8px 0 0; font-size: 13px; opacity: 0.92; line-height: 1.5;">
-          <strong>【自治体で1つなのは「名前」と「顔」のみ】</strong><br>
-          提携店舗の業種・世界観に合わせて、<strong>店舗専用の「衣装」と「髪型アレンジ」をAIが3パターン自動提案</strong>します。<br>
+          <strong>【1自治体で「名前」「顔」「髪型」はすべて同一】</strong><br>
+          提携店舗の業種・世界観に合わせて、<strong>店舗専用の「衣装のみ」をAIが3パターン自動提案</strong>します。<br>
           店舗打ち合わせ画面共有、仕様書印刷、イラストレーター作画指示プロンプト出力まで完全自動化。
         </p>
       </div>
@@ -363,19 +333,19 @@ function renderAICostumeStudio(containerId = "tab-ai-costume-studio") {
             1. 自治体・守護キャラクター <span style="color:#de350b;">*</span>
           </label>
           <select id="costume-char-select" style="width: 100%; padding: 8px 12px; border: 1px solid #c1c7d0; border-radius: 6px; font-size: 13px; font-weight: 700;" onchange="updateStudioCharPreview(this.value)">
-            <option value="CHAR_MILK">那須塩原市: 狩野みるく（丸顔・碧眼・笑顔）</option>
-            <option value="CHAR_TSUTSUJI">那須町: 那須乃つつじ（清楚な卵形・藤紫瞳）</option>
-            <option value="CHAR_CHIKA">大田原市: 大俵ちか（八重歯・活発・琥珀瞳）</option>
+            <option value="CHAR_MILK">那須塩原市: 狩野みるく（ハーフアップ金髪・碧眼）</option>
+            <option value="CHAR_TSUTSUJI">那須町: 那須乃つつじ（黒髪ロング・ツツジ花）</option>
+            <option value="CHAR_CHIKA">大田原市: 大俵ちか（ショートボブ・八重歯）</option>
           </select>
         </div>
 
-        <!-- キャラクター固定仕様の確認カード（名前と顔のみ固定） -->
+        <!-- キャラクター固定仕様の確認カード（名前・顔・髪型が同一） -->
         <div id="costume-char-card" style="background: #fafbfc; border: 1px solid #ebecf0; border-radius: 8px; padding: 12px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center;">
           <img id="studio-char-thumb" src="../assets/karino-milk.png" alt="狩野みるく" style="width: 56px; height: 56px; border-radius: 8px; object-fit: cover; border: 2px solid #6554c0;">
           <div style="font-size: 11px; color: #5e6c84; line-height: 1.4;">
             <strong id="studio-char-name" style="font-size: 13px; color: #172b4d; display: block;">狩野みるく</strong>
-            <span id="studio-char-features" style="color: #42526e;">丸顔 / アクアマリン碧眼 / 笑顔</span><br>
-            <span style="color: #00875a; font-weight: 700;">🔒 【名前・顔】完全固定 ｜ 💇‍♀️ 髪型・衣装は自由アレンジ</span>
+            <span id="studio-char-features" style="color: #42526e;">丸顔 / 金髪ハーフアップ / 碧眼</span><br>
+            <span style="color: #00875a; font-weight: 700;">🔒 【名前・顔・髪型】完全同一 ｜ 👗 衣装のみ店舗専用</span>
           </div>
         </div>
 
@@ -422,7 +392,7 @@ function renderAICostumeStudio(containerId = "tab-ai-costume-studio") {
 
         <!-- 生成ボタン -->
         <button class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 15px; font-weight: 800; background: linear-gradient(135deg, #403294, #6554c0); border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(64,50,148,0.3);" onclick="executeAICostumeGeneration()">
-          ✨ AI衣装＆髪型提案を生成する（3パターン）
+          ✨ AI衣装デザイン提案を生成する（3パターン）
         </button>
       </div>
 
@@ -430,11 +400,11 @@ function renderAICostumeStudio(containerId = "tab-ai-costume-studio") {
       <div id="costume-proposals-result-container">
         <!-- 初期表示メッセージ -->
         <div style="text-align: center; padding: 60px 20px; background: #fafbfc; border: 2px dashed #dfe1e6; border-radius: 12px;">
-          <div style="font-size: 48px; margin-bottom: 12px;">👗💇‍♀️✨</div>
-          <h4 style="font-size: 18px; font-weight: 800; color: #172b4d; margin: 0 0 8px;">AI衣装＆ヘアスタイル提案スタジオへようこそ</h4>
+          <div style="font-size: 48px; margin-bottom: 12px;">👗✨</div>
+          <h4 style="font-size: 18px; font-weight: 800; color: #172b4d; margin: 0 0 8px;">AI店舗専用衣装デザイン提案スタジオ</h4>
           <p style="font-size: 13px; color: #5e6c84; max-width: 520px; margin: 0 auto 20px; line-height: 1.6;">
-            左側の設定を入力し「✨ AI衣装＆髪型提案を生成する」ボタンをクリックしてください。<br>
-            <strong>【名前と顔は完全固定】</strong>したまま、店舗専用のオリジナル衣装と髪型アレンジを3パターン自動生成します。
+            左側の設定を入力し「✨ AI衣装デザイン提案を生成する」ボタンをクリックしてください。<br>
+            <strong>【名前・顔・髪型は完全同一】</strong>のまま、店舗専用のオリジナル衣装のみを3パターン自動生成します。
           </p>
           <button class="btn btn-primary btn-sm" style="background:#6554c0; border:none; font-weight:700;" onclick="executeAICostumeGeneration()">
             今すぐサンプル生成を実行する
@@ -458,7 +428,7 @@ function updateStudioCharPreview(charId) {
 
   if (thumbEl) thumbEl.src = char.image;
   if (nameEl) nameEl.textContent = `${char.name}（${char.region}）`;
-  if (featEl) featEl.textContent = `固定顔: ${char.features.face.split('、')[0]} / ${char.features.face.split('、')[2] || '瞳'}`;
+  if (featEl) featEl.textContent = `${char.features.hair.split('、')[0]} / ${char.features.face.split('、')[2] || '瞳'}`;
 }
 
 /**
@@ -500,15 +470,15 @@ function renderProposalsResult(result) {
       <div>
         <div style="font-size: 12px; color: #5e6c84; font-weight: 700;">AI提案書生成完了 ｜ 提携先：<strong>${escapeHtml(result.shopName)}</strong> 様</div>
         <div style="font-size: 15px; font-weight: 800; color: #0747a6; margin-top: 2px;">
-          担当キャラクター: ${char.name}（${char.region}） × 業種: ${result.industry}
+          担当キャラクター: ${char.name}（${char.region}） ｜ 業種: ${result.industry}
         </div>
       </div>
       <div style="display: flex; gap: 8px;">
         <span style="background: #e3fcef; color: #006644; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid #abf5d1;">
-          ✅ 名前・顔立ちの完全固定 検証済
+          ✅ 名前・顔・髪型の完全同一 検証済
         </span>
-        <span style="background: #eae6ff; color: #403294; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid #d3cbfb;">
-          💇‍♀️ 髪型・衣装 3パターン提案
+        <span style="background: #deebff; color: #0747a6; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid #b3d4ff;">
+          👗 衣装のみ 3パターン提案
         </span>
       </div>
     </div>
@@ -556,15 +526,16 @@ function renderProposalsResult(result) {
             <div style="position: relative; width: 140px; height: 180px; border-radius: 8px; overflow: hidden; border: 1px solid #dfe1e6; background: #f4f5f7;">
               <img src="${char.image}" alt="${char.name}" style="width: 100%; height: 100%; object-fit: cover;">
               <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(23,43,77,0.85); color: #fff; font-size: 10px; padding: 4px; text-align: center; font-weight: 700;">
-                衣装・髪型シミュレーション
+                店舗衣装シミュレーション
               </div>
             </div>
             <small style="display: block; margin-top: 6px; font-size: 11px; color: #6b778c;">
-              ${char.name}（${char.region}）
+              ${char.name}（${char.region}）<br>
+              <span style="color:#00875a; font-weight:700;">名前・顔・髪型同一</span>
             </small>
           </div>
 
-          <!-- 右：部位別衣装＆髪型仕様表 -->
+          <!-- 右：部位別衣装仕様表（髪型は固定、衣装のみ） -->
           <div>
             <p style="font-size: 13px; color: #344563; line-height: 1.6; margin-top: 0; margin-bottom: 14px; background: #f9fafc; padding: 10px 14px; border-radius: 6px; border-left: 3px solid ${badgeColor};">
               ${escapeHtml(pat.summary)}
@@ -572,12 +543,8 @@ function renderProposalsResult(result) {
 
             <table style="width: 100%; font-size: 12px; border-collapse: collapse; margin-bottom: 14px;">
               <tbody>
-                <tr style="border-bottom: 1px solid #ebecf0; background: #faf5ff;">
-                  <td style="padding: 6px 8px; font-weight: 700; color: #403294; width: 120px;">💇‍♀️ 髪型（ヘアアレンジ）</td>
-                  <td style="padding: 6px 8px; color: #403294; font-weight: 700;">${escapeHtml(pat.spec.hairStyle)}</td>
-                </tr>
                 <tr style="border-bottom: 1px solid #ebecf0;">
-                  <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84;">上着・トップス</td>
+                  <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84; width: 120px;">上着・トップス</td>
                   <td style="padding: 6px 8px; color: #172b4d;">${escapeHtml(pat.spec.tops)}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid #ebecf0;">
@@ -602,7 +569,7 @@ function renderProposalsResult(result) {
             <!-- イラストレーター向けAIプロンプトボックス -->
             <div style="background: #172b4d; color: #f4f5f7; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 11px; line-height: 1.5; margin-bottom: 12px; position: relative;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; border-bottom: 1px solid #344563; padding-bottom: 4px;">
-                <span style="color: #4c9aff; font-weight: 700;">🎨 イラストレーター作画指示 / AI生成プロンプト（固定顔＋新衣装・髪型）</span>
+                <span style="color: #4c9aff; font-weight: 700;">🎨 イラストレーター作画指示 / AI生成プロンプト（名前・顔・髪型同一 ＋ 新衣装のみ）</span>
                 <button class="btn btn-sm" style="background:#0052cc; color:#fff; font-size:10px; padding:2px 8px; border:none; border-radius:4px; cursor:pointer;" onclick="navigator.clipboard.writeText(this.dataset.prompt); alert('作画指示プロンプトをクリップボードにコピーしました！')" data-prompt="${escapeHtml(pat.aiPrompt)}">
                   📋 コピー
                 </button>
@@ -618,7 +585,7 @@ function renderProposalsResult(result) {
                 📄 詳細仕様書テキストをコピー
               </button>
               <button class="btn btn-primary btn-sm" style="background:#00875a; border-color:#00875a; font-weight:700;" onclick="confirmCostumeDecision('${escapeHtml(result.shopName)}', '${escapeHtml(pat.spec.title)}', '${char.name}')">
-                ✅ この衣装・髪型デザインに決定して発注へ進む
+                ✅ この衣装デザインに決定して発注へ進む
               </button>
             </div>
           </div>
@@ -659,17 +626,16 @@ function copyCostumeFullSpec(patternIndex) {
   const pat = r.patterns[patternIndex];
   if (!pat) return;
 
-  const text = `【ご縁ガール 店舗専用衣装＆ヘアスタイルデザイン仕様書】
+  const text = `【ご縁ガール 店舗専用衣装デザイン仕様書】
 提携先: ${r.shopName}
 担当キャラクター: ${r.character.name}（${r.character.region}）
-※固定項目: 名前・顔立ち（${r.character.features.face}）
+※完全固定項目: 名前・顔・髪型（${r.character.features.hair}）は完全同一
 
-■ 採用デザイン案: ${pat.type} - ${pat.spec.title}
+■ 採用衣装デザイン案: ${pat.type} - ${pat.spec.title}
 コンセプト: ${pat.spec.style}
 ${pat.summary}
 
-[部位別仕様]
-・髪型アレンジ: ${pat.spec.hairStyle}
+[部位別衣装仕様]
 ・上着: ${pat.spec.tops}
 ・ボトムス: ${pat.spec.bottoms}
 ・小物/エプロン: ${pat.spec.acc}
@@ -690,7 +656,7 @@ ${pat.aiPrompt}
  * 決定してワークフローへ連携
  */
 function confirmCostumeDecision(shopName, costumeTitle, charName) {
-  if (confirm(`店舗「${shopName}」様の衣装・髪型デザインを\n『${costumeTitle}』\nに決定しますか？\n\n決定後、15ステップワークフローの「Step 4: イラストレーター発注」へ進みます。`)) {
+  if (confirm(`店舗「${shopName}」様の衣装デザインを\n『${costumeTitle}』\nに決定しますか？\n\n決定後、15ステップワークフローの「Step 4: イラストレーター発注」へ進みます。`)) {
     try {
       const dbKey = "goen_girl_costume_decisions";
       const existing = JSON.parse(localStorage.getItem(dbKey) || "{}");
@@ -703,7 +669,7 @@ function confirmCostumeDecision(shopName, costumeTitle, charName) {
       localStorage.setItem(dbKey, JSON.stringify(existing));
     } catch (_) {}
 
-    alert(`衣装・髪型デザイン『${costumeTitle}』を正式決定しました！\nイラストレーターへの発注指示書を作成します。`);
+    alert(`衣装デザイン『${costumeTitle}』を正式決定しました！\nイラストレーターへの発注指示書を作成します。`);
     
     const navBtn = document.querySelector('.nav-item[data-tab="workflow-pipeline"]');
     if (navBtn) {

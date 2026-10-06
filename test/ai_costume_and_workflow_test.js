@@ -19,7 +19,7 @@ const studioJs = fs.readFileSync('admin/js/ai_costume_studio.js', 'utf8');
 assert(studioJs.includes('CHAR_MILK'), '狩野みるく の定義が存在すること');
 assert(studioJs.includes('CHAR_TSUTSUJI'), '那須乃つつじ の定義が存在すること');
 assert(studioJs.includes('CHAR_CHIKA'), '大俵ちか の定義が存在すること');
-assert(studioJs.includes('identical facial structure and eye appearance strictly preserved'), '名前・顔立ち・瞳の完全固定プロンプトが含まれていること');
+assert(studioJs.includes('identical facial features and hairstyle strictly preserved'), '名前・顔・髪型の完全固定プロンプトが含まれていること');
 assert(studioJs.includes('【提案A】公式・王道制服スタイル'), '提案A（公式制服）の生成ロジックが存在すること');
 assert(studioJs.includes('【提案B】親しみ・現場ワークスタイル'), '提案B（ワークエプロン/作務衣）の生成ロジックが存在すること');
 assert(studioJs.includes('【提案C】名物コラボ・写真映えスタイル'), '提案C（名物コラボ）の生成ロジックが存在すること');
