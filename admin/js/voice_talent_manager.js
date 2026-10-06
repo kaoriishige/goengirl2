@@ -17,8 +17,11 @@ function getVoiceTalentDesigns() {
   try {
     const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      let parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        // 初期モックデータ TALENT_001 を自動除外（データを0にする）
+        parsed = parsed.filter(t => t.id !== "TALENT_001");
+        localStorage.setItem(VOICE_TALENTS_DB_STORAGE_KEY, JSON.stringify(parsed));
         return parsed.map(t => ({
           id: t.id,
           name: t.name,
@@ -132,6 +135,9 @@ function renderVoiceTalentTab() {
                         <button class="btn btn-sm" style="font-size:11px; background:#e3fcef; color:#006644; border:1px solid #abf5d1;" onclick="approveVoiceTalent('${row.id}')">
                           ✔ 承認
                         </button>
+                        <button class="btn btn-danger btn-sm" style="font-size:11px;" onclick="deleteVoiceTalent('${row.id}', '${voiceTalentEscape(row.name)}')">
+                          🗑️ 削除
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -158,20 +164,22 @@ function renderVoiceTalentTab() {
       <form id="voice-talent-design-form">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
           <div class="form-group">
-            <label>声優名・管理名 <span style="color:#de350b;">必須</span></label>
-            <input id="voice-talent-name" required placeholder="例：那須塩原市 狩野みるく役 桜木結衣" class="form-input">
+            <label>声優名・キャスト氏名 <span style="color:#de350b;">必須</span></label>
+            <input id="voice-talent-name" required placeholder="声優・キャスト氏名を入力" class="form-input">
           </div>
           <div class="form-group">
             <label>担当自治体 <span style="color:#de350b;">必須</span></label>
-            <input id="voice-talent-area" required placeholder="例: 栃木県那須塩原市" class="form-input">
+            <input id="voice-talent-area" required placeholder="対象自治体名（例：栃木県那須塩原市 など）" class="form-input">
           </div>
           <div class="form-group">
             <label>担当キャラクター <span style="color:#de350b;">必須</span></label>
-            <select id="voice-talent-character" required class="form-select">
-              <option value="狩野みるく">狩野みるく (那須塩原市)</option>
-              <option value="那須乃つつじ">那須乃つつじ (那須町)</option>
-              <option value="大俵ちか">大俵ちか (大田原市)</option>
-            </select>
+            <input id="voice-talent-character" required placeholder="担当キャラクター名を入力" class="form-input" list="datalist-voice-characters">
+            <datalist id="datalist-voice-characters">
+              <option value="狩野みるく">
+              <option value="那須乃つつじ">
+              <option value="大俵ちか">
+            </datalist>
+            <small style="font-size:11px; color:#5e6c84;">※全国の新規キャラクター名を自由に直接入力できます。</small>
           </div>
           <div class="form-group">
             <label>利用範囲</label>
@@ -184,7 +192,7 @@ function renderVoiceTalentTab() {
         </div>
         <div class="form-group">
           <label>運営メモ（任意）</label>
-          <input id="voice-talent-note" placeholder="例：地域オーディション採用。4パターン収録完了後に本番動画へ割り当て。" class="form-input">
+          <input id="voice-talent-note" placeholder="運営メモ（オーディション採用、収録進捗状況など）" class="form-input">
         </div>
         <button type="submit" class="btn btn-primary" style="background:#6554c0;">＋ 招待を発行し、声優ポータルへ反映</button>
         <span id="voice-talent-design-status" style="margin-left:10px;font-size:13px;color:#00875a;font-weight:700;"></span>
@@ -331,6 +339,32 @@ function closeTalentAudioModal() {
   const modal = document.getElementById('modal-talent-audio');
   if (modal) modal.style.display = 'none';
 }
+
+function deleteVoiceTalent(talentId, talentName = '') {
+  const name = talentName || talentId;
+  if (!confirm(`声優キャスト「${name}」の登録データおよび音声を削除しますか？`)) return;
+
+  try {
+    const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
+    if (raw) {
+      let db = JSON.parse(raw);
+      db = db.filter(t => t.id !== talentId);
+      localStorage.setItem(VOICE_TALENTS_DB_STORAGE_KEY, JSON.stringify(db));
+    }
+    const rawDesign = localStorage.getItem(VOICE_TALENT_DESIGN_STORAGE_KEY);
+    if (rawDesign) {
+      let designs = JSON.parse(rawDesign);
+      designs = designs.filter(d => d.id !== talentId);
+      localStorage.setItem(VOICE_TALENT_DESIGN_STORAGE_KEY, JSON.stringify(designs));
+    }
+  } catch (e) {
+    console.error('Delete talent error:', e);
+  }
+
+  renderVoiceTalentTab();
+  alert(`声優キャスト「${name}」を削除しました。`);
+}
+window.deleteVoiceTalent = deleteVoiceTalent;
 
 window.renderVoiceTalentTab = renderVoiceTalentTab;
 window.copyTalentInviteUrl = copyTalentInviteUrl;

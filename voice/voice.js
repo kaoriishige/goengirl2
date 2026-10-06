@@ -9,6 +9,47 @@ const VOICE_ADMIN_DESIGN_KEY = "goen_voice_talent_design_v1";
 const VOICE_SESSION_KEY = "goen_voice_session";
 
 // キャラクター別 4パターン録音プリセット（アニメ演技ディレクション付き）
+function getCharacterPreset(characterName, areaName) {
+  if (characterName && CHARACTER_SLOT_PRESETS[characterName]) {
+    return CHARACTER_SLOT_PRESETS[characterName];
+  }
+  const char = characterName || "ご縁ガール";
+  const area = areaName || "地域";
+  return {
+    area: area,
+    slots: [
+      {
+        id: "slot1",
+        number: "①",
+        title: "基本の自己紹介ボイス",
+        direction: `【標準トーン】明るく親しみやすい${char}の地声で！`,
+        script: `「こんにちは！${area}の守護ガール、${char}だよ！自然豊かで魅力たっぷりのこの街を、めいっぱい案内しちゃうね！」`
+      },
+      {
+        id: "slot2",
+        number: "②",
+        title: "テンション高・おすすめ紹介",
+        direction: "【感情爆発・高音】普段の2倍のテンションでワクワク感を表現！",
+        script: `「わぁっ！見て見て〜！✨ ここの特製名物、本当においしいんだよ！一口食べたら、もう幸せいっぱいになっちゃうんだからっ♪ えへへ、早く行こ？」`
+      },
+      {
+        id: "slot3",
+        number: "③",
+        title: "来店歓迎・おもてなし案内",
+        direction: "【丁寧・笑顔】店舗の店頭で流れる優しいウェルカムボイス！",
+        script: `「いらっしゃいませ！本日のおすすめはこちらです♪ ${char}が自信を持ってお届けします！どうぞごゆっくりお過ごしくださいね！」`
+      },
+      {
+        id: "slot4",
+        number: "④",
+        title: "アニメ特有のリアクション集",
+        direction: "【合いの手】動画のカット割りで挟む短い声を続けて吹き込んでください！",
+        script: "「わぁっ！」「えへへっ」「じゃーん！」「おすすめだよっ！」「また来てね〜っ♪」"
+      }
+    ]
+  };
+}
+
 const CHARACTER_SLOT_PRESETS = {
   "狩野みるく": {
     area: "栃木県那須塩原市",
@@ -129,12 +170,23 @@ class VoiceStore {
     try {
       const raw = localStorage.getItem(VOICE_DB_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        let parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          // 初期モックデータ TALENT_001 を自動除外（ユーザー要望：データを0に）
+          parsed = parsed.filter(t => t.id !== "TALENT_001");
+          localStorage.setItem(VOICE_DB_KEY, JSON.stringify(parsed));
+          return parsed;
+        }
       }
     } catch (e) {
       console.warn("Failed to parse voice DB:", e);
     }
+    const defaults = [];
+    this.save(defaults);
+    return defaults;
+  }
+
+  _unused_old_defaults() {
     const defaults = [
       {
         id: "TALENT_001",
@@ -411,7 +463,7 @@ function handleFinalSubmit() {
   if (!talent) return;
 
   const recordedSlots = [];
-  const preset = CHARACTER_SLOT_PRESETS[talent.character] || CHARACTER_SLOT_PRESETS["狩野みるく"];
+  const preset = getCharacterPreset(talent.character, talent.area);
 
   preset.slots.forEach((s) => {
     const st = slotStates[s.id];
@@ -496,7 +548,7 @@ function render4RecordingSlots() {
 
   const current = voiceStore.getCurrentTalent();
   const charName = current?.character || "狩野みるく";
-  const preset = CHARACTER_SLOT_PRESETS[charName] || CHARACTER_SLOT_PRESETS["狩野みるく"];
+  const preset = getCharacterPreset(charName, current?.area);
 
   container.innerHTML = preset.slots.map(s => {
     const st = slotStates[s.id];
