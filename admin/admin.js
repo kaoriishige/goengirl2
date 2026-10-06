@@ -358,6 +358,7 @@ function switchAdminTab(tabId) {
   if (tabId === "supply-chain") renderSupplyChainAll();
   if (tabId === "meetings") renderMeetingsAll();
   if (tabId === "illustrators" && window.renderIllustratorsTab) renderIllustratorsTab();
+  if (tabId === "municipality-characters" && window.renderMunicipalityCharactersTab) renderMunicipalityCharactersTab();
   if (tabId === "workflow-pipeline" && window.renderWorkflowPipelineTab) renderWorkflowPipelineTab();
   if (tabId === "ai-costume-studio" && window.renderAICostumeStudio) renderAICostumeStudio();
 
