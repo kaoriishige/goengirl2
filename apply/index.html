@@ -121,7 +121,7 @@
 
                 <div class="form-field full-width">
                   <label for="app-address">パネル設置場所・住所 <span class="req">必須</span></label>
-                  <input type="text" id="app-address" name="address" required placeholder="例: 栃木県那須塩原市方京1-1-10" autocomplete="street-address">
+                  <input type="text" id="app-address" name="address" required placeholder="例: 栃木県那須塩原市本町1-1" autocomplete="street-address">
                 </div>
 
                 <!-- ログイン情報登録ボックス -->
@@ -147,67 +147,40 @@
                   </div>
                 </div>
               </div>
+            
+                <!-- 自治体担当キャラクター自動紐付け案内（STEP 1内） -->
+                <div class="form-field full-width" style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px 16px; margin-top: 14px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                    <span style="font-weight: 700; font-size: 0.88rem; color: #172b4d;">🌸 自治体・担当キャラクター（1自治体1キャラクター原則）</span>
+                    <span style="font-size: 0.75rem; background: #e3fcef; color: #006644; font-weight: 700; padding: 2px 8px; border-radius: 999px;">自動紐付け</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 14px; background: #fff; padding: 12px 14px; border-radius: 6px; border: 1px solid #ebecf0; flex-wrap: wrap;">
+                    <img id="char-auto-thumb" src="../assets/karino-milk.png" alt="狩野みるく" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #0052cc;">
+                    <div style="flex: 1; min-width: 200px;">
+                      <div style="font-weight: 800; font-size: 0.95rem; color: #0747a6;" id="char-auto-name">狩野みるく（那須塩原市）</div>
+                      <small style="color: #6b778c; font-size: 0.78rem;" id="char-auto-desc">※ 設置住所（那須塩原市 / 那須町 / 大田原市）に応じて地域守護ガールが自動決定されます。</small>
+                    </div>
+                    <select id="app-region-override" style="font-size: 0.82rem; padding: 6px 10px; border: 1px solid #c1c7d0; border-radius: 4px; font-weight: 600;" onchange="updateAutoCharFromSelect(this.value)">
+                      <option value="CHAR_MILK">那須塩原市: 狩野みるく</option>
+                      <option value="CHAR_TSUTSUJI">那須町: 那須乃つつじ</option>
+                      <option value="CHAR_CHIKA">大田原市: 大俵ちか</option>
+                    </select>
+                  </div>
+                  <input type="hidden" id="app-character-choice" name="character_choice" value="CHAR_MILK">
+                  <input type="hidden" id="app-costume-setting" name="costume_setting" value="AIデザイン提案打ち合わせにて決定">
+                  <div style="margin-top: 10px; padding: 10px 12px; background: #eef5ff; border-radius: 6px; border-left: 3px solid #0052cc; color: #0747a6; font-size: 0.8rem; line-height: 1.5;">
+                    💡 <strong>【店舗専用衣装について】</strong><br>
+                    お申込み完了後の<strong>『ステップ3: AI衣装デザイン提案打ち合わせ』</strong>にて、貴店の業種・世界観に合わせた専用衣装をAIでデザイン提案・決定いたします（本申込み時の面倒な入力は一切不要です）。
+                  </div>
+                </div>
+              </div>
             </section>
 
-            <!-- STEP 2: キャラクター＆設置先衣装・体験設定 -->
+
+            <!-- STEP 2: パネル・指定導入グッズ・料金プラン（すべての課金選択） -->
             <section class="apply-card">
               <div class="apply-card-header">
                 <span class="step-badge">STEP 2</span>
-                <div>
-                  <h2 class="apply-card-title">キャラクター ＆ 店舗専用衣装・体験設定</h2>
-                  <p class="apply-card-desc">店舗の守護ガールおよび、パネル・動画で着用する「店舗専用コラボ衣装」を設定します。</p>
-                </div>
-              </div>
-
-              <div class="character-select-grid">
-                <label class="char-option-card">
-                  <input type="radio" name="character_choice" value="CHAR_MILK" checked onchange="handleCharSelect('CHAR_MILK')">
-                  <div class="char-card-content">
-                    <img src="../assets/karino-milk.png" alt="狩野みるく" class="char-thumb">
-                    <div class="char-meta">
-                      <span class="char-region-tag">那須塩原市</span>
-                      <strong class="char-name-label">狩野みるく</strong>
-                      <small class="char-feature">ホテル・カフェ・駅前・元気な笑顔</small>
-                    </div>
-                  </div>
-                </label>
-
-                <label class="char-option-card">
-                  <input type="radio" name="character_choice" value="CHAR_TSUTSUJI" onchange="handleCharSelect('CHAR_TSUTSUJI')">
-                  <div class="char-card-content">
-                    <img src="../assets/nasuno-tsutsuji.png" alt="那須乃つつじ" class="char-thumb">
-                    <div class="char-meta">
-                      <span class="char-region-tag" style="background:#fff0f5; color:#e9588d;">那須町</span>
-                      <strong class="char-name-label">那須乃つつじ</strong>
-                      <small class="char-feature">寺社仏閣・観光名所・清楚な和装</small>
-                    </div>
-                  </div>
-                </label>
-
-                <label class="char-option-card">
-                  <input type="radio" name="character_choice" value="CHAR_CHIKA" onchange="handleCharSelect('CHAR_CHIKA')">
-                  <div class="char-card-content">
-                    <img src="../assets/otawara-chika.png" alt="大俵ちか" class="char-thumb">
-                    <div class="char-meta">
-                      <span class="char-region-tag" style="background:#fff2e8; color:#c84127;">大田原市</span>
-                      <strong class="char-name-label">大俵ちか</strong>
-                      <small class="char-feature">伝統・お祭り・食・勇ましい法被</small>
-                    </div>
-                  </div>
-                </label>
-              </div>
-
-              <div class="form-field full-width" style="margin-top: 16px;">
-                <label for="app-costume-setting">店舗専用衣装・体験設定のご希望 <span class="req">必須</span></label>
-                <input type="text" id="app-costume-setting" name="costume_setting" required placeholder="例: ホテルフロント制服コラボ、寺院参拝装束、カフェエプロン姿、割烹白衣姿 など">
-                <small class="field-hint">※ 契約に基づき、甲（ティーズデリー）のみが店舗専用の衣装イラストをデザイン・制作します（他店との重複ゼロ保証）。</small>
-              </div>
-            </section>
-
-            <!-- STEP 3: パネル・指定導入グッズ・料金プラン（すべての課金選択） -->
-            <section class="apply-card">
-              <div class="apply-card-header">
-                <span class="step-badge">STEP 3</span>
                 <div>
                   <h2 class="apply-card-title">パネル・指定導入グッズ・料金プラン選択</h2>
                   <p class="apply-card-desc">契約書（第3条・第13条）に定められた通常導入の必須パッケージを選択します。</p>
@@ -360,10 +333,10 @@
               </div>
             </section>
 
-            <!-- STEP 4: 契約書別紙（P15〜17）の全重要確認事項 -->
+            <!-- STEP 3: 契約書別紙（P15〜17）の全重要確認事項 -->
             <section class="apply-card">
               <div class="apply-card-header">
-                <span class="step-badge">STEP 4</span>
+                <span class="step-badge">STEP 3</span>
                 <div>
                   <h2 class="apply-card-title">お申込み前の重要事項 ＆ 契約確認（全項目必須）</h2>
                   <p class="apply-card-desc">契約書別紙『通常導入企業申込内容確認書』に記載された確認事項です。各項目を必ずご確認ください。</p>

@@ -358,6 +358,8 @@ function switchAdminTab(tabId) {
   if (tabId === "supply-chain") renderSupplyChainAll();
   if (tabId === "meetings") renderMeetingsAll();
   if (tabId === "illustrators" && window.renderIllustratorsTab) renderIllustratorsTab();
+  if (tabId === "workflow-pipeline" && window.renderWorkflowPipelineTab) renderWorkflowPipelineTab();
+  if (tabId === "ai-costume-studio" && window.renderAICostumeStudio) renderAICostumeStudio();
 
   // Auto scroll to content on mobile so user does not need to scroll down manually
   if (window.innerWidth <= 900) {

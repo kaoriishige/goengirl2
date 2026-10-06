@@ -228,7 +228,7 @@ function handleFormalApplySubmit(event) {
   }
 
   // キャラクター名取得
-  const charChoice = document.querySelector('input[name="character_choice"]:checked')?.value || "CHAR_MILK";
+  const charChoice = document.getElementById("app-character-choice")?.value || document.querySelector('input[name="character_choice"]:checked')?.value || "CHAR_MILK";
   const charNames = {
     CHAR_MILK: "狩野みるく",
     CHAR_TSUTSUJI: "那須乃つつじ",
@@ -369,5 +369,50 @@ document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("form-formal-apply");
   if (form) {
     form.addEventListener("submit", handleFormalApplySubmit);
+  }
+});
+
+
+/**
+ * 1自治体1キャラクター原則に基づく自動選択・切り替え
+ */
+const CHAR_MAP = {
+  CHAR_MILK: { name: "狩野みるく（那須塩原市）", thumb: "../assets/karino-milk.png", desc: "那須塩原市: ホテル・カフェ・駅前・元気な笑顔" },
+  CHAR_TSUTSUJI: { name: "那須乃つつじ（那須町）", thumb: "../assets/nasuno-tsutsuji.png", desc: "那須町: 寺社仏閣・観光名所・清楚な和装" },
+  CHAR_CHIKA: { name: "大俵ちか（大田原市）", thumb: "../assets/otawara-chika.png", desc: "大田原市: 伝統・お祭り・食・勇ましい法被" }
+};
+
+function updateAutoCharFromSelect(val) {
+  const meta = CHAR_MAP[val] || CHAR_MAP.CHAR_MILK;
+  const thumbEl = document.getElementById("char-auto-thumb");
+  const nameEl = document.getElementById("char-auto-name");
+  const descEl = document.getElementById("char-auto-desc");
+  const hiddenEl = document.getElementById("app-character-choice");
+
+  if (thumbEl) thumbEl.src = meta.thumb;
+  if (nameEl) nameEl.textContent = meta.name;
+  if (descEl) descEl.textContent = meta.desc;
+  if (hiddenEl) hiddenEl.value = val;
+}
+window.updateAutoCharFromSelect = updateAutoCharFromSelect;
+
+// 住所入力時に自動判別
+document.addEventListener("DOMContentLoaded", () => {
+  const addrInput = document.getElementById("app-address");
+  const selectOverride = document.getElementById("app-region-override");
+  if (addrInput && selectOverride) {
+    addrInput.addEventListener("input", () => {
+      const val = addrInput.value;
+      if (val.includes("那須町")) {
+        selectOverride.value = "CHAR_TSUTSUJI";
+        updateAutoCharFromSelect("CHAR_TSUTSUJI");
+      } else if (val.includes("大田原")) {
+        selectOverride.value = "CHAR_CHIKA";
+        updateAutoCharFromSelect("CHAR_CHIKA");
+      } else if (val.includes("那須塩原") || val.includes("塩原") || val.includes("西那須野")) {
+        selectOverride.value = "CHAR_MILK";
+        updateAutoCharFromSelect("CHAR_MILK");
+      }
+    });
   }
 });
