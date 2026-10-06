@@ -385,6 +385,24 @@ async function runTests() {
     assert(suspendTask && suspendTask.body.includes(testSpotId),
       'テスト19-3: 掲載停止に伴い、管理画面内に既存動画の確認タスクが自動生成される');
 
+    // テスト20-0: 写真素材の個別削除（管理者権限で実行）
+    const delAssetRes = await api('DELETE', `/api/spots/${testSpotId}/assets/${uploadedAssetId}`, null, adminToken);
+    assert(delAssetRes.status === 200 && delAssetRes.data.success === true,
+      'テスト20-0: 管理者権限による写真素材の個別削除が 200 で正常終了する');
+
+    // テスト20: 施設データの削除機能（セキュリティ検証＆完全消去）
+    const storeDeleteRes = await api('DELETE', `/api/spots/${testSpotId}`, null, c001Token);
+    assert(storeDeleteRes.status === 403,
+      'テスト20-1: 一般店舗権限による施設削除は 403 で拒否される');
+
+    const adminDeleteRes = await api('DELETE', `/api/spots/${testSpotId}`, null, adminToken);
+    assert(adminDeleteRes.status === 200 && adminDeleteRes.data.success === true,
+      'テスト20-2: 管理者権限による施設削除が 200 で正常終了する');
+
+    const checkPublicRes = await api('GET', `/api/spots/${testSpotId}/public`, null);
+    assert(checkPublicRes.status === 404,
+      'テスト20-3: 削除後の施設データは公開APIから 404 で完全に消去されている');
+
   } catch (err) {
     console.error('テスト実行時例外:', err);
     failed++;

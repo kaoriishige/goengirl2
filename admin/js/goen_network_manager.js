@@ -412,6 +412,9 @@ function renderSpotsTable(spots) {
             <button class="btn btn-secondary btn-sm" style="font-size:11px; color:var(--danger);" onclick="handleSuspendSpot('${s.spot_id}')">
               掲載停止
             </button>
+            <button class="btn btn-danger btn-sm" style="font-size:11px; font-weight:700; margin-left:4px;" onclick="handleDeleteSpot('${s.spot_id}', '${escapeHtml(s.name)}')">
+              🗑️ 削除
+            </button>
           </div>
         </td>
       </tr>
@@ -529,6 +532,17 @@ async function openSpotDetailModal(spotId) {
           </tbody>
         </table>
       `}
+    </div>
+
+    <!-- 施設データ完全消去（管理者） -->
+    <div style="margin-top:16px; padding:14px; background:#fff1f0; border:1px solid #ffa39e; border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <strong style="color:#cf1322; font-size:13px;">⚠️ 施設データの完全消去</strong>
+        <p style="margin:3px 0 0; font-size:11px; color:#666;">この施設に関連する写真素材、許諾情報、連絡タスク等の全データを完全に消去します。</p>
+      </div>
+      <button class="btn btn-danger btn-sm" style="font-weight:700; font-size:12px;" onclick="handleDeleteSpot('${s.spot_id}', '${escapeHtml(s.name)}')">
+        🗑️ この施設データを完全に削除
+      </button>
     </div>
   `;
 }
@@ -852,6 +866,85 @@ async function handleSuspendSpot(spotId) {
   }
 }
 
+// 施設データ完全削除（サーバーDB + ローカルストレージ同期）
+async function handleDeleteSpot(spotId, spotName = '') {
+  const displayName = spotName || spotId;
+  if (!confirm(`⚠️ 施設【${displayName}】（ID: ${spotId}）を完全に削除しますか？\n\n※この操作は取り消せません。\n※登録された基本情報、写真素材、許諾情報、連絡タスク等の関連データがすべて完全に消去されます。
+`)) {
+    return;
+  }
+
+  let apiSuccess = false;
+  let apiError = null;
+
+  // 1. バックエンドAPI削除
+  if (window.goenApi && window.goenApi.deleteSpot) {
+    try {
+      const res = await window.goenApi.deleteSpot(spotId);
+      if (res && res.ok) {
+        apiSuccess = true;
+      } else if (res && res.error && res.status !== 404) {
+        apiError = res.error;
+      }
+    } catch (err) {
+      console.warn('API delete error:', err);
+    }
+  }
+
+  // 2. ローカルストレージ削除
+  let spots = getLocalSpotRegistrations();
+  spots = spots.filter(s => s.spot_id !== spotId);
+  saveLocalSpotRegistrations(spots);
+
+  if (currentDrillSpotId === spotId) {
+    currentDrillSpotId = null;
+  }
+
+  // 3. UI再描画
+  closeGoenModal();
+  renderLocalRegisteredSpotsSection();
+  if (typeof loadGoenSpotsFromApi === 'function') {
+    await loadGoenSpotsFromApi();
+  }
+  if (typeof renderCompanySpotSubtab === 'function') {
+    renderCompanySpotSubtab();
+  }
+
+  if (apiError) {
+    alert(`ローカルデータを削除しましたが、サーバー側で警告が発生しました: ${apiError}`);
+  } else {
+    alert(`施設【${displayName}】の登録データおよび写真素材を完全に削除しました。`);
+  }
+}
+window.handleDeleteSpot = handleDeleteSpot;
+
+// 写真素材の個別削除
+async function deleteSpotPhotoAsset(spotId, assetIdentifier) {
+  if (!confirm('この写真素材を削除しますか？')) return;
+
+  if (window.goenApi && window.goenApi.deleteSpotAsset) {
+    try {
+      await window.goenApi.deleteSpotAsset(spotId, assetIdentifier);
+    } catch (e) {
+      console.warn('Asset API delete error:', e);
+    }
+  }
+
+  let spots = getLocalSpotRegistrations();
+  const spot = spots.find(s => s.spot_id === spotId);
+  if (spot && spot.assets) {
+    spot.assets = spot.assets.filter(a => {
+      const id = a.asset_id || a.file_path || a.original_name;
+      return id !== assetIdentifier && a.original_name !== assetIdentifier;
+    });
+    saveLocalSpotRegistrations(spots);
+  }
+
+  renderLocalRegisteredSpotsSection();
+  alert('写真素材を削除しました。');
+}
+window.deleteSpotPhotoAsset = deleteSpotPhotoAsset;
+
 // システム設定モーダル（運営者名・担当者名の動的設定）
 async function openSystemSettingsModal() {
   const modalArea = document.getElementById('goen-modal-area');
@@ -1106,14 +1199,9 @@ function approveLocalSpot(spotId) {
 window.approveLocalSpot = approveLocalSpot;
 
 function deleteLocalSpotRegistration(spotId) {
-  if (!confirm('この紹介先店舗の登録データを削除しますか？')) return;
-  let spots = getLocalSpotRegistrations();
-  spots = spots.filter(s => s.spot_id !== spotId);
-  saveLocalSpotRegistrations(spots);
-  currentDrillSpotId = null;
-  renderLocalRegisteredSpotsSection();
-  loadGoenSpotsFromApi();
-  alert('紹介先データを削除しました。');
+  const spots = getLocalSpotRegistrations();
+  const target = spots.find(s => s.spot_id === spotId);
+  handleDeleteSpot(spotId, target ? target.name : '');
 }
 window.deleteLocalSpotRegistration = deleteLocalSpotRegistration;
 
@@ -1407,6 +1495,9 @@ function renderLocalRegisteredSpotsSection() {
       <div style="display: flex; flex-direction: column; align-items: center; width: 110px;">
         <img src="${a.dataUrl || ''}" alt="${escapeHtml(a.original_name)}" style="width: 110px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid #dfe1e6; cursor: pointer; transition: transform 0.2s;" onclick="window.open('${a.dataUrl}')" title="クリックして高解像度で拡大表示">
         <small style="font-size: 11px; color: #444; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center; margin-top: 4px;" title="${escapeHtml(a.caption || a.original_name)}">${escapeHtml(a.caption || a.original_name || '写真')}</small>
+        <button class="btn btn-secondary btn-sm" style="font-size: 10px; padding: 2px 6px; margin-top: 4px; color: #d9381e; border-color: #ffbdad;" onclick="deleteSpotPhotoAsset('${s.spot_id}', '${a.asset_id || a.file_path || a.original_name}')" title="この写真を削除">
+          🗑️ 写真削除
+        </button>
       </div>
     `).join('');
   } else {

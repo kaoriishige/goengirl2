@@ -158,6 +158,28 @@ class GoenApiClient {
     });
   }
 
+  // 施設ステータス停止
+  async suspendSpot(spotId, reason = '') {
+    return await this.request(`/api/spots/${spotId}/suspend`, {
+      method: 'PUT',
+      body: JSON.stringify({ reason })
+    });
+  }
+
+  // 施設完全削除（運営管理者）
+  async deleteSpot(spotId) {
+    return await this.request(`/api/spots/${spotId}`, {
+      method: 'DELETE'
+    });
+  }
+
+  // 施設写真素材の個別削除（運営管理者）
+  async deleteSpotAsset(spotId, assetId) {
+    return await this.request(`/api/spots/${spotId}/assets/${assetId}`, {
+      method: 'DELETE'
+    });
+  }
+
   // 認証ヘッダーを付けたまま、非公開の画像をブラウザ表示用Blobとして取得する。
   async requestImage(path, options = {}) {
     const networkBaseUrl = options.network === true ? getNetworkApiBaseUrl() : '';

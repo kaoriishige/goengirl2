@@ -571,6 +571,63 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { success: true, ...suspendResult });
     }
 
+    // 施設完全削除（運営管理者権限）
+    if (pathname.match(/^\/api\/spots\/([^/]+)$/) && method === 'DELETE') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+      const spotId = pathname.split('/')[3];
+
+      // 関連ファイルの削除
+      const assets = db.prepare('SELECT file_path FROM spot_assets WHERE spot_id = ?').all(spotId);
+      for (const a of assets) {
+        removeManagedUpload(a.file_path);
+      }
+
+      // トランザクションで関連データを削除
+      try {
+        db.exec('BEGIN');
+        db.prepare('DELETE FROM spot_assets WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM spot_permissions WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM spot_tokens WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM contact_tasks WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM participant_spot_profiles WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM network_invitations WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM spot_nominations WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM goen_edges WHERE target_spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM spots_private WHERE spot_id = ?').run(spotId);
+        db.prepare('DELETE FROM spots_public WHERE spot_id = ?').run(spotId);
+        db.exec('COMMIT');
+      } catch (delErr) {
+        try { db.exec('ROLLBACK'); } catch (_) {}
+        throw delErr;
+      }
+
+      return sendJson(res, 200, { success: true, message: `施設 [${spotId}] のデータを完全に削除しました` });
+    }
+
+    // 施設写真素材の個別削除（運営管理者権限）
+    if (pathname.match(/^\/api\/spots\/([^/]+)\/assets\/([^/]+)$/) && method === 'DELETE') {
+      const session = getSession(req);
+      if (!session || session.role !== 'super_admin') {
+        return sendJson(res, 403, { error: '管理者権限が必要です' });
+      }
+      const parts = pathname.split('/');
+      const spotId = parts[3];
+      const assetId = parts[5];
+
+      const asset = db.prepare('SELECT file_path FROM spot_assets WHERE spot_id = ? AND asset_id = ?').get(spotId, assetId);
+      if (!asset) {
+        return sendJson(res, 404, { error: '指定された写真素材が見つかりません' });
+      }
+
+      removeManagedUpload(asset.file_path);
+      db.prepare('DELETE FROM spot_assets WHERE spot_id = ? AND asset_id = ?').run(spotId, assetId);
+
+      return sendJson(res, 200, { success: true, message: `写真素材 [${assetId}] を削除しました` });
+    }
+
     // =========================================================================
     // 3-B. ご縁ネットワーク招待。紹介元は相手の情報を収集せず、URLだけを送る。
     // =========================================================================
