@@ -25,7 +25,8 @@ const GOODS_WHOLESALE_CATALOG = Object.freeze({
 
 const PANEL_PRICES = Object.freeze({
   "等身大パネル": 150000,
-  "SDパネル": 110000
+  "SDパネル": 110000,
+  "無料・特別設置": 0
 });
 
 function getSelectedGoodsOrder() {
@@ -527,9 +528,34 @@ function setupEventListeners() {
   const snsTypeRadios = document.querySelectorAll("input[name='form-company-sns-billing-type']");
   const snsMonthlyMethodBox = document.getElementById("sns-monthly-payment-method");
 
-  function syncPanelPrice() {
-    const selectedPrice = PANEL_PRICES[panelTypeInput?.value];
-    if (selectedPrice && panelFeeInput) panelFeeInput.value = selectedPrice;
+    function syncPanelPrice() {
+    const val = panelTypeInput?.value;
+    if (!panelFeeInput) return;
+
+    if (val in PANEL_PRICES) {
+      panelFeeInput.value = PANEL_PRICES[val];
+    } else if (val === "カスタム金額") {
+      panelFeeInput.focus();
+      panelFeeInput.select();
+    }
+  }
+
+  function handlePanelFeeManualInput() {
+    if (!panelFeeInput || !panelTypeInput) return;
+    const rawVal = panelFeeInput.value.trim();
+    if (rawVal === "") return;
+    const feeNum = parseInt(rawVal, 10);
+    if (isNaN(feeNum)) return;
+
+    if (feeNum === 150000) {
+      panelTypeInput.value = "等身大パネル";
+    } else if (feeNum === 110000) {
+      panelTypeInput.value = "SDパネル";
+    } else if (feeNum === 0) {
+      panelTypeInput.value = "無料・特別設置";
+    } else {
+      panelTypeInput.value = "カスタム金額";
+    }
   }
 
   function syncGoodsOrder() {
@@ -641,15 +667,31 @@ function setupEventListeners() {
   }
 
   // Bind real-time recalculation
-  if (panelTypeInput) panelTypeInput.addEventListener("change", () => {
+    if (panelTypeInput) panelTypeInput.addEventListener("change", () => {
     syncPanelPrice();
     updateModalBillingSummary();
   });
-  if (panelFeeInput) panelFeeInput.addEventListener("input", updateModalBillingSummary);
+  if (panelFeeInput) {
+    panelFeeInput.addEventListener("input", () => {
+      handlePanelFeeManualInput();
+      updateModalBillingSummary();
+    });
+  }
+  document.querySelectorAll(".btn-quick-panel-fee").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const fee = parseInt(btn.dataset.fee, 10);
+      const panel = btn.dataset.panel;
+      if (panelFeeInput) panelFeeInput.value = fee;
+      if (panelTypeInput && panel) panelTypeInput.value = panel;
+      updateModalBillingSummary();
+      if (panelFeeInput) panelFeeInput.focus();
+    });
+  });
   const btnSetPanelFree = document.getElementById("btn-set-panel-free");
   if (btnSetPanelFree && panelFeeInput) {
     btnSetPanelFree.addEventListener("click", () => {
       panelFeeInput.value = 0;
+      if (panelTypeInput) panelTypeInput.value = "無料・特別設置";
       updateModalBillingSummary();
       panelFeeInput.focus();
     });
