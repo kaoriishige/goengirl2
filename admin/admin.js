@@ -646,6 +646,14 @@ function setupEventListeners() {
     updateModalBillingSummary();
   });
   if (panelFeeInput) panelFeeInput.addEventListener("input", updateModalBillingSummary);
+  const btnSetPanelFree = document.getElementById("btn-set-panel-free");
+  if (btnSetPanelFree && panelFeeInput) {
+    btnSetPanelFree.addEventListener("click", () => {
+      panelFeeInput.value = 0;
+      updateModalBillingSummary();
+      panelFeeInput.focus();
+    });
+  }
   document.querySelectorAll(".goods-item-check, .goods-item-quantity").forEach((input) => {
     input.addEventListener("change", syncGoodsOrder);
     input.addEventListener("input", syncGoodsOrder);
@@ -1097,7 +1105,7 @@ function setupEventListeners() {
         } catch(e) {}
       })();
 
-      alert(`✅「${formData.name}」の契約登録が完了しました！\n\n【初年度お支払い総額（合計）】\n・税別合計: ¥${annualTotalTaxExcluded.toLocaleString()}\n・税込合計: ¥${annualTotalTaxIncluded.toLocaleString()}\n\n【内訳】\n・パネル導入: ¥${panelFeeTax.toLocaleString()} (税込 / 請求書一括)\n${goodsEnabled ? `・グッズ発注: ¥${goodsAmountTax.toLocaleString()} (税込 / 請求書一括)\n` : ''}${snsEnabled ? `・PR動画制作: ${snsBillingType === '一括清算' ? '¥110,000 (税込 / 年払い一括)' : '¥132,000 (税込 / 11,000円×12ヶ月)'} (${snsBillingType})\n` : ''}\n📱【スマホ反映手順】\nダウンロードされた companies.json を\nご縁ガールのフォルダ内 data/ に上書き保存し、\nGitHubへプッシュ（または担当者へ転送）してください。`);
+      alert(`✅「${formData.name}」の契約登録が完了しました！\n\n【初年度お支払い総額（合計）】\n・税別合計: ¥${annualTotalTaxExcluded.toLocaleString()}\n・税込合計: ¥${annualTotalTaxIncluded.toLocaleString()}\n\n【内訳】\n・パネル導入: ${panelFee === 0 ? '無料 (¥0)' : `¥${panelFeeTax.toLocaleString()} (税込 / 請求書一括)`}\n${goodsEnabled ? `・グッズ発注: ¥${goodsAmountTax.toLocaleString()} (税込 / 請求書一括)\n` : ''}${snsEnabled ? `・PR動画制作: ${snsBillingType === '一括清算' ? '¥110,000 (税込 / 年払い一括)' : '¥132,000 (税込 / 11,000円×12ヶ月)'} (${snsBillingType})\n` : ''}\n📱【スマホ反映手順】\nダウンロードされた companies.json を\nご縁ガールのフォルダ内 data/ に上書き保存し、\nGitHubへプッシュ（または担当者へ転送）してください。`);
     });
   }
 }
@@ -1280,7 +1288,12 @@ function renderCompanies() {
     
     // Format Services & Payment Badges
     let serviceHtml = `<div style="display: flex; flex-direction: column; gap: 4px;">`;
-    serviceHtml += `<div><span class="billing-badge invoice">🪧 パネル導入 (税込¥${(c.panelFeeTax || 165000).toLocaleString()})</span></div>`;
+    if (c.panelFee === 0 || c.panelFeeTax === 0) {
+        serviceHtml += `<div><span class="billing-badge invoice" style="background:#e6f4ea; color:#137333; border-color:#ceead6;">🪧 パネル設置 (無料・¥0)</span></div>`;
+      } else {
+        const pTax = typeof c.panelFeeTax === "number" ? c.panelFeeTax : (c.panelFee ? Math.round(c.panelFee * 1.1) : 165000);
+        serviceHtml += `<div><span class="billing-badge invoice">🪧 パネル導入 (税込¥${pTax.toLocaleString()})</span></div>`;
+      }
     if (c.goodsEnabled) {
       serviceHtml += `<div><span class="billing-badge invoice">🛍️ グッズ発注 (税込¥${(c.goodsAmountTax || 55000).toLocaleString()})</span></div>`;
     }
@@ -1372,7 +1385,8 @@ function editCompany(id) {
   }
   if (panelTypeInput) panelTypeInput.value = c.panelType || "等身大パネル";
   document.getElementById("form-company-panel-location").value = c.panelLocation || "";
-  document.getElementById("form-company-panel-fee").value = c.panelFee || 150000;
+  const savedPanelFee = (c.panelFee !== undefined && c.panelFee !== null && c.panelFee !== "") ? Number(c.panelFee) : 150000;
+  document.getElementById("form-company-panel-fee").value = isNaN(savedPanelFee) ? 150000 : savedPanelFee;
 
   // Goods
   const goodsCheckbox = document.getElementById("form-company-goods-enabled");
@@ -1461,7 +1475,7 @@ function renderSales() {
       }
     }
 
-    const initialTotalTax = (c.panelFeeTax || 165000) + (c.goodsEnabled ? (c.goodsAmountTax || 55000) : 0);
+    const initialTotalTax = pFeeTax + (c.goodsEnabled ? (c.goodsAmountTax || 55000) : 0);
     const totalTaxIncluded = c.totalAmountTax || (c.totalAmount ? Math.round(c.totalAmount * 1.1) : 297000);
     const totalTaxExcluded = c.totalAmount || Math.round(totalTaxIncluded / 1.1);
 
@@ -1471,7 +1485,7 @@ function renderSales() {
         <td>${breakdown}</td>
         <td>
           <strong>¥${initialTotalTax.toLocaleString()}</strong> <small style="color: #666;">(税込)</small>
-          <br><small style="color: #888;">税別 ¥${((c.panelFee || 150000) + (c.goodsEnabled ? (c.goodsAmount || 50000) : 0)).toLocaleString()}</small>
+          <br><small style="color: #888;">税別 ¥${(pFee + (c.goodsEnabled ? (c.goodsAmount || 50000) : 0)).toLocaleString()}</small>
         </td>
         <td>
           ${c.monthlyFeeTax ? `<strong style="color: #0284c7;">¥${c.monthlyFeeTax.toLocaleString()}</strong>/月 <small style="color:#666;">(税込)</small><br><small style="color: #888;">税別 ¥${c.monthlyFee.toLocaleString()}/月</small>` : (c.snsEnabled ? `一括年払済 (税込¥110,000)` : `未契約`)}
