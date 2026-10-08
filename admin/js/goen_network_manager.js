@@ -1477,6 +1477,7 @@ function renderLocalRegisteredSpotsSection() {
   // ========================================================
   if (!currentDrillPref) {
     html += breadcrumbHtml;
+    html += `
       <div style="margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
           <div>
@@ -1733,7 +1734,7 @@ function renderLocalRegisteredSpotsSection() {
     thumbsHtml = '<span style="font-size: 12px; color: #888;">写真未登録</span>';
   }
 
-  let html = breadcrumbHtml;
+  html += breadcrumbHtml;
   html += `
     <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
       <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #172b4d;">
