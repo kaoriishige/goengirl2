@@ -2023,7 +2023,16 @@ async function handleNewSpotSubmit(e) {
   alert(`✅ 紹介先「${name}」を正常に登録しました！\n登録一覧の最上部に即時反映されました。`);
 }
 
+window.renderGoenNetworkTab = renderGoenNetworkTab;
+window.renderLocalRegisteredSpotsSection = renderLocalRegisteredSpotsSection;
+window.approveLocalSpot = approveLocalSpot;
+window.deleteLocalSpotRegistration = deleteLocalSpotRegistration;
+window.selectDrillPref = selectDrillPref;
+window.selectDrillArea = selectDrillArea;
+window.selectDrillSpot = selectDrillSpot;
+window.resetDrilldown = resetDrilldown;
 window.openNewSpotModal = openNewSpotModal;
 window.closeNewSpotModal = closeNewSpotModal;
 window.handleNewSpotPhotoSelect = handleNewSpotPhotoSelect;
 window.handleNewSpotSubmit = handleNewSpotSubmit;
+

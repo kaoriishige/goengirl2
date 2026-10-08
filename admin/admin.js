@@ -358,7 +358,13 @@ function switchAdminTab(tabId) {
   if (tabId === "partner-portal") renderAdminPartnerPortal();
   if (tabId === "video-production" && window.renderVideoProductionTab) renderVideoProductionTab();
   if (tabId === "voice-talents" && window.renderVoiceTalentTab) renderVoiceTalentTab();
-  if (tabId === "goen-network" && window.renderGoenNetworkTab) renderGoenNetworkTab();
+  if (tabId === "goen-network") {
+    if (typeof window.renderGoenNetworkTab === "function") {
+      window.renderGoenNetworkTab();
+    } else if (typeof renderGoenNetworkTab === "function") {
+      renderGoenNetworkTab();
+    }
+  }
   if (tabId === "supply-chain") renderSupplyChainAll();
   if (tabId === "meetings") renderMeetingsAll();
   if (tabId === "illustrators" && window.renderIllustratorsTab) renderIllustratorsTab();
