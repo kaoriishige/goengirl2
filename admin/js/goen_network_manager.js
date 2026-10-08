@@ -87,6 +87,33 @@ function renderGoenNetworkTab() {
       </div>
     </div>
 
+    <!-- 🌸 「感謝のご縁をつなぐ」地域SNSネットワーク コンセプトカード -->
+    <div class="card" style="background: linear-gradient(135deg, #fff9fa 0%, #fff5f6 100%); border: 2px solid #e89ba9; border-radius: 12px; padding: 18px 22px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(176, 27, 76, 0.08);">
+      <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px;">
+        <span style="font-size: 26px; line-height: 1;">🌸</span>
+        <div>
+          <span style="font-size: 11px; font-weight: 800; color: #b01b4c; letter-spacing: 0.05em; background: rgba(176,27,76,0.1); padding: 2px 10px; border-radius: 999px;">ご縁ガール プロジェクトコンセプト</span>
+          <h3 style="margin: 4px 0 0; font-size: 16px; font-weight: 800; color: #90113c; line-height: 1.45;">
+            自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。<br>
+            「感謝のご縁をつなぐ」地域SNSネットワーク
+          </h3>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: #333; line-height: 1.8; border-top: 1px dashed #f0b2bc; padding-top: 12px;">
+        <p style="margin: 0 0 8px; font-weight: 700; color: #172b4d;">
+          ご縁ガールは、参加企業・店舗をつなぐ地域SNSネットワークです。
+        </p>
+        <p style="margin: 0 0 10px;">
+          ご縁ガールプロジェクトの基本コンセプトは、<strong>「感謝のご縁をつなぐ」</strong>こと。<br>
+          各企業・店舗が自社だけを宣伝するのではなく、参加企業・店舗同士がお互いを紹介し合うことで、地域全体に新しい出会いとつながりを生み出します。
+        </p>
+        <div style="background: #ffffff; border-left: 4px solid #b01b4c; padding: 10px 14px; border-radius: 4px; color: #731131; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+          「紹介されたお店から、また次のお店へ。」<br>
+          <span style="font-weight: 500; font-size: 12.5px; color: #555;">ご縁がつながるほど、地域内で情報が循環し、新しいお客様との出会いが広がっていきます。</span>
+        </div>
+      </div>
+    </div>
+
     <!-- 📩 紹介先企業・店舗の案内登録一覧（最優先表示） -->
     <div class="card" style="margin-bottom: 24px; border: 2px solid #0052cc; box-shadow: 0 4px 16px rgba(0,82,204,0.12); border-radius: 10px; overflow: hidden;">
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; background: #f0f7ff; margin: 0; padding: 16px 20px; border-bottom: 1px solid #cce0ff; flex-wrap: wrap; gap: 10px;">
