@@ -365,6 +365,7 @@ async function submitInvitationRegistration(event) {
   const feature_points = document.getElementById('reg-feature-points')?.value.trim() || '';
   const targetAudienceEls = document.querySelectorAll('input[name="target_audience"]:checked');
   const target_audience = Array.from(targetAudienceEls).map(el => el.value);
+  const want_partnership_info = Boolean(document.getElementById('reg-want-partnership-info')?.checked);
 
   const payload = {
     spot_id: spotId,
@@ -378,6 +379,7 @@ async function submitInvitationRegistration(event) {
     hook_type,
     feature_points,
     target_audience,
+    want_partnership_info,
     official_url,
     contact_person_name,
     contact_person_role,
@@ -427,9 +429,8 @@ async function submitInvitationRegistration(event) {
 function showRegistrationCompleteModal(spotData, mypageUrl) {
   const modal = document.getElementById('modal-registration-complete');
   if (!modal) {
-    // モーダルがなければ直接遷移
-    alert(`✅ 施設情報「${spotData.name}」と公式写真（${spotData.assets.length}枚）を正常に保存しました！\n紹介先マイページへ進みます。`);
-    window.location.assign(mypageUrl);
+    // モーダルがなければ直接終了
+    alert(`✅ 施設情報「${spotData.name}」と公式写真（${spotData.assets.length}枚）を正常に保存しました！\n確認メールおよび進捗通知をご登録メールアドレスへお届けします。`);
     return;
   }
 
@@ -453,11 +454,20 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
         thumbsContainer.appendChild(img);
       });
     } else {
-      thumbsContainer.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">（写真の登録はありません。マイページからいつでも追加できます）</span>';
+      thumbsContainer.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">（写真の登録はありません）</span>';
     }
   }
 
   modal.classList.add('show');
+}
+
+function closeRegistrationCompleteModal() {
+  const modal = document.getElementById('modal-registration-complete');
+  if (modal) {
+    modal.classList.remove('show');
+  }
+  // フォームを送信済み状態に
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function copyMyPageUrlFromModal() {

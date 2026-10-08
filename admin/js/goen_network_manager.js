@@ -1703,9 +1703,12 @@ function renderLocalRegisteredSpotsSection() {
             <h5 style="margin: 0; font-size: 15px; font-weight: 800; color: #0052cc;">
               🏢 ${escapeHtml(s.name)}
             </h5>
-            <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 10px;">
-              ${isApproved ? '✔ 承認済' : '推薦候補'}
-            </span>
+            <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
+              ${s.want_partnership_info ? '<span class="badge" style="background: #ffebe6; color: #bf2600; font-size: 10px; font-weight: 700; border: 1px solid #ffbdad;">🔥 通常参加希望</span>' : ''}
+              <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 10px;">
+                ${isApproved ? '✔ 承認済' : '推薦候補'}
+              </span>
+            </div>
           </div>
           <div style="font-size: 12px; color: #5e6c84; margin-bottom: 8px;">
             <div>🏷️ <strong>業種:</strong> ${escapeHtml(s.category || '未設定')}</div>
@@ -1784,10 +1787,27 @@ function renderLocalRegisteredSpotsSection() {
           <small style="color: #6b778c; font-size: 12px;">施設ID: <code>${s.spot_id}</code> ｜ 登録日時: ${dateStr}</small>
         </div>
 
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <a href="${mypageUrl}" target="_blank" class="btn btn-primary btn-sm" style="font-size: 12px; text-decoration: none; font-weight: 700;">
-            ⚙️ 紹介先マイページを開く ↗
-          </a>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <!-- 📧 メール送信ボタン（紹介企業・店舗は管理ページに興味がないため、連絡はすべてメールで直接送る） -->
+          <div style="position: relative; display: inline-block;">
+            <button class="btn btn-primary btn-sm" style="font-size: 12px; font-weight: 800; background: #0052cc; border-color: #0052cc; display: flex; align-items: center; gap: 6px;" onclick="toggleEmailDropdown('${s.spot_id}')">
+              <span>📧</span> <span>メッセージをメールで送る ▾</span>
+            </button>
+            <div id="email-dropdown-${s.spot_id}" style="display: none; position: absolute; right: 0; top: 100%; margin-top: 4px; background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); z-index: 1000; min-width: 270px; padding: 6px 0;">
+              <a href="javascript:void(0)" onclick="sendEmailToSpot('${s.spot_id}', 'REGISTRATION_COMPLETE')" style="display: block; padding: 10px 14px; font-size: 12px; color: #172b4d; text-decoration: none; border-bottom: 1px solid #f4f5f7;">
+                ✉️ <strong>受付完了メールを作成</strong><br><small style="color:#6b778c;">管理画面不要・進捗メール通知</small>
+              </a>
+              <a href="javascript:void(0)" onclick="sendEmailToSpot('${s.spot_id}', 'PARTNERSHIP_OFFER')" style="display: block; padding: 10px 14px; font-size: 12px; color: #b01b4c; font-weight: 700; text-decoration: none; border-bottom: 1px solid #f4f5f7;">
+                🎀 <strong>通常導入の案内メールを作成</strong><br><small style="color:#90113c; font-weight:normal;">等身大パネル・物販回収モデル</small>
+              </a>
+              <a href="javascript:void(0)" onclick="sendEmailToSpot('${s.spot_id}', 'PUBLICATION_NOTICE')" style="display: block; padding: 10px 14px; font-size: 12px; color: #00875a; font-weight: 700; text-decoration: none; border-bottom: 1px solid #f4f5f7;">
+                🎬 <strong>動画公開のご報告メールを作成</strong><br><small style="color:#00875a; font-weight:normal;">SNS公開URL＆成果共有</small>
+              </a>
+              <a href="javascript:void(0)" onclick="openContactTaskModal('${s.spot_id}')" style="display: block; padding: 10px 14px; font-size: 11px; color: #0747a6; text-decoration: none; background: #f0f7ff;">
+                ⚡ 外部送信チャネル（Amazon SES / LINE）管理
+              </a>
+            </div>
+          </div>
           ${!isApproved ? `
             <button class="btn btn-success btn-sm" style="font-size: 12px; font-weight: 700;" onclick="approveLocalSpot('${s.spot_id}')">
               ✔ 紹介協力施設として承認
@@ -1799,6 +1819,20 @@ function renderLocalRegisteredSpotsSection() {
         </div>
       </div>
 
+      ${s.want_partnership_info ? `
+        <div style="background: linear-gradient(135deg, #fff5f7 0%, #ffeef2 100%); border: 2px solid #e89ba9; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <span style="font-size: 18px;">🔥</span>
+              <strong style="color: #90113c; font-size: 14px;">【通常導入の案内希望】等身大パネル・専属キャラ・月4本動画の資料を希望されています！</strong>
+              <p style="margin: 4px 0 0; font-size: 12px; color: #555;">登録時に「自店での通常導入（物販回収モデル）の詳しい案内・資料を希望する」にチェックが入っています。メールでご案内をお送りしてください。</p>
+            </div>
+            <button class="btn btn-primary btn-sm" style="background: #b01b4c; border-color: #b01b4c; font-weight: 800; padding: 8px 16px;" onclick="sendEmailToSpot('${s.spot_id}', 'PARTNERSHIP_OFFER')">
+              📧 通常導入の案内メールを作成
+            </button>
+          </div>
+        </div>
+      ` : ''}
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px;">
         <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.6;">
           <div style="font-weight: 800; color: #172b4d; margin-bottom: 6px; border-bottom: 1px solid #ebecf0; padding-bottom: 4px;">
@@ -2063,3 +2097,127 @@ window.closeNewSpotModal = closeNewSpotModal;
 window.handleNewSpotPhotoSelect = handleNewSpotPhotoSelect;
 window.handleNewSpotSubmit = handleNewSpotSubmit;
 
+
+// ==========================================
+// 紹介企業・店舗向け メール送信ヘルパー
+// （紹介企業・店舗は管理ページに興味がないため、連絡はすべてメールで送る）
+// ==========================================
+function toggleEmailDropdown(spotId) {
+  const el = document.getElementById('email-dropdown-' + spotId);
+  if (!el) return;
+  const isShown = el.style.display === 'block';
+  // 全ドロップダウンを一旦閉じる
+  document.querySelectorAll('[id^="email-dropdown-"]').forEach(d => d.style.display = 'none');
+  if (!isShown) {
+    el.style.display = 'block';
+  }
+}
+
+// ドキュメントクリックでドロップダウンを閉じる
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[id^="email-dropdown-"]') && !e.target.closest('button[onclick*="toggleEmailDropdown"]')) {
+    document.querySelectorAll('[id^="email-dropdown-"]').forEach(d => d.style.display = 'none');
+  }
+});
+
+function sendEmailToSpot(spotId, emailType) {
+  const localSpots = typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : [];
+  const spot = localSpots.find(s => s.spot_id === spotId) || (typeof allSpotsCache !== 'undefined' ? allSpotsCache.find(s => s.spot_id === spotId) : null);
+  if (!spot) {
+    alert('施設データが見つかりません');
+    return;
+  }
+  const email = (spot.private_info && spot.private_info.contact_email) || spot.contact_email;
+  if (!email) {
+    alert('この施設にはメールアドレスが登録されていません。');
+    return;
+  }
+  const name = spot.name || '施設';
+  let subject = '';
+  let body = '';
+
+  if (emailType === 'REGISTRATION_COMPLETE') {
+    subject = `【ご縁ガール】${name} 様 公式素材・情報のご登録受付完了のお知らせ`;
+    body = `${name} 様\n\n` +
+      `平素より大変お世話になっております。ご縁ガール運営事務局（担当: 菊地）でございます。\n\n` +
+      `この度は、地域紹介企画への公式情報および写真素材のご提供をいただき誠にありがとうございます。\n\n` +
+      `【今後のご連絡について】\n` +
+      `管理画面へのログインや専用URLの保存等は一切不要です。\n` +
+      `ショート動画の制作進行・完成動画プレビュー・SNS公開URLは、すべて本メールアドレスへ直接お届けいたします。\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【貴店も「等身大パネル」と「自社衣装キャラ」で正式参加しませんか？】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `「自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。『感謝のご縁をつなぐ』地域SNSネットワーク」\n\n` +
+      `今回の無料紹介枠だけでなく、自店が「紹介する側」となりファンを呼び込む通常導入パッケージもございます：\n` +
+      `・自店舗専用の等身大パネル店頭設置（来店客が撮影するフォトスポット化）\n` +
+      `・毎月4本の自社PRショート動画制作・配信（年12万円：月1万円相当／1年契約）\n` +
+      `・初回グッズ（アクキー100個＋ご縁印100枚＝販売価格計15万円の売上で初期パネル代15万円は実質回収可能）\n` +
+      `・キャラクターライセンス料はずっと永久無料（チラシやPOPに自由活用）\n` +
+      `・自分が大好きな近隣店を月替わりで紹介できる地域のハブ店舗へ！\n\n` +
+      `「自店でも看板娘を置いてみたい」「詳しい資料を見たい」という場合は、本メールへそのまま「通常導入の資料希望」とご返信ください。\n\n` +
+      `----------------------------------------\n` +
+      `ご縁ガール運営事務局\n` +
+      `運営担当：菊地 孝史\n` +
+      `電話番号：090-1056-8611\n` +
+      `Email: goengirl.ipc@gmail.com\n` +
+      `----------------------------------------`;
+  } else if (emailType === 'PARTNERSHIP_OFFER') {
+    subject = `【ご縁ガール正式参加のご案内】等身大パネル・専属キャラ・月4本動画でファンを作る（物販回収モデル）`;
+    body = `${name} 様\n\n` +
+      `ご縁ガール運営事務局の菊地でございます。\n\n` +
+      `貴施設【${name}】様へ、ご縁ガール公式パートナー（通常導入）のご案内をお届けいたします。\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【ご縁ガール 基本コンセプト】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `「自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。『感謝のご縁をつなぐ』地域SNSネットワーク」\n` +
+      `参加店舗同士がお互いを紹介し合うことで、地域全体に新しい出会いと循環を生み出します。\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【通常導入パッケージ（実質初期費用0円の物販回収モデル）】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `1. 貴店専用の等身大パネル（店頭設置・15万円 / SDパネル11万円）\n` +
+      `2. 初回導入グッズ物販で初期パネル代を実質回収！\n` +
+      `   （アクキー100個＋ご縁印100枚＝店頭売上計15万円で実質パネル代0円）\n` +
+      `3. 毎月4本の自社PRショート動画制作・配信（年12万円：月1万円相当／1年契約）\n` +
+      `4. キャラクターライセンス料は永久無料（自社チラシ・POP・メニューに自由に利用可能）\n` +
+      `5. 自分が大好きな近隣店を月替わりで紹介できる地域のハブ店舗へ！\n\n` +
+      `管理画面の操作は不要です。ご相談・資料送付をご希望の場合は、本メールへそのままご返信ください。\n\n` +
+      `▼ WEB本申し込みページ\n` +
+      `https://goen-girl.netlify.app/apply/\n\n` +
+      `----------------------------------------\n` +
+      `ご縁ガール運営事務局\n` +
+      `運営担当：菊地 孝史\n` +
+      `電話番号：090-1056-8611\n` +
+      `Email: goengirl.ipc@gmail.com\n` +
+      `----------------------------------------`;
+  } else if (emailType === 'PUBLICATION_NOTICE') {
+    subject = `【SNS公開のご報告】貴施設の地域紹介ショート動画が公開されました！`;
+    body = `${name} 様\n\n` +
+      `ご縁ガール運営事務局でございます。\n\n` +
+      `貴施設をご紹介するショート動画が公式SNSに公開されましたのでご報告申し上げます！\n` +
+      `ぜひ貴店のSNSでもシェアやご紹介をいただけますと幸いでございます。\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【次のステップへ：貴店も『紹介する側・看板娘パネル設置店』になりませんか？】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。\n` +
+      `等身大パネル設置＋月4本動画＋初回グッズ15万円売上で初期パネル代実質回収モデル。\n` +
+      `ライセンス料はずっと永久無料です。\n\n` +
+      `「自店でも看板娘を置きたい！」という場合は、本メールへご返信いただければすぐにご案内いたします。\n\n` +
+      `----------------------------------------\n` +
+      `ご縁ガール運営事務局\n` +
+      `運営担当：菊地 孝史\n` +
+      `電話番号：090-1056-8611\n` +
+      `Email: goengirl.ipc@gmail.com\n` +
+      `----------------------------------------`;
+  }
+
+  // ドロップダウンを閉じる
+  const drop = document.getElementById('email-dropdown-' + spotId);
+  if (drop) drop.style.display = 'none';
+
+  // メーラーを起動
+  const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.location.href = mailtoUrl;
+}
+
+window.toggleEmailDropdown = toggleEmailDropdown;
+window.sendEmailToSpot = sendEmailToSpot;

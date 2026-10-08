@@ -310,10 +310,26 @@
         <div class="form-group"><label class="form-label">役職・ご担当 <span style="color:var(--danger);">*</span></label><input id="reg-contact-role" class="form-input" required></div>
         <div class="form-group"><label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label><input id="reg-contact-email" type="email" class="form-input" required></div>
         <div class="form-group"><label class="form-label">電話番号（任意）</label><input id="reg-contact-phone" type="tel" class="form-input"></div>
+
+        <!-- 💡 参加企業・店舗として通常導入したい場合の選択肢 -->
+        <div style="background: linear-gradient(135deg, #fff9fa 0%, #fff5f6 100%); border: 2px solid #e89ba9; border-radius: 10px; padding: 16px 18px; margin: 18px 0; box-shadow: 0 2px 8px rgba(176,27,76,0.06);">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <span style="font-size: 20px;">🎀</span>
+            <strong style="color: #90113c; font-size: 14.5px;">貴店も「看板娘の等身大パネル」と「自社衣装キャラ」で正式参加しませんか？</strong>
+          </div>
+          <p style="font-size: 12.5px; color: #444; margin: 0 0 10px; line-height: 1.6;">
+            今回の無料紹介枠だけでなく、<strong>「自店舗専用の等身大パネル店頭設置」＋「月4本の自社PRショート動画」＋「オリジナル限定グッズ販売（完売で初期パネル代15万円は実質回収できる物販モデル）」</strong>の通常導入パッケージもございます。（※キャラクターのライセンス料は永久無料）
+          </p>
+          <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; background: #fff; padding: 10px 14px; border-radius: 6px; border: 1px solid #e89ba9;">
+            <input type="checkbox" id="reg-want-partnership-info" name="want_partnership_info" style="margin-top: 3px;">
+            <span>自店での通常導入（等身大パネル・専属キャラクター・月4本動画制作）の詳しい案内・資料をメールで希望する</span>
+          </label>
+        </div>
+
         <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required style="margin-top:4px;"><span>入力した内容は自施設の公式情報であり、選ばれた場合に承諾した内容・写真を用いた30〜60秒の紹介動画が、紹介元、またはご縁ガールプロジェクトに参加している企業・店舗の公式SNSで配信されることを確認しました。</span></label>
                 <div class="btn-group" style="margin-top: 20px;">
           <button type="submit" class="btn btn-primary" id="btn-submit-registration" style="padding: 14px 28px; font-size: 16px; font-weight: 800; width: 100%; justify-content: center; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.3);">
-            <span>🚀 公式情報と写真を登録する（紹介先マイページ発行）</span>
+            <span>🚀 公式情報と写真を登録する（完了メール・進捗通知を受信）</span>
           </button>
         </div>
       </form>
@@ -583,7 +599,7 @@
 
   <script src="../js/firebase_config.js"></script>
   <script src="../js/api_client.js"></script>
-  <script src="spot.js?v=20261008_viral_v1"></script>
+  <script src="spot.js?v=20261008_email_v1"></script>
 
   <!-- Modal: 登録完了モーダル -->
   <div class="spot-modal-backdrop" id="modal-registration-complete">
@@ -601,15 +617,18 @@
           <div id="modal-complete-asset-thumbs" style="display: flex; gap: 8px; overflow-x: auto; padding: 6px 0;"></div>
         </div>
 
-        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
-          <strong style="color: #166534; font-size: 13px; display: block; margin-bottom: 4px;">🔑 あなた専用の「紹介先マイページ」が発行されました</strong>
-          <p style="font-size: 12px; color: #166534; margin-bottom: 8px; line-height: 1.5;">
-            この専用URLから、いつでも写真の追加・差し替え、掲載内容の変更、紹介配信の停止を行えます。
-          </p>
-          <div style="display: flex; gap: 6px;">
-            <input type="text" id="modal-complete-mypage-url" readonly style="flex: 1; font-size: 11px; padding: 6px 8px; border: 1px solid #86efac; border-radius: 4px; background: #fff;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="copyMyPageUrlFromModal()" style="white-space: nowrap; font-size: 11px;">📋 URLコピー</button>
+        
+        <!-- 📧 メール連絡最優先のご案内ボックス -->
+        <div style="background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 16px 18px; margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <span style="font-size: 22px;">📧</span>
+            <strong style="color: #166534; font-size: 14.5px;">受付完了メールおよび今後の進捗は、すべてメールでお届けします</strong>
           </div>
+          <p style="font-size: 13px; color: #166534; margin: 0 0 8px; line-height: 1.6;">
+            面倒な管理画面へのログインやURL保存は必要ございません。<br>
+            <strong>「動画制作の進行状況」「完成動画のプレビュー」「SNS公開完了のご報告とURL」</strong>は、すべてご登録いただいたメールアドレス宛に直接お届けいたします。
+          </p>
+          <small style="color: #15803d; font-size: 11.5px; display: block;">※通常導入（パネル設置・月4本動画）の資料を希望された方には、別途ご案内メールをお送りいたします。</small>
         </div>
 
         <div class="operator-card" style="margin: 0;">
@@ -621,9 +640,9 @@
           </div>
         </div>
       </div>
-      <div class="spot-modal-footer">
-        <button type="button" class="btn btn-primary" onclick="proceedToMyPageFromModal()" style="padding: 10px 24px; font-weight: 800;">
-          👉 紹介先マイページを開く
+      <div class="spot-modal-footer" style="display: flex; justify-content: center; gap: 10px;">
+        <button type="button" class="btn btn-primary" onclick="closeRegistrationCompleteModal()" style="padding: 12px 32px; font-weight: 800; font-size: 15px;">
+          ✔ 確認しました（画面を閉じる）
         </button>
       </div>
     </div>

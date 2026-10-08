@@ -75,6 +75,57 @@ function buildContactTemplate({
   let flexMessage = null;
 
   switch (contactType) {
+    case CONTACT_TYPES.REGISTRATION_COMPLETE:
+      subject = `【受付完了】${spot.name} 様 ご縁ガール地域紹介企画・素材登録完了のお知らせ`;
+      bodyText = `${spot.name} 様\n\n` +
+        `この度は、ご縁ガール地域紹介企画への公式情報および写真素材のご登録をいただき、誠にありがとうございます。\n` +
+        `${opInfo.org_name}（担当: ${opInfo.contact_person}）でございます。\n\n` +
+        `■ 登録施設名: ${spot.name}\n` +
+        `■ ご担当者様: ${spotPrivate.contact_person_name || 'ご担当者'} 様\n\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `【今後のご連絡・進捗について】\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `面倒な管理画面へのログインやURL保存は一切不要です。\n` +
+        `・ご紹介ショート動画の制作進捗\n` +
+        `・完成動画のプレビュー\n` +
+        `・SNS公開完了のご報告および投稿URL\n` +
+        `上記はすべて、本メールアドレス宛に直接お届けいたしますのでご安心ください。\n\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `【貴店も「等身大パネル」と「自社衣装キャラ」で正式参加しませんか？】\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `「自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。『感謝のご縁をつなぐ』地域SNSネットワーク」\n\n` +
+        `今回の無料紹介枠だけでなく、自店が「紹介する側」となりファンを呼び込む通常導入パッケージもございます：\n` +
+        `・自店舗専用の等身大パネル店頭設置（来店客がスマホで撮影するフォトスポット化）\n` +
+        `・毎月4本の自社PRショート動画制作・配信（年12万円：月1万円相当／1年契約）\n` +
+        `・初回グッズ（アクキー100個＋ご縁印100枚＝販売価格計15万円の売上で初期パネル代15万円は実質回収可能）\n` +
+        `・キャラクターライセンス料はずっと永久無料（チラシやPOPに自由活用）\n` +
+        `・自分が大好きな近隣店を月替わりで紹介できる地域のハブ店舗へ！\n\n` +
+        `「自店でも看板娘を置いてみたい」「詳しい資料を見たい」という場合は、本メールへそのまま「通常導入の資料希望」とご返信ください。\n\n` +
+        `----------------------------------------\n` +
+        `${opInfo.org_name}\n担当: ${opInfo.contact_person}\n` +
+        `Email: ${opInfo.email} / Tel: ${opInfo.phone}\n` +
+        `----------------------------------------`;
+
+      bodyHtml = `<div style="font-family: sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">` +
+        `<div style="background: linear-gradient(135deg, #0052cc, #0747a6); color: white; padding: 20px; text-align: center;">` +
+        `<h2 style="margin: 0; font-size: 18px;">🌸 公式素材の受付が完了いたしました</h2>` +
+        `</div><div style="padding: 24px;">` +
+        `<p><strong>${spot.name} 様</strong></p>` +
+        `<p>ご縁ガール地域紹介企画への公式情報および写真素材のご登録をいただき、誠にありがとうございます。${opInfo.org_name}でございます。</p>` +
+        `<div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 14px; margin: 16px 0;">` +
+        `<strong style="color: #166534; font-size: 14px;">📧 面倒な管理画面へのログインやURL保存は一切不要です</strong>` +
+        `<p style="margin: 6px 0 0; font-size: 12.5px; color: #166534;">動画の制作進行・完成動画プレビュー・SNS公開URLは、すべて本メールアドレスへ直接お届けいたします。</p>` +
+        `</div>` +
+        `<div style="background: #fff5f7; border: 1px solid #fecdd3; border-radius: 6px; padding: 16px; margin: 16px 0;">` +
+        `<h3 style="margin: 0 0 8px; font-size: 14px; color: #9f1239;">🎀 貴店も「等身大パネル」と「自社衣装キャラ」で正式参加しませんか？</h3>` +
+        `<p style="font-size: 12.5px; color: #4c0519; margin: 0 0 8px; line-height: 1.6;">自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。<br>等身大パネル＋月4本動画＋初回グッズ15万円売上で初期パネル代実質回収モデル。ライセンス料は永久無料です。</p>` +
+        `<p style="font-size: 12px; color: #881337; margin: 0;">※資料をご希望の場合は、本メールへ「通常導入の資料希望」とご返信ください。</p>` +
+        `</div>` +
+        `<hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">` +
+        `<p style="font-size: 12px; color: #64748b;">${opInfo.org_name}<br>TEL: ${opInfo.phone} / MAIL: ${opInfo.email}</p>` +
+        `</div></div>`;
+      break;
+
     case CONTACT_TYPES.PERMISSION_REQUEST:
       subject = `【ご縁ガール地域紹介企画】${spot.name} 様 取材・紹介許可に関するご相談`;
       bodyText = `${spot.name} 様\n\n` +
