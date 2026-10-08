@@ -58,6 +58,11 @@
   to = "/illustrator/"
   status = 301
 
+[[redirects]]
+  from = "/touch"
+  to = "/touch/"
+  status = 301
+
 
 [[headers]]
   for = "/*"
