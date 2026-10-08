@@ -220,6 +220,107 @@ async function verifyInvitation() {
   showInvitationView();
 }
 
+// 招待状URLをお持ちでない・直接ご登録の場合のフォーム表示
+function startDirectRegistration() {
+  const startView = document.getElementById('start-view');
+  const inviteView = document.getElementById('invite-view');
+  const recommenderBox = document.getElementById('invite-recommender-note-box');
+  const sourceMsg = document.getElementById('invite-source-message');
+
+  if (startView) startView.style.display = 'none';
+  if (inviteView) {
+    inviteView.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  if (sourceMsg) {
+    sourceMsg.textContent = '地域紹介・公式SNSショート動画配信のご案内（直接受付）';
+  }
+  if (recommenderBox) {
+    // 直接登録時は推薦文を汎用のご縁ガール看板娘メッセージに変更
+    const recommenderTitle = document.getElementById('invite-recommender-title');
+    const recommenderContent = document.getElementById('invite-recommender-content');
+    if (recommenderTitle) recommenderTitle.textContent = '看板娘キャラクターが貴施設の魅力を心を込めてPRします！';
+    if (recommenderContent) recommenderContent.textContent = '「地域の素晴らしい企業・店舗・施設を、ご縁ガールの看板娘たちがショート動画で発信します。自慢のイチオシメニューや見どころをぜひ教えてください！」';
+  }
+  setupRegistrationDropzone();
+  isPublicRegistration = true;
+}
+
+// バズるショート動画用の台本自動生成・プレビュー同期
+let isExperienceManuallyEdited = false;
+
+function syncAiScriptPreview(force = false) {
+  const experienceEl = document.getElementById('reg-experience');
+  if (!experienceEl) return;
+
+  // ユーザーが手動で編集した場合は上書き防止（force=true時のみ再生成）
+  if (isExperienceManuallyEdited && !force) return;
+
+  const name = document.getElementById('reg-name')?.value.trim() || '貴施設';
+  const mainFeature = document.getElementById('reg-main-feature')?.value.trim() || '';
+  const hookSelect = document.getElementById('reg-hook-type');
+  const hookText = hookSelect ? hookSelect.options[hookSelect.selectedIndex]?.text : '';
+  const featurePoints = document.getElementById('reg-feature-points')?.value.trim() || '';
+
+  const audienceEls = document.querySelectorAll('input[name="target_audience"]:checked');
+  const audiences = Array.from(audienceEls).map(el => el.value);
+
+  if (!mainFeature && !featurePoints) {
+    return;
+  }
+
+  // バズるショート動画の基本構成：
+  // 1. 冒頭フック（2秒）
+  // 2. 主役紹介（名物・看板）
+  // 3. 数字・こだわり・裏付け
+  // 4. ターゲット呼びかけ ＋ 来店アクション
+  let script = '';
+
+  // 1. フック
+  if (hookText) {
+    script += `${hookText.replace(/^[「『]|[/」』]$/g, '')}\n`;
+  }
+
+  // 2. 主役紹介
+  script += `今回ご紹介するのは、${name}のイチオシ「${mainFeature || '看板名物'}」！\n`;
+
+  // 3. こだわり・限定感・数字
+  if (featurePoints) {
+    script += `何と言っても、${featurePoints}という徹底的なこだわりが自慢です。\n`;
+  }
+
+  // 4. ターゲット呼びかけ
+  if (audiences.length > 0) {
+    script += `特に${audiences.join('や')}に最高のスポット！ぜひ立ち寄ってみてね！`;
+  } else {
+    script += `那須観光やドライブの途中に、ぜひ足を運んでみてくださいね！`;
+  }
+
+  experienceEl.value = script;
+}
+
+function regenerateAiScriptPreview() {
+  isExperienceManuallyEdited = false;
+  syncAiScriptPreview(true);
+  const experienceEl = document.getElementById('reg-experience');
+  if (experienceEl) {
+    experienceEl.focus();
+    experienceEl.style.transition = 'background-color 0.3s';
+    experienceEl.style.backgroundColor = '#e6fffa';
+    setTimeout(() => { experienceEl.style.backgroundColor = '#fff'; }, 500);
+  }
+}
+
+// ユーザーが手動で編集したことを検知
+document.addEventListener('DOMContentLoaded', () => {
+  const expEl = document.getElementById('reg-experience');
+  if (expEl) {
+    expEl.addEventListener('input', () => {
+      isExperienceManuallyEdited = true;
+    });
+  }
+});
+
 // ==========================================
 // 3. 登録フォーム送信（画像および店舗情報の完全保存＆完了モーダル表示）
 // ==========================================
@@ -259,6 +360,12 @@ async function submitInvitationRegistration(event) {
   const spotId = 'SPOT_' + Date.now();
   const managementToken = 'SPOT_TOKEN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
 
+  const main_feature = document.getElementById('reg-main-feature')?.value.trim() || '';
+  const hook_type = document.getElementById('reg-hook-type')?.value || '';
+  const feature_points = document.getElementById('reg-feature-points')?.value.trim() || '';
+  const targetAudienceEls = document.querySelectorAll('input[name="target_audience"]:checked');
+  const target_audience = Array.from(targetAudienceEls).map(el => el.value);
+
   const payload = {
     spot_id: spotId,
     management_token: managementToken,
@@ -267,6 +374,10 @@ async function submitInvitationRegistration(event) {
     address,
     category,
     experience,
+    main_feature,
+    hook_type,
+    feature_points,
+    target_audience,
     official_url,
     contact_person_name,
     contact_person_role,
@@ -817,6 +928,9 @@ function escapeHtml(value) {
 window.handleRegistrationFileSelect = handleRegistrationFileSelect;
 window.handleFileSelect = handleFileSelect;
 window.submitInvitationRegistration = submitInvitationRegistration;
+window.startDirectRegistration = startDirectRegistration;
+window.syncAiScriptPreview = syncAiScriptPreview;
+window.regenerateAiScriptPreview = regenerateAiScriptPreview;
 window.deletePendingAsset = deletePendingAsset;
 window.deleteSavedSpotAsset = deleteSavedSpotAsset;
 window.saveSpotProfile = saveSpotProfile;
