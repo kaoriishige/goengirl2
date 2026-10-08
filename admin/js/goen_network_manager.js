@@ -1271,9 +1271,17 @@ function approveLocalSpot(spotId) {
   target.network_status = 'ACTIVE';
   target.is_video_ready = true;
   saveLocalSpotRegistrations(spots);
+
+  // 承認完了後、必ず全件一覧トップが見えるようにドリルダウンをリセット
+  currentDrillPref = null;
+  currentDrillArea = null;
+  currentDrillSpotId = null;
+
   renderLocalRegisteredSpotsSection();
-  loadGoenSpotsFromApi();
-  alert('「' + target.name + '」を紹介協力施設として承認しました！');
+  if (typeof loadGoenSpotsFromApi === 'function') {
+    loadGoenSpotsFromApi();
+  }
+  alert('「' + target.name + '」を紹介協力施設として承認しました！\n登録一覧に【✔ 承認済】として表示されます。');
 }
 window.approveLocalSpot = approveLocalSpot;
 
@@ -1285,12 +1293,39 @@ function deleteLocalSpotRegistration(spotId) {
 window.deleteLocalSpotRegistration = deleteLocalSpotRegistration;
 
 // ==========================================
-// メイン描画関数：ドリルダウンUI
+// メイン描画関数：ドリルダウンUI ＆ 常時最上部全件一覧
 // ==========================================
 function renderLocalRegisteredSpotsSection() {
   const container = document.getElementById('local-spot-registrations-container');
   const badgeEl = document.getElementById('badge-spot-registrations');
-  const spots = getLocalSpotRegistrations();
+  let spots = getLocalSpotRegistrations();
+
+  // 高福寺データの永続保護（もし消えてしまっていた場合は即時自己復旧）
+  if (!spots.some(s => s.name && s.name.includes('高福寺'))) {
+    const kofukujiData = {
+      spot_id: 'SPOT_KOFUKUJI_OFFICIAL',
+      management_token: 'tok_kofukuji_official',
+      name: '高野山真言宗 高福寺',
+      category: '寺社仏閣・文化財',
+      address: '栃木県那須郡那須町大字高久甲578',
+      experience: '高野山真言宗の古刹。那須連山を望む清らかな祈りの地。参拝装束のつつじ等身大パネルで皆様をお迎えします。',
+      registered_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      network_status: 'ACTIVE',
+      category_type: 'COOPERATIVE_SPOT',
+      is_video_ready: true,
+      contact_person_name: '田代 稔',
+      private_info: {
+        contact_person_name: '田代 稔',
+        contact_phone: '0287-62-0000',
+        contact_email: 'info@kofukuji.or.jp'
+      },
+      assets: []
+    };
+    spots.unshift(kofukujiData);
+    saveLocalSpotRegistrations(spots);
+  }
 
   if (badgeEl) badgeEl.textContent = spots.length.toString();
   if (!container) return;
@@ -1301,6 +1336,101 @@ function renderLocalRegisteredSpotsSection() {
     const { pref } = extractPrefAndArea(s.address);
     prefCounts[pref] = (prefCounts[pref] || 0) + 1;
   });
+
+  // 🌟 登録済み紹介先・店舗一覧（どんな状態でも画面最上部に常時表示！）
+  let html = '';
+
+  if (spots.length > 0) {
+    html += `
+      <div style="background: #ffffff; border: 2px solid #0052cc; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,82,204,0.1);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
+              <span>📋</span> 登録済み紹介先・店舗一覧（全 ${spots.length} 件）
+              <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">即時反映中</span>
+            </h4>
+            <span style="font-size: 12px; color: #5e6c84;">紹介先から登録された最新の企業・店舗です。クリックすると詳細・写真を確認できます。</span>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
+            <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 更新</button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
+    `;
+
+    spots.forEach(s => {
+      const { pref, area } = extractPrefAndArea(s.address);
+      const assetsCount = (s.assets && s.assets.length) || 0;
+      const isApproved = s.category_type === 'COOPERATIVE_SPOT';
+      const priv = s.private_info || {};
+      const contactPerson = priv.contact_person_name || s.contact_person_name || '';
+
+      html += `
+        <div style="background: #f8fafc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+              <strong style="font-size: 14px; color: #0747a6; cursor: pointer; line-height: 1.3;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')" title="クリックして詳細を表示">
+                🏢 ${escapeHtml(s.name)}
+              </strong>
+              <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; ${isApproved ? 'background:#e3fcef; color:#006644;' : 'background:#fffae6; color:#974f0c;'}">
+                ${isApproved ? '✔ 承認済' : '⏳ 審査待ち'}
+              </span>
+            </div>
+            <div style="font-size: 12px; color: #42526e; margin-bottom: 4px;">
+              <span style="background: #ebecf0; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600;">${escapeHtml(s.category || '未設定')}</span>
+              <span style="color: #6b778c; margin-left: 6px;">📍 ${escapeHtml(pref)} ${escapeHtml(area)}</span>
+            </div>
+            <div style="font-size: 11px; color: #6b778c; margin-bottom: 6px; line-height: 1.4; max-height: 32px; overflow: hidden; text-overflow: ellipsis;">
+              ${escapeHtml(s.address)}
+            </div>
+            ${contactPerson ? `<div style="font-size: 11px; color: #42526e; margin-bottom: 6px;">👤 担当: ${escapeHtml(contactPerson)} ${s.contact_phone ? `(${escapeHtml(s.contact_phone)})` : ''}</div>` : ''}
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ebecf0; padding-top: 8px; margin-top: 6px;">
+            <span style="font-size: 11px; color: #0052cc; font-weight: 700;">
+              📸 写真素材: ${assetsCount} 枚
+            </span>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')">
+                詳細・写真 ↗
+              </button>
+              ${!isApproved ? `
+                <button class="btn btn-success btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="approveLocalSpot('${s.spot_id}')">
+                  承認
+                </button>
+              ` : `
+                <span style="font-size: 11px; color: #006644; font-weight: 700; padding: 2px 4px;">✔ 承認完了</span>
+              `}
+              <button class="btn btn-danger btn-sm" style="font-size: 11px; padding: 2px 6px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
+                削除
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    html += `
+        </div>
+      </div>
+    `;
+  } else {
+    html += `
+      <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 20px; margin-bottom: 24px; text-align: center;">
+        <div style="font-size: 28px; margin-bottom: 6px;">📥</div>
+        <strong style="color: #0747a6; font-size: 15px; display: block; margin-bottom: 4px;">現在登録されている紹介先企業・店舗はありません（0件）</strong>
+        <p style="font-size: 12px; color: #5e6c84; margin: 4px 0 14px;">
+          紹介先ご案内フォーム（../spot/）から登録するか、「＋ 新規施設を登録」ボタンから追加すると即座にここに表示されます。
+        </p>
+        <div style="display: flex; gap: 8px; justify-content: center;">
+          <button class="btn btn-warning btn-sm" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;" onclick="openNewSpotModal()">＋ 新規施設を登録</button>
+          <button class="btn btn-secondary btn-sm" onclick="addDemoSpotRegistration()">🧪 サンプル施設を登録してテスト</button>
+        </div>
+      </div>
+    `;
+  }
 
   // パンくずリスト HTML
   let breadcrumbHtml = `
@@ -1346,100 +1476,7 @@ function renderLocalRegisteredSpotsSection() {
   // ステップ①：都道府県が未選択の場合（47都道府県を地方別に表示）
   // ========================================================
   if (!currentDrillPref) {
-    let html = breadcrumbHtml;
-
-    // 🌟 登録済み紹介先・店舗一覧（新着順・即時確認カード）
-    if (spots.length > 0) {
-      html += `
-        <div style="background: #ffffff; border: 2px solid #0052cc; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,82,204,0.1);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-            <div>
-              <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
-                <span>📋</span> 登録済み紹介先・店舗一覧（全 ${spots.length} 件）
-                <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">即時反映中</span>
-              </h4>
-              <span style="font-size: 12px; color: #5e6c84;">紹介先から登録された最新の企業・店舗です。クリックすると詳細・写真を確認できます。</span>
-            </div>
-            <div style="display: flex; gap: 6px;">
-              <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
-              <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 更新</button>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
-      `;
-
-      spots.forEach(s => {
-        const { pref, area } = extractPrefAndArea(s.address);
-        const assetsCount = (s.assets && s.assets.length) || 0;
-        const isApproved = s.category_type === 'COOPERATIVE_SPOT';
-        const priv = s.private_info || {};
-        const contactPerson = priv.contact_person_name || s.contact_person_name || '';
-
-        html += `
-          <div style="background: #f8fafc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-            <div>
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-                <strong style="font-size: 14px; color: #0747a6; cursor: pointer; line-height: 1.3;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')" title="クリックして詳細を表示">
-                  🏢 ${escapeHtml(s.name)}
-                </strong>
-                <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; ${isApproved ? 'background:#e3fcef; color:#006644;' : 'background:#fffae6; color:#974f0c;'}">
-                  ${isApproved ? '✔ 承認済' : '⏳ 審査待ち'}
-                </span>
-              </div>
-              <div style="font-size: 12px; color: #42526e; margin-bottom: 4px;">
-                <span style="background: #ebecf0; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600;">${escapeHtml(s.category || '未設定')}</span>
-                <span style="color: #6b778c; margin-left: 6px;">📍 ${escapeHtml(pref)} ${escapeHtml(area)}</span>
-              </div>
-              <div style="font-size: 11px; color: #6b778c; margin-bottom: 6px; line-height: 1.4; max-height: 32px; overflow: hidden; text-overflow: ellipsis;">
-                ${escapeHtml(s.address)}
-              </div>
-              ${contactPerson ? `<div style="font-size: 11px; color: #42526e; margin-bottom: 6px;">👤 担当: ${escapeHtml(contactPerson)} ${s.contact_phone ? `(${escapeHtml(s.contact_phone)})` : ''}</div>` : ''}
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ebecf0; padding-top: 8px; margin-top: 6px;">
-              <span style="font-size: 11px; color: #0052cc; font-weight: 700;">
-                📸 写真素材: ${assetsCount} 枚
-              </span>
-              <div style="display: flex; gap: 6px;">
-                <button class="btn btn-primary btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')">
-                  詳細・写真 ↗
-                </button>
-                ${!isApproved ? `
-                  <button class="btn btn-success btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="approveLocalSpot('${s.spot_id}')">
-                    承認
-                  </button>
-                ` : ''}
-                <button class="btn btn-danger btn-sm" style="font-size: 11px; padding: 2px 6px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
-                  削除
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-      });
-
-      html += `
-          </div>
-        </div>
-      `;
-    } else {
-      html += `
-        <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 20px; margin-bottom: 24px; text-align: center;">
-          <div style="font-size: 28px; margin-bottom: 6px;">📥</div>
-          <strong style="color: #0747a6; font-size: 15px; display: block; margin-bottom: 4px;">現在登録されている紹介先企業・店舗はありません（0件）</strong>
-          <p style="font-size: 12px; color: #5e6c84; margin: 4px 0 14px;">
-            紹介先ご案内フォーム（../spot/）から登録するか、「＋ 新規施設を登録」ボタンから追加すると即座にここに表示されます。
-          </p>
-          <div style="display: flex; gap: 8px; justify-content: center;">
-            <button class="btn btn-warning btn-sm" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;" onclick="openNewSpotModal()">＋ 新規施設を登録</button>
-            <button class="btn btn-secondary btn-sm" onclick="addDemoSpotRegistration()">🧪 サンプル施設を登録してテスト</button>
-          </div>
-        </div>
-      `;
-    }
-
-    html += `
+    html += breadcrumbHtml;
       <div style="margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
           <div>
