@@ -1115,10 +1115,12 @@ let currentDrillPref = null;   // 選択中の都道府県名 (例: "栃木県")
 let currentDrillArea = null;   // 選択中の地域名 (例: "那須町", "全域")
 let currentDrillSpotId = null; // 選択中の施設ID (例: "SPOT_xxx")
 
-// 住所から都道府県と地域エリアを抽出
+// 住所から都道府県と地域エリアを抽出（県名省略時のフォールバック推定付き）
 function extractPrefAndArea(address) {
-  if (!address) return { pref: 'その他', area: '全域・その他' };
-  let foundPref = 'その他';
+  if (!address) return { pref: 'その他・未分類', area: '全域・その他' };
+  let foundPref = '';
+
+  // 1. 完全一致・前方一致チェック
   for (const r of JAPAN_PREFECTURES_TREE) {
     for (const p of r.prefs) {
       if (address.includes(p) || address.startsWith(p.replace(/[都府県]/, ''))) {
@@ -1126,11 +1128,33 @@ function extractPrefAndArea(address) {
         break;
       }
     }
-    if (foundPref !== 'その他') break;
+    if (foundPref) break;
+  }
+
+  // 2. 県名省略時の主要市区町村からの自動推定フォールバック
+  if (!foundPref) {
+    const tochigiKeywords = ['那須', '塩原', '大田原', '日光', '宇都宮', '足利', '佐野', '鹿沼', '小山', '真岡', '矢板', 'さくら', '烏山', '下野', '益子', '茂木', '市貝', '芳賀', '壬生', '野木', '塩谷', '高根沢'];
+    if (tochigiKeywords.some(kw => address.includes(kw))) {
+      foundPref = '栃木県';
+    } else if (['新宿', '渋谷', '港区', '中央区', '千代田区', '世田谷', '品川', '八王子', '立川'].some(kw => address.includes(kw))) {
+      foundPref = '東京都';
+    } else if (['横浜', '川崎', '鎌倉', '箱根', '相模原', '藤沢', '小田原'].some(kw => address.includes(kw))) {
+      foundPref = '神奈川県';
+    } else if (['さいたま', '川越', '熊谷', '川口', '所沢', '秩父'].some(kw => address.includes(kw))) {
+      foundPref = '埼玉県';
+    } else if (['千葉', '市川', '船橋', '松戸', '柏', '成田'].some(kw => address.includes(kw))) {
+      foundPref = '千葉県';
+    } else if (['大阪', '堺', '梅田', '難波'].some(kw => address.includes(kw))) {
+      foundPref = '大阪府';
+    } else if (['京都', '宇治', '祇園', '嵐山'].some(kw => address.includes(kw))) {
+      foundPref = '京都府';
+    } else {
+      foundPref = 'その他・未分類';
+    }
   }
 
   let rest = address;
-  if (foundPref !== 'その他') {
+  if (foundPref !== 'その他・未分類') {
     rest = rest.replace(foundPref, '').trim();
   }
 
@@ -1323,14 +1347,106 @@ function renderLocalRegisteredSpotsSection() {
   // ========================================================
   if (!currentDrillPref) {
     let html = breadcrumbHtml;
+
+    // 🌟 登録済み紹介先・店舗一覧（新着順・即時確認カード）
+    if (spots.length > 0) {
+      html += `
+        <div style="background: #ffffff; border: 2px solid #0052cc; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,82,204,0.1);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
+                <span>📋</span> 登録済み紹介先・店舗一覧（全 ${spots.length} 件）
+                <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">即時反映中</span>
+              </h4>
+              <span style="font-size: 12px; color: #5e6c84;">紹介先から登録された最新の企業・店舗です。クリックすると詳細・写真を確認できます。</span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
+              <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 更新</button>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
+      `;
+
+      spots.forEach(s => {
+        const { pref, area } = extractPrefAndArea(s.address);
+        const assetsCount = (s.assets && s.assets.length) || 0;
+        const isApproved = s.category_type === 'COOPERATIVE_SPOT';
+        const priv = s.private_info || {};
+        const contactPerson = priv.contact_person_name || s.contact_person_name || '';
+
+        html += `
+          <div style="background: #f8fafc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                <strong style="font-size: 14px; color: #0747a6; cursor: pointer; line-height: 1.3;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')" title="クリックして詳細を表示">
+                  🏢 ${escapeHtml(s.name)}
+                </strong>
+                <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; ${isApproved ? 'background:#e3fcef; color:#006644;' : 'background:#fffae6; color:#974f0c;'}">
+                  ${isApproved ? '✔ 承認済' : '⏳ 審査待ち'}
+                </span>
+              </div>
+              <div style="font-size: 12px; color: #42526e; margin-bottom: 4px;">
+                <span style="background: #ebecf0; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600;">${escapeHtml(s.category || '未設定')}</span>
+                <span style="color: #6b778c; margin-left: 6px;">📍 ${escapeHtml(pref)} ${escapeHtml(area)}</span>
+              </div>
+              <div style="font-size: 11px; color: #6b778c; margin-bottom: 6px; line-height: 1.4; max-height: 32px; overflow: hidden; text-overflow: ellipsis;">
+                ${escapeHtml(s.address)}
+              </div>
+              ${contactPerson ? `<div style="font-size: 11px; color: #42526e; margin-bottom: 6px;">👤 担当: ${escapeHtml(contactPerson)} ${s.contact_phone ? `(${escapeHtml(s.contact_phone)})` : ''}</div>` : ''}
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ebecf0; padding-top: 8px; margin-top: 6px;">
+              <span style="font-size: 11px; color: #0052cc; font-weight: 700;">
+                📸 写真素材: ${assetsCount} 枚
+              </span>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn btn-primary btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')">
+                  詳細・写真 ↗
+                </button>
+                ${!isApproved ? `
+                  <button class="btn btn-success btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="approveLocalSpot('${s.spot_id}')">
+                    承認
+                  </button>
+                ` : ''}
+                <button class="btn btn-danger btn-sm" style="font-size: 11px; padding: 2px 6px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
+                  削除
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+    } else {
+      html += `
+        <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 20px; margin-bottom: 24px; text-align: center;">
+          <div style="font-size: 28px; margin-bottom: 6px;">📥</div>
+          <strong style="color: #0747a6; font-size: 15px; display: block; margin-bottom: 4px;">現在登録されている紹介先企業・店舗はありません（0件）</strong>
+          <p style="font-size: 12px; color: #5e6c84; margin: 4px 0 14px;">
+            紹介先ご案内フォーム（../spot/）から登録するか、「＋ 新規施設を登録」ボタンから追加すると即座にここに表示されます。
+          </p>
+          <div style="display: flex; gap: 8px; justify-content: center;">
+            <button class="btn btn-warning btn-sm" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;" onclick="openNewSpotModal()">＋ 新規施設を登録</button>
+            <button class="btn btn-secondary btn-sm" onclick="addDemoSpotRegistration()">🧪 サンプル施設を登録してテスト</button>
+          </div>
+        </div>
+      `;
+    }
+
     html += `
       <div style="margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
           <div>
             <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
-              🗾 ステップ①：都道府県を選択してください
+              🗾 都道府県から絞り込み検索
             </h4>
-            <span style="font-size: 12px; color: #5e6c84;">日本全国47都道府県の中から、確認・管理したい県をクリックしてください。</span>
+            <span style="font-size: 12px; color: #5e6c84;">都道府県をクリックすると、その県内のエリア一覧へドリルダウンします。</span>
           </div>
           <div style="display: flex; gap: 8px;">
             <button class="btn btn-secondary btn-sm" style="font-size: 11px; border: 1px solid #0052cc; color: #0052cc;" onclick="addDemoSpotRegistration()">
@@ -1370,6 +1486,27 @@ function renderLocalRegisteredSpotsSection() {
         </div>
       `;
     });
+
+    // その他・未分類がある場合も表示
+    const otherCount = prefCounts['その他・未分類'] || 0;
+    if (otherCount > 0) {
+      html += `
+        <div style="background: #fff8f5; border: 1px solid #ffbdad; border-radius: 8px; padding: 12px 14px;">
+          <div style="font-size: 13px; font-weight: 800; color: #bf2600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <span>⚠️</span> <span>県名未特定・その他</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button onclick="selectDrillPref('その他・未分類')" 
+                    style="padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: 800; border: 1px solid #de350b; background: #de350b; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+              <span>その他・未分類</span>
+              <span style="font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #fff; color: #de350b; font-weight: 700;">
+                ${otherCount}
+              </span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
 
     html += `
         </div>
@@ -1640,3 +1777,215 @@ function renderLocalRegisteredSpotsSection() {
 }
 
 window.renderLocalRegisteredSpotsSection = renderLocalRegisteredSpotsSection;
+
+// ==========================================
+// 紹介先施設 新規登録モーダル (openNewSpotModal)
+// ==========================================
+function openNewSpotModal() {
+  let modalEl = document.getElementById('modal-new-goen-spot');
+  if (!modalEl) {
+    modalEl = document.createElement('div');
+    modalEl.id = 'modal-new-goen-spot';
+    modalEl.style.cssText = `
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(9, 30, 66, 0.54); z-index: 10000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; backdrop-filter: blur(2px);
+    `;
+    modalEl.innerHTML = `
+      <div style="background: #fff; border-radius: 12px; width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 30px rgba(0,0,0,0.24); padding: 24px; position: relative; box-sizing: border-box;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ebecf0; padding-bottom: 12px; margin-bottom: 18px;">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
+            <span>🏢</span> 紹介先企業・店舗の新規登録
+          </h3>
+          <button type="button" onclick="closeNewSpotModal()" style="border: none; background: transparent; font-size: 22px; cursor: pointer; color: #6b778c; padding: 4px;">✕</button>
+        </div>
+
+        <form id="form-new-goen-spot" onsubmit="handleNewSpotSubmit(event)">
+          <div style="margin-bottom: 14px;">
+            <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
+              施設・企業・店舗名 <span style="color: #de350b;">*</span>
+            </label>
+            <input type="text" id="new-spot-name" required placeholder="例: 那須クラフト珈琲 湯本店" style="width: 100%; padding: 8px 12px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 14px; box-sizing: border-box;">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
+                業種区分 <span style="color: #de350b;">*</span>
+              </label>
+              <select id="new-spot-category" required style="width: 100%; padding: 8px 12px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                <option value="飲食店・カフェ">飲食店・カフェ</option>
+                <option value="温泉・温浴施設">温泉・温浴施設</option>
+                <option value="宿泊・ホテル・旅館">宿泊・ホテル・旅館</option>
+                <option value="観光・レジャー施設">観光・レジャー施設</option>
+                <option value="特産品・ショップ・土産">特産品・ショップ・土産</option>
+                <option value="寺社仏閣・文化財">寺社仏閣・文化財</option>
+                <option value="その他サービス">その他サービス</option>
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
+                所在地（住所） <span style="color: #de350b;">*</span>
+              </label>
+              <input type="text" id="new-spot-address" required placeholder="例: 栃木県那須郡那須町湯本123" style="width: 100%; padding: 8px 12px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+            </div>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
+              体験内容・おすすめポイント（見どころ）
+            </label>
+            <textarea id="new-spot-experience" rows="3" placeholder="例: 那須高原の湧き水で淹れる自家焙煎スペシャルティコーヒーと手作りスコーンが自慢です。" style="width: 100%; padding: 8px 12px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; box-sizing: border-box;"></textarea>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
+              公式サイト / SNSリンク (任意)
+            </label>
+            <input type="url" id="new-spot-url" placeholder="https://..." style="width: 100%; padding: 8px 12px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+          </div>
+
+          <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+            <div style="font-size: 12px; font-weight: 700; color: #42526e; margin-bottom: 8px;">👤 ご担当者様情報（非公開・管理用）</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
+              <input type="text" id="new-spot-contact-name" placeholder="ご担当者名 (例: 田中 太郎)" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+              <input type="text" id="new-spot-contact-role" placeholder="役職・部署 (例: 店長)" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <input type="tel" id="new-spot-contact-phone" placeholder="電話番号 (例: 0287-00-0000)" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+              <input type="email" id="new-spot-contact-email" placeholder="メールアドレス" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+            </div>
+          </div>
+
+          <div style="margin-bottom: 18px;">
+            <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
+              📸 写真素材の登録（複数可・Base64保存）
+            </label>
+            <input type="file" id="new-spot-photos" accept="image/*" multiple onchange="handleNewSpotPhotoSelect(event)" style="font-size: 12px; margin-bottom: 8px;">
+            <div id="new-spot-photo-preview" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #ebecf0; padding-top: 14px;">
+            <button type="button" onclick="closeNewSpotModal()" class="btn btn-secondary" style="font-weight: 600; padding: 8px 16px;">キャンセル</button>
+            <button type="submit" id="btn-save-new-spot" class="btn btn-primary" style="background: #0052cc; color: #fff; font-weight: 700; padding: 8px 24px; border: none; border-radius: 6px; cursor: pointer;">登録を確定する</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modalEl);
+  }
+
+  // フォーム初期化
+  const form = document.getElementById('form-new-goen-spot');
+  if (form) form.reset();
+  const preview = document.getElementById('new-spot-photo-preview');
+  if (preview) preview.innerHTML = '';
+  window._newSpotPendingAssets = [];
+
+  modalEl.style.display = 'flex';
+}
+
+async function handleNewSpotPhotoSelect(e) {
+  const files = Array.from(e.target.files || []);
+  const preview = document.getElementById('new-spot-photo-preview');
+  if (!preview) return;
+  preview.innerHTML = '';
+  window._newSpotPendingAssets = [];
+
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    try {
+      const dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+      window._newSpotPendingAssets.push({
+        asset_id: 'AST_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+        original_name: file.name,
+        dataUrl
+      });
+      const img = document.createElement('img');
+      img.src = dataUrl;
+      img.style.cssText = 'width: 60px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #dfe1e6;';
+      preview.appendChild(img);
+    } catch (_) {}
+  }
+}
+
+function closeNewSpotModal() {
+  const modalEl = document.getElementById('modal-new-goen-spot');
+  if (modalEl) modalEl.style.display = 'none';
+}
+
+async function handleNewSpotSubmit(e) {
+  e.preventDefault();
+  const name = document.getElementById('new-spot-name').value.trim();
+  const category = document.getElementById('new-spot-category').value;
+  const address = document.getElementById('new-spot-address').value.trim();
+  const experience = document.getElementById('new-spot-experience').value.trim();
+  const official_url = document.getElementById('new-spot-url').value.trim();
+  const contact_person_name = document.getElementById('new-spot-contact-name').value.trim();
+  const contact_person_role = document.getElementById('new-spot-contact-role').value.trim();
+  const contact_phone = document.getElementById('new-spot-contact-phone').value.trim();
+  const contact_email = document.getElementById('new-spot-contact-email').value.trim();
+
+  if (!name || !address) {
+    alert('施設名と所在地は必須入力です。');
+    return;
+  }
+
+  const spotId = 'SPOT_' + Date.now();
+  const managementToken = 'tok_' + Math.random().toString(36).substr(2, 10);
+  const assets = window._newSpotPendingAssets || [];
+
+  const newSpot = {
+    spot_id: spotId,
+    management_token: managementToken,
+    name,
+    category,
+    address,
+    experience,
+    official_url,
+    registered_at: new Date().toISOString(),
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    network_status: 'ACTIVE',
+    category_type: 'COOPERATIVE_SPOT',
+    is_video_ready: assets.length > 0,
+    private_info: {
+      contact_person_name,
+      contact_person_role,
+      contact_phone,
+      contact_email
+    },
+    contact_person_name,
+    contact_phone,
+    contact_email,
+    assets
+  };
+
+  const spots = getLocalSpotRegistrations();
+  spots.unshift(newSpot);
+  saveLocalSpotRegistrations(spots);
+
+  // ドリルダウン初期化して新着一覧を表示
+  currentDrillPref = null;
+  currentDrillArea = null;
+  currentDrillSpotId = null;
+
+  closeNewSpotModal();
+  renderLocalRegisteredSpotsSection();
+  if (typeof loadGoenSpotsFromApi === 'function') {
+    loadGoenSpotsFromApi();
+  }
+
+  alert(`✅ 紹介先「${name}」を正常に登録しました！\n登録一覧の最上部に即時反映されました。`);
+}
+
+window.openNewSpotModal = openNewSpotModal;
+window.closeNewSpotModal = closeNewSpotModal;
+window.handleNewSpotPhotoSelect = handleNewSpotPhotoSelect;
+window.handleNewSpotSubmit = handleNewSpotSubmit;
