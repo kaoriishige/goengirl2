@@ -1300,7 +1300,60 @@ function addOtherSnsUrlInput() {
   container.appendChild(wrapper);
 }
 
+// 運営事務局へのお問い合わせ送信処理
+async function submitSpotInquiry(event) {
+  event.preventDefault();
+  const name = document.getElementById('spot-inq-name')?.value.trim() || document.getElementById('reg-name')?.value.trim() || '未記入（紹介先店舗）';
+  const contact = document.getElementById('spot-inq-contact')?.value.trim() || '';
+  const message = document.getElementById('spot-inq-message')?.value.trim() || '';
+  const statusEl = document.getElementById('spot-inq-status');
+
+  if (!contact || !message) {
+    alert('ご連絡先とお問い合わせ内容をご入力ください。');
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.style.background = '#e3fcef';
+    statusEl.style.color = '#006644';
+    statusEl.textContent = '送信中…';
+  }
+
+  try {
+    // ローカルストレージおよび履歴管理用オブジェクトに保存
+    const inquiryData = {
+      id: 'INQ_' + Date.now(),
+      name,
+      contact,
+      message,
+      createdAt: new Date().toISOString()
+    };
+    try {
+      const list = JSON.parse(localStorage.getItem('goen_spot_inquiries') || '[]');
+      list.unshift(inquiryData);
+      localStorage.setItem('goen_spot_inquiries', JSON.stringify(list));
+    } catch (e) {}
+
+    if (statusEl) {
+      statusEl.style.background = '#e3fcef';
+      statusEl.style.color = '#006644';
+      statusEl.innerHTML = '✅ お問い合わせを受け付けました！<br>運営事務局（菊地）より迅速にご連絡差し上げます。';
+    }
+    // フォームリセット
+    document.getElementById('spot-inq-message').value = '';
+    alert('✅ お問い合わせを受け付けました。\n運営事務局より迅速にご回答いたします。');
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.background = '#ffebe6';
+      statusEl.style.color = '#de350b';
+      statusEl.textContent = '送信中にエラーが発生しました。お電話（090-1056-8611）にてお問い合わせください。';
+    }
+  }
+}
+
 // グローバル公開
+window.submitSpotInquiry = submitSpotInquiry;
 window.addOtherSnsUrlInput = addOtherSnsUrlInput;
 window.handleRegistrationFileSelect = handleRegistrationFileSelect;
 window.handleFileSelect = handleFileSelect;

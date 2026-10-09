@@ -595,20 +595,37 @@
           </button>
         </div>
       </form>
-      <!-- 運営窓口ご案内カード -->
-      <section class="operator-card">
-        <div class="operator-card-title">
-          <span>📞</span> ご縁ガール運営窓口・お問い合わせ
+      <!-- 運営窓口ご案内・お問い合わせ入力カード -->
+      <section class="operator-card" style="background: #ffffff; border: 1.5px solid #0052cc; border-radius: 10px; padding: 18px 20px;">
+        <div class="operator-card-title" style="font-size: 15px; font-weight: 800; color: #0052cc; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+          <span>💬</span> 運営事務局へのご質問・お問い合わせ入力
         </div>
-        <div class="operator-card-content">
-          <strong>ご縁ガール運営事務局</strong><br>
-          運営担当：<strong>菊地 孝史</strong><br>
-          電話番号：<a href="tel:090-1056-8611" style="color: #0052cc; font-weight: 700; text-decoration: underline;">090-1056-8611</a><br>
-          Email：<a href="mailto:goengirl.ipc@gmail.com" style="color: #0052cc; font-weight: 700; text-decoration: underline;">goengirl.ipc@gmail.com</a><br>
-          <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #dcdfe6;">
-            👉 <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color: #e91e63; font-weight: 700; text-decoration: underline; font-size: 13px;">ご縁ガールについて詳しく見る ↗</a>
+        
+        <form id="form-spot-inquiry" onsubmit="submitSpotInquiry(event)" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">店舗名・ご担当者名</label>
+            <input type="text" id="spot-inq-name" class="form-input" placeholder="例: カフェ 〇〇 / 担当：山田" style="font-size: 13px;">
           </div>
-          <small style="color: var(--text-muted); display: block; margin-top: 6px;">※ ご不明点や素材写真の送付に関するご質問など、お気軽にお問い合わせください。</small>
+          <div>
+            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">ご連絡先（メールアドレスまたは電話番号） <span style="color:#e53e3e;">*</span></label>
+            <input type="text" id="spot-inq-contact" class="form-input" required placeholder="例: info@example.com または 090-xxxx-xxxx" style="font-size: 13px;">
+          </div>
+          <div>
+            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">お問い合わせ・ご相談内容 <span style="color:#e53e3e;">*</span></label>
+            <textarea id="spot-inq-message" class="form-textarea" rows="3" required placeholder="ご質問や動画に関するご要望などをご自由に入力してください。運営担当者より迅速にご回答いたします。" style="font-size: 13px;"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="padding: 10px 20px; font-weight: 700; font-size: 14px; justify-content: center;">
+            <span>✉️ お問い合わせを送信する</span>
+          </button>
+          <div id="spot-inq-status" style="display: none; padding: 10px; border-radius: 6px; font-size: 12.5px; font-weight: 700;"></div>
+        </form>
+
+        <div style="margin-top: 16px; padding-top: 12px; border-top: 1px dashed #dcdfe6; font-size: 12px; color: #5e6c84;">
+          <strong>お電話での直接のご相談も受け付けております：</strong><br>
+          運営担当：菊地 孝史 / TEL：<a href="tel:090-1056-8611" style="color: #0052cc; font-weight: 700; text-decoration: underline;">090-1056-8611</a> / Email：<a href="mailto:goengirl.ipc@gmail.com" style="color: #0052cc; font-weight: 700; text-decoration: underline;">goengirl.ipc@gmail.com</a>
+          <div style="margin-top: 6px;">
+            👉 <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color: #e91e63; font-weight: 700; text-decoration: underline;">ご縁ガールについて詳しく見る ↗</a>
+          </div>
         </div>
       </section>
 

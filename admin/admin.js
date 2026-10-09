@@ -2243,7 +2243,7 @@ function renderAdminPartnerInquiries() {
     return;
   }
 
-  // 全店舗の問い合わせを集約
+  // 全店舗および紹介先からの問い合わせを集約
   let allInquiries = [];
   Object.keys(db).forEach(shopId => {
     const shop = db[shopId];
@@ -2255,6 +2255,26 @@ function renderAdminPartnerInquiries() {
       });
     });
   });
+
+  // 紹介先店舗（spot）から届いたWeb問い合わせを追加
+  try {
+    const spotInquiries = JSON.parse(localStorage.getItem('goen_spot_inquiries') || '[]');
+    spotInquiries.forEach(sinq => {
+      allInquiries.push({
+        shopId: 'SPOT',
+        shopName: sinq.name || '紹介先店舗',
+        inq: {
+          id: sinq.id,
+          date: sinq.createdAt ? sinq.createdAt.substring(0, 16).replace('T', ' ') : '',
+          category: '紹介先・承諾質問',
+          subject: (sinq.message || '').substring(0, 24) + '…',
+          message: `${sinq.message}\n(連絡先: ${sinq.contact || '未記入'})`,
+          status: sinq.status || '未対応（Web受付）',
+          reply: sinq.reply || ''
+        }
+      });
+    });
+  } catch (e) {}
 
   // 日時降順ソート
   allInquiries.sort((a, b) => (b.inq.date || "").localeCompare(a.inq.date || ""));
@@ -2422,6 +2442,21 @@ function renderAdminDeliveries() {
 
 // モーダル操作: 問い合わせ回答
 function openAdminReplyModal(shopId, inqId) {
+  if (shopId === 'SPOT') {
+    const list = JSON.parse(localStorage.getItem('goen_spot_inquiries') || '[]');
+    const inq = list.find(x => x.id === inqId);
+    if (!inq) return;
+    document.getElementById("reply-shop-id").value = 'SPOT';
+    document.getElementById("reply-inq-id").value = inqId;
+    document.getElementById("modal-reply-subject").textContent = '【紹介先店舗からの質問】';
+    document.getElementById("modal-reply-meta").textContent = `店舗: ${inq.name || '未記入'} | 連絡先: ${inq.contact} | 送信日時: ${inq.createdAt ? inq.createdAt.substring(0,16).replace('T',' ') : ''}`;
+    document.getElementById("modal-reply-message").textContent = inq.message;
+    document.getElementById("admin-reply-text").value = inq.reply || '';
+    document.getElementById("admin-reply-status").value = inq.status || '回答済';
+    const modal = document.getElementById("modal-partner-reply");
+    if (modal) modal.classList.add("open");
+    return;
+  }
   const db = getPartnerDb();
   if (!db || !db[shopId]) return;
 
@@ -2487,6 +2522,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const replyText = document.getElementById("admin-reply-text").value;
       const status = document.getElementById("admin-reply-status").value;
 
+      if (shopId === 'SPOT') {
+        const list = JSON.parse(localStorage.getItem('goen_spot_inquiries') || '[]');
+        const inq = list.find(x => x.id === inqId);
+        if (inq) {
+          inq.reply = replyText;
+          inq.status = status;
+          localStorage.setItem('goen_spot_inquiries', JSON.stringify(list));
+          closeAdminReplyModal();
+          renderAdminPartnerInquiries();
+          alert("✅ 紹介先店舗への回答を記録し、ステータスを更新しました！");
+          return;
+        }
+      }
       const db = getPartnerDb();
       if (db && db[shopId]) {
         const inq = (db[shopId].inquiries || []).find(x => x.id === inqId);

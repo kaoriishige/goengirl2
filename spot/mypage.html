@@ -185,6 +185,32 @@
         <div id="uploaded-files-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
       </section>
 
+      <!-- 運営窓口・お問い合わせ入力カード -->
+      <section class="card" style="border: 1.5px solid #0052cc; background: #fff;">
+        <h2 class="card-title" style="color: #0052cc;"><span>💬</span> 運営事務局へのご質問・お問い合わせ入力</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+          写真の差し替えや紹介内容のご要望、その他ご不明点がございましたら、こちらからお気軽にお問い合わせください。
+        </p>
+        <form id="form-spot-inquiry" onsubmit="submitSpotInquiry(event)" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">店舗名・ご担当者名</label>
+            <input type="text" id="spot-inq-name" class="form-input" placeholder="例: カフェ 〇〇 / 担当：山田" style="font-size: 13px;">
+          </div>
+          <div>
+            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">ご連絡先（メールアドレスまたは電話番号） <span style="color:#e53e3e;">*</span></label>
+            <input type="text" id="spot-inq-contact" class="form-input" required placeholder="例: info@example.com または 090-xxxx-xxxx" style="font-size: 13px;">
+          </div>
+          <div>
+            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">お問い合わせ・ご相談内容 <span style="color:#e53e3e;">*</span></label>
+            <textarea id="spot-inq-message" class="form-textarea" rows="3" required placeholder="ご質問や動画に関するご要望などをご自由に入力してください。運営担当者より迅速にご回答いたします。" style="font-size: 13px;"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="padding: 10px 20px; font-weight: 700; font-size: 14px; justify-content: center;">
+            <span>✉️ お問い合わせを送信する</span>
+          </button>
+          <div id="spot-inq-status" style="display: none; padding: 10px; border-radius: 6px; font-size: 12.5px; font-weight: 700;"></div>
+        </form>
+      </section>
+
       <footer style="text-align:center; color:var(--text-muted); font-size:12px; margin-top:32px;">
         <p id="footer-operator-text">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
         <div style="margin:8px 0;"><a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color:#e91e63; font-weight:700; text-decoration:underline;">👉 ご縁ガールについて詳しく見る ↗</a></div>
