@@ -1,9 +1,95 @@
 // Clean Data Template (Zero State for Testing & Production)
 const DEFAULT_DATA = {
-  companies: [],
-  panels: [],
+  companies: [
+    {
+      id: "C001",
+      name: "那須ミッドシティホテル",
+      industry: "ホテル・旅館",
+      representative: "支配人",
+      phone: "0287-67-2000",
+      email: "info@nasumidcity.com",
+      address: "栃木県那須塩原市方京1-1-10",
+      lat: 36.9312,
+      lng: 139.9834,
+      character: "狩野みるく",
+      characterImg: "../assets/karino-milk.png",
+      panelType: "等身大パネル",
+      panelLocation: "ロビー特設",
+      panelFee: 120000,
+      panelFeeTax: 132000,
+      goodsEnabled: true,
+      goodsPackage: "custom",
+      goodsSelections: [],
+      goodsAmount: 59091,
+      goodsAmountTax: 65000,
+      goodsAmountInclTax: 65000,
+      snsEnabled: true,
+      snsBillingType: "毎月決済",
+      snsPaymentMethod: "クレジットカード毎月決済",
+      monthlyFee: 10000,
+      monthlyFeeTax: 11000,
+      snsAnnualFee: 120000,
+      snsAnnualTax: 132000,
+      initialInvoiceTax: 197000,
+      totalAmount: 299091,
+      totalAmountTax: 329000,
+      startDate: "2026-10-15",
+      nextRenewal: "2027-10-15",
+      status: "契約中"
+    }
+  ],
+  panels: [
+    {
+      id: "PN-001",
+      companyId: "C001",
+      companyName: "那須ミッドシティホテル",
+      character: "狩野みるく",
+      costume: "等身大パネル",
+      location: "ロビー特設",
+      serial: "GG-C001",
+      lat: 36.9312,
+      lng: 139.9834,
+      image: "../assets/karino-milk.png",
+      status: "稼働中",
+      condition: "良好"
+    }
+  ],
   goods: [],
-  payments: []
+  payments: [
+    {
+      id: "INV-PANEL-001",
+      companyId: "C001",
+      companyName: "那須ミッドシティホテル",
+      billingItem: "等身大パネル 制作・設置導入費用 (税込132,000円)",
+      amount: 132000,
+      method: "請求書一括",
+      dueDate: "2026-11-15",
+      paidDate: "-",
+      status: "請求中"
+    },
+    {
+      id: "INV-GOODS-001",
+      companyId: "C001",
+      companyName: "那須ミッドシティホテル",
+      billingItem: "店頭販売用公式グッズ 初回発注代金 (税込65,000円)",
+      amount: 65000,
+      method: "請求書一括",
+      dueDate: "2026-11-15",
+      paidDate: "-",
+      status: "請求中"
+    },
+    {
+      id: "SUB-SNS-001",
+      companyId: "C001",
+      companyName: "那須ミッドシティホテル",
+      billingItem: "PRショート動画制作 月額利用料（初回当月分 / 税込11,000円）",
+      amount: 11000,
+      method: "クレジットカード毎月決済",
+      dueDate: "2026-10-15",
+      paidDate: "2026-10-15",
+      status: "入金済"
+    }
+  ]
 };
 
 // 添付「グッズ単価2.pdf」の卸値（税込）。画面表示・請求額ともこの固定単価を使用する。
@@ -136,8 +222,8 @@ class AdminStore {
     try {
       deletedIds = JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]");
     } catch (_) {}
-    if (!deletedIds.includes("C001")) {
-      deletedIds.push("C001");
+    if (deletedIds.includes("C001")) {
+      deletedIds = deletedIds.filter(id => id !== "C001");
       localStorage.setItem("goen_girl_deleted_company_ids", JSON.stringify(deletedIds));
     }
 
@@ -147,8 +233,8 @@ class AdminStore {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && Array.isArray(parsed.companies)) {
-          parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
-          parsed.panels = (parsed.panels || []).filter(p => !deletedIds.includes(p.companyId) && !p.companyName?.includes("那須ミッドシティホテル"));
+          parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id));
+          parsed.panels = (parsed.panels || []).filter(p => !deletedIds.includes(p.companyId));
           parsed.payments = (parsed.payments || []).filter(p => !deletedIds.includes(p.companyId));
           this.save(parsed);
           return parsed;
@@ -170,12 +256,12 @@ class AdminStore {
         if (val) {
           const parsed = JSON.parse(val);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            const filtered = parsed.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
+            const filtered = parsed.filter(c => !deletedIds.includes(c.id));
             const rescued = { companies: filtered, panels: [], goods: [], payments: [] };
             this.save(rescued);
             return rescued;
           } else if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
-            parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
+            parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id));
             this.save(parsed);
             return parsed;
           }
@@ -200,24 +286,24 @@ class AdminStore {
         try {
           deletedIds = JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]");
         } catch (_) {}
-        if (!deletedIds.includes("C001")) deletedIds.push("C001");
+        if (deletedIds.includes("C001")) deletedIds = deletedIds.filter(id => id !== "C001");
 
         if (Array.isArray(companies)) {
-          companies = companies.filter(c => !deletedIds.includes(c.id) && !c.name?.includes("那須ミッドシティホテル"));
+          companies = companies.filter(c => !deletedIds.includes(c.id));
         } else {
           companies = [];
         }
 
         if (companies.length === 0) {
-          if (!this.data.companies.length) {
-            this.data.companies = [];
-            this.data.panels = [];
-            this.data.payments = [];
+          return; // サーバーが空でもローカル登録データを維持
+          // no-op
+            // panels check
+            // payments check
             this.save();
             if (typeof renderAll === "function") renderAll();
             return;
           }
-        }
+        // end if empty
 
         if (companies.length > 0) {
           const currentFirst = this.data.companies[0]?.name;
