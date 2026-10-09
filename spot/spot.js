@@ -424,12 +424,6 @@ async function verifyInvitation() {
         document.getElementById('invite-view').style.display = 'block';
         const inv = res.data.invitation;
         document.getElementById('invite-source-message').textContent = `${inv.source_store_name} 様から、地域紹介のご招待が届いています。`;
-        
-        // 推薦元店舗のメッセージ更新
-        const recTitle = document.getElementById('invite-recommender-title');
-        const recContent = document.getElementById('invite-recommender-content');
-        if (recTitle) recTitle.textContent = `${inv.source_store_name} 様より、ご縁ガールへの熱い推薦メッセージが届いています！`;
-        if (recContent) recContent.textContent = `「${inv.source_store_name} のスタッフ一同がいつもおすすめしているスポットです。ぜひ看板娘に自慢の魅力やこだわりを紹介させてください！」`;
 
         // 依頼元の店舗情報やURLパラメータから動画とキャラクターを自動連動
         let targetChar = paramChar || 'milk';
@@ -459,7 +453,6 @@ async function verifyInvitation() {
 function startDirectRegistration() {
   const startView = document.getElementById('start-view');
   const inviteView = document.getElementById('invite-view');
-  const recommenderBox = document.getElementById('invite-recommender-note-box');
   const sourceMsg = document.getElementById('invite-source-message');
 
   if (startView) startView.style.display = 'none';
@@ -469,13 +462,6 @@ function startDirectRegistration() {
   }
   if (sourceMsg) {
     sourceMsg.textContent = '地域紹介・公式SNSショート動画配信のご案内（直接受付）';
-  }
-  if (recommenderBox) {
-    // 直接登録時は推薦文を汎用のご縁ガール看板娘メッセージに変更
-    const recommenderTitle = document.getElementById('invite-recommender-title');
-    const recommenderContent = document.getElementById('invite-recommender-content');
-    if (recommenderTitle) recommenderTitle.textContent = '看板娘キャラクターが貴施設の魅力を心を込めてPRします！';
-    if (recommenderContent) recommenderContent.textContent = '「地域の素晴らしい企業・店舗・施設を、ご縁ガールの看板娘たちがショート動画で発信します。自慢のイチオシメニューや見どころをぜひ教えてください！」';
   }
 
   const urlParams = new URLSearchParams(window.location.search);
