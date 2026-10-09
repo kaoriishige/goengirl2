@@ -89,19 +89,19 @@ async function renderPartnerSelfNetworkListing() {
             <input class="form-input" id="listing-url" type="url" value="${listingEscape(profile.official_url || '')}" placeholder="https://...">
           </div>
           <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🐦 公式X (旧Twitter) URL（任意）</label>
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🐦 公式X (旧Twitter) URL</label>
             <input class="form-input" id="listing-x-url" type="url" value="${listingEscape(profile.x_url || '')}" placeholder="例: https://x.com/店舗アカウント">
           </div>
           <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🎵 公式TikTok URL（任意）</label>
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🎵 公式TikTok URL</label>
             <input class="form-input" id="listing-tiktok-url" type="url" value="${listingEscape(profile.tiktok_url || '')}" placeholder="例: https://www.tiktok.com/@店舗アカウント">
           </div>
           <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">📺 公式YouTube URL（任意）</label>
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">📺 公式YouTube URL</label>
             <input class="form-input" id="listing-youtube-url" type="url" value="${listingEscape(profile.youtube_url || '')}" placeholder="例: https://www.youtube.com/@チャンネル名">
           </div>
           <div class="form-group" style="margin-bottom: 6px;">
-            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🔗 その他WEBリンク（食べログ・Facebook等・任意）</label>
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🔗 その他WEBリンク（食べログ・Facebook等）</label>
             <input class="form-input" id="listing-sns-other" type="url" value="${listingEscape(profile.sns_other_url || '')}" placeholder="例: 食べログ、ぐるなび、Facebook等のURL">
           </div>
         </div>
