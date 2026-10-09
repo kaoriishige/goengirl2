@@ -353,6 +353,12 @@ function switchAdminTab(tabId) {
   };
   document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
   if (tabId === "analytics") renderAnalytics();
+  if (tabId === "dashboard") { renderKPIs(); renderDashboard(); }
+  if (tabId === "companies") renderCompanies();
+  if (tabId === "sales") renderSales();
+  if (tabId === "payments") renderPayments();
+  if (tabId === "panels") renderPanels();
+  if (tabId === "goods") renderGoods();
   if (tabId === "reservations") renderReservations();
   if (tabId === "hiroba") renderAdminHiroba();
   if (tabId === "partner-portal") renderAdminPartnerPortal();
@@ -1518,10 +1524,13 @@ function renderSales() {
       if (c.snsBillingType === "一括清算") {
         payMethodDisplay += `<br><span class="billing-badge invoice" style="margin-top:2px;">PR動画: 請求書一括(年払い)</span>`;
       } else {
-        const badgeClass = c.snsPaymentMethod.includes('クレジット') ? 'credit' : 'bank';
+        const badgeClass = (c.snsPaymentMethod || '').includes('クレジット') ? 'credit' : 'bank';
         payMethodDisplay += `<br><span class="billing-badge ${badgeClass}" style="margin-top:2px;">PR動画: ${c.snsPaymentMethod}</span>`;
       }
     }
+
+    const pFeeTax = c.panelFeeTax !== undefined ? c.panelFeeTax : (c.panelFee !== undefined ? Math.round(c.panelFee * 1.1) : 165000);
+    const pFee = c.panelFee !== undefined ? c.panelFee : Math.round(pFeeTax / 1.1);
 
     const initialTotalTax = pFeeTax + (c.goodsEnabled ? (c.goodsAmountTax || 55000) : 0);
     const totalTaxIncluded = c.totalAmountTax || (c.totalAmount ? Math.round(c.totalAmount * 1.1) : 297000);
