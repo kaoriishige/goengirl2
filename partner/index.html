@@ -861,6 +861,27 @@
            TAB 7: 運営への問い合わせ
            =================================================================== -->
       <section class="tab-pane" id="tab-inquiry">
+        <!-- 直通サポートバナー（見落としゼロ） -->
+        <div style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1.5px solid #93c5fd; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #1e40af; display: flex; align-items: center; gap: 8px;">
+              <span>📞</span> 運営事務局 直通サポート窓口（見落としゼロ体制）
+            </h3>
+            <p style="margin: 4px 0 0; font-size: 12.5px; color: #1e3a8a; line-height: 1.5;">
+              お急ぎの相談や動画のご要望は、お電話または公式メールへいつでも直接ご連絡いただけます。<br>
+              <strong>担当直通：<a href="tel:09010568611" style="color: #1d4ed8; text-decoration: underline; font-weight: 800;">090-1056-8611</a>（担当: 菊地） / メール：<a href="mailto:goengirl.ipc@gmail.com" style="color: #1d4ed8; text-decoration: underline; font-weight: 800;">goengirl.ipc@gmail.com</a></strong>
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <a href="tel:09010568611" class="btn btn-sm" style="background: #2563eb; color: #fff; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 6px;">
+              📞 電話をかける
+            </a>
+            <a href="mailto:goengirl.ipc@gmail.com?subject=【ご縁ガール】提携店舗からのお問い合わせ" class="btn btn-sm" style="background: #fff; color: #2563eb; border: 1px solid #2563eb; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 6px;">
+              ✉️ メールソフトを開く
+            </a>
+          </div>
+        </div>
+
         <div class="grid-2">
           <!-- 問い合わせ作成カード -->
           <div class="card">
@@ -887,19 +908,22 @@
 
               <div class="form-group">
                 <label class="form-label">お問い合わせ内容 <span class="req">必須</span></label>
-                <textarea class="form-textarea" id="inquiry-message" style="min-height: 140px;" required placeholder="お問い合わせ内容をご入力ください。内容を確認後、担当者（TS DELY 菊地）より管理画面およびお電話にてご回答差し上げます。"></textarea>
+                <textarea class="form-textarea" id="inquiry-message" style="min-height: 140px;" required placeholder="お問い合わせ内容をご入力ください。送信ボタンを押すと、運営事務局（goengirl.ipc@gmail.com）へ直接メールが送信されます。"></textarea>
               </div>
 
-              <button type="submit" class="btn btn-primary" style="width: 100%;">
-                <span>送信する</span>
+              <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 14px; font-weight: 700;">
+                <span>🚀 お問い合わせメールを送信する</span>
               </button>
+              <small style="color: #64748b; font-size: 11px; display: block; margin-top: 8px; text-align: center;">
+                ※送信後、内容に応じて担当者（菊地）より迅速にお電話またはメールにてご回答いたします。
+              </small>
             </form>
           </div>
 
           <!-- 問い合わせ履歴カード -->
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title"><span class="icon">📜</span> お問い合わせ履歴・回答</h3>
+              <h3 class="card-title"><span class="icon">📜</span> 送信履歴・控え</h3>
             </div>
             <div class="inquiry-timeline" id="inquiry-history-container">
               <!-- JavaScriptで動的描画 -->

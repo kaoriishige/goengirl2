@@ -428,12 +428,13 @@ function setupForms() {
     });
   }
 
-  // 2. 問い合わせ送信フォーム
+  // 2. 問い合わせ送信フォーム（メール直通・見落としゼロ）
   const formInquiry = document.getElementById("form-inquiry-send");
   if (formInquiry) {
     formInquiry.addEventListener("submit", (e) => {
       e.preventDefault();
       const shop = partnerStore.getCurrentShop();
+      const shopName = shop.info?.name || "提携店舗";
       const category = document.getElementById("inquiry-category").value;
       const subject = document.getElementById("inquiry-subject").value;
       const message = document.getElementById("inquiry-message").value;
@@ -448,15 +449,30 @@ function setupForms() {
         category,
         subject,
         message,
-        status: "未対応（受付中）",
-        reply: null
+        status: "送信済（受付中）",
+        reply: "運営事務局（菊地）へ直通メール送信済みです。迅速にお電話またはご返信いたします。"
       });
 
       partnerStore.save(partnerStore.data);
-      alert("✅ お問い合わせを送信しました！\n内容を確認次第、2営業日以内に本画面にてご回答申し上げます。");
       formInquiry.reset();
       renderInquiries();
       renderDashboard();
+
+      // メール作成・起動（見落としゼロ直通送信）
+      const mailSubject = encodeURIComponent(`【ご縁ガール】${shopName} 様よりお問い合わせ: ${subject}`);
+      const mailBody = encodeURIComponent(
+        `【ご縁ガール運営事務局 御中】\n\n` +
+        `提携店舗名: ${shopName}\n` +
+        `カテゴリ: ${category}\n` +
+        `件名: ${subject}\n` +
+        `送信日時: ${dateStr}\n\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `【お問い合わせ内容】\n` +
+        `${message}\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━━━\n`
+      );
+      window.location.href = `mailto:goengirl.ipc@gmail.com?subject=${mailSubject}&body=${mailBody}`;
+      alert(`✅ お問い合わせを作成しました！\nメール送信画面が開きますので、そのまま送信してください。\n運営事務局（菊地）より迅速に対応いたします。`);
     });
   }
 
