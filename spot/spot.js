@@ -249,6 +249,36 @@ function startDirectRegistration() {
 // バズるショート動画用の台本自動生成・プレビュー同期
 let isExperienceManuallyEdited = false;
 
+// フック選択変更ハンドラ
+function handleHookChange() {
+  const hookSelect = document.getElementById('reg-hook-type');
+  const customContainer = document.getElementById('reg-hook-custom-container');
+  if (hookSelect && customContainer) {
+    if (hookSelect.value === 'OTHER') {
+      customContainer.style.display = 'block';
+      document.getElementById('reg-hook-custom')?.focus();
+    } else {
+      customContainer.style.display = 'none';
+    }
+  }
+  syncAiScriptPreview();
+}
+
+// ターゲット層その他チェックボックス切り替えハンドラ
+function toggleTargetAudienceOther() {
+  const checkOther = document.getElementById('check-target-other');
+  const container = document.getElementById('target-other-container');
+  if (checkOther && container) {
+    if (checkOther.checked) {
+      container.style.display = 'block';
+      document.getElementById('reg-target-other')?.focus();
+    } else {
+      container.style.display = 'none';
+    }
+  }
+  syncAiScriptPreview();
+}
+
 function syncAiScriptPreview(force = false) {
   const experienceEl = document.getElementById('reg-experience');
   if (!experienceEl) return;
@@ -259,13 +289,25 @@ function syncAiScriptPreview(force = false) {
   const name = document.getElementById('reg-name')?.value.trim() || '貴施設';
   const mainFeature = document.getElementById('reg-main-feature')?.value.trim() || '';
   const hookSelect = document.getElementById('reg-hook-type');
-  const hookText = hookSelect ? hookSelect.options[hookSelect.selectedIndex]?.text : '';
+  let hookText = '';
+  if (hookSelect) {
+    if (hookSelect.value === 'OTHER') {
+      hookText = document.getElementById('reg-hook-custom')?.value.trim() || '';
+    } else {
+      hookText = hookSelect.options[hookSelect.selectedIndex]?.text || '';
+    }
+  }
   const featurePoints = document.getElementById('reg-feature-points')?.value.trim() || '';
 
   const audienceEls = document.querySelectorAll('input[name="target_audience"]:checked');
   const audiences = Array.from(audienceEls).map(el => el.value);
+  const otherTargetChecked = document.getElementById('check-target-other')?.checked;
+  const otherTargetVal = document.getElementById('reg-target-other')?.value.trim();
+  if (otherTargetChecked && otherTargetVal) {
+    audiences.push(otherTargetVal);
+  }
 
-  if (!mainFeature && !featurePoints) {
+  if (!mainFeature && !featurePoints && !hookText) {
     return;
   }
 
@@ -310,6 +352,12 @@ function regenerateAiScriptPreview() {
     setTimeout(() => { experienceEl.style.backgroundColor = '#fff'; }, 500);
   }
 }
+
+// グローバルスコープに公開
+window.handleHookChange = handleHookChange;
+window.toggleTargetAudienceOther = toggleTargetAudienceOther;
+window.syncAiScriptPreview = syncAiScriptPreview;
+window.regenerateAiScriptPreview = regenerateAiScriptPreview;
 
 // ユーザーが手動で編集したことを検知
 document.addEventListener('DOMContentLoaded', () => {
@@ -361,10 +409,17 @@ async function submitInvitationRegistration(event) {
   const managementToken = 'SPOT_TOKEN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
 
   const main_feature = document.getElementById('reg-main-feature')?.value.trim() || '';
-  const hook_type = document.getElementById('reg-hook-type')?.value || '';
+  const hook_type_val = document.getElementById('reg-hook-type')?.value || '';
+  const hook_custom_val = document.getElementById('reg-hook-custom')?.value.trim() || '';
+  const hook_type = (hook_type_val === 'OTHER' && hook_custom_val) ? hook_custom_val : hook_type_val;
   const feature_points = document.getElementById('reg-feature-points')?.value.trim() || '';
   const targetAudienceEls = document.querySelectorAll('input[name="target_audience"]:checked');
   const target_audience = Array.from(targetAudienceEls).map(el => el.value);
+  const otherTargetChecked = document.getElementById('check-target-other')?.checked;
+  const otherTargetVal = document.getElementById('reg-target-other')?.value.trim();
+  if (otherTargetChecked && otherTargetVal) {
+    target_audience.push(otherTargetVal);
+  }
   const want_partnership_info = Boolean(document.getElementById('reg-want-partnership-info')?.checked);
 
   const payload = {
