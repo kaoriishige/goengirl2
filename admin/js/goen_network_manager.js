@@ -12,7 +12,7 @@ function getLocalSpotRegistrations() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
     const spots = raw ? JSON.parse(raw) : [];
-    const filtered = spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.name?.includes('那須ミッドシティホテル') && !s.address?.includes('方京1-1-10'));
+    const filtered = spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && s.spot_id !== 'SPOT_KOFUKUJI_OFFICIAL' && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺') && !s.address?.includes('方京1-1-10'));
     if (filtered.length !== spots.length) {
       saveLocalSpotRegistrations(filtered);
     }
@@ -35,21 +35,10 @@ function isGoenNetworkDemo() {
 // 課金・Cloud Run接続前に、運営側の確認フローを画面で検証するためだけの固定データ。
 // 本番データ、紹介先が入力した内容、個人情報とは接続しない。
 const GOEN_NETWORK_DEMO = {
-  invitations: [
-    { invitation_id: 'DEMO-INV-001', source_store_id: 'STORE_DEMO_NASU', recipient_note: '紹介先テスト用URLを送付済み', status: 'PENDING', expires_at: '2026-10-24T00:00:00.000Z', created_at: '2026-09-24T00:00:00.000Z' },
-    { invitation_id: 'DEMO-INV-002', source_store_id: 'STORE_DEMO_NASU', recipient_note: '登録・写真提供済み', status: 'REGISTERED', spot_id: 'DEMO-SPOT-001', registered_at: '2026-09-24T01:00:00.000Z', created_at: '2026-09-24T00:00:00.000Z' }
-  ],
-  pending_assets: [
-    { asset_id: 'DEMO-ASSET-001', spot_id: 'DEMO-SPOT-001', spot_name: 'テスト紹介施設', original_name: '外観写真_01.jpg', asset_type: 'PHOTO', inspected_status: 'PENDING', created_at: '2026-09-24T01:05:00.000Z' }
-  ],
-  paused_spots: [
-    { spot_id: 'DEMO-SPOT-002', name: 'テスト掲載停止施設', updated_at: '2026-09-24T02:00:00.000Z' }
-  ],
-  spots: [
-    { spot_id: 'DEMO-SPOT-001', name: 'テスト紹介施設', category_type: 'STORE_NOMINATED', address: '栃木県那須塩原市 テスト町', experience: '紹介先本人が登録した見どころ', network_status: 'PENDING_REVIEW', is_video_ready: false },
-    { spot_id: 'DEMO-SPOT-002', name: 'テスト掲載停止施設', category_type: 'COOPERATIVE_SPOT', address: '栃木県那須塩原市 テスト町', experience: '掲載停止の確認用', network_status: 'PAUSED', is_video_ready: false },
-    { spot_id: 'DEMO-SPOT-003', name: 'テスト掲載中施設', category_type: 'COOPERATIVE_SPOT', address: '栃木県那須塩原市 テスト町', experience: '許諾・素材承認済みの確認用', network_status: 'ACTIVE', is_video_ready: true }
-  ]
+  invitations: [],
+  pending_assets: [],
+  paused_spots: [],
+  spots: []
 };
 
 function renderGoenNetworkTab() {
@@ -122,7 +111,7 @@ function renderGoenNetworkTab() {
             <span style="font-size: 20px;">🗾</span> 全国ご縁ネットワーク：紹介先企業・店舗 階層検索＆登録管理
           </h3>
           <p class="card-subtitle" style="color: #42526e; margin-top: 4px; font-size: 12px;">
-            【全国対応】都道府県を選択 ＞ 地域・エリアを選択 ＞ 施設名をクリックすると、公式写真素材や詳細データが表示されます。
+            【全国対応】都道府県 ＞ 地域・エリア ＞ 施設名をクリックすると、提供された各種公式URL（HP・マップ・SNS）およびAI自動素材抽出ステータスを確認できます。
           </p>
         </div>
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -183,7 +172,7 @@ function renderGoenNetworkTab() {
       <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
         <div>
           <h3 class="card-title">📍 地域施設マスター台帳（公開/非公開 分離管理）</h3>
-          <p class="card-subtitle">Googleマップ・SNS等の自動取得ゼロ。100%承諾済みの公式素材・証跡のみで運用。</p>
+          <p class="card-subtitle">紹介先が入力した公式URL・各種SNSリンクからAIが安全に素材を自動抽出し、許諾証跡とともに一元管理。</p>
         </div>
         <span class="badge badge-info" id="spots-count-badge">取得中...</span>
       </div>
@@ -1327,32 +1316,7 @@ function renderLocalRegisteredSpotsSection() {
   const badgeEl = document.getElementById('badge-spot-registrations');
   let spots = getLocalSpotRegistrations();
 
-  // 高福寺データの永続保護（もし消えてしまっていた場合は即時自己復旧）
-  if (!spots.some(s => s.name && s.name.includes('高福寺'))) {
-    const kofukujiData = {
-      spot_id: 'SPOT_KOFUKUJI_OFFICIAL',
-      management_token: 'tok_kofukuji_official',
-      name: '高野山真言宗 高福寺',
-      category: '寺社仏閣・文化財',
-      address: '栃木県那須郡那須町大字高久甲578',
-      experience: '高野山真言宗の古刹。那須連山を望む清らかな祈りの地。参拝装束のつつじ等身大パネルで皆様をお迎えします。',
-      registered_at: new Date().toISOString(),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      network_status: 'ACTIVE',
-      category_type: 'COOPERATIVE_SPOT',
-      is_video_ready: true,
-      contact_person_name: '田代 稔',
-      private_info: {
-        contact_person_name: '田代 稔',
-        contact_phone: '0287-62-0000',
-        contact_email: 'info@kofukuji.or.jp'
-      },
-      assets: []
-    };
-    spots.unshift(kofukujiData);
-    saveLocalSpotRegistrations(spots);
-  }
+  // 自動復旧は無効化（データ削除に対応）
 
   if (badgeEl) badgeEl.textContent = spots.length.toString();
   if (!container) return;
@@ -1381,6 +1345,7 @@ function renderLocalRegisteredSpotsSection() {
           <div style="display: flex; gap: 6px;">
             <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
             <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 更新</button>
+            <button class="btn btn-danger btn-sm" onclick="clearAllGoenNetworkData()" style="font-size: 11px; padding: 2px 8px;">🗑️ データを全件削除</button>
           </div>
         </div>
 
@@ -1453,7 +1418,7 @@ function renderLocalRegisteredSpotsSection() {
         </p>
         <div style="display: flex; gap: 8px; justify-content: center;">
           <button class="btn btn-warning btn-sm" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;" onclick="openNewSpotModal()">＋ 新規施設を登録</button>
-          <button class="btn btn-secondary btn-sm" onclick="addDemoSpotRegistration()">🧪 サンプル施設を登録してテスト</button>
+          <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700;">🌐 紹介先URL入力フォームを開く ↗</a>
         </div>
       </div>
     `;
@@ -1514,8 +1479,8 @@ function renderLocalRegisteredSpotsSection() {
             <span style="font-size: 12px; color: #5e6c84;">都道府県をクリックすると、その県内のエリア一覧へドリルダウンします。</span>
           </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn btn-secondary btn-sm" style="font-size: 11px; border: 1px solid #0052cc; color: #0052cc;" onclick="addDemoSpotRegistration()">
-              🧪 サンプル施設を登録してテスト
+            <button class="btn btn-danger btn-sm" style="font-size: 11px;" onclick="clearAllGoenNetworkData()">
+              🗑️ 全件削除 (初期化)
             </button>
           </div>
         </div>
@@ -1861,9 +1826,49 @@ function renderLocalRegisteredSpotsSection() {
         </div>
       </div>
 
+      <!-- 🌐 公式URL・各種SNSリンク連携（ゼロ工数 AI素材抽出元） -->
+      <div style="background: #f0f7ff; border: 1px solid #b3d4ff; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+          <div style="font-size: 14px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 6px;">
+            <span>🌐</span> 提供された公式URL・SNS（AI自動抽出モデル）
+          </div>
+          <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">ゼロ工数・写真手動提出不要</span>
+        </div>
+        <p style="font-size: 12px; color: #42526e; margin: 0 0 12px; line-height: 1.5;">
+          入力された以下のURLから、AIが写真・メニュー・口コミ・おすすめポイントを自動抽出して動画制作（月4本）に反映します。
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; font-size: 12px;">
+          <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #dfe1e6;">
+            <strong>🌐 公式ホームページ:</strong><br>
+            ${s.official_url ? `<a href="${escapeHtml(s.official_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.official_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+          </div>
+          <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #dfe1e6;">
+            <strong>🗺️ Googleマップ:</strong><br>
+            ${s.google_maps_url ? `<a href="${escapeHtml(s.google_maps_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.google_maps_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+          </div>
+          <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #dfe1e6;">
+            <strong>📷 公式Instagram:</strong><br>
+            ${s.instagram_url ? `<a href="${escapeHtml(s.instagram_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.instagram_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+          </div>
+          <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #dfe1e6;">
+            <strong>🐦 公式X (旧Twitter):</strong><br>
+            ${s.x_url ? `<a href="${escapeHtml(s.x_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.x_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+          </div>
+          <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #dfe1e6;">
+            <strong>🎵 公式TikTok:</strong><br>
+            ${s.tiktok_url ? `<a href="${escapeHtml(s.tiktok_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.tiktok_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+          </div>
+          <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #dfe1e6;">
+            <strong>📺 公式YouTube:</strong><br>
+            ${s.youtube_url ? `<a href="${escapeHtml(s.youtube_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.youtube_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+          </div>
+        </div>
+      </div>
+
+      <!-- 📸 直接アップロードされた写真素材（任意） -->
       <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px;">
         <div style="font-size: 14px; font-weight: 800; color: #172b4d; margin-bottom: 10px;">
-          📸 登録された公式写真素材 (${assets.length}枚) <span style="font-size: 11px; font-weight: normal; color: #5e6c84;">(クリックすると拡大表示できます)</span>
+          📸 直接登録された写真素材 (${assets.length}枚) <span style="font-size: 11px; font-weight: normal; color: #5e6c84;">(任意提供分 / クリックで拡大表示)</span>
         </div>
         <div style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px;">
           ${thumbsHtml}
@@ -1938,11 +1943,20 @@ function openNewSpotModal() {
             <textarea id="new-spot-experience" rows="3" placeholder="例: 那須高原の湧き水で淹れる自家焙煎スペシャルティコーヒーと手作りスコーンが自慢です。" style="width: 100%; padding: 8px 12px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; box-sizing: border-box;"></textarea>
           </div>
 
-          <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
-              公式サイト / SNSリンク (任意)
-            </label>
-            <input type="url" id="new-spot-url" placeholder="https://..." style="width: 100%; padding: 8px 12px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+          <div style="background: #f0f7ff; border: 1px solid #b3d4ff; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+            <div style="font-size: 12px; font-weight: 700; color: #0747a6; margin-bottom: 8px;">🌐 公式URL・各種SNSリンク（URLからAIが写真・魅力を自動抽出）</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
+              <input type="url" id="new-spot-url" placeholder="公式HP URL (https://...)" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+              <input type="url" id="new-spot-maps-url" placeholder="Googleマップ URL" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
+              <input type="url" id="new-spot-instagram-url" placeholder="公式Instagram URL" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+              <input type="url" id="new-spot-x-url" placeholder="公式X (旧Twitter) URL" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <input type="url" id="new-spot-tiktok-url" placeholder="公式TikTok URL" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+              <input type="url" id="new-spot-youtube-url" placeholder="公式YouTube URL" style="padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+            </div>
           </div>
 
           <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
@@ -2026,6 +2040,11 @@ async function handleNewSpotSubmit(e) {
   const address = document.getElementById('new-spot-address').value.trim();
   const experience = document.getElementById('new-spot-experience').value.trim();
   const official_url = document.getElementById('new-spot-url').value.trim();
+  const google_maps_url = document.getElementById('new-spot-maps-url') ? document.getElementById('new-spot-maps-url').value.trim() : '';
+  const instagram_url = document.getElementById('new-spot-instagram-url') ? document.getElementById('new-spot-instagram-url').value.trim() : '';
+  const x_url = document.getElementById('new-spot-x-url') ? document.getElementById('new-spot-x-url').value.trim() : '';
+  const tiktok_url = document.getElementById('new-spot-tiktok-url') ? document.getElementById('new-spot-tiktok-url').value.trim() : '';
+  const youtube_url = document.getElementById('new-spot-youtube-url') ? document.getElementById('new-spot-youtube-url').value.trim() : '';
   const contact_person_name = document.getElementById('new-spot-contact-name').value.trim();
   const contact_person_role = document.getElementById('new-spot-contact-role').value.trim();
   const contact_phone = document.getElementById('new-spot-contact-phone').value.trim();
@@ -2048,6 +2067,11 @@ async function handleNewSpotSubmit(e) {
     address,
     experience,
     official_url,
+    google_maps_url,
+    instagram_url,
+    x_url,
+    tiktok_url,
+    youtube_url,
     registered_at: new Date().toISOString(),
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
