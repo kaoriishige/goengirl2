@@ -428,7 +428,7 @@ async function verifyInvitation() {
         // 推薦元店舗のメッセージ更新
         const recTitle = document.getElementById('invite-recommender-title');
         const recContent = document.getElementById('invite-recommender-content');
-        if (recTitle) recTitle.textContent = `${inv.source_store_name} 様より、看板娘への熱い推薦メッセージが届いています！`;
+        if (recTitle) recTitle.textContent = `${inv.source_store_name} 様より、ご縁ガールへの熱い推薦メッセージが届いています！`;
         if (recContent) recContent.textContent = `「${inv.source_store_name} のスタッフ一同がいつもおすすめしているスポットです。ぜひ看板娘に自慢の魅力やこだわりを紹介させてください！」`;
 
         // 依頼元の店舗情報やURLパラメータから動画とキャラクターを自動連動
