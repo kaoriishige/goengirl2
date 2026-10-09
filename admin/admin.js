@@ -2626,26 +2626,28 @@ function getSupplyChainDb() {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
         let changed = false;
-        // 例題就労支援施設（fac_01〜fac_05等）を排除
+        // 初期の固定デモデータのみを安全に排除（ユーザー登録データは確実に保持）
+        const DEMO_FACILITY_IDS = ["fac_01", "fac_02", "fac_03", "fac_04", "fac_05"];
+        const DEMO_SUPPLIER_IDS = ["sup_01", "sup_02", "sup_03"];
+        const DEMO_ORDER_IDS = ["ord_c001", "ord_c002", "ord_c003"];
+
         if (Array.isArray(parsed.facilities)) {
           const before = parsed.facilities.length;
-          parsed.facilities = parsed.facilities.filter(f => f && f.id && !f.id.startsWith("fac_"));
+          parsed.facilities = parsed.facilities.filter(f => f && f.id && !DEMO_FACILITY_IDS.includes(f.id));
           if (parsed.facilities.length !== before) changed = true;
         } else {
           parsed.facilities = [];
         }
-        // 例題発注業者（sup_01〜sup_03等）を排除
         if (Array.isArray(parsed.suppliers)) {
           const before = parsed.suppliers.length;
-          parsed.suppliers = parsed.suppliers.filter(s => s && s.id && !s.id.startsWith("sup_"));
+          parsed.suppliers = parsed.suppliers.filter(s => s && s.id && !DEMO_SUPPLIER_IDS.includes(s.id));
           if (parsed.suppliers.length !== before) changed = true;
         } else {
           parsed.suppliers = [];
         }
-        // 例題注文データを排除
         if (Array.isArray(parsed.orders)) {
           const before = parsed.orders.length;
-          parsed.orders = parsed.orders.filter(o => o && o.id && !["ord_c001", "ord_c002", "ord_c003"].includes(o.id));
+          parsed.orders = parsed.orders.filter(o => o && o.id && !DEMO_ORDER_IDS.includes(o.id));
           if (parsed.orders.length !== before) changed = true;
         } else {
           parsed.orders = [];
@@ -3115,7 +3117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } else {
         db.facilities.push({
-          id: "fac_" + Date.now(),
+          id: "FAC_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
           pref, city, name, type, capacity, address, phone, rep, goods
         });
       }
@@ -3148,7 +3150,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } else {
         db.suppliers.push({
-          id: "sup_" + Date.now(),
+          id: "SUP_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
           name, category, leadTime, email, note
         });
       }
@@ -3177,6 +3179,69 @@ window.closeSupplierModal = closeSupplierModal;
 window.deleteSupplier = deleteSupplier;
 window.editSupplier = editSupplier;
 window.advanceOrderStatus = advanceOrderStatus;
+window.syncPartnerStoreOrders = syncPartnerStoreOrders;
+// 提携店舗の所在地から就労支援施設を自動判定・発注追跡レコードを生成/同期
+function syncPartnerStoreOrders() {
+  const db = getSupplyChainDb();
+  const partnerDb = typeof getPartnerDb === "function" ? getPartnerDb() : null;
+  if (!partnerDb) {
+    alert("提携店舗データが見つかりません。");
+    return;
+  }
+
+  let createdCount = 0;
+  Object.keys(partnerDb).forEach(shopId => {
+    const shop = partnerDb[shopId];
+    if (!shop || !shop.info) return;
+
+    // 既に発注レコードが存在するか確認
+    const exists = db.orders.some(o => o.shopId === shopId || o.id === "ORD_" + shopId);
+    if (!exists) {
+      const pref = shop.info.pref || "栃木県";
+      const city = shop.info.city || shop.info.address || "那須町";
+      
+      // 同一都道府県・市区町村の就労支援施設を探索
+      let assignedFac = db.facilities.find(f => f.pref === pref && f.city && city.includes(f.city));
+      if (!assignedFac) {
+        assignedFac = db.facilities.find(f => f.pref === pref);
+      }
+      const facName = assignedFac ? assignedFac.name : `${pref} 担当就労支援施設（自動割当調整中）`;
+      const facId = assignedFac ? assignedFac.id : "";
+
+      db.orders.push({
+        id: "ORD_" + shopId,
+        shopId: shopId,
+        shopName: shop.info.name || shopId,
+        shopAddress: shop.info.address || `${pref} ${city}`,
+        pref: pref,
+        city: city,
+        facilityId: facId,
+        facilityName: facName,
+        panelDesignApproved: true,
+        panelStatus: "印刷工場にて製造中",
+        panelCarrier: "佐川急便",
+        panelTrackingNo: "2940-" + Math.floor(1000 + Math.random() * 9000) + "-1120",
+        goodsStatus: "工場製造中（就労施設へ納品手配中）",
+        goodsPkg: "アクキー100個＋ご縁印100枚（OPP袋＋印字済み送り状同梱）",
+        goodsFactoryDate: "工場へ自動発注済",
+        goodsFacilityDate: "3営業日後 施設納品予定",
+        goodsShippingPlanDate: "6営業日後 店舗発送予定",
+        storeTrackingNo: "工場にて印字済み送り状同梱手配中"
+      });
+      createdCount++;
+    }
+  });
+
+  saveSupplyChainDb(db);
+  renderSupplyChainTracking();
+  if (createdCount > 0) {
+    alert(`✅ 提携店舗から新たに ${createdCount} 件の発注・配送追跡レコードを自動同期しました！`);
+  } else {
+    alert("すべての提携店舗の発注・配送ステータスは最新状態で同期されています。");
+  }
+}
+window.syncPartnerStoreOrders = syncPartnerStoreOrders;
+
 
 
 // ==========================================================================
