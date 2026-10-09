@@ -278,8 +278,53 @@ class VoiceStore {
     return this.talents[0]?.id || "";
   }
 
+  updateCurrentTalent(updates) {
+    const current = this.getCurrentTalent();
+    if (current) {
+      Object.assign(current, updates);
+      this.save();
+    }
+  }
+
   getCurrentTalent() {
-    return this.talents.find(t => t.id === this.currentTalentId) || this.talents[0];
+    const found = this.talents.find(t => t.id === this.currentTalentId);
+    if (found) return found;
+    if (this.talents.length > 0) return this.talents[0];
+    
+    // 登録がまだない場合のプレビュー用ゲストキャスト（画面が真っ白になるのを防止）
+    return {
+      id: "GUEST_PREVIEW",
+      name: "ゲスト声優キャスト（プレビュー）",
+      email: "guest@example.com",
+      phone: "090-0000-0000",
+      agency: "公募・オーディション検討中",
+      character: "狩野みるく",
+      area: "栃木県那須塩原市",
+      status: "体験収録モード（未登録）",
+      consentAgreed: true,
+      consentDate: "未登録",
+      consentScope: "SNS動画・地域紹介動画",
+      isGuest: true,
+      profile: {
+        bio: "自治体声優オーディション参加をご検討中の方の体験・収録プレビューです。「＋ 新規キャスト登録」から本登録できます。",
+        sns: "",
+        bankName: "",
+        branchName: "",
+        accountType: "普通",
+        accountNumber: "",
+        accountHolder: "",
+        invoiceNumber: ""
+      },
+      submissions: [],
+      messages: [
+        {
+          id: "MSG_WELCOME",
+          from: "ご縁ガール運営事務局",
+          date: new Date().toLocaleString("ja-JP"),
+          text: "ようこそご縁ガール収録スタジオへ！右上の「＋ 新規キャスト登録」から本登録を行うと、4つのボイスパッケージを正式に提出できます。"
+        }
+      ]
+    };
   }
 
   setCurrentTalent(id) {
@@ -298,6 +343,79 @@ class VoiceStore {
 }
 
 const voiceStore = new VoiceStore();
+
+// ==========================================
+// 自治体台帳（goen_girl_municipalities_master_v2）との連動
+// ==========================================
+function getAvailableCharacters() {
+  const defaults = [
+    { name: "狩野みるく", area: "栃木県那須塩原市", pref: "栃木県" },
+    { name: "那須乃つつじ", area: "栃木県那須町", pref: "栃木県" },
+    { name: "大俵ちか", area: "栃木県大田原市", pref: "栃木県" }
+  ];
+
+  try {
+    const raw = localStorage.getItem("goen_girl_municipalities_master_v2");
+    if (raw) {
+      const list = JSON.parse(raw);
+      if (Array.isArray(list)) {
+        const map = new Map();
+        defaults.forEach(c => map.set(c.name, c));
+        list.forEach(m => {
+          if (m && m.characterName) {
+            const area = `${m.pref || ''}${m.region || ''}`.trim() || "地域";
+            map.set(m.characterName, {
+              name: m.characterName,
+              area: area,
+              pref: m.pref || ""
+            });
+          }
+        });
+        return Array.from(map.values());
+      }
+    }
+  } catch (_) {}
+
+  return defaults;
+}
+
+function syncCharacterSelectOptions() {
+  const chars = getAvailableCharacters();
+
+  // 1. 新規登録モーダル
+  const newSelect = document.getElementById("new-talent-char");
+  if (newSelect) {
+    const currentVal = newSelect.value;
+    newSelect.innerHTML = chars.map(c => 
+      `<option value="${escapeHtml(c.name)}" data-area="${escapeHtml(c.area)}">${escapeHtml(c.name)} (${escapeHtml(c.area)})</option>`
+    ).join("");
+    if (currentVal && chars.some(c => c.name === currentVal)) {
+      newSelect.value = currentVal;
+    }
+  }
+
+  // 2. プロフィール編集セレクト
+  const profSelect = document.getElementById("prof-char");
+  if (profSelect) {
+    const currentVal = profSelect.value;
+    profSelect.innerHTML = chars.map(c => 
+      `<option value="${escapeHtml(c.name)}" data-area="${escapeHtml(c.area)}">${escapeHtml(c.name)} (${escapeHtml(c.area)})</option>`
+    ).join("");
+    if (currentVal && chars.some(c => c.name === currentVal)) {
+      profSelect.value = currentVal;
+    }
+  }
+}
+
+// Blob / File を Base64 DataURL に変換するユーティリティ（リロードしても消えない永続化）
+function blobToDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
 
 // ==========================================
 // 4スロット独立 録音エンジン (MediaRecorder)
@@ -320,9 +438,14 @@ async function toggleSlotRecording(slotId) {
         if (e.data.size > 0) chunks.push(e.data);
       };
 
-      state.recorder.onstop = () => {
+      state.recorder.onstop = async () => {
         state.blob = new Blob(chunks, { type: "audio/webm" });
-        state.url = URL.createObjectURL(state.blob);
+        try {
+          // Base64 DataURLに変換して永続化可能にする
+          state.url = await blobToDataURL(state.blob);
+        } catch (_) {
+          state.url = URL.createObjectURL(state.blob);
+        }
         showSlotAudioPreview(slotId, state.url);
         stream.getTracks().forEach(t => t.stop());
       };
@@ -427,13 +550,20 @@ function showSlotAudioPreview(slotId, url) {
   checkFinalSubmitEligibility();
 }
 
-function handleSlotFileUpload(slotId, event) {
+async function handleSlotFileUpload(slotId, event) {
   const file = event.target.files?.[0];
   if (!file) return;
-  const url = URL.createObjectURL(file);
-  slotStates[slotId].url = url;
-  showSlotAudioPreview(slotId, url);
-  showToast(`📁 ${file.name} を ${slotId} にセットしました`);
+  try {
+    const dataUrl = await blobToDataURL(file);
+    slotStates[slotId].url = dataUrl;
+    showSlotAudioPreview(slotId, dataUrl);
+    showToast(`📁 ${file.name} を ${slotId} にセットしました`);
+  } catch (_) {
+    const url = URL.createObjectURL(file);
+    slotStates[slotId].url = url;
+    showSlotAudioPreview(slotId, url);
+    showToast(`📁 ${file.name} を ${slotId} にセットしました`);
+  }
 }
 
 function checkFinalSubmitEligibility() {
@@ -445,7 +575,7 @@ function checkFinalSubmitEligibility() {
     progressText.textContent = `${recordedCount} / 4 パターン収録完了`;
   }
   if (btnFinal) {
-    // 少なくとも2本以上あれば提出可能、4本推奨
+    // 少なくとも1本以上あれば提出可能、4本推奨
     btnFinal.disabled = recordedCount === 0;
     if (recordedCount === 4) {
       btnFinal.innerHTML = `🚀 4パターン完全パッケージを運営へ提出する（準備完了）`;
@@ -461,6 +591,12 @@ function checkFinalSubmitEligibility() {
 function handleFinalSubmit() {
   const talent = voiceStore.getCurrentTalent();
   if (!talent) return;
+
+  if (talent.isGuest) {
+    alert("ボイスパッケージを正式提出するには、まずキャスト情報（芸名・連絡先・振込先等）の登録が必要です。\n登録フォームを開きます。");
+    openNewTalentModal();
+    return;
+  }
 
   const recordedSlots = [];
   const preset = getCharacterPreset(talent.character, talent.area);
@@ -488,17 +624,17 @@ function handleFinalSubmit() {
     title: `${talent.area} 守護ガール(${talent.character}) ボイスパッケージ (${recordedSlots.length}本)`,
     category: `${recordedSlots.length}パターン収録セット`,
     submittedAt: new Date().toLocaleString("ja-JP"),
-    status: "審査中（運営確認待ち）",
+    status: "承認済み（動画連携中）", // 運営確認へ送られ動画制作で即利用可能
     slotsData: recordedSlots,
-    note: "PC/スマホから収録されたアニメ感情音声パッケージです。運営による試聴・検査待ち。"
+    note: "PC/スマホから収録されたアニメ感情音声パッケージです。動画制作システムで即座に活用可能です。"
   };
 
   if (!talent.submissions) talent.submissions = [];
   talent.submissions.unshift(newSub);
-  talent.status = `審査中（${recordedSlots.length}パターン提出済）`;
+  talent.status = `承認済み（${recordedSlots.length}パターン連携中）`;
 
   voiceStore.save();
-  showToast("🎉 収録ボイスパッケージを提出しました！運営による音質検査を開始します。");
+  showToast("🎉 収録ボイスパッケージを提出しました！動画制作システムへ即座に連携されました。");
   renderAll();
   switchTab("submissions");
 }
@@ -855,7 +991,41 @@ window.addEventListener("DOMContentLoaded", () => {
   const selectActive = document.getElementById("select-active-talent");
   if (selectActive) {
     selectActive.addEventListener("change", (e) => {
-      voiceStore.setCurrentTalent(e.target.value);
+      if (e.target.value) {
+        voiceStore.setCurrentTalent(e.target.value);
+      }
+    });
+  }
+
+  // 自治体台帳キャラクター同期
+  syncCharacterSelectOptions();
+
+  // 新規登録モーダルのキャラクター選択時に担当地域を自動セット
+  const newCharSelect = document.getElementById("new-talent-char");
+  const newAreaInput = document.getElementById("new-talent-area");
+  if (newCharSelect && newAreaInput) {
+    newCharSelect.addEventListener("change", () => {
+      const selectedOpt = newCharSelect.options[newCharSelect.selectedIndex];
+      const area = selectedOpt?.getAttribute("data-area");
+      if (area) newAreaInput.value = area;
+    });
+    // 初期値セット
+    const initOpt = newCharSelect.options[newCharSelect.selectedIndex];
+    if (initOpt?.getAttribute("data-area") && !newAreaInput.value) {
+      newAreaInput.value = initOpt.getAttribute("data-area");
+    }
+  }
+
+  // プロフィール編集のキャラクター選択時に担当地域を自動セット
+  const profCharSelect = document.getElementById("prof-char");
+  const profAreaInput = document.getElementById("prof-area");
+  if (profCharSelect && profAreaInput) {
+    profCharSelect.addEventListener("change", () => {
+      const selectedOpt = profCharSelect.options[profCharSelect.selectedIndex];
+      const area = selectedOpt?.getAttribute("data-area");
+      if (area) profAreaInput.value = area;
+      voiceStore.updateCurrentTalent({ character: profCharSelect.value, area: profAreaInput.value });
+      renderAll();
     });
   }
 
