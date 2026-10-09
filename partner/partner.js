@@ -560,8 +560,9 @@ function renderDashboard() {
   document.getElementById("hero-shop-addr").textContent = `📍 ${info.address}`;
   document.getElementById("hero-shop-rep").textContent = `👤 ご担当: ${info.representative} 様`;
   document.getElementById("hero-shop-plan").textContent = `📋 プラン: ${info.plan}`;
-  document.getElementById("hero-char-name").textContent = info.character;
-  document.getElementById("hero-char-costume").textContent = info.costume;
+  const charArea = info.address ? info.address.split('市')[0] + '市' : '地域';
+  document.getElementById("hero-char-name").innerHTML = `${escapeHtml(info.character)} <span style="font-size: 11px; color: #64748b; font-weight: normal;">(守護ガール)</span>`;
+  document.getElementById("hero-char-costume").innerHTML = `🏬 ${escapeHtml(info.costume)}`;
   
   const avatarImg = document.getElementById("hero-char-avatar");
   if (avatarImg) avatarImg.src = info.characterImg;

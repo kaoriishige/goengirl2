@@ -55,24 +55,24 @@
         <span class="nav-badge" style="background: #4f46e5; color: #fff;">AI提案</span>
       </button>
 
-      <div class="nav-section-label">まず行う3つの操作</div>
+      <div class="nav-section-label">まず行う3つの操作（基本フロー）</div>
       <button class="nav-btn" data-tab="request">
-        <span class="nav-icon">①</span>
+        <span class="nav-icon" style="font-weight: 800; color: #0284c7;">①</span>
         <span>自店の動画を依頼する</span>
       </button>
       <button class="nav-btn" data-tab="partner-goen-network" id="nav-btn-partner-goen-network">
-        <span class="nav-icon">🔍</span>
+        <span class="nav-icon" style="font-weight: 800; color: #4338ca;">②</span>
         <span>紹介先リスト検索・招待</span>
-        <span class="nav-badge" style="background: #0052cc; color: #fff;">検索</span>
+        <span class="nav-badge" style="background: #4f46e5; color: #fff;">ご縁先</span>
       </button>
-      <button class="nav-btn" data-tab="self-network-listing">
-        <span class="nav-icon">🏪</span>
+      <button class="nav-btn" data-tab="self-network-listing" style="padding-left: 28px; font-size: 12.5px;">
+        <span class="nav-icon" style="font-size: 13px;">🏪</span>
         <span>自店を紹介先リストへ掲載</span>
       </button>
       <button class="nav-btn" data-tab="monthly-videos">
-        <span class="nav-icon">③</span>
+        <span class="nav-icon" style="font-weight: 800; color: #059669;">③</span>
         <span>動画の進捗・確認・納品</span>
-        <span class="nav-badge" id="badge-delivery-count">4本</span>
+        <span class="nav-badge" id="badge-delivery-count" style="background: #059669; color: #fff;">4本</span>
       </button>
 
       <div class="nav-section-label">その他の機能</div>
@@ -174,22 +174,40 @@
           <div class="shop-hero-character">
             <img src="../assets/karino-milk.png" alt="守護ガール" class="shop-hero-avatar" id="hero-char-avatar">
             <div>
-              <div class="shop-char-name" id="hero-char-name">狩野みるく</div>
-              <div class="shop-char-costume" id="hero-char-costume">ホテル制服コラボ衣装 設置中</div>
+              <div class="shop-char-name" id="hero-char-name">狩野みるく <span style="font-size: 11px; color: #64748b; font-weight: normal;">(那須塩原市 守護ガール)</span></div>
+              <div class="shop-char-costume" id="hero-char-costume" style="font-size: 12px; font-weight: 700; color: #0284c7;">
+                🏬 ホテル制服コラボ衣装 設置中
+              </div>
             </div>
           </div>
         </div>
 
         <section class="partner-first-actions" aria-label="まず行う操作">
           <div class="partner-first-actions-head">
-            <div><span class="partner-eyebrow">はじめての方はここから</span><h2>動画制作は、次の3つだけです</h2></div>
-            <p>紹介先の情報を代理入力する必要はありません。紹介先には登録URLを送るだけです。</p>
+            <div><span class="partner-eyebrow">はじめての方はここから</span><h2>動画制作は、次の3つのステップだけです</h2></div>
+            <p>面倒な写真撮影や長文入力は不要！URLを入力するだけでAIが旬の動画を自動生成します。</p>
           </div>
           <div class="partner-action-grid">
-            <button class="partner-action-card" onclick="switchTab('request')"><span>①</span><strong>自店の動画を依頼</strong><small>写真3〜5枚と画像ごとの説明を送る</small></button>
-            <button class="partner-action-card" onclick="switchTab('partner-goen-network')" style="border: 2px solid #0052cc;"><span>🔍</span><strong>紹介先リスト検索・招待</strong><small>近隣・全国の紹介先を検索し、動画制作を依頼</small></button>
-            <button class="partner-action-card" onclick="switchTab('monthly-videos')"><span>③</span><strong>動画を確認・納品</strong><small>制作状況、修正、SNS投稿を管理する</small></button>
-            <button class="partner-action-card" onclick="switchTab('self-network-listing')"><span>🏪</span><strong>自店も紹介先へ掲載</strong><small>紹介情報と画像10枚を登録し、他店から選ばれる</small></button>
+            <button class="partner-action-card" onclick="switchTab('request')">
+              <span style="background: #0284c7; color: #fff;">①</span>
+              <strong>自店の動画を依頼</strong>
+              <small>自店のURL（Googleマップ・HP）を入れるだけでAIが自動生成</small>
+            </button>
+            <button class="partner-action-card" onclick="switchTab('partner-goen-network')" style="border: 2px solid #4338ca;">
+              <span style="background: #4338ca; color: #fff;">②</span>
+              <strong>紹介先リスト検索・招待</strong>
+              <small>近隣・地域の紹介先URLを入力・検索してコラボ動画を依頼</small>
+            </button>
+            <button class="partner-action-card" onclick="switchTab('monthly-videos')">
+              <span style="background: #059669; color: #fff;">③</span>
+              <strong>動画を確認・納品</strong>
+              <small>完成した月4本の動画をチェック・ワンタップ承認・SNS投稿</small>
+            </button>
+            <button class="partner-action-card" onclick="switchTab('self-network-listing')">
+              <span style="background: #64748b; color: #fff;">🏪</span>
+              <strong>自店も紹介先へ掲載</strong>
+              <small>自店ページをネットワークに掲載し、他店から紹介される</small>
+            </button>
           </div>
         </section>
 
@@ -324,9 +342,10 @@
                 <small style="color: var(--text-muted);">「素材提供・企画リクエスト」タブから、スマホで撮った写真を送るだけで制作スタート！</small>
               </li>
             </ol>
-            <div style="margin-top: 18px; display: flex; gap: 10px;">
-              <button class="btn btn-primary btn-sm" onclick="switchTab('delivery')">🎬 納品動画を見る</button>
-              <button class="btn btn-secondary btn-sm" onclick="switchTab('tieup')">🤝 近隣紹介シートを見る</button>
+            <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+              <button class="btn btn-primary btn-sm" onclick="switchTab('monthly-videos')">🎬 ③ 今月の動画を確認・投稿する</button>
+              <button class="btn btn-secondary btn-sm" onclick="switchTab('request')">➕ ① 自店の動画を依頼する</button>
+              <button class="btn btn-secondary btn-sm" onclick="switchTab('partner-goen-network')">🔍 ② 紹介先を探す</button>
             </div>
           </div>
 
