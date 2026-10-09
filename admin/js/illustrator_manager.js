@@ -243,6 +243,7 @@ function renderAdminSubmissionsView(container) {
     });
 
     const threadCount = (sub.threads && sub.threads.length) || 0;
+    const isParent = sub.roleType === 'parent';
 
     rowsHtml += `
       <tr>
@@ -252,6 +253,11 @@ function renderAdminSubmissionsView(container) {
           ` : '<span style="color: #999;">画像なし</span>'}
         </td>
         <td>
+          <div style="margin-bottom: 3px;">
+            ${isParent ? 
+              '<span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700;">🏛️ 【親】自治体基本キャラ</span>' : 
+              '<span style="background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700;">🏬 【子】店舗衣装キャラ</span>'}
+          </div>
           <div style="font-weight: 700; color: #172b4d; font-size: 13px;">${escapeHtml(sub.title)}</div>
           <div style="font-size: 11px; color: #6b778c; margin-top: 2px;">
             <span>版数: <strong style="color: #0052cc;">${escapeHtml(sub.version || 'v1.0')}</strong></span> | 
@@ -599,14 +605,19 @@ function renderAdminReviewModalInner() {
       <!-- ヘッダー -->
       <div style="padding: 16px 20px; border-bottom: 1px solid #dfe1e6; display: flex; justify-content: space-between; align-items: center; background: #fafbfc;">
         <div>
-          <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #172b4d;">
-            🎨 イラスト審査・修正指示: ${escapeHtml(sub.title)}
-          </h3>
-          <div style="font-size: 12px; color: #6b778c; margin-top: 4px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            ${sub.roleType === 'parent' ? 
+              '<span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 700;">🏛️ 【親】自治体オリジナル基本キャラクター</span>' : 
+              '<span style="background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 700;">🏬 【子】企業・店舗 衣装バリエーション</span>'}
+            <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #172b4d;">
+              ${escapeHtml(sub.title)}
+            </h3>
+          </div>
+          <div style="font-size: 12px; color: #6b778c;">
             <span>作者: <strong>${escapeHtml(sub.illustratorName)}</strong></span> | 
             <span>地域: <strong>${escapeHtml(sub.region)}</strong></span> | 
-            <span>キャラ: <strong>${escapeHtml(sub.characterName)}</strong></span> | 
-            <span>店舗: <strong>${escapeHtml(sub.targetShopName)}</strong></span> | 
+            <span>ベース親キャラ: <strong>${escapeHtml(sub.characterName)}</strong></span> | 
+            <span>提携先店舗: <strong>${escapeHtml(sub.targetShopName)}</strong></span> | 
             <span>版数: <strong style="color: #0052cc;">${escapeHtml(sub.version || 'v1.0')}</strong></span>
           </div>
         </div>
@@ -617,6 +628,18 @@ function renderAdminReviewModalInner() {
       <div style="display: grid; grid-template-columns: 1fr 1fr; flex: 1; overflow: hidden;">
         <!-- 左: イラスト画像プレビュー＆ステータス更新 -->
         <div style="padding: 18px; border-right: 1px solid #dfe1e6; overflow-y: auto; background: #fdfdfd; display: flex; flex-direction: column; gap: 16px;">
+          <!-- 親子レギュレーション確認状況 -->
+          <div style="background: ${sub.roleType === 'parent' ? '#eff6ff' : '#faf5ff'}; border: 1px solid ${sub.roleType === 'parent' ? '#bfdbfe' : '#e9d5ff'}; border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.6;">
+            ${sub.roleType === 'parent' ? `
+              <strong style="color: #1d4ed8;">🏛️ 自治体オリジナル基本設計マスター：</strong><br>
+              各自治体に1つのみ存在する基本オリジナル本体のデザインです（顔・髪型・基本立ち絵・公式設定）。
+            ` : `
+              <strong style="color: #7e22ce;">🏬 企業・店舗衣装コラボキャラクター：</strong><br>
+              親キャラクター（${escapeHtml(sub.characterName)}）の<strong>名前・顔立ち・髪型は完全同一</strong>を維持し、提携店舗（${escapeHtml(sub.targetShopName)}）の衣装のみを反映するレギュレーションです。
+              ${sub.isParentRegulationAgreed ? '<br><span style="color: #047857; font-weight: 700;">✔ クリエイターによる親キャラ容姿同一性確認済み</span>' : ''}
+            `}
+          </div>
+
           <div>
             <label style="font-size: 12px; font-weight: 700; color: #333; display: block; margin-bottom: 6px;">
               提出画像プレビュー（クリックで原寸拡大）

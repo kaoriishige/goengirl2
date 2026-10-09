@@ -78,6 +78,8 @@ document.addEventListener('DOMContentLoaded', () => {
   loadCharactersFromMunicipalityMaster();
   loadPartnerStores();
   refreshIllustratorSelector();
+  handleRoleTypeChange();
+  handleCharacterSelectionChange();
   
   const current = getCurrentIllustrator();
   if (current) {
@@ -244,6 +246,7 @@ function handleNewIllustratorSubmit(event) {
     portfolioUrl: '',
     assignedRegions: area,
     assignedCharacters: '',
+    roleSpecialty: document.getElementById('new-illust-specialty')?.value || 'both',
     bio: '',
     bankInfo: {
       bankName: '',
@@ -288,6 +291,9 @@ function loadProfileToForm(creator) {
   document.getElementById('prof-portfolio').value = creator.portfolioUrl || '';
   document.getElementById('prof-assigned-regions').value = creator.assignedRegions || '';
   document.getElementById('prof-assigned-characters').value = creator.assignedCharacters || '';
+  if (document.getElementById('prof-role-specialty')) {
+    document.getElementById('prof-role-specialty').value = creator.roleSpecialty || 'both';
+  }
   document.getElementById('prof-bio').value = creator.bio || '';
 
   const bank = creator.bankInfo || {};
@@ -322,6 +328,7 @@ function handleProfileSave(event) {
   current.portfolioUrl = document.getElementById('prof-portfolio').value.trim();
   current.assignedRegions = document.getElementById('prof-assigned-regions').value.trim();
   current.assignedCharacters = document.getElementById('prof-assigned-characters').value.trim();
+  current.roleSpecialty = document.getElementById('prof-role-specialty')?.value || 'both';
   current.bio = document.getElementById('prof-bio').value.trim();
 
   current.bankInfo = {
@@ -514,6 +521,116 @@ function clearSelectedFile() {
   document.getElementById('preview-filename').textContent = '';
 }
 
+// ==========================================
+// 5.5 親・子の役割切り替え & キャラクター選択ハンドラ
+// ==========================================
+
+function handleRoleTypeChange() {
+  const isChild = document.getElementById('sub-role-child')?.checked;
+  const labelChild = document.getElementById('label-role-child');
+  const labelParent = document.getElementById('label-role-parent');
+  const guidanceBox = document.getElementById('role-guidance-box');
+  const labelChar = document.getElementById('label-sub-character');
+  const hintChar = document.getElementById('hint-char');
+  const shopGroup = document.getElementById('group-target-shop');
+  const reqShop = document.getElementById('req-shop');
+  const shopSelect = document.getElementById('sub-target-shop');
+  const regCheckBox = document.getElementById('child-regulation-check-box');
+  const regCheck = document.getElementById('check-parent-identity-compliance');
+  const titleInput = document.getElementById('sub-title');
+  const catSelect = document.getElementById('sub-category');
+
+  if (isChild) {
+    if (labelChild) {
+      labelChild.style.borderColor = '#a855f7';
+      labelChild.style.background = '#faf5ff';
+    }
+    if (labelParent) {
+      labelParent.style.borderColor = '#e2e8f0';
+      labelParent.style.background = '#ffffff';
+    }
+    if (guidanceBox) {
+      guidanceBox.style.background = '#faf5ff';
+      guidanceBox.style.borderColor = '#e9d5ff';
+      guidanceBox.style.color = '#581c87';
+      guidanceBox.innerHTML = '<strong>💡 【子の制作ルール】：</strong>親キャラクター固有の<strong>「名前・顔立ち・髪型・アイデンティティ」は100%継承</strong>し、提携企業・店舗の衣装（制服・法被・エプロン等）を着せてください。';
+    }
+    if (labelChar) labelChar.innerHTML = 'ベースとなる親キャラクター <span class="req">*</span>';
+    if (hintChar) hintChar.textContent = '自治体オリジナル親キャラクターを選択（顔・髪型を継承）';
+    if (shopGroup) shopGroup.style.opacity = '1';
+    if (reqShop) reqShop.style.display = 'inline';
+    if (shopSelect) shopSelect.disabled = false;
+    if (regCheckBox) regCheckBox.style.display = 'block';
+    if (regCheck) regCheck.required = true;
+    if (titleInput && (!titleInput.value || titleInput.value.includes('自治体公式基本立ち絵'))) {
+      titleInput.placeholder = '例: 那須乃つつじ ホテルサンバレー那須 温泉浴衣スタイル';
+    }
+    if (catSelect && catSelect.value === 'keyvisual') catSelect.value = 'costume';
+  } else {
+    // 親
+    if (labelChild) {
+      labelChild.style.borderColor = '#e2e8f0';
+      labelChild.style.background = '#ffffff';
+    }
+    if (labelParent) {
+      labelParent.style.borderColor = '#3b82f6';
+      labelParent.style.background = '#eff6ff';
+    }
+    if (guidanceBox) {
+      guidanceBox.style.background = '#eff6ff';
+      guidanceBox.style.borderColor = '#bfdbfe';
+      guidanceBox.style.color = '#1e3a8a';
+      guidanceBox.innerHTML = '<strong>💡 【親の制作ルール】：</strong>各自治体に1つのみ存在する<strong>基本オリジナル本体（顔・髪型・基本立ち絵・公式設定資料）</strong>のマスター制作・改修です。店舗指定は不要です。';
+    }
+    if (labelChar) labelChar.innerHTML = '担当する自治体オリジナルキャラクター <span class="req">*</span>';
+    if (hintChar) hintChar.textContent = '自治体オリジナル基本キャラクター本体を選択';
+    if (shopGroup) shopGroup.style.opacity = '0.5';
+    if (reqShop) reqShop.style.display = 'none';
+    if (shopSelect) {
+      shopSelect.value = '';
+      shopSelect.disabled = true;
+    }
+    if (regCheckBox) regCheckBox.style.display = 'none';
+    if (regCheck) regCheck.required = false;
+    if (titleInput && (!titleInput.value || titleInput.value.includes('ホテルサンバレー那須'))) {
+      titleInput.placeholder = '例: 狩野みるく 自治体公式基本立ち絵 (三面図・キービジュアル)';
+    }
+    if (catSelect && catSelect.value === 'costume') catSelect.value = 'keyvisual';
+  }
+}
+
+function handleCharacterSelectionChange() {
+  const select = document.getElementById('sub-character');
+  const regionInput = document.getElementById('sub-region');
+  if (!select || !regionInput) return;
+
+  const charName = select.value;
+  const MUNICIPALITY_STORAGE_KEY = "goen_girl_municipalities_master_v2";
+  let muns = [];
+  try {
+    const raw = localStorage.getItem(MUNICIPALITY_STORAGE_KEY);
+    if (raw) muns = JSON.parse(raw);
+  } catch (_) {}
+
+  const defaultAreas = {
+    "狩野みるく": "栃木県那須塩原市",
+    "那須乃つつじ": "栃木県那須町",
+    "大俵ちか": "栃木県大田原市"
+  };
+
+  let foundArea = defaultAreas[charName];
+  if (!foundArea && Array.isArray(muns)) {
+    const found = muns.find(m => m && m.characterName === charName);
+    if (found) {
+      foundArea = `${found.pref || ''}${found.region || ''}`.trim();
+    }
+  }
+
+  if (foundArea) {
+    regionInput.value = foundArea;
+  }
+}
+
 function handleIllustrationSubmit(event) {
   event.preventDefault();
   const current = getCurrentIllustrator();
@@ -528,6 +645,17 @@ function handleIllustrationSubmit(event) {
     return;
   }
 
+  const isChild = document.getElementById('sub-role-child')?.checked;
+  const roleType = isChild ? 'child' : 'parent';
+
+  if (isChild) {
+    const complianceChecked = document.getElementById('check-parent-identity-compliance')?.checked;
+    if (!complianceChecked) {
+      alert('【確認が必要です】\n親キャラクターの「名前・顔立ち・髪型」をそのまま継承し、衣装のみを企業・店舗に合わせて制作していることへの確認チェックを入れてください。');
+      return;
+    }
+  }
+
   const title = document.getElementById('sub-title').value.trim();
   const character = document.getElementById('sub-character').value;
   const region = document.getElementById('sub-region').value.trim();
@@ -536,14 +664,19 @@ function handleIllustrationSubmit(event) {
   const version = document.getElementById('sub-version').value;
   const notes = document.getElementById('sub-notes').value.trim();
 
+  const targetShopName = isChild ? (shop || '指定提携店舗') : '指定なし（自治体公式マスター）';
+
   const newSubmission = {
     id: 'sub_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
     illustratorId: current.id,
     illustratorName: current.name,
     title: title,
+    roleType: roleType, // 'parent' or 'child'
     characterName: character,
+    parentCharacterName: character,
     region: region,
-    targetShopName: shop || '指定なし（地域共通）',
+    targetShopName: targetShopName,
+    isParentRegulationAgreed: isChild,
     category: category,
     version: version,
     imageUrl: currentSelectedImageBase64,
@@ -556,7 +689,7 @@ function handleIllustrationSubmit(event) {
         id: 'msg_' + Date.now(),
         sender: 'illustrator',
         senderName: current.name,
-        message: notes || '初稿イラストを提出いたしました。内容のご確認をよろしくお願いいたします。',
+        message: notes || `【${isChild ? '子: 店舗衣装バリエーション' : '親: 自治体オリジナル基本設計'}】初稿イラストを提出いたしました。内容のご確認をよろしくお願いいたします。`,
         imageUrl: currentSelectedImageBase64,
         timestamp: new Date().toISOString()
       }
@@ -570,9 +703,11 @@ function handleIllustrationSubmit(event) {
   // フォームリセット
   document.getElementById('form-submit-illustration').reset();
   clearSelectedFile();
+  handleRoleTypeChange();
+  handleCharacterSelectionChange();
 
   updateBadges();
-  alert(`🎉 イラスト「${title}」を提出しました！\n運営事務局とのやりとりスレッド画面に移動します。`);
+  alert(`🎉 【${isChild ? '子: 店舗衣装' : '親: 基本キャラ'}】「${title}」を提出しました！\n運営事務局とのやりとりスレッド画面に移動します。`);
 
   // やりとりスレッドタブへ移動し、該当提出を選択
   switchTab('threads');
@@ -643,11 +778,17 @@ function renderThreadsList() {
     const dateStr = new Date(sub.updatedAt || sub.createdAt).toLocaleDateString('ja-JP', {
       month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
     });
+    const isParent = sub.roleType === 'parent';
 
     html += `
       <div class="submission-item ${isSelected ? 'active' : ''}" onclick="selectThreadSubmission('${sub.id}')">
         <img class="submission-thumb" src="${sub.imageUrl || ''}" alt="サムネイル">
         <div class="submission-details">
+          <div style="margin-bottom: 4px;">
+            ${isParent ? 
+              '<span class="pill pill-primary" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:10px; padding:2px 6px;">🏛️ 【親】自治体基本キャラ</span>' : 
+              '<span class="pill pill-primary" style="background:#faf5ff; color:#7e22ce; border:1px solid #e9d5ff; font-size:10px; padding:2px 6px;">🏬 【子】店舗衣装キャラ</span>'}
+          </div>
           <div class="submission-title">${escapeHtml(sub.title)}</div>
           <div class="submission-meta">
             <span>📍 ${escapeHtml(sub.region)}</span>
@@ -714,6 +855,7 @@ function renderChatPane(submission) {
   if (!pane) return;
 
   const threads = submission.threads || [];
+  const isParent = submission.roleType === 'parent';
 
   let messagesHtml = '';
   threads.forEach(msg => {
@@ -739,11 +881,16 @@ function renderChatPane(submission) {
   pane.innerHTML = `
     <div class="chat-header">
       <div class="chat-header-info">
+        <div style="margin-bottom: 4px;">
+          ${isParent ? 
+            '<span class="pill pill-primary" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:11px;">🏛️ 【親】自治体オリジナル基本キャラクター</span>' : 
+            '<span class="pill pill-primary" style="background:#faf5ff; color:#7e22ce; border:1px solid #e9d5ff; font-size:11px;">🏬 【子】企業・店舗 衣装バリエーション</span>'}
+        </div>
         <div class="chat-header-title">${escapeHtml(submission.title)}</div>
         <div class="chat-header-meta">
           <span>地域: ${escapeHtml(submission.region)}</span> | 
-          <span>キャラ: ${escapeHtml(submission.characterName)}</span> | 
-          <span>店舗: ${escapeHtml(submission.targetShopName)}</span> | 
+          <span>ベースキャラ: ${escapeHtml(submission.characterName)}</span> | 
+          <span>提携先: ${escapeHtml(submission.targetShopName)}</span> | 
           <span>用途: ${getCategoryLabel(submission.category)}</span>
         </div>
       </div>
@@ -887,12 +1034,18 @@ function renderGallery() {
 
   let html = '';
   filtered.forEach(item => {
+    const isParent = item.roleType === 'parent';
     html += `
       <div class="gallery-card" onclick="openImagePreviewModal('${escapeHtml(item.title)}', '${item.imageUrl}')">
         <div class="gallery-image-box">
           <img src="${item.imageUrl}" alt="${escapeHtml(item.title)}">
         </div>
         <div class="gallery-content">
+          <div style="margin-bottom: 4px;">
+            ${isParent ? 
+              '<span class="pill pill-primary" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:10px; padding:2px 6px;">🏛️ 【親】基本キャラ</span>' : 
+              '<span class="pill pill-primary" style="background:#faf5ff; color:#7e22ce; border:1px solid #e9d5ff; font-size:10px; padding:2px 6px;">🏬 【子】店舗衣装</span>'}
+          </div>
           <div class="gallery-title">${escapeHtml(item.title)}</div>
           <div class="gallery-tags">
             <span class="gallery-tag">📍 ${escapeHtml(item.region)}</span>

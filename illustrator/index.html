@@ -87,36 +87,73 @@
           </div>
 
           <form id="form-submit-illustration" onsubmit="handleIllustrationSubmit(event)">
+            <!-- 制作・担当区分（親／子）の選択 -->
+            <div style="background: linear-gradient(135deg, #fdf4ff 0%, #f5f3ff 100%); border: 1.5px solid #d8b4fe; border-radius: 12px; padding: 16px 20px; margin-bottom: 22px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                <label style="font-weight: 800; color: #581c87; font-size: 14px; margin: 0;">
+                  🎯 制作・担当区分（親・子の認識） <span class="req">*</span>
+                </label>
+                <span class="pill pill-primary" style="font-size: 11px;">親子の原則レギュレーション準拠</span>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;" id="role-type-selector-group">
+                <label style="display: flex; align-items: flex-start; gap: 10px; background: #fff; border: 2px solid #a855f7; border-radius: 8px; padding: 12px 14px; cursor: pointer; transition: all 0.2s;" id="label-role-child">
+                  <input type="radio" name="sub-role-type" id="sub-role-child" value="child" checked onchange="handleRoleTypeChange()" style="margin-top: 3px;">
+                  <div>
+                    <strong style="display: block; color: #6b21a8; font-size: 13px;">🏬 【子】企業・店舗 衣装キャラクター</strong>
+                    <span style="font-size: 11px; color: #64748b; line-height: 1.5; display: block; margin-top: 2px;">
+                      親キャラの<strong>名前・顔・髪型はそのまま</strong>で、企業・店舗の制服・法被・エプロンを着せた衣装バリエーション
+                    </span>
+                  </div>
+                </label>
+                <label style="display: flex; align-items: flex-start; gap: 10px; background: #fff; border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; cursor: pointer; transition: all 0.2s;" id="label-role-parent">
+                  <input type="radio" name="sub-role-type" id="sub-role-parent" value="parent" onchange="handleRoleTypeChange()" style="margin-top: 3px;">
+                  <div>
+                    <strong style="display: block; color: #1e293b; font-size: 13px;">🏛️ 【親】自治体オリジナル基本キャラクター</strong>
+                    <span style="font-size: 11px; color: #64748b; line-height: 1.5; display: block; margin-top: 2px;">
+                      自治体に1つのみ存在する<strong>基本オリジナル本体</strong>（顔・髪型・公式立ち絵・基本設定資料）
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <!-- 動的ガイドバナー -->
+              <div id="role-guidance-box" style="margin-top: 12px; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #581c87; line-height: 1.6;">
+                <strong>💡 【子の制作ルール】：</strong>親キャラクター（名前・顔・髪型）のアイデンティティは100%継承し、指定の提携店舗の衣装（制服・法被等）を着せてください。
+              </div>
+            </div>
+
             <div class="form-grid-2">
               <div class="form-group">
                 <label for="sub-title">イラストネーミング・作品タイトル <span class="req">*</span></label>
-                <input type="text" id="sub-title" required placeholder="例: 那須乃つつじ 秋の限定参拝法被スタイル" class="form-input">
-                <small class="form-hint">キャラクター名＋衣装・シチュエーションが分かる名称</small>
+                <input type="text" id="sub-title" required placeholder="例: 那須乃つつじ ホテルサンバレー那須 温泉浴衣スタイル" class="form-input">
+                <small class="form-hint" id="hint-title">キャラクター名＋衣装・店舗が分かる名称</small>
               </div>
 
               <div class="form-group">
-                <label for="sub-character">登場キャラクター <span class="req">*</span></label>
-                <select id="sub-character" required class="form-select">
+                <label for="sub-character" id="label-sub-character">ベースとなる親キャラクター <span class="req">*</span></label>
+                <select id="sub-character" required class="form-select" onchange="handleCharacterSelectionChange()">
                   <option value="狩野みるく">狩野みるく (那須塩原市守護ガール)</option>
                   <option value="那須乃つつじ">那須乃つつじ (那須町守護ガール)</option>
                   <option value="大俵ちか">大俵ちか (大田原市守護ガール)</option>
                   <option value="集合・その他">3人集合 / その他新キャラクター</option>
                 </select>
+                <small class="form-hint" id="hint-char">自治体オリジナル親キャラクターを選択</small>
               </div>
             </div>
 
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="sub-region">担当・対象地域 <span class="req">*</span></label>
-                <input type="text" id="sub-region" required placeholder="例: 栃木県那須塩原市 / 那須町" class="form-input">
+                <label for="sub-region">担当・対象地域（自治体） <span class="req">*</span></label>
+                <input type="text" id="sub-region" required placeholder="例: 栃木県那須塩原市" class="form-input">
               </div>
 
-              <div class="form-group">
-                <label for="sub-target-shop">提携企業・店舗の指定（あれば）</label>
+              <div class="form-group" id="group-target-shop">
+                <label for="sub-target-shop" id="label-target-shop">提携企業・店舗の指定 <span class="req" id="req-shop">*</span></label>
                 <select id="sub-target-shop" class="form-select">
-                  <option value="">-- 指定なし（地域共通・キービジュアル） --</option>
+                  <option value="">-- 提携企業・店舗を選択 --</option>
                   <!-- Filled dynamically from stores -->
                 </select>
+                <small class="form-hint" id="hint-shop">衣装を反映する提携先</small>
               </div>
 
               <div class="form-group">
@@ -130,6 +167,17 @@
                   <option value="sns_stamp">SNS動画・スタンプ用差分イラスト</option>
                 </select>
               </div>
+            </div>
+
+            <!-- 子キャラクター制作時の親・子レギュレーション確認チェックボックス -->
+            <div id="child-regulation-check-box" style="margin-bottom: 18px; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 8px; padding: 12px 16px;">
+              <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin: 0; font-size: 12px; color: #92400e; line-height: 1.6;">
+                <input type="checkbox" id="check-parent-identity-compliance" checked required style="margin-top: 3px;">
+                <span>
+                  <strong>【必須確認：親と子の制作レギュレーション】</strong><br>
+                  親キャラクター固有の<strong>「名前」「顔立ち」「髪型」「瞳の色」</strong>は変更せずそのまま継承し、<strong>衣装のみ</strong>を企業・店舗の特徴に合わせてアレンジ制作していることを確認しました。
+                </span>
+              </label>
             </div>
 
             <!-- 画像ドラッグ＆ドロップアップロード -->
@@ -275,7 +323,7 @@
                 </div>
               </div>
 
-              <div class="form-grid-2">
+              <div class="form-grid-3">
                 <div class="form-group">
                   <label for="prof-assigned-regions">担当・希望地域（都道府県・市町村） <span class="req">*</span></label>
                   <input type="text" id="prof-assigned-regions" required placeholder="例: 栃木県那須塩原市、那須町、大田原市" class="form-input">
@@ -283,6 +331,14 @@
                 <div class="form-group">
                   <label for="prof-assigned-characters">担当キャラクター</label>
                   <input type="text" id="prof-assigned-characters" placeholder="例: 狩野みるく、那須乃つつじ" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-role-specialty">主な担当制作区分（親・子） <span class="req">*</span></label>
+                  <select id="prof-role-specialty" class="form-select">
+                    <option value="both" selected>✨ 親・子 両方対応可能（自治体基本設計 ＆ 店舗衣装アレンジ）</option>
+                    <option value="child_only">🏬 【子】企業・店舗衣装専門（親の顔を継承し店舗制服等を制作）</option>
+                    <option value="parent_only">🏛️ 【親】自治体オリジナル専門（基本キャラクター設計・作画）</option>
+                  </select>
                 </div>
               </div>
 
@@ -357,9 +413,19 @@
             <label for="new-illust-name">ペンネーム・活動名 <span class="req">*</span></label>
             <input type="text" id="new-illust-name" required placeholder="例: 彩色あおい" class="form-input">
           </div>
-          <div class="form-group">
-            <label for="new-illust-area">主な担当地域 <span class="req">*</span></label>
-            <input type="text" id="new-illust-area" required placeholder="例: 栃木県那須塩原市" class="form-input">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="new-illust-area">主な担当地域 <span class="req">*</span></label>
+              <input type="text" id="new-illust-area" required placeholder="例: 栃木県那須塩原市" class="form-input">
+            </div>
+            <div class="form-group">
+              <label for="new-illust-specialty">主な担当区分（親・子）</label>
+              <select id="new-illust-specialty" class="form-select">
+                <option value="both" selected>✨ 親・子 両方対応</option>
+                <option value="child_only">🏬 【子】企業・店舗衣装専門</option>
+                <option value="parent_only">🏛️ 【親】自治体基本キャラ専門</option>
+              </select>
+            </div>
           </div>
           <div class="form-group">
             <label for="new-illust-email">連絡先メールアドレス <span class="req">*</span></label>
