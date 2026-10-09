@@ -8,9 +8,11 @@ function renderPartnerMonthlyVideoSection() {
 
   const currentShop = partnerStore ? partnerStore.getCurrentShop() : null;
   const storeId = currentShop ? currentShop.info.id : "C001";
+  const storeName = currentShop ? currentShop.info.name : "那須ミッドシティホテル";
 
   // videoStore から該当店舗の4プロジェクトを取得
   const projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+  const requests = window.videoStore ? window.videoStore.getRequests(storeId) : [];
   const targetMonth = projects.map(project => project.month).filter(Boolean).sort().at(-1) || '2026-09';
   const [targetYear, targetMonthNumber] = targetMonth.split('-');
   const targetMonthLabel = `${targetYear}年${Number(targetMonthNumber)}月度`;
@@ -46,6 +48,57 @@ function renderPartnerMonthlyVideoSection() {
         </div>
       </div>
     </div>
+
+    <!-- 店舗からの動画制作リクエスト・アクションバー -->
+    <div style="background: #fff; border: 2px dashed #0284c7; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 2px 8px rgba(2,132,199,0.08);">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 20px;">🎬</span>
+          <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0369a1;">こんな動画を作ってほしい！をいつでも依頼できます</h3>
+          <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700;">月間サブスク枠内</span>
+        </div>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
+          季節の新メニュー・新プラン・記念イベント・撮影素材の持ち込みなど、動画制作のリクエストを送信できます。運営スタッフが手動またはAIにて高品質に仕上げて納品します。
+        </p>
+      </div>
+      <button class="btn btn-primary" style="font-weight: 800; font-size: 13px; padding: 10px 20px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(2,132,199,0.3); border-radius: 8px;" onclick="openPartnerVideoRequestModal('${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
+        <span>➕ 新規動画制作を依頼する</span>
+      </button>
+    </div>
+
+    <!-- 依頼中・進行中リクエスト一覧 -->
+    ${requests.length > 0 ? `
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+            <span>📨 店舗から依頼済みの動画制作 (${requests.length}件)</span>
+          </h4>
+          <span style="font-size: 11px; color: #64748b;">運営事務局にて制作・調整進行中</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
+          ${requests.map(r => `
+            <div style="background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; border-radius: 8px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                <h5 style="margin: 0; font-size: 13px; font-weight: 700; color: #0f172a;">${escapeHtml(r.theme || r.title || '動画制作リクエスト')}</h5>
+                <span class="badge ${r.status === '納品済み' ? 'badge-success' : r.status === '制作中' ? 'badge-warning' : 'badge-info'}" style="font-size: 10px;">
+                  ${escapeHtml(r.status || '依頼受付済み')}
+                </span>
+              </div>
+              <p style="margin: 0 0 6px; font-size: 11px; color: #475569; line-height: 1.5;">${escapeHtml(r.appeal_points || r.description || '')}</p>
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #64748b; border-top: 1px dashed #e2e8f0; padding-top: 6px;">
+                <span>希望キャラ: ${escapeHtml(r.character_name || '担当守護ガール')}</span>
+                <span>希望方式: ${escapeHtml(r.preferred_method || '手動/AIおまかせ')}</span>
+              </div>
+              ${r.video_url ? `
+                <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+                  <a href="${escapeHtml(r.video_url)}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px;">▶ プレビュー動画を見る</a>
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
 
     <!-- 今月の動画4本 カードグリッド -->
       <div style="margin-bottom: 30px;">
@@ -149,7 +202,7 @@ function renderPartnerMonthlyVideoSection() {
                     <span style="color:#166534; font-weight:700;">🚀 ご縁ガール公式SNS同時配信</span>
                     <span style="color:#15803d; font-size:10px; font-weight:800;">✔ 自動キュー予約済</span>
                   </div>
-                ${isDelivered ? `
+                  <!-- delivery actions -->
                   <div style="display: flex; gap: 8px;">
                     <a href="${p.video_url}" download class="btn btn-secondary btn-sm" style="flex: 1; text-align: center;">
                       <span>⬇ 動画DL</span>
@@ -262,6 +315,153 @@ function openPartnerPlanModal(projectId) {
   alert(`【企画詳細】\n${p.title}\n\n【冒頭フック】\n${p.hook_3sec}\n\n【台本要約】\n${p.script_summary}\n\n※ 面倒な入力作業は不要です。撮影素材が必要な場合のみ個別にご案内します。`);
 }
 
+// 店舗からの動画制作依頼モーダル
+function openPartnerVideoRequestModal(storeId, storeName) {
+  const oldModal = document.getElementById("partner-video-request-modal");
+  if (oldModal) oldModal.remove();
+
+  const modalHtml = `
+    <div id="partner-video-request-modal" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;">
+      <div style="background:#fff; border-radius:12px; width:100%; max-width:620px; max-height:90vh; overflow-y:auto; box-shadow:0 12px 36px rgba(0,0,0,0.25); padding:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:18px;">
+          <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
+            <span>🎬</span>
+            <span>動画制作リクエストを送信</span>
+          </h3>
+          <button style="border:none; background:none; font-size:20px; cursor:pointer; color:#64748b;" onclick="document.getElementById('partner-video-request-modal').remove()">✕</button>
+        </div>
+
+        <form onsubmit="handlePartnerVideoRequestSubmit(event, '${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
+          <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              動画で紹介したいテーマ・企画 <span style="color:#ef4444;">*</span>
+            </label>
+            <input type="text" id="req-theme" required class="form-control" placeholder="例: 【秋限定】那須高原ミルクの生チーズケーキが新登場！ / 客室リニューアル記念" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+                紹介の種別 <span style="color:#ef4444;">*</span>
+              </label>
+              <select id="req-type" class="form-select" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px;">
+                <option value="self">🏢 自店の体験・商品・プラン</option>
+                <option value="neighbor">🤝 近隣・おすすめスポット紹介</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+                登場希望キャラクター
+              </label>
+              <select id="req-character" class="form-select" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px;">
+                <option value="CHAR_MILK">狩野みるく (親しみ・元気)</option>
+                <option value="CHAR_CHIKA">大俵ちか (丁寧・伝統)</option>
+                <option value="CHAR_TSUTSUJI">那須乃つつじ (優雅・お嬢様)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              一番伝えたい魅力・アピールポイント（見どころ） <span style="color:#ef4444;">*</span>
+            </label>
+            <textarea id="req-appeal" required rows="3" class="form-control" placeholder="例: 毎朝搾りたての牛乳を100%使用していて、口に入れた瞬間に濃厚な風味が広がります。外のテラス席で看板娘パネルと一緒に写真を撮るのがおすすめです！" style="width:100%; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; line-height:1.5;"></textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+                制作手法の希望
+              </label>
+              <select id="req-method" class="form-select" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px;">
+                <option value="おまかせ">✨ おまかせ（AI生成または手動編集）</option>
+                <option value="手動制作・編集希望">🛠️ 手動動画制作・手動編集を希望</option>
+                <option value="AI自動生成希望">🤖 AI動画生成（Kling/Veo）を希望</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+                希望納期・配信時期
+              </label>
+              <input type="date" id="req-due-date" class="form-control" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              参考写真・素材URL（お持ちの場合）
+            </label>
+            <input type="text" id="req-asset-url" class="form-control" placeholder="例: https://drive.google.com/... または 店頭撮影写真あり" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+          </div>
+
+          <div style="margin-bottom:20px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              動画からの誘導先リンク（HP / 予約ページ等）
+            </label>
+            <input type="url" id="req-target-url" class="form-control" placeholder="https://..." style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e2e8f0; padding-top:16px;">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('partner-video-request-modal').remove()">キャンセル</button>
+            <button type="submit" class="btn btn-primary" style="font-weight:700; padding:8px 24px; background:#0284c7; border:none;">
+              📨 リクエストを送信する
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+
+function handlePartnerVideoRequestSubmit(event, storeId, storeName) {
+  event.preventDefault();
+
+  const theme = document.getElementById("req-theme").value.trim();
+  const type = document.getElementById("req-type").value;
+  const character = document.getElementById("req-character").value;
+  const appeal = document.getElementById("req-appeal").value.trim();
+  const method = document.getElementById("req-method").value;
+  const dueDate = document.getElementById("req-due-date").value;
+  const assetUrl = document.getElementById("req-asset-url").value.trim();
+  const targetUrl = document.getElementById("req-target-url").value.trim();
+
+  const charNameMap = {
+    CHAR_MILK: "狩野みるく",
+    CHAR_CHIKA: "大俵ちか",
+    CHAR_TSUTSUJI: "那須乃つつじ"
+  };
+
+  const newRequest = {
+    id: "REQ_" + Date.now().toString().slice(-6),
+    store_id: storeId,
+    store_name: storeName,
+    theme: theme,
+    type: type,
+    character_id: character,
+    character_name: charNameMap[character] || "担当守護ガール",
+    appeal_points: appeal,
+    preferred_method: method,
+    due_date: dueDate || "-",
+    asset_url: assetUrl,
+    target_url: targetUrl,
+    status: "依頼受付済み",
+    created_at: new Date().toISOString()
+  };
+
+  if (window.videoStore) {
+    window.videoStore.addRequest(newRequest);
+    window.videoStore.addAuditLog("店舗動画依頼", `店舗 [${storeName}] より「${theme}」の制作依頼を受付（${method}）`);
+  }
+
+  const modal = document.getElementById("partner-video-request-modal");
+  if (modal) modal.remove();
+
+  alert(`✅ 動画制作リクエストを受け付けました！\n\n【依頼企画】${theme}\n【希望方式】${method}\n\n運営事務局にて台本・素材を確認の上、制作進行いたします。\n進行状況は当画面でご確認いただけます。`);
+  renderPartnerMonthlyVideoSection();
+}
+
 if (typeof window !== "undefined") {
   window.renderPartnerMonthlyVideoSection = renderPartnerMonthlyVideoSection;
   window.approveVideoFromPartner = approveVideoFromPartner;
@@ -269,4 +469,6 @@ if (typeof window !== "undefined") {
   window.openSnsReportModal = openSnsReportModal;
   window.copyPartnerCaption = copyPartnerCaption;
   window.openPartnerPlanModal = openPartnerPlanModal;
+  window.openPartnerVideoRequestModal = openPartnerVideoRequestModal;
+  window.handlePartnerVideoRequestSubmit = handlePartnerVideoRequestSubmit;
 }

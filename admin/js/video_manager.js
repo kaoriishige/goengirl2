@@ -6,11 +6,13 @@
 const VIDEO_SUBTABS = [
   { id: "dashboard", label: "📊 月間制作ダッシュボード" },
   { id: "plans", label: "📅 月間動画企画 (12本枠)" },
+  { id: "requests", label: "📩 店舗からの制作依頼" },
   { id: "assets", label: "📸 素材提出状況" },
   { id: "bindings", label: "👗 キャラ・衣装マスター" },
   { id: "spots", label: "📍 地域・紹介先マスター" },
   { id: "stories", label: "📖 回遊ストーリー管理" },
   { id: "generator", label: "🎬 AI動画生成 (Veo/Gemini)" },
+  { id: "manual-production", label: "🛠️ 手動動画制作・納品" },
   { id: "jobs", label: "⚙️ 制作ジョブ管理" },
   { id: "admin-review", label: "👁️ 運営確認・検査" },
   { id: "store-review", label: "🤝 店舗確認・承認" },
@@ -116,6 +118,9 @@ function renderCurrentVideoSubtab() {
     case "plans":
       renderVideoPlans(container, projects);
       break;
+    case "requests":
+      renderVideoRequestsTab(container);
+      break;
     case "assets":
       renderVideoAssets(container, projects);
       break;
@@ -130,6 +135,9 @@ function renderCurrentVideoSubtab() {
       break;
     case "generator":
       renderVideoGenerator(container, projects);
+      break;
+    case "manual-production":
+      renderVideoManualProductionTab(container, projects);
       break;
     case "jobs":
       renderVideoJobs(container, projects);
@@ -344,17 +352,25 @@ function renderVideoPlans(container, projects) {
                     🌐 <strong>告知URL誘導:</strong> ${p.target_url ? `<a href="${p.target_url}" target="_blank" style="color:#0052cc;">${escapeHtml(p.target_url)}</a>` : '自動生成 (ご縁ガール公式URL)'}
                   </div>
                   <div>
-                    🎬 <strong>使用エンジン:</strong> ${p.provider ? escapeHtml(p.provider) : 'Kling AI (予定)'}
+                    🎬 <strong>制作方式:</strong> ${p.production_mode === 'manual' ? '<span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;">🛠️ 手動制作・手動登録</span>' : `<span class="badge" style="background:#fef3c7; color:#92400e; font-weight:700;">🤖 AI自動 (${escapeHtml(p.provider || 'Kling AI')})</span>`}
                   </div>
+                  ${p.video_url ? `
+                    <div style="grid-column: 1 / -1; margin-top:4px;">
+                      <a href="${escapeHtml(p.video_url)}" target="_blank" style="color:#0284c7; font-weight:700; text-decoration:none;">▶ 登録動画再生: ${escapeHtml(p.video_url)} ↗</a>
+                    </div>
+                  ` : ''}
                 </div>
 
                 <!-- アクションボタン群 -->
-                <div style="display:flex; justify-content:flex-end; gap:8px; align-items:center;">
+                <div style="display:flex; justify-content:flex-end; gap:8px; align-items:center; flex-wrap:wrap;">
                   <button class="btn btn-secondary btn-sm" onclick="openEditProjectModal('${p.project_id}')">
-                    ✏️ 台本・設定を編集
+                    ✏️ 台本・設定編集
+                  </button>
+                  <button class="btn btn-info btn-sm" style="font-weight:700; background:#0284c7; color:#fff; border:none;" onclick="openManualVideoModal('${p.project_id}')">
+                    🛠️ 手動動画を登録・納品
                   </button>
                   <button class="btn btn-warning btn-sm" style="font-weight:700; background:#ffab00; color:#172b4d; border:none;" onclick="runSingleKlingGeneration('${p.project_id}')">
-                    🎬 Kling AIでこの動画を生成
+                    🎬 Kling AIで自動生成
                   </button>
                 </div>
               </div>
@@ -941,6 +957,347 @@ function runBatchAIGeneration() {
   renderCurrentVideoSubtab();
 }
 
+// --------------------------------------------------------------------------
+// 店舗からの動画制作依頼一覧タブ (requests)
+// --------------------------------------------------------------------------
+function renderVideoRequestsTab(container) {
+  const requests = (window.videoStore && window.videoStore.getRequests(currentVideoFilterStore)) || [];
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3 class="card-title">📩 参加企業・店舗からの動画制作リクエスト一覧 (${requests.length}件)</h3>
+          <p class="card-subtitle">提携店舗のパートナーポータルから届いた動画企画・制作依頼の受付・進行管理台帳</p>
+        </div>
+      </div>
+
+      <div style="padding: 20px;">
+        ${requests.length === 0 ? `
+          <div style="text-align:center; padding:48px 20px; color:#6b778c; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px;">
+            <div style="font-size:32px; margin-bottom:8px;">📭</div>
+            <h4 style="margin:0 0 4px; font-size:15px; color:#334155;">現在、未処理の店舗制作リクエストはありません</h4>
+            <p style="margin:0; font-size:12px;">提携企業がパートナーポータル（partner/index.html）から「新規動画制作を依頼する」を送信すると、ここに届きます。</p>
+          </div>
+        ` : `
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            ${requests.map(r => `
+              <div style="border:1px solid #dfe1e6; border-left:5px solid ${r.status === '納品済み' ? '#10b981' : r.status === '手動制作中' ? '#0284c7' : '#f59e0b'}; border-radius:8px; padding:18px 20px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,0.04);">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                      <span class="badge badge-info" style="font-size:11px;">${escapeHtml(r.store_name)} (${escapeHtml(r.store_id || 'C001')})</span>
+                      <span class="badge ${r.status === '納品済み' ? 'badge-success' : 'badge-warning'}" style="font-size:11px;">${escapeHtml(r.status || '依頼受付済み')}</span>
+                      <span style="font-size:11px; color:#64748b;">受付日時: ${r.created_at ? new Date(r.created_at).toLocaleString('ja-JP') : '-'}</span>
+                    </div>
+                    <h4 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">${escapeHtml(r.theme || '動画企画リクエスト')}</h4>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <span style="font-size:12px; color:#475569; background:#f1f5f9; padding:4px 10px; border-radius:6px;">
+                      希望: <strong>${escapeHtml(r.preferred_method || 'おまかせ')}</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div style="background:#f8fafc; border-radius:6px; padding:12px 14px; margin-bottom:12px; font-size:12px; color:#334155; line-height:1.6;">
+                  <strong style="color:#0f172a;">アピールポイント・要望:</strong><br>
+                  ${escapeHtml(r.appeal_points || 'なし')}
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; font-size:12px; color:#555; margin-bottom:14px; border-top:1px dashed #e2e8f0; padding-top:10px;">
+                  <div>希望キャラ: <strong>${escapeHtml(r.character_name || '担当守護ガール')}</strong></div>
+                  <div>種別: <strong>${r.type === 'self' ? '🏢 自店体験動画' : '🤝 近隣スポット紹介'}</strong></div>
+                  <div>希望納期: <strong>${escapeHtml(r.due_date || '-')}</strong></div>
+                  <div>素材URL: ${r.asset_url ? `<a href="${escapeHtml(r.asset_url)}" target="_blank" style="color:#0284c7;">提供素材を開く ↗</a>` : 'なし (手動撮影/ストック)'}</div>
+                </div>
+
+                <!-- アクションボタン群 -->
+                <div style="display:flex; justify-content:flex-end; gap:8px; align-items:center; flex-wrap:wrap; border-top:1px solid #f1f5f9; padding-top:12px;">
+                  <button class="btn btn-primary btn-sm" style="font-weight:700; background:#0284c7; border:none;" onclick="openManualVideoModalForRequest('${r.id}')">
+                    🛠️ 手動動画を制作・登録して納品
+                  </button>
+                  <button class="btn btn-warning btn-sm" style="font-weight:700; background:#ffab00; color:#172b4d; border:none;" onclick="convertRequestToAIGeneration('${r.id}')">
+                    🤖 AI動画生成へ回して自動生成
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+// --------------------------------------------------------------------------
+// 手動動画制作・納品パイプラインタブ (manual-production)
+// --------------------------------------------------------------------------
+function renderVideoManualProductionTab(container, projects) {
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3 class="card-title">🛠️ 手動動画制作・手動アップロード納品管理</h3>
+          <p class="card-subtitle">Premiere Pro・CapCut・手動撮影素材等で制作した完成動画を直接登録・プレビュー・納品する管理台帳</p>
+        </div>
+        <button class="btn btn-primary btn-sm" style="font-weight:700;" onclick="showProjectModal({ theme_category: '人気の商品・料理・客室・プラン', status: '編集中', production_mode: 'manual' }, false)">
+          ＋ 手動制作用の新規台本を作成
+        </button>
+      </div>
+
+      <div style="padding: 20px;">
+        <!-- 説明バナー -->
+        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:12px; color:#166534; line-height:1.6;">
+          <strong>💡 手動制作（マニュアル動画納品）の運用フロー：</strong><br>
+          1. 企画台本をもとに、スタッフがPremiere Pro/Canva/CapCut等でショート動画（9:16縦型）を作成。<br>
+          2. 「🛠️ 手動動画を登録・納品」ボタンから、完成したMP4動画ファイル（または保存先URL）を登録。<br>
+          3. 登録すると即座に店舗ポータルへ反映され、店舗様が確認・承認・ダウンロードできるようになります。
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
+          ${projects.map(p => `
+            <div style="border:1px solid #dfe1e6; border-radius:8px; padding:16px; background:#fff; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+                  <span class="badge badge-info" style="font-size:11px;">${escapeHtml(p.store_name)}</span>
+                  <span class="badge ${p.status === '納品済み' ? 'badge-success' : 'badge-warning'}" style="font-size:10px;">${escapeHtml(p.status)}</span>
+                </div>
+                <h4 style="margin:0 0 6px; font-size:14px; font-weight:700; color:#1e293b;">${escapeHtml(p.title)}</h4>
+                <p style="margin:0 0 8px; font-size:11px; color:#64748b;">${escapeHtml(p.script_summary || '')}</p>
+
+                ${p.video_url ? `
+                  <div style="margin:8px 0; background:#0f172a; border-radius:6px; overflow:hidden;">
+                    <video controls playsinline style="width:100%; max-height:220px; display:block;">
+                      <source src="${escapeHtml(p.video_url)}" type="video/mp4">
+                    </video>
+                  </div>
+                  <div style="font-size:11px; color:#0369a1; word-break:break-all; margin-bottom:8px;">
+                    ✔ 登録済動画: <a href="${escapeHtml(p.video_url)}" target="_blank">${escapeHtml(p.video_url)} ↗</a>
+                  </div>
+                ` : `
+                  <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:6px; padding:16px; text-align:center; color:#94a3b8; font-size:12px; margin-bottom:8px;">
+                    動画未登録（手動制作・アップロード待ち）
+                  </div>
+                `}
+              </div>
+
+              <div style="border-top:1px solid #f1f5f9; padding-top:10px; display:flex; justify-content:flex-end; gap:8px;">
+                <button class="btn btn-primary btn-sm" style="font-weight:700; font-size:12px;" onclick="openManualVideoModal('${p.project_id}')">
+                  🛠️ 手動動画を登録・納品
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// --------------------------------------------------------------------------
+// 手動動画登録モーダル (openManualVideoModal)
+// --------------------------------------------------------------------------
+function openManualVideoModal(projectId) {
+  const p = window.videoStore ? window.videoStore.getProjectById(projectId) : null;
+  if (!p) {
+    alert("企画が見つかりませんでした。");
+    return;
+  }
+
+  const oldModal = document.getElementById("manual-video-modal");
+  if (oldModal) oldModal.remove();
+
+  const modalHtml = `
+    <div id="manual-video-modal" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;">
+      <div style="background:#fff; border-radius:12px; width:100%; max-width:620px; max-height:90vh; overflow-y:auto; box-shadow:0 12px 36px rgba(0,0,0,0.25); padding:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px;">
+          <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
+            <span>🛠️</span>
+            <span>手動制作動画の登録・納品</span>
+          </h3>
+          <button style="border:none; background:none; font-size:20px; cursor:pointer; color:#64748b;" onclick="document.getElementById('manual-video-modal').remove()">✕</button>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; margin-bottom:16px; font-size:12px;">
+          <div>対象企画: <strong>${escapeHtml(p.title)}</strong></div>
+          <div style="margin-top:2px;">店舗名: <strong>${escapeHtml(p.store_name)}</strong></div>
+        </div>
+
+        <form onsubmit="handleSaveManualVideo(event, '${escapeHtml(p.project_id)}')">
+          <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              完成動画URL または パス <span style="color:#ef4444;">*</span>
+            </label>
+            <input type="text" id="manual-video-url" required class="form-control" placeholder="例: ../assets/nasu-midcity-demo-01-web.mp4 または https://..." value="${escapeHtml(p.video_url || '')}" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+            <small style="color:#64748b;">※ assetsフォルダ内のMP4ファイルパス、またはCloud Storage / YouTube / Vimeo等の動画URLを入力してください。</small>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              ローカルMP4ファイルを選択して即座にプレビュー
+            </label>
+            <input type="file" id="manual-video-file" accept="video/mp4,video/quicktime,video/webm" class="form-control" onchange="handleManualLocalVideoSelected(this)" style="width:100%; font-size:12px;">
+          </div>
+
+          <div id="manual-preview-container" style="display:${p.video_url ? 'block' : 'none'}; margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              動画プレビュー
+            </label>
+            <video id="manual-preview-video" controls playsinline style="width:100%; max-height:240px; background:#000; border-radius:6px; display:block;">
+              <source src="${escapeHtml(p.video_url || '')}" type="video/mp4">
+            </video>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+                制作・編集担当者名
+              </label>
+              <input type="text" id="manual-creator" class="form-control" placeholder="例: 運営映像チーム / 田中" value="${escapeHtml(p.manual_creator || '運営映像チーム')}" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+                更新後のステータス
+              </label>
+              <select id="manual-status" class="form-select" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px;">
+                <option value="店舗確認待ち" ${p.status === '店舗確認待ち' ? 'selected' : ''}>🤝 店舗確認待ち（店舗へプレビュー確認案内）</option>
+                <option value="承認済み" ${p.status === '承認済み' ? 'selected' : ''}>✔ 承認済み（納品可能）</option>
+                <option value="納品済み" ${p.status === '納品済み' ? 'selected' : ''}>📦 納品完了（店舗ダウンロード可能）</option>
+                <option value="編集中" ${p.status === '編集中' ? 'selected' : ''}>✂️ 編集中（下書き保存）</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:18px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+              制作メモ・使用ツール（CapCut / Premiere / 手動撮影など）
+            </label>
+            <input type="text" id="manual-memo" class="form-control" placeholder="例: Premiere Proにて実写料理動画に狩野みるく立ち絵とテロップを手動合成" value="${escapeHtml(p.manual_memo || '')}" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e2e8f0; padding-top:16px;">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('manual-video-modal').remove()">キャンセル</button>
+            <button type="submit" class="btn btn-primary" style="font-weight:700; padding:8px 24px; background:#0284c7; border:none;">
+              💾 手動動画を登録して保存
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+
+function handleManualLocalVideoSelected(input) {
+  if (input.files && input.files[0]) {
+    const file = input.files[0];
+    const url = URL.createObjectURL(file);
+    const urlInput = document.getElementById("manual-video-url");
+    if (urlInput) urlInput.value = url;
+    const previewContainer = document.getElementById("manual-preview-container");
+    const previewVideo = document.getElementById("manual-preview-video");
+    if (previewContainer && previewVideo) {
+      previewContainer.style.display = "block";
+      previewVideo.src = url;
+    }
+  }
+}
+
+function handleSaveManualVideo(event, projectId) {
+  event.preventDefault();
+
+  const videoUrl = document.getElementById("manual-video-url").value.trim();
+  const creator = document.getElementById("manual-creator").value.trim();
+  const status = document.getElementById("manual-status").value;
+  const memo = document.getElementById("manual-memo").value.trim();
+
+  if (window.videoStore) {
+    window.videoStore.updateProject(projectId, {
+      video_url: videoUrl,
+      production_mode: "manual",
+      manual_creator: creator,
+      status: status,
+      manual_memo: memo,
+      generated_at: new Date().toISOString()
+    });
+    window.videoStore.addAuditLog("手動動画登録", `[${projectId}] 手動完成動画を登録（担当: ${creator}, 状態: ${status}）`);
+  }
+
+  const modal = document.getElementById("manual-video-modal");
+  if (modal) modal.remove();
+
+  alert(`✅ 手動動画を登録しました！\n\n【ステータス】${status}\n【動画URL】${videoUrl}\n\n店舗パートナーポータルへも即座に反映されました。`);
+  renderCurrentVideoSubtab();
+}
+
+// 店舗リクエストを手動動画制作として受付
+function openManualVideoModalForRequest(requestId) {
+  const reqs = (window.videoStore && window.videoStore.data?.requests) || [];
+  const req = reqs.find(r => r.id === requestId);
+  if (!req) return;
+
+  const newProjectId = "PROJ_REQ_" + Date.now().toString().slice(-6);
+  const newProject = {
+    project_id: newProjectId,
+    store_id: req.store_id || "C001",
+    store_name: req.store_name,
+    character_id: req.character_id || "CHAR_MILK",
+    theme_category: req.theme || "店舗依頼動画",
+    title: req.theme,
+    hook_3sec: req.appeal_points ? req.appeal_points.slice(0, 30) : "店舗からのおすすめ！",
+    script_body: req.appeal_points || "",
+    script_summary: req.appeal_points ? req.appeal_points.slice(0, 80) : "",
+    target_url: req.target_url || "",
+    status: "店舗確認待ち",
+    production_mode: "manual",
+    request_id: requestId,
+    created_at: new Date().toISOString()
+  };
+
+  if (window.videoStore) {
+    window.videoStore.addProject(newProject);
+    window.videoStore.updateRequest(requestId, { status: "手動制作中", project_id: newProjectId });
+  }
+
+  openManualVideoModal(newProjectId);
+}
+
+// 店舗リクエストをAI自動生成へ回す
+function convertRequestToAIGeneration(requestId) {
+  const reqs = (window.videoStore && window.videoStore.data?.requests) || [];
+  const req = reqs.find(r => r.id === requestId);
+  if (!req) return;
+
+  if (!confirm(`店舗リクエスト「${req.theme}」をAI自動生成パイプラインへ回しますか？\n（台本が自動整備されKling AIで生成されます）`)) return;
+
+  const newProjectId = "PROJ_AI_" + Date.now().toString().slice(-6);
+  const newProject = {
+    project_id: newProjectId,
+    store_id: req.store_id || "C001",
+    store_name: req.store_name,
+    character_id: req.character_id || "CHAR_MILK",
+    theme_category: req.theme,
+    title: req.theme,
+    hook_3sec: req.appeal_points ? req.appeal_points.slice(0, 30) : "これ知ってる？",
+    script_body: req.appeal_points || "",
+    script_summary: req.appeal_points ? req.appeal_points.slice(0, 80) : "",
+    target_url: req.target_url || "",
+    status: "AI動画生成待ち",
+    production_mode: "ai",
+    request_id: requestId,
+    created_at: new Date().toISOString()
+  };
+
+  if (window.videoStore) {
+    window.videoStore.addProject(newProject);
+    window.videoStore.updateRequest(requestId, { status: "AI生成中", project_id: newProjectId });
+  }
+
+  alert("✅ AI自動生成キューに登録しました！\n「月間動画企画」または「AI動画生成」タブから生成を実行できます。");
+  switchVideoSubtab("plans");
+}
+
 if (typeof window !== "undefined") {
   window.renderVideoProductionTab = renderVideoProductionTab;
   window.switchVideoSubtab = switchVideoSubtab;
@@ -952,4 +1309,11 @@ if (typeof window !== "undefined") {
   window.handleSaveProject = handleSaveProject;
   window.deleteProjectItem = deleteProjectItem;
   window.runSingleKlingGeneration = runSingleKlingGeneration;
+  window.renderVideoRequestsTab = renderVideoRequestsTab;
+  window.renderVideoManualProductionTab = renderVideoManualProductionTab;
+  window.openManualVideoModal = openManualVideoModal;
+  window.handleManualLocalVideoSelected = handleManualLocalVideoSelected;
+  window.handleSaveManualVideo = handleSaveManualVideo;
+  window.openManualVideoModalForRequest = openManualVideoModalForRequest;
+  window.convertRequestToAIGeneration = convertRequestToAIGeneration;
 }

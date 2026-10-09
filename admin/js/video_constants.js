@@ -66,10 +66,7 @@ class VideoProductionStore {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed) {
-          // 例題・仮プロジェクトおよび仮スポットを完全排除
-          parsed.projects = (parsed.projects || []).filter(p => p && p.project_id && !p.project_id.startsWith("PROJ_202609_") && !p.store_name?.includes("那須ミッドシティ") && !p.store_name?.includes("高福寺") && !p.store_name?.includes("法輪寺"));
-          parsed.spots = (parsed.spots || []).filter(s => s && !s.spot_id?.startsWith("SPOT_0") && !s.name?.includes("柏屋") && !s.name?.includes("ベルフルール") && !s.name?.includes("黒磯ブロートハイム") && !s.name?.includes("吉岡食品"));
-          localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
+          if (!parsed.requests) parsed.requests = [];
           return parsed;
         }
       }
@@ -79,6 +76,7 @@ class VideoProductionStore {
 
     const initial = {
       projects: [],
+      requests: [],
       spots: [],
       costumes: typeof COSTUME_MASTER !== 'undefined' ? COSTUME_MASTER : {},
       bindings: typeof CHARACTER_BINDINGS !== 'undefined' ? CHARACTER_BINDINGS : {},
@@ -111,6 +109,28 @@ class VideoProductionStore {
     if (!this.data.projects) return;
     this.data.projects = this.data.projects.filter(p => p.project_id !== projectId);
     this.save(this.data);
+  }
+
+  addRequest(req) {
+    if (!this.data.requests) this.data.requests = [];
+    this.data.requests.unshift(req);
+    this.save(this.data);
+    return req;
+  }
+
+  getRequests(storeId = "ALL") {
+    if (!this.data.requests) this.data.requests = [];
+    if (!storeId || storeId === "ALL") return this.data.requests;
+    return this.data.requests.filter(r => r.store_id === storeId || r.store_name === storeId);
+  }
+
+  updateRequest(requestId, updates) {
+    if (!this.data.requests) return;
+    const idx = this.data.requests.findIndex(r => r.id === requestId);
+    if (idx !== -1) {
+      this.data.requests[idx] = { ...this.data.requests[idx], ...updates };
+      this.save(this.data);
+    }
   }
 
   _old_migrateMidcityDemoVideos(data) {
