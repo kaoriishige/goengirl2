@@ -2182,7 +2182,7 @@ function sendEmailToSpot(spotId, emailType) {
       `5. 自分が大好きな近隣店を月替わりで紹介できる地域のハブ店舗へ！\n\n` +
       `管理画面の操作は不要です。ご相談・資料送付をご希望の場合は、本メールへそのままご返信ください。\n\n` +
       `▼ WEB本申し込みページ\n` +
-      `https://goen-girl.netlify.app/apply/\n\n` +
+      `https://goengirl.com/apply/\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
       `運営担当：菊地 孝史\n` +

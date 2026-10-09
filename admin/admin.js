@@ -567,7 +567,7 @@ function setupEventListeners() {
 
       const jsonStr = JSON.stringify(payload);
       const b64 = btoa(encodeURIComponent(jsonStr));
-      const syncUrl = `https://goen-girl.netlify.app/member/?import=${b64}`;
+      const syncUrl = `https://goengirl.com/member/?import=${b64}`;
 
       if (syncUrlInput) syncUrlInput.value = syncUrl;
       if (qrImgEl) {
