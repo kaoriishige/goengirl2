@@ -75,6 +75,7 @@ function getCurrentIllustrator() {
 document.addEventListener('DOMContentLoaded', () => {
   setupNavigation();
   setupDropZone();
+  loadCharactersFromMunicipalityMaster();
   loadPartnerStores();
   refreshIllustratorSelector();
   
@@ -347,6 +348,52 @@ function handleProfileSave(event) {
 }
 
 // ==========================================
+
+// ==========================================
+// 自治体台帳マスターから全国キャラクターを動的読み込み
+// ==========================================
+function loadCharactersFromMunicipalityMaster() {
+  const select = document.getElementById('sub-character');
+  if (!select) return;
+
+  const MUNICIPALITY_STORAGE_KEY = "goen_girl_municipalities_master_v2";
+  let muns = [];
+  try {
+    const raw = localStorage.getItem(MUNICIPALITY_STORAGE_KEY);
+    if (raw) muns = JSON.parse(raw);
+  } catch (_) {}
+
+  // 既存の固定3体をデフォルト保持しつつ、自治体台帳データでマージ
+  const defaultChars = [
+    { name: "狩野みるく", region: "那須塩原市", pref: "栃木県" },
+    { name: "那須乃つつじ", region: "那須町", pref: "栃木県" },
+    { name: "大俵ちか", region: "大田原市", pref: "栃木県" }
+  ];
+
+  const charMap = new Map();
+  defaultChars.forEach(c => charMap.set(c.name, c));
+
+  if (Array.isArray(muns)) {
+    muns.forEach(m => {
+      if (m && m.characterName) {
+        charMap.set(m.characterName, {
+          name: m.characterName,
+          region: m.region,
+          pref: m.pref
+        });
+      }
+    });
+  }
+
+  select.innerHTML = '';
+  charMap.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.name;
+    opt.textContent = `${c.name} (${c.pref || ''} ${c.region}守護ガール)`;
+    select.appendChild(opt);
+  });
+}
+
 // 5. 提携企業・店舗の読み込み
 // ==========================================
 

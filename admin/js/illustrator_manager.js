@@ -834,7 +834,12 @@ function openAdminIllustratorModalWithData(item) {
           </div>
           <div>
             <label style="font-size: 12px; font-weight: 700; color: #333; display: block; margin-bottom: 4px;">担当キャラクター</label>
-            <input type="text" id="adm-ill-character" value="${escapeHtml(item?.assignedCharacters || '')}" placeholder="例: 狩野みるく、那須乃つつじ" style="width: 100%; padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; box-sizing: border-box; font-size: 13px;">
+            <input type="text" id="adm-ill-character" list="datalist-admin-ill-chars" value="${escapeHtml(item?.assignedCharacters || '')}" placeholder="例: 狩野みるく、那須乃つつじ" style="width: 100%; padding: 6px 10px; border: 1px solid #dfe1e6; border-radius: 4px; box-sizing: border-box; font-size: 13px;">
+            <datalist id="datalist-admin-ill-chars">
+              <option value="狩野みるく">
+              <option value="那須乃つつじ">
+              <option value="大俵ちか">
+            </datalist>
           </div>
         </div>
 
