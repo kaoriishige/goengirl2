@@ -1,4 +1,3 @@
-
 function munEscapeHtml(str) {
   if (str === null || str === undefined) return '';
   return String(str).replace(/[&<>'"]/g, function(tag) {
@@ -8,12 +7,14 @@ function munEscapeHtml(str) {
 }
 
 /**
- * ご縁ガール 運営コンソール：自治体キャラクター台帳 ＆ 店舗衣装制作 統合管理マネージャー
+ * ご縁ガール 運営コンソール：自治体キャラクター台帳 ＆ 企業・店舗衣装制作 統合管理マネージャー
  * (admin/js/municipality_character_manager.js)
  * 
- * 【要件】
- * 県をクリックで、市町村がでてきて、市町村をクリックすると、登録されてる企業・店舗がでてくる。
- * 3段階ドリルダウンUI（全国47都道府県 ＞ 市区町村自治体・公式キャラ ＞ 登録企業・店舗＆衣装制作）。
+ * 【キャラクター管理ルール】
+ * 1. 各自治体（市区町村）に「1体のオリジナルキャラクター」（親・基本体）が存在。
+ *    プロフィール（名前、顔立ち、髪型、身長、性格、特産、声優など）を持つ。
+ * 2. 企業・店舗のキャラクターは、その自治体のオリジナルキャラクターと「名前・顔・髪型」が完全に同一。
+ *    各企業・店舗の特色（制服・エプロン・法被・和装など）を反映した「衣装のみ」が異なる。
  */
 
 const MUNICIPALITY_STORAGE_KEY = "goen_girl_municipalities_master_v2";
@@ -112,11 +113,6 @@ const DEFAULT_MUNICIPALITIES = [
 
 function getMunicipalitiesMaster() {
   try {
-    // 過去のv1ストレージをクリーンアップ
-    if (localStorage.getItem("goen_girl_municipalities_master_v1")) {
-      try { localStorage.removeItem("goen_girl_municipalities_master_v1"); } catch (_) {}
-    }
-
     const raw = localStorage.getItem(MUNICIPALITY_STORAGE_KEY);
     let list = null;
     if (raw) {
@@ -130,7 +126,7 @@ function getMunicipalitiesMaster() {
       list = JSON.parse(JSON.stringify(DEFAULT_MUNICIPALITIES));
     }
 
-    // サンプル提携店データ（C001, C002, C003 等）を確実に除去
+    // デモデータのクリーンアップ
     list.forEach(m => {
       if (m.stores && Array.isArray(m.stores)) {
         m.stores = m.stores.filter(s =>
@@ -155,8 +151,8 @@ function saveMunicipalitiesMaster(list) {
 }
 
 // ドリルダウンナビゲーションステート
-let munDrillPref = "栃木県"; // 初期表示を導入実績エリア「栃木県」に設定（「日本全国」をクリックで47都道府県一覧へ戻れます）
-let munDrillMunId = null; // 例: "MUN_NASUSHIOBARA"
+let munDrillPref = "栃木県";
+let munDrillMunId = null;
 
 /**
  * 自治体キャラクター＆店舗衣装統合管理タブの描画（3段階ドリルダウンUI）
@@ -196,11 +192,11 @@ function renderMunicipalityCharactersTab() {
     breadcrumbHtml += `
       <span style="color: #8993a4;">＞</span>
       <span style="color: #0747a6; font-weight: 800;">
-        👑 ${munEscapeHtml(selectedMun.region)}（${munEscapeHtml(selectedMun.characterName)}）
+        👑 ${munEscapeHtml(selectedMun.region)}（公式オリジナル：${munEscapeHtml(selectedMun.characterName)}）
       </span>
       <span style="color: #8993a4;">＞</span>
       <span style="color: #00875a; font-weight: 800;">
-        🏢 登録企業・店舗一覧 (${(selectedMun.stores || []).length}件)
+        🏢 企業・店舗衣装制作 (${(selectedMun.stores || []).length}件)
       </span>
     `;
   }
@@ -213,18 +209,18 @@ function renderMunicipalityCharactersTab() {
       <div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 26px;">🗾</span>
-          <h2 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">全国自治体・守護ガール台帳 ＆ 企業・店舗衣装制作</h2>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">全国自治体キャラクター台帳 ＆ 企業・店舗衣装制作</h2>
           <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">全国47都道府県対応</span>
         </div>
-        <p style="margin: 8px 0 0; font-size: 13px; opacity: 0.92; line-height: 1.5;">
-          <strong>【3段階階層管理】</strong> ① 都道府県を選択 ➔ ② 市区町村・公式キャラを選択 ➔ ③ 登録された企業・店舗と衣装制作を管理。<br>
-          自治体ごとに「名前・顔・髪型」を完全固定し、各店舗に合わせた「衣装のみ」を制作・管理します。
+        <p style="margin: 8px 0 0; font-size: 13px; opacity: 0.95; line-height: 1.6;">
+          <strong>【管理モデル】各自治体に1体のオリジナルキャラクター（名前・顔・髪型・プロフィール付）</strong>が設定されます。<br>
+          提携企業・店舗のキャラクターは、<strong>オリジナルの【名前・顔・髪型】と完全に同一</strong>であり、<strong>衣装のみがその企業・店舗を反映したデザイン</strong>になります。
         </p>
       </div>
 
       <div style="display: flex; gap: 10px;">
         <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none; padding: 10px 16px;" onclick="openNewMunicipalityModal('${munDrillPref || '栃木県'}')">
-          ＋ 新規自治体・守護ガールを立ち上げる
+          ＋ 新規自治体・オリジナルキャラを追加
         </button>
       </div>
     </div>
@@ -245,7 +241,7 @@ function renderMunicipalityCharactersTab() {
             <span style="font-size: 12px; color: #5e6c84;">日本全国47都道府県の中から選択してください。登録のある都道府県には自治体数バッジが表示されます。</span>
           </div>
           <button class="btn btn-secondary btn-sm" style="border:1px solid #0052cc; color:#0052cc; font-weight:700;" onclick="selectDrillPref('栃木県')">
-            📍 導入実績エリア（栃木県）を今すぐ開く
+            📍 導入実績エリア（栃木県）を開く
           </button>
         </div>
 
@@ -289,12 +285,12 @@ function renderMunicipalityCharactersTab() {
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <div>
             <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #172b4d;">
-              📍 ステップ②：${munEscapeHtml(munDrillPref)} 内の「市区町村」をクリックしてください
+              📍 ステップ②：【${munEscapeHtml(munDrillPref)}】の「市区町村」をクリックしてください
             </h3>
-            <span style="font-size: 12px; color: #5e6c84;">市町村をクリックすると、その自治体に登録されている提携企業・店舗一覧が表示されます。</span>
+            <span style="font-size: 12px; color: #5e6c84;">各市区町村に1体のオリジナルキャラクターが紐づいています。クリックすると、その自治体の詳細プロフィールおよび企業・店舗衣装制作台帳が開きます。</span>
           </div>
           <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none;" onclick="openNewMunicipalityModal('${munDrillPref}')">
-            ＋ ${munEscapeHtml(munDrillPref)} に新しい市区町村・キャラを追加
+            ＋ ${munEscapeHtml(munDrillPref)} に新しい市区町村・オリジナルキャラを追加
           </button>
         </div>
 
@@ -305,10 +301,10 @@ function renderMunicipalityCharactersTab() {
               ${munEscapeHtml(munDrillPref)} に登録された自治体・キャラクターはまだありません
             </strong>
             <p style="font-size: 12px; color: #5e6c84; margin-bottom: 16px;">
-              初めて導入が決まった際は、「＋ 新しい市区町村・キャラを追加」からプロフィールと公式守護ガールを立ち上げてください。
+              新規導入時は、「＋ 新しい市区町村・オリジナルキャラを追加」からプロフィールを作成してください。
             </p>
             <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none;" onclick="openNewMunicipalityModal('${munDrillPref}')">
-              ＋ ${munEscapeHtml(munDrillPref)} の第1号キャラクターをAI生成・立ち上げる
+              ＋ ${munEscapeHtml(munDrillPref)} の第1号キャラクターを登録
             </button>
           </div>
         ` : `
@@ -326,14 +322,14 @@ function renderMunicipalityCharactersTab() {
                         ${munEscapeHtml(m.pref)}
                       </span>
                       <span style="font-size: 11px; color: #00875a; font-weight: 800;">
-                        🏢 登録店舗: ${storeCount}件 ➔
+                        🏢 店舗衣装: ${storeCount}着 ➔
                       </span>
                     </div>
                     <strong style="font-size: 16px; color: #172b4d; display: block;">
                       ${munEscapeHtml(m.region)}
                     </strong>
                     <div style="font-size: 13px; font-weight: 800; color: #0052cc; margin-top: 2px;">
-                      公式ガール: ${munEscapeHtml(m.characterName)}
+                      オリジナル: ${munEscapeHtml(m.characterName)}
                     </div>
                     <small style="color: #6b778c; font-size: 11px; display: block; margin-top: 4px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
                       特産: ${munEscapeHtml(m.profile.specialty || '-')}
@@ -352,7 +348,9 @@ function renderMunicipalityCharactersTab() {
   }
 
   // ========================================================
-  // ステップ③：市区町村が選択された状態（その自治体の公式設定 ＆ 登録店舗・衣装一覧）
+  // ステップ③：市区町村が選択された状態
+  // 1. 各自治体の1体のオリジナルキャラクター＆プロフィール（親・マスター）
+  // 2. そのキャラの名前・顔・髪型を継承した「企業・店舗専用衣装」（子・バリエーション）
   // ========================================================
   const mun = selectedMun;
   let html = bannerHtml + breadcrumbHtml;
@@ -360,62 +358,73 @@ function renderMunicipalityCharactersTab() {
   html += `
     <div style="display: flex; flex-direction: column; gap: 24px;">
 
-      <!-- ① 自治体キャラクター公式設定カード（名前・顔・髪型同一） -->
-      <div class="card" style="border: 2px solid #0052cc; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,82,204,0.08);">
-        <div style="background: #f0f7ff; padding: 16px 20px; border-bottom: 1px solid #cce0ff; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <!-- ① 各自治体の1体のオリジナルキャラクター台帳（親・基本体） -->
+      <div class="card" style="border: 2px solid #0052cc; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,82,204,0.1);">
+        <div style="background: linear-gradient(135deg, #f0f7ff 0%, #e6f0fa 100%); padding: 16px 20px; border-bottom: 1px solid #cce0ff; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 22px;">👑</span>
+            <span style="font-size: 24px;">🏛️</span>
             <div>
-              <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0747a6;">
-                ${munEscapeHtml(mun.pref)} ${munEscapeHtml(mun.region)} 公式守護ガール：${munEscapeHtml(mun.characterName)}
+              <div style="font-size: 11px; font-weight: 800; color: #0052cc; text-transform: uppercase; letter-spacing: 0.5px;">MUNICIPALITY ORIGINAL CHARACTER MASTER</div>
+              <h3 style="margin: 2px 0 0; font-size: 18px; font-weight: 800; color: #0747a6;">
+                【${munEscapeHtml(mun.pref)} ${munEscapeHtml(mun.region)}】オリジナルキャラクター：『${munEscapeHtml(mun.characterName)}』
               </h3>
-              <small style="color: #42526e; font-size: 12px;">自治体ID: ${munEscapeHtml(mun.id)} ｜ キャラクターID: ${munEscapeHtml(mun.characterId)}</small>
             </div>
           </div>
           <div style="display: flex; gap: 8px; align-items: center;">
-            <span style="background: #e3fcef; color: #006644; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid #abf5d1;">
-              🔒 名前・顔・髪型 完全同一台帳
+            <span style="background: #e3fcef; color: #006644; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; border: 1px solid #abf5d1;">
+              🔒 名前・顔・髪型（基本体として固定）
             </span>
             <button class="btn btn-secondary btn-sm" onclick="resetDrillToPref('${mun.pref}')">
-              ⬅️ ${munEscapeHtml(mun.pref)} の他市町村を選ぶ
+              ⬅️ 他の市区町村へ
             </button>
           </div>
         </div>
 
-        <div style="padding: 20px; display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: start;">
-          <!-- 左：公式立ち絵プレビュー -->
+        <div style="padding: 20px; display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start;">
+          <!-- 左：オリジナル基本立ち絵 -->
           <div style="text-align: center;">
-            <div style="width: 180px; height: 240px; border-radius: 8px; overflow: hidden; border: 1px solid #dfe1e6; background: #fafbfc; position: relative;">
+            <div style="width: 200px; height: 260px; border-radius: 10px; overflow: hidden; border: 2px solid #b3d4ff; background: #fafbfc; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
               <img src="${mun.image}" alt="${mun.characterName}" style="width: 100%; height: 100%; object-fit: cover;">
-              <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(7,71,166,0.9); color: #fff; font-size: 10px; padding: 4px; text-align: center; font-weight: 800;">
-                名前・顔・髪型基準ビジュアル
+              <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(7,71,166,0.92); color: #fff; font-size: 10.5px; padding: 5px 4px; text-align: center; font-weight: 800;">
+                ★ オリジナル基本ビジュアル
               </div>
             </div>
-            <div style="margin-top: 8px; font-size: 11px; color: #5e6c84;">
-              🎙️ <strong>声優:</strong> ${munEscapeHtml(mun.cv)}
+            <div style="margin-top: 10px; font-size: 12px; color: #42526e; background: #f4f5f7; padding: 6px 10px; border-radius: 6px;">
+              🎙️ <strong>CV(声優):</strong> ${munEscapeHtml(mun.cv || '審査中')}
             </div>
           </div>
 
-          <!-- 右：自治体プロフィール詳細 -->
+          <!-- 右：オリジナル詳細プロフィール -->
           <div>
-            <div style="background: #fff; border: 1px solid #ebecf0; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px;">
-              <div style="font-size: 11px; color: #0747a6; font-weight: 800;">キャッチフレーズ</div>
-              <strong style="font-size: 14px; color: #172b4d;">『${munEscapeHtml(mun.profile.catchphrase)}』</strong>
+            <div style="background: #fff; border: 1px solid #cce0ff; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; border-left: 4px solid #0052cc;">
+              <div style="font-size: 11px; color: #0747a6; font-weight: 800; margin-bottom: 2px;">キャッチフレーズ</div>
+              <strong style="font-size: 15px; color: #172b4d;">『${munEscapeHtml(mun.profile.catchphrase)}』</strong>
             </div>
 
-            <table style="width: 100%; font-size: 12px; border-collapse: collapse; margin-bottom: 12px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+              <div style="background: #fafbfc; border: 1px solid #ebecf0; border-radius: 6px; padding: 10px 12px;">
+                <div style="font-size: 11px; font-weight: 700; color: #5e6c84; margin-bottom: 4px;">👤 顔立ち（瞳の色・輪郭）</div>
+                <div style="font-size: 12px; color: #0747a6; font-weight: 700;">${munEscapeHtml(mun.features.face)}</div>
+              </div>
+              <div style="background: #fafbfc; border: 1px solid #ebecf0; border-radius: 6px; padding: 10px 12px;">
+                <div style="font-size: 11px; font-weight: 700; color: #5e6c84; margin-bottom: 4px;">💇 髪型（髪色・装飾）</div>
+                <div style="font-size: 12px; color: #0747a6; font-weight: 700;">${munEscapeHtml(mun.features.hair)}</div>
+              </div>
+            </div>
+
+            <table style="width: 100%; font-size: 12px; border-collapse: collapse; background: #fff; border: 1px solid #ebecf0; border-radius: 6px; overflow: hidden;">
               <tbody>
                 <tr style="border-bottom: 1px solid #ebecf0;">
-                  <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84; width: 120px; background: #fafbfc;">自治体の特産・名所</td>
-                  <td style="padding: 6px 8px; color: #172b4d;">${munEscapeHtml(mun.profile.specialty)}</td>
+                  <td style="padding: 8px 12px; font-weight: 700; color: #5e6c84; width: 140px; background: #f8fafc;">自治体の特産・名所</td>
+                  <td style="padding: 8px 12px; color: #172b4d;">${munEscapeHtml(mun.profile.specialty)}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid #ebecf0;">
-                  <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84; background: #fafbfc;">顔立ち（瞳・表情）</td>
-                  <td style="padding: 6px 8px; color: #0052cc; font-weight: 700;">${munEscapeHtml(mun.features.face)}</td>
+                  <td style="padding: 8px 12px; font-weight: 700; color: #5e6c84; background: #f8fafc;">性格・口調</td>
+                  <td style="padding: 8px 12px; color: #172b4d;">${munEscapeHtml(mun.profile.personality)} （一人称: ${munEscapeHtml(mun.profile.firstPerson || 'わたし')}）</td>
                 </tr>
-                <tr style="border-bottom: 1px solid #ebecf0;">
-                  <td style="padding: 6px 8px; font-weight: 700; color: #5e6c84; background: #fafbfc;">髪型（髪色・装飾）</td>
-                  <td style="padding: 6px 8px; color: #0052cc; font-weight: 700;">${munEscapeHtml(mun.features.hair)}</td>
+                <tr>
+                  <td style="padding: 8px 12px; font-weight: 700; color: #5e6c84; background: #f8fafc;">英語名 / 身長</td>
+                  <td style="padding: 8px 12px; color: #172b4d;">${munEscapeHtml(mun.characterNameEn)} ｜ ${munEscapeHtml(mun.features.height || '158cm')}</td>
                 </tr>
               </tbody>
             </table>
@@ -423,51 +432,47 @@ function renderMunicipalityCharactersTab() {
         </div>
       </div>
 
-      <!-- ② 【核心】この市区町村に登録されている企業・店舗 ＆ 衣装制作台帳 -->
-      <div class="card" style="border: 2px solid #00875a; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,135,90,0.08);">
-        <div class="card-header" style="background: #f0fdf4; padding: 16px 20px; border-bottom: 1px solid #bbf7d0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <!-- ② 企業・店舗の専用衣装制作台帳（名前・顔・髪型同一 ✕ 店舗オリジナル衣装） -->
+      <div class="card" style="border: 2px solid #00875a; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,135,90,0.1);">
+        <div class="card-header" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); padding: 18px 22px; border-bottom: 1px solid #bbf7d0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <div>
-            <h3 class="card-title" style="margin: 0; font-size: 17px; font-weight: 800; color: #166534; display: flex; align-items: center; gap: 8px;">
-              <span>🏢</span> 【${munEscapeHtml(mun.region)}】登録企業・店舗 ＆ 専用衣装制作台帳
+            <div style="font-size: 11px; font-weight: 800; color: #166534; text-transform: uppercase; letter-spacing: 0.5px;">STORE COSTUME COLLABORATION DIRECTORY</div>
+            <h3 class="card-title" style="margin: 2px 0 0; font-size: 18px; font-weight: 800; color: #14532d; display: flex; align-items: center; gap: 8px;">
+              <span>🏢</span> 【${munEscapeHtml(mun.region)}】企業・店舗衣装制作台帳（全 ${(mun.stores || []).length} 着）
             </h3>
-            <p class="card-subtitle" style="margin: 4px 0 0; font-size: 12px; color: #42526e;">
-              ${munEscapeHtml(mun.characterName)}の同一の顔・髪型に着せる、各企業・店舗専用の衣装（制服・エプロン等）の登録・制作進行です。
+            <p class="card-subtitle" style="margin: 4px 0 0; font-size: 12.5px; color: #374151;">
+              <strong>『${munEscapeHtml(mun.characterName)}』の名前・顔・髪型をそのまま100%継承</strong>し、提携企業・店舗の特色（制服・法被・エプロン等）に合わせた専用衣装を管理・制作します。
             </p>
           </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn btn-primary btn-sm" style="background:#6554c0; border:none; font-weight:800;" onclick="launchAICostumeStudioForMun('${mun.id}')">
-              ✨ この店舗のAI衣装を提案する ➔
+            <button class="btn btn-primary btn-sm" style="background:#6554c0; border:none; font-weight:800; padding:8px 14px;" onclick="launchAICostumeStudioForMun('${mun.id}')">
+              ✨ AIで衣装案を生成 ➔
             </button>
-            <button class="btn btn-secondary btn-sm" style="font-weight:700; border-color:#00875a; color:#00875a;" onclick="openAddStoreCostumeModal('${mun.id}')">
-              ＋ 提携店舗・衣装を手動登録
+            <button class="btn btn-success btn-sm" style="font-weight:800; background:#00875a; border:none; padding:8px 14px;" onclick="openAddStoreCostumeModal('${mun.id}')">
+              ＋ 新しい企業・店舗衣装を登録
             </button>
           </div>
         </div>
 
-        <div class="table-responsive">
-          <table class="table" style="margin: 0; font-size: 13px;">
-            <thead>
-              <tr style="background: #fafbfc; color: #5e6c84;">
-                <th style="padding: 12px 16px;">店舗ID / 企業・店舗名</th>
-                <th style="padding: 12px 16px;">業種</th>
-                <th style="padding: 12px 16px;">店舗専用衣装タイトル</th>
-                <th style="padding: 12px 16px;">衣装仕様・キーカラー</th>
-                <th style="padding: 12px 16px;">制作ステータス</th>
-                <th style="padding: 12px 16px; text-align: right;">アクション</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${(mun.stores || []).length === 0 ? `
-                <tr>
-                  <td colspan="6" style="text-align: center; padding: 48px 16px; color: #888;">
-                    <div style="font-size: 36px; margin-bottom: 8px;">🏢</div>
-                    <strong>${munEscapeHtml(mun.region)} に登録された提携企業・店舗はまだありません</strong><br>
-                    <span style="font-size: 12px; color: #5e6c84;">「✨ この店舗のAI衣装を提案する」または「＋ 提携店舗・衣装を手動登録」から登録してください。</span>
-                  </td>
-                </tr>
-              ` : (mun.stores || []).map(s => renderMunStoreRow(mun, s)).join('')}
-            </tbody>
-          </table>
+        <div style="padding: 20px;">
+          ${(mun.stores || []).length === 0 ? `
+            <div style="text-align: center; padding: 48px 16px; background: #fafbfc; border-radius: 8px; border: 1px dashed #c1c7d0;">
+              <div style="font-size: 36px; margin-bottom: 8px;">👗</div>
+              <strong style="color: #172b4d; font-size: 15px; display: block; margin-bottom: 4px;">
+                ${munEscapeHtml(mun.region)} に登録された企業・店舗衣装はまだありません
+              </strong>
+              <p style="font-size: 12px; color: #5e6c84; margin-bottom: 16px;">
+                提携企業・店舗が決まり次第、「＋ 新しい企業・店舗衣装を登録」からオリジナル衣装（制服等）を追加してください。
+              </p>
+              <button class="btn btn-success btn-sm" style="background:#00875a; color:#fff; font-weight:800; border:none; padding:8px 16px;" onclick="openAddStoreCostumeModal('${mun.id}')">
+                ＋ 最初の企業・店舗衣装を登録する
+              </button>
+            </div>
+          ` : `
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px;">
+              ${(mun.stores || []).map(s => renderMunStoreCard(mun, s)).join('')}
+            </div>
+          `}
         </div>
       </div>
 
@@ -477,49 +482,69 @@ function renderMunicipalityCharactersTab() {
   container.innerHTML = html;
 }
 
-function renderMunStoreRow(mun, s) {
-  const statusLabels = {
-    PLANNING: '<span style="background:#fff0b3; color:#172b4d; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">提案打ち合わせ中</span>',
-    PROPOSING: '<span style="background:#deebff; color:#0747a6; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">デザイン確定</span>',
-    ORDERED: '<span style="background:#eae6ff; color:#403294; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">イラスト発注中</span>',
-    CONFIRMED: '<span style="background:#e3fcef; color:#006644; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">納品・パネル稼働中</span>'
+/**
+ * 店舗衣装カード（名前・顔・髪型同一 ✕ 店舗オリジナル衣装）の描画
+ */
+function renderMunStoreCard(mun, s) {
+  const statusBadges = {
+    PLANNING: '<span style="background:#fff0b3; color:#172b4d; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">📋 企画・ヒアリング中</span>',
+    PROPOSING: '<span style="background:#deebff; color:#0747a6; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">🎨 デザイン提案中</span>',
+    ORDERED: '<span style="background:#eae6ff; color:#403294; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">🖌️ イラスト本制作中</span>',
+    CONFIRMED: '<span style="background:#e3fcef; color:#006644; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px;">✔ パネル完成・稼働中</span>'
   };
 
+  const costumeImg = s.costumeImage || mun.image;
+  const panelTypeStr = s.panelType === 'DESKTOP' ? '卓上SDパネル (11万円)' : '等身大パネル (15万円)';
+
   return `
-    <tr style="border-bottom: 1px solid #ebecf0;">
-      <td style="padding: 14px 16px;">
-        <strong style="color: #172b4d; font-size: 14px; display: block;">${munEscapeHtml(s.storeName)}</strong>
-        <small style="color: #6b778c;">ID: ${munEscapeHtml(s.storeId || '-')}</small>
-      </td>
-      <td style="padding: 14px 16px;">
-        <span style="background: #f4f5f7; padding: 2px 8px; border-radius: 4px; font-size: 12px; color: #42526e;">
-          ${munEscapeHtml(s.industry || '一般')}
-        </span>
-      </td>
-      <td style="padding: 14px 16px;">
-        <strong style="color: #0052cc; font-size: 13px;">${munEscapeHtml(s.costumeTitle)}</strong>
-        <small style="display: block; color: #5e6c84; font-size: 11px;">キャラ: ${munEscapeHtml(mun.characterName)}（名前・顔・髪型同一）</small>
-      </td>
-      <td style="padding: 14px 16px;">
-        <div style="font-size: 12px; color: #344563; margin-bottom: 4px;">${munEscapeHtml(s.costumeDesc || '-')}</div>
-        <div style="display: flex; gap: 4px;">
-          ${(s.palette || []).map(c => `
-            <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: ${c}; border: 1px solid rgba(0,0,0,0.15);" title="${c}"></span>
-          `).join('')}
+    <div style="background: #fff; border: 1px solid #dfe1e6; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s;" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,0.1)';" onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.04)';">
+      <div>
+        <!-- カードヘッダー -->
+        <div style="background: #fafbfc; border-bottom: 1px solid #ebecf0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+          <div>
+            <span style="font-size: 11px; background: #ebecf0; color: #42526e; padding: 1px 6px; border-radius: 3px; font-weight: 600;">${munEscapeHtml(s.industry || '提携店舗')}</span>
+            <strong style="font-size: 15px; color: #172b4d; display: block; margin-top: 4px;">🏢 ${munEscapeHtml(s.storeName)}</strong>
+          </div>
+          <div>${statusBadges[s.costumeStatus] || statusBadges.CONFIRMED}</div>
         </div>
-      </td>
-      <td style="padding: 14px 16px;">
-        ${statusLabels[s.costumeStatus] || statusLabels.CONFIRMED}
-      </td>
-      <td style="padding: 14px 16px; text-align: right;">
-        <button class="btn btn-sm" style="background:#0052cc; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;" onclick="launchAICostumeStudioForMun('${mun.id}')">
-          👗 衣装提案
-        </button>
-        <button class="btn btn-sm" style="background:transparent; border:none; color:#de350b; font-size:16px; cursor:pointer;" onclick="deleteStoreCostume('${mun.id}', '${s.storeId}')" title="削除">
-          🗑️
-        </button>
-      </td>
-    </tr>
+
+        <!-- 衣装ビジュアル ＆ 詳細 -->
+        <div style="padding: 14px; display: flex; gap: 14px; align-items: center;">
+          <div style="width: 75px; height: 105px; border-radius: 6px; overflow: hidden; border: 1px solid #dfe1e6; flex-shrink: 0; background: #f4f5f7; position: relative;">
+            <img src="${costumeImg}" alt="${s.costumeTitle}" style="width: 100%; height: 100%; object-fit: cover;">
+          </div>
+          <div style="flex: 1; min-width: 0; font-size: 12px;">
+            <div style="font-size: 11px; color: #0052cc; font-weight: 800; margin-bottom: 2px;">
+              👑 キャラ: ${munEscapeHtml(mun.characterName)}
+            </div>
+            <strong style="font-size: 14px; color: #0747a6; display: block; line-height: 1.3;">
+              👗 ${munEscapeHtml(s.costumeTitle)}
+            </strong>
+            <p style="margin: 4px 0 0; color: #5e6c84; font-size: 11.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+              ${munEscapeHtml(s.costumeDesc || '企業・店舗の特色を反映したオリジナル衣装')}
+            </p>
+            <div style="margin-top: 6px; font-size: 11px; color: #047857; font-weight: 700;">
+              🪧 ${panelTypeStr}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- カードフッター -->
+      <div style="border-top: 1px solid #f4f5f7; padding: 10px 14px; background: #fafbfc; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11px; color: #6b778c;">
+          ID: <code>${munEscapeHtml(s.storeId)}</code>
+        </span>
+        <div style="display: flex; gap: 6px;">
+          <button class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="openAddStoreCostumeModal('${mun.id}', '${s.storeId}')">
+            ✏️ 編集
+          </button>
+          <button class="btn btn-danger btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="deleteStoreCostume('${mun.id}', '${s.storeId}')">
+            削除
+          </button>
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -571,7 +596,7 @@ function launchAICostumeStudioForMun(munId) {
 }
 
 /**
- * 新規自治体・守護ガール立ち上げモーダル
+ * 新規自治体・オリジナルキャラ立ち上げモーダル
  */
 function openNewMunicipalityModal(defaultPref = "栃木県") {
   let modal = document.getElementById("modal-new-municipality");
@@ -583,15 +608,15 @@ function openNewMunicipalityModal(defaultPref = "栃木県") {
       <div class="modal-card" style="max-width: 680px; max-height: 90vh; overflow-y: auto;">
         <div class="modal-header" style="background: #0052cc; color: #fff; padding: 16px 20px;">
           <h2 class="modal-title" style="margin: 0; font-size: 17px; font-weight: 800; color: #fff;">
-            🗾 新規自治体・公式守護ガール立ち上げ（AIプロフィール生成）
+            🗾 新規自治体・オリジナルキャラクター登録（基本体マスター）
           </h2>
           <button class="modal-close" style="color: #fff;" onclick="closeNewMunicipalityModal()">&times;</button>
         </div>
         <form id="form-new-municipality" onsubmit="submitNewMunicipality(event)">
           <div class="modal-body" style="padding: 20px;">
             <div style="background: #f0f7ff; border: 1px solid #cce0ff; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #0747a6; line-height: 1.5;">
-              💡 <strong>自治体と特徴を入力すると、AIがプロフィール・名前・顔・髪型を瞬時に自動生成します。</strong><br>
-              ここで決定した【名前・顔・髪型】が、その自治体の公式守護ガールとして完全固定されます。
+              💡 <strong>各自治体に1体のオリジナルキャラクターが紐づきます。</strong><br>
+              ここで決定した【名前・顔・髪型・プロフィール】が、その自治体内の提携企業・店舗の全コラボ衣装の基準（親）となります。
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
@@ -601,22 +626,21 @@ function openNewMunicipalityModal(defaultPref = "栃木県") {
               </div>
               <div>
                 <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">市区町村名 <span style="color:red;">*</span></label>
-                <input type="text" id="new-mun-region" placeholder="例: 日光市、宇都宮市、白河市" required style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+                <input type="text" id="new-mun-region" placeholder="例: 日光市、宇都宮市、熱海市" required style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
               </div>
             </div>
 
             <div style="margin-bottom: 14px;">
               <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">自治体の特徴・特産品・観光資源 <span style="color:red;">*</span></label>
-              <textarea id="new-mun-specialty" placeholder="例: 世界遺産の日光東照宮、中禅寺湖、華厳の滝、日光湯波、天然氷、修験道" required rows="2" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;"></textarea>
+              <textarea id="new-mun-specialty" placeholder="例: 世界遺産の日光東照宮、中禅寺湖、華厳の滝、日光湯波、天然氷" required rows="2" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;"></textarea>
             </div>
 
-            <!-- AI自動生成ボタン -->
             <button type="button" class="btn btn-secondary" style="width: 100%; padding: 10px; font-weight: 800; background: #6554c0; color: #fff; border: none; margin-bottom: 18px; border-radius: 6px;" onclick="generateMunProfileByAI()">
-              ✨ AIでプロフィール・名前・顔・髪型を自動生成する
+              ✨ AIでプロフィール・名前・顔・髪型を自動提案する
             </button>
 
             <div style="border-top: 1px solid #ebecf0; padding-top: 16px;">
-              <h4 style="font-size: 14px; font-weight: 800; color: #172b4d; margin: 0 0 12px;">公式キャラクター決定項目（名前・顔・髪型）</h4>
+              <h4 style="font-size: 14px; font-weight: 800; color: #172b4d; margin: 0 0 12px;">オリジナルキャラクター基本情報</h4>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                 <div>
@@ -641,7 +665,7 @@ function openNewMunicipalityModal(defaultPref = "栃木県") {
 
               <div style="margin-bottom: 12px;">
                 <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">キャッチコピー</label>
-                <input type="text" id="new-mun-char-catch" placeholder="例: 世界遺産の光と杉並木の息吹を届ける守護ガール" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+                <input type="text" id="new-mun-char-catch" placeholder="例: 世界遺産の光と自然の息吹を届ける守護ガール" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
               </div>
 
               <div>
@@ -652,7 +676,7 @@ function openNewMunicipalityModal(defaultPref = "栃木県") {
           </div>
           <div class="modal-footer" style="padding: 14px 20px; background: #fafbfc; border-top: 1px solid #ebecf0; display: flex; justify-content: flex-end; gap: 8px;">
             <button type="button" class="btn btn-secondary" onclick="closeNewMunicipalityModal()">キャンセル</button>
-            <button type="submit" class="btn btn-primary" style="background:#0052cc; font-weight:800;">自治体・守護ガールを登録する</button>
+            <button type="submit" class="btn btn-primary" style="background:#0052cc; font-weight:800;">自治体・オリジナルキャラを登録する</button>
           </div>
         </form>
       </div>
@@ -671,9 +695,6 @@ function closeNewMunicipalityModal() {
   if (modal) modal.style.display = "none";
 }
 
-/**
- * AIによる自治体プロフィール＆キャラクター設定自動生成
- */
 function generateMunProfileByAI() {
   const pref = document.getElementById("new-mun-pref")?.value.trim() || "栃木県";
   const region = document.getElementById("new-mun-region")?.value.trim() || "日光市";
@@ -700,9 +721,6 @@ function generateMunProfileByAI() {
   alert(`AIにより「${region}」の公式守護ガール『${charName}』のプロフィール・名前・顔・髪型を自動生成しました！確認の上「登録」してください。`);
 }
 
-/**
- * 新規自治体の保存
- */
 function submitNewMunicipality(e) {
   e.preventDefault();
   const pref = document.getElementById("new-mun-pref").value.trim();
@@ -726,7 +744,7 @@ function submitNewMunicipality(e) {
     characterName: charName,
     characterNameEn: charNameEn,
     image: "../assets/nasuno-tsutsuji.png",
-    cv: "公募オーディション受付準備中",
+    cv: "公募オーディション審査中",
     cvStatus: "RECRUITING",
     features: {
       face,
@@ -749,61 +767,179 @@ function submitNewMunicipality(e) {
   muns.push(newMun);
   saveMunicipalitiesMaster(muns);
 
-  if (typeof GOEN_CHAR_IDENTITIES !== "undefined") {
-    GOEN_CHAR_IDENTITIES[charId] = {
-      id: charId,
-      region,
-      name: charName,
-      nameEn: charNameEn,
-      image: newMun.image,
-      features: newMun.features,
-      fixedPrompt: newMun.profile.fixedPrompt
-    };
-  }
-
   munDrillPref = pref;
   munDrillMunId = munId;
   closeNewMunicipalityModal();
   renderMunicipalityCharactersTab();
 
-  alert(`新自治体「${pref} ${region}」と公式守護ガール『${charName}』を正式登録しました！\n以後はこの【名前・顔・髪型】をもとに、提携店舗ごとの衣装制作を開始できます。`);
+  alert(`新自治体「${pref} ${region}」と公式キャラクター『${charName}』を登録しました！
+以後はこの【名前・顔・髪型】をもとに、提携企業・店舗の衣装制作を開始できます。`);
 }
 
 /**
- * 店舗衣装の追加モーダル
+ * 企業・店舗衣装の登録・編集モーダル（本格フォーム）
  */
-function openAddStoreCostumeModal(munId) {
+function openAddStoreCostumeModal(munId, editStoreId = null) {
   const muns = getMunicipalitiesMaster();
   const mun = muns.find(m => m.id === munId);
   if (!mun) return;
 
-  const storeName = prompt(`【${mun.region}】提携企業・店舗名を入力してください:`, "那須リゾート和風処");
-  if (!storeName) return;
+  let existing = null;
+  if (editStoreId) {
+    existing = (mun.stores || []).find(s => s.storeId === editStoreId);
+  }
 
-  const costumeTitle = prompt(`【${mun.characterName}】が着装する専用衣装のタイトルを入力してください:`, "店舗オリジナルおもてなし制服");
-  if (!costumeTitle) return;
+  let modal = document.getElementById("modal-store-costume");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "modal-store-costume";
+    modal.className = "modal-backdrop";
+    document.body.appendChild(modal);
+  }
 
-  const newStore = {
-    storeId: "C" + String(Date.now()).slice(-3),
-    storeName,
-    industry: "飲食・観光施設",
-    costumeTitle,
-    costumeStatus: "PROPOSING",
-    costumeDesc: `${mun.characterName}の公式ビジュアル（名前・顔・髪型同一）に着せる店舗専用衣装`,
-    palette: ["#0052cc", "#ffab00", "#ffffff"]
-  };
+  modal.innerHTML = `
+    <div class="modal-card" style="max-width: 620px; max-height: 90vh; overflow-y: auto;">
+      <div class="modal-header" style="background: #00875a; color: #fff; padding: 16px 20px;">
+        <h2 class="modal-title" style="margin: 0; font-size: 17px; font-weight: 800; color: #fff;">
+          🏢 企業・店舗専用衣装の${existing ? '編集' : '新規登録'}
+        </h2>
+        <button class="modal-close" style="color: #fff;" onclick="closeStoreCostumeModal()">&times;</button>
+      </div>
 
-  mun.stores = mun.stores || [];
-  mun.stores.push(newStore);
-  saveMunicipalitiesMaster(muns);
-  renderMunicipalityCharactersTab();
+      <form id="form-store-costume" onsubmit="submitStoreCostume(event, '${munId}', '${editStoreId || ''}')">
+        <div class="modal-body" style="padding: 20px;">
+          
+          <!-- 継承ルールバナー -->
+          <div style="background: #e3fcef; border: 1px solid #abf5d1; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #006644; line-height: 1.5;">
+            <strong>👑 継承キャラクター：${munEscapeHtml(mun.characterName)}（${munEscapeHtml(mun.region)}）</strong><br>
+            ※名前・顔・髪型はオリジナルと完全に同一です。衣装のみがこの企業・店舗専用のものになります。
+          </div>
 
-  alert(`店舗「${storeName}」様専用衣装『${costumeTitle}』を【${mun.region}】に登録しました！`);
+          <div style="margin-bottom: 14px;">
+            <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">提携企業・店舗名 <span style="color:red;">*</span></label>
+            <input type="text" id="costume-store-name" required placeholder="例: 那須ミッドシティホテル、那須クラフト珈琲" value="${existing ? munEscapeHtml(existing.storeName) : ''}" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+            <div>
+              <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">業種区分</label>
+              <select id="costume-industry" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+                <option value="宿泊・ホテル・旅館" ${existing?.industry === '宿泊・ホテル・旅館' ? 'selected' : ''}>宿泊・ホテル・旅館</option>
+                <option value="飲食店・カフェ" ${existing?.industry === '飲食店・カフェ' ? 'selected' : ''}>飲食店・カフェ</option>
+                <option value="温泉・温浴施設" ${existing?.industry === '温泉・温浴施設' ? 'selected' : ''}>温泉・温浴施設</option>
+                <option value="観光・レジャー施設" ${existing?.industry === '観光・レジャー施設' ? 'selected' : ''}>観光・レジャー施設</option>
+                <option value="特産品・ショップ・土産" ${existing?.industry === '特産品・ショップ・土産' ? 'selected' : ''}>特産品・ショップ・土産</option>
+                <option value="寺社仏閣・文化財" ${existing?.industry === '寺社仏閣・文化財' ? 'selected' : ''}>寺社仏閣・文化財</option>
+                <option value="その他サービス" ${existing?.industry === 'その他サービス' ? 'selected' : ''}>その他サービス</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">等身大パネル種別</label>
+              <select id="costume-panel-type" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+                <option value="LIFE_SIZE" ${existing?.panelType !== 'DESKTOP' ? 'selected' : ''}>等身大パネル (15万円 / 物販回収モデル)</option>
+                <option value="DESKTOP" ${existing?.panelType === 'DESKTOP' ? 'selected' : ''}>卓上SDパネル (11万円)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">店舗専用衣装タイトル <span style="color:red;">*</span></label>
+            <input type="text" id="costume-title" required placeholder="例: ホテル公式フロント制服ver.、オリジナルエプロンver." value="${existing ? munEscapeHtml(existing.costumeTitle) : ''}" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">衣装デザイン説明・特徴 <span style="color:red;">*</span></label>
+            <textarea id="costume-desc" required rows="2" placeholder="例: ホテルのシックなネイビーブレザーに上品なスカーフ、胸元に特製名札プレートを着用したおもてなし制服。" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">${existing ? munEscapeHtml(existing.costumeDesc) : ''}</textarea>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+            <div>
+              <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">制作・パネル稼働状況</label>
+              <select id="costume-status" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+                <option value="PLANNING" ${existing?.costumeStatus === 'PLANNING' ? 'selected' : ''}>企画・ヒアリング中</option>
+                <option value="PROPOSING" ${existing?.costumeStatus === 'PROPOSING' ? 'selected' : ''}>デザイン提案中</option>
+                <option value="ORDERED" ${existing?.costumeStatus === 'ORDERED' ? 'selected' : ''}>イラスト本制作中</option>
+                <option value="CONFIRMED" ${(!existing || existing?.costumeStatus === 'CONFIRMED') ? 'selected' : ''}>完成・パネル稼働中</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-weight: 700; font-size: 12px; display: block; margin-bottom: 4px;">衣装立ち絵画像 URL (任意)</label>
+              <input type="text" id="costume-image-url" placeholder="未入力時はオリジナル基本画像を使用" value="${existing?.costumeImage || ''}" style="width: 100%; padding: 8px; font-size: 13px; box-sizing: border-box;">
+            </div>
+          </div>
+
+        </div>
+
+        <div class="modal-footer" style="padding: 14px 20px; background: #fafbfc; border-top: 1px solid #ebecf0; display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" class="btn btn-secondary" onclick="closeStoreCostumeModal()">キャンセル</button>
+          <button type="submit" class="btn btn-success" style="background:#00875a; font-weight:800; border:none; padding:8px 18px;">
+            ${existing ? '変更を保存する' : '企業・店舗衣装を登録する'}
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  modal.style.display = "flex";
 }
 
-/**
- * 店舗衣装の削除
- */
+function closeStoreCostumeModal() {
+  const modal = document.getElementById("modal-store-costume");
+  if (modal) modal.style.display = "none";
+}
+
+function submitStoreCostume(e, munId, editStoreId) {
+  e.preventDefault();
+  const muns = getMunicipalitiesMaster();
+  const mun = muns.find(m => m.id === munId);
+  if (!mun) return;
+
+  const storeName = document.getElementById("costume-store-name").value.trim();
+  const industry = document.getElementById("costume-industry").value;
+  const panelType = document.getElementById("costume-panel-type").value;
+  const costumeTitle = document.getElementById("costume-title").value.trim();
+  const costumeDesc = document.getElementById("costume-desc").value.trim();
+  const costumeStatus = document.getElementById("costume-status").value;
+  const costumeImage = document.getElementById("costume-image-url").value.trim() || mun.image;
+
+  mun.stores = mun.stores || [];
+
+  if (editStoreId) {
+    const store = mun.stores.find(s => s.storeId === editStoreId);
+    if (store) {
+      Object.assign(store, {
+        storeName,
+        industry,
+        panelType,
+        costumeTitle,
+        costumeDesc,
+        costumeStatus,
+        costumeImage
+      });
+    }
+  } else {
+    const newStore = {
+      storeId: "C" + String(Date.now()).slice(-4),
+      storeName,
+      industry,
+      panelType,
+      costumeTitle,
+      costumeDesc,
+      costumeStatus,
+      costumeImage,
+      palette: ["#0052cc", "#00875a", "#ffffff"]
+    };
+    mun.stores.push(newStore);
+  }
+
+  saveMunicipalitiesMaster(muns);
+  closeStoreCostumeModal();
+  renderMunicipalityCharactersTab();
+
+  alert(`✅ 【${mun.region}】提携企業・店舗「${storeName}」様専用衣装『${costumeTitle}』を保存しました！
+（名前・顔・髪型：${mun.characterName}と完全同一）`);
+}
+
 function deleteStoreCostume(munId, storeId) {
   if (confirm("この店舗の衣装制作データを削除しますか？")) {
     const muns = getMunicipalitiesMaster();
@@ -816,6 +952,7 @@ function deleteStoreCostume(munId, storeId) {
   }
 }
 
+// グローバルエクスポート
 window.renderMunicipalityCharactersTab = renderMunicipalityCharactersTab;
 window.selectDrillPref = selectDrillPref;
 window.selectDrillMunId = selectDrillMunId;
@@ -827,4 +964,6 @@ window.closeNewMunicipalityModal = closeNewMunicipalityModal;
 window.generateMunProfileByAI = generateMunProfileByAI;
 window.submitNewMunicipality = submitNewMunicipality;
 window.openAddStoreCostumeModal = openAddStoreCostumeModal;
+window.closeStoreCostumeModal = closeStoreCostumeModal;
+window.submitStoreCostume = submitStoreCostume;
 window.deleteStoreCostume = deleteStoreCostume;
