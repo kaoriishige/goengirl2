@@ -660,7 +660,17 @@ async function submitInvitationRegistration(event) {
   const official_url = document.getElementById('reg-official-url')?.value.trim() || '';
   const google_maps_url = document.getElementById('reg-google-maps-url')?.value.trim() || '';
   const instagram_url = document.getElementById('reg-instagram-url')?.value.trim() || '';
-  const sns_other_url = document.getElementById('reg-sns-other-url')?.value.trim() || '';
+  const x_url = document.getElementById('reg-x-url')?.value.trim() || '';
+  const tiktok_url = document.getElementById('reg-tiktok-url')?.value.trim() || '';
+  const youtube_url = document.getElementById('reg-youtube-url')?.value.trim() || '';
+  
+  // 複数入力可能なその他SNS・リンクの取得
+  const otherUrlInputs = document.querySelectorAll('.other-sns-url-input');
+  const other_sns_urls = Array.from(otherUrlInputs)
+    .map(input => input.value.trim())
+    .filter(Boolean);
+  const sns_other_url = [x_url, tiktok_url, youtube_url, ...other_sns_urls].filter(Boolean).join(' , ');
+
   const url_consent = document.getElementById('reg-url-consent')?.checked;
   const contact_person_name = document.getElementById('reg-contact-name').value.trim();
   const contact_person_role = document.getElementById('reg-contact-role').value.trim();
@@ -682,8 +692,11 @@ async function submitInvitationRegistration(event) {
     const urls = [];
     if (google_maps_url) urls.push('Googleマップ');
     if (instagram_url) urls.push('Instagram');
+    if (x_url) urls.push('X');
+    if (tiktok_url) urls.push('TikTok');
+    if (youtube_url) urls.push('YouTube');
     if (official_url) urls.push('公式サイト');
-    if (sns_other_url) urls.push('SNS');
+    if (other_sns_urls.length > 0) urls.push('その他WEBリンク');
     const urlSummary = urls.length > 0 ? urls.join('・') : '公開情報';
     experience = `【AI自動抽出モード】${urlSummary}の公式情報・口コミ・写真を解析し、看板娘が魅力を最大化するショート動画台本を自動編成します。`;
   }
@@ -724,6 +737,10 @@ async function submitInvitationRegistration(event) {
     official_url,
     google_maps_url,
     instagram_url,
+    x_url,
+    tiktok_url,
+    youtube_url,
+    other_sns_urls,
     sns_other_url,
     url_usage_consent: Boolean(url_consent),
     url_usage_consented_at: new Date().toISOString(),
@@ -1280,7 +1297,25 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
 }
 
+function addOtherSnsUrlInput() {
+  const container = document.getElementById('other-sns-inputs-container');
+  if (!container) return;
+  const currentCount = container.querySelectorAll('.other-sns-url-input').length;
+  if (currentCount >= 8) {
+    alert('追加できるリンクは最大8件までです。');
+    return;
+  }
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'display: flex; gap: 8px; align-items: center;';
+  wrapper.innerHTML = `
+    <input type="url" class="form-input other-sns-url-input" placeholder="例: 食べログ、ぐるなび、Facebook等のURL" style="flex: 1;">
+    <button type="button" class="btn btn-secondary btn-sm" onclick="this.parentElement.remove()" style="padding: 6px 10px; color: #de350b;">✕ 削除</button>
+  `;
+  container.appendChild(wrapper);
+}
+
 // グローバル公開
+window.addOtherSnsUrlInput = addOtherSnsUrlInput;
 window.handleRegistrationFileSelect = handleRegistrationFileSelect;
 window.handleFileSelect = handleFileSelect;
 window.submitInvitationRegistration = submitInvitationRegistration;

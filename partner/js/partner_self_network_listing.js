@@ -88,9 +88,21 @@ async function renderPartnerSelfNetworkListing() {
             <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🌐 公式ホームページ URL</label>
             <input class="form-input" id="listing-url" type="url" value="${listingEscape(profile.official_url || '')}" placeholder="https://...">
           </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🐦 公式X (旧Twitter) URL（任意）</label>
+            <input class="form-input" id="listing-x-url" type="url" value="${listingEscape(profile.x_url || '')}" placeholder="例: https://x.com/店舗アカウント">
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🎵 公式TikTok URL（任意）</label>
+            <input class="form-input" id="listing-tiktok-url" type="url" value="${listingEscape(profile.tiktok_url || '')}" placeholder="例: https://www.tiktok.com/@店舗アカウント">
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">📺 公式YouTube URL（任意）</label>
+            <input class="form-input" id="listing-youtube-url" type="url" value="${listingEscape(profile.youtube_url || '')}" placeholder="例: https://www.youtube.com/@チャンネル名">
+          </div>
           <div class="form-group" style="margin-bottom: 6px;">
-            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🐦 公式X (Twitter) / TikTok URL（任意）</label>
-            <input class="form-input" id="listing-sns-other" type="url" value="${listingEscape(profile.sns_other_url || '')}" placeholder="例: https://x.com/... や https://www.tiktok.com/@...">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🔗 その他WEBリンク（食べログ・Facebook等・任意）</label>
+            <input class="form-input" id="listing-sns-other" type="url" value="${listingEscape(profile.sns_other_url || '')}" placeholder="例: 食べログ、ぐるなび、Facebook等のURL">
           </div>
         </div>
 
@@ -153,6 +165,9 @@ async function savePartnerSelfListing(event) {
     official_url: document.getElementById('listing-url')?.value.trim() || '',
     google_maps_url: document.getElementById('listing-google-maps')?.value.trim() || '',
     instagram_url: document.getElementById('listing-instagram')?.value.trim() || '',
+    x_url: document.getElementById('listing-x-url')?.value.trim() || '',
+    tiktok_url: document.getElementById('listing-tiktok-url')?.value.trim() || '',
+    youtube_url: document.getElementById('listing-youtube-url')?.value.trim() || '',
     sns_other_url: document.getElementById('listing-sns-other')?.value.trim() || '',
     experience: document.getElementById('listing-experience')?.value.trim() || '(公式URL・SNSよりAI自動抽出)',
     business_hours: document.getElementById('listing-hours')?.value.trim() || '',
