@@ -483,3 +483,232 @@ body {
   border-radius: 999px;
   margin-bottom: 8px;
 }
+
+/* 動画切り替えタブ */
+.video-switcher-container {
+  margin-bottom: 14px;
+}
+
+.video-switcher-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.video-tab-btn {
+  background: #fff;
+  border: 1.5px solid #dfe1e6;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #42526e;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.video-tab-btn:hover {
+  border-color: #0052cc;
+  color: #0052cc;
+  background: #f4f8fe;
+}
+
+.video-tab-btn.active {
+  background: #0052cc;
+  border-color: #0052cc;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 82, 204, 0.25);
+}
+
+.video-info-banner {
+  background: #fff;
+  border: 1px solid #b3d4ff;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 動画で使用するシーン別画像スロット */
+.video-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.video-slot-card {
+  background: #ffffff;
+  border: 2px dashed #b3d4ff;
+  border-radius: 10px;
+  padding: 14px;
+  position: relative;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.video-slot-card.has-image {
+  border-style: solid;
+  border-color: #00875a;
+  background: #fcfdfd;
+}
+
+.video-slot-card:hover {
+  border-color: #0052cc;
+  box-shadow: 0 2px 8px rgba(0, 82, 204, 0.1);
+}
+
+.video-slot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.video-slot-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #deebff;
+  color: #0747a6;
+}
+
+.video-slot-badge.required {
+  background: #ffebe6;
+  color: #de350b;
+}
+
+.video-slot-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #172b4d;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.video-slot-desc {
+  font-size: 11.5px;
+  color: #6b778c;
+  line-height: 1.5;
+  margin-bottom: 10px;
+  flex-grow: 1;
+}
+
+.video-slot-upload-area {
+  min-height: 110px;
+  background: #fafbfc;
+  border: 1px dashed #dfe1e6;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 10px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.video-slot-upload-area:hover {
+  background: #f0f7ff;
+  border-color: #0052cc;
+}
+
+.video-slot-preview-img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.video-slot-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+/* ストーリーボード（動画プレビュー） */
+.storyboard-wrapper {
+  background: #172b4d;
+  color: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.storyboard-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #deebff;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.storyboard-timeline {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .storyboard-timeline {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.storyboard-frame {
+  background: #253858;
+  border-radius: 6px;
+  padding: 8px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.storyboard-frame-time {
+  font-size: 10px;
+  color: #97a0af;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.storyboard-frame-thumb {
+  width: 100%;
+  height: 64px;
+  background: #091e42;
+  border-radius: 4px;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #7a869a;
+  overflow: hidden;
+}
+
+.storyboard-frame-label {
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 4px;
+  color: #ebecf0;
+}

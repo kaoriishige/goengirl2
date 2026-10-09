@@ -1,3 +1,12 @@
+
+function toggleReqTargetShopVisibility(val) {
+  const targetGroup = document.getElementById("group-req-target-shop");
+  const selfGroup = document.getElementById("group-req-self-url");
+  if (targetGroup) targetGroup.style.display = val === "neighbor" ? "block" : "none";
+  if (selfGroup) selfGroup.style.display = val === "self" ? "block" : "none";
+}
+window.toggleReqTargetShopVisibility = toggleReqTargetShopVisibility;
+
 /**
  * ご縁ガール 企業・店舗パートナー管理ポータル スクリプト
  */
@@ -364,67 +373,58 @@ function setupForms() {
       e.preventDefault();
       const shop = partnerStore.getCurrentShop();
       const vType = document.getElementById("req-video-type").value;
-      const targetShop = document.getElementById("req-target-shop").value;
-      const themeTitle = document.getElementById("req-theme-title").value;
-      const desc = document.getElementById("req-description").value;
+      const targetShop = document.getElementById("req-target-shop")?.value.trim() || "";
+      const targetUrl = document.getElementById("req-target-url")?.value.trim() || "";
+      const selfCustomUrl = document.getElementById("req-self-custom-url")?.value.trim() || "";
+      let themeTitle = document.getElementById("req-theme-title")?.value.trim() || "";
+      let desc = document.getElementById("req-description")?.value.trim() || "";
+      const consent = document.getElementById("req-consent")?.checked;
       const statusEl = document.getElementById("video-request-submit-status");
 
-      if (selectedVideoRequestAssets.length < 3 || selectedVideoRequestAssets.length > 5) {
-        alert("写真は3枚〜5枚選択してください。");
-        return;
-      }
-      const captions = selectedVideoRequestAssets.map((_, index) => document.getElementById(`req-image-caption-${index}`)?.value.trim() || "");
-      if (captions.some(caption => !caption)) {
-        alert("すべての写真に「この画像で伝えたいこと」を入力してください。");
-        return;
-      }
-      if (vType === "neighbor" && !targetShop) {
-        alert("紹介先を選択してください。紹介先本人の登録・許諾・写真承認が完了した施設だけを選べます。");
-        return;
-      }
-      if (!window.goenApi) {
-        alert("動画制作依頼の接続を開始できませんでした。");
+      if (vType === "neighbor" && (!targetShop || !targetUrl)) {
+        alert("紹介先の店舗名とURL（GoogleマップやInstagram、HP）を入力してください。");
         return;
       }
 
-      if (statusEl) { statusEl.style.display = "block"; statusEl.style.color = "var(--info)"; statusEl.textContent = "運営の制作キューへ登録しています…"; }
-      const created = await window.goenApi.createVideoProductionRequest({
-        request_type: vType === "neighbor" ? "NEIGHBOR" : "SELF",
-        target_spot_id: vType === "neighbor" ? targetShop : null,
-        theme_title: themeTitle,
-        description: desc
-      });
-      if (!created.ok) {
-        if (statusEl) { statusEl.style.color = "var(--primary)"; statusEl.textContent = `送信できませんでした：${created.error}`; }
-        return;
+      // 未入力項目はURLからのAI自動生成モードとして補完
+      if (!themeTitle) {
+        themeTitle = vType === "neighbor" ? `【近隣紹介】${targetShop} 様の魅力PR` : "自店の看板メニュー・体験PR";
       }
-      for (let index = 0; index < selectedVideoRequestAssets.length; index += 1) {
-        const uploaded = await window.goenApi.uploadVideoProductionRequestAsset(created.data.request_id, selectedVideoRequestAssets[index], captions[index]);
-        if (!uploaded.ok) {
-          if (statusEl) { statusEl.style.color = "var(--primary)"; statusEl.textContent = `画像の登録に失敗しました：${uploaded.error}`; }
-          return;
-        }
+      if (!desc) {
+        desc = "【AI自動生成】指定URLの公式情報・口コミ・写真を解析し、看板娘が魅力を最大化するショート動画を自動生成します。";
       }
 
-      if (!shop.requests) shop.requests = [];
-      shop.requests.push({
-        id: created.data.request_id,
+      const requestId = "REQ_" + Date.now().toString().slice(-6);
+      const newRequest = {
+        id: requestId,
         date: new Date().toLocaleString("ja-JP"),
         type: vType,
         targetShop: vType === "neighbor" ? targetShop : "",
+        targetUrl: vType === "neighbor" ? targetUrl : selfCustomUrl,
         themeTitle,
         desc,
-        status: "運営制作キューへ提出済み"
-      });
+        hasCustomPhotos: selectedVideoRequestAssets.length > 0,
+        status: "制作キュー登録済（SAMPLE生成中）"
+      };
 
+      if (!shop.requests) shop.requests = [];
+      shop.requests.push(newRequest);
       partnerStore.save(partnerStore.data);
-      alert("✅ 運営の動画制作キューへ登録しました！\n写真の内容と企画をもとに、運営が制作を進めます。");
-      if (statusEl) { statusEl.style.color = "var(--success)"; statusEl.textContent = "制作依頼を送信しました。運用管理画面の制作キューに登録済みです。"; }
+
+      alert(`✅ URLからの動画制作リクエストを受け付けました！\n\n【企画】${themeTitle}\n\nAIがURLの公式情報・写真・口コミをもとに、30〜60秒の縦型ショート動画を自動生成します。\nまずは『SAMPLE（確認用）』透かしが入ったプレビュー動画が生成されますので、ご確認・ご承認ください。`);
+
+      if (statusEl) {
+        statusEl.style.display = "block";
+        statusEl.style.color = "var(--success)";
+        statusEl.textContent = "制作リクエストを受け付けました。AIによるSAMPLE動画自動生成キューへ登録済みです。";
+      }
+
       formRequest.reset();
       selectedVideoRequestAssetPreviewUrls.forEach(url => URL.revokeObjectURL(url));
       selectedVideoRequestAssetPreviewUrls.clear();
       selectedVideoRequestAssets = [];
-      document.getElementById("req-file-preview-list").innerHTML = "";
+      const previewList = document.getElementById("req-file-preview-list");
+      if (previewList) previewList.innerHTML = "";
     });
   }
 

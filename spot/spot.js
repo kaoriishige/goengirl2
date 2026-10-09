@@ -20,12 +20,51 @@ const OPERATOR_INFO = {
   email: 'goengirl.ipc@gmail.com'
 };
 
+// 参加企業・店舗 / キャラクター別 サンプル動画定義
+const REFERENCE_VIDEOS = {
+  milk: {
+    title: '🌸 【那須塩原】狩野みるく が紹介するショート動画',
+    desc: '親しみ・元気・観光拠点・ホテル・カフェ・レジャー向けPRスタイル',
+    badge: '那須塩原エリア提携店舗配信モデル',
+    src: '../assets/karino-milk-reference-web.mp4',
+    charName: '狩野みるく'
+  },
+  tsutsuji: {
+    title: '🌺 【那須町】那須乃つつじ が紹介するショート動画',
+    desc: '優雅・お嬢様・高原リゾート・温泉・自然・癒やしスポット向けPRスタイル',
+    badge: '那須町エリア提携店舗配信モデル',
+    src: '../assets/nasuno-tsutsuji-sample-web.mp4',
+    charName: '那須乃つつじ'
+  },
+  chika: {
+    title: '🌾 【大田原市】大俵ちか が紹介するショート動画',
+    desc: '丁寧・伝統・老舗・和食・歴史文化・神社仏閣・職人向けPRスタイル',
+    badge: '大田原エリア提携店舗配信モデル',
+    src: '../assets/otawara-chika-sample-web.mp4',
+    charName: '大俵ちか'
+  },
+  midcity: {
+    title: '🏨 【那須ミッドシティホテル】実際の実績ショート動画',
+    desc: '提携ホテル公式SNSおよび店頭サイネージで配信された地域紹介動画',
+    badge: '提携店舗配信実績',
+    src: '../assets/nasu-midcity-demo-01-web.mp4',
+    charName: '狩野みるく（提携ホテル版）'
+  }
+};
+
 let currentToken = '';
 let currentInviteToken = '';
 let currentSpotData = null;
 let currentProfile = null;
 let uploadedAssets = [];
 let pendingRegistrationAssets = []; // 登録前の画像バッファ（Base64アセット）
+let sceneSlots = {
+  main: null,
+  feature: null,
+  space: null,
+  exterior: null
+};
+let currentVideoKey = 'milk';
 let isDemoInvitation = false;
 let isPublicRegistration = false;
 let isDemoManagement = false;
@@ -202,14 +241,207 @@ function showEmptyManagement() {
   }
 }
 
+// ==========================================
+// 1.5 動画切り替え ＆ シーン別スロット処理
+// ==========================================
+
+function switchReferenceVideoCommon(key, viewPrefix) {
+  const item = REFERENCE_VIDEOS[key];
+  if (!item) return;
+  currentVideoKey = key;
+
+  const player = document.getElementById(`${viewPrefix}-reference-video-player`);
+  const source = document.getElementById(`${viewPrefix}-reference-video-source`);
+  const titleEl = document.getElementById(`${viewPrefix}-video-info-title`);
+  const descEl = document.getElementById(`${viewPrefix}-video-info-desc`);
+  const badgeEl = document.getElementById(`${viewPrefix}-video-source-badge`);
+
+  if (titleEl) titleEl.textContent = item.title;
+  if (descEl) descEl.textContent = item.desc;
+  if (badgeEl) badgeEl.textContent = item.badge;
+
+  if (player && source) {
+    source.src = item.src;
+    player.load();
+  }
+
+  // フォーム内の希望キャラクター選択も連動
+  const charSelect = document.getElementById('reg-preferred-character');
+  if (charSelect && (key === 'milk' || key === 'tsutsuji' || key === 'chika')) {
+    charSelect.value = key;
+  }
+}
+
+function switchStartReferenceVideo(key, btn) {
+  const container = document.getElementById('start-video-switcher-tabs');
+  if (container) {
+    container.querySelectorAll('.video-tab-btn').forEach(b => b.classList.remove('active'));
+  }
+  if (btn) btn.classList.add('active');
+  switchReferenceVideoCommon(key, 'start');
+}
+
+function switchInviteReferenceVideo(key, btn) {
+  const container = document.getElementById('invite-video-switcher-tabs');
+  if (container) {
+    container.querySelectorAll('.video-tab-btn').forEach(b => b.classList.remove('active'));
+  }
+  if (btn) {
+    btn.classList.add('active');
+  } else if (container) {
+    const targetBtn = container.querySelector(`[data-char="${key}"]`);
+    if (targetBtn) targetBtn.classList.add('active');
+  }
+  switchReferenceVideoCommon(key, 'invite');
+}
+
+function handlePreferredCharacterChange(charKey) {
+  if (charKey === 'milk' || charKey === 'tsutsuji' || charKey === 'chika') {
+    const container = document.getElementById('invite-video-switcher-tabs');
+    const targetBtn = container ? container.querySelector(`[data-char="${charKey}"]`) : null;
+    switchInviteReferenceVideo(charKey, targetBtn);
+  }
+}
+
+// シーン別画像スロットの登録処理
+async function handleSceneSlotFile(input, slotKey, slotLabel) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  if (!ACCEPTED_IMAGE_TYPES.has(file.type)) {
+    alert(`${file.name} は登録できません。JPG、PNG、WEBPを選択してください。`);
+    input.value = '';
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    alert(`${file.name} は10MBを超えています。`);
+    input.value = '';
+    return;
+  }
+
+  let dataUrl = '';
+  try {
+    dataUrl = await readFileAsDataUrl(file);
+  } catch (_) {
+    alert('画像の読み込みに失敗しました。');
+    input.value = '';
+    return;
+  }
+
+  const assetId = `SLOT_${slotKey.toUpperCase()}_` + Date.now();
+  const assetRecord = {
+    asset_id: assetId,
+    slot: slotKey,
+    is_scene_slot: true,
+    original_name: file.name,
+    caption: `【カット ${slotLabel}】${file.name}`,
+    dataUrl: dataUrl,
+    type: file.type,
+    size: file.size,
+    created_at: new Date().toISOString(),
+    inspected_status: 'APPROVED'
+  };
+
+  sceneSlots[slotKey] = assetRecord;
+
+  // 既存のスロットアセットを差し替え、または追加
+  pendingRegistrationAssets = pendingRegistrationAssets.filter(a => a.slot !== slotKey);
+  pendingRegistrationAssets.unshift(assetRecord);
+
+  // スロットカードの見た目を更新
+  const card = document.getElementById(`slot-card-${slotKey}`);
+  const area = document.getElementById(`slot-area-${slotKey}`);
+  if (card) card.classList.add('has-image');
+  if (area) {
+    area.innerHTML = `
+      <img src="${dataUrl}" class="video-slot-preview-img" alt="${slotLabel}">
+      <div class="video-slot-actions">
+        <span style="color:#00875a; font-weight:700;">✅ セット完了</span>
+        <button type="button" class="btn btn-secondary btn-sm" style="font-size:11px; padding:2px 8px; color:#de350b;" onclick="event.stopPropagation(); removeSceneSlotFile('${slotKey}')">変更・削除</button>
+      </div>
+    `;
+  }
+
+  // 絵コンテ（ストーリーボード）に即時反映
+  updateStoryboardPreview();
+}
+
+function removeSceneSlotFile(slotKey) {
+  sceneSlots[slotKey] = null;
+  pendingRegistrationAssets = pendingRegistrationAssets.filter(a => a.slot !== slotKey);
+
+  const card = document.getElementById(`slot-card-${slotKey}`);
+  const area = document.getElementById(`slot-area-${slotKey}`);
+  const input = document.getElementById(`input-slot-${slotKey}`);
+  if (input) input.value = '';
+  if (card) card.classList.remove('has-image');
+  if (area) {
+    const titles = {
+      main: '主役の写真を設定',
+      feature: 'こだわり写真を設定',
+      space: '店内・空間写真を設定',
+      exterior: '外観・看板写真を設定'
+    };
+    area.innerHTML = `
+      <div id="slot-preview-${slotKey}">
+        <div style="font-size: 24px; margin-bottom: 4px;">📸</div>
+        <strong style="font-size: 12px; color: #0052cc;">${titles[slotKey] || '写真を設定'}</strong>
+        <div style="font-size: 10px; color: #6b778c; margin-top: 2px;">クリックして写真を選択</div>
+      </div>
+      <input type="file" id="input-slot-${slotKey}" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, '${slotKey}', '${slotKey}')">
+    `;
+  }
+
+  updateStoryboardPreview();
+}
+
+function updateStoryboardPreview() {
+  const keys = ['main', 'feature', 'space', 'exterior'];
+  keys.forEach(k => {
+    const thumb = document.getElementById(`sb-thumb-${k}`);
+    if (thumb) {
+      if (sceneSlots[k] && sceneSlots[k].dataUrl) {
+        thumb.innerHTML = `<img src="${sceneSlots[k].dataUrl}" style="width:100%; height:100%; object-fit:cover;" alt="${k}">`;
+        thumb.style.border = '2px solid #36b37e';
+      } else {
+        thumb.innerHTML = '未設定';
+        thumb.style.border = 'none';
+      }
+    }
+  });
+}
+
 async function verifyInvitation() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramChar = urlParams.get('char');
+  const paramVideo = urlParams.get('video_url');
+
   if (window.goenApi?.verifyNetworkInvitation) {
     try {
       const res = await window.goenApi.verifyNetworkInvitation(currentInviteToken);
       if (res.ok) {
         document.getElementById('loading-view').style.display = 'none';
         document.getElementById('invite-view').style.display = 'block';
-        document.getElementById('invite-source-message').textContent = `${res.data.invitation.source_store_name} 様から、地域紹介のご招待が届いています。`;
+        const inv = res.data.invitation;
+        document.getElementById('invite-source-message').textContent = `${inv.source_store_name} 様から、地域紹介のご招待が届いています。`;
+        
+        // 推薦元店舗のメッセージ更新
+        const recTitle = document.getElementById('invite-recommender-title');
+        const recContent = document.getElementById('invite-recommender-content');
+        if (recTitle) recTitle.textContent = `${inv.source_store_name} 様より、看板娘への熱い推薦メッセージが届いています！`;
+        if (recContent) recContent.textContent = `「${inv.source_store_name} のスタッフ一同がいつもおすすめしているスポットです。ぜひ看板娘に自慢の魅力やこだわりを紹介させてください！」`;
+
+        // 依頼元の店舗情報やURLパラメータから動画とキャラクターを自動連動
+        let targetChar = paramChar || 'milk';
+        if (!paramChar && inv.source_store_name) {
+          if (inv.source_store_name.includes('大田原') || inv.source_store_name.includes('高福寺')) {
+            targetChar = 'chika';
+          } else if (inv.source_store_name.includes('那須町') || inv.source_store_name.includes('つつじ')) {
+            targetChar = 'tsutsuji';
+          }
+        }
+        handlePreferredCharacterChange(targetChar);
+
         setupRegistrationDropzone();
         return;
       }
@@ -218,6 +450,9 @@ async function verifyInvitation() {
 
   // オフラインまたはAPI未接続でも案内・登録フォームを表示
   showInvitationView();
+  if (paramChar) {
+    handlePreferredCharacterChange(paramChar);
+  }
 }
 
 // 招待状URLをお持ちでない・直接ご登録の場合のフォーム表示
@@ -242,6 +477,13 @@ function startDirectRegistration() {
     if (recommenderTitle) recommenderTitle.textContent = '看板娘キャラクターが貴施設の魅力を心を込めてPRします！';
     if (recommenderContent) recommenderContent.textContent = '「地域の素晴らしい企業・店舗・施設を、ご縁ガールの看板娘たちがショート動画で発信します。自慢のイチオシメニューや見どころをぜひ教えてください！」';
   }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramChar = urlParams.get('char');
+  if (paramChar) {
+    handlePreferredCharacterChange(paramChar);
+  }
+
   setupRegistrationDropzone();
   isPublicRegistration = true;
 }
@@ -249,16 +491,42 @@ function startDirectRegistration() {
 // バズるショート動画用の台本自動生成・プレビュー同期
 let isExperienceManuallyEdited = false;
 
-// フック選択変更ハンドラ
+// フック選択変更ハンドラ（候補選択時に自由入力欄へ自動反映）
 function handleHookChange() {
   const hookSelect = document.getElementById('reg-hook-type');
-  const customContainer = document.getElementById('reg-hook-custom-container');
-  if (hookSelect && customContainer) {
+  const customInput = document.getElementById('reg-hook-custom');
+  if (hookSelect && customInput) {
     if (hookSelect.value === 'OTHER') {
-      customContainer.style.display = 'block';
-      document.getElementById('reg-hook-custom')?.focus();
-    } else {
-      customContainer.style.display = 'none';
+      customInput.value = '';
+      customInput.placeholder = '例: 地元で愛されて半世紀、知る人ぞ知る隠れた名店！（自由に入力してください）';
+      customInput.focus();
+    } else if (hookSelect.value) {
+      const selectedOption = hookSelect.options[hookSelect.selectedIndex];
+      if (selectedOption) {
+        customInput.value = selectedOption.text;
+      }
+    }
+  }
+  syncAiScriptPreview();
+}
+
+// フック自由入力時のハンドラ
+function handleHookCustomInput() {
+  const hookSelect = document.getElementById('reg-hook-type');
+  const customInput = document.getElementById('reg-hook-custom');
+  if (hookSelect && customInput) {
+    const currentVal = customInput.value.trim();
+    // 既存の選択肢と一致しなければ「OTHER」に切り替え
+    let matched = false;
+    for (let i = 0; i < hookSelect.options.length; i++) {
+      if (hookSelect.options[i].text === currentVal) {
+        hookSelect.selectedIndex = i;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched && hookSelect.value !== 'OTHER') {
+      hookSelect.value = 'OTHER';
     }
   }
   syncAiScriptPreview();
@@ -266,16 +534,11 @@ function handleHookChange() {
 
 // ターゲット層その他チェックボックス切り替えハンドラ
 function toggleTargetAudienceOther() {
-  const checkOther = document.getElementById('check-target-other');
   const container = document.getElementById('target-other-container');
-  if (checkOther && container) {
-    if (checkOther.checked) {
-      container.style.display = 'block';
-      document.getElementById('reg-target-other')?.focus();
-    } else {
-      container.style.display = 'none';
-    }
+  if (container) {
+    container.style.display = 'block';
   }
+  document.getElementById('reg-target-other')?.focus();
   syncAiScriptPreview();
 }
 
@@ -288,22 +551,21 @@ function syncAiScriptPreview(force = false) {
 
   const name = document.getElementById('reg-name')?.value.trim() || '貴施設';
   const mainFeature = document.getElementById('reg-main-feature')?.value.trim() || '';
+  
+  // フック（キャッチコピー）：入力欄の値を最優先で採用
+  const customHookVal = document.getElementById('reg-hook-custom')?.value.trim() || '';
   const hookSelect = document.getElementById('reg-hook-type');
-  let hookText = '';
-  if (hookSelect) {
-    if (hookSelect.value === 'OTHER') {
-      hookText = document.getElementById('reg-hook-custom')?.value.trim() || '';
-    } else {
-      hookText = hookSelect.options[hookSelect.selectedIndex]?.text || '';
-    }
+  let hookText = customHookVal;
+  if (!hookText && hookSelect && hookSelect.value && hookSelect.value !== 'OTHER') {
+    hookText = hookSelect.options[hookSelect.selectedIndex]?.text || '';
   }
+
   const featurePoints = document.getElementById('reg-feature-points')?.value.trim() || '';
 
   const audienceEls = document.querySelectorAll('input[name="target_audience"]:checked');
   const audiences = Array.from(audienceEls).map(el => el.value);
-  const otherTargetChecked = document.getElementById('check-target-other')?.checked;
   const otherTargetVal = document.getElementById('reg-target-other')?.value.trim();
-  if (otherTargetChecked && otherTargetVal) {
+  if (otherTargetVal) {
     audiences.push(otherTargetVal);
   }
 
@@ -355,9 +617,15 @@ function regenerateAiScriptPreview() {
 
 // グローバルスコープに公開
 window.handleHookChange = handleHookChange;
+window.handleHookCustomInput = handleHookCustomInput;
 window.toggleTargetAudienceOther = toggleTargetAudienceOther;
 window.syncAiScriptPreview = syncAiScriptPreview;
 window.regenerateAiScriptPreview = regenerateAiScriptPreview;
+window.switchStartReferenceVideo = switchStartReferenceVideo;
+window.switchInviteReferenceVideo = switchInviteReferenceVideo;
+window.handlePreferredCharacterChange = handlePreferredCharacterChange;
+window.handleSceneSlotFile = handleSceneSlotFile;
+window.removeSceneSlotFile = removeSceneSlotFile;
 
 // ユーザーが手動で編集したことを検知
 document.addEventListener('DOMContentLoaded', () => {
@@ -388,15 +656,19 @@ async function submitInvitationRegistration(event) {
   const name = document.getElementById('reg-name').value.trim();
   const address = document.getElementById('reg-address').value.trim();
   const category = document.getElementById('reg-category').value.trim();
-  const experience = document.getElementById('reg-experience').value.trim();
-  const official_url = document.getElementById('reg-official-url').value.trim();
+  let experience = document.getElementById('reg-experience')?.value.trim() || '';
+  const official_url = document.getElementById('reg-official-url')?.value.trim() || '';
+  const google_maps_url = document.getElementById('reg-google-maps-url')?.value.trim() || '';
+  const instagram_url = document.getElementById('reg-instagram-url')?.value.trim() || '';
+  const sns_other_url = document.getElementById('reg-sns-other-url')?.value.trim() || '';
+  const url_consent = document.getElementById('reg-url-consent')?.checked;
   const contact_person_name = document.getElementById('reg-contact-name').value.trim();
   const contact_person_role = document.getElementById('reg-contact-role').value.trim();
   const contact_email = document.getElementById('reg-contact-email').value.trim();
-  const contact_phone = document.getElementById('reg-contact-phone').value.trim();
+  const contact_phone = document.getElementById('reg-contact-phone')?.value.trim() || '';
 
-  if (!name || !address || !category || !experience || !contact_person_name || !contact_person_role || !contact_email) {
-    alert('必須項目をすべて入力してください。');
+  if (!name || !address || !category || !contact_person_name || !contact_person_role || !contact_email) {
+    alert('必須項目（店舗名、所在地、業種、ご担当者名、役職、メールアドレス）をすべて入力してください。');
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = originalBtnHtml;
@@ -405,22 +677,33 @@ async function submitInvitationRegistration(event) {
     return;
   }
 
+  // もし紹介文が空欄の場合、入力されたURL・公開情報からAIが自動抽出するモードとして補完
+  if (!experience) {
+    const urls = [];
+    if (google_maps_url) urls.push('Googleマップ');
+    if (instagram_url) urls.push('Instagram');
+    if (official_url) urls.push('公式サイト');
+    if (sns_other_url) urls.push('SNS');
+    const urlSummary = urls.length > 0 ? urls.join('・') : '公開情報';
+    experience = `【AI自動抽出モード】${urlSummary}の公式情報・口コミ・写真を解析し、看板娘が魅力を最大化するショート動画台本を自動編成します。`;
+  }
+
   const spotId = 'SPOT_' + Date.now();
   const managementToken = 'SPOT_TOKEN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
 
   const main_feature = document.getElementById('reg-main-feature')?.value.trim() || '';
-  const hook_type_val = document.getElementById('reg-hook-type')?.value || '';
   const hook_custom_val = document.getElementById('reg-hook-custom')?.value.trim() || '';
-  const hook_type = (hook_type_val === 'OTHER' && hook_custom_val) ? hook_custom_val : hook_type_val;
+  const hook_type_val = document.getElementById('reg-hook-type')?.value || '';
+  const hook_type = hook_custom_val || hook_type_val;
   const feature_points = document.getElementById('reg-feature-points')?.value.trim() || '';
   const targetAudienceEls = document.querySelectorAll('input[name="target_audience"]:checked');
   const target_audience = Array.from(targetAudienceEls).map(el => el.value);
-  const otherTargetChecked = document.getElementById('check-target-other')?.checked;
   const otherTargetVal = document.getElementById('reg-target-other')?.value.trim();
-  if (otherTargetChecked && otherTargetVal) {
+  if (otherTargetVal) {
     target_audience.push(otherTargetVal);
   }
   const want_partnership_info = Boolean(document.getElementById('reg-want-partnership-info')?.checked);
+  const preferred_character = document.getElementById('reg-preferred-character')?.value || currentVideoKey;
 
   const payload = {
     spot_id: spotId,
@@ -435,7 +718,15 @@ async function submitInvitationRegistration(event) {
     feature_points,
     target_audience,
     want_partnership_info,
+    preferred_character,
+    reference_video_key: currentVideoKey,
+    scene_slots: { ...sceneSlots },
     official_url,
+    google_maps_url,
+    instagram_url,
+    sns_other_url,
+    url_usage_consent: Boolean(url_consent),
+    url_usage_consented_at: new Date().toISOString(),
     contact_person_name,
     contact_person_role,
     contact_email,
@@ -446,11 +737,11 @@ async function submitInvitationRegistration(event) {
       contact_email,
       contact_phone
     },
-    // アップロードされた全画像（Base64 DataURL付き）を保存
+    // アップロードされた写真（任意設定時）
     assets: [...pendingRegistrationAssets],
     network_status: 'ACTIVE',
     category_type: 'STORE_NOMINATED',
-    is_video_ready: pendingRegistrationAssets.length > 0,
+    is_video_ready: true, // URLと許諾により即座にAI動画パイプラインで生成可能
     created_at: new Date().toISOString(),
     registered_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
@@ -485,7 +776,7 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
   const modal = document.getElementById('modal-registration-complete');
   if (!modal) {
     // モーダルがなければ直接終了
-    alert(`✅ 施設情報「${spotData.name}」と公式写真（${spotData.assets.length}枚）を正常に保存しました！\n確認メールおよび進捗通知をご登録メールアドレスへお届けします。`);
+    alert(`🌸「${spotData.name}」様の公式URLおよび素材利用許諾を受付いたしました！\n\n入力いただいた公式情報（Googleマップ・Instagram・ホームページ等）をもとに、AIと制作システムが30〜60秒の魅力的な紹介ショート動画を完全無料で制作いたします。\n\n動画の制作進捗や完成プレビューは、ご登録メールアドレス（${spotData.contact_email}）へ直接お届けします。`);
     return;
   }
 

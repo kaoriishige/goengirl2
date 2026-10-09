@@ -69,14 +69,49 @@
           配信の時期・回数・来店等の成果を保証するものではありません。紹介先として選ばれた場合に限り、承諾いただいた登録内容と素材の範囲で動画を配信します。
         </div>
         <div class="reference-video-card">
-          <h3>参考動画（狩野みるく）</h3>
-          <video class="reference-video" controls preload="metadata" playsinline>
-            <source src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px;">
+              <span>🎬</span> 参加企業・店舗 / キャラクター別 紹介動画サンプル
+            </h3>
+            <span style="font-size: 11px; color: #0052cc; font-weight: 700;">※他店舗・他キャラクターの動画も見比べられます</span>
+          </div>
+
+          <!-- 切り替えタブ -->
+          <div class="video-switcher-container">
+            <div class="video-switcher-tabs" id="start-video-switcher-tabs">
+              <button type="button" class="video-tab-btn active" onclick="switchStartReferenceVideo('milk', this)">
+                🌸 那須塩原・狩野みるく編
+              </button>
+              <button type="button" class="video-tab-btn" onclick="switchStartReferenceVideo('tsutsuji', this)">
+                🌺 那須町・那須乃つつじ編
+              </button>
+              <button type="button" class="video-tab-btn" onclick="switchStartReferenceVideo('chika', this)">
+                🌾 大田原・大俵ちか編
+              </button>
+              <button type="button" class="video-tab-btn" onclick="switchStartReferenceVideo('midcity', this)">
+                🏨 那須ミッドシティホテル 実績編
+              </button>
+            </div>
+            <div class="video-info-banner" id="start-video-info-banner">
+              <div>
+                <strong id="start-video-info-title" style="color: #0747a6;">🌸 【那須塩原】狩野みるく が紹介するショート動画</strong><br>
+                <span id="start-video-info-desc" style="color: #555; font-size: 11.5px;">親しみ・元気・観光拠点・ホテル・カフェ・レジャー向けPRスタイル</span>
+              </div>
+              <span id="start-video-source-badge" style="font-size: 11px; background: #e3fcef; color: #006644; font-weight: 700; padding: 2px 8px; border-radius: 4px;">提携店舗配信モデル</span>
+            </div>
+          </div>
+
+          <video class="reference-video" id="start-reference-video-player" controls preload="metadata" playsinline>
+            <source id="start-reference-video-source" src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
             お使いのブラウザでは動画を再生できません。
           </video>
-          <p>動画の雰囲気・構成をご確認ください。以後は紹介先マイページで、写真の変更・追加・掲載停止ができます。</p>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 8px;">
+            <p style="margin: 0; font-size: 12.5px; color: #5e6c84;">
+              動画の雰囲気・構成をご確認ください。以後は紹介先マイページで写真の変更・追加・掲載停止ができます。
+            </p>
+            <p class="learn-more" style="margin: 0;"><a href="https://goen-girl.netlify.app/lp/" target="_blank" rel="noopener noreferrer">ご縁ガールについて詳しく見る ↗</a></p>
+          </div>
         </div>
-        <p class="learn-more"><a href="../lp/" target="_blank" rel="noopener noreferrer">ご縁ガールについて詳しく見る ↗</a></p>
         <h2 class="card-title" style="margin-top:24px;"><span>📩</span> 招待URLから登録してください</h2>
         <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">紹介元の店舗から届いた招待URLを開くと、貴施設ご自身で紹介文・写真・掲載許諾を登録できます。紹介元の店舗が、貴施設の素材や情報を代わりに入力することはありません。</p>
         <ol style="font-size:13px; padding-left:20px; margin-bottom:18px; line-height:1.9;">
@@ -173,176 +208,387 @@
         <strong>ご登録いただいた内容は、紹介先として選ばれた場合に、紹介元、またご縁ガールプロジェクトに参加している企業・店舗の公式SNSで配信する30〜60秒の紹介動画に使用します。</strong><br>
         写真・紹介文・掲載許諾は、貴施設ご自身が登録・管理します。紹介した店舗が、貴施設の情報や素材を代わりに入力することはありません。配信の成果は保証されません。
       </section>
-      <section class="reference-video-card">
-        <h3>参考動画（狩野みるく）</h3>
-        <video class="reference-video" controls preload="metadata" playsinline>
-            <source src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
+      <section class="reference-video-card" id="invite-reference-video-section">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px;">
+            <span>🎬</span> 参加企業・店舗 / キャラクター別 紹介動画サンプル
+          </h3>
+          <span style="font-size: 11px; color: #0052cc; font-weight: 700;">※他店舗・他キャラクターの動画も見比べられます</span>
+        </div>
+
+        <!-- 参加企業・店舗 / キャラクター別切り替えタブ -->
+        <div class="video-switcher-container">
+          <div class="video-switcher-tabs" id="invite-video-switcher-tabs">
+            <button type="button" class="video-tab-btn active" data-char="milk" onclick="switchInviteReferenceVideo('milk', this)">
+              🌸 那須塩原・狩野みるく編
+            </button>
+            <button type="button" class="video-tab-btn" data-char="tsutsuji" onclick="switchInviteReferenceVideo('tsutsuji', this)">
+              🌺 那須町・那須乃つつじ編
+            </button>
+            <button type="button" class="video-tab-btn" data-char="chika" onclick="switchInviteReferenceVideo('chika', this)">
+              🌾 大田原・大俵ちか編
+            </button>
+            <button type="button" class="video-tab-btn" data-char="midcity" onclick="switchInviteReferenceVideo('midcity', this)">
+              🏨 那須ミッドシティホテル 実績編
+            </button>
+          </div>
+
+          <!-- 現在選択中の動画・紹介元案内バナー -->
+          <div class="video-info-banner" id="invite-video-info-banner">
+            <div>
+              <strong id="invite-video-info-title" style="color: #0747a6;">🌸 【那須塩原】狩野みるく が紹介するショート動画</strong><br>
+              <span id="invite-video-info-desc" style="color: #555; font-size: 11.5px;">親しみ・元気・観光拠点・ホテル・カフェ・レジャー向けPRスタイル</span>
+            </div>
+            <span id="invite-video-source-badge" style="font-size: 11px; background: #e3fcef; color: #006644; font-weight: 700; padding: 2px 8px; border-radius: 4px;">提携店舗配信モデル</span>
+          </div>
+        </div>
+
+        <video class="reference-video" id="invite-reference-video-player" controls preload="metadata" playsinline>
+          <source id="invite-reference-video-source" src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
           お使いのブラウザでは動画を再生できません。
         </video>
-        <p><a href="../lp/" target="_blank" rel="noopener noreferrer">ご縁ガールについて詳しく見る ↗</a></p>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 8px;">
+          <p style="margin: 0; font-size: 12.5px; color: #5e6c84;">
+            ※貴施設の素材（写真・こだわり）をもとに、上記のような30〜60秒の縦型ショート動画を制作・配信します。
+          </p>
+          <p class="learn-more" style="margin: 0;"><a href="https://goen-girl.netlify.app/lp/" target="_blank" rel="noopener noreferrer">ご縁ガールについて詳しく見る ↗</a></p>
+        </div>
       </section>
       <form class="card" onsubmit="submitInvitationRegistration(event)">
         <h2 class="card-title"><span>🏢</span> 施設の基本情報</h2>
         <div class="form-group"><label class="form-label">施設・店舗名 <span style="color:var(--danger);">*</span></label><input id="reg-name" class="form-input" required></div>
         <div class="form-group"><label class="form-label">所在地 <span style="color:var(--danger);">*</span></label><input id="reg-address" class="form-input" required></div>
         <div class="form-group"><label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label><input id="reg-category" class="form-input" placeholder="例: 宿泊施設、飲食店、観光施設" required></div>
-        <!-- 🎬 ショート動画でバズる見どころ・魅力（答えるだけで台本自動作成） -->
-        <div class="form-group" style="background: #f8fbff; border: 2px solid #b3d4ff; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px; box-shadow: 0 2px 10px rgba(0,82,204,0.06);">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <label class="form-label" style="font-size: 15px; font-weight: 800; color: #0747a6; margin: 0; display: flex; align-items: center; gap: 6px;">
-              <span>🎬</span> ショート動画で視聴数が伸びる見どころ（答えるだけで台本自動作成） <span style="color:var(--danger);">*</span>
-            </label>
-            <span style="font-size: 11px; background: #e3fcef; color: #006644; font-weight: 700; padding: 2px 10px; border-radius: 999px;">AI自動台本アシスト</span>
-          </div>
-          <p style="font-size: 12px; color: #5e6c84; margin-top: 0; margin-bottom: 16px; line-height: 1.6;">
-            以下の項目にお答えいただくだけで、看板娘キャラクターが話す<strong>「冒頭で惹きつけ視聴完了率の高いショート動画用セリフ台本」</strong>が自動生成されます。
-          </p>
-
-          <!-- ① イチオシの主役 -->
-          <div style="margin-bottom: 14px;">
-            <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">
-              ① 動画の主役（イチオシ名物・看板メニュー・絶景名所） <span style="color:var(--danger);">*</span>
-            </label>
-            <input id="reg-main-feature" class="form-input" placeholder="例: とちぎ和牛の極上ヒレステーキ、樹齢300年の大銀杏、源泉かけ流し絶景露天風呂" oninput="syncAiScriptPreview()" required>
-            <small style="font-size: 11px; color: #6b778c;">※あれこれ詰め込まず「コレ！」という看板1点に絞ると、ショート動画の再生回数が格段に跳ね上がります。</small>
-          </div>
-
-          <!-- ② 冒頭の惹きつけ（フック） -->
-          <div style="margin-bottom: 14px;">
-            <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">
-              ② 動画の冒頭2秒で惹きつけるキャッチコピー（フック選択）
-            </label>
-            <select id="reg-hook-type" class="form-input" onchange="handleHookChange()">
-              <option value="MUST_VISIT" selected>「那須に来たら絶対に寄らないと損する名所！」</option>
-              <option value="LOCAL_SECRET">「地元民しか知らない、知る人ぞ知る隠れ家！」</option>
-              <option value="POPULAR">「注文率90%以上！行列が絶えない圧倒的人気！」</option>
-              <option value="SURPRISE">「看板娘も本気で驚いた！感動のここだけの体験！」</option>
-              <option value="PHOTO_GENIC">「写真映え・動画映え抜群！一度は訪れたい癒やし空間！」</option>
-              <option value="OTHER">✏️ その他（自由に入力する）</option>
-            </select>
-            <div id="reg-hook-custom-container" style="display: none; margin-top: 8px;">
-              <input id="reg-hook-custom" class="form-input" placeholder="例: 地元で愛されて半世紀、知る人ぞ知る隠れた名店！" oninput="syncAiScriptPreview()">
-              <small style="font-size: 11px; color: #6b778c;">※冒頭の2秒で視聴者の手を止めるインパクトのあるキャッチコピーを入力してください。</small>
-            </div>
-          </div>
-
-          <!-- ③ ここだけの数字・こだわり・限定感 -->
-          <div style="margin-bottom: 14px;">
-            <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">
-              ③ ここだけのこだわり・数字・限定感（任意）
-            </label>
-            <input id="reg-feature-points" class="form-input" placeholder="例: 朝採れ無農薬野菜のみ使用、標高1,000m、創業80年の秘伝ダレ、1日15食限定" oninput="syncAiScriptPreview()">
-            <small style="font-size: 11px; color: #6b778c;">※具体的な数字やこだわりが入ると、視聴者の滞在時間と信頼度が大きくアップします。</small>
-          </div>
-
-          <!-- ④ 誰におすすめか？（ターゲット層） -->
-          <div style="margin-bottom: 14px;">
-            <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 6px;">
-              ④ どんなお客様に一番おすすめですか？（ターゲット呼びかけ）
-            </label>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="target-audience-tags">
-              <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <input type="checkbox" name="target_audience" value="ドライブ・観光" checked onchange="syncAiScriptPreview()"> 🚗 ドライブ・観光
-              </label>
-              <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <input type="checkbox" name="target_audience" value="カップル・デート" checked onchange="syncAiScriptPreview()"> 💑 カップル・デート
-              </label>
-              <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <input type="checkbox" name="target_audience" value="ご家族・お子様連れ" onchange="syncAiScriptPreview()"> 👨‍👩‍👧 ご家族・お子様連れ
-              </label>
-              <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <input type="checkbox" name="target_audience" value="愛犬・ペット同伴" onchange="syncAiScriptPreview()"> 🐶 愛犬・ペット同伴
-              </label>
-              <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <input type="checkbox" name="target_audience" value="一人旅・癒やし" onchange="syncAiScriptPreview()"> 🌸 一人旅・大人の癒やし
-              </label>
-              <label style="font-size: 12px; background: #fff; border: 1px solid #0052cc; color: #0052cc; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <input type="checkbox" id="check-target-other" onchange="toggleTargetAudienceOther()"> ✏️ その他（自由入力）
-              </label>
-            </div>
-            <div id="target-other-container" style="display: none; margin-top: 8px;">
-              <input id="reg-target-other" class="form-input" placeholder="例: 女子旅、シニア層、バイクツーリング、サウナ好き など" oninput="syncAiScriptPreview()">
-              <small style="font-size: 11px; color: #6b778c;">※おすすめしたいお客様層を入力すると、台本内の呼びかけ文に自動反映されます。</small>
-            </div>
-          </div>
-
-          <!-- ⑤ 自動生成された紹介文・台本プレビュー（直接編集も可能） -->
-          <div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 4px;">
-              <label style="font-size: 13px; font-weight: 700; color: #172b4d; margin: 0;">
-                ⑤ 完成した動画紹介文・見どころ台本プレビュー（直接修正も可能） <span style="color:var(--danger);">*</span>
-              </label>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="regenerateAiScriptPreview()" style="font-size: 11px; padding: 2px 8px; color: #0052cc;">
-                🔄 入力内容から再生成
-              </button>
-            </div>
-            <textarea id="reg-experience" class="form-textarea" rows="4" placeholder="上記の項目を入力すると、ここに自動で魅力的な台本が生成されます（直接加筆・修正も可能です）" required style="background: #fff; border-color: #0052cc; font-size: 13px; line-height: 1.6;"></textarea>
-          </div>
+        <div class="form-group">
+          <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>🎬 紹介動画の担当キャラクター（希望スタイル）</span>
+            <span style="font-size: 11px; color: #0052cc; font-weight: 600;">※紹介元の提携店舗に合わせて選択</span>
+          </label>
+          <select id="reg-preferred-character" class="form-select" onchange="handlePreferredCharacterChange(this.value)">
+            <option value="milk" selected>🌸 那須塩原・狩野みるく（親しみ・元気・観光拠点・ホテル・カフェ）</option>
+            <option value="tsutsuji">🌺 那須町・那須乃つつじ（優雅・お嬢様・高原自然・温泉癒やし）</option>
+            <option value="chika">🌾 大田原市・大俵ちか（丁寧・伝統・老舗和食・歴史・神社仏閣）</option>
+            <option value="partner_decide">🤝 紹介元の提携店舗・運営事務局におまかせ</option>
+          </select>
         </div>
-        <div class="form-group"><label class="form-label">公式サイト（任意）</label><input id="reg-official-url" type="url" class="form-input" placeholder="https://..."></div>
-        <section class="registration-photo-section" id="registration-photo-section">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-            <h2 class="card-title" style="margin: 0;"><span>📸</span> 紹介動画で使ってよい公式写真</h2>
-            <span style="font-size: 11px; background: #deebff; color: #0747a6; font-weight: 700; padding: 2px 10px; border-radius: 999px;">最大10枚・1枚10MBまで</span>
+        <!-- 🔗 自社の公式URL入力（HP・Googleマップ・SNS）＆ 素材利用許諾（最重要・ゼロ工数） -->
+        <section class="url-input-card" style="background: #f0f7ff; border: 2px solid #0052cc; border-radius: 12px; padding: 20px; margin-bottom: 22px; box-shadow: 0 4px 14px rgba(0,82,204,0.08);">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
+              <span>🌐</span> 自社の公式URL（ホームページ・Googleマップ・SNS）
+            </h3>
+            <span style="font-size: 11px; background: #e3fcef; color: #006644; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
+              📸 面倒な写真撮影・アップロードは不要！
+            </span>
           </div>
-          <p style="font-size: 13px; color: #42526e; margin-bottom: 12px; line-height: 1.6;">
-            外観・内観・商品・料理・サービス等の公式写真を追加してください。<br>
-            <strong>スマホで撮った縦向き写真で大丈夫です！4〜6枚以上あると、シーンが切り替わるテンポの良いショート動画が制作できます。</strong>
+          <p style="font-size: 13px; color: #333; line-height: 1.7; margin-bottom: 16px;">
+            <strong>写真の選定やファイルアップロード作業は一切不要です。</strong><br>
+            お持ちの「ホームページ」「Googleマップ」「Instagram」などのURLを入力し、下の「使用を許諾する」にチェックを入れていただくだけで、AIと制作システムが公式情報を抽出してハイクオリティな紹介ショート動画（30〜60秒）を完全無料で制作します。
           </p>
 
-          <!-- 4大おすすめ写真ガイド -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 14px;">
-            <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 10px 8px; text-align: center; font-size: 11px;">
-              <div style="font-size: 20px; margin-bottom: 2px;">🍽️</div>
-              <strong style="color: #0747a6;">1. 看板料理・商品</strong><br><span style="color:#6b778c;">主役のアップ写真</span>
-            </div>
-            <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 10px 8px; text-align: center; font-size: 11px;">
-              <div style="font-size: 20px; margin-bottom: 2px;">🏢</div>
-              <strong style="color: #0747a6;">2. 外観・看板・のれん</strong><br><span style="color:#6b778c;">来店時の目印</span>
-            </div>
-            <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 10px 8px; text-align: center; font-size: 11px;">
-              <div style="font-size: 20px; margin-bottom: 2px;">✨</div>
-              <strong style="color: #0747a6;">3. 店内・空間・風景</strong><br><span style="color:#6b778c;">居心地の雰囲気</span>
-            </div>
-            <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 10px 8px; text-align: center; font-size: 11px;">
-              <div style="font-size: 20px; margin-bottom: 2px;">😊</div>
-              <strong style="color: #0747a6;">4. スタッフ・笑顔</strong><br><span style="color:#6b778c;">親しみやすさ</span>
-            </div>
+          <!-- 各URL入力欄 -->
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label" style="font-weight: 700; display: flex; align-items: center; justify-content: space-between;">
+              <span>📍 Googleマップ URL（超おすすめ！）</span>
+              <span style="font-size: 11px; color: #0052cc; font-weight: 600;">※店舗共有リンクを貼るだけ</span>
+            </label>
+            <input id="reg-google-maps-url" type="url" class="form-input" placeholder="例: https://maps.app.goo.gl/... または https://goo.gl/maps/...">
+            <small style="font-size: 11px; color: #6b778c;">※Googleマップ上の公式写真・看板メニュー・高評価の口コミが自動で動画に活用されます。</small>
           </div>
-          <div class="dropzone" id="registration-dropzone" onclick="document.getElementById('registration-file-input').click()">
-            <div class="dropzone-icon">📁</div>
-            <p style="font-weight:700; font-size:14px; margin-bottom:4px;">クリックまたは写真をここにドロップ</p>
-            <p style="font-size:12px; color:var(--text-muted);">対応形式: JPG、PNG、WEBP</p>
-            <input type="file" id="registration-file-input" style="display:none;" accept="image/jpeg,image/png,image/webp" multiple onchange="handleRegistrationFileSelect(this.files)">
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label" style="font-weight: 700; display: flex; align-items: center; justify-content: space-between;">
+              <span>📷 公式Instagram URL</span>
+              <span style="font-size: 11px; color: #0052cc; font-weight: 600;">※アカウントまたは投稿URL</span>
+            </label>
+            <input id="reg-instagram-url" type="url" class="form-input" placeholder="例: https://www.instagram.com/店舗アカウント/">
+            <small style="font-size: 11px; color: #6b778c;">※Instagramに投稿されている最新の料理・商品写真や動画素材が自動で活用されます。</small>
           </div>
-          <div id="registration-uploaded-files-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label" style="font-weight: 700;">🌐 公式ホームページ URL（任意）</label>
+            <input id="reg-official-url" type="url" class="form-input" placeholder="例: https://...">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label" style="font-weight: 700;">🐦 公式X (旧Twitter) / TikTok / その他SNS URL（任意）</label>
+            <input id="reg-sns-other-url" type="url" class="form-input" placeholder="例: https://x.com/... や https://www.tiktok.com/@...">
+          </div>
+
+          <!-- 使用許諾確認ボックス（最重要！） -->
+          <div style="background: #ffffff; border: 2px solid #00875a; border-radius: 8px; padding: 14px 16px; margin-top: 18px;">
+            <label style="font-size: 13.5px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #172b4d; font-weight: 700; line-height: 1.6;">
+              <input id="reg-url-consent" type="checkbox" required checked style="margin-top: 4px; transform: scale(1.3); accent-color: #00875a;">
+              <span>
+                【素材・情報利用の確認（必須）】<br>
+                上記に入力した公式ホームページ、Googleマップ、SNS等に掲載されている公式情報・写真を、ご縁ガールの地域紹介ショート動画（30〜60秒）の制作および公式SNS配信に使用することを承諾します。
+              </span>
+            </label>
+            <p style="font-size: 11.5px; color: #006644; margin: 8px 0 0 24px; line-height: 1.5;">
+              ※完全無料の地域紹介企画であり、登録料・制作費・掲載料等の費用請求は一切ございません。動画完成後にもご確認いただけます。
+            </p>
+          </div>
         </section>
+
+        <!-- ✨ （任意）特に推したいメニューや自慢の写真があれば指定する（こだわりたい方のみ・空欄OK） -->
+        <details style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 10px; padding: 14px 16px; margin-bottom: 22px;">
+          <summary style="font-size: 13.5px; font-weight: 700; color: #0052cc; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between;">
+            <span>✨ （任意）特に推したい看板メニューや自慢の写真があれば指定する</span>
+            <span style="font-size: 11px; background: #ebecf0; color: #42526e; padding: 2px 8px; border-radius: 4px;">未入力でもOK（自動選定）</span>
+          </summary>
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #dfe1e6;">
+            <p style="font-size: 12px; color: #6b778c; margin-top: 0; margin-bottom: 14px; line-height: 1.6;">
+              ※空欄の場合は、上記に入力いただいたGoogleマップやInstagramの公式写真・看板メニューからAIが自動選定します。「このメニューだけは絶対入れてほしい！」「この自慢の写真を使ってほしい！」という場合のみご指定ください。
+            </p>
+
+            <!-- ① イチオシの主役 -->
+            <div style="margin-bottom: 14px;">
+              <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">
+                ① 特に推したいメニュー・名物・見どころ（任意）
+              </label>
+              <input id="reg-main-feature" class="form-input" placeholder="例: とちぎ和牛の極上ヒレステーキ、自家製プリン（空欄ならAIが選定）" oninput="syncAiScriptPreview()">
+            </div>
+
+            <!-- ② 冒頭の惹きつけ（フック） -->
+            <div style="margin-bottom: 14px;">
+              <label style="font-size: 13px; font-weight: 700; color: #172b4d; margin: 0 0 4px 0; display: block;">
+                ② 動画の冒頭キャッチコピー（選ぶ または 自由に入力）
+              </label>
+              <select id="reg-hook-type" class="form-input" onchange="handleHookChange()" style="margin-bottom: 8px;">
+                <option value="MUST_VISIT" selected>「那須に来たら絶対に寄らないと損する名所！」</option>
+                <option value="LOCAL_SECRET">「地元民しか知らない、知る人ぞ知る隠れ家！」</option>
+                <option value="POPULAR">「注文率90%以上！行列が絶えない圧倒的人気！」</option>
+                <option value="SURPRISE">「看板娘も本気で驚いた！感動のここだけの体験！」</option>
+                <option value="PHOTO_GENIC">「写真映え・動画映え抜群！一度は訪れたい癒やし空間！」</option>
+                <option value="OTHER">✏️ その他（独自のキャッチコピーを自由に入力する）</option>
+              </select>
+              <div>
+                <input id="reg-hook-custom" class="form-input" value="「那須に来たら絶対に寄らないと損する名所！」" placeholder="独自のキャッチコピーを自由に入力できます" oninput="handleHookCustomInput()">
+              </div>
+            </div>
+
+            <!-- ③ ここだけの数字・こだわり・限定感 -->
+            <div style="margin-bottom: 14px;">
+              <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">
+                ③ ここだけのこだわり・数字・限定感（任意）
+              </label>
+              <input id="reg-feature-points" class="form-input" placeholder="例: 朝採れ無農薬野菜のみ使用、創業80年、1日15食限定" oninput="syncAiScriptPreview()">
+            </div>
+
+            <!-- ④ 誰におすすめか？（ターゲット層） -->
+            <div style="margin-bottom: 14px;">
+              <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 6px;">
+                ④ どんなお客様に一番おすすめですか？（任意）
+              </label>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;" id="target-audience-tags">
+                <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                  <input type="checkbox" name="target_audience" value="ドライブ・観光" checked onchange="syncAiScriptPreview()"> 🚗 ドライブ・観光
+                </label>
+                <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                  <input type="checkbox" name="target_audience" value="カップル・デート" checked onchange="syncAiScriptPreview()"> 💑 カップル・デート
+                </label>
+                <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                  <input type="checkbox" name="target_audience" value="ご家族・お子様連れ" onchange="syncAiScriptPreview()"> 👨‍👩‍👧 ご家族・お子様連れ
+                </label>
+                <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                  <input type="checkbox" name="target_audience" value="一人旅・癒やし" onchange="syncAiScriptPreview()"> 🌸 一人旅・癒やし
+                </label>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 12px; font-weight: 700; color: #0052cc; white-space: nowrap;">✏️ その他:</span>
+                <input id="reg-target-other" class="form-input" style="padding: 6px 10px; font-size: 12px;" placeholder="例: 女子旅、シニア層 など" oninput="syncAiScriptPreview()">
+              </div>
+            </div>
+
+            <!-- ⑤ 台本プレビュー -->
+            <div style="margin-bottom: 18px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label style="font-size: 13px; font-weight: 700; color: #172b4d; margin: 0;">
+                  ⑤ 動画紹介文・見どころ台本プレビュー（加筆・修正可能）
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="regenerateAiScriptPreview()" style="font-size: 11px; padding: 2px 8px; color: #0052cc;">
+                  🔄 再生成
+                </button>
+              </div>
+              <textarea id="reg-experience" class="form-textarea" rows="3" placeholder="入力内容をもとにAIが自動台本を生成します（直接編集も可能・空欄でもAIが自動作成します）" style="background: #fff; border-color: #0052cc; font-size: 13px; line-height: 1.6;"></textarea>
+            </div>
+
+            <!-- 4大シーン別写真スロット（任意指定） -->
+            <div style="margin-top: 14px; border-top: 1px dashed #dfe1e6; padding-top: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong style="font-size: 13px; color: #172b4d;">📸 （任意）使ってほしい写真があれば直接登録（最大4カット）</strong>
+                <span style="font-size: 11px; color: #6b778c;">※未指定でもURLからAIが自動選定</span>
+              </div>
+              <div class="video-slots-grid">
+                <div class="video-slot-card" id="slot-card-main">
+                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ① 主役</span><span style="font-size: 11px; color: #6b778c;">0〜8秒</span></div>
+                  <div class="video-slot-title">🍽️ イチオシの主役</div>
+                  <div class="video-slot-upload-area" id="slot-area-main" onclick="document.getElementById('input-slot-main').click()">
+                    <div id="slot-preview-main"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
+                    <input type="file" id="input-slot-main" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'main', 'イチオシ主役')">
+                  </div>
+                </div>
+                <div class="video-slot-card" id="slot-card-feature">
+                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ② こだわり</span><span style="font-size: 11px; color: #6b778c;">8〜18秒</span></div>
+                  <div class="video-slot-title">✨ こだわり・特徴</div>
+                  <div class="video-slot-upload-area" id="slot-area-feature" onclick="document.getElementById('input-slot-feature').click()">
+                    <div id="slot-preview-feature"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
+                    <input type="file" id="input-slot-feature" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'feature', 'こだわり・特徴')">
+                  </div>
+                </div>
+                <div class="video-slot-card" id="slot-card-space">
+                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ③ 店内</span><span style="font-size: 11px; color: #6b778c;">18〜25秒</span></div>
+                  <div class="video-slot-title">🛋️ 店内・空間</div>
+                  <div class="video-slot-upload-area" id="slot-area-space" onclick="document.getElementById('input-slot-space').click()">
+                    <div id="slot-preview-space"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
+                    <input type="file" id="input-slot-space" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'space', '店内・空間')">
+                  </div>
+                </div>
+                <div class="video-slot-card" id="slot-card-exterior">
+                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ④ 外観</span><span style="font-size: 11px; color: #6b778c;">25〜30秒</span></div>
+                  <div class="video-slot-title">🏢 外観・看板</div>
+                  <div class="video-slot-upload-area" id="slot-area-exterior" onclick="document.getElementById('input-slot-exterior').click()">
+                    <div id="slot-preview-exterior"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
+                    <input type="file" id="input-slot-exterior" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'exterior', '外観・看板')">
+                  </div>
+                </div>
+              </div>
+            <!-- 🎥 実際のショート動画での写真使用イメージ（ストーリーボードプレビュー） -->
+            <div class="storyboard-wrapper" style="margin-top: 16px;">
+              <div class="storyboard-title">
+                <span>🎞️</span> 実際のショート動画での写真使用イメージ（絵コンテプレビュー）
+              </div>
+              <div class="storyboard-timeline">
+                <div class="storyboard-frame">
+                  <div class="storyboard-frame-time">⏱ 0:00 - 0:08</div>
+                  <div class="storyboard-frame-thumb" id="sb-thumb-main">未設定</div>
+                  <div class="storyboard-frame-label">① 主役登場カット</div>
+                </div>
+                <div class="storyboard-frame">
+                  <div class="storyboard-frame-time">⏱ 0:08 - 0:18</div>
+                  <div class="storyboard-frame-thumb" id="sb-thumb-feature">未設定</div>
+                  <div class="storyboard-frame-label">② こだわり紹介</div>
+                </div>
+                <div class="storyboard-frame">
+                  <div class="storyboard-frame-time">⏱ 0:18 - 0:25</div>
+                  <div class="storyboard-frame-thumb" id="sb-thumb-space">未設定</div>
+                  <div class="storyboard-frame-label">③ 店内・空間カット</div>
+                </div>
+                <div class="storyboard-frame">
+                  <div class="storyboard-frame-time">⏱ 0:25 - 0:30</div>
+                  <div class="storyboard-frame-thumb" id="sb-thumb-exterior">未設定</div>
+                  <div class="storyboard-frame-label">④ 来店案内・外観</div>
+                </div>
+              </div>
+              <small style="color: #97a0af; font-size: 11px; display: block; margin-top: 8px;">
+                ※写真を指定しない場合は、GoogleマップやSNSの公開写真からAIが最適なシーンを自動割り当てします。
+              </small>
+            </div>
+
+            <!-- 追加の動画素材（任意・最大6枚） -->
+            <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px; margin-top: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <strong style="font-size: 13px; color: #172b4d;">📸 追加の動画用素材・スタッフ写真（任意・最大6枚）</strong>
+                <span style="font-size: 11px; color: #6b778c;">インサート・別角度用</span>
+              </div>
+              <p style="font-size: 12px; color: #6b778c; margin-bottom: 8px;">
+                スタッフの笑顔、その他のメニュー、季節の風景など、動画のシーン切り替えで使ってよい写真があれば追加してください。
+              </p>
+              <div class="dropzone" id="registration-dropzone" style="padding: 16px; margin-bottom: 0;" onclick="document.getElementById('registration-file-input').click()">
+                <div style="font-size: 20px; margin-bottom: 2px;">📁</div>
+                <p style="font-weight:700; font-size:13px; margin-bottom:2px;">クリックまたは追加写真をここにドロップ</p>
+                <p style="font-size:11px; color:var(--text-muted);">対応形式: JPG、PNG、WEBP</p>
+                <input type="file" id="registration-file-input" style="display:none;" accept="image/jpeg,image/png,image/webp" multiple onchange="handleRegistrationFileSelect(this.files)">
+              </div>
+              <div id="registration-uploaded-files-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+            </div>
+          </div>
+        </details>
+
         <h2 class="card-title" style="margin-top:28px;"><span>✍️</span> 管理担当者</h2>
         <div class="form-group"><label class="form-label">お名前 <span style="color:var(--danger);">*</span></label><input id="reg-contact-name" class="form-input" required></div>
         <div class="form-group"><label class="form-label">役職・ご担当 <span style="color:var(--danger);">*</span></label><input id="reg-contact-role" class="form-input" required></div>
         <div class="form-group"><label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label><input id="reg-contact-email" type="email" class="form-input" required></div>
         <div class="form-group"><label class="form-label">電話番号（任意）</label><input id="reg-contact-phone" type="tel" class="form-input"></div>
 
-        <!-- 💡 参加企業・店舗として通常導入したい場合のLP案内 -->
-        <div style="background: linear-gradient(135deg, #fff9fa 0%, #fff5f6 100%); border: 2px solid #e89ba9; border-radius: 10px; padding: 18px 20px; margin: 18px 0; box-shadow: 0 2px 8px rgba(176,27,76,0.06);">
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            <span style="font-size: 22px;">🎀</span>
-            <strong style="color: #90113c; font-size: 14.5px;">貴店も「看板娘の等身大パネル」と「自社衣装キャラ」で正式参加しませんか？</strong>
+        <!-- 💡 参加企業・店舗として通常導入したい場合のLP案内 ＆ パネル来店メカニズム -->
+        <section style="background: linear-gradient(135deg, #fff9fa 0%, #fff5f6 100%); border: 2px solid #e89ba9; border-radius: 12px; padding: 22px 20px; margin: 24px 0; box-shadow: 0 4px 16px rgba(176,27,76,0.08);">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+            <span style="font-size: 26px;">🎀</span>
+            <div>
+              <span style="font-size: 11px; font-weight: 800; color: #b01b4c; background: #ffe4e9; padding: 2px 8px; border-radius: 4px;">全国からファンが集まる理由</span>
+              <h3 style="color: #90113c; font-size: 16px; font-weight: 800; margin: 4px 0 0;">
+                貴店も「等身大パネル」と「自社衣装キャラ」で正式参加しませんか？
+              </h3>
+            </div>
           </div>
-          <p style="font-size: 12.5px; color: #444; margin: 0 0 12px; line-height: 1.6;">
-            今回の無料紹介枠だけでなく、<strong>「自店舗専用の等身大パネル店頭設置」＋「月4本の自社PRショート動画」＋「オリジナル限定グッズ販売（完売で初期パネル代15万円は実質回収できる物販モデル）」</strong>の通常導入パッケージもございます。（※キャラクターのライセンス料は永久無料）
+          <p style="font-size: 13px; color: #444; margin: 0 0 16px; line-height: 1.7;">
+            「自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。」<br>
+            今回の無料紹介枠だけでなく、<strong>貴店専用の等身大パネル店頭設置 ＋ 自社衣装キャラ ＋ 月4本動画制作</strong>で、全国のファンを直接呼び込む正式参加パッケージがございます。
           </p>
-          <div style="text-align: center;">
-            <a href="https://goen-girl.netlify.app/lp/" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #e91e63, #c2185b); color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(233,30,99,0.28); transition: transform 0.15s ease;">
-              <span>📖 通常導入（等身大パネル・専属キャラクター・月4本動画制作）の詳しい案内・実績を見る ↗</span>
-            </a>
-          </div>
-        </div>
 
-        <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required style="margin-top:4px;"><span>入力した内容は自施設の公式情報であり、選ばれた場合に承諾した内容・写真を用いた30〜60秒の紹介動画が、紹介元、またはご縁ガールプロジェクトに参加している企業・店舗の公式SNSで配信されることを確認しました。</span></label>
-                <div class="btn-group" style="margin-top: 20px;">
+          <!-- 🌟 パネル設置店に全国のファンが押し寄せる3大メカニズム -->
+          <div style="background: #ffffff; border: 1px solid #f8bbd0; border-radius: 10px; padding: 16px; margin-bottom: 16px;">
+            <strong style="color: #880e4f; font-size: 14px; display: flex; align-items: center; gap: 6px; margin-bottom: 12px;">
+              <span>📍</span> なぜ等身大パネルを置くと、全国からファンが来店するのか？（3つの仕組み）
+            </strong>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <!-- ステップ1: 聖地巡礼フォトスポット -->
+              <div style="background: #fff8f9; border: 1px solid #ffcdd2; border-radius: 8px; padding: 12px;">
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                  <span style="font-size: 18px;">📸</span>
+                  <strong style="font-size: 13px; color: #b71c1c;">① 聖地巡礼フォトスポット化</strong>
+                </div>
+                <p style="font-size: 12px; color: #555; margin: 0; line-height: 1.6;">
+                  ファンは<strong>「推しキャラの等身大パネルと写真を撮る」ためにわざわざ遠方から来店</strong>します。撮った写真を「#ご縁ガール #聖地巡礼 #〇〇店」とSNSに投稿し、自然にお店のファンが増えていきます。
+                </p>
+              </div>
+
+              <!-- ステップ2: 店頭限定グッズ物販 -->
+              <div style="background: #fff8f9; border: 1px solid #ffcdd2; border-radius: 8px; padding: 12px;">
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                  <span style="font-size: 18px;">🛍️</span>
+                  <strong style="font-size: 13px; color: #b71c1c;">② 店頭限定グッズで客単価UP</strong>
+                </div>
+                <p style="font-size: 12px; color: #555; margin: 0; line-height: 1.6;">
+                  通販NGの<strong>「貴店店頭でしか買えない限定アクキーやご縁印」</strong>を販売。ファンは必ずお店に立ち寄り、グッズを買うついでに飲食・宿泊・お買い物をして客単価が大きく上がります。
+                </p>
+              </div>
+
+              <!-- ステップ3: 初期パネル代は実質無料回収 -->
+              <div style="background: #fff8f9; border: 1px solid #ffcdd2; border-radius: 8px; padding: 12px;">
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                  <span style="font-size: 18px;">💰</span>
+                  <strong style="font-size: 13px; color: #b71c1c;">③ 初期費用15万円は実質回収！</strong>
+                </div>
+                <p style="font-size: 12px; color: #555; margin: 0; line-height: 1.6;">
+                  初回グッズ（アクキー100個＋ご縁印100枚＝販売総額15万円）が<strong>店頭で完売すれば初期パネル代15万円は実質ゼロ円</strong>！ファンがパネル代を回収してくれるリスクなしの物販モデルです。
+                </p>
+              </div>
+            </div>
+
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 12px; margin-top: 12px; font-size: 12px; color: #166534; display: flex; align-items: center; gap: 8px;">
+              <span>✔</span>
+              <span><strong>キャラクターライセンス料はずっと永久無料！</strong> 店頭チラシ・メニュー・POPにも自社キャラを自由に使えます。月4本のプロショート動画制作は月1万円相当（年12万円）。</span>
+            </div>
+          </div>
+
+          <div style="text-align: center;">
+            <a href="https://goen-girl.netlify.app/lp/" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #e91e63, #c2185b); color: #fff; text-decoration: none; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(233,30,99,0.28); transition: transform 0.15s ease;">
+              <span>📖 通常導入（等身大パネル・専属キャラクター・月4本動画制作）の詳しい案内・資料を見る（公式LP） ↗</span>
+            </a>
+            <p style="font-size: 11.5px; color: #731131; margin: 8px 0 0; font-weight: 600;">
+              ※メール待ちは不要です。公式案内ページ（LP）にて料金体系・導入事例・物販モデルの資料を今すぐご確認いただけます。
+            </p>
+          </div>
+        </section>
+
+        <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required checked style="margin-top:4px; transform:scale(1.2); accent-color:#0052cc;"><span>入力した内容は自施設の公式情報（各種URLおよび登録内容）であり、ご縁ガールの地域紹介ショート動画（30〜60秒）の制作および公式SNS配信に使用されることを承諾・確認しました。</span></label>
+        <div class="btn-group" style="margin-top: 20px;">
           <button type="submit" class="btn btn-primary" id="btn-submit-registration" style="padding: 14px 28px; font-size: 16px; font-weight: 800; width: 100%; justify-content: center; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.3);">
-            <span>🚀 公式情報と写真を登録する（完了メール・進捗通知を受信）</span>
+            <span>🚀 公式URLで使用許諾・登録する（動画制作へ進む）</span>
           </button>
         </div>
       </form>
@@ -605,12 +851,16 @@
           </button>
         </div>
       </section>
-
-      <footer style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 32px;">
-        <p id="footer-operator-text">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
-        <small>© 2026 GOEN GIRL PROJECT</small>
-      </footer>
     </div>
+
+    <!-- ページ共通フッター（全画面最下部に表示） -->
+    <footer style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 36px; padding: 24px 16px; border-top: 1px solid #ebecf0;">
+      <p id="footer-operator-text" style="margin: 0 0 6px; font-weight: 600; color: #42526e;">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
+      <div style="margin: 8px 0;">
+        👉 <a href="https://goen-girl.netlify.app/lp/" target="_blank" rel="noopener noreferrer" style="color: #e91e63; font-weight: 700; text-decoration: underline; font-size: 13.5px;">ご縁ガールについて詳しく見る ↗</a>
+      </div>
+      <small style="color: #8993a4;">© 2026 GOEN GIRL PROJECT</small>
+    </footer>
   </div>
 
   <script src="../js/firebase_config.js"></script>

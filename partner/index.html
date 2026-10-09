@@ -746,14 +746,14 @@
       </section>
 
       <!-- ===================================================================
-           TAB 6: 素材提供・企画リクエスト
+           TAB 6: 自店・紹介先の動画を依頼する（URL連携・自動生成）
            =================================================================== -->
       <section class="tab-pane" id="tab-request">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title"><span class="icon">🎬</span> 自店の動画を運営へ依頼する</h2>
-              <p class="card-subtitle">テーマ・伝えたいこと・写真3〜5枚を送るだけです。写真ごとに「この画像で何を伝えるか」を入力してください。</p>
+              <h2 class="card-title"><span class="icon">🎬</span> 自店・紹介先の動画を依頼する（URL連携・自動生成）</h2>
+              <p class="card-subtitle">面倒な写真の用意や長文入力は不要です。GoogleマップやInstagram、HPのURLを入力するだけで、AIが旬の情報と高画質素材を抽出して高品質なショート動画を自動生成します。</p>
             </div>
           </div>
 
@@ -764,7 +764,7 @@
               <div>
                 <strong style="color: #3730a3; font-size: 13px;">企画や紹介先でお悩みですか？</strong>
                 <p style="margin: 2px 0 0; font-size: 12px; color: #4338ca;">
-                  お寺・レジャー・道の駅・温泉など、業種に合わせた「おすすめ紹介先」と「30秒企画・セリフ案」を自動提案しています。
+                  業種に合わせた「おすすめ紹介先」や「視聴完了率の高いフック・セリフ案」をAIが自動提案しています。
                 </p>
               </div>
             </div>
@@ -774,50 +774,82 @@
           </div>
 
           <div class="alert-box alert-info" style="margin-bottom:18px; font-size:13px;">
-            <strong>ここで送った内容は運営の制作依頼キューへ登録されます。</strong><br>
-            自店動画は「自店体験動画」を選択してください。紹介先の動画は、先に「紹介先を招待・管理する」で本人登録と許諾を完了させてから依頼します。紹介先動画を優先すると新しいお客様へ届きますが、承諾待ちの場合は自店動画で月4本を作成できます。
+            <strong>【月4本の安心サイクル】</strong><br>
+            ご依頼後、まずは中央に『SAMPLE』透かしの入った確認用プレビュー動画が届きます。内容をご確認いただき、ボタン1タップで承認すると、SAMPLEなしのマスター高画質動画が即時納品・自動配信されます。
           </div>
 
           <form id="form-video-request">
             <div class="form-group">
               <label class="form-label">動画の種類 <span class="req">必須</span></label>
-              <select class="form-select" id="req-video-type" required>
-                <option value="self">自店体験動画（自店の看板料理・客室・パネル等のPR）</option>
-                <option value="neighbor">近隣・地域紹介動画（おすすめの近隣店・スポットPR）</option>
+              <select class="form-select" id="req-video-type" required onchange="toggleReqTargetShopVisibility(this.value)">
+                <option value="self">🏢 自店体験動画（自店の看板料理・客室・看板娘等のPR）</option>
+                <option value="neighbor">🤝 近隣・地域紹介動画（おすすめの近隣店・スポットPR）</option>
               </select>
             </div>
 
-            <div class="form-group" id="group-req-target-shop" style="display: none;">
-              <label class="form-label">紹介先の店舗・スポット名 <span class="req">近隣紹介の場合必須</span></label>
-              <input type="text" class="form-input" id="req-target-shop" placeholder="例: 手打ち蕎麦 〇〇庵 様">
-              <div class="form-help">※事前に口頭やDMで紹介の承諾をいただいた店舗名をご記入ください。</div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">今回アピールしたいテーマ・企画タイトル <span class="req">必須</span></label>
-              <input type="text" class="form-input" id="req-theme-title" required placeholder="例: 創業以来一番人気の特選とちぎ和牛ステーキ重！">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">動画で伝えたいこだわり・エピソード（自由記入） <span class="req">必須</span></label>
-              <textarea class="form-textarea" id="req-description" required placeholder="例: 地元那須塩原産のネギをじっくりローストして甘みを引き出しています。ファンの方にはお肉を一口食べた瞬間のとろけるシズル感を伝えたいです！等身大パネルもレジ横に飾ってあるのでぜひ会いに来てほしいです。"></textarea>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">提供画像（1動画あたり3枚〜5枚） <span class="req">必須</span></label>
-              <div class="file-upload-box" onclick="document.getElementById('req-file-input').click()">
-                <div class="file-upload-icon">📷</div>
-                <div class="file-upload-text">クリックして写真を選択（3枚〜5枚）</div>
-                <div class="file-upload-sub">JPG, PNG, WebP対応（スマホ撮影の縦写真がおすすめ）</div>
+            <!-- 近隣紹介時の紹介先情報 -->
+            <div id="group-req-target-shop" style="display: none; background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+              <div class="form-group" style="margin-bottom: 10px;">
+                <label class="form-label">紹介先の店舗・スポット名 <span class="req">必須</span></label>
+                <input type="text" class="form-input" id="req-target-shop" placeholder="例: カフェ 〇〇 様 / 手打ち蕎麦 〇〇庵 様">
               </div>
-              <input type="file" id="req-file-input" multiple accept="image/*" style="display: none;" onchange="handlePhotoSelect(this)">
-              <div id="req-file-preview-list" style="display: flex; flex-direction:column; gap: 8px; margin-top: 10px;"></div>
-              <div class="form-help">各画像に「何が写っているか」「動画で伝えたいこと」を入力してください。</div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">紹介先のURL（Googleマップ・Instagram・HP等） <span class="req">必須</span></label>
+                <input type="url" class="form-input" id="req-target-url" placeholder="例: https://maps.app.goo.gl/... または https://instagram.com/...">
+                <small style="color: #64748b; font-size: 11px;">※紹介先URLからAIが写真・メニュー・口コミを自動抽出します。</small>
+              </div>
             </div>
 
-            <div style="margin-top: 24px; text-align: right;">
-              <button type="submit" class="btn btn-primary">
-                <span>🎬 運営へ動画制作を依頼する</span>
+            <!-- 自店動画の場合のURL入力 -->
+            <div id="group-req-self-url" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+              <label class="form-label" style="font-weight: 700; display: flex; justify-content: space-between;">
+                <span>🌐 自社の情報URL（Googleマップ・Instagram・公式HP）</span>
+                <span style="font-size: 11px; color: #0284c7;">登録済みURLから自動抽出</span>
+              </label>
+              <input type="url" class="form-input" id="req-self-custom-url" placeholder="例: https://maps.app.goo.gl/... （空欄の場合は自店登録時のURLを使用）">
+              <small style="color: #64748b; font-size: 11px;">※特に今回の動画でアピールしたい新メニューの投稿URLやGoogleマップリンクがあればご入力ください。</small>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">今回アピールしたいテーマ・企画（任意・空欄時はAI自動選定）</label>
+              <input type="text" class="form-input" id="req-theme-title" placeholder="例: 【秋限定】那須高原ミルクの生チーズケーキが新登場！（空欄ならAIが旬ネタを自動抽出）">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">伝えたいこだわり・アピール点（任意・空欄時はAI自動生成）</label>
+              <textarea class="form-textarea" id="req-description" rows="3" placeholder="例: 地元産の素材にこだわった逸品です。テラス席で看板娘パネルと一緒に楽しめます！（空欄なら口コミや公式情報からAIが自動生成）"></textarea>
+            </div>
+
+            <!-- 任意：写真添付オプション -->
+            <details style="background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px;">
+              <summary style="font-size: 13px; font-weight: 700; color: #0369a1; cursor: pointer; user-select: none;">
+                📸 （任意）特別に使いたい手持ち写真があれば追加する（空欄OK・URLから自動選定）
+              </summary>
+              <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
+                <p style="font-size: 11.5px; color: #64748b; margin-bottom: 8px;">
+                  ※未添付でも、上記URLからAIが最高画質の料理・外観写真を自動抽出します。スマホ撮影の自慢写真がある場合のみ追加してください。
+                </p>
+                <div class="file-upload-box" onclick="document.getElementById('req-file-input').click()" style="padding: 16px;">
+                  <div class="file-upload-icon" style="font-size: 24px;">📷</div>
+                  <div class="file-upload-text" style="font-size: 13px;">クリックして写真を選択（任意・最大5枚）</div>
+                  <div class="file-upload-sub" style="font-size: 11px;">JPG, PNG, WebP対応</div>
+                </div>
+                <input type="file" id="req-file-input" multiple accept="image/*" style="display: none;" onchange="handlePhotoSelect(this)">
+                <div id="req-file-preview-list" style="display: flex; flex-direction:column; gap: 8px; margin-top: 10px;"></div>
+              </div>
+            </details>
+
+            <!-- 素材利用許諾・確認チェック -->
+            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 12px 14px; margin-bottom: 20px;">
+              <label style="font-size: 13px; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; color: #166534; font-weight: 700;">
+                <input id="req-consent" type="checkbox" required checked style="margin-top: 3px; transform: scale(1.2); accent-color: #16a34a;">
+                <span>【素材・情報利用の確認】指定したURLおよび登録情報の公開素材をもとに、ご縁ガールのショート紹介動画を自動制作・配信することを許可します。</span>
+              </label>
+            </div>
+
+            <div style="text-align: right;">
+              <button type="submit" class="btn btn-primary" style="padding: 12px 24px; font-size: 15px; font-weight: 800; border-radius: 8px; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);">
+                <span>🚀 URLから動画自動生成を依頼する（SAMPLE動画を受信）</span>
               </button>
             </div>
             <p id="video-request-submit-status" style="display:none; margin-top:12px; font-size:13px;"></p>

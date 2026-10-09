@@ -66,24 +66,51 @@ async function renderPartnerSelfNetworkListing() {
         <div class="form-group"><label class="form-label">企業・店舗名 <span class="req">必須</span></label><input class="form-input" id="listing-name" required value="${listingEscape(profile.name || fallback.name)}"></div>
         <div class="form-group"><label class="form-label">業種 <span class="req">必須</span></label><input class="form-input" id="listing-category" required value="${listingEscape(profile.category || fallback.industry)}" placeholder="例：ホテル・旅館"></div>
         <div class="form-group"><label class="form-label">住所 <span class="req">必須</span></label><input class="form-input" id="listing-address" required value="${listingEscape(profile.address || fallback.address)}"></div>
-        <div class="form-group"><label class="form-label">公式サイト（任意）</label><input class="form-input" id="listing-url" type="url" value="${listingEscape(profile.official_url || '')}" placeholder="https://..."></div>
-        <div class="form-group"><label class="form-label">他店から紹介してほしい内容 <span class="req">必須</span></label><textarea class="form-textarea" id="listing-experience" required maxlength="1000" placeholder="例：駅から徒歩3分。朝食ビュッフェと客室からの眺めを紹介してほしい。">${listingEscape(profile.experience || '')}</textarea></div>
+        <div style="background: #f0f7ff; border: 2px solid #0052cc; border-radius: 10px; padding: 16px; margin: 16px 0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+            <strong style="color: #0747a6; font-size: 14.5px;">🌐 自社の公式情報URL（HP・Googleマップ・SNS）</strong>
+            <span style="font-size: 11px; background: #e3fcef; color: #006644; font-weight: 700; padding: 2px 8px; border-radius: 4px;">月4本動画のAI自動生成ソース</span>
+          </div>
+          <p style="font-size: 12px; color: #42526e; margin-bottom: 12px; line-height: 1.6;">
+            自社のURLを一度入力しておくだけで、AIが最新の口コミ・旬の料理写真・イベント情報を自動抽出し、<strong>毎月2本の自社PRショート動画を完全自動で高品質に制作</strong>します。毎月の面倒な素材準備やネタ出しの手間はゼロです。
+          </p>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">📍 Googleマップ URL（推奨）</label>
+            <input class="form-input" id="listing-google-maps" type="url" value="${listingEscape(profile.google_maps_url || '')}" placeholder="例: https://maps.app.goo.gl/...">
+            <small style="color:#6b778c; font-size:11px;">※口コミ高評価や店舗写真が自動活用されます</small>
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">📷 公式Instagram URL</label>
+            <input class="form-input" id="listing-instagram" type="url" value="${listingEscape(profile.instagram_url || '')}" placeholder="例: https://www.instagram.com/店舗アカウント/">
+            <small style="color:#6b778c; font-size:11px;">※最新の料理・風景写真や動画素材が自動活用されます</small>
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🌐 公式ホームページ URL</label>
+            <input class="form-input" id="listing-url" type="url" value="${listingEscape(profile.official_url || '')}" placeholder="https://...">
+          </div>
+          <div class="form-group" style="margin-bottom: 6px;">
+            <label class="form-label" style="font-size: 12.5px; font-weight: 700;">🐦 公式X (Twitter) / TikTok URL（任意）</label>
+            <input class="form-input" id="listing-sns-other" type="url" value="${listingEscape(profile.sns_other_url || '')}" placeholder="例: https://x.com/... や https://www.tiktok.com/@...">
+          </div>
+        </div>
+
+        <div class="form-group"><label class="form-label">他店から紹介してほしい内容（任意・空欄時はAI自動抽出）</label><textarea class="form-textarea" id="listing-experience" maxlength="1000" placeholder="例：駅から徒歩3分。朝食ビュッフェと客室からの眺めを紹介してほしい。（空欄の場合は上記URLからAIが自動抽出します）">${listingEscape(profile.experience || '')}</textarea></div>
         <div class="form-group"><label class="form-label">営業時間（任意）</label><input class="form-input" id="listing-hours" value="${listingEscape(profile.business_hours || '')}" placeholder="例：チェックイン 15:00〜"></div>
-        <label style="display:flex; gap:10px; align-items:flex-start; margin:18px 0; padding:12px; border:1px solid #0052cc; background:#deebff; border-radius:8px; font-size:13px; line-height:1.6;"><input id="listing-consent" type="checkbox" required ${profile.listing_consent ? 'checked' : ''} style="margin-top:4px; transform:scale(1.2);"><span><strong>掲載許可：</strong>自店舗の登録内容を、ご縁ガール参加企業・店舗の紹介先リストに掲載し、紹介動画の候補として利用することを許可します。</span></label>
+        <label style="display:flex; gap:10px; align-items:flex-start; margin:18px 0; padding:12px; border:1px solid #0052cc; background:#deebff; border-radius:8px; font-size:13px; line-height:1.6;"><input id="listing-consent" type="checkbox" required ${profile.listing_consent ? 'checked' : ''} style="margin-top:4px; transform:scale(1.2);"><span><strong>掲載および素材利用許可：</strong>自店舗の登録内容および各種URLに公開されている公式情報を、ご縁ガール参加企業・店舗ネットワークおよび月間紹介動画の制作・配信に利用することを許可します。</span></label>
         <button class="btn btn-primary" type="submit">${partnerListingDemoMode ? 'テスト保存する（このブラウザ内）' : '紹介先リストへ保存する'}</button>
         ${partnerListingDemoMode ? '<button class="btn btn-secondary" type="button" onclick="clearPartnerListingDemo()" style="margin-left:8px;">テスト入力を消す</button>' : ''}
         <p id="listing-save-status" style="display:none; margin:10px 0 0;"></p>
       </form>
     </div>
     <div class="card" style="margin-top:20px;">
-      <h3 class="card-title">📸 紹介用画像と画像ごとのコメント（${assets.length} / 10枚）</h3>
-      <p style="font-size:13px;color:#6b778c;">先に上の紹介情報を保存してから、追加する画像を選択してください。画像は最大10枚です。${partnerListingDemoMode ? ' テスト中の画像はブラウザ内の表示確認用で、サーバーへは送信されません。' : ''}</p>
-      ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;display:flex;justify-content:space-between;gap:12px;"><div style="display:flex;gap:10px;"><img class="listing-asset-image" data-asset-id="${listingEscape(asset.asset_id)}" alt="${listingEscape(asset.original_name)}" style="display:none;width:88px;height:66px;object-fit:cover;border:1px solid #dfe1e6;border-radius:5px;"><div><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div></div><button type="button" class="btn btn-secondary listing-remove-asset" data-asset-id="${listingEscape(asset.asset_id)}" style="height:32px;white-space:nowrap;">削除</button></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません。</p>'}
+      <h3 class="card-title">📸 （任意）自慢の画像を追加登録（${assets.length} / 10枚）</h3>
+      <p style="font-size:13px;color:#6b778c;">※未登録でも上記のGoogleマップやInstagramからAIが自動選定します。特別に使いたい写真がある場合のみ追加してください。${partnerListingDemoMode ? ' テスト中の画像はブラウザ内の表示確認用で、サーバーへは送信されません。' : ''}</p>
+      ${assets.length ? `<div style="margin:12px 0;">${assets.map((asset, index) => `<div style="padding:10px;border-bottom:1px solid #dfe1e6;font-size:13px;display:flex;justify-content:space-between;gap:12px;"><div style="display:flex;gap:10px;"><img class="listing-asset-image" data-asset-id="${listingEscape(asset.asset_id)}" alt="${listingEscape(asset.original_name)}" style="display:none;width:88px;height:66px;object-fit:cover;border:1px solid #dfe1e6;border-radius:5px;"><div><strong>${index + 1}. ${listingEscape(asset.original_name)}</strong><br><span style="color:#42526e;">${listingEscape(asset.caption)}</span></div></div><button type="button" class="btn btn-secondary listing-remove-asset" data-asset-id="${listingEscape(asset.asset_id)}" style="height:32px;white-space:nowrap;">削除</button></div>`).join('')}</div>` : '<p style="font-size:13px;color:#6b778c;">まだ画像はありません（URLから自動選定されます）。</p>'}
       <div id="listing-upload-area" ${remaining ? '' : 'style="display:none"'}>
         <input id="listing-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple ${remaining ? '' : 'disabled'}>
-        <small style="display:block;margin-top:6px;color:#6b778c;">残り${remaining}枚。選択した各画像に、動画で伝えたい内容を入力してください。</small>
+        <small style="display:block;margin-top:6px;color:#6b778c;">残り${remaining}枚。特に動画で使いたい自慢の写真があれば選択してください。</small>
         <div id="listing-new-image-comments" style="margin-top:12px;"></div>
-        <button id="listing-upload-button" type="button" class="btn btn-secondary" style="display:none; margin-top:12px;">画像とコメントを追加する</button>
+        <button id="listing-upload-button" type="button" class="btn btn-secondary" style="display:none; margin-top:12px;">画像を追加する</button>
       </div>
       <p id="listing-upload-status" style="display:none; margin:10px 0 0;"></p>
     </div>`;
@@ -123,9 +150,12 @@ async function savePartnerSelfListing(event) {
     name: document.getElementById('listing-name').value.trim(),
     category: document.getElementById('listing-category').value.trim(),
     address: document.getElementById('listing-address').value.trim(),
-    official_url: document.getElementById('listing-url').value.trim(),
-    experience: document.getElementById('listing-experience').value.trim(),
-    business_hours: document.getElementById('listing-hours').value.trim(),
+    official_url: document.getElementById('listing-url')?.value.trim() || '',
+    google_maps_url: document.getElementById('listing-google-maps')?.value.trim() || '',
+    instagram_url: document.getElementById('listing-instagram')?.value.trim() || '',
+    sns_other_url: document.getElementById('listing-sns-other')?.value.trim() || '',
+    experience: document.getElementById('listing-experience')?.value.trim() || '(公式URL・SNSよりAI自動抽出)',
+    business_hours: document.getElementById('listing-hours')?.value.trim() || '',
     listing_consent: document.getElementById('listing-consent').checked
   };
   if (partnerListingDemoMode) {
