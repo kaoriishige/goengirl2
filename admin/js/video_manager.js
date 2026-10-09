@@ -579,9 +579,14 @@ function showProjectModal(data, isEdit) {
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px;">
             <div>
-              <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
-                🎙️ 声優音声ファイル (MP3)
-              </label>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label style="font-size:12px; font-weight:700; color:#334155; margin:0;">
+                  🎙️ 声優音声ファイル (MP3 / 録音データ)
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" style="font-size:11px; padding:2px 8px; color:#6554c0; border:1px solid #c4b5fd; font-weight:700; background:#f5f3ff;" onclick="openSelectVoiceTalentModal()">
+                  🎧 声優音声から選ぶ ➔
+                </button>
+              </div>
               <input type="text" id="modal-project-voice" class="form-control" placeholder="例: milk_croissant_take1.mp3 (空欄時はAI仮音声)" value="${escapeHtml(data.voice_file || '')}" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
             </div>
             <div>
@@ -1317,3 +1322,122 @@ if (typeof window !== "undefined") {
   window.openManualVideoModalForRequest = openManualVideoModalForRequest;
   window.convertRequestToAIGeneration = convertRequestToAIGeneration;
 }
+
+
+/**
+ * 声優管理から音声をもとに新規企画・台本作成モーダルを起動する導線
+ */
+function openNewProjectModalWithVoicePreset(preset) {
+  openProjectModal(null, {
+    store_name: preset.storeName || "",
+    character_name: preset.character || "狩野みるく",
+    hook_3sec: preset.hook_3sec || "",
+    script_body: preset.script_body || "",
+    voice_file: preset.voice_file || ""
+  });
+}
+window.openNewProjectModalWithVoicePreset = openNewProjectModalWithVoicePreset;
+
+/**
+ * 登録済み声優音声の選択ダイアログ
+ */
+function openSelectVoiceTalentModal() {
+  const VOICE_TALENTS_DB_KEY = 'goen_girl_voice_talents_db';
+  let talents = [];
+  try {
+    const raw = localStorage.getItem(VOICE_TALENTS_DB_KEY);
+    if (raw) talents = JSON.parse(raw);
+  } catch (_) {}
+
+  // 提出スロットがある声優を抽出
+  const items = [];
+  talents.forEach(t => {
+    (t.submissions || []).forEach(sub => {
+      (sub.slotsData || []).forEach((slot, sIdx) => {
+        items.push({
+          talentName: t.name,
+          character: t.character,
+          area: t.area,
+          slotTitle: slot.title || `パターン${sIdx+1}`,
+          script: slot.script || '',
+          audioSrc: slot.audioSrc || `${t.name}_slot${sIdx+1}.mp3`
+        });
+      });
+    });
+  });
+
+  let modal = document.getElementById('select-voice-talent-modal');
+  if (modal) modal.remove();
+
+  const modalHtml = `
+    <div id="select-voice-talent-modal" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:10001; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(2px);">
+      <div style="background:#fff; border-radius:12px; width:90%; max-width:600px; max-height:80vh; overflow-y:auto; padding:22px; box-shadow:0 12px 32px rgba(0,0,0,0.25);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+          <h4 style="margin:0; font-size:16px; color:#1e293b; display:flex; align-items:center; gap:8px;">
+            <span>🎧</span> 登録済み声優の録音音声を選択して台本へ反映
+          </h4>
+          <button type="button" onclick="document.getElementById('select-voice-talent-modal').remove()" style="background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
+        </div>
+
+        ${items.length === 0 ? `
+          <div style="text-align:center; padding:32px 10px; color:#64748b;">
+            <div style="font-size:32px; margin-bottom:8px;">🎙️</div>
+            <p style="margin:0 0 10px; font-size:13px;">まだ提出された声優録音音声がありません。</p>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('select-voice-talent-modal').remove(); switchAdminTab('voice-talents');">
+              声優・音声登録管理を開く ➔
+            </button>
+          </div>
+        ` : `
+          <p style="font-size:12px; color:#64748b; margin:0 0 12px;">
+            選択した音声の「キャラクター」「セリフ」「音声ファイル」が台本エディタに自動入力されます。
+          </p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            ${items.map((it, idx) => `
+              <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:12px; color:#6554c0; font-weight:800;">
+                    👑 ${escapeHtml(it.character)}（${escapeHtml(it.area)}） / 🎙️ ${escapeHtml(it.talentName)}
+                  </div>
+                  <strong style="font-size:13px; color:#0f172a; display:block; margin:2px 0;">
+                    ${escapeHtml(it.slotTitle)}
+                  </strong>
+                  <div style="font-size:11.5px; color:#475569; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">
+                    ${escapeHtml(it.script || '（セリフなし）')}
+                  </div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" style="background:#0052cc; font-size:11px; white-space:nowrap;" onclick="applyVoicePresetToProjectModal(${idx})">
+                  この音声を適用
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  window._voicePresetItems = items;
+}
+window.openSelectVoiceTalentModal = openSelectVoiceTalentModal;
+
+function applyVoicePresetToProjectModal(index) {
+  const item = (window._voicePresetItems || [])[index];
+  if (!item) return;
+
+  const charInput = document.getElementById('modal-project-char');
+  const hookInput = document.getElementById('modal-project-hook');
+  const scriptInput = document.getElementById('modal-project-script');
+  const voiceInput = document.getElementById('modal-project-voice');
+
+  if (charInput && item.character) charInput.value = item.character;
+  if (hookInput && item.slotTitle) hookInput.value = `【${item.character}】${item.slotTitle}`;
+  if (scriptInput && item.script) scriptInput.value = item.script;
+  if (voiceInput) voiceInput.value = item.audioSrc;
+
+  const modal = document.getElementById('select-voice-talent-modal');
+  if (modal) modal.remove();
+
+  alert(`✅ 声優「${item.talentName}」様の音声『${item.slotTitle}』を台本エディタに反映しました！`);
+}
+window.applyVoicePresetToProjectModal = applyVoicePresetToProjectModal;

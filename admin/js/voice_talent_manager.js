@@ -129,6 +129,9 @@ function renderVoiceTalentTab() {
                         <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openTalentAudioModal('${row.id}')" title="4パターンの音声を試聴する">
                           🎧 音声を試聴 (${latestPkg?.slotsData?.length || 0}本)
                         </button>
+                        <button class="btn btn-primary btn-sm" style="font-size:11px; background:#0052cc; color:#fff; font-weight:700;" onclick="startVideoProductionFromVoice('${row.id}')" title="この音声をもとに月4本動画制作を開始する">
+                          🎬 動画を制作 ➔
+                        </button>
                         <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="copyTalentInviteUrl('${row.id}')" title="声優本人用の招待URLをコピー">
                           🔗 招待URL
                         </button>
@@ -212,6 +215,7 @@ function renderVoiceTalentTab() {
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #e2e8f0; padding-top:14px;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="closeTalentAudioModal()">閉じる</button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-modal-approve-talent" style="background:#00875a;">✔ この音声を承認する</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-modal-produce-video" style="background:#0052cc; font-weight:700;" onclick="startVideoProductionFromVoiceCurrentModal()">🎬 この音声をもとに動画制作を開始 ➔</button>
         </div>
       </div>
     </div>
@@ -281,6 +285,7 @@ function approveVoiceTalent(talentId) {
 }
 
 function openTalentAudioModal(talentId) {
+  currentModalTalentId = talentId;
   let db = [];
   try {
     const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
@@ -315,15 +320,20 @@ function openTalentAudioModal(talentId) {
           <strong>提出日時:</strong> ${latestPkg.submittedAt} / <strong>パッケージ:</strong> ${latestPkg.title}
         </div>
         <div style="display:flex; flex-direction:column; gap:14px;">
-          ${slots.map(s => `
+          ${slots.map((s, index) => `
             <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px 16px;">
               <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
                 <strong style="color:#6554c0; font-size:13px;">${voiceTalentEscape(s.title)}</strong>
                 <small style="color:#64748b;">${voiceTalentEscape(s.direction || '')}</small>
               </div>
               <audio controls src="${s.audioSrc}" style="width:100%; height:38px; margin-bottom:6px;"></audio>
-              <div style="font-size:12px; color:#334155; line-height:1.6; background:#fff; padding:6px 10px; border-radius:4px;">
+              <div style="font-size:12px; color:#334155; line-height:1.6; background:#fff; padding:6px 10px; border-radius:4px; margin-bottom:8px;">
                 ${voiceTalentEscape(s.script || '（セリフなし）')}
+              </div>
+              <div style="display:flex; justify-content:flex-end;">
+                <button type="button" class="btn btn-primary btn-sm" style="font-size:11px; background:#0052cc; font-weight:700;" onclick="startVideoProductionWithSlot('${talent.id}', ${index})">
+                  🎬 この音声とセリフで動画を制作 ➔
+                </button>
               </div>
             </div>
           `).join('')}
@@ -371,3 +381,80 @@ window.copyTalentInviteUrl = copyTalentInviteUrl;
 window.approveVoiceTalent = approveVoiceTalent;
 window.openTalentAudioModal = openTalentAudioModal;
 window.closeTalentAudioModal = closeTalentAudioModal;
+
+
+let currentModalTalentId = null;
+
+function startVideoProductionFromVoiceCurrentModal() {
+  if (currentModalTalentId) {
+    startVideoProductionFromVoice(currentModalTalentId);
+  }
+}
+
+/**
+ * 登録されている音声をもとに動画制作を開始する導線関数
+ */
+function startVideoProductionFromVoice(talentId) {
+  startVideoProductionWithSlot(talentId, 0);
+}
+
+function startVideoProductionWithSlot(talentId, slotIndex = 0) {
+  let db = [];
+  try {
+    const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
+    if (raw) db = JSON.parse(raw);
+  } catch (_) {}
+
+  const talent = db.find(t => t.id === talentId);
+  if (!talent) {
+    alert("声優キャストデータが見つかりません。");
+    return;
+  }
+
+  const latestPkg = talent.submissions?.[0];
+  const slot = latestPkg?.slotsData?.[slotIndex] || latestPkg?.slotsData?.[0] || null;
+
+  closeTalentAudioModal();
+
+  // 1. タブを「全国1,000店舗対応 動画制作統合管理システム」へ切り替え
+  if (typeof switchAdminTab === "function") {
+    switchAdminTab("video-production");
+  } else {
+    const navBtn = document.querySelector('.nav-item[data-tab="video-production"]');
+    if (navBtn) navBtn.click();
+  }
+
+  // 2. プリセットデータをもとに動画企画・台本作成モーダルを起動
+  setTimeout(() => {
+    const presetData = {
+      storeName: "", // 店舗は企画作成時に選択または自動設定
+      character: talent.character || "狩野みるく",
+      hook_3sec: slot?.title ? `【${talent.character}】${slot.title}` : `ねえねえ！${talent.character}だよ！`,
+      script_body: slot?.script || `${talent.name}様による公式ボイス録音セリフ`,
+      voice_file: slot?.audioSrc || `${talent.name}_${slot?.title || 'voice'}.mp3`,
+      talent_name: talent.name,
+      talent_id: talent.id
+    };
+
+    if (typeof openNewProjectModalWithVoicePreset === "function") {
+      openNewProjectModalWithVoicePreset(presetData);
+    } else if (typeof openNewProjectModal === "function") {
+      openNewProjectModal();
+      setTimeout(() => {
+        const charInput = document.getElementById("modal-project-char");
+        const hookInput = document.getElementById("modal-project-hook");
+        const scriptInput = document.getElementById("modal-project-script");
+        const voiceInput = document.getElementById("modal-project-voice");
+
+        if (charInput && presetData.character) charInput.value = presetData.character;
+        if (hookInput && presetData.hook_3sec) hookInput.value = presetData.hook_3sec;
+        if (scriptInput && presetData.script_body) scriptInput.value = presetData.script_body;
+        if (voiceInput && presetData.voice_file) voiceInput.value = presetData.voice_file;
+      }, 100);
+    }
+  }, 200);
+}
+
+window.startVideoProductionFromVoice = startVideoProductionFromVoice;
+window.startVideoProductionWithSlot = startVideoProductionWithSlot;
+window.startVideoProductionFromVoiceCurrentModal = startVideoProductionFromVoiceCurrentModal;
