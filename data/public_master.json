@@ -56,6 +56,19 @@
   ],
   "facilities": [
     {
+      "id": "FAC_C001",
+      "name": "那須ミッドシティホテル",
+      "regionId": "REG_NASUSHIOBARA",
+      "industry": "ホテル・旅館",
+      "address": "栃木県那須塩原市方京1-1-10",
+      "lat": 36.933365,
+      "lng": 140.017654,
+      "allowedDistance": 200,
+      "status": "open",
+      "openingHours": "ロビー 24時間 / フロント受付 7:00〜23:00",
+      "description": "JR那須塩原駅西口より徒歩3分。ビジネス・那須観光の拠点として最適なホテル。"
+    },
+    {
       "id": "FAC_C002",
       "name": "高野山真言宗 高福寺",
       "regionId": "REG_NASUMACHI",
@@ -84,6 +97,14 @@
   ],
   "costumes": [
     {
+      "id": "COST_MILK_HOTEL",
+      "characterId": "CHAR_MILK",
+      "facilityId": "FAC_C001",
+      "name": "那須ミッドシティホテル制服",
+      "image": "../assets/karino-milk.png",
+      "desc": "那須ミッドシティホテルのフロントスタッフ制服をスマートに着こなすみるく。"
+    },
+    {
       "id": "COST_TSUTSUJI_SHRINE",
       "characterId": "CHAR_TSUTSUJI",
       "facilityId": "FAC_C002",
@@ -101,6 +122,13 @@
     }
   ],
   "panels": [
+    {
+      "id": "PANEL_C001_1",
+      "facilityId": "FAC_C001",
+      "costumeId": "COST_MILK_HOTEL",
+      "locationName": "ホテル1Fロビー",
+      "panelType": "等身大パネル"
+    },
     {
       "id": "PANEL_C002_1",
       "facilityId": "FAC_C002",
