@@ -184,7 +184,7 @@ function renderPartnerGoenNetworkTab() {
 
       <div>
         <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none; padding:8px 16px;" onclick="switchPartnerGoenSubtab('nominate')">
-          ＋ おすすめ店舗へ許可依頼URLを発行
+          ✉️ メール例文・添付URLを見る
         </button>
       </div>
     </div>
@@ -195,7 +195,7 @@ function renderPartnerGoenNetworkTab() {
         ① 許可申請できる近隣店舗一覧
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'nominate' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('nominate')">
-        ② 許可依頼URLを発行
+        ② メール例文・添付URL
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'connected' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('connected')">
         ③ 許可の進捗一覧（承諾済み・申請中）
@@ -345,50 +345,91 @@ async function renderPartnerGoenCurrentSubtab() {
 
     renderPartnerAvailableSpotsList();
   } else if (partnerGoenSubtab === 'nominate') {
-    // 紹介元は先方の写真・住所・許可を入力しない。登録用URLだけを発行する。
+    const currentShop = window.partnerStore?.getCurrentShop() || {};
+    const shopName = currentShop.info?.name || '自店';
+    const spotUrl = 'https://goengirl.com/spot/';
+
+    const mailSubject = `【動画紹介のご相談】${shopName}より動画制作・掲載許可のお願い`;
+    const mailBody = `◯◯ 様
+
+いつも大変お世話になっております。${shopName}です。
+
+この度、地域の店舗や魅力をPRするショート動画企画「ご縁ガール」において、
+ぜひ日頃からおすすめしている貴店舗様をショート動画でご紹介させていただきたくご連絡いたしました。
+
+動画制作にあたり簡単な掲載許可（承諾）をいただきたく存じます。
+※掲載費や制作費用などは一切かかりません（当店の紹介枠にて運営事務局が制作いたします）。
+
+大変お手数をおかけいたしますが、以下のURLより内容をご確認いただき、
+掲載のご承諾ボタンを押していただけますと幸いです。
+
+▼ 動画制作・掲載許可のご確認URL
+${spotUrl}
+
+何かご不明な点がございましたらお気軽にお知らせください。
+どうぞよろしくお願い申し上げます。
+
+--------------------------------------------------
+${shopName}
+--------------------------------------------------`;
+
+    const lineBody = `いつもお世話になっております！${shopName}です。
+この度、地域のPRショート動画にて、ぜひ貴店をご紹介したくご連絡しました！
+掲載費用は一切かかりませんので、もしよろしければ以下のURLから動画制作の許可（承諾）をポチッと押していただけると嬉しいです🙇‍♂️✨
+
+▼ 動画制作・掲載許可はこちらから
+${spotUrl}`;
+
     container.innerHTML = `
-      <div class="card" style="max-width: 680px; margin: 0 auto;">
-        <h3 class="card-title">✉️ 近隣のおすすめ店舗へ動画制作の許可依頼URLを発行する</h3>
-        <p style="font-size:13px; color:#6b778c; margin-bottom:16px;">
-          先方の写真や住所の登録は先方自身が行います。<strong>あなたのお店からは「なぜ紹介したいのか」「おすすめポイント」をメッセージとして添えて許可依頼URLを発行します。</strong><br>
-          ※発行後、相手店舗へそのまま送信できる「メール送信用の例題（例文テンプレート）」と「添付URL（https://goengirl.com/spot/）」が画面に表示されます。
+      <div class="card" style="max-width: 720px; margin: 0 auto;">
+        <h3 class="card-title" style="display:flex; align-items:center; gap:8px;">
+          <span>✉️</span>
+          <span>近隣店舗へのメール送信例文（例題）＆ 添付URL</span>
+        </h3>
+        <p style="font-size:13px; color:#64748b; margin-bottom:20px; line-height:1.6;">
+          近隣のおすすめ店舗へ動画制作の許可をとる際は、以下の<strong>添付URL（https://goengirl.com/spot/）</strong>と<strong>メール送信用の例題</strong>をそのままコピーしてメールやLINEでお送りください。面倒な入力作業は不要です。
         </p>
-        <form onsubmit="handleCreateNetworkInvitation(event)">
-          <div class="form-group" style="margin-bottom: 14px;">
-            <label class="form-label" style="font-weight: 700; font-size: 13px;">
-              紹介したい店舗・施設名（仮） <span style="font-size:11px; color:#6b778c;">※後から先方が正式名称を登録します</span>
-            </label>
-            <input type="text" id="invite-target-name" class="form-input" placeholder="例：手打ち蕎麦 〇〇庵、カフェ△△、〇〇温泉" style="font-size: 13px;">
-          </div>
 
-          <div class="form-group" style="margin-bottom: 16px;">
-            <label class="form-label" style="font-weight: 700; font-size: 13px; color: #0284c7;">
-              🌸 店主からの推薦コメント・紹介したい魅力 <span style="background:#e0f2fe; color:#0369a1; font-size:10px; padding:2px 6px; border-radius:4px;">動画の台本に使用されます</span>
-            </label>
-            <textarea id="invite-recommender-note" class="form-textarea" rows="3" required placeholder="例：うちの店主が週1で通う絶品の手打ち蕎麦！出汁の香りと店主夫婦の温かい人柄を心を込めて紹介したい！食後の散歩に最高の場所です。" style="font-size: 13px; line-height: 1.6;"></textarea>
-            <small style="color: #6b778c; font-size: 11px;">※この推薦コメントが先方へのご案内画面に温かく表示され、動画のセリフの主軸になります。</small>
-          </div>
-
-          <label style="display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid #0052cc; background:#f0f7ff; border-radius:8px; font-size:13px; line-height:1.6; cursor:pointer; margin-bottom: 16px;">
-            <input type="checkbox" id="invite-customer-visit-confirmation" required style="margin-top:4px; transform:scale(1.2);">
-            <span><strong>必須確認：</strong>この紹介先は、一般のお客様が実際に来店・参拝・利用できる企業・店舗・施設です。</span>
+        <!-- 1. 相手店舗への添付URL -->
+        <div style="background:#f0fdf4; border:1.5px solid #22c55e; border-radius:10px; padding:16px; margin-bottom:20px;">
+          <label style="display:block; font-weight:800; font-size:13.5px; color:#15803d; margin-bottom:8px;">
+            🔗 相手店舗への添付URL（動画制作の許可・承諾ページ）
           </label>
-
-          <!-- メール送信例題の事前案内 -->
-          <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:12px 14px; margin-bottom:16px; font-size:12px; color:#475569;">
-            <strong style="color:#1e293b; display:flex; align-items:center; gap:6px;">
-              💡 発行後に相手へ送る「メール例題」について
-            </strong>
-            <p style="margin:4px 0 0; line-height:1.6;">
-              URL発行ボタンを押すと、相手店舗へそのままコピーして送れる<strong>「メール送信用の例文（件名・本文）」</strong>と<strong>「添付URL（https://goengirl.com/spot/）」</strong>が自動作成されます。メール文面に悩むことなくすぐに送信できます。
-            </p>
+          <div style="display:flex; gap:8px;">
+            <input id="network-invite-url" class="form-input" readonly value="${spotUrl}" style="font-size:13px; font-weight:700; color:#0284c7; background:#fff; height:42px;">
+            <button type="button" class="btn btn-primary" onclick="copyNetworkInvitationUrl()" style="white-space:nowrap; font-weight:800; background:#16a34a; border:none; padding:0 20px; height:42px; border-radius:6px; cursor:pointer;">📋 URLをコピー</button>
           </div>
+          <small style="color:#166534; font-size:11.5px; margin-top:6px; display:block;">※相手店舗がアクセスしてワンタップで動画制作の許可ができる公式ページです</small>
+        </div>
 
-          <div style="text-align:right;">
-            <button type="submit" class="btn btn-primary" style="padding: 10px 24px; font-weight: 700; background:#0284c7; border:none; border-radius:6px;">🤝 許可依頼URLとメール例文を発行する</button>
+        <!-- 2. メール送信の例題（例文テンプレート） -->
+        <div style="background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:18px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <label style="font-weight:800; font-size:14px; color:#1e293b; display:flex; align-items:center; gap:6px;">
+              ✉️ メール送信用の例題（そのまま使える例文テンプレート）
+            </label>
+            <button type="button" class="btn btn-primary" onclick="copyNetworkInvitationEmail()" style="font-size:12.5px; font-weight:800; background:#0284c7; border:none; padding:6px 16px; border-radius:6px; cursor:pointer;">
+              📋 メール本文を丸ごとコピー
+            </button>
           </div>
-        </form>
-        <div id="network-invitation-result" style="display:none; margin-top:18px;"></div>
+          <div style="margin-bottom:10px;">
+            <small style="color:#64748b; font-weight:700; font-size:11.5px;">件名:</small>
+            <input id="network-invite-email-subject" class="form-input" readonly value="${escapeHtml(mailSubject)}" style="font-size:12.5px; font-weight:600; background:#f8fafc; margin-top:3px; height:36px;">
+          </div>
+          <div>
+            <small style="color:#64748b; font-weight:700; font-size:11.5px;">本文（添付URL付き）:</small>
+            <textarea id="network-invite-email-body" class="form-textarea" rows="16" readonly style="font-size:12.5px; line-height:1.6; background:#f8fafc; margin-top:3px; font-family:monospace;">${escapeHtml(mailBody)}</textarea>
+          </div>
+        </div>
+
+        <!-- 3. LINE用ショートメッセージ例題 -->
+        <div style="background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <strong style="color:#059669; font-size:13px; display:flex; align-items:center; gap:6px;">💬 LINE・チャット用 メッセージ例題</strong>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyNetworkInvitationLine()" style="font-size:11.5px; padding:4px 12px; background:#059669; color:#fff; border:none; border-radius:4px; font-weight:700; cursor:pointer;">📋 LINE文面をコピー</button>
+          </div>
+          <textarea id="network-invite-line-body" class="form-textarea" rows="5" readonly style="font-size:12px; line-height:1.5; background:#f8fafc; font-family:monospace;">${escapeHtml(lineBody)}</textarea>
+        </div>
       </div>
     `;
 
