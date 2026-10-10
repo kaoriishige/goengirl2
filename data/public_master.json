@@ -211,6 +211,19 @@
       "canReserve": true
     },
     {
+      "id": "acrylic-key-small",
+      "name": "アクキー 小",
+      "category": "アクリル製",
+      "size": "3 × 60 × 50 mm",
+      "price": 700,
+      "wholesalePrice": 400,
+      "characterId": "CHAR_MILK",
+      "facilityId": "FAC_C001",
+      "image": "../assets/karino-milk.png",
+      "stockStatus": "在庫あり",
+      "canReserve": true
+    },
+    {
       "id": "acrylic-key-large",
       "name": "アクキー 大",
       "category": "アクリル製",
@@ -246,6 +259,19 @@
       "characterId": "CHAR_TSUTSUJI",
       "facilityId": "FAC_C002",
       "image": "../assets/nasuno-tsutsuji.png",
+      "stockStatus": "在庫あり",
+      "canReserve": false
+    },
+    {
+      "id": "skeleton",
+      "name": "ご縁印 スケルトン",
+      "category": "ご縁印",
+      "size": "クリア特製サイズ",
+      "price": 600,
+      "wholesalePrice": 250,
+      "characterId": "CHAR_MILK",
+      "facilityId": "FAC_C001",
+      "image": "../assets/karino-milk.png",
       "stockStatus": "在庫あり",
       "canReserve": false
     }
