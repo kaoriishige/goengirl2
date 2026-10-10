@@ -412,7 +412,7 @@ function setupForms() {
       const summaryList = [
         hpUrl ? `・公式HP: ${hpUrl}` : null,
         googleUrl ? `・Googleページ: ${googleUrl}` : null,
-        snsUrl ? `・SNS: ${snsUrl}` : null
+        snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null
       ].filter(Boolean).join("\n");
 
       alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n運営事務局にてURLの公開情報・写真をもとにショート動画を制作いたします。\n制作状況は「③ 動画の進捗・確認・納品」タブよりご確認いただけます。`);

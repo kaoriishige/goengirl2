@@ -87,7 +87,7 @@ function renderPartnerMonthlyVideoSection() {
               <div style="font-size: 11px; color: #475569; line-height: 1.6; margin-bottom: 6px;">
                 ${r.hp_url ? `<div>🌐 公式HP: <a href="${escapeHtml(r.hp_url)}" target="_blank" style="color:#0284c7; text-decoration:underline;">${escapeHtml(r.hp_url)}</a></div>` : ''}
                 ${r.google_url ? `<div>📍 Google: <a href="${escapeHtml(r.google_url)}" target="_blank" style="color:#0284c7; text-decoration:underline;">${escapeHtml(r.google_url)}</a></div>` : ''}
-                ${r.sns_url ? `<div>📱 SNS: <a href="${escapeHtml(r.sns_url)}" target="_blank" style="color:#0284c7; text-decoration:underline;">${escapeHtml(r.sns_url)}</a></div>` : ''}
+                ${r.sns_url ? `<div>📱 SNS: ${r.sns_url.split('\n').filter(u => u.trim()).map(u => `<a href="${escapeHtml(u.trim())}" target="_blank" style="color:#0284c7; text-decoration:underline; margin-right:8px; display:inline-block;">${escapeHtml(u.trim())}</a>`).join('')}</div>` : ''}
                 ${(!r.hp_url && !r.google_url && !r.sns_url && (r.appeal_points || r.description)) ? `<p style="margin:0;">${escapeHtml(r.appeal_points || r.description)}</p>` : ''}
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #64748b; border-top: 1px dashed #e2e8f0; padding-top: 6px;">
@@ -364,8 +364,8 @@ function openPartnerVideoRequestModal(storeId, storeName) {
             <label style="display:block; font-size:13px; font-weight:700; color:#1e293b; margin-bottom:4px;">
               📱 3. SNSのURL（Instagram / X / TikTok / Facebook等）
             </label>
-            <input type="url" id="modal-req-sns-url" class="form-control" placeholder="例: https://instagram.com/your_shop" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
-            <small style="color:#64748b; font-size:11px;">店舗公式InstagramやXなどのアカウントURL</small>
+            <textarea id="modal-req-sns-url" class="form-control" rows="2" placeholder="例:&#10;https://instagram.com/your_shop&#10;https://x.com/your_shop" style="width:100%; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; line-height:1.5; resize:vertical;"></textarea>
+            <small style="color:#64748b; font-size:11px;">※複数ある場合は改行してご入力いただけます（Instagram、X、TikTok、Facebook等）</small>
           </div>
 
           <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px 12px; margin-bottom:18px; font-size:12px; color:#334155;">
@@ -438,7 +438,7 @@ function handlePartnerVideoRequestSubmit(event, storeId, storeName) {
   const summaryList = [
     hpUrl ? `・公式HP: ${hpUrl}` : null,
     googleUrl ? `・Googleページ: ${googleUrl}` : null,
-    snsUrl ? `・SNS: ${snsUrl}` : null
+    snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null
   ].filter(Boolean).join("\n");
 
   alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n運営事務局にてURLの公開情報・写真をもとにショート動画を制作いたします。\n進行状況は当画面でご確認いただけます。`);
