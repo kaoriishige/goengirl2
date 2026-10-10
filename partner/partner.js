@@ -358,73 +358,72 @@ function setupShopSelect() {
 }
 
 function setupForms() {
-  // 1. 動画企画・素材リクエスト送信
-  const reqTypeSelect = document.getElementById("req-video-type");
-  const groupTargetShop = document.getElementById("group-req-target-shop");
-  if (reqTypeSelect && groupTargetShop) {
-    reqTypeSelect.addEventListener("change", (e) => {
-      groupTargetShop.style.display = e.target.value === "neighbor" ? "block" : "none";
-    });
-  }
-
+  // 1. 自店の動画を運営へ依頼する（公式HP・Google・SNSのURLのみ）
   const formRequest = document.getElementById("form-video-request");
   if (formRequest) {
     formRequest.addEventListener("submit", async (e) => {
       e.preventDefault();
       const shop = partnerStore.getCurrentShop();
-      const vType = document.getElementById("req-video-type").value;
-      const targetShop = document.getElementById("req-target-shop")?.value.trim() || "";
-      const targetUrl = document.getElementById("req-target-url")?.value.trim() || "";
-      const selfCustomUrl = document.getElementById("req-self-custom-url")?.value.trim() || "";
-      let themeTitle = document.getElementById("req-theme-title")?.value.trim() || "";
-      let desc = document.getElementById("req-description")?.value.trim() || "";
-      const consent = document.getElementById("req-consent")?.checked;
+      const hpUrl = document.getElementById("req-hp-url")?.value.trim() || "";
+      const googleUrl = document.getElementById("req-google-url")?.value.trim() || "";
+      const snsUrl = document.getElementById("req-sns-url")?.value.trim() || "";
       const statusEl = document.getElementById("video-request-submit-status");
 
-      if (vType === "neighbor" && (!targetShop || !targetUrl)) {
-        alert("紹介先の店舗名とURL（GoogleマップやInstagram、HP）を入力してください。");
+      if (!hpUrl && !googleUrl && !snsUrl) {
+        alert("公式ホームページ、Googleページ、SNSのURLのいずれか1つ以上を入力してください。");
         return;
-      }
-
-      // 未入力項目はURLからのAI自動生成モードとして補完
-      if (!themeTitle) {
-        themeTitle = vType === "neighbor" ? `【近隣紹介】${targetShop} 様の魅力PR` : "自店の看板メニュー・体験PR";
-      }
-      if (!desc) {
-        desc = "【AI自動生成】指定URLの公式情報・口コミ・写真を解析し、看板娘が魅力を最大化するショート動画を自動生成します。";
       }
 
       const requestId = "REQ_" + Date.now().toString().slice(-6);
       const newRequest = {
         id: requestId,
         date: new Date().toLocaleString("ja-JP"),
-        type: vType,
-        targetShop: vType === "neighbor" ? targetShop : "",
-        targetUrl: vType === "neighbor" ? targetUrl : selfCustomUrl,
-        themeTitle,
-        desc,
-        hasCustomPhotos: selectedVideoRequestAssets.length > 0,
-        status: "制作キュー登録済（SAMPLE生成中）"
+        type: "self",
+        shopName: shop.info?.name || "自店",
+        hp_url: hpUrl,
+        google_url: googleUrl,
+        sns_url: snsUrl,
+        theme: "自店の魅力PR動画制作",
+        description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}`,
+        status: "制作受付済み（運営進行中）",
+        created_at: new Date().toISOString()
       };
 
       if (!shop.requests) shop.requests = [];
       shop.requests.push(newRequest);
       partnerStore.save(partnerStore.data);
 
-      alert(`✅ URLからの動画制作リクエストを受け付けました！\n\n【企画】${themeTitle}\n\nAIがURLの公式情報・写真・口コミをもとに、30〜60秒の縦型ショート動画を自動生成します。\nまずは『SAMPLE（確認用）』透かしが入ったプレビュー動画が生成されますので、ご確認・ご承認ください。`);
+      if (window.videoStore) {
+        window.videoStore.addRequest({
+          id: requestId,
+          store_id: partnerStore.currentShopId,
+          store_name: shop.info?.name || "自店",
+          theme: "自店の魅力PR動画制作",
+          type: "self",
+          hp_url: hpUrl,
+          google_url: googleUrl,
+          sns_url: snsUrl,
+          description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}`,
+          status: "依頼受付済み",
+          created_at: new Date().toISOString()
+        });
+      }
+
+      const summaryList = [
+        hpUrl ? `・公式HP: ${hpUrl}` : null,
+        googleUrl ? `・Googleページ: ${googleUrl}` : null,
+        snsUrl ? `・SNS: ${snsUrl}` : null
+      ].filter(Boolean).join("\n");
+
+      alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n運営事務局にてURLの公開情報・写真をもとにショート動画を制作いたします。\n制作状況は「③ 動画の進捗・確認・納品」タブよりご確認いただけます。`);
 
       if (statusEl) {
         statusEl.style.display = "block";
         statusEl.style.color = "var(--success)";
-        statusEl.textContent = "制作リクエストを受け付けました。AIによるSAMPLE動画自動生成キューへ登録済みです。";
+        statusEl.textContent = "制作リクエストを受け付けました。運営事務局にてURLをもとに動画制作を開始します。";
       }
 
       formRequest.reset();
-      selectedVideoRequestAssetPreviewUrls.forEach(url => URL.revokeObjectURL(url));
-      selectedVideoRequestAssetPreviewUrls.clear();
-      selectedVideoRequestAssets = [];
-      const previewList = document.getElementById("req-file-preview-list");
-      if (previewList) previewList.innerHTML = "";
     });
   }
 
