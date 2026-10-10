@@ -174,17 +174,17 @@ function renderPartnerGoenNetworkTab() {
       <div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 24px;">🌸</span>
-          <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">ご縁ネットワーク（地域施設とつながる・紹介する）</h2>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">② 近隣のおすすめ店舗の動画制作の許可をとる</h2>
           <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">現在店舗: ${storeInfo.name} (${currentShopId})</span>
         </div>
         <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">
-          承諾済みの紹介先動画を優先すると、地域の新しいお客様へ届きます。承諾待ちの月は自店動画4本でも運用できます。
+          自店と一緒に動画で紹介したい近隣のおすすめ店舗へ、動画制作の許可（承諾）を申請します。承諾が得られた店舗から紹介動画を制作できます。（※近隣紹介を希望しない月は、自店動画4本でも制作可能です）
         </p>
       </div>
 
       <div>
         <button class="btn btn-warning btn-sm" style="background:#ffab00; color:#172b4d; font-weight:800; border:none; padding:8px 16px;" onclick="switchPartnerGoenSubtab('nominate')">
-          ＋ 紹介先へ登録URLを発行
+          ＋ おすすめ店舗へ許可依頼URLを発行
         </button>
       </div>
     </div>
@@ -192,13 +192,13 @@ function renderPartnerGoenNetworkTab() {
     <!-- 紹介先を招待してから動画制作を依頼する、一つの流れ -->
     <div style="background: #fff; border: 1px solid var(--partner-line); border-radius: 8px; padding: 6px; margin-bottom: 20px; display: flex; gap: 6px; overflow-x: auto;">
       <button class="btn btn-sm ${partnerGoenSubtab === 'available' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('available')">
-        ① 紹介できる施設一覧
+        ① 許可申請できる近隣店舗一覧
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'nominate' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('nominate')">
-        ② 登録URLを発行
+        ② 許可依頼URLを発行
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'connected' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('connected')">
-        ③ 紹介先の進捗一覧
+        ③ 許可の進捗一覧（承諾済み・申請中）
       </button>
       <button class="btn btn-sm ${partnerGoenSubtab === 'received' ? 'btn-primary' : 'btn-secondary'}" onclick="switchPartnerGoenSubtab('received')">
         紹介・公開の通知
@@ -285,7 +285,7 @@ async function renderPartnerGoenCurrentSubtab() {
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
           <div>
             <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
-              <span>🔍</span> 紹介先リスト検索・条件絞り込み
+              <span>🔍</span> 近隣・おすすめ店舗の検索・絞り込み
             </h3>
             <span style="font-size: 12px; color: #5e6c84;">
               ${partnerSpotFilter.mode === 'nearby' ? '自店舗から近い順に表示中（距離・業種で絞り込み可能）' : '日本全国47都道府県の全登録施設から検索可能'}
@@ -405,7 +405,7 @@ async function renderPartnerGoenCurrentSubtab() {
       <div class="card">
         <h3 class="card-title">🤝 紹介先の進捗一覧</h3>
         <p style="font-size:13px; color:#6b778c; margin-bottom:14px;">
-          自店舗が推薦した施設、および動画で紹介した施設の進捗状況です。
+          自店舗が動画制作の許可を申請した近隣店舗・施設の進捗状況です。（承諾済みの店舗から動画制作へ進めます）
         </p>
 
         ${edges.length === 0 ? '<p style="font-size:13px; color:#555; padding:16px;">現在つないだご縁の記録はありません。「新しい施設を推薦する」からご縁を広げましょう。</p>' : `

@@ -298,7 +298,7 @@ function switchTab(tabId) {
   const titles = {
     dashboard: "📊 ダッシュボード",
     "monthly-videos": "③ 動画の進捗・確認・納品",
-    "partner-goen-network": "② 紹介先を招待・管理する",
+    "partner-goen-network": "② 近隣のおすすめ店舗の動画制作の許可をとる",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 設置店まるわかりスタートガイド",
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
