@@ -19,6 +19,10 @@ function renderPartnerGoenNetworkTab() {
 近隣で店舗を営んでおります、${shopName}と申します。
 いつも素晴らしいお店だなと拝見（利用）させていただいております。
 
+自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。
+「感謝のご縁をつなぐ」地域SNSネットワーク
+ご縁ガールは、参加企業・店舗をつなぐ地域SNSネットワークです。
+
 この度、当方の公式SNSに投稿させていただいて、貴店をご紹介したいと思います。
 
 当店のアカウント（Instagramリール、TikTok、YouTubeショート等）にて、
@@ -56,7 +60,11 @@ ${shopName}
   const lineBody = `◯◯様、突然のご連絡失礼します！${shopName}です。
 いつも素敵なお店だなと拝見しております！
 
-この度、当方の公式SNSに投稿させていただいて、貴店をご紹介したいと思います！
+自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。
+「感謝のご縁をつなぐ」地域SNSネットワーク
+ご縁ガールは、参加企業・店舗をつなぐ地域SNSネットワークです。
+
+この度、当方の公式SNSに投稿させていただいて、ぜひ貴店をご紹介したいと思います！
 
 当店のSNS（InstagramやTikTok等）で、地域のお客様やフォロワーに向けて貴店の魅力をショート動画でPRさせていただきます。
 制作費や掲載費用などは一切かかりません（完全無料です）。
@@ -76,10 +84,17 @@ ${spotUrl}`;
           <span>🤝</span>
           <span>② 近隣のおすすめ店舗の動画制作の許可をとる</span>
         </h2>
-        <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 8px; padding: 14px 18px; margin-top: 14px; font-size: 14px; color: #1e3a8a; line-height: 1.7; font-weight: 700;">
-          📢 当方の公式SNSに投稿させていただいて、貴店をご紹介したいと思います。<br>
-          相手店舗に動画許可のURLを送って、そのURLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。<br>
-          <span style="color: #0369a1; display: inline-block; margin-top: 4px;">※投稿前に、制作動画の確認のために、動画をお送りして、承認後に投稿させていただきます。（勝手に公開される心配がないため、相手店舗様も100%安心して登録できます）</span>
+        <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 8px; padding: 14px 18px; margin-top: 14px; font-size: 14px; color: #1e3a8a; line-height: 1.7;">
+          <div style="font-weight: 800; color: #1d4ed8; margin-bottom: 6px; font-size: 14.5px;">
+            🌸 自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。<br>
+            「感謝のご縁をつなぐ」地域SNSネットワーク<br>
+            <span style="font-size: 13px; font-weight: 600; color: #2563eb;">ご縁ガールは、参加企業・店舗をつなぐ地域SNSネットワークです。</span>
+          </div>
+          <div style="border-top: 1px dashed #93c5fd; padding-top: 8px; margin-top: 8px; font-weight: 700;">
+            📢 当方の公式SNSに投稿させていただいて、貴店をご紹介したいと思います。<br>
+            相手店舗に動画許可のURLを送って、そのURLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。<br>
+            <span style="color: #0369a1; display: inline-block; margin-top: 4px;">※投稿前に、制作動画の確認のために、動画をお送りして、承認後に投稿させていただきます。（勝手に公開される心配がないため、相手店舗様も100%安心して登録できます）</span>
+          </div>
         </div>
       </div>
 
@@ -119,7 +134,7 @@ ${spotUrl}`;
         </div>
         <div>
           <small style="color: #64748b; font-weight: 700; font-size: 12px;">本文（添付URL付き）:</small>
-          <textarea id="network-invite-email-body" class="form-textarea" rows="20" readonly style="font-size: 12.5px; line-height: 1.65; background: #f8fafc; margin-top: 4px; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; width: 100%; resize: vertical;">${escapeHtml(mailBody)}</textarea>
+          <textarea id="network-invite-email-body" class="form-textarea" rows="22" readonly style="font-size: 12.5px; line-height: 1.65; background: #f8fafc; margin-top: 4px; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; width: 100%; resize: vertical;">${escapeHtml(mailBody)}</textarea>
         </div>
       </div>
 
@@ -129,7 +144,7 @@ ${spotUrl}`;
           <strong style="color: #059669; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">💬 LINE・チャット用 メッセージ例題</strong>
           <button type="button" class="btn btn-secondary btn-sm" onclick="copyNetworkInvitationLine()" style="font-size: 12px; padding: 6px 14px; background: #059669; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">📋 LINE文面をコピー</button>
         </div>
-        <textarea id="network-invite-line-body" class="form-textarea" rows="7" readonly style="font-size: 12px; line-height: 1.55; background: #f8fafc; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; width: 100%;">${escapeHtml(lineBody)}</textarea>
+        <textarea id="network-invite-line-body" class="form-textarea" rows="8" readonly style="font-size: 12px; line-height: 1.55; background: #f8fafc; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; width: 100%;">${escapeHtml(lineBody)}</textarea>
       </div>
     </div>
   `;
