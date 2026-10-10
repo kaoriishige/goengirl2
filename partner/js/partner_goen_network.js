@@ -22,8 +22,8 @@ function renderPartnerGoenNetworkTab() {
 動画制作にあたり簡単な掲載許可（承諾）をいただきたく存じます。
 ※掲載費や制作費用などは一切かかりません（当店の紹介枠にて運営事務局が制作いたします）。
 
-大変お手数をおかけいたしますが、以下のURLより内容をご確認いただき、
-掲載のご承諾ボタンを押していただけますと幸いです。
+URLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。
+大変お手数をおかけいたしますが、以下のURLよりご登録・掲載のご承諾をいただけますと幸いです。
 
 ▼ 動画制作・掲載許可のご確認URL
 ${spotUrl}
@@ -37,7 +37,7 @@ ${shopName}
 
   const lineBody = `いつもお世話になっております！${shopName}です。
 この度、地域のPRショート動画にて、ぜひ貴店をご紹介したくご連絡しました！
-掲載費用は一切かかりませんので、もしよろしければ以下のURLから動画制作の許可（承諾）をポチッと押していただけると嬉しいです🙇‍♂️✨
+掲載費用は一切かかりません。URLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで簡単に登録できるようになってますので、もしよろしければ以下のURLからご協力いただけますと嬉しいです🙇‍♂️✨
 
 ▼ 動画制作・掲載許可はこちらから
 ${spotUrl}`;
@@ -49,9 +49,9 @@ ${spotUrl}`;
           <span>🤝</span>
           <span>② 近隣のおすすめ店舗の動画制作の許可をとる</span>
         </h2>
-        <p class="card-subtitle" style="font-size: 13px; color: #64748b; margin-top: 4px;">
-          近隣のおすすめ店舗へ、以下の<strong>添付URL（https://goengirl.com/spot/）</strong>と<strong>メール例文</strong>をそのまま送って許可をとってください。（※面倒な入力作業は一切不要です）
-        </p>
+        <div style="background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 13.5px; color: #1e40af; line-height: 1.6; font-weight: 700;">
+          💡 相手店舗に動画許可のURLを送って、そのURLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。
+        </div>
       </div>
 
       <!-- 1. 相手店舗への添付URL -->
