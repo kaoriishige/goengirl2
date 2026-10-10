@@ -14,6 +14,16 @@
   status = 301
 
 [[redirects]]
+  from = "/docs/proposal-sheet"
+  to = "/docs/proposal-sheet.html"
+  status = 200
+
+[[redirects]]
+  from = "/proposal"
+  to = "/docs/proposal-sheet.html"
+  status = 200
+
+[[redirects]]
   from = "/thanks"
   to = "/thanks.html"
   status = 200

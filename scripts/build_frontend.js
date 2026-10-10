@@ -28,7 +28,8 @@ const ROOT_FILES = [
   'thanks.html',
   'tokusho.html',
   'privacy.html',
-  'contract-terms.html'
+  'contract-terms.html',
+  'proposal-sheet.html'
 ];
 
 for (const file of ROOT_FILES) {
@@ -39,6 +40,14 @@ for (const file of ROOT_FILES) {
   } else {
     console.warn(`⚠️ 警告: ルートファイルが見つかりません: ${file}`);
   }
+}
+
+// 2.1 docs/proposal-sheet.html の安全な公開配置 (dist/docs/proposal-sheet.html)
+const docsProposalSrc = path.join(ROOT_DIR, 'docs', 'proposal-sheet.html');
+const distDocsDir = path.join(DIST_DIR, 'docs');
+if (fs.existsSync(docsProposalSrc)) {
+  fs.mkdirSync(distDocsDir, { recursive: true });
+  fs.copyFileSync(docsProposalSrc, path.join(distDocsDir, 'proposal-sheet.html'));
 }
 
 // 3. 静的ディレクトリの再帰コピー関数（バックアップや作業ファイルを除外）
