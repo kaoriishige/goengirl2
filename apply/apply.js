@@ -415,4 +415,39 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  // LPの簡易見積もりシミュレーターからのURLクエリ引き継ぎ
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const panelParam = params.get("panel");
+    if (panelParam && (panelParam === "life" || panelParam === "sd")) {
+      const radio = document.querySelector(`input[name="panel_type"][value="${panelParam}"]`);
+      if (radio) radio.checked = true;
+    }
+    const akParam = params.get("ak");
+    if (akParam && (akParam === "small" || akParam === "large")) {
+      const akEl = document.getElementById("app-goods-ak");
+      if (akEl) akEl.value = akParam;
+    }
+    const inParam = params.get("in");
+    if (inParam && (inParam === "washi" || inParam === "skeleton")) {
+      const inEl = document.getElementById("app-goods-in");
+      if (inEl) inEl.value = inParam;
+    }
+    const videoParam = params.get("video");
+    if (videoParam && (videoParam === "monthly" || videoParam === "annual")) {
+      const vRadio = document.querySelector(`input[name="video_plan"][value="${videoParam}"]`);
+      if (vRadio) vRadio.checked = true;
+    }
+    const postParam = params.get("post");
+    if (postParam) {
+      const postEl = document.getElementById("app-post-option");
+      if (postEl) postEl.value = postParam;
+    }
+    // 見積再計算
+    calculateFormalQuote();
+  } catch (err) {
+    console.warn("URL params parse warning:", err);
+  }
 });
+
