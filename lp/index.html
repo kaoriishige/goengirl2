@@ -798,7 +798,7 @@
             <img src="../assets/karino-milk.png" alt="那須塩原市のキャラクター、狩野みるく" loading="lazy">
           </article>
           <article class="benefit-card ink">
-            <div><p class="chapter">第4章</p><h3>等身大パネル ＆ SDパネル + 限定グッズで話題化</h3><p>導入店舗には店頭に映える等身大パネル、または省スペースやレジ横に最適なSDパネル（50cm）を設置。缶バッジ・アクリルスタンド・御朱印カードなどの限定グッズを同時展開できます。推し活ニーズとご当地コレクション需要を同時に満たします。</p></div>
+            <div><p class="chapter">第4章</p><h3>等身大パネル ＆ SDパネル + 限定グッズで話題化</h3><p>導入店舗には店頭に映える等身大パネル、または省スペースやレジ横に最適なSDパネル（50cm）を設置。缶バッジ・アクリルスタンド・絵馬などの限定グッズを同時展開できます。推し活ニーズとご当地コレクション需要を同時に満たします。</p></div>
             <span class="goods-mark" aria-hidden="true">結</span>
           </article>
         </div>
@@ -1489,20 +1489,20 @@
               <!-- ② グッズ選択 -->
               <div class="lp-sim-group">
                 <label class="lp-sim-group-label">
-                  <span class="step-num">2</span> 指定導入グッズの選択（各100個単位・必須）
+                  <span class="step-num">2</span> 指定導入グッズの選択（各100個単位・必須・税込）
                 </label>
                 <div style="margin-bottom: 8px;">
                   <span style="font-size: 12px; font-weight: 700; color: #4b5563;">アクリルキーホルダー (100個)：</span>
                   <select class="lp-sim-select" id="sim-goods-ak" onchange="updateLpSimQuote()">
-                    <option value="small" selected>アクキー小 (100個) — 仕入: ¥44,000 ［想定店頭売上: ¥70,000］</option>
-                    <option value="large">アクキー大 (100個) — 仕入: ¥55,000 ［想定店頭売上: ¥80,000］</option>
+                    <option value="small" selected>アクキー小 (100個) — 仕入: ¥44,000 (税込) ［想定店頭売上: ¥70,000 (税込)］</option>
+                    <option value="large">アクキー大 (100個) — 仕入: ¥55,000 (税込) ［想定店頭売上: ¥80,000 (税込)］</option>
                   </select>
                 </div>
                 <div>
                   <span style="font-size: 12px; font-weight: 700; color: #4b5563;">ご縁印 (100枚)：</span>
                   <select class="lp-sim-select" id="sim-goods-in" onchange="updateLpSimQuote()">
-                    <option value="washi" selected>ご縁印 和紙 (100枚) — 仕入: ¥22,000 ［想定店頭売上: ¥50,000］</option>
-                    <option value="skeleton">ご縁印 透印(スケルトン) (100枚) — 仕入: ¥27,500 ［想定店頭売上: ¥60,000］</option>
+                    <option value="washi" selected>ご縁印 和紙 (100枚) — 仕入: ¥22,000 (税込) ［想定店頭売上: ¥50,000 (税込)］</option>
+                    <option value="skeleton">ご縁印 透印(スケルトン) (100枚) — 仕入: ¥27,500 (税込) ［想定店頭売上: ¥60,000 (税込)］</option>
                   </select>
                 </div>
               </div>
@@ -1574,7 +1574,7 @@
                 <!-- 回収シミュレーション -->
                 <div class="lp-recovery-box">
                   <span class="lp-recovery-badge">🌟 グッズ店頭販売による回収効果</span>
-                  <div class="lp-recovery-amount" id="sim-res-goods-retail">完売想定売上: ¥120,000</div>
+                  <div class="lp-recovery-amount" id="sim-res-goods-retail">完売想定売上: ¥120,000 (税込)</div>
                   <p class="lp-recovery-desc" id="sim-res-goods-profit">
                     グッズ粗利: <strong>+¥54,000</strong> (税込)<br>
                     初回グッズ（アクキー100個＋ご縁印100枚）を店頭で完売することで、<strong>初期費用の約35〜45%を店頭売上で即座に回収</strong>できます。
@@ -2359,7 +2359,7 @@
         if (elGrand) elGrand.textContent = fmt(grandTotal);
 
         const elRetail = document.getElementById("sim-res-goods-retail");
-        if (elRetail) elRetail.textContent = `完売想定売上: ${fmt(goodsRetail)}`;
+        if (elRetail) elRetail.textContent = `完売想定売上: ${fmt(goodsRetail)} (税込)`;
 
         const elProfit = document.getElementById("sim-res-goods-profit");
         if (elProfit) {
