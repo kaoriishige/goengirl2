@@ -14,10 +14,10 @@ const PRICING = {
     existing: { name: "既設正規パネル利用 (例外)", price: 0 }
   },
   goods: {
-    ak_small: { name: "アクキー小(100個)", cost: 44000, retail: 70000 },
-    ak_large: { name: "アクキー大(100個)", cost: 55000, retail: 80000 },
-    in_washi: { name: "ご縁印和紙(100枚)", cost: 22000, retail: 50000 },
-    in_skeleton: { name: "ご縁印スケルトン(100枚)", cost: 27500, retail: 60000 }
+    ak_small: { name: "アクキー小(100個)", cost: 40000, retail: 70000 },
+    ak_large: { name: "アクキー大(100個)", cost: 50000, retail: 80000 },
+    in_washi: { name: "ご縁印和紙(100枚)", cost: 20000, retail: 50000 },
+    in_skeleton: { name: "ご縁印スケルトン(100枚)", cost: 25000, retail: 60000 }
   },
   video: {
     monthly: {
