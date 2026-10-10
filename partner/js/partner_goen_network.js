@@ -26,15 +26,17 @@ function renderPartnerGoenNetworkTab() {
 貴店の魅力や看板メニューをPRするショート動画を制作・投稿させていただきたくご連絡いたしました。
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-◆ 本企画のポイント
-1. 【完全無料】：動画の制作費・掲載費用は一切かかりません（当店の紹介枠を活用して運営が制作するため、貴店への費用負担は一切ございません）。
-2. 【手間なし・簡単】：面倒な原稿執筆や取材対応、写真撮影の準備は不要です。
-3. 【信用・安心】：完成した動画は当店公式SNSで丁寧に発信・ご紹介いたします。
+◆ 本企画の安心ポイント
+1. 【完全無料】：動画の制作費・掲載費用は一切かかりません（当店の紹介枠を活用して制作するため、貴店への費用負担は一切ございません）。
+2. 【投稿前に事前確認】：投稿前に、制作動画の確認のために、動画をお送りして、承認後に投稿させていただきます。勝手に公開される心配は一切ございません。
+3. 【手間なし・簡単】：面倒な原稿執筆や取材対応、写真撮影の準備は不要です。
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 つきましては、動画制作にあたり掲載の許可（承諾）をいただきたく存じます。
 
 相手店舗に動画許可のURLを送って、そのURLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。
+
+投稿前に、制作動画の確認のために、動画をお送りして、承認後に投稿させていただきますので、どうぞご安心ください。
 
 大変お手数をおかけいたしますが、以下のURLよりご登録・掲載のご承諾をいただけますと幸いです。
 
@@ -59,6 +61,8 @@ ${shopName}
 当店のSNS（InstagramやTikTok等）で、地域のお客様やフォロワーに向けて貴店の魅力をショート動画でPRさせていただきます。
 制作費や掲載費用などは一切かかりません（完全無料です）。
 
+もちろん、投稿前に、制作動画の確認のために、動画をお送りして、承認後に投稿させていただきますのでご安心ください！
+
 URLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。
 ぜひ当店のお客様や地域の皆様に貴店をご紹介したいので、もしよろしければ以下のURLから「ぜひ！」とご登録いただけますと嬉しいです🙇‍♂️✨
 
@@ -74,7 +78,8 @@ ${spotUrl}`;
         </h2>
         <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 8px; padding: 14px 18px; margin-top: 14px; font-size: 14px; color: #1e3a8a; line-height: 1.7; font-weight: 700;">
           📢 当方の公式SNSに投稿させていただいて、貴店をご紹介したいと思います。<br>
-          相手店舗に動画許可のURLを送って、そのURLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。
+          相手店舗に動画許可のURLを送って、そのURLを開いて、公式ホームページ、Googleマップ、SNSのURLを入力するだけで、簡単に登録できるようになってます。<br>
+          <span style="color: #0369a1; display: inline-block; margin-top: 4px;">※投稿前に、制作動画の確認のために、動画をお送りして、承認後に投稿させていただきます。（勝手に公開される心配がないため、相手店舗様も100%安心して登録できます）</span>
         </div>
       </div>
 
@@ -114,7 +119,7 @@ ${spotUrl}`;
         </div>
         <div>
           <small style="color: #64748b; font-weight: 700; font-size: 12px;">本文（添付URL付き）:</small>
-          <textarea id="network-invite-email-body" class="form-textarea" rows="18" readonly style="font-size: 12.5px; line-height: 1.65; background: #f8fafc; margin-top: 4px; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; width: 100%; resize: vertical;">${escapeHtml(mailBody)}</textarea>
+          <textarea id="network-invite-email-body" class="form-textarea" rows="20" readonly style="font-size: 12.5px; line-height: 1.65; background: #f8fafc; margin-top: 4px; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; width: 100%; resize: vertical;">${escapeHtml(mailBody)}</textarea>
         </div>
       </div>
 
@@ -124,7 +129,7 @@ ${spotUrl}`;
           <strong style="color: #059669; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">💬 LINE・チャット用 メッセージ例題</strong>
           <button type="button" class="btn btn-secondary btn-sm" onclick="copyNetworkInvitationLine()" style="font-size: 12px; padding: 6px 14px; background: #059669; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">📋 LINE文面をコピー</button>
         </div>
-        <textarea id="network-invite-line-body" class="form-textarea" rows="6" readonly style="font-size: 12px; line-height: 1.55; background: #f8fafc; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; width: 100%;">${escapeHtml(lineBody)}</textarea>
+        <textarea id="network-invite-line-body" class="form-textarea" rows="7" readonly style="font-size: 12px; line-height: 1.55; background: #f8fafc; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; width: 100%;">${escapeHtml(lineBody)}</textarea>
       </div>
     </div>
   `;
