@@ -65,10 +65,6 @@
         <span>近隣店舗の動画許可をとる</span>
         <span class="nav-badge" style="background: #4f46e5; color: #fff;">動画許可</span>
       </button>
-      <button class="nav-btn" data-tab="self-network-listing" style="padding-left: 28px; font-size: 12.5px;">
-        <span class="nav-icon" style="font-size: 13px;">🏪</span>
-        <span>自店を紹介先リストへ掲載</span>
-      </button>
       <button class="nav-btn" data-tab="monthly-videos">
         <span class="nav-icon" style="font-weight: 800; color: #059669;">③</span>
         <span>動画の進捗・確認・納品</span>
@@ -185,11 +181,11 @@
             <div><span class="partner-eyebrow">はじめての方はここから</span><h2>動画制作は、次の3つのステップだけです</h2></div>
             <p>面倒な写真撮影や長文入力は不要！URLを入力するだけでAIが旬の動画を自動生成します。</p>
           </div>
-          <div class="partner-action-grid">
+          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
             <button class="partner-action-card" onclick="switchTab('request')">
               <span style="background: #0284c7; color: #fff;">①</span>
               <strong>自店の動画を依頼</strong>
-              <small>自店のURL（Googleマップ・HP）を入れるだけでAIが自動生成</small>
+              <small>自店のURL（公式HP・Google・SNS）を入れるだけ</small>
             </button>
             <button class="partner-action-card" onclick="switchTab('partner-goen-network')" style="border: 2px solid #4338ca;">
               <span style="background: #4338ca; color: #fff;">②</span>
@@ -199,12 +195,7 @@
             <button class="partner-action-card" onclick="switchTab('monthly-videos')">
               <span style="background: #059669; color: #fff;">③</span>
               <strong>動画を確認・納品</strong>
-              <small>完成した月4本の動画をチェック・ワンタップ承認・SNS投稿</small>
-            </button>
-            <button class="partner-action-card" onclick="switchTab('self-network-listing')">
-              <span style="background: #64748b; color: #fff;">🏪</span>
-              <strong>自店も紹介先へ掲載</strong>
-              <small>自店ページをネットワークに掲載し、他店から紹介される</small>
+              <small>完成した動画をチェック・ワンタップ承認・SNS投稿</small>
             </button>
           </div>
         </section>
