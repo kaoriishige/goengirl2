@@ -361,8 +361,9 @@ function openPartnerVideoRequestModal(storeId, storeName) {
           </div>
 
           <div style="margin-bottom:18px;">
-            <label style="display:block; font-size:13px; font-weight:700; color:#1e293b; margin-bottom:4px;">
-              📱 3. SNSのURL（Instagram / X / TikTok / Facebook等）
+            <label style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:13px; font-weight:700; color:#1e293b; margin-bottom:4px;">
+              <span>📱 3. SNSのURL（Instagram / X / TikTok / Facebook等）</span>
+              <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">複数入力可能（改行で入力）</span>
             </label>
             <textarea id="modal-req-sns-url" class="form-control" rows="2" placeholder="例:&#10;https://instagram.com/your_shop&#10;https://x.com/your_shop" style="width:100%; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; line-height:1.5; resize:vertical;"></textarea>
             <small style="color:#64748b; font-size:11px;">※複数ある場合は改行してご入力いただけます（Instagram、X、TikTok、Facebook等）</small>
