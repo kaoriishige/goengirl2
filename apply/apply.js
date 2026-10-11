@@ -197,6 +197,25 @@ function handleCharSelect(charKey) {
 }
 
 /**
+ * 業種選択で「その他」が選ばれたときの入力欄表示切り替え
+ */
+function handleIndustryChange(val) {
+  const container = document.getElementById("app-industry-other-container");
+  const otherInput = document.getElementById("app-industry-other");
+  if (!container || !otherInput) return;
+  if (val === "その他") {
+    container.style.display = "block";
+    otherInput.required = true;
+    otherInput.focus();
+  } else {
+    container.style.display = "none";
+    otherInput.required = false;
+    otherInput.value = "";
+  }
+}
+window.handleIndustryChange = handleIndustryChange;
+
+/**
  * 店舗ID自動採番（C001, C002, ... の次の番号）
  */
 function generateNextShopId(existingDb) {
@@ -245,8 +264,17 @@ function handleFormalApplySubmit(event) {
   const email = document.getElementById("app-email")?.value.trim() || "";
   const phone = document.getElementById("app-phone")?.value.trim() || "";
   const shopName = document.getElementById("app-shop-name")?.value.trim() || company;
-  const industry = document.getElementById("app-industry")?.value || "一般小売・観光施設";
-  const startDate = document.getElementById("app-start-date")?.value || "2026-10-01";
+  
+  // 業種（「その他」が選ばれている場合は自由入力欄の値を反映）
+  const industrySelect = document.getElementById("app-industry")?.value || "";
+  const industryOther = document.getElementById("app-industry-other")?.value.trim() || "";
+  const industry = industrySelect === "その他" 
+    ? (industryOther ? `その他（${industryOther}）` : "その他") 
+    : (industrySelect || "一般小売・観光施設");
+
+  // 申し込み日（カレンダー入力）
+  const applyDate = document.getElementById("app-apply-date")?.value || new Date().toISOString().split("T")[0];
+  const startDate = applyDate; // 後方互換性用
   const address = document.getElementById("app-address")?.value.trim() || "";
   const costumeSetting = document.getElementById("app-costume-setting")?.value.trim() || "通常導入企業 公式ライセンス設置";
 
@@ -387,6 +415,16 @@ function handleFormalApplySubmit(event) {
 
 // 初期化
 document.addEventListener("DOMContentLoaded", () => {
+  // 申し込み日の初期値を本日の日付に設定
+  const applyDateEl = document.getElementById("app-apply-date");
+  if (applyDateEl && !applyDateEl.value) {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, "0");
+    const dd = String(today.getDate()).padStart(2, "0");
+    applyDateEl.value = `${yyyy}-${mm}-${dd}`;
+  }
+
   // 初回見積もり計算
   calculateFormalQuote();
 
