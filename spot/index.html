@@ -344,23 +344,27 @@
           </div>
         </section>
 
-        <!-- ✨ （任意）特に推したいメニューや自慢の写真があれば指定する（こだわりたい方のみ・空欄OK） -->
-        <details style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 10px; padding: 14px 16px; margin-bottom: 22px;">
-          <summary style="font-size: 13.5px; font-weight: 700; color: #0052cc; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between;">
-            <span>✨ （任意）特に推したい看板メニューや自慢の写真があれば指定する</span>
-            <span style="font-size: 11px; background: #ebecf0; color: #42526e; padding: 2px 8px; border-radius: 4px;">未入力でもOK（自動選定）</span>
+        <!-- 🌐 公式ホームページ・Googleマップ・SNSをお持ちでない場合 -->
+        <details style="background: #fafbfc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px 18px; margin-bottom: 22px;">
+          <summary style="font-size: 14px; font-weight: 800; color: #1e293b; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span>🌐 公式ホームページ・Googleマップ・SNSをお持ちでない場合はこちら</span>
+            <span style="font-size: 11px; background: #e2e8f0; color: #475569; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap;">URLがない方のみ</span>
           </summary>
-          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #dfe1e6;">
-            <p style="font-size: 12px; color: #6b778c; margin-top: 0; margin-bottom: 14px; line-height: 1.6;">
-              ※空欄の場合は、上記に入力いただいたGoogleマップやInstagramの公式写真・看板メニューからAIが自動選定します。「このメニューだけは絶対入れてほしい！」「この自慢の写真を使ってほしい！」という場合のみご指定ください。
-            </p>
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #cbd5e1;">
+            <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 10px 14px; border-radius: 4px; margin-bottom: 16px;">
+              <p style="font-size: 12.5px; color: #1e3a8a; margin: 0; line-height: 1.6;">
+                <strong>※公式ホームページ、Googleマップ、SNSのURLがある方は入力不要です。</strong><br>
+                上記にURLをご入力いただいた場合は、そちらをもとにすべて自動で動画が制作されます。<br>
+                「自社の公式HPやSNSアカウントをお持ちでない」「Googleマップに情報がない」という場合のみ、こちらに名物メニューや特徴、お持ちの写真をご入力ください。
+              </p>
+            </div>
 
             <!-- ① イチオシの主役 -->
             <div style="margin-bottom: 14px;">
               <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">
-                ① 特に推したいメニュー・名物・見どころ（任意）
+                ① 看板メニュー・名物・見どころ（URLがない場合）
               </label>
-              <input id="reg-main-feature" class="form-input" placeholder="例: とちぎ和牛の極上ヒレステーキ、自家製プリン（空欄ならAIが選定）" oninput="syncAiScriptPreview()">
+              <input id="reg-main-feature" class="form-input" placeholder="例: とちぎ和牛の極上ヒレステーキ、自家製プリン など" oninput="syncAiScriptPreview()">
             </div>
 
             <!-- ② 冒頭の惹きつけ（フック） -->
@@ -384,15 +388,15 @@
             <!-- ③ ここだけの数字・こだわり・限定感 -->
             <div style="margin-bottom: 14px;">
               <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">
-                ③ ここだけのこだわり・数字・限定感（任意）
+                ③ ここだけのこだわり・特徴・限定感
               </label>
-              <input id="reg-feature-points" class="form-input" placeholder="例: 朝採れ無農薬野菜のみ使用、創業80年、1日15食限定" oninput="syncAiScriptPreview()">
+              <input id="reg-feature-points" class="form-input" placeholder="例: 朝採れ無農薬野菜のみ使用、創業80年、1日15食限定 など" oninput="syncAiScriptPreview()">
             </div>
 
             <!-- ④ 誰におすすめか？（ターゲット層） -->
             <div style="margin-bottom: 14px;">
               <label style="font-size: 13px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 6px;">
-                ④ どんなお客様に一番おすすめですか？（任意）
+                ④ どんなお客様に一番おすすめですか？
               </label>
               <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;" id="target-audience-tags">
                 <label style="font-size: 12px; background: #fff; border: 1px solid #c1c7d0; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
@@ -418,20 +422,20 @@
             <div style="margin-bottom: 18px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                 <label style="font-size: 13px; font-weight: 700; color: #172b4d; margin: 0;">
-                  ⑤ 動画紹介文・見どころ台本プレビュー（加筆・修正可能）
+                  ⑤ 動画紹介文・見どころメモ（自由記入・編集可能）
                 </label>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="regenerateAiScriptPreview()" style="font-size: 11px; padding: 2px 8px; color: #0052cc;">
                   🔄 再生成
                 </button>
               </div>
-              <textarea id="reg-experience" class="form-textarea" rows="3" placeholder="入力内容をもとにAIが自動台本を生成します（直接編集も可能・空欄でもAIが自動作成します）" style="background: #fff; border-color: #0052cc; font-size: 13px; line-height: 1.6;"></textarea>
+              <textarea id="reg-experience" class="form-textarea" rows="3" placeholder="入力内容をもとにAIが自動台本を生成します（自由にご記入いただけます）" style="background: #fff; border-color: #0052cc; font-size: 13px; line-height: 1.6;"></textarea>
             </div>
 
-            <!-- 4大シーン別写真スロット（任意指定） -->
+            <!-- 4大シーン別写真スロット（写真がある場合のみ） -->
             <div style="margin-top: 14px; border-top: 1px dashed #dfe1e6; padding-top: 14px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <strong style="font-size: 13px; color: #172b4d;">📸 （任意）使ってほしい写真があれば直接登録（最大4カット）</strong>
-                <span style="font-size: 11px; color: #6b778c;">※未指定でもURLからAIが自動選定</span>
+                <strong style="font-size: 13px; color: #172b4d;">📸 （写真をお持ちの場合のみ）使いたい写真があれば直接登録（最大4枚）</strong>
+                <span style="font-size: 11px; color: #6b778c;">※写真がなくても大丈夫です</span>
               </div>
               <div class="video-slots-grid">
                 <div class="video-slot-card" id="slot-card-main">
