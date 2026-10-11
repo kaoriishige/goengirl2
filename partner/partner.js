@@ -576,34 +576,82 @@ function renderDashboard() {
   const avatarImg = document.getElementById("hero-char-avatar");
   if (avatarImg) avatarImg.src = info.characterImg;
 
-  // KPI
+  // KPI（実データに基づく完全自動計算）
   const videoProjectsThisMonth = videoProjects.filter(project => project.month === `${currentYear}-${String(currentMonthNumber).padStart(2, '0')}`);
-  const videoCount = videoProjectsThisMonth.length || (shop.deliveries || []).length || 4;
-  document.getElementById("kpi-video-count").innerHTML = `${videoCount} <small style="font-size:14px; font-weight:normal;">/ 4本</small>`;
+  const shopDeliveries = Array.isArray(shop.deliveries) ? shop.deliveries : [];
+  const videoCount = videoProjectsThisMonth.length > 0 ? videoProjectsThisMonth.length : shopDeliveries.length;
+  
+  const kpiVideoCountEl = document.getElementById("kpi-video-count");
+  if (kpiVideoCountEl) {
+    kpiVideoCountEl.innerHTML = `${videoCount} <small style="font-size:14px; font-weight:normal;">/ 4本</small>`;
+  }
   const videoLabel = document.getElementById('kpi-video-month-label');
   if (videoLabel) videoLabel.innerHTML = `${currentMonthLabel}の納品動画 <span>🎬</span>`;
+  
   const videoStatus = document.getElementById('kpi-video-month-status');
-  if (videoStatus) videoStatus.textContent = `✔ ${currentMonthLabel} 納品完了`;
+  if (videoStatus) {
+    if (videoCount >= 4) {
+      videoStatus.textContent = `✔ ${currentMonthLabel} 納品完了`;
+      videoStatus.style.color = "var(--success, #10b981)";
+    } else if (videoCount > 0) {
+      videoStatus.textContent = `🎬 ${videoCount}本 納品済（残り${4 - videoCount}本 制作中）`;
+      videoStatus.style.color = "var(--primary, #6366f1)";
+    } else {
+      videoStatus.textContent = `⏳ ${currentMonthLabel} 納品準備中`;
+      videoStatus.style.color = "#64748b";
+    }
+  }
+
   const ruleTitle = document.getElementById('monthly-rule-title');
   if (ruleTitle) ruleTitle.textContent = `🎬 動画運用ルール（はじめての方向けガイド）`;
   const ruleMonth = document.getElementById('monthly-rule-month');
   if (ruleMonth) ruleMonth.textContent = currentMonthLabel;
   
   const neighborCount = (shop.neighbors || []).length;
-  document.getElementById("kpi-neighbor-count").innerHTML = `${neighborCount} <small style="font-size:14px; font-weight:normal;">箇所</small>`;
+  const kpiNeighborCountEl = document.getElementById("kpi-neighbor-count");
+  if (kpiNeighborCountEl) {
+    kpiNeighborCountEl.innerHTML = `${neighborCount} <small style="font-size:14px; font-weight:normal;">箇所</small>`;
+  }
+  const kpiNeighborDescEl = document.getElementById("kpi-neighbor-desc");
+  if (kpiNeighborDescEl) {
+    kpiNeighborDescEl.textContent = neighborCount > 0 ? "近隣スポットと相互紹介中" : "近隣スポットと相互紹介中（0箇所登録）";
+  }
 
-  const pendingResCount = (shop.reservations || []).filter(r => r.status.includes("予約中")).length;
-  document.getElementById("kpi-reserve-count").innerHTML = `${pendingResCount} <small style="font-size:14px; font-weight:normal;">件</small>`;
+  const pendingResCount = (shop.reservations || []).filter(r => r.status && r.status.includes("予約中")).length;
+  const kpiReserveCountEl = document.getElementById("kpi-reserve-count");
+  if (kpiReserveCountEl) {
+    kpiReserveCountEl.innerHTML = `${pendingResCount} <small style="font-size:14px; font-weight:normal;">件</small>`;
+  }
+  const kpiReserveDescEl = document.getElementById("kpi-reserve-desc");
+  if (kpiReserveDescEl) {
+    kpiReserveDescEl.textContent = pendingResCount > 0 ? "ファンが店頭受取予定" : "未引渡の予約はありません";
+  }
 
-  const lastInquiry = (shop.inquiries || [])[0];
-  const inqStatus = lastInquiry ? lastInquiry.status : "なし";
-  document.getElementById("kpi-inquiry-status").textContent = inqStatus;
+  const inquiries = shop.inquiries || [];
+  const lastInquiry = inquiries[0];
+  let inqStatus = "なし";
+  let inqDesc = "直近のやり取り完了";
+  if (lastInquiry) {
+    inqStatus = lastInquiry.status || "回答済";
+    inqDesc = inqStatus === "未回答" || inqStatus === "対応中" ? "運営事務局にて確認中" : "直近のやり取り完了";
+  } else {
+    inqStatus = "なし";
+    inqDesc = "直近のやり取り完了";
+  }
+  const kpiInqStatusEl = document.getElementById("kpi-inquiry-status");
+  if (kpiInqStatusEl) kpiInqStatusEl.textContent = inqStatus;
+  const kpiInqDescEl = document.getElementById("kpi-inquiry-desc");
+  if (kpiInqDescEl) kpiInqDescEl.textContent = inqDesc;
 
   // バッジ類
-  document.getElementById("badge-delivery-count").textContent = `${videoCount}本`;
-  document.getElementById("badge-neighbor-count").textContent = `${neighborCount}件`;
-  document.getElementById("badge-res-count").textContent = `${pendingResCount}件`;
-  document.getElementById("badge-inquiry-count").textContent = `${(shop.inquiries || []).length}件`;
+  const badgeDelivery = document.getElementById("badge-delivery-count");
+  if (badgeDelivery) badgeDelivery.textContent = `${videoCount}本`;
+  const badgeNeighbor = document.getElementById("badge-neighbor-count");
+  if (badgeNeighbor) badgeNeighbor.textContent = `${neighborCount}件`;
+  const badgeRes = document.getElementById("badge-res-count");
+  if (badgeRes) badgeRes.textContent = `${pendingResCount}件`;
+  const badgeInquiry = document.getElementById("badge-inquiry-count");
+  if (badgeInquiry) badgeInquiry.textContent = `${inquiries.length}件`;
 
   // 🪧 パネルデザイン承認 ＆ 🛍️ 就労支援施設ステータス連動（運営側DBと直接連動）
   renderPartnerSupplyChainStatus(shop);
