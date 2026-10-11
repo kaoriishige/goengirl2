@@ -97,18 +97,21 @@ class PartnerStore {
 
   initCurrentShopFromSessionOrUrl() {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const urlShopId = params.get("shopId");
-      if (urlShopId && this.data[urlShopId]) {
-        this.currentShopId = urlShopId;
-        return;
-      }
+      // 1. ログインセッションを最優先（他店舗へのURL偽装を防止）
       const sess = sessionStorage.getItem("goen_girl_partner_session");
       if (sess) {
         const parsed = JSON.parse(sess);
         if (parsed.shopId && this.data[parsed.shopId]) {
           this.currentShopId = parsed.shopId;
+          return;
         }
+      }
+      // 2. セッション未設定時のみURLパラメータを確認
+      const params = new URLSearchParams(window.location.search);
+      const urlShopId = params.get("shopId");
+      if (urlShopId && this.data[urlShopId]) {
+        this.currentShopId = urlShopId;
+        return;
       }
     } catch (e) {}
   }
@@ -337,23 +340,14 @@ function switchTab(tabId) {
 }
 
 function setupShopSelect() {
-  const select = document.getElementById("select-partner-shop");
-  if (select) {
-    select.innerHTML = "";
-    Object.keys(partnerStore.data).forEach(shopId => {
-      const s = partnerStore.data[shopId];
-      const opt = document.createElement("option");
-      opt.value = shopId;
-      opt.textContent = `${s.info?.name || shopId} (${shopId})`;
-      if (shopId === partnerStore.currentShopId) {
-        opt.selected = true;
-      }
-      select.appendChild(opt);
-    });
-
-    select.addEventListener("change", (e) => {
-      partnerStore.setCurrentShop(e.target.value);
-    });
+  const nameEl = document.getElementById("display-partner-shop-name");
+  const idEl = document.getElementById("display-partner-shop-id");
+  const shop = partnerStore.getCurrentShop();
+  if (nameEl) {
+    nameEl.textContent = shop.info?.name || "提携店舗";
+  }
+  if (idEl) {
+    idEl.textContent = `ID: ${partnerStore.currentShopId}`;
   }
 }
 

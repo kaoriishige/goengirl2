@@ -25,17 +25,15 @@
       </div>
       <div class="sidebar-app-sub">Partner Management Portal</div>
 
-      <!-- 店舗アカウント切り替えボックス -->
+      <!-- ログイン中店舗情報ボックス -->
       <div class="current-shop-box">
-        <label class="shop-label" for="select-partner-shop">ログイン中の店舗・施設</label>
-        <select id="select-partner-shop" class="shop-select-styled">
-          <option value="C001" selected>那須ミッドシティホテル (C001)</option>
-          <option value="C002">高野山真言宗 高福寺 (C002)</option>
-          <option value="C003">光丸山法輪寺 (C003)</option>
-        </select>
-        <div style="margin-top: 0.5rem; display: flex; justify-content: space-between; font-size: 0.75rem;">
-          <a href="login.html" style="color: #6554c0; text-decoration: none; font-weight: 600;">🔒 別アカウントでログイン</a>
-          <a href="login.html" style="color: #de350b; text-decoration: none;" onclick="sessionStorage.removeItem('goen_girl_partner_session');">ログアウト</a>
+        <span class="shop-label">ログイン中の提携店舗</span>
+        <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; margin-top: 4px;">
+          <strong id="display-partner-shop-name" style="display: block; font-size: 13px; font-weight: 700; color: #fff; line-height: 1.4; word-break: break-all;">那須ミッドシティホテル</strong>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);">
+            <span id="display-partner-shop-id" style="font-size: 11px; background: rgba(99, 102, 241, 0.25); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-family: monospace;">ID: C001</span>
+            <a href="login.html" style="color: #f87171; text-decoration: none; font-size: 11px; font-weight: 600;" onclick="sessionStorage.removeItem('goen_girl_partner_session');">ログアウト</a>
+          </div>
         </div>
       </div>
     </div>
