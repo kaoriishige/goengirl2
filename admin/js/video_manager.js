@@ -1481,3 +1481,33 @@ function applyVoicePresetToProjectModal(index) {
   alert(`✅ 声優「${item.talentName}」様の音声『${item.slotTitle}』を台本エディタに反映しました！`);
 }
 window.applyVoicePresetToProjectModal = applyVoicePresetToProjectModal;
+
+
+// 運営側：全自動パイプライン実行
+function runFullAutoMonthlyPipelineAdmin() {
+  const storeId = currentVideoFilterStore === "ALL" ? "C001" : currentVideoFilterStore;
+  const storeName = storeId === "C001" ? "那須ミッドシティホテル" : storeId;
+
+  if (!confirm(`🚀 【全自動パイプライン実行 (管理者用)】\n\n[${storeName}] の月4本動画について、以下のプロセスを一気に全自動実行します：\n\n1. AI企画相談・テーマ立案 (自店2本 + 近隣紹介2本)\n2. 冒頭3秒フック＆台本自動生成\n3. 公式キャラクター・店舗専用衣装の音声＆動画合成\n4. 【確認用SAMPLE動画】として店舗確認キューへ登録\n\n実行しますか？`)) return;
+
+  if (window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === "function") {
+    window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
+    alert(`✅ 全自動パイプラインが完了しました！\n[${storeName}] の今月4本がAI生成され、店舗確認待ち（SAMPLE付き）として登録されました。\n\n店舗マイページ（partner/）または下の「🤝 店舗確認」サブタブよりご確認いただけます。`);
+    renderCurrentVideoSubtab();
+  }
+}
+
+// 運営側：72時間自動承認シミュレート
+function runAutoApprovalSimulationAdmin() {
+  if (!confirm("⏱️ 【72時間自動承認シミュレーション】\n\n店舗確認待ちとなっている動画について、72時間経過による自動承認・本納品への切り替えを実行しますか？")) return;
+
+  if (window.videoStore && typeof window.videoStore.simulateAutoApprove72h === "function") {
+    const storeId = currentVideoFilterStore === "ALL" ? "ALL" : currentVideoFilterStore;
+    const count = window.videoStore.simulateAutoApprove72h(storeId);
+    alert(`✅ 72時間のサイレント承認が完了しました！\n${count}件の動画が「納品済み（本納品・SAMPLEなし）」へ自動昇格し、公式SNS配信キューへ投入されました。`);
+    renderCurrentVideoSubtab();
+  }
+}
+
+window.runFullAutoMonthlyPipelineAdmin = runFullAutoMonthlyPipelineAdmin;
+window.runAutoApprovalSimulationAdmin = runAutoApprovalSimulationAdmin;

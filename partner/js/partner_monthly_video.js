@@ -61,9 +61,17 @@ function renderPartnerMonthlyVideoSection() {
           公式ホームページ・Googleページ・SNSのURLを入力するだけで、運営事務局が魅力的なPR動画を制作します。細かな要望の入力は不要です。
         </p>
       </div>
-      <button class="btn btn-primary" style="font-weight: 800; font-size: 13px; padding: 10px 20px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(2,132,199,0.3); border-radius: 8px;" onclick="openPartnerVideoRequestModal('${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
-        <span>➕ 自店の動画制作を依頼する</span>
-      </button>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-primary" style="font-weight: 800; font-size: 13px; padding: 10px 18px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(2,132,199,0.3); border-radius: 8px;" onclick="openPartnerVideoRequestModal('${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
+          <span>➕ 自店の動画制作を依頼する</span>
+        </button>
+        <button class="btn btn-warning" style="font-weight: 800; font-size: 13px; padding: 10px 18px; display: flex; align-items: center; gap: 6px; background: #f59e0b; color: #fff; border: none; box-shadow: 0 4px 12px rgba(245,158,11,0.3); border-radius: 8px;" onclick="triggerFullAutoPipeline('${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
+          <span>⚡ 今月4本を全自動生成（企画相談〜AI動画）</span>
+        </button>
+        <button class="btn btn-secondary" style="font-weight: 700; font-size: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 4px; border-radius: 8px;" onclick="triggerAutoApprovalSimulation('${escapeHtml(storeId)}')">
+          <span>⏱️ 72h自動承認をシミュレート実行</span>
+        </button>
+      </div>
     </div>
 
     <!-- 依頼中・進行中リクエスト一覧 -->
@@ -442,8 +450,34 @@ function handlePartnerVideoRequestSubmit(event, storeId, storeName) {
     snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null
   ].filter(Boolean).join("\n");
 
-  alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n運営事務局にてURLの公開情報・写真をもとにショート動画を制作いたします。\n進行状況は当画面でご確認いただけます。`);
+  if (window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === 'function') {
+    window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
+  }
+  alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🚀 AIエンジンがURLの情報を解析し、今月分の企画立案・台本作成・確認用SAMPLE動画を全自動で生成しました！\n画面下の「今月の動画4本」にてプレビューをご確認いただけます。`);
   renderPartnerMonthlyVideoSection();
+}
+
+
+// 1クリックで今月4本の全自動サイクルを実行（相談〜企画〜AI生成〜SAMPLE提示）
+function triggerFullAutoPipeline(storeId = "C001", storeName = "那須ミッドシティホテル") {
+  if (!confirm(`⚡ 【全自動パイプライン実行】\n\n登録された公式URL・立地・業種情報から、AIが以下の工程を一気に自動処理します：\n\n1. 企画相談・テーマ立案（自店2本 ＋ 近隣紹介2本）\n2. 冒頭3秒フック＆台本自動作成\n3. 店舗専用衣装キャラクターの公式音声・映像合成\n4. 【確認用SAMPLE動画】として店舗へ自動通知\n\n実行しますか？`)) return;
+
+  if (window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === "function") {
+    window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
+  }
+  alert("✅ 全自動パイプラインが完了しました！\n\n今月の4本（自店2本・近隣紹介2本）がAIにより自動生成され、画面に【確認用SAMPLE動画】が届きました。\n\n「✔ この動画で承認する」を押すか、「⏱️ 72h自動承認をシミュレート実行」を押して本納品への切り替えをテストしてください。");
+  renderPartnerMonthlyVideoSection();
+}
+
+// 72時間自動承認のシミュレート実行
+function triggerAutoApprovalSimulation(storeId = "C001") {
+  if (!confirm("⏱️ 【72時間サイレント自動承認シミュレーション】\n\n店舗からの修正依頼がないまま72時間が経過したとして、すべての確認待ち動画を自動で【本納品（SAMPLEなし）】へ切り替えますか？")) return;
+
+  if (window.videoStore && typeof window.videoStore.simulateAutoApprove72h === "function") {
+    const count = window.videoStore.simulateAutoApprove72h(storeId);
+    alert(`✅ 72時間のタイムアウトが判定されました！\n\n${count}件の動画が自動承認され、【本納品（SAMPLEなし）】になりました。\n動画ダウンロードおよび公式SNS配信予約が完了しています。`);
+    renderPartnerMonthlyVideoSection();
+  }
 }
 
 if (typeof window !== "undefined") {
@@ -455,4 +489,6 @@ if (typeof window !== "undefined") {
   window.openPartnerPlanModal = openPartnerPlanModal;
   window.openPartnerVideoRequestModal = openPartnerVideoRequestModal;
   window.handlePartnerVideoRequestSubmit = handlePartnerVideoRequestSubmit;
+  window.triggerFullAutoPipeline = triggerFullAutoPipeline;
+  window.triggerAutoApprovalSimulation = triggerAutoApprovalSimulation;
 }
