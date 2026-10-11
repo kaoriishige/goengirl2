@@ -363,7 +363,7 @@
   <!-- 画面上部操作バー -->
   <div class="action-bar">
     <div class="action-bar-left">
-      <a href="apply/" class="btn-back" id="btn-back-link">
+      <a href="/apply/" class="btn-back" id="btn-back-link">
         <span>←</span> <span id="btn-back-text">ご縁ガール導入申し込みに戻る</span>
       </a>
     </div>
@@ -793,7 +793,7 @@
       </footer>
 
       <div style="text-align: center; margin: 32px 0 16px; padding-top: 24px; border-top: 1px dashed #cbd5e1;">
-        <a href="apply/" class="btn-back btn-back-bottom" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; background: #c84127; color: #fff; font-weight: 700; font-size: 15px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(200, 65, 39, 0.25); transition: background 0.2s;">
+        <a href="/apply/" class="btn-back btn-back-bottom" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; background: #c84127; color: #fff; font-weight: 700; font-size: 15px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(200, 65, 39, 0.25); transition: background 0.2s;">
           <span>←</span> <span class="btn-back-bottom-text">ご縁ガール導入申し込み画面に戻る</span>
         </a>
       </div>
@@ -808,15 +808,12 @@
       var ref = document.referrer || '';
       var backBtns = document.querySelectorAll('.btn-back');
       
-      var targetUrl = 'apply/';
+      var targetUrl = '/apply/';
       var label = 'ご縁ガール導入申し込みに戻る';
 
-      if (from === 'lp' || (!from && ref.indexOf('/lp') !== -1)) {
-        targetUrl = 'lp/#form';
+      if (from === 'lp' || (!from && ref.indexOf('/lp') !== -1 && ref.indexOf('/apply') === -1)) {
+        targetUrl = '/lp/#form';
         label = '導入相談・申込フォームに戻る';
-      } else if (from === 'top' || (!from && ref.indexOf('/apply') === -1 && ref.indexOf('index.html') !== -1)) {
-        targetUrl = 'index.html';
-        label = 'トップページに戻る';
       }
 
       backBtns.forEach(function(btn) {
@@ -827,13 +824,15 @@
         if (bottomTextEl) bottomTextEl.textContent = label;
 
         btn.addEventListener('click', function(e) {
-          if (window.history.length > 1 && ref && (ref.indexOf(window.location.host) !== -1 || ref.indexOf('netlify.app') !== -1 || ref.indexOf('goengirl') !== -1)) {
-            e.preventDefault();
-            window.history.back();
-            setTimeout(function() {
-              window.location.href = targetUrl;
-            }, 300);
-          }
+          e.preventDefault();
+          try {
+            if (window.opener && !window.opener.closed) {
+              window.opener.focus();
+              window.close();
+              return;
+            }
+          } catch (err) {}
+          window.location.href = targetUrl;
         });
       });
     })();
