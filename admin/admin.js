@@ -2695,13 +2695,22 @@ function openAdminCreateAnnouncementModal() {
       const now = new Date();
       dateInput.value = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
     }
-    modal.classList.add("open");
+    modal.style.display = "flex";
+    requestAnimationFrame(() => {
+      modal.classList.add("open");
+    });
+    document.getElementById("ann-input-title")?.focus();
   }
 }
 
 function closeAdminCreateAnnouncementModal() {
   const modal = document.getElementById("modal-admin-create-announcement");
-  if (modal) modal.classList.remove("open");
+  if (modal) {
+    modal.classList.remove("open");
+    setTimeout(() => {
+      modal.style.display = "none";
+    }, 200);
+  }
 }
 
 function handleAdminCreateAnnouncement(e) {
