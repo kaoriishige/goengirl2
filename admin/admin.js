@@ -3580,7 +3580,7 @@ ${m.contactName} 様
 ご縁ガール運営事務局 (ティーズデリー)
 代表　菊地 孝史
 TEL: 090-1056-8611
-Mail: ts.dely@gmail.com
+Mail: goengirl.ipc@gmail.com
 URL: https://goengirl.jp
 --------------------------------------------------`;
 
