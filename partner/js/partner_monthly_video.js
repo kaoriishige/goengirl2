@@ -49,31 +49,6 @@ function renderPartnerMonthlyVideoSection() {
       </div>
     </div>
 
-    <!-- 店舗からの動画制作リクエスト・アクションバー -->
-    <div style="background: #fff; border: 2px dashed #0284c7; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 2px 8px rgba(2,132,199,0.08);">
-      <div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 20px;">🎬</span>
-          <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0369a1;">自店の動画を運営へ依頼する</h3>
-          <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700;">月間サブスク枠内</span>
-        </div>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
-          公式ホームページ・Googleページ・SNSのURLを入力するだけで、運営事務局が魅力的なPR動画を制作します。細かな要望の入力は不要です。
-        </p>
-      </div>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button class="btn btn-primary" style="font-weight: 800; font-size: 13px; padding: 10px 18px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(2,132,199,0.3); border-radius: 8px;" onclick="openPartnerVideoRequestModal('${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
-          <span>➕ 自店の動画制作を依頼する</span>
-        </button>
-        <button class="btn btn-warning" style="font-weight: 800; font-size: 13px; padding: 10px 18px; display: flex; align-items: center; gap: 6px; background: #f59e0b; color: #fff; border: none; box-shadow: 0 4px 12px rgba(245,158,11,0.3); border-radius: 8px;" onclick="triggerFullAutoPipeline('${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
-          <span>⚡ 今月4本を全自動生成（企画相談〜AI動画）</span>
-        </button>
-        <button class="btn btn-secondary" style="font-weight: 700; font-size: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 4px; border-radius: 8px;" onclick="triggerAutoApprovalSimulation('${escapeHtml(storeId)}')">
-          <span>⏱️ 72h自動承認をシミュレート実行</span>
-        </button>
-      </div>
-    </div>
-
     <!-- 依頼中・進行中リクエスト一覧 -->
     ${requests.length > 0 ? `
       <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;">

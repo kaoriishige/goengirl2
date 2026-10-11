@@ -324,7 +324,7 @@ function switchTab(tabId) {
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
     delivery: "🎬 納品動画・テキスト受取",
     "photo-tips": "🌐 URL自動生成の仕組み＆動画制作フロー",
-    request: "① 自店の動画を運営へ依頼する",
+    request: "① 自店の動画制作（依頼＆受け取り）",
     inquiry: "💬 運営事務局への問い合わせ",
     reservations: "🎫 グッズ現地受取予約管理",
     "pop-download": "🖨️ 店頭POP・販促ツールDL"
@@ -337,7 +337,7 @@ function switchTab(tabId) {
   if (backButton) {
     backButton.hidden = tabId === "dashboard";
   }
-  if (tabId === "monthly-videos" && window.renderPartnerMonthlyVideoSection) {
+  if ((tabId === "request" || tabId === "monthly-videos") && window.renderPartnerMonthlyVideoSection) {
     renderPartnerMonthlyVideoSection();
   }
   if (tabId === "partner-goen-network" && window.renderPartnerGoenNetworkTab) {
@@ -426,12 +426,20 @@ function setupForms() {
         snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null
       ].filter(Boolean).join("\n");
 
-      alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n運営事務局にてURLの公開情報・写真をもとにショート動画を制作いたします。\n制作状況は「③ 動画の進捗・確認・納品」タブよりご確認いただけます。`);
+      if (window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === 'function') {
+        window.videoStore.generateAutoMonthlyPipeline(partnerStore.currentShopId, shop.info?.name || "自店");
+      }
+
+      alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🚀 AIエンジンが入力URLの公開情報・写真をもとに、今月の動画4本を自動生成しました！\n画面下の「今月の動画4本」にて確認用SAMPLE動画をプレビューし、承認いただけます。`);
 
       if (statusEl) {
         statusEl.style.display = "block";
         statusEl.style.color = "var(--success)";
-        statusEl.textContent = "制作リクエストを受け付けました。運営事務局にてURLをもとに動画制作を開始します。";
+        statusEl.textContent = "✔ 依頼完了：URLをもとにAIが動画4本を自動生成しました。画面下をご確認ください。";
+      }
+
+      if (typeof renderPartnerMonthlyVideoSection === "function") {
+        renderPartnerMonthlyVideoSection();
       }
 
       formRequest.reset();
