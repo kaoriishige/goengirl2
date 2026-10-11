@@ -2229,6 +2229,7 @@ function renderAdminPartnerPortal() {
   renderAdminPartnerInquiries();
   renderAdminPartnerRequests();
   renderAdminDeliveries();
+  renderAdminAnnouncements();
 }
 
 // 1. 店舗問い合わせ対応キュー
@@ -2606,7 +2607,146 @@ window.openAdminAddDeliveryModal = openAdminAddDeliveryModal;
 window.closeAdminDeliveryModal = closeAdminDeliveryModal;
 window.toggleDelivTargetShopGroup = toggleDelivTargetShopGroup;
 window.deleteDeliveryVideo = deleteDeliveryVideo;
-window.renderAdminDeliveries = renderAdminDeliveries;
+// ==========================================================================
+// 4. 提携店舗向けお知らせ配信・管理（店舗ダッシュボードへ即時自動反映）
+// ==========================================================================
+const ANNOUNCEMENTS_STORAGE_KEY = "goen_girl_announcements_v1";
+
+const DEFAULT_ANNOUNCEMENTS = [
+  {
+    id: "ANN_001",
+    title: "🌐 インバウンド英語動画を公式SNSで世界配信中",
+    date: "2026.09.15",
+    borderColor: "#0284c7",
+    content: "貴店専用のインバウンド向け英語ショート動画（那須塩原観光・宿泊体験編）をご縁ガール公式Instagram・TikTok・YouTubeにて世界へ配信開始いたしました。外国人観光客のご来店動線として機能しています。"
+  },
+  {
+    id: "ANN_002",
+    title: "🪧 店頭チェックイン用 卓上POPの増刷受付中",
+    date: "2026.09.01",
+    borderColor: "#d97706",
+    content: "フロントやレジ横に設置できる「ご縁ガール チェックイン案内POP」のデータ配布および現物追加発送を承っております。「店頭POP」タブよりご活用ください。"
+  }
+];
+
+function getAdminAnnouncements() {
+  try {
+    const raw = localStorage.getItem(ANNOUNCEMENTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (_) {}
+  return JSON.parse(JSON.stringify(DEFAULT_ANNOUNCEMENTS));
+}
+
+function saveAdminAnnouncements(list) {
+  try {
+    localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(list));
+  } catch (e) {
+    console.error("Failed to save announcements:", e);
+  }
+}
+
+function renderAdminAnnouncements() {
+  const tbody = document.getElementById("table-admin-announcements-body");
+  if (!tbody) return;
+
+  const list = getAdminAnnouncements();
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#888;">現在配信中のお知らせはありません。「＋ 新しいお知らせを作成・配信」から登録してください。</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(item => {
+    let tag = "通常案内";
+    let tagColor = "#0284c7";
+    if (item.borderColor === "#d97706") { tag = "POP・販促"; tagColor = "#d97706"; }
+    else if (item.borderColor === "#059669") { tag = "機能・納品"; tagColor = "#059669"; }
+    else if (item.borderColor === "#dc2626") { tag = "重要連絡"; tagColor = "#dc2626"; }
+
+    return `
+      <tr>
+        <td><strong>${escapeHtml(item.date)}</strong></td>
+        <td>
+          <span style="font-size:11px; background:${tagColor}15; color:${tagColor}; border:1px solid ${tagColor}40; padding:2px 8px; border-radius:4px; font-weight:700;">
+            ● ${tag}
+          </span>
+        </td>
+        <td>
+          <div style="font-weight:700; color:#1e293b; font-size:13px;">${escapeHtml(item.title)}</div>
+        </td>
+        <td>
+          <div style="color:#64748b; font-size:12px; line-height:1.5; max-width:480px;">${escapeHtml(item.content)}</div>
+        </td>
+        <td>
+          <button class="btn btn-secondary btn-sm" style="color:#dc2626; padding:3px 8px;" onclick="deleteAdminAnnouncement('${item.id}')">削除</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function openAdminCreateAnnouncementModal() {
+  const modal = document.getElementById("modal-admin-create-announcement");
+  if (modal) {
+    const dateInput = document.getElementById("ann-input-date");
+    if (dateInput && !dateInput.value) {
+      const now = new Date();
+      dateInput.value = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+    }
+    modal.classList.add("open");
+  }
+}
+
+function closeAdminCreateAnnouncementModal() {
+  const modal = document.getElementById("modal-admin-create-announcement");
+  if (modal) modal.classList.remove("open");
+}
+
+function handleAdminCreateAnnouncement(e) {
+  e.preventDefault();
+  const title = document.getElementById("ann-input-title")?.value.trim();
+  const date = document.getElementById("ann-input-date")?.value.trim() || new Date().toLocaleDateString("ja-JP");
+  const borderColor = document.getElementById("ann-input-border")?.value || "#0284c7";
+  const content = document.getElementById("ann-input-content")?.value.trim();
+
+  if (!title || !content) {
+    alert("タイトルと本文を入力してください。");
+    return;
+  }
+
+  const list = getAdminAnnouncements();
+  const newAnn = {
+    id: "ANN_" + Date.now(),
+    title,
+    date,
+    borderColor,
+    content
+  };
+
+  list.unshift(newAnn);
+  saveAdminAnnouncements(list);
+  closeAdminCreateAnnouncementModal();
+  document.getElementById("form-admin-create-announcement")?.reset();
+  renderAdminAnnouncements();
+  alert(`✅ 全提携店舗へお知らせを配信しました！\n提携店舗のダッシュボード「運営事務局からのお知らせ」へ即座に自動反映されました。`);
+}
+
+function deleteAdminAnnouncement(id) {
+  if (!confirm("このお知らせを削除しますか？\n（提携店舗のダッシュボードからも非表示になります）")) return;
+  let list = getAdminAnnouncements();
+  list = list.filter(item => item.id !== id);
+  saveAdminAnnouncements(list);
+  renderAdminAnnouncements();
+  alert("お知らせを削除しました。");
+}
+
+window.openAdminCreateAnnouncementModal = openAdminCreateAnnouncementModal;
+window.closeAdminCreateAnnouncementModal = closeAdminCreateAnnouncementModal;
+window.handleAdminCreateAnnouncement = handleAdminCreateAnnouncement;
+window.deleteAdminAnnouncement = deleteAdminAnnouncement;
+window.renderAdminAnnouncements = renderAdminAnnouncements;
 
 // ==========================================================================
 // 11. 全国自動サプライチェーン ＆ 都道府県・市町村別 就労支援マスター
@@ -2614,9 +2754,65 @@ window.renderAdminDeliveries = renderAdminDeliveries;
 const SUPPLY_CHAIN_STORAGE_KEY = "goen_girl_supply_chain_v1";
 
 const DEFAULT_SUPPLY_CHAIN_DATA = {
-  facilities: [],
-  suppliers: [],
-  orders: []
+  facilities: [
+    {
+      id: "fac_nasu_01",
+      name: "社会福祉法人那須共生会 あおぞらワークス",
+      pref: "栃木県",
+      city: "那須塩原市",
+      type: "就労継続支援B型",
+      capacity: 20,
+      contact: "0287-62-0000",
+      status: "稼働中"
+    }
+  ],
+  suppliers: [
+    {
+      id: "sup_panel_01",
+      name: "大日本スチレン印刷 株式会社",
+      category: "等身大パネル",
+      leadDays: 3,
+      status: "提携中"
+    }
+  ],
+  orders: [
+    {
+      id: "ord_c001",
+      shopId: "C001",
+      shopName: "那須ミッドシティホテル",
+      pref: "栃木県",
+      city: "那須塩原市",
+      facilityName: "社会福祉法人那須共生会 あおぞらワークス",
+      panelDesignApproved: true,
+      panelStatus: "店舗納品完了（設置稼働中）",
+      panelCarrier: "ヤマト便",
+      panelTrackingNo: "3892-1029-4401",
+      goodsStatus: "納品完了（店頭稼働中）",
+      goodsPkg: "公認限定グッズ (アクリルキーホルダー / 和紙ご縁印)",
+      goodsFactoryDate: "工場出荷完了",
+      goodsFacilityDate: "就労施設での検品・個別包装完了",
+      goodsShippingPlanDate: "2026年9月22日 納品完了（受取予約・現地引渡 稼働中）",
+      storeTrackingNo: "9910-4420-1123 (佐川急便・配達完了)"
+    },
+    {
+      id: "ord_c002",
+      shopId: "C002",
+      shopName: "高野山真言宗 高福寺",
+      pref: "栃木県",
+      city: "那須町",
+      facilityName: "社会福祉法人那須共生会 あおぞらワークス",
+      panelDesignApproved: true,
+      panelStatus: "印刷工場にて製造中",
+      panelCarrier: "佐川急便",
+      panelTrackingNo: "2841-9902-1188",
+      goodsStatus: "工場製造中（就労施設へ納品手配中）",
+      goodsPkg: "公認限定グッズ (アクリルキーホルダー / 和紙ご縁印)",
+      goodsFactoryDate: "工場印刷中 ➔ 9/21 施設納品予定",
+      goodsFacilityDate: "施設受入予定",
+      goodsShippingPlanDate: "2026年9月24日頃（店頭お届け予定）",
+      storeTrackingNo: "工場にて印字済み送り状同梱手配中"
+    }
+  ]
 };
 
 function getSupplyChainDb() {
@@ -2624,44 +2820,16 @@ function getSupplyChainDb() {
     const raw = localStorage.getItem(SUPPLY_CHAIN_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        let changed = false;
-        // 初期の固定デモデータのみを安全に排除（ユーザー登録データは確実に保持）
-        const DEMO_FACILITY_IDS = ["fac_01", "fac_02", "fac_03", "fac_04", "fac_05"];
-        const DEMO_SUPPLIER_IDS = ["sup_01", "sup_02", "sup_03"];
-        const DEMO_ORDER_IDS = ["ord_c001", "ord_c002", "ord_c003"];
-
-        if (Array.isArray(parsed.facilities)) {
-          const before = parsed.facilities.length;
-          parsed.facilities = parsed.facilities.filter(f => f && f.id && !DEMO_FACILITY_IDS.includes(f.id));
-          if (parsed.facilities.length !== before) changed = true;
-        } else {
-          parsed.facilities = [];
-        }
-        if (Array.isArray(parsed.suppliers)) {
-          const before = parsed.suppliers.length;
-          parsed.suppliers = parsed.suppliers.filter(s => s && s.id && !DEMO_SUPPLIER_IDS.includes(s.id));
-          if (parsed.suppliers.length !== before) changed = true;
-        } else {
-          parsed.suppliers = [];
-        }
-        if (Array.isArray(parsed.orders)) {
-          const before = parsed.orders.length;
-          parsed.orders = parsed.orders.filter(o => o && o.id && !DEMO_ORDER_IDS.includes(o.id));
-          if (parsed.orders.length !== before) changed = true;
-        } else {
-          parsed.orders = [];
-        }
-        if (changed) {
-          localStorage.setItem(SUPPLY_CHAIN_STORAGE_KEY, JSON.stringify(parsed));
-        }
+      if (parsed && typeof parsed === "object" && Array.isArray(parsed.orders) && parsed.orders.length > 0) {
         return parsed;
       }
     }
   } catch (e) {
     console.warn("Error loading supply chain DB:", e);
   }
-  return JSON.parse(JSON.stringify(DEFAULT_SUPPLY_CHAIN_DATA));
+  const defaultData = JSON.parse(JSON.stringify(DEFAULT_SUPPLY_CHAIN_DATA));
+  saveSupplyChainDb(defaultData);
+  return defaultData;
 }
 
 function saveSupplyChainDb(db) {

@@ -13,6 +13,25 @@ window.toggleReqTargetShopVisibility = toggleReqTargetShopVisibility;
 
 const PARTNER_STORAGE_KEY = "goen_girl_partner_db";
 const ADMIN_STORAGE_KEY = "goen_girl_admin_db_permanent";
+const SUPPLY_CHAIN_STORAGE_KEY = "goen_girl_supply_chain_v1";
+const ANNOUNCEMENTS_STORAGE_KEY = "goen_girl_announcements_v1";
+
+const DEFAULT_ANNOUNCEMENTS = [
+  {
+    id: "ANN_001",
+    title: "🌐 インバウンド英語動画を公式SNSで世界配信中",
+    date: "2026.09.15",
+    borderColor: "var(--accent, #0284c7)",
+    content: "貴店専用のインバウンド向け英語ショート動画（那須塩原観光・宿泊体験編）をご縁ガール公式Instagram・TikTok・YouTubeにて世界へ配信開始いたしました。外国人観光客のご来店動線として機能しています。"
+  },
+  {
+    id: "ANN_002",
+    title: "🪧 店頭チェックイン用 卓上POPの増刷受付中",
+    date: "2026.09.01",
+    borderColor: "var(--gold, #d97706)",
+    content: "フロントやレジ横に設置できる「ご縁ガール チェックイン案内POP」のデータ配布および現物追加発送を承っております。「店頭POP」タブよりご活用ください。"
+  }
+];
 
 // デフォルトデータ（店舗初期データ：例題・仮データ完全排除のクリーン状態）
 const DEFAULT_PARTNER_DB = {
@@ -586,11 +605,47 @@ function renderDashboard() {
   document.getElementById("badge-res-count").textContent = `${pendingResCount}件`;
   document.getElementById("badge-inquiry-count").textContent = `${(shop.inquiries || []).length}件`;
 
-  // 🪧 パネルデザイン承認 ＆ 🛍️ 就労支援施設ステータス連動
+  // 🪧 パネルデザイン承認 ＆ 🛍️ 就労支援施設ステータス連動（運営側DBと直接連動）
   renderPartnerSupplyChainStatus(shop);
+
+  // 📣 運営事務局からのお知らせ（運営側配信データと自動連動）
+  renderPartnerAnnouncements();
 }
 
-// サプライチェーン＆パネル承認のレンダリング
+// 運営側お知らせの動的レンダリング
+function renderPartnerAnnouncements() {
+  const container = document.getElementById("dashboard-announcements-list");
+  if (!container) return;
+
+  let announcements = [];
+  try {
+    const raw = localStorage.getItem(ANNOUNCEMENTS_STORAGE_KEY);
+    if (raw) {
+      announcements = JSON.parse(raw);
+    }
+  } catch (_) {}
+
+  if (!announcements || !Array.isArray(announcements) || announcements.length === 0) {
+    announcements = DEFAULT_ANNOUNCEMENTS;
+    try {
+      localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(announcements));
+    } catch (_) {}
+  }
+
+  container.innerHTML = announcements.map(item => `
+    <div style="background: #f8fafc; padding: 10px 14px; border-radius: 6px; border-left: 3px solid ${item.borderColor || '#0284c7'};">
+      <div style="font-weight: 700; color: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <span>${escapeHtml(item.title)}</span>
+        <small style="color: var(--text-muted); font-weight: normal; white-space: nowrap;">${escapeHtml(item.date)}</small>
+      </div>
+      <p style="color: var(--text-muted); margin-top: 4px; font-size: 12px; line-height: 1.6;">
+        ${escapeHtml(item.content)}
+      </p>
+    </div>
+  `).join("");
+}
+
+// サプライチェーン＆パネル承認のレンダリング（運営側発注管理DBと直接連動）
 function renderPartnerSupplyChainStatus(shop) {
   const info = shop.info;
   const panelImg = document.getElementById("panel-preview-img");
@@ -611,7 +666,68 @@ function renderPartnerSupplyChainStatus(shop) {
   panelImg.src = info.characterImg;
   panelName.textContent = `${info.character}（${info.costume}）`;
 
-  // 各店舗ごとのサプライチェーン進行度
+  // 運営側サプライチェーンDBから最新オーダーデータを取得
+  let adminOrder = null;
+  try {
+    const raw = localStorage.getItem(SUPPLY_CHAIN_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.orders)) {
+        adminOrder = parsed.orders.find(o => o.shopId === info.id || o.id === `ord_${info.id.toLowerCase()}` || (o.shopName && o.shopName.includes(info.name)));
+      }
+    }
+  } catch (_) {}
+
+  // 運営側でオーダー情報が存在する場合はリアルタイム反映
+  if (adminOrder) {
+    // パネル
+    if (adminOrder.panelStatus.includes("完了") || adminOrder.panelStatus.includes("設置") || adminOrder.panelStatus.includes("稼働")) {
+      panelBadge.className = "status-pill status-active";
+      panelBadge.innerHTML = `✔ ${escapeHtml(adminOrder.panelStatus)}`;
+      panelActionArea.innerHTML = `
+        <div style="font-size: 12px; color: #047857; background: #ecfdf5; padding: 8px 12px; border-radius: 4px; border: 1px solid #a7f3d0; display: flex; align-items: center; gap: 6px;">
+          <span>✅</span> <span>店舗デザイン承認完了：店頭ロビーにて現在設置稼働中</span>
+        </div>
+      `;
+    } else if (adminOrder.panelStatus.includes("印刷") || adminOrder.panelStatus.includes("製造")) {
+      panelBadge.className = "status-pill status-active";
+      panelBadge.innerHTML = `🏭 ${escapeHtml(adminOrder.panelStatus)}`;
+      panelActionArea.innerHTML = `
+        <div style="font-size: 12px; color: #0369a1; background: #f0f9ff; padding: 8px 12px; border-radius: 4px; border: 1px solid #bae6fd; display: flex; align-items: center; gap: 6px;">
+          <span>🏭</span> <span>デザイン承認済：印刷工場にて制作中</span>
+        </div>
+      `;
+    } else {
+      panelBadge.className = "status-pill status-pending";
+      panelBadge.innerHTML = `⏳ ${escapeHtml(adminOrder.panelStatus)}`;
+    }
+    panelShipping.innerHTML = adminOrder.panelCarrier !== '-' ? `配送: ${escapeHtml(adminOrder.panelCarrier)} [伝票: ${escapeHtml(adminOrder.panelTrackingNo)}]` : '配送準備中';
+
+    // 就労支援施設
+    facilityName.textContent = adminOrder.facilityName || "地域担当 就労支援施設";
+    goodsPkg.textContent = adminOrder.goodsPkg || "公認限定グッズ (アクリルキーホルダー / 和紙ご縁印)";
+    goodsStage.textContent = adminOrder.goodsFacilityDate || "施設受入・検品作業中";
+    goodsDate.textContent = adminOrder.goodsShippingPlanDate || "店舗配送手配中";
+    goodsTracking.textContent = adminOrder.storeTrackingNo || "伝票番号手配中";
+
+    // グッズバッジ
+    if (adminOrder.goodsStatus.includes("完了") || adminOrder.goodsStatus.includes("納品完了")) {
+      goodsBadge.style.background = "#ecfdf5";
+      goodsBadge.style.color = "#047857";
+      goodsBadge.innerHTML = `✔ ${escapeHtml(adminOrder.goodsStatus)}`;
+    } else if (adminOrder.goodsStatus.includes("包装中")) {
+      goodsBadge.style.background = "#fef3c7";
+      goodsBadge.style.color = "#92400e";
+      goodsBadge.innerHTML = `🤝 ${escapeHtml(adminOrder.goodsStatus)}`;
+    } else {
+      goodsBadge.style.background = "#e0f2fe";
+      goodsBadge.style.color = "#0369a1";
+      goodsBadge.innerHTML = `🏭 ${escapeHtml(adminOrder.goodsStatus)}`;
+    }
+    return;
+  }
+
+  // フォールバック（初期登録店舗別デフォルト）
   if (info.id === "C001") {
     panelBadge.className = "status-pill status-active";
     panelBadge.innerHTML = "✔ 承認済み（設置稼働中）";
