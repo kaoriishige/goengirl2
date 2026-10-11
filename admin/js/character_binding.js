@@ -54,11 +54,58 @@ const CHARACTER_MASTER = {
   }
 };
 
-// 本番用衣装マスター（初期状態：店舗契約・衣装制作承認時に動的登録）
-const COSTUME_MASTER = {};
+// 本番用衣装マスター
+const COSTUME_MASTER = {
+  'COST_C001_HOTEL': {
+    costume_id: 'COST_C001_HOTEL',
+    store_id: 'C001',
+    character_id: 'CHAR_MILK',
+    costume_name: 'ホテル制服コラボ衣装',
+    approval_status: 'approved',
+    active: true
+  },
+  'COST_C002_TEMPLE': {
+    costume_id: 'COST_C002_TEMPLE',
+    store_id: 'C002',
+    character_id: 'CHAR_TSUTSUJI',
+    costume_name: '寺院白衣・袈裟衣装',
+    approval_status: 'approved',
+    active: true
+  },
+  'COST_C003_TOURIS': {
+    costume_id: 'COST_C003_TOURIS',
+    store_id: 'C003',
+    character_id: 'CHAR_CHIKA',
+    costume_name: '観光案内・法輪寺衣装',
+    approval_status: 'approved',
+    active: true
+  }
+};
 
-// 本番用キャラクターバインディング台帳（初期状態：店舗申込・契約確定時に動的登録）
-const CHARACTER_BINDINGS = {};
+// 本番用キャラクターバインディング台帳
+const CHARACTER_BINDINGS = {
+  'C001': {
+    store_id: 'C001',
+    store_name: '那須ミッドシティホテル',
+    character_id: 'CHAR_MILK',
+    costume_id: 'COST_C001_HOTEL',
+    active: true
+  },
+  'C002': {
+    store_id: 'C002',
+    store_name: '高野山真言宗 高福寺',
+    character_id: 'CHAR_TSUTSUJI',
+    costume_id: 'COST_C002_TEMPLE',
+    active: true
+  },
+  'C003': {
+    store_id: 'C003',
+    store_name: '光丸山法輪寺',
+    character_id: 'CHAR_CHIKA',
+    costume_id: 'COST_C003_TOURIS',
+    active: true
+  }
+};
 
 class CharacterBindingValidator {
   /**

@@ -10,41 +10,83 @@ function renderPartnerMonthlyVideoSection() {
   const storeId = currentShop ? currentShop.info.id : "C001";
   const storeName = currentShop ? currentShop.info.name : "那須ミッドシティホテル";
 
-  // videoStore から該当店舗の4プロジェクトを取得
-  const projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+  // 1. 店舗専属キャラクターの厳格特定（那須ミッドシティホテルは必ず狩野みるく）
+  let charName = "狩野みるく";
+  let charAvatar = "../assets/karino-milk.png";
+  let costumeName = "ホテル制服コラボ衣装";
+  let regionName = "那須塩原市";
+
+  if (storeId === "C002" || storeName.includes("高福寺")) {
+    charName = "那須乃つつじ";
+    charAvatar = "../assets/nasuno-tsutsuji.png";
+    costumeName = "寺院白衣・袈裟衣装";
+    regionName = "那須町";
+  } else if (storeId === "C003" || storeName.includes("法輪寺")) {
+    charName = "大俵ちか";
+    charAvatar = "../assets/otawara-chika.png";
+    costumeName = "観光案内・法輪寺衣装";
+    regionName = "大田原市";
+  } else {
+    // 那須ミッドシティホテル (C001) またはデフォルト
+    charName = "狩野みるく";
+    charAvatar = "../assets/karino-milk.png";
+    costumeName = "ホテル制服コラボ衣装";
+    regionName = "那須塩原市";
+  }
+
+  // 2. 現在月（2026年10月度）の厳格判定
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonthNum = now.getMonth() + 1; // 10
+  const currentMonthStr = `${currentYear}-${String(currentMonthNum).padStart(2, "0")}`; // "2026-10"
+  const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
+
+  // 3. プロジェクトデータの取得と月度の整合（古い9月度があれば10月度に更新）
+  let projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+  if (projects.length === 0 || projects.some(p => p.month !== currentMonthStr)) {
+    if (window.videoStore) {
+      if (projects.length > 0) {
+        projects.forEach(p => {
+          p.month = currentMonthStr;
+          p.character_name = charName;
+          if (p.project_id && p.project_id.includes("PROJ_202609_")) {
+            p.project_id = p.project_id.replace("PROJ_202609_", `PROJ_${currentYear}${String(currentMonthNum).padStart(2, "0")}_`);
+          }
+        });
+        window.videoStore.save(window.videoStore.data);
+      } else {
+        projects = window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
+      }
+    }
+  }
+
   const requests = window.videoStore ? window.videoStore.getRequests(storeId) : [];
-  const targetMonth = projects.map(project => project.month).filter(Boolean).sort().at(-1) || '2026-09';
-  const [targetYear, targetMonthNumber] = targetMonth.split('-');
-  const targetMonthLabel = `${targetYear}年${Number(targetMonthNumber)}月度`;
-  const binding = window.CHARACTER_BINDINGS ? window.CHARACTER_BINDINGS[storeId] : null;
-  const costume = binding && window.COSTUME_MASTER ? window.COSTUME_MASTER[binding.costume_id] : null;
 
   container.innerHTML = `
     <!-- 専属キャラクター＆専用衣装バナー -->
-    <div style="background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 12px; padding: 18px 24px; color: #fff; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+    <div style="background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 12px; padding: 20px 24px; color: #fff; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 16px;">
-        <img src="../assets/${binding?.character_id === "CHAR_MILK" ? "karino-milk.png" : binding?.character_id === "CHAR_TSUTSUJI" ? "nasuno-tsutsuji.png" : "otawara-chika.png"}" 
-             alt="専用キャラクター" style="width: 56px; height: 56px; border-radius: 999px; object-fit: cover; border: 3px solid #38bdf8; background: #fff;">
+        <img src="${charAvatar}" 
+             alt="${charName}" style="width: 60px; height: 60px; border-radius: 999px; object-fit: cover; border: 3px solid #38bdf8; background: #fff;">
         <div>
           <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 11px; background: #0369a1; padding: 2px 8px; border-radius: 4px; font-weight: 700;">当店舗専属守護ガール</span>
-            <span style="font-size: 11px; color: #38bdf8; font-weight: 700;">✔ 店舗専用衣装 固定承認済</span>
+            <span style="font-size: 11px; background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">貴店専属キャラクター</span>
+            <span style="font-size: 11px; color: #38bdf8; font-weight: 700;">✔ 衣装：${escapeHtml(costumeName)}</span>
           </div>
-          <h3 style="margin: 4px 0 2px; font-size: 16px; font-weight: 800;">
-            ${binding?.character_id === "CHAR_MILK" ? "狩野みるく (みるく)" : binding?.character_id === "CHAR_TSUTSUJI" ? "那須乃つつじ" : "大俵ちか"} 
-            × ${escapeHtml(costume?.costume_name || "店舗制服コラボ衣装")}
+          <h3 style="margin: 4px 0 2px; font-size: 17px; font-weight: 800; color: #fff;">
+            ${charName}（${regionName}） × ${escapeHtml(costumeName)}
           </h3>
-          <p style="margin: 0; font-size: 11px; color: #94a3b8;">
-            ※ 他店舗の衣装や別キャラクターが使用されることはシステム上ありません。当店舗の専用動画として配信されます。
+          <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+            ※ 貴店専用のオリジナル衣装を着た「${charName}」が、毎月4本のPR動画を制作してお届けします。
           </p>
         </div>
       </div>
 
-      <!-- パターン選択（初期設定：パターンB = 自店2本 + 地域紹介2本） -->
-      <div style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px 14px; font-size: 12px;">
-        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">月4本の配信構成比率:</div>
-        <div style="font-weight: 700; color: #facc15;">
-          ● パターンB（自店動画 2本 ＋ 地域・近隣紹介 2本）
+      <!-- 今月4本の構成案内 -->
+      <div style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 12px 16px; font-size: 12px;">
+        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">今月（${targetMonthLabel}）の動画4本構成:</div>
+        <div style="font-weight: 700; color: #facc15; font-size: 13px;">
+          🏢 自店の魅力PR動画 2本 ＋ 🤝 近隣おすすめ紹介 2本
         </div>
       </div>
     </div>
@@ -89,15 +131,15 @@ function renderPartnerMonthlyVideoSection() {
     ` : ''}
 
     <!-- 今月の動画4本 カードグリッド -->
-      <div style="margin-bottom: 30px;">
-      ${projects.length > 0 ? "" : '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px 20px; margin-bottom:18px; font-size:13px; color:#64748b; text-align:center;">現在、進行中または納品済みの動画はありません。</div>'}
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+    <div style="margin-bottom: 30px;">
+      ${projects.length > 0 ? "" : '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px 20px; margin-bottom:18px; font-size:13px; color:#64748b; text-align:center;">現在、動画を制作・準備中です。</div>'}
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
         <div>
-          <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0 0 4px;">🎬 ${targetMonthLabel} 配信動画4本</h3>
-          <p style="font-size: 12px; color: #64748b; margin: 0;">1本あたり5〜10分でサクッと確認・承認できます。面倒な長文入力は不要です。</p>
+          <h3 style="font-size: 17px; font-weight: 800; color: #0f172a; margin: 0 0 4px;">🎬 ${targetMonthLabel} 配信動画（全4本）</h3>
+          <p style="font-size: 12px; color: #64748b; margin: 0;">完成した動画を再生してご確認ください。「ワンタップ承認」を押すと承認が完了し、動画ダウンロードやSNS投稿ができます。</p>
         </div>
-        <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px;">${targetMonthLabel}分 4本編成完了</span>
-      </div>
+        <span class="badge badge-success" style="font-size: 12px; padding: 5px 12px; border-radius: 6px;">${targetMonthLabel} 4本編成完了</span>
+      </div>`;
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
         ${projects.map((p, idx) => {
