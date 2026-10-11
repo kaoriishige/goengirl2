@@ -196,7 +196,7 @@ function renderVideoPlans(container, projects) {
             <div style="font-size:36px; margin-bottom:12px;">📖</div>
             <h4 style="margin:0 0 8px; color:#172b4d;">登録されている企画・台本はまだありません</h4>
             <p style="font-size:13px; color:#6b778c; margin:0 0 16px;">
-              今月制作する動画の店舗、担当看板娘キャラクター、セリフ台本を作成してください。
+              今月制作する動画の店舗、担当公式キャラクター、セリフ台本を作成してください。
             </p>
             <button class="btn btn-success" style="font-weight:700; padding:8px 20px;" onclick="openNewProjectModal()">
               ＋ 今月の企画・台本を1本新規作成
@@ -297,7 +297,7 @@ function renderVideoBindings(container) {
       <div class="card-header">
         <div>
           <h3 class="card-title">👗 キャラクター・店舗専用衣装マスター</h3>
-          <p class="card-subtitle">ご縁ガール看板娘キャラクターの基本設定および店舗衣装バインディング情報</p>
+          <p class="card-subtitle">ご縁ガール公式キャラクターの基本設定および店舗衣装バインディング情報</p>
         </div>
       </div>
       <div style="padding:20px; display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">

@@ -684,7 +684,7 @@ async function submitInvitationRegistration(event) {
     if (official_url) urls.push('公式サイト');
     if (other_sns_urls.length > 0) urls.push('その他WEBリンク');
     const urlSummary = urls.length > 0 ? urls.join('・') : '公開情報';
-    experience = `【AI自動抽出モード】${urlSummary}の公式情報・口コミ・写真を解析し、看板娘が魅力を最大化するショート動画台本を自動編成します。`;
+    experience = `【AI自動抽出モード】${urlSummary}の公式情報・口コミ・写真を解析し、公式キャラクターが魅力を最大化するショート動画台本を自動編成します。`;
   }
 
   const spotId = 'SPOT_' + Date.now();

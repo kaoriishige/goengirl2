@@ -15,7 +15,7 @@ const oldFormRegex = /<div class="card" style="max-width: 640px; margin: 0 auto;
 const newFormHtml = `<div class="card" style="max-width: 680px; margin: 0 auto;">
         <h3 class="card-title">✉️ 紹介先へ登録URLを発行する</h3>
         <p style="font-size:13px; color:#6b778c; margin-bottom:16px;">
-          先方の公式情報や写真は先方自身が登録します。<strong>あなたのお店からは「なぜ紹介したいのか」「看板娘に語らせたい自慢のポイント」をメッセージとして添えて招待状をお届けします。</strong>
+          先方の公式情報や写真は先方自身が登録します。<strong>あなたのお店からは「なぜ紹介したいのか」「公式キャラクターに語らせたい自慢のポイント」をメッセージとして添えて招待状をお届けします。</strong>
         </p>
         <form onsubmit="handleCreateNetworkInvitation(event)">
           <div class="form-group" style="margin-bottom: 14px;">
@@ -27,10 +27,10 @@ const newFormHtml = `<div class="card" style="max-width: 680px; margin: 0 auto;"
 
           <div class="form-group" style="margin-bottom: 16px;">
             <label class="form-label" style="font-weight: 700; font-size: 13px; color: #b01b4c;">
-              🌸 店主からの推薦コメント・看板娘への依頼 <span style="background:#fce8e6; color:#c5221f; font-size:10px; padding:2px 6px; border-radius:4px;">超重要・動画の核になります</span>
+              🌸 店主からの推薦コメント・キャラクターへの依頼 <span style="background:#fce8e6; color:#c5221f; font-size:10px; padding:2px 6px; border-radius:4px;">超重要・動画の核になります</span>
             </label>
-            <textarea id="invite-recommender-note" class="form-textarea" rows="3" required placeholder="例：うちの店主が週1で通う絶品の手打ち蕎麦！出汁の香りと店主夫婦の温かい人柄を、看板娘に心を込めて紹介してほしい！食後の散歩に最高の場所です。" style="font-size: 13px; line-height: 1.6;"></textarea>
-            <small style="color: #6b778c; font-size: 11px;">※この熱い推薦コメントが、先方へのご案内画面に温かく表示され、AI動画の台本（看板娘のセリフ）の主軸になります。</small>
+            <textarea id="invite-recommender-note" class="form-textarea" rows="3" required placeholder="例：うちの店主が週1で通う絶品の手打ち蕎麦！出汁の香りと店主夫婦の温かい人柄を、キャラクターに心を込めて紹介してほしい！食後の散歩に最高の場所です。" style="font-size: 13px; line-height: 1.6;"></textarea>
+            <small style="color: #6b778c; font-size: 11px;">※この熱い推薦コメントが、先方へのご案内画面に温かく表示され、AI動画の台本（キャラクターのセリフ）の主軸になります。</small>
           </div>
 
           <label style="display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid #0052cc; background:#f0f7ff; border-radius:8px; font-size:13px; line-height:1.6; cursor:pointer; margin-bottom: 16px;">
@@ -60,7 +60,7 @@ const newFnCode = `async function handleCreateNetworkInvitation(e) {
   const targetName = document.getElementById('invite-target-name')?.value.trim() || '';
   const recommenderNote = document.getElementById('invite-recommender-note')?.value.trim() || '';
   if (!recommenderNote) {
-    alert('看板娘に語らせたい店主からの推薦コメントを入力してください。');
+    alert('公式キャラクターに語らせたい店主からの推薦コメントを入力してください。');
     return;
   }
 
@@ -123,10 +123,10 @@ const inviteMessageBox = `$1
           <strong style="color:#b01b4c; font-size:15px;" id="invite-recommender-title">近隣の提携店舗様より、ご縁ガールへの熱い推薦メッセージが届いています！</strong>
         </div>
         <blockquote style="margin:0; padding:12px 16px; background:#fff; border-left:4px solid #b01b4c; border-radius:4px; font-size:13px; line-height:1.7; color:#333;" id="invite-recommender-content">
-          「うちの店主がいつも通う大好きなスポットです。ぜひ看板娘に自慢の魅力やこだわりを紹介させてください！」
+          「うちの店主がいつも通う大好きなスポットです。ぜひ公式キャラクターに自慢の魅力やこだわりを紹介させてください！」
         </blockquote>
         <p style="font-size:12px; color:#6b778c; margin:8px 0 0;">
-          ※このメッセージをもとに、ご縁ガールの看板娘が貴施設の魅力を心を込めて紹介する30〜60秒の動画を制作します。
+          ※このメッセージをもとに、ご縁ガールの公式キャラクターが貴施設の魅力を心を込めて紹介する30〜60秒の動画を制作します。
         </p>
       </section>`;
 
@@ -145,7 +145,7 @@ const analyticsAndUpsellHtml = `$1
           <span class="badge badge-success" style="background:#00875a; color:#fff; font-size:11px;">SNS公開配信中</span>
         </div>
         <p style="font-size:13px; color:#333; margin-bottom:16px;">
-          提携店舗の看板娘が貴施設を紹介した動画の、直近の反響・送客データです。
+          提携店舗の公式キャラクターが貴施設を紹介した動画の、直近の反響・送客データです。
         </p>
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin-bottom:20px;">
@@ -172,7 +172,7 @@ const analyticsAndUpsellHtml = `$1
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
             <span style="font-size:24px;">🤝</span>
             <div>
-              <strong style="color:#b01b4c; font-size:15px;">次は貴店自身が「看板娘」を迎え、近隣の仲間を紹介しませんか？</strong><br>
+              <strong style="color:#b01b4c; font-size:15px;">次は貴店自身が「公式キャラクター」を迎え、近隣の仲間を紹介しませんか？</strong><br>
               <small style="color:#6b778c;">ご縁をいただいたお礼に、別の好きなお店やお寺をご縁の輪につなげるプロジェクトです。</small>
             </div>
           </div>
@@ -299,9 +299,9 @@ const newCopyCaption = `function copyPartnerCaption(projectId) {
   let text = '';
 
   if (p.type === 'neighbor' && p.target_spot) {
-    text = "【地域のご縁巡礼散歩🌸】\\n" + partnerShop + "の看板娘がおすすめする近隣スポット！\\n今回は素敵な「" + p.target_spot + "」様をご紹介します✨\\n\\n" + (p.hook_3sec || '') + "\\n" + (p.script_summary || '') + "\\n\\n📍 " + partnerShop + "でお買い物の後は、歩いてすぐの " + p.target_spot + " 様へぜひお立ち寄りください！\\n\\n#ご縁ガール #聖地巡礼 #地域活性化 #" + p.target_spot.replace(/[\\s　]/g, '') + " #" + partnerShop.replace(/[\\s　]/g, '');
+    text = "【地域のご縁巡礼散歩🌸】\\n" + partnerShop + "の公式キャラクターがおすすめする近隣スポット！\\n今回は素敵な「" + p.target_spot + "」様をご紹介します✨\\n\\n" + (p.hook_3sec || '') + "\\n" + (p.script_summary || '') + "\\n\\n📍 " + partnerShop + "でお買い物の後は、歩いてすぐの " + p.target_spot + " 様へぜひお立ち寄りください！\\n\\n#ご縁ガール #聖地巡礼 #地域活性化 #" + p.target_spot.replace(/[\\s　]/g, '') + " #" + partnerShop.replace(/[\\s　]/g, '');
   } else {
-    text = "【" + partnerShop + " 公式ショート動画✨】\\n看板娘がお届けする今週のこだわりとおもてなし！\\n\\n" + (p.hook_3sec || '') + "\\n" + (p.script_summary || '') + "\\n\\n📍 ぜひ店頭の等身大パネルにも会いに来てくださいね🌸\\n\\n#ご縁ガール #看板娘 #" + partnerShop.replace(/[\\s　]/g, '') + " #推し活";
+    text = "【" + partnerShop + " 公式ショート動画✨】\\n公式キャラクターがお届けする今週のこだわりとおもてなし！\\n\\n" + (p.hook_3sec || '') + "\\n" + (p.script_summary || '') + "\\n\\n📍 ぜひ店頭の等身大パネルにも会いに来てくださいね🌸\\n\\n#ご縁ガール #キャラクター #" + partnerShop.replace(/[\\s　]/g, '') + " #推し活";
   }
 
   navigator.clipboard.writeText(text).then(() => {

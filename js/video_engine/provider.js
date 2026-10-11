@@ -109,7 +109,7 @@ class KlingProvider extends VideoProvider {
 
   /**
    * Kling AI (Image-to-Video) でキャラクター動画を生成
-   * Google Flow等でブロックされやすい「少女・キャラクター・看板娘」の表現も、Klingなら高精度にクリア
+   * Google Flow等でブロックされやすい表現も、Klingなら高精度にクリア
    */
   async generateScene(params) {
     const { storeId, characterId, costumeId, sceneIndex, prompt, durationSec, characterImgUrl, backgroundUrl } = params;
@@ -126,7 +126,7 @@ class KlingProvider extends VideoProvider {
         body: JSON.stringify({
           model: "kling-v1",
           image: inputImage,
-          prompt: prompt || "可愛い看板娘のキャラクターが笑顔で手を振ってお店をおすすめする、滑らかで自然なアニメーション、9:16縦型ショート動画",
+          prompt: prompt || "可愛い公式キャラクターが笑顔で手を振ってお店をおすすめする、滑らかで自然なアニメーション、9:16縦型ショート動画",
           negative_prompt: "blurry, low quality, distorted face, bad anatomy, deformed limbs",
           cfg_scale: 0.5,
           mode: "std",
