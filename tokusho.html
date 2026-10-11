@@ -10,10 +10,12 @@
   </head>
   <body class="legal-page">
     <main>
-      <a href="index.html" class="back-link" style="display: inline-flex; align-items: center; gap: 10px; margin-bottom: 24px; text-decoration: none;">
-        <img src="assets/goen-girl-logo.png?v=2" alt="ご縁ガール" style="height: 40px; object-fit: contain;">
-        <span style="font-weight: 700;">← トップへ戻る</span>
-      </a>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+        <a href="apply/" class="back-link btn-back-nav" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none; padding: 8px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <img src="assets/goen-girl-logo.png?v=2" alt="ご縁ガール" style="height: 36px; object-fit: contain;">
+          <span class="back-link-text" style="font-weight: 700; color: #1e293b;">← ご縁ガール導入申し込みに戻る</span>
+        </a>
+      </div>
       <p class="eyebrow">LEGAL INFORMATION</p>
       <h1>特定商取引法に基づく表記</h1>
       <p class="legal-lead">ご縁ガール PR動画制作サービスおよび関連する制作物・グッズのお取引に関する表記です。</p>
@@ -34,6 +36,50 @@
         <div><dt>契約終了後の取扱い</dt><dd>契約終了後10営業日以内に、当方の指示に従い画像データその他の素材を削除または返還し、パネルその他の導入物を撤去、返還または処分していただきます。方法および費用負担は、個別申込書または別紙に定めます。</dd></div>
       </dl>
       <p class="legal-note">※ 本ページの内容と個別申込書・見積書に異なる定めがある場合は、双方が合意した範囲で個別申込書・見積書の定めが優先します。</p>
+
+      <div style="text-align: center; margin: 40px 0 16px; padding-top: 24px; border-top: 1px dashed #cbd5e1;">
+        <a href="apply/" class="btn-back-nav" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; background: #c84127; color: #fff; font-weight: 700; font-size: 15px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(200, 65, 39, 0.25);">
+          <span>←</span> <span class="back-link-bottom-text">ご縁ガール導入申し込み画面に戻る</span>
+        </a>
+      </div>
     </main>
+
+    <script>
+      (function() {
+        var params = new URLSearchParams(window.location.search);
+        var from = params.get('from');
+        var ref = document.referrer || '';
+        var backBtns = document.querySelectorAll('.btn-back-nav');
+        
+        var targetUrl = 'apply/';
+        var label = 'ご縁ガール導入申し込みに戻る';
+
+        if (from === 'lp' || (!from && ref.indexOf('/lp') !== -1)) {
+          targetUrl = 'lp/#form';
+          label = '導入相談・申込フォームに戻る';
+        } else if (from === 'top' || (!from && ref.indexOf('/apply') === -1 && ref.indexOf('index.html') !== -1)) {
+          targetUrl = 'index.html';
+          label = 'トップページに戻る';
+        }
+
+        backBtns.forEach(function(btn) {
+          btn.setAttribute('href', targetUrl);
+          var textEl = btn.querySelector('.back-link-text');
+          if (textEl) textEl.textContent = '← ' + label;
+          var bottomTextEl = btn.querySelector('.back-link-bottom-text');
+          if (bottomTextEl) bottomTextEl.textContent = label;
+
+          btn.addEventListener('click', function(e) {
+            if (window.history.length > 1 && ref && (ref.indexOf(window.location.host) !== -1 || ref.indexOf('netlify.app') !== -1 || ref.indexOf('goengirl') !== -1)) {
+              e.preventDefault();
+              window.history.back();
+              setTimeout(function() {
+                window.location.href = targetUrl;
+              }, 300);
+            }
+          });
+        });
+      })();
+    </script>
   </body>
 </html>
