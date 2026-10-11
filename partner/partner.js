@@ -562,11 +562,11 @@ function renderDashboard() {
   const videoLabel = document.getElementById('kpi-video-month-label');
   if (videoLabel) videoLabel.innerHTML = `${targetMonthLabel}の納品動画 <span>🎬</span>`;
   const videoStatus = document.getElementById('kpi-video-month-status');
-  if (videoStatus) videoStatus.textContent = `✔ ${targetMonthLabel}分（検証データ）の状況`;
+  if (videoStatus) videoStatus.textContent = `✔ ${targetMonthLabel} 納品完了`;
   const ruleTitle = document.getElementById('monthly-rule-title');
-  if (ruleTitle) ruleTitle.textContent = `${targetMonthLabel}の動画運用ルール`;
+  if (ruleTitle) ruleTitle.textContent = `🎬 ${targetMonthLabel} 動画運用ルール（はじめての方向けガイド）`;
   const ruleMonth = document.getElementById('monthly-rule-month');
-  if (ruleMonth) ruleMonth.textContent = `${targetMonthLabel}（検証データ）`;
+  if (ruleMonth) ruleMonth.textContent = targetMonthLabel;
   
   const neighborCount = (shop.neighbors || []).length;
   document.getElementById("kpi-neighbor-count").innerHTML = `${neighborCount} <small style="font-size:14px; font-weight:normal;">箇所</small>`;
