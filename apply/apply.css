@@ -884,3 +884,350 @@ body {
   border-top: 1px solid var(--border);
   background: #ffffff;
 }
+
+/* --------------------------------------------------------------------------
+   導入フロー（HOW IT WORKS）セクション
+   -------------------------------------------------------------------------- */
+.apply-flow-section {
+  background: #ffffff;
+  border: 2px solid #fbcfe8;
+  border-radius: 14px;
+  padding: 24px 22px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 16px rgba(176, 27, 76, 0.06);
+}
+
+.apply-flow-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.flow-pill-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #b01b4c;
+  background: #ffe4e9;
+  padding: 3px 12px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+}
+
+.flow-main-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #90113c;
+  margin: 8px 0 4px;
+}
+
+.flow-sub-desc {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+.flow-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.flow-step-card {
+  background: #fff8f9;
+  border: 1.5px solid #fecdd3;
+  border-radius: 10px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.step-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.step-badge-num {
+  font-size: 11px;
+  font-weight: 800;
+  background: #e11d48;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.step-time-label {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.step-time-label.highlight {
+  color: #15803d;
+}
+
+.step-card-icon {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.step-card-title {
+  font-size: 14px;
+  color: #9f1239;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.step-card-desc {
+  font-size: 12px;
+  color: #475569;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* パスワード2列グリッド */
+.password-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* モバイル専用下部固定バー (PCでは非表示) */
+.mobile-sticky-quote-bar {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   モバイル最適化メディアクエリ (レスポンシブ)
+   -------------------------------------------------------------------------- */
+@media (max-width: 992px) {
+  .apply-layout {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .apply-summary-col {
+    position: static;
+    margin-top: 1rem;
+  }
+
+  /* モバイル専用下部固定見積もりバーの有効化 */
+  .mobile-sticky-quote-bar {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+    padding: 10px 16px;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 999;
+  }
+
+  .mobile-quote-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mobile-quote-sub {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 700;
+  }
+
+  .mobile-quote-amount {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+
+  .btn-mobile-view-quote {
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 9px 16px;
+    border-radius: 20px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 3px 10px rgba(0, 82, 204, 0.3);
+  }
+
+  .btn-mobile-view-quote:hover {
+    background: var(--primary-dark);
+  }
+}
+
+@media (max-width: 768px) {
+  .apply-main {
+    padding: 1rem 0.75rem 6.5rem; /* 下部固定バー分の余白確保 */
+  }
+
+  .apply-hero-banner {
+    padding: 1.35rem 1.1rem;
+    border-radius: 12px;
+    margin-bottom: 1.25rem;
+  }
+
+  .apply-hero-title {
+    font-size: 1.45rem;
+    line-height: 1.3;
+  }
+
+  .apply-hero-sub {
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+    line-height: 1.5;
+  }
+
+  .apply-contract-meta {
+    gap: 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .apply-flow-section {
+    padding: 16px 12px;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .flow-main-title {
+    font-size: 16px;
+  }
+
+  .flow-sub-desc {
+    font-size: 12px;
+  }
+
+  /* スマホでは2列x2行のコンパクトカードで一覧性を最大化 */
+  .flow-steps-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .flow-step-card {
+    padding: 10px 8px;
+  }
+
+  .step-card-icon {
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+
+  .step-card-title {
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+
+  .step-card-desc {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .apply-card {
+    padding: 1.25rem 0.95rem;
+    border-radius: 12px;
+    margin-bottom: 1.25rem;
+  }
+
+  .apply-card-header {
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .apply-card-title {
+    font-size: 1.15rem;
+  }
+
+  .apply-card-desc {
+    font-size: 0.78rem;
+  }
+
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .password-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  /* iOSズーム防止: 16px以上 */
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    font-size: 16px !important;
+    padding: 11px 12px;
+  }
+
+  .package-section-block {
+    margin-bottom: 1.35rem;
+  }
+
+  .block-title {
+    font-size: 0.95rem;
+  }
+
+  .choice-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .choice-box-inner {
+    padding: 0.85rem 0.95rem;
+  }
+
+  .payment-group-box {
+    padding: 0.95rem 0.85rem !important;
+  }
+
+  .contract-checklist-box {
+    gap: 0.6rem;
+  }
+
+  .checklist-item {
+    padding: 0.75rem 0.75rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .checklist-item input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .legal-consent-row {
+    padding: 0.85rem;
+    font-size: 0.82rem;
+  }
+
+  .btn-submit-formal {
+    padding: 1rem 1.25rem;
+    font-size: 1.05rem;
+    border-radius: 30px;
+    width: 100%;
+  }
+
+  .quote-summary-sticky {
+    padding: 1.25rem 1rem;
+    border-radius: 12px;
+  }
+
+  .grand-amount {
+    font-size: 1.6rem;
+  }
+}
+

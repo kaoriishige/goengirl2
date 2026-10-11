@@ -124,6 +124,9 @@ function calculateFormalQuote() {
   const elGrandTotal = document.getElementById("summary-grand-total");
   if (elGrandTotal) elGrandTotal.textContent = formatYen(grandTotal);
 
+  const elMobileGrand = document.getElementById("mobile-bar-grand-total");
+  if (elMobileGrand) elMobileGrand.textContent = formatYen(grandTotal);
+
   const elTimingNote = document.getElementById("summary-payment-timing-note");
   if (elTimingNote) {
     elTimingNote.textContent = `※ 初回お支払い（初期導入費＋${videoPlan === "annual" ? "年間一括分" : "初月分"}）：${formatYen(firstPaymentAmount)}（税込）`;
