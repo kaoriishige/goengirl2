@@ -317,7 +317,7 @@ function switchTab(tabId) {
   // タイトル更新
   const titles = {
     dashboard: "📊 ダッシュボード",
-    "monthly-videos": "③ 動画の進捗・確認・納品",
+    "monthly-videos": "① 自店の動画制作（依頼＆受取）",
     "partner-goen-network": "② 近隣のおすすめ店舗の動画制作の許可をとる",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 設置店まるわかりスタートガイド",
