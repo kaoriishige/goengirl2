@@ -343,33 +343,32 @@ class AdminStore {
         // end if empty
 
         if (companies.length > 0) {
-          const currentFirst = this.data.companies[0]?.name;
-          const serverFirst = companies[0]?.name;
-          const isDifferent = !this.data.companies.length || (currentFirst !== serverFirst) || (this.data.companies[0]?.totalAmount !== companies[0]?.totalAmount);
-          
-          if (force || isDifferent) {
-            this.data.companies = companies;
-            // パネルデータ補完
-            this.data.panels = companies.map((c, i) => ({
-              id: `PN-${String(i+1).padStart(3,"0")}`,
-              serial: `GG-${c.id}`,
-              character: c.character || "狩野みるく",
-              costume: c.panelType || "等身大",
-              companyId: c.id,
-              companyName: c.name,
-              location: c.panelLocation || "ロビー特設",
-              lat: c.lat || 0,
-              lng: c.lng || 0,
-              status: "稼働中",
-              condition: "良好",
-              image: c.characterImg || ""
-            }));
-            localStorage.setItem(this.storageKey, JSON.stringify(this.data));
-            try {
-              localStorage.setItem("goen_girl_companies_shared", JSON.stringify(this.data.companies));
-            } catch (e) {}
-            if (typeof renderAll === "function") renderAll();
+          // ローカルにすでに企業データがある場合は、ユーザーの登録データを最優先保護し、絶対に消去・上書きしない
+          if (this.data && Array.isArray(this.data.companies) && this.data.companies.length > 0 && !force) {
+            console.info("🔒 既存の登録企業マスター (" + this.data.companies.length + "件) を保護します。外部ファイルでの上書きを防止しました。");
+            return;
           }
+          
+          this.data.companies = companies.map(cleanAndSanitizeCompany);
+          this.data.panels = companies.map((comp, i) => ({
+            id: "PN-" + String(i + 1).padStart(3, "0"),
+            serial: "GG-" + comp.id,
+            character: comp.character || "狩野みるく",
+            costume: comp.panelType || "等身大",
+            companyId: comp.id,
+            companyName: comp.name,
+            location: comp.panelLocation || "ロビー特設",
+            lat: comp.lat || 0,
+            lng: comp.lng || 0,
+            status: "稼働中",
+            condition: "良好",
+            image: comp.characterImg || ""
+          }));
+          localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+          try {
+            localStorage.setItem("goen_girl_companies_shared", JSON.stringify(this.data.companies));
+          } catch (e) {}
+          if (typeof renderAll === "function") renderAll();
         }
       }
     } catch (e) {
@@ -1175,7 +1174,17 @@ function setupEventListeners() {
         }
       } else {
         // Create new company
-        const newId = "C" + String(store.data.companies.length + 1).padStart(3, "0");
+        // 既存IDと絶対に重複しないよう、数値最大値+1で安全採番
+        const existingNums = store.data.companies.map(c => parseInt(c.id.replace(/\D/g, ""), 10)).filter(n => !isNaN(n));
+        const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 1;
+        const newId = "C" + String(maxNum + 1).padStart(3, "0");
+        
+        // deletedIds に万一含まれていた場合は解除
+        try {
+          let delIds = JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]");
+          delIds = delIds.filter(id => id !== newId);
+          localStorage.setItem("goen_girl_deleted_company_ids", JSON.stringify(delIds));
+        } catch (_) {}
         const newCompany = {
           id: newId,
           ...formData
