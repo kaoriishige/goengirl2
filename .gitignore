@@ -1,6 +1,7 @@
 # Dependency directories
 node_modules/
 dist/
+.netlify/
 .tools/
 firebase-debug.log*
 firestore-debug.log*
