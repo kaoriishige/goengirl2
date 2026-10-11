@@ -6,32 +6,51 @@ function renderPartnerMonthlyVideoSection() {
   const container = document.getElementById("partner-monthly-video-container");
   if (!container) return;
 
-  const currentShop = partnerStore ? partnerStore.getCurrentShop() : null;
-  const storeId = currentShop ? currentShop.info.id : "C001";
-  const storeName = currentShop ? currentShop.info.name : "那須ミッドシティホテル";
+  const currentShop = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const storeId = currentShop?.info?.id || "C001";
+  const storeName = currentShop?.info?.name || "那須ミッドシティホテル";
+  const storeInfo = currentShop?.info || {};
 
-  // 1. 店舗専属キャラクターの厳格特定（那須ミッドシティホテルは必ず狩野みるく）
-  let charName = "狩野みるく";
-  let charAvatar = "../assets/karino-milk.png";
-  let costumeName = "ホテル制服コラボ衣装";
+  // ★ 企業登録データ（adminで登録された担当キャラクター）と完全動的連動 ★
+  let charName = storeInfo.character || "";
+  let charAvatar = storeInfo.characterImg || "";
+  let costumeName = storeInfo.costume || "店舗制服コラボ衣装";
+
+  // 企業登録で未設定の場合、CHARACTER_MASTER / 住所情報からインテリジェント補完
+  if (!charName) {
+    if (storeInfo.address && storeInfo.address.includes("那須町")) {
+      charName = "那須乃つつじ";
+      charAvatar = "../assets/nasuno-tsutsuji.png";
+    } else if (storeInfo.address && storeInfo.address.includes("大田原")) {
+      charName = "大俵ちか";
+      charAvatar = "../assets/otawara-chika.png";
+    } else {
+      charName = "狩野みるく";
+      charAvatar = "../assets/karino-milk.png";
+    }
+  }
+
+  // アバター画像の自動解決
+  if (!charAvatar) {
+    if (charName.includes("つつじ")) charAvatar = "../assets/nasuno-tsutsuji.png";
+    else if (charName.includes("ちか")) charAvatar = "../assets/otawara-chika.png";
+    else charAvatar = "../assets/karino-milk.png";
+  }
+
+  // 衣装名に含まれる末尾の " 設置中" などをクリーンアップ
+  costumeName = costumeName.replace(/\s*設置中$/, "");
+  if (!costumeName) costumeName = "店舗制服コラボ衣装";
+
+  // 地域名の自動判定
   let regionName = "那須塩原市";
-
-  if (storeId === "C002" || storeName.includes("高福寺")) {
-    charName = "那須乃つつじ";
-    charAvatar = "../assets/nasuno-tsutsuji.png";
-    costumeName = "寺院白衣・袈裟衣装";
+  if (storeInfo.address) {
+    if (storeInfo.address.includes("那須町")) regionName = "那須町";
+    else if (storeInfo.address.includes("大田原")) regionName = "大田原市";
+    else if (storeInfo.address.includes("那須塩原")) regionName = "那須塩原市";
+  } else if (charName.includes("つつじ")) {
     regionName = "那須町";
-  } else if (storeId === "C003" || storeName.includes("法輪寺")) {
-    charName = "大俵ちか";
-    charAvatar = "../assets/otawara-chika.png";
-    costumeName = "観光案内・法輪寺衣装";
+  } else if (charName.includes("ちか")) {
     regionName = "大田原市";
-  } else {
-    // 那須ミッドシティホテル (C001) またはデフォルト
-    charName = "狩野みるく";
-    charAvatar = "../assets/karino-milk.png";
-    costumeName = "ホテル制服コラボ衣装";
-    regionName = "那須塩原市";
   }
 
   // 2. 現在月（2026年10月度）の厳格判定

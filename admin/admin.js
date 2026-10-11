@@ -1,4 +1,40 @@
 
+// 企業登録・編集時に提携店舗マイページ（goen_girl_partner_db）へキャラクター情報を完全自動同期
+function syncCompanyToPartnerDb(company) {
+  if (!company || !company.id) return;
+  try {
+    const raw = localStorage.getItem("goen_girl_partner_db");
+    const db = raw ? JSON.parse(raw) : {};
+    if (!db[company.id]) {
+      db[company.id] = {
+        info: {},
+        deliveries: [],
+        neighbors: [],
+        inquiries: [],
+        reservations: [],
+        requests: []
+      };
+    }
+    db[company.id].info = {
+      id: company.id,
+      name: company.name || db[company.id].info.name || "",
+      industry: company.industry || db[company.id].info.industry || "",
+      representative: company.representative || db[company.id].info.representative || "",
+      phone: company.phone || db[company.id].info.phone || "",
+      email: company.email || db[company.id].info.email || "",
+      address: company.address || db[company.id].info.address || "",
+      character: company.character || db[company.id].info.character || "狩野みるく",
+      characterImg: company.characterImg || db[company.id].info.characterImg || "../assets/karino-milk.png",
+      costume: (company.panelType ? company.panelType + " コラボ衣装" : db[company.id].info.costume || "店舗制服コラボ衣装"),
+      plan: "PR動画月4本プラン + 等身大パネル",
+      status: company.status || "契約中"
+    };
+    localStorage.setItem("goen_girl_partner_db", JSON.stringify(db));
+  } catch (e) {
+    console.warn("Failed to sync company to partnerDb:", e);
+  }
+}
+
 // 企業・店舗マスター情報のサニタイズ＆破損防止関数
 function cleanAndSanitizeCompany(c) {
   if (!c) return c;
@@ -1190,6 +1226,7 @@ function setupEventListeners() {
           ...formData
         };
         store.data.companies.unshift(newCompany);
+        syncCompanyToPartnerDb(newCompany);
 
         // 1. Add Panel
         const panelId = "PN-" + String(store.data.panels.length + 1).padStart(3, "0");

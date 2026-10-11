@@ -179,6 +179,25 @@ class PartnerStore {
           if (changed) {
             localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
           }
+          
+          // 運営管理画面（admin）の登録企業マスターから最新キャラクター情報を自動同期
+          try {
+            const adminRaw = localStorage.getItem("goen_girl_admin_db");
+            if (adminRaw) {
+              const adminData = JSON.parse(adminRaw);
+              if (Array.isArray(adminData.companies)) {
+                adminData.companies.forEach(comp => {
+                  if (comp && comp.id && parsed[comp.id]) {
+                    if (comp.character) parsed[comp.id].info.character = comp.character;
+                    if (comp.characterImg) parsed[comp.id].info.characterImg = comp.characterImg;
+                    if (comp.name) parsed[comp.id].info.name = comp.name;
+                    if (comp.address) parsed[comp.id].info.address = comp.address;
+                  }
+                });
+              }
+            }
+          } catch (_) {}
+
           if (parsed["C001"]) return parsed;
         }
       }
