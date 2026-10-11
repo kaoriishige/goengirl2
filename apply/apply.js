@@ -97,7 +97,7 @@ function calculateFormalQuote() {
 
   const elGoodsName = document.getElementById("summary-goods-name");
   const elGoodsPrice = document.getElementById("summary-goods-price");
-  if (elGoodsName) elGoodsName.textContent = `指定導入グッズ (${akSelect === "large" ? "アクキー大" : "アクキー小"}＋${inSelect === "skeleton" ? "透印" : "和紙印"})`;
+  if (elGoodsName) elGoodsName.textContent = `指定導入グッズ (${akSelect === "large" ? "アクキー大" : "アクキー小"}＋${inSelect === "skeleton" ? "スケルトンご縁印" : "ご縁印"})`;
   if (elGoodsPrice) elGoodsPrice.textContent = formatYen(goodsTotalCost);
 
   const elInitOptionName = document.getElementById("summary-init-option-name");
