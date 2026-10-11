@@ -1124,7 +1124,7 @@ function applyTargetSpotToRequest(spotName, spotAddress, categoryName, experienc
       descTextarea.value = `【紹介先の住所・基本情報】\n施設名: ${spotName}\n住所: ${spotAddress}\n業種: ${categoryName}\n自店からのアクセス: ${travelTime}\n\n【紹介したい魅力・体験】\n${experience}\n\n【制作要望】\n自店へ来られたお客様が、その足で立ち寄りたくなる親しみやすい30秒紹介動画の制作をお願いします！`;
     }
 
-    alert(`🎬 調査した紹介先【${spotName}】を動画依頼フォームへ自動反映しました！\n\nアクセス所要時間: ${travelTime}\nタイトル: ${titleInput?.value || ""}\n\n続けて画像選択へお進みください。`);
+    alert(`🎬 調査した紹介先【${spotName}】を動画依頼フォームへ自動反映しました！\n\nアクセス所要時間: ${travelTime}\nタイトル: ${titleInput?.value || ""}\n\n「動画を依頼する」ボタンを押すだけでURLの情報から動画制作がスタートします。`);
   }, 100);
 }
 
@@ -1157,7 +1157,7 @@ function applyPlanToRequest(title, concept) {
       descTextarea.value = `【企画コンセプト】\n${concept}\n\n【店舗からの要望】\n上記の提案企画に沿って、守護ガールが親しみやすく案内する30秒動画の制作をお願いします！`;
     }
 
-    alert(`🎬 提案企画を動画依頼フォームへ自動反映しました！\n\nタイトル: ${title}\n\n続けて写真の選択を行ってください。`);
+    alert(`🎬 提案企画を動画依頼フォームへ自動反映しました！\n\nタイトル: ${title}\n\n「動画を依頼する」ボタンを押すだけでURLの情報から動画制作がスタートします。`);
   }, 100);
 }
 

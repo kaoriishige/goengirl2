@@ -79,8 +79,8 @@
         <span>はじめてガイド</span>
       </button>
       <button class="nav-btn" data-tab="photo-tips">
-        <span class="nav-icon">📸</span>
-        <span>写真の撮り方・注意点</span>
+        <span class="nav-icon">🌐</span>
+        <span>URL自動生成の仕組み</span>
       </button>
       <button class="nav-btn" data-tab="tieup">
         <span class="nav-icon">🤝</span>
@@ -325,8 +325,8 @@
                 <small style="color: var(--text-muted);">Instagram共同投稿（Collabs）やストーリーでシェアしてもらい、お互いのお客様に拡散！</small>
               </li>
               <li>
-                <strong>来月の動画に向けた「写真3〜5枚」と「伝えたいこと」を送信</strong><br>
-                <small style="color: var(--text-muted);">「素材提供・企画リクエスト」タブから、スマホで撮った写真を送るだけで制作スタート！</small>
+                <strong>動画制作は「公式HP・Googleマップ・SNSのURL」を入力するだけ</strong><br>
+                <small style="color: var(--text-muted);">「自店の動画を依頼する」タブからURLを入れるだけで、面倒な写真撮影や画像送信なしで動画制作がスタート！</small>
               </li>
             </ol>
             <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
@@ -546,7 +546,7 @@
                   <th>紹介先店舗・スポット名</th>
                   <th>ジャンル・おすすめ理由</th>
                   <th>紹介の承諾・素材利用</th>
-                  <th>提供写真（3〜5枚）</th>
+                  <th>連携URL（HP/Google/SNS）</th>
                   <th>動画制作ステータス</th>
                   <th>共同投稿・シェア連携</th>
                   <th>操作</th>
@@ -592,152 +592,74 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title"><span class="icon">📸</span> 運営への画像提供 ＆ 発信内容の重要注意点</h2>
-              <p class="card-subtitle">動画制作・編集はすべて運営側で行います！店舗さまにお願いしたいのは「良い写真3〜5枚」と「伝えたい魅力」の2つだけです。</p>
+              <h2 class="card-title"><span class="icon">🌐</span> URLを入力するだけでショート動画が完成する仕組み</h2>
+              <p class="card-subtitle">写真撮影や画像ファイルの送信は一切不要！自社も他店舗も「公式ホームページ・Googleマップ・SNSのURL」を入れるだけで高品質なPRショート動画を制作いたします。</p>
             </div>
           </div>
 
-          <!-- 1動画3〜5枚の写真の選び方 -->
-          <h3 style="font-size: 15px; font-weight: 800; color: var(--primary); margin-bottom: 8px;">
-            【写真の提供】1動画あたり3枚〜5枚のベストな組み合わせ
+          <div class="alert-banner alert-info" style="margin-bottom: 24px;">
+            <span style="font-size: 24px;">✨</span>
+            <div>
+              <strong style="font-size: 15px;">自社も他店舗も、面倒な写真撮影・画像アップロードは「ゼロ」！</strong><br>
+              店舗様に行っていただく作業は「URLを共有する」だけです。写真を選別したり、重い画像ファイルを送信したり、事前の撮影準備をする必要は一切ありません。
+            </div>
+          </div>
+
+          <!-- 3つのURLの役割 -->
+          <h3 style="font-size: 16px; font-weight: 800; color: var(--primary); margin-bottom: 12px;">
+            🔗 入力いただく3つのURLと、そこから抽出される情報
           </h3>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
-            ショート動画の視聴維持率は<strong>「写真の良さ」で9割決まります</strong>。スマホで大丈夫ですので、以下のバリエーションを意識して撮影・ご提供ください。
-          </p>
-
-          <div class="photo-guide-grid">
-            <div class="photo-guide-card">
-              <span class="photo-guide-badge">写真 ① メインの引き</span>
-              <h4 class="photo-guide-title">看板料理・目玉体験のアップ</h4>
-              <p class="photo-guide-desc">
-                一番アピールしたい料理のシズル感（湯気、とろけるチーズ、肉汁、ツヤ）。皿全体よりも料理のアップが動画で引き立ちます。
+          <div class="guide-step-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 28px;">
+            <div class="guide-step-card" style="border-top: 4px solid #0284c7;">
+              <span class="guide-step-badge" style="background:#e0f2fe; color:#0369a1;">URL ①</span>
+              <h4 class="guide-step-title">🌐 公式ホームページ</h4>
+              <p class="guide-step-desc">
+                お店のこだわり、創業ストーリー、看板メニュー、施設の特徴などを自動解析。動画のコンセプトやテロップの基本情報を正確に組み立てます。
               </p>
             </div>
 
-            <div class="photo-guide-card">
-              <span class="photo-guide-badge">写真 ② 店舗のこだわり</span>
-              <h4 class="photo-guide-title">店内の雰囲気・空間・調理風景</h4>
-              <p class="photo-guide-desc">
-                落ち着いた客室、温かい照明、オープンキッチンの炎、歴史ある調度品など、「ここに行って過ごしてみたい」と思わせる空間カット。
+            <div class="guide-step-card" style="border-top: 4px solid #059669;">
+              <span class="guide-step-badge" style="background:#d1fae5; color:#065f46;">URL ②</span>
+              <h4 class="guide-step-title">📍 Googleマップ / ビジネスプロフィール</h4>
+              <p class="guide-step-desc">
+                公式外観写真、所在地、営業時間、リアルなお客様の口コミ高評価を自動抽出。旅行者・新規客が「行ってみたい」と思う信頼感を生み出します。
               </p>
             </div>
 
-            <div class="photo-guide-card">
-              <span class="photo-guide-badge">写真 ③ 推しコラボ</span>
-              <h4 class="photo-guide-title">等身大パネル ＆ 店内の様子</h4>
-              <p class="photo-guide-desc">
-                店内に設置された等身大パネルやSDパネルを、店舗の看板や商品と一緒に撮影。「ここに来れば会える」という巡礼動線を作ります。
-              </p>
-            </div>
-
-            <div class="photo-guide-card">
-              <span class="photo-guide-badge">写真 ④ 人の温かみ</span>
-              <h4 class="photo-guide-title">店主・スタッフの笑顔・接客</h4>
-              <p class="photo-guide-desc">
-                笑顔でおもてなしするスタッフやお料理を運ぶ手元など、「人」が写っていると動画の親近感と信頼度が大幅にアップします。
-              </p>
-            </div>
-
-            <div class="photo-guide-card">
-              <span class="photo-guide-badge">写真 ⑤ ここだけの限定品</span>
-              <h4 class="photo-guide-title">限定グッズ・店頭お土産・特典</h4>
-              <p class="photo-guide-desc">
-                店頭受取できる限定アクリルスタンドやキーホルダー、ご当地銘菓のパッケージなど、お土産として買いたくなるアイテム。
-              </p>
-            </div>
-
-            <div class="photo-guide-card">
-              <span class="photo-guide-badge">写真 ⑥ （近隣紹介用）</span>
-              <h4 class="photo-guide-title">おすすめ先のお料理・外観</h4>
-              <p class="photo-guide-desc">
-                近隣のおすすめ店を紹介する場合は、その店舗の人気メニューや外観写真（承諾済みのもの）をご用意ください。
+            <div class="guide-step-card" style="border-top: 4px solid #e1306c;">
+              <span class="guide-step-badge" style="background:#fce7f3; color:#9d174d;">URL ③</span>
+              <h4 class="guide-step-title">📱 公式SNS（Instagram・X・TikTok等）</h4>
+              <p class="guide-step-desc">
+                最新の季節限定メニュー、店主やスタッフのお人柄、日々の投稿写真を自動解析。今まさに旬な話題をショート動画に反映します。
               </p>
             </div>
           </div>
 
-          <!-- 撮影OK / NG -->
-          <h3 style="font-size: 15px; font-weight: 800; color: var(--text-main); margin: 20px 0 8px;">
-            【撮影のテクニック】スマホ撮影のOKとNG
+          <!-- 制作〜公開の安心3ステップ -->
+          <h3 style="font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 12px;">
+            🛡️ 店舗様の手間をゼロにする、動画制作・納品の安心フロー
           </h3>
-          <div class="comparison-grid">
+          <div class="comparison-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
             <div class="compare-card ok">
-              <div class="compare-header">
-                <span>⭕</span> 視聴数が伸びる写真（OK例）
+              <div class="compare-header" style="color: #059669;">
+                <span>✅</span> 店舗様はURLを入力するだけ（自社・他社共通）
               </div>
               <ul class="compare-list">
-                <li><strong>縦向き（9:16）で撮影</strong>（ショート動画にそのままフィット）</li>
-                <li><strong>自然光や明るい照明の下で撮影</strong>（料理のツヤや色が鮮明に）</li>
-                <li><strong>上下に少し余白を残す</strong>（上下に文字やキャラが入るため）</li>
-                <li><strong>被写体にグッと寄る</strong>（スマホの画面で見ても迫力がある）</li>
+                <li><strong>画像撮影・写真アップロードは一切不要</strong></li>
+                <li><strong>URLからAIとプロ編集チームが魅力を自動抽出</strong></li>
+                <li><strong>守護ガールによるオリジナル音声＆BGM付き縦型動画（9:16）を自動制作</strong></li>
               </ul>
             </div>
 
-            <div class="compare-card ng">
-              <div class="compare-header">
-                <span>❌</span> 離脱されやすい写真（NG例）
+            <div class="compare-card ok" style="border-color: #3b82f6;">
+              <div class="compare-header" style="color: #1d4ed8;">
+                <span>🎬</span> 投稿前に必ず確認・承認（勝手に公開されません）
               </div>
               <ul class="compare-list">
-                <li><strong>薄暗い部屋で撮った写真</strong>（色が沈んで美味しく見えない）</li>
-                <li><strong>手ブレしている・ピントがボケている写真</strong></li>
-                <li><strong>メニュー表やチラシをただ写しただけの文字だらけ写真</strong></li>
-                <li><strong>横向きで被写体が小さく遠すぎる写真</strong></li>
+                <li><strong>完成動画は管理ポータル上でワンタップ試聴可能</strong></li>
+                <li><strong>確認してOKなら「承認」、修正希望もワンクリックで指示可能</strong></li>
+                <li><strong>相手店舗様へも事前に動画をお見せして安心の相互拡散を実現</strong></li>
               </ul>
-            </div>
-          </div>
-
-          <!-- 発信内容（企画・ネタ）の重要注意点 -->
-          <h3 style="font-size: 15px; font-weight: 800; color: var(--primary); margin: 28px 0 8px;">
-            【発信内容の決め方】視聴数・登録数・来店に直結する企画の型
-          </h3>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
-            「うちのお店に来てください」という単なる宣伝告知ではSNSのアルゴリズム上伸びません。<br>
-            <strong>「見た人が思わず保存したくなる、誰かに教えたくなる」</strong>テーマを運営にお伝えください。
-          </p>
-
-          <div class="hook-grid">
-            <div class="hook-card">
-              <h5>① ギャップ・誕生秘話・裏話</h5>
-              <p>「実はこれ、メニューに載ってない裏技！」「創業から30年継ぎ足した秘伝のタレの秘密」など、思わず『へぇ〜！』と言いたくなる話題。</p>
-            </div>
-
-            <div class="hook-card">
-              <h5>② 地元民しか知らない絶品・楽しみ方</h5>
-              <p>「那須の地元民が愛する、お蕎麦の通な食べ方」「温泉上がりに絶対飲んでほしい秘密のドリンク」など、観光客に役立つ情報。</p>
-            </div>
-
-            <div class="hook-card">
-              <h5>③ シズル感と五感の刺激</h5>
-              <p>「ナイフを入れた瞬間にとろけ出す肉汁！」「熱々チーズがどこまでも伸びる瞬間」など、音や視覚だけで食欲を刺激する内容。</p>
-            </div>
-
-            <div class="hook-card">
-              <h5>④ 推しファンへの熱い歓迎メッセージ</h5>
-              <p>「那須乃つつじちゃん推しのファンの方へ！スタッフが全力でおすすめする撮影ベストアングル」など、推し活コミュニティに刺さる内容。</p>
-            </div>
-          </div>
-
-          <!-- 各SNSの特性 -->
-          <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin-top: 20px;">
-            <h4 style="font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 8px;">
-              📱 各SNSごとの特徴に合わせた投稿のコツ
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 12px;">
-              <div style="background: #fff; padding: 10px; border-radius: 6px; border-top: 3px solid #e1306c;">
-                <strong>Instagramリール</strong>
-                <p style="color: var(--text-muted); margin-top: 4px;">保存率が重要。営業時間、駐車場、おすすめ利用シーンなど「後で見返したい情報」を記載。</p>
-              </div>
-              <div style="background: #fff; padding: 10px; border-radius: 6px; border-top: 3px solid #ff0000;">
-                <strong>YouTubeショート</strong>
-                <p style="color: var(--text-muted); margin-top: 4px;">視聴維持率が命。冒頭で惹きつけ、「チャンネル登録すると地域の美味しい店がわかる」CTAが有効。</p>
-              </div>
-              <div style="background: #fff; padding: 10px; border-radius: 6px; border-top: 3px solid #000000;">
-                <strong>TikTok</strong>
-                <p style="color: var(--text-muted); margin-top: 4px;">コメント欄の盛り上がりが拡散の鍵。「これ食べたことある人？」「みんなはどっち派？」の問いかけが効きます。</p>
-              </div>
-              <div style="background: #fff; padding: 10px; border-radius: 6px; border-top: 3px solid #1da1f2;">
-                <strong>X（旧Twitter）</strong>
-                <p style="color: var(--text-muted); margin-top: 4px;">共感と地元愛。公式アカウント（@goengirl_project）と相互にリポストし合って拡散。</p>
-              </div>
             </div>
           </div>
 
@@ -1020,14 +942,7 @@
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <span id="preview-place-category" style="font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-weight: 700;">飲食店</span>
-                  <span id="preview-source-badge" style="font-size: 10px; color: #059669; font-weight: 700;">✔ Googleマップ公式データ</span>
-                </div>
-                <!-- 手動写真変更ボタン -->
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; height: auto;" onclick="document.getElementById('input-custom-photo').click()">
-                  📷 別の写真に変更
-                </button>
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-custom-photo" style="display:none;font-size:11px;padding:2px 8px;height:auto;" onclick="clearCustomPhotoUpload()">写真を削除</button>
-                <input type="file" id="input-custom-photo" accept="image/*" style="display: none;" onchange="handleCustomPhotoUpload(this)">
+                <span id="preview-source-badge" style="font-size: 10px; color: #059669; font-weight: 700;">✔ Googleマップ公式データ自動連携</span>
               </div>
               <h4 id="preview-place-name" style="margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">店舗名</h4>
               <div id="preview-place-address" style="font-size: 11px; color: #64748b; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">住所</div>

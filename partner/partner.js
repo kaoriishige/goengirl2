@@ -13,8 +13,6 @@ window.toggleReqTargetShopVisibility = toggleReqTargetShopVisibility;
 
 const PARTNER_STORAGE_KEY = "goen_girl_partner_db";
 const ADMIN_STORAGE_KEY = "goen_girl_admin_db_permanent";
-let selectedVideoRequestAssets = [];
-const selectedVideoRequestAssetPreviewUrls = new Map();
 
 // デフォルトデータ（店舗初期データ：例題・仮データ完全排除のクリーン状態）
 const DEFAULT_PARTNER_DB = {
@@ -306,7 +304,7 @@ function switchTab(tabId) {
     guide: "📖 設置店まるわかりスタートガイド",
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
     delivery: "🎬 納品動画・テキスト受取",
-    "photo-tips": "📸 画像提供＆発信内容の重要注意点",
+    "photo-tips": "🌐 URL自動生成の仕組み＆動画制作フロー",
     request: "① 自店の動画を運営へ依頼する",
     inquiry: "💬 運営事務局への問い合わせ",
     reservations: "🎫 グッズ現地受取予約管理",
@@ -1305,57 +1303,6 @@ function applySelectedPlace(place) {
   document.getElementById("btn-submit-neighbor").disabled = false;
 }
 
-// ユーザーが手元の写真ファイルをアップロードして上書きする処理
-function handleCustomPhotoUpload(input) {
-  if (!input.files || !input.files[0]) return;
-  const file = input.files[0];
-  const reader = new FileReader();
-
-  reader.onload = (e) => {
-    const dataUrl = e.target.result;
-    document.getElementById("preview-place-photo").src = dataUrl;
-    document.getElementById("neighbor-photo-url").value = dataUrl;
-    document.getElementById("neighbor-photo-type").value = "custom";
-
-    const badgeEl = document.getElementById("preview-photo-badge");
-    if (badgeEl) {
-      badgeEl.textContent = "📷 撮影写真（アップロード済）";
-      badgeEl.style.background = "rgba(161, 98, 7, 0.85)";
-    }
-    const sourceBadgeEl = document.getElementById("preview-source-badge");
-    if (sourceBadgeEl) {
-      sourceBadgeEl.textContent = "✔ 店舗撮影写真";
-      sourceBadgeEl.style.color = "#a16207";
-    }
-    const descEl = document.getElementById("preview-photo-desc");
-    if (descEl) descEl.textContent = "※ アップロードされた外観写真をAI動画テンプレートの背景に使用します";
-    const clearButton = document.getElementById('btn-clear-custom-photo');
-    if (clearButton) clearButton.style.display = 'inline-flex';
-
-    showToast("📷 店舗の外観写真を差し替えました！");
-  };
-
-  reader.readAsDataURL(file);
-}
-
-function clearCustomPhotoUpload() {
-  const image = document.getElementById('preview-place-photo');
-  if (!image?.dataset.originalSrc) return;
-  image.src = image.dataset.originalSrc;
-  document.getElementById('neighbor-photo-url').value = image.dataset.originalSrc;
-  document.getElementById('neighbor-photo-type').value = image.dataset.originalPhotoType || 'exterior';
-  const input = document.getElementById('input-custom-photo');
-  if (input) input.value = '';
-  const badge = document.getElementById('preview-photo-badge');
-  if (badge) { badge.textContent = '📷 外観写真'; badge.style.background = 'rgba(0, 0, 0, 0.72)'; }
-  const source = document.getElementById('preview-source-badge');
-  if (source) { source.textContent = '✔ Googleマップ公式データ'; source.style.color = '#059669'; }
-  const description = document.getElementById('preview-photo-desc');
-  if (description) description.textContent = '※ Googleマップ公式の外観写真をAI動画の背景として使用します';
-  const clearButton = document.getElementById('btn-clear-custom-photo');
-  if (clearButton) clearButton.style.display = 'none';
-}
-
 function applyReasonPreset(presetText) {
   const textarea = document.getElementById("neighbor-reason");
   if (textarea) {
@@ -1397,57 +1344,7 @@ function closeAddNeighborModal() {
 window.applyReasonPreset = applyReasonPreset;
 window.selectPlaceItemFromDb = selectPlaceItemFromDb;
 window.selectPlaceCustom = selectPlaceCustom;
-window.handleCustomPhotoUpload = handleCustomPhotoUpload;
-window.clearCustomPhotoUpload = clearCustomPhotoUpload;
 
-// ==========================================================================
-// 写真アップロード選択ハンドラ（モックプレビュー）
-// ==========================================================================
-function handlePhotoSelect(input) {
-  if (!input.files) return;
-  selectedVideoRequestAssetPreviewUrls.forEach(url => URL.revokeObjectURL(url));
-  selectedVideoRequestAssetPreviewUrls.clear();
-  const files = Array.from(input.files).slice(0, 5);
-  if (input.files.length > 5) alert("写真は最大5枚です。最初の5枚を選択しました。");
-  selectedVideoRequestAssets = files;
-  renderVideoRequestAssetPreviews();
-  showToast(`${files.length}枚の写真を選択しました。画像ごとの説明を入力してください。`);
-}
-
-function renderVideoRequestAssetPreviews(captions = []) {
-  const listEl = document.getElementById("req-file-preview-list");
-  if (!listEl) return;
-  const currentCaptions = selectedVideoRequestAssets.map((_, index) => captions[index] ?? document.getElementById(`req-image-caption-${index}`)?.value ?? "");
-  listEl.innerHTML = "";
-  if (!selectedVideoRequestAssets.length) {
-    listEl.innerHTML = '<small style="color:#64748b;">選択中の写真はありません。</small>';
-    return;
-  }
-  selectedVideoRequestAssets.forEach((file, index) => {
-    const previewDiv = document.createElement("div");
-    previewDiv.style.cssText = "background:#f8fafc; border:1px solid #e2e8f0; padding:10px 12px; border-radius:8px; font-size:12px;";
-    let previewUrl = selectedVideoRequestAssetPreviewUrls.get(file);
-    if (!previewUrl) {
-      previewUrl = URL.createObjectURL(file);
-      selectedVideoRequestAssetPreviewUrls.set(file, previewUrl);
-    }
-    previewDiv.innerHTML = `<div style="display:flex;gap:10px;"><img src="${previewUrl}" alt="${escapeHtml(file.name)}" style="width:88px;height:66px;object-fit:cover;border-radius:5px;border:1px solid #dfe1e6;"><div style="flex:1;"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;"><strong>📷 写真${index + 1}: ${escapeHtml(file.name)}</strong><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;white-space:nowrap;">この写真を削除</button></div><small>(${(file.size / 1024 / 1024).toFixed(2)}MB)</small><label style="display:block; margin-top:7px; font-weight:700;">この画像で伝えたいこと <span style="color:#c84127;">*</span></label><input id="req-image-caption-${index}" class="form-input" maxlength="300" value="${escapeHtml(currentCaptions[index])}" placeholder="例：ロビーの全景。駅から徒歩3分の便利さを伝えてください" style="margin-top:4px;"></div></div>`;
-    previewDiv.querySelector('button').addEventListener('click', () => removeVideoRequestAsset(index));
-    listEl.appendChild(previewDiv);
-  });
-}
-
-function removeVideoRequestAsset(index) {
-  const captions = selectedVideoRequestAssets.map((_, itemIndex) => document.getElementById(`req-image-caption-${itemIndex}`)?.value || '');
-  const [removedFile] = selectedVideoRequestAssets.splice(index, 1);
-  const previewUrl = selectedVideoRequestAssetPreviewUrls.get(removedFile);
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  selectedVideoRequestAssetPreviewUrls.delete(removedFile);
-  captions.splice(index, 1);
-  const input = document.getElementById('req-file-input');
-  if (input) input.value = '';
-  renderVideoRequestAssetPreviews(captions);
-}
 
 // ==========================================================================
 // クリップボードコピー
