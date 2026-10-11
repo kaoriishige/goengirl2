@@ -75,6 +75,46 @@ function renderVideoProductionTab() {
       </div>
     </div>
 
+    <!-- 💡 かんたん3ステップ制作ガイド -->
+    <div style="background: #f0f7ff; border: 1.5px solid #0052cc; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color: #0747a6; font-size: 14px; display:flex; align-items:center; gap:6px;">
+          <span>💡</span> 【初めての方へ】動画を1本納品するまでの「かんたん3ステップ」
+        </strong>
+        <span style="font-size:11px; color:#5e6c84;">※普段はこの3ステップだけで制作・納品が完結します</span>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; font-size: 12.5px; line-height: 1.5; color: #172b4d;">
+        <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <span style="background:#0052cc; color:#fff; font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;">Step 1</span>
+            <strong style="color:#0747a6; font-size:13px;">企画・台本を作成する</strong>
+          </div>
+          <p style="margin:0; font-size:11.5px; color:#475569;">
+            下の緑色の「<strong>＋ 新規企画・台本を作成</strong>」ボタンから、店舗名・キャラクター・冒頭セリフ・台本を入力して登録します。
+          </p>
+        </div>
+        <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <span style="background:#0052cc; color:#fff; font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;">Step 2</span>
+            <strong style="color:#0747a6; font-size:13px;">動画を作成・登録する</strong>
+          </div>
+          <p style="margin:0; font-size:11.5px; color:#475569;">
+            <strong>AI生成</strong>：一覧の「⚡ AI生成」ボタンで自動作成<br>
+            <strong>手動制作</strong>：「🛠️ 手動制作」タブから完成したMP4動画をアップロード
+          </p>
+        </div>
+        <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <span style="background:#0052cc; color:#fff; font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;">Step 3</span>
+            <strong style="color:#0747a6; font-size:13px;">店舗確認・納品完了！</strong>
+          </div>
+          <p style="margin:0; font-size:11.5px; color:#475569;">
+            動画をプレビュー確認して承認すると、店舗側の管理画面に自動反映され、納品完了となります。
+          </p>
+        </div>
+      </div>
+    </div>
+
     <!-- 17機能サブタブメニューバー -->
     <div style="background: #fff; border: 1px solid var(--admin-line); border-radius: 8px; padding: 6px; margin-bottom: 20px; overflow-x: auto; white-space: nowrap; display: flex; gap: 4px;" id="video-subtabs-bar">
       ${VIDEO_SUBTABS.map(tab => `
