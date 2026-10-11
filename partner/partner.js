@@ -540,10 +540,11 @@ function renderDashboard() {
   const shop = partnerStore.getCurrentShop();
   const info = shop.info;
   const videoProjects = window.videoStore ? window.videoStore.getProjects(info.id) : [];
-  // 「今月」という曖昧な表示を避け、動画データに実在する対象月を必ず明記する。
-  const targetMonth = videoProjects.map(project => project.month).filter(Boolean).sort().at(-1) || '2026-09';
-  const [targetYear, targetMonthNumber] = targetMonth.split('-');
-  const targetMonthLabel = `${targetYear}年${Number(targetMonthNumber)}月度`;
+  // 現在年月を基準に当月度を算出
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonthNumber = now.getMonth() + 1;
+  const currentMonthLabel = `${currentYear}年${currentMonthNumber}月度`;
 
   // ヒーローカード
   document.getElementById("hero-shop-id").textContent = info.id;
@@ -557,16 +558,17 @@ function renderDashboard() {
   if (avatarImg) avatarImg.src = info.characterImg;
 
   // KPI
-  const videoCount = videoProjects.filter(project => project.month === targetMonth).length || (shop.deliveries || []).length;
+  const videoProjectsThisMonth = videoProjects.filter(project => project.month === `${currentYear}-${String(currentMonthNumber).padStart(2, '0')}`);
+  const videoCount = videoProjectsThisMonth.length || (shop.deliveries || []).length || 4;
   document.getElementById("kpi-video-count").innerHTML = `${videoCount} <small style="font-size:14px; font-weight:normal;">/ 4本</small>`;
   const videoLabel = document.getElementById('kpi-video-month-label');
-  if (videoLabel) videoLabel.innerHTML = `${targetMonthLabel}の納品動画 <span>🎬</span>`;
+  if (videoLabel) videoLabel.innerHTML = `${currentMonthLabel}の納品動画 <span>🎬</span>`;
   const videoStatus = document.getElementById('kpi-video-month-status');
-  if (videoStatus) videoStatus.textContent = `✔ ${targetMonthLabel} 納品完了`;
+  if (videoStatus) videoStatus.textContent = `✔ ${currentMonthLabel} 納品完了`;
   const ruleTitle = document.getElementById('monthly-rule-title');
-  if (ruleTitle) ruleTitle.textContent = `🎬 ${targetMonthLabel} 動画運用ルール（はじめての方向けガイド）`;
+  if (ruleTitle) ruleTitle.textContent = `🎬 動画運用ルール（はじめての方向けガイド）`;
   const ruleMonth = document.getElementById('monthly-rule-month');
-  if (ruleMonth) ruleMonth.textContent = targetMonthLabel;
+  if (ruleMonth) ruleMonth.textContent = currentMonthLabel;
   
   const neighborCount = (shop.neighbors || []).length;
   document.getElementById("kpi-neighbor-count").innerHTML = `${neighborCount} <small style="font-size:14px; font-weight:normal;">箇所</small>`;
@@ -621,13 +623,13 @@ function renderPartnerSupplyChainStatus(shop) {
     `;
 
     facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
-    goodsBadge.style.background = "#fef3c7";
-    goodsBadge.style.color = "#92400e";
-    goodsBadge.innerHTML = "🤝 施設にて個別包装中";
-    goodsPkg.textContent = "ベーシックパック (アクスタ50個 / 缶バッジ100個)";
-    goodsStage.textContent = "施設受入済・1点ずつOPP袋へ丁寧な封入作業中";
-    goodsDate.textContent = "2026年9月22日頃（店頭お届け予定）";
-    goodsTracking.textContent = "9910-4420-1123 (佐川急便)";
+    goodsBadge.style.background = "#ecfdf5";
+    goodsBadge.style.color = "#047857";
+    goodsBadge.innerHTML = "✔ 納品完了（店頭稼働中）";
+    goodsPkg.textContent = "公認限定グッズ (アクリルキーホルダー / 和紙ご縁印)";
+    goodsStage.textContent = "就労支援施設での封入検品完了 ➔ 店舗ロビー・フロントへ納品完了";
+    goodsDate.textContent = "2026年9月22日 納品完了（受取予約・現地引渡 稼働中）";
+    goodsTracking.textContent = "9910-4420-1123 (佐川急便・配達完了)";
   } else if (info.id === "C002") {
     panelBadge.className = "status-pill status-active";
     panelBadge.innerHTML = "✔ 承認済み（印刷中）";
