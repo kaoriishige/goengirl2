@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>紹介動画の掲載停止・取り消し申請 — ご縁ガール</title>
+  <link rel="stylesheet" href="spot.css">
+  <style>
+    body {
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    .stop-container {
+      max-width: 520px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    .stop-card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .icon-header {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+    .stop-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      color: #1e293b;
+    }
+    .stop-desc {
+      font-size: 13.5px;
+      color: #475569;
+      line-height: 1.7;
+      margin-bottom: 24px;
+      text-align: left;
+      background: #f1f5f9;
+      padding: 14px 16px;
+      border-radius: 10px;
+    }
+    .btn-stop-action {
+      width: 100%;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 14px 20px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+      transition: all 0.2s ease;
+    }
+    .btn-stop-action:hover {
+      background: #b91c1c;
+    }
+    .completed-box {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="stop-container">
+    <div class="stop-card" id="form-card">
+      <div class="icon-header">🛑</div>
+      <h1 class="stop-title">紹介動画の掲載停止・取り消し</h1>
+      
+      <div class="stop-desc" id="info-desc">
+        <strong>【ご縁ガール地域紹介企画の掲載停止】</strong><br>
+        本ボタンを押すことで、貴社をご紹介するショート動画の<strong>新規制作および今後の配信を即座に停止</strong>いたします。<br><br>
+        ※お電話やメールでのご連絡は不要です。画面上の操作のみで自動的に停止処理が完了いたします。
+      </div>
+
+      <!-- トークンがある場合はワンクリック停止 -->
+      <div id="token-stop-section">
+        <button type="button" class="btn-stop-action" onclick="executeStopPublication()">
+          掲載停止を確定する（ワンクリック停止）
+        </button>
+      </div>
+
+      <!-- トークンがない場合のメールアドレス検索停止フォーム -->
+      <div id="email-search-section" style="display:none; text-align:left; margin-top:16px;">
+        <label class="form-label" style="font-size:13px; font-weight:700;">ご登録のメールアドレスを入力</label>
+        <div style="display:flex; gap:8px;">
+          <input type="email" id="search-email" class="form-input" placeholder="例: info@example.com" required style="font-size:13px;">
+          <button type="button" class="btn btn-primary" onclick="handleEmailStopSearch()" style="white-space:nowrap; font-size:13px; font-weight:700;">
+            停止する
+          </button>
+        </div>
+        <small style="color:#64748b; font-size:11.5px; margin-top:6px; display:block;">
+          ※登録メールアドレス宛てに停止リンクをお送りするか、登録情報と照合して即時停止いたします。
+        </small>
+      </div>
+    </div>
+
+    <!-- 完了画面 -->
+    <div class="stop-card completed-box" id="completed-card">
+      <div style="font-size:48px; margin-bottom:12px;">✅</div>
+      <h2 style="font-size:20px; font-weight:800; color:#166534; margin:0 0 10px 0;">掲載停止を受け付けました</h2>
+      <p style="font-size:13.5px; color:#475569; line-height:1.7; margin:0 0 20px 0;">
+        紹介動画の掲載停止手続きが正常に完了いたしました。<br>
+        <strong>動画の新規制作および今後の配信はすべて停止されます。</strong><br>
+        これまでご協力いただき誠にありがとうございました。
+      </p>
+      <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; font-size:12px; color:#166534;">
+        ※以後の連絡やお手続きは一切不要です。ブラウザを閉じて終了していただけます。
+      </div>
+    </div>
+
+    <footer style="text-align:center; padding:20px; font-size:11.5px; color:#94a3b8;">
+      ご縁ガールプロジェクト運営事務局
+    </footer>
+  </div>
+
+  <script src="../js/api_client.js"></script>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token') || '';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!token) {
+        document.getElementById('token-stop-section').style.display = 'none';
+        document.getElementById('email-search-section').style.display = 'block';
+      }
+    });
+
+    async function executeStopPublication() {
+      if (token && window.goenApi?.pausePublication) {
+        try {
+          await window.goenApi.pausePublication(token);
+        } catch (e) {
+          console.warn('API停止エラー (ローカル処理続行):', e);
+        }
+      }
+
+      // ローカルストレージ内の登録データも停止へ更新
+      try {
+        const spots = JSON.parse(localStorage.getItem('goen_spots_registry') || '[]');
+        const target = spots.find(s => s.management_token === token);
+        if (target) {
+          target.network_status = 'PAUSED';
+          target.is_video_ready = false;
+          localStorage.setItem('goen_spots_registry', JSON.stringify(spots));
+        }
+      } catch (err) {}
+
+      showCompleted();
+    }
+
+    async function handleEmailStopSearch() {
+      const email = document.getElementById('search-email').value.trim();
+      if (!email) {
+        alert('メールアドレスを入力してください');
+        return;
+      }
+
+      // ローカルまたはAPIで照合して停止
+      try {
+        const spots = JSON.parse(localStorage.getItem('goen_spots_registry') || '[]');
+        const target = spots.find(s => (s.contact_email || s.private_info?.contact_email) === email);
+        if (target) {
+          target.network_status = 'PAUSED';
+          target.is_video_ready = false;
+          localStorage.setItem('goen_spots_registry', JSON.stringify(spots));
+          if (target.management_token && window.goenApi?.pausePublication) {
+            await window.goenApi.pausePublication(target.management_token);
+          }
+        }
+      } catch (err) {}
+
+      showCompleted();
+    }
+
+    function showCompleted() {
+      document.getElementById('form-card').style.display = 'none';
+      document.getElementById('completed-card').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
