@@ -329,18 +329,23 @@
             </div>
           </div>
 
-          <!-- 使用許諾確認ボックス（最重要！） -->
-          <div style="background: #ffffff; border: 2px solid #00875a; border-radius: 8px; padding: 14px 16px; margin-top: 18px;">
-            <label style="font-size: 13.5px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #172b4d; font-weight: 700; line-height: 1.6;">
-              <input id="reg-url-consent" type="checkbox" required checked style="margin-top: 4px; transform: scale(1.3); accent-color: #00875a;">
+          <!-- 使用許諾確認ボックス（全参加店舗による配信許可 ＆ 配信前事前確認ルール） -->
+          <div style="background: #f0fdf4; border: 2px solid #16a34a; border-radius: 10px; padding: 18px 20px; margin-top: 20px; box-shadow: 0 2px 8px rgba(22,163,74,0.1);">
+            <label style="font-size: 13.5px; display: flex; align-items: flex-start; gap: 12px; cursor: pointer; color: #14532d; font-weight: 800; line-height: 1.65;">
+              <input id="reg-url-consent" type="checkbox" required checked style="margin-top: 3px; transform: scale(1.35); accent-color: #16a34a;">
               <span>
-                【素材・情報利用の確認（必須）】<br>
-                上記に入力した公式ホームページ、Googleマップ、SNS等に掲載されている公式情報・写真を、ご縁ガールの地域紹介ショート動画（30〜60秒）の制作および公式SNS配信に使用することを承諾します。
+                【素材・情報利用および動画配信の承諾（必須）】<br>
+                ご縁ガールプロジェクトに参加しているすべての提携企業・店舗が、上記に入力した公式ホームページ、Googleマップ、SNS等に掲載されている情報・写真をもとに貴社の地域紹介ショート動画（30〜60秒）を制作し、各社の公式SNS等で配信することを許可・承諾します。
               </span>
             </label>
-            <p style="font-size: 11.5px; color: #006644; margin: 8px 0 0 24px; line-height: 1.5;">
-              ※完全無料の地域紹介企画であり、登録料・制作費・掲載料等の費用請求は一切ございません。動画完成後にもご確認いただけます。
-            </p>
+            <div style="background: #ffffff; border: 1.5px solid #86efac; border-radius: 8px; padding: 12px 14px; margin-top: 10px; margin-left: 28px; font-size: 12.5px; color: #166534; line-height: 1.65;">
+              <strong style="color: #15803d; display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 4px;">
+                <span>🛡️</span> トラブル防止と安心のお約束（配信前確認ルール）
+              </strong>
+              ・<strong>【配信前の事前確認】：</strong>制作された動画は、SNS公開前に<strong>必ず事前に貴社へ確認用動画をお送りします</strong>。貴社が内容を確認し、ご了承（承認）をいただいた後にのみ配信されます。勝手に公開される心配は一切ございません。<br>
+              ・<strong>【完全無料】：</strong>登録料・制作費・掲載料等の費用請求は一切ございません（参加店舗の無料紹介枠として制作・配信されます）。<br>
+              ・<strong>【いつでも停止可能】：</strong>配信後も含め、いつでも掲載停止のご希望をいただけます。
+            </div>
           </div>
         </section>
 
@@ -598,7 +603,15 @@
           </div>
         </section>
 
-        <label style="font-size:13px; display:flex; align-items:flex-start; gap:8px; cursor:pointer;"><input id="reg-confirm" type="checkbox" required checked style="margin-top:4px; transform:scale(1.2); accent-color:#0052cc;"><span>入力した内容は自施設の公式情報（各種URLおよび登録内容）であり、ご縁ガールの地域紹介ショート動画（30〜60秒）の制作および公式SNS配信に使用されることを承諾・確認しました。</span></label>
+        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; margin-top: 20px; margin-bottom: 4px;">
+          <label style="font-size: 13.5px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #1e293b; font-weight: 700; line-height: 1.6;">
+            <input id="reg-confirm" type="checkbox" required checked style="margin-top: 3px; transform: scale(1.3); accent-color: #0284c7;">
+            <span>
+              入力内容は自社の公式情報（各種URLおよび登録内容）であり、ご縁ガールプロジェクトに参加するすべての提携企業・店舗が貴社の紹介動画を制作し、公式SNS等で配信することを許可・承諾します。<br>
+              <strong style="color: #0284c7; font-weight: 700; display: block; margin-top: 4px;">※トラブル防止のため、動画配信前に必ず事前に貴社へ確認用動画が届きます。貴社が内容を確認し、ご了承（承認）した後にのみ配信されます（完全無料・勝手な公開はありません）。</strong>
+            </span>
+          </label>
+        </div>
         <div class="btn-group" style="margin-top: 20px;">
           <button type="submit" class="btn btn-primary" id="btn-submit-registration" style="padding: 14px 28px; font-size: 16px; font-weight: 800; width: 100%; justify-content: center; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.3);">
             <span>🚀 公式URLで使用許諾・登録する（動画制作へ進む）</span>
