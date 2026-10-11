@@ -126,18 +126,57 @@ function calculateFormalQuote() {
 
   const elTimingNote = document.getElementById("summary-payment-timing-note");
   if (elTimingNote) {
-    elTimingNote.textContent = `※ 初回お支払い（初期導入費＋初月分）：${formatYen(firstPaymentAmount)}（税込）`;
+    elTimingNote.textContent = `※ 初回お支払い（初期導入費＋${videoPlan === "annual" ? "年間一括分" : "初月分"}）：${formatYen(firstPaymentAmount)}（税込）`;
   }
+
+  // --- 決済方法の動画プラン連動表示制御 ---
+  const monthlyCont = document.getElementById("payment-video-monthly-container");
+  const annualCont = document.getElementById("payment-video-annual-container");
+  const videoHint = document.getElementById("payment-video-hint");
+  if (videoPlan === "monthly") {
+    if (monthlyCont) monthlyCont.style.display = "grid";
+    if (annualCont) annualCont.style.display = "none";
+    if (videoHint) videoHint.innerHTML = "※ 毎月継続の「月額前払いプラン」のため、決済方法は<strong>「クレジットカード（毎月自動）」</strong>または<strong>「口座引き落とし（口座振替）」</strong>となります。";
+  } else {
+    if (monthlyCont) monthlyCont.style.display = "none";
+    if (annualCont) annualCont.style.display = "grid";
+    if (videoHint) videoHint.innerHTML = "※ 一括払いの「初年度年間一括前払いプラン」のため、決済方法は<strong>「クレジットカード（一括）」</strong>または<strong>「請求書払い（銀行振込）」</strong>となります。";
+  }
+
+  // 選択された決済方法ラベルの取得
+  const paymentInit = document.querySelector('input[name="payment_init"]:checked')?.value || "credit_card";
+  const paymentInitLabel = paymentInit === "credit_card" ? "クレジットカード決済" : "請求書払い（銀行振込）";
+
+  let paymentVideo = "credit_card";
+  let paymentVideoLabel = "クレジットカード（毎月自動）";
+  if (videoPlan === "monthly") {
+    paymentVideo = document.querySelector('input[name="payment_video_monthly"]:checked')?.value || "credit_card";
+    paymentVideoLabel = paymentVideo === "credit_card" ? "クレジットカード（毎月自動）" : "口座引き落とし（口座振替）";
+  } else {
+    paymentVideo = document.querySelector('input[name="payment_video_annual"]:checked')?.value || "credit_card";
+    paymentVideoLabel = paymentVideo === "credit_card" ? "クレジットカード（一括決済）" : "請求書払い（銀行振込）";
+  }
+
+  const elSumInitPay = document.getElementById("summary-payment-init-label");
+  if (elSumInitPay) elSumInitPay.textContent = paymentInitLabel;
+
+  const elSumVideoPay = document.getElementById("summary-payment-video-label");
+  if (elSumVideoPay) elSumVideoPay.textContent = paymentVideoLabel;
 
   return {
     panelData,
     goodsTotalCost,
     initialTotal,
+    videoPlan,
     videoData,
     postData,
     monthlyRunningTotal,
     firstPaymentAmount,
-    grandTotal
+    grandTotal,
+    paymentInit,
+    paymentInitLabel,
+    paymentVideo,
+    paymentVideoLabel
   };
 }
 
@@ -236,14 +275,10 @@ function handleFormalApplySubmit(event) {
   };
   const character = charNames[charChoice] || "狩野みるく";
 
-  // 決済方法
-  const paymentMethod = document.querySelector('input[name="payment_method"]:checked')?.value || "credit_card";
-  const paymentMethodLabel = paymentMethod === "credit_card"
-    ? "クレジットカード決済（Stripe完全自動化・継続課金）"
-    : "銀行口座引き落とし（Web口座振替自動引落）";
-
   // 計算値の取得
   const quote = calculateFormalQuote();
+
+  const paymentSummary = `初期費用: ${quote.paymentInitLabel} / 動画制作: ${quote.paymentVideoLabel}`;
 
   // 3. 店舗DBへの保存
   let partnerDb = {};
@@ -274,7 +309,9 @@ function handleFormalApplySubmit(event) {
       status: "契約中",
       password: password,
       startDate: startDate,
-      paymentMethod: paymentMethodLabel,
+      paymentInitMethod: quote.paymentInitLabel,
+      paymentVideoMethod: quote.paymentVideoLabel,
+      paymentMethod: paymentSummary,
       contractDate: new Date().toISOString().split("T")[0],
       firstPaymentAmount: quote.firstPaymentAmount,
       monthlyRunningAmount: quote.monthlyRunningTotal,
@@ -332,8 +369,9 @@ function handleFormalApplySubmit(event) {
     const elPayDesc = document.getElementById("success-payment-desc");
     if (elPayDesc) {
       elPayDesc.innerHTML = `
-        <div style="margin-bottom: 4px;">・決済方法：<strong>${paymentMethodLabel}</strong></div>
-        <div style="margin-bottom: 4px;">・初回ご請求額：<strong style="color: #b01b4c; font-size: 15px;">${formatYen(quote.firstPaymentAmount)}</strong>（初期導入費＋初月分）</div>
+        <div style="margin-bottom: 4px;">・初期費用決済（パネル・グッズ）：<strong>${quote.paymentInitLabel}</strong></div>
+        <div style="margin-bottom: 4px;">・動画制作決済（月4本）：<strong>${quote.paymentVideoLabel}</strong></div>
+        <div style="margin-bottom: 4px;">・初回ご請求額：<strong style="color: #b01b4c; font-size: 15px;">${formatYen(quote.firstPaymentAmount)}</strong>（初期導入費＋${quote.videoPlan === "annual" ? "年間一括分" : "初月分"}）</div>
         <div>・翌月以降月額：<strong>${formatYen(quote.monthlyRunningTotal)} / 月</strong></div>
       `;
     }

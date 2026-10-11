@@ -346,31 +346,97 @@
                 </div>
               </div>
 
-              <!-- ⑤ 決済方法の選択（完全自動化対応） -->
+              <!-- ⑤ 決済方法の選択（パネル・グッズ ＆ 動画制作） -->
               <div class="package-section-block">
                 <div class="block-title-row">
                   <span class="block-num">5</span>
-                  <h3 class="block-title">決済方法の選択（完全自動化対応・契約書第13条）</h3>
+                  <h3 class="block-title">決済方法の選択（契約書第13条準拠）</h3>
+                </div>
+                <p style="font-size: 13px; color: #64748b; margin-bottom: 1.25rem;">
+                  ご縁ガールでは、都度発生する「初期費用（パネル・グッズ）」と継続的な「動画制作料金」の性質に合わせて最適な決済方法をお選びいただけます。
+                </p>
+
+                <!-- 5-A: パネル・グッズ代金（初期費用） -->
+                <div class="payment-group-box" style="margin-bottom: 1.5rem; padding: 1.2rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
+                    <span style="font-size: 11px; font-weight: 800; background: #0052cc; color: #fff; padding: 2px 7px; border-radius: 4px;">初期費用</span>
+                    <strong style="font-size: 14px; color: #1e293b;">① パネル・グッズ代金のお支払い方法</strong>
+                  </div>
+                  <p style="font-size: 12px; color: #64748b; margin-bottom: 0.85rem;">
+                    ※ パネルおよび指定導入グッズは毎月発生する費用ではないため、<strong>「クレジットカード」</strong>または<strong>「請求書払い」</strong>となります。
+                  </p>
+
+                  <div class="choice-cards-grid">
+                    <label class="choice-box">
+                      <input type="radio" name="payment_init" value="credit_card" checked onchange="calculateFormalQuote()">
+                      <div class="choice-box-inner">
+                        <div class="choice-badge-rec">即日完了・推奨</div>
+                        <strong class="choice-title">💳 クレジットカード決済 (Stripe)</strong>
+                        <p class="choice-desc">手数料無料。お申し込み完了後、即時オンライン決済画面へご案内いたします。</p>
+                      </div>
+                    </label>
+
+                    <label class="choice-box">
+                      <input type="radio" name="payment_init" value="invoice" onchange="calculateFormalQuote()">
+                      <div class="choice-box-inner">
+                        <strong class="choice-title">📄 請求書払い（銀行振込）</strong>
+                        <p class="choice-desc">インボイス（適格請求書）を発行。パネル製造着手前までに指定銀行口座へお振込みいただけます。</p>
+                      </div>
+                    </label>
+                  </div>
                 </div>
 
-                <div class="choice-cards-grid">
-                  <label class="choice-box">
-                    <input type="radio" name="payment_method" value="credit_card" checked onchange="calculateFormalQuote()">
-                    <div class="choice-box-inner">
-                      <div class="choice-badge-rec">即日完了・推奨</div>
-                      <strong class="choice-title">💳 クレジットカード決済 (Stripe)</strong>
-                      <p class="choice-desc">初期費用（パネル＋指定グッズ）の即時自動決済、および毎月の月額料金の完全自動引き落としに対応。</p>
-                    </div>
-                  </label>
+                <!-- 5-B: 動画制作料金（プラン連動） -->
+                <div class="payment-group-box" style="padding: 1.2rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
+                    <span style="font-size: 11px; font-weight: 800; background: #0d9488; color: #fff; padding: 2px 7px; border-radius: 4px;">動画制作</span>
+                    <strong style="font-size: 14px; color: #1e293b;">② 動画制作料金（月4本）のお支払い方法</strong>
+                  </div>
+                  <p id="payment-video-hint" style="font-size: 12px; color: #64748b; margin-bottom: 0.85rem;">
+                    ※ 上記の「③ 初年度動画制作プラン」の選択に合わせて決済方法をお選びください。
+                  </p>
 
-                  <label class="choice-box">
-                    <input type="radio" name="payment_method" value="bank_debit" onchange="calculateFormalQuote()">
-                    <div class="choice-box-inner">
-                      <strong class="choice-title">🏦 銀行口座引き落とし（口座振替）</strong>
-                      <p class="choice-desc">印鑑不要のWeb口座振替受付。全国のメガバンク・地銀・ゆうちょ口座から毎月自動で引き落とされます。</p>
-                    </div>
-                  </label>
+                  <!-- 月額プラン選択時の決済選択肢（クレカ / 口座引き落とし） -->
+                  <div id="payment-video-monthly-container" class="choice-cards-grid">
+                    <label class="choice-box">
+                      <input type="radio" name="payment_video_monthly" value="credit_card" checked onchange="calculateFormalQuote()">
+                      <div class="choice-box-inner">
+                        <div class="choice-badge-rec">完全自動・推奨</div>
+                        <strong class="choice-title">💳 クレジットカード（毎月自動）</strong>
+                        <p class="choice-desc">毎月の月額制作費（¥11,000/月）をクレジットカードから完全自動引き落とし。カードポイントも付与。</p>
+                      </div>
+                    </label>
+
+                    <label class="choice-box">
+                      <input type="radio" name="payment_video_monthly" value="bank_debit" onchange="calculateFormalQuote()">
+                      <div class="choice-box-inner">
+                        <strong class="choice-title">🏦 口座引き落とし（口座振替）</strong>
+                        <p class="choice-desc">印鑑不要のWeb口座振替。全国の都市銀行・地方銀行・ゆうちょ等のご指定口座から毎月自動引き落とし。</p>
+                      </div>
+                    </label>
+                  </div>
+
+                  <!-- 年間一括プラン選択時の決済選択肢（クレカ / 請求書払い） -->
+                  <div id="payment-video-annual-container" class="choice-cards-grid" style="display: none;">
+                    <label class="choice-box">
+                      <input type="radio" name="payment_video_annual" value="credit_card" checked onchange="calculateFormalQuote()">
+                      <div class="choice-box-inner">
+                        <div class="choice-badge-rec">即日完了・推奨</div>
+                        <strong class="choice-title">💳 クレジットカード（一括決済）</strong>
+                        <p class="choice-desc">初年度1年分（¥110,000）を一括カード決済。手数料無料で即時に契約手続きが完了します。</p>
+                      </div>
+                    </label>
+
+                    <label class="choice-box">
+                      <input type="radio" name="payment_video_annual" value="invoice" onchange="calculateFormalQuote()">
+                      <div class="choice-box-inner">
+                        <strong class="choice-title">📄 請求書払い（銀行振込）</strong>
+                        <p class="choice-desc">初年度一括の適格請求書（インボイス）を発行。契約締結後に指定銀行口座へお振込みいただけます。</p>
+                      </div>
+                    </label>
+                  </div>
                 </div>
+
               </div>
             </section>
 
@@ -494,6 +560,21 @@
                 <small class="grand-note" id="summary-payment-timing-note">
                   ※ 初回お支払い（初期導入費＋初月分）：¥236,000（税込）
                 </small>
+              </div>
+
+              <!-- 決済方法サマリー -->
+              <div class="quote-payment-methods-box" style="margin-top: 1rem; padding: 0.85rem 1rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px; color: #475569;">
+                <div style="font-weight: 700; color: #1e293b; margin-bottom: 6px; display: flex; align-items: center; gap: 5px;">
+                  <span>💳</span><span>選択中のお支払い方法</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+                  <span>初期費用（パネル・グッズ）：</span>
+                  <strong id="summary-payment-init-label" style="color: #0052cc;">クレジットカード</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span>動画制作（月4本）：</span>
+                  <strong id="summary-payment-video-label" style="color: #0d9488;">クレジットカード（毎月自動）</strong>
+                </div>
               </div>
             </div>
 
