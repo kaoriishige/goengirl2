@@ -212,7 +212,7 @@ function showInvitationView() {
 
   const sourceMsg = document.getElementById('invite-source-message');
   if (sourceMsg) {
-    sourceMsg.textContent = 'ご縁ガールプロジェクトの紹介先企業・店舗様へ、紹介動画配信のご案内と素材登録です。';
+    sourceMsg.innerHTML = '近隣の提携企業・店舗様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。';
   }
   setupRegistrationDropzone();
 }
@@ -423,7 +423,7 @@ async function verifyInvitation() {
         document.getElementById('loading-view').style.display = 'none';
         document.getElementById('invite-view').style.display = 'block';
         const inv = res.data.invitation;
-        document.getElementById('invite-source-message').textContent = `${inv.source_store_name} 様から、地域紹介のご招待が届いています。`;
+        document.getElementById('invite-source-message').innerHTML = `<strong>${inv.source_store_name} 様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
 
         // 依頼元の店舗情報やURLパラメータから動画とキャラクターを自動連動
         let targetChar = paramChar || 'milk';
