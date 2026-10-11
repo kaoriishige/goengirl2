@@ -1,3 +1,40 @@
+
+// 企業・店舗マスター情報のサニタイズ＆破損防止関数
+function cleanAndSanitizeCompany(c) {
+  if (!c) return c;
+  const isUndef = (v) => v === undefined || v === null || v === "undefined" || v === "null" || v === "";
+
+  // C001 (那須ミッドシティホテル) の正規マスター補完
+  if (c.id === "C001" || c.name?.includes("那須ミッドシティ")) {
+    if (isUndef(c.representative)) c.representative = "支配人 (泉 道夫)";
+    if (isUndef(c.phone)) c.phone = "0287-67-2000";
+    if (isUndef(c.email)) c.email = "info@nasumidcity.com";
+    if (isUndef(c.address)) c.address = "栃木県那須塩原市方京1-1-10";
+  }
+
+  // 一般店舗向けの別名プロパティ探索＆サニタイズ
+  if (isUndef(c.representative)) {
+    c.representative = c.contactName || c.contact || c.rep || c.representativeName || "";
+  }
+  if (isUndef(c.phone)) {
+    c.phone = c.tel || c.phoneNumber || "";
+  }
+  if (isUndef(c.email)) {
+    c.email = c.mail || c.mailAddress || "";
+  }
+  if (isUndef(c.address)) {
+    c.address = c.location || c.addr || "";
+  }
+
+  // 文字列 "undefined" や "null" が紛れ込んでいたら除去
+  if (c.representative === "undefined" || c.representative === "null") c.representative = "";
+  if (c.phone === "undefined" || c.phone === "null") c.phone = "";
+  if (c.email === "undefined" || c.email === "null") c.email = "";
+  if (c.address === "undefined" || c.address === "null") c.address = "";
+
+  return c;
+}
+
 // Clean Data Template (Zero State for Testing & Production)
 const DEFAULT_DATA = {
   companies: [
