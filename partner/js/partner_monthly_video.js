@@ -149,135 +149,146 @@ function renderPartnerMonthlyVideoSection() {
       </div>
     ` : ''}
 
-    <!-- 今月の動画4本 カードグリッド -->
+<!-- 今月の動画4本 カードグリッド -->
     <div style="margin-bottom: 30px;">
       ${projects.length > 0 ? "" : '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px 20px; margin-bottom:18px; font-size:13px; color:#64748b; text-align:center;">現在、動画を制作・準備中です。</div>'}
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+      
+      <!-- 一括承認ヘッダー -->
+      <div style="background: linear-gradient(135deg, #f0fdf4, #e6fffa); border: 1.5px solid #86efac; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
         <div>
-          <h3 style="font-size: 17px; font-weight: 800; color: #0f172a; margin: 0 0 4px;">🎬 ${targetMonthLabel} 配信動画（全4本）</h3>
-          <p style="font-size: 12px; color: #64748b; margin: 0;">完成した動画を再生してご確認ください。「ワンタップ承認」を押すと承認が完了し、動画ダウンロードやSNS投稿ができます。</p>
+          <h3 style="font-size: 18px; font-weight: 800; color: #065f46; margin: 0 0 6px; display: flex; align-items: center; gap: 8px;">
+            <span>🎬</span> ${targetMonthLabel} 配信動画（全4本）
+          </h3>
+          <p style="font-size: 13px; color: #047857; margin: 0; line-height: 1.5;">
+            動画をご確認いただき、緑色の<strong>「ワンタップ承認」</strong>ボタンを押してください。承認後、動画ダウンロードやSNS投稿文のコピーが即座に可能です。
+          </p>
         </div>
-        <span class="badge badge-success" style="font-size: 12px; padding: 5px 12px; border-radius: 6px;">${targetMonthLabel} 4本編成完了</span>
-      </div>`;
+        <div>
+          <button type="button" class="btn" style="padding: 12px 20px; font-size: 14px; font-weight: 800; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); display: inline-flex; align-items: center; gap: 6px;" onclick="approveAllVideosFromPartner()">
+            <span>✅</span> 今月4本の動画を一括ワンタップ承認
+          </button>
+        </div>
+      </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
+      <!-- 4本動画カードグリッド -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
         ${projects.map((p, idx) => {
           const isDelivered = p.status === "納品済み";
           const isApproved = p.status === "承認済み";
-          const isReviewWait = p.status === "店舗確認待ち" || p.status === "運営確認待ち";
-          const isPreviewSample = p.delivery_type === "PREVIEW_DEMO" || p.delivery_type === "PREVIEW";
+          const isDone = isDelivered || isApproved;
           
-          let cardBorder = "#e2e8f0";
-          if (isDelivered) cardBorder = "#10b981";
-          else if (isReviewWait) cardBorder = "#f59e0b";
+          let cardBorder = isDone ? "#10b981" : "#0284c7";
+          let badgeBg = isDone ? "#dcfce7" : "#e0f2fe";
+          let badgeColor = isDone ? "#166534" : "#0369a1";
+          let statusLabel = isDone ? "✅ 承認受取済" : "⏳ 未承認（確認待ち）";
 
           return `
             <div style="border: 2px solid ${cardBorder}; border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.06); display: flex; flex-direction: column;">
               <!-- カードヘッダー -->
               <div style="padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="font-size: 14px; font-weight: 800; color: #0284c7;">#第${p.slot_no}本目</span>
+                  <span style="font-size: 15px; font-weight: 800; color: #0284c7;">#第${p.slot_no}本目</span>
                   ${p.type === "self" 
                     ? `<span style="background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;">🏢 自店体験動画</span>`
                     : `<span style="background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;">🤝 地域・近隣紹介</span>`
                   }
                 </div>
-                <span class="badge ${isDelivered ? "badge-success" : isReviewWait ? "badge-warning" : "badge-info"}" style="font-size: 11px;">
-                  ${escapeHtml(p.status)}
+                <span style="font-size: 11.5px; font-weight: 800; background: ${badgeBg}; color: ${badgeColor}; padding: 3px 8px; border-radius: 6px;">
+                  ${statusLabel}
                 </span>
               </div>
 
               <!-- カードボディ -->
               <div style="padding: 16px; flex: 1;">
                 <div style="font-size: 11px; background: #f1f5f9; display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 700; color: #475569; margin-bottom: 8px;">
-                  企画分類: ${escapeHtml(p.theme_category)}
+                  企画分類: ${escapeHtml(p.theme_category || "おすすめPR")}
                 </div>
-                <h4 style="margin: 0 0 8px; font-size: 13px; font-weight: 700; line-height: 1.5; color: #1e293b;">
+                <h4 style="margin: 0 0 10px; font-size: 14px; font-weight: 700; line-height: 1.5; color: #1e293b;">
                   ${escapeHtml(p.title)}
                 </h4>
 
+                <!-- 動画プレイヤー -->
                 ${p.video_url ? `
-                  <div style="margin: 0 0 12px; border: 1px solid ${isPreviewSample ? '#f59e0b' : p.is_demo_delivery ? '#38bdf8' : '#dbe4ee'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
-                    ${p.is_demo_delivery ? `<div style="font-size:11px;font-weight:800;color:${isPreviewSample ? '#b45309' : '#0369a1'};margin-bottom:6px;">${isPreviewSample ? '▶ 確認用SAMPLE動画｜紹介元・紹介先が確認する表示例' : '▶ 本納品動画｜紹介元だけが受け取る表示例（SAMPLEなし）'}</div>` : ''}
+                  <div style="margin: 0 0 14px; border: 1px solid ${isDone ? '#86efac' : '#bae6fd'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
                     <div style="position:relative;">
                       <video controls preload="metadata" playsinline style="width:100%;max-height:360px;border-radius:6px;background:#0f172a;display:block;">
                         <source src="${escapeHtml(p.video_url)}" type="video/mp4">お使いのブラウザは動画再生に対応していません。
                       </video>
-                      ${isPreviewSample ? '<div aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;border-radius:6px;"><span style="transform:rotate(-22deg);font-size:clamp(28px,7vw,54px);font-weight:900;letter-spacing:.12em;color:rgba(255,255,255,.84);text-shadow:0 2px 5px rgba(0,0,0,.75);border:3px solid rgba(255,255,255,.8);padding:6px 14px;">SAMPLE<br><small style="font-size:.36em;letter-spacing:.08em;">確認用動画</small></span></div>' : ''}
                     </div>
                   </div>
                 ` : ''}
+
+                <!-- ★★★ 最重要：ワンタップ承認・受取ボタンエリア ★★★ -->
+                ${!isDone ? `
+                  <div style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 10px; padding: 14px; margin-bottom: 14px; text-align: center; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);">
+                    <div style="font-size: 12.5px; font-weight: 700; color: #065f46; margin-bottom: 8px;">
+                      👇 動画を確認後、下のボタンを押してください
+                    </div>
+                    <button type="button" class="btn" style="width: 100%; padding: 13px; font-size: 15px; font-weight: 800; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="approveVideoFromPartner('${p.project_id}')">
+                      <span style="font-size: 18px;">✅</span> この動画をワンタップ承認する（納品受取）
+                    </button>
+                    <div style="margin-top: 8px;">
+                      <button type="button" style="background: none; border: none; color: #64748b; font-size: 11.5px; text-decoration: underline; cursor: pointer;" onclick="openRevisionRequestModal('${p.project_id}')">
+                        ※ 修正・変更指示がある場合はこちら（秒数指定）
+                      </button>
+                    </div>
+                  </div>
+                ` : `
+                  <div style="background: #ecfdf5; border: 1.5px solid #059669; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                      <span style="color: #065f46; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                        <span>✔</span> 承認受取済み（納品完了）
+                      </span>
+                      <span style="font-size: 11px; background: #059669; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700;">受取完了</span>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                      <a href="${p.video_url}" download class="btn btn-primary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; text-align: center; text-decoration: none; border-radius: 6px; background: #0284c7; color: #fff; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                        <span>⬇ 動画DL</span>
+                      </a>
+                      <button type="button" class="btn btn-secondary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; border-radius: 6px; background: #fff; color: #0284c7; border: 1.5px solid #0284c7; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="copyPartnerCaption('${p.project_id}')">
+                        <span>📋 SNS投稿文コピー</span>
+                      </button>
+                    </div>
+                  </div>
+                `}
                 
-                <div style="background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 11px; color: #92400e; line-height: 1.5;">
+                <div style="background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 11px; color: #92400e; line-height: 1.5;">
                   <strong>冒頭3秒の惹きつけ:</strong><br>
-                  ${escapeHtml(p.hook_3sec)}
+                  ${escapeHtml(p.hook_3sec || "")}
                 </div>
 
-                <p style="font-size: 11px; color: #64748b; line-height: 1.6; margin: 0 0 12px;">
-                  ${escapeHtml(p.script_summary)}
+                <p style="font-size: 11.5px; color: #64748b; line-height: 1.6; margin: 0 0 10px;">
+                  ${escapeHtml(p.script_summary || "")}
                 </p>
 
                 ${p.target_spot ? `
-                  <div style="font-size: 11px; color: #0369a1; background: #e0f2fe; padding: 6px 10px; border-radius: 6px; margin-bottom: 12px;">
+                  <div style="font-size: 11px; color: #0369a1; background: #e0f2fe; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px;">
                     📍 紹介先: <strong>${escapeHtml(p.target_spot)}</strong> (掲載許諾済・素材提供済)
-                  </div>
-                ` : ""}
-
-                ${p.sns_posted ? `
-                  <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px; font-size: 11px; color: #166534;">
-                    ✔ SNS投稿完了報告済！<br>
-                    <a href="${p.sns_post_url}" target="_blank" style="color: #0284c7; font-weight: 700;">Instagramリール投稿を見る ↗</a>
-                    <div style="margin-top: 4px; font-size: 10px; color: #555;">
-                      再生数: ${(p.metrics?.views || 0).toLocaleString()}回 | 保存: ${p.metrics?.saves || 0}件 | チェックイン送客: ${p.metrics?.checkins || 0}人
-                    </div>
                   </div>
                 ` : ""}
               </div>
 
               <!-- カードアクションフッター -->
-              <div style="padding: 12px 16px; background: #fafafa; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
-                ${isDelivered ? `
-                  <!-- 巡礼ルート & 公式SNS同時配信バッジ -->
-                  ${p.target_spot ? `
-                    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:8px 10px; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
-                      <span style="color:#1e40af; font-weight:700;">🗺️ 【自店 ➔ ${escapeHtml(p.target_spot)}】散歩巡礼ルート</span>
-                      <a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent((window.currentPartner?.info?.name || '那須塩原') + ' ' + (window.currentPartner?.info?.address || ''))}&destination=${encodeURIComponent(p.target_spot)}" target="_blank" style="color:#0284c7; font-weight:700; text-decoration:none;">
-                        Googleマップで見る ↗
-                      </a>
-                    </div>
-                  ` : ''}
-
-                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:6px 10px; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
-                    <span style="color:#166534; font-weight:700;">🚀 ご縁ガール公式SNS同時配信</span>
-                    <span style="color:#15803d; font-size:10px; font-weight:800;">✔ 自動キュー予約済</span>
-                  </div>
-                  <!-- delivery actions -->
-                  <div style="display: flex; gap: 8px;">
-                    <a href="${p.video_url}" download class="btn btn-secondary btn-sm" style="flex: 1; text-align: center;">
-                      <span>⬇ 動画DL</span>
-                    </a>
-                    <button class="btn btn-secondary btn-sm" style="flex: 1;" onclick="copyPartnerCaption('${p.project_id}')">
-                      <span>📋 本文・タグコピー</span>
-                    </button>
-                  </div>
+              <div style="padding: 10px 16px; background: #fafafa; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px;">
+                ${isDone ? `
                   ${!p.sns_posted ? `
-                    <button class="btn btn-primary btn-sm" style="width: 100%; font-weight: 700;" onclick="openSnsReportModal('${p.project_id}')">
+                    <button class="btn btn-primary btn-sm" style="width: 100%; font-weight: 700; font-size: 12px;" onclick="openSnsReportModal('${p.project_id}')">
                       📱 SNS投稿完了を報告する (URL登録)
                     </button>
-                  ` : ""}
-                ` : isReviewWait ? `
-                  <div style="display: flex; gap: 8px;">
-                    <button class="btn btn-success btn-sm" style="flex: 1; font-weight: 700; background: #059669; color: #fff; border: none;" onclick="approveVideoFromPartner('${p.project_id}')">
-                      ✔ この動画で承認する
+                  ` : `
+                    <div style="font-size: 11px; color: #166534; font-weight: 700; text-align: center;">
+                      ✔ SNS投稿完了報告済
+                    </div>
+                  `}
+                ` : `
+                  <div style="display: flex; gap: 6px;">
+                    <button class="btn btn-secondary btn-sm" style="flex: 1; font-size: 11px;" onclick="openRevisionRequestModal('${p.project_id}')">
+                      ⏱️ 修正を依頼する
                     </button>
-                    <button class="btn btn-secondary btn-sm" style="flex: 1;" onclick="openRevisionRequestModal('${p.project_id}')">
-                      ⏱️ 秒数指定で修正依頼
+                    <button class="btn btn-secondary btn-sm" style="flex: 1; font-size: 11px;" onclick="openPartnerPlanModal('${p.project_id}')">
+                      企画・台本詳細
                     </button>
                   </div>
-                ` : `
-                  <button class="btn btn-secondary btn-sm" style="width: 100%;" onclick="openPartnerPlanModal('${p.project_id}')">
-                    企画・台本プレビューを確認
-                  </button>
                 `}
               </div>
             </div>
@@ -286,6 +297,35 @@ function renderPartnerMonthlyVideoSection() {
       </div>
     </div>
   `;
+}
+
+// 今月の動画を一括承認する関数
+function approveAllVideosFromPartner() {
+  const currentShop = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const storeId = currentShop?.info?.id || "C001";
+  const projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+
+  if (!projects || projects.length === 0) {
+    alert("現在承認可能な動画がありません。");
+    return;
+  }
+
+  if (!confirm("今月（2026年10月度）の配信動画全4本を一括承認しますか？\n承認後、すべての動画のダウンロードとSNS投稿用キャプションが即座にご利用いただけます。")) {
+    return;
+  }
+
+  if (window.videoStore) {
+    projects.forEach(p => {
+      window.videoStore.updateProject(p.project_id, {
+        status: "納品済み",
+        delivery_date: new Date().toISOString().split('T')[0]
+      });
+    });
+    window.videoStore.addAuditLog("店舗一括動画承認", `店舗ユーザーにより全4本の動画が一括承認・納品確定されました`);
+  }
+
+  alert("✅ 今月の動画全4本を一括承認しました！\n動画ダウンロードやSNS投稿文のコピーがご利用いただけます。");
+  renderPartnerMonthlyVideoSection();
 }
 
 // 店舗側での動画承認
@@ -519,6 +559,7 @@ function triggerAutoApprovalSimulation(storeId = "C001") {
 if (typeof window !== "undefined") {
   window.renderPartnerMonthlyVideoSection = renderPartnerMonthlyVideoSection;
   window.approveVideoFromPartner = approveVideoFromPartner;
+  window.approveAllVideosFromPartner = approveAllVideosFromPartner;
   window.openRevisionRequestModal = openRevisionRequestModal;
   window.openSnsReportModal = openSnsReportModal;
   window.copyPartnerCaption = copyPartnerCaption;
