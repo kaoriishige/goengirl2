@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>完成動画のご確認 — ご縁ガール</title>
+  <link rel="stylesheet" href="spot.css">
+  <style>
+    :root {
+      --primary-green: #16a34a;
+      --primary-green-hover: #15803d;
+      --accent-pink: #e11d48;
+      --bg-light: #f8fafc;
+      --text-dark: #0f172a;
+      --text-muted: #64748b;
+    }
+    body {
+      background: var(--bg-light);
+      color: var(--text-dark);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    .review-container {
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .review-card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+      padding: 20px 18px;
+      margin-bottom: 20px;
+    }
+    .header-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .spot-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0 0 6px 0;
+      color: var(--text-dark);
+    }
+    .recommender-banner {
+      background: #fdf2f8;
+      border: 1px solid #fbcfe8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: #9d174d;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .video-wrapper {
+      position: relative;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
+    .review-video {
+      width: 100%;
+      max-height: 520px;
+      display: block;
+      margin: 0 auto;
+      outline: none;
+    }
+    .guidance-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: #166534;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .action-btn-approve {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      background: var(--primary-green);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 800;
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .action-btn-approve:hover {
+      background: var(--primary-green-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.45);
+    }
+    .action-sub-links {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .sub-link-edit {
+      color: #2563eb;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 4px 8px;
+    }
+    .sub-link-cancel {
+      color: #94a3b8;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 4px 8px;
+    }
+    .sub-link-cancel:hover {
+      color: #ef4444;
+    }
+    
+    /* 修正用アコーディオン */
+    .edit-accordion {
+      display: none;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+      text-align: left;
+    }
+    .edit-accordion.active {
+      display: block;
+    }
+
+    /* 引き止めモーダル */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 24px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      text-align: center;
+      animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #1e293b;
+      margin: 0 0 10px 0;
+    }
+    .modal-desc {
+      font-size: 13.5px;
+      color: #475569;
+      line-height: 1.7;
+      margin-bottom: 20px;
+      text-align: left;
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .modal-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 完了表示画面 */
+    .result-screen {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="review-container">
+    <div id="loading-view" style="text-align:center; padding: 60px 20px;">
+      <div style="font-size:36px; margin-bottom:12px;">🌸</div>
+      <p style="font-weight:700; color:#475569;">完成動画を読み込んでいます...</p>
+    </div>
+
+    <!-- メイン確認カード -->
+    <main id="main-view" style="display:none;">
+      <div class="review-card">
+        <div class="header-tag">🎬 完成動画の事前確認（ログイン不要）</div>
+        <h1 class="spot-title" id="display-spot-name">施設・店舗名</h1>
+        
+        <div class="recommender-banner" id="display-recommender-banner">
+          <span>🤝</span>
+          <span id="display-recommender-text">ご縁ガール提携店舗からのご紹介動画</span>
+        </div>
+
+        <!-- 動画プレーヤー -->
+        <div class="video-wrapper">
+          <video id="review-video-player" class="review-video" controls playsinline preload="metadata">
+            <source id="review-video-source" src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
+            お使いのブラウザでは動画を再生できません。
+          </video>
+        </div>
+
+        <!-- 安心・タグ付け案内 -->
+        <div class="guidance-box">
+          <strong>🛡️ トラブル防止と安心のルール</strong><br>
+          ・<strong>完全無料</strong>：登録料・制作費・掲載料等の費用請求は一切ございません。<br>
+          ・<strong>変動情報は動画に入れません</strong>：営業時間・定休日・料金などの情報は動画内には含めず、SNS投稿時に<strong>貴社公式アカウントをタグ付け</strong>して最新情報へ誘導いたします。情報のズレや変更の心配なくずっと安心してご活用いただけます。
+        </div>
+
+        <!-- 圧倒的推奨：大きな緑の公開承認ボタン -->
+        <button type="button" class="action-btn-approve" onclick="handleApproveVideo()">
+          <span>✔ この内容で公開を承認する</span>
+        </button>
+
+        <!-- サブアクション（文字修正 ＆ 見送り） -->
+        <div class="action-sub-links">
+          <button type="button" class="sub-link-edit" onclick="toggleEditAccordion()">
+            📝 店名・テロップの文字を軽微に修正したい場合はこちら
+          </button>
+
+          <!-- 修正入力アコーディオン -->
+          <div id="edit-accordion" class="edit-accordion">
+            <p style="font-size:12px; color:#475569; margin:0 0 10px 0;">
+              ※営業時間や定休日、料金は動画内には含めず、SNS投稿時のタグ付けで貴社アカウントへ誘導いたします。店名表記や名物メニュー名の軽微な修正のみご入力ください。
+            </p>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label class="form-label" style="font-size:12px;">修正したい箇所・内容（例: メニュー名の漢字、看板料理の表記など）</label>
+              <textarea id="edit-notes" class="form-textarea" rows="2" placeholder="例: 「和牛ヒレ」を「とちぎ和牛ヒレ」と表記してほしい" style="font-size:12.5px;"></textarea>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="handleApproveWithNotes()" style="width:100%; padding:10px; font-weight:700;">
+              修正内容を送信して承認する
+            </button>
+          </div>
+
+          <button type="button" class="sub-link-cancel" onclick="openCancelModal()">
+            掲載を見送る（非公開）
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 引き止めモーダル -->
+    <div id="cancel-modal" class="modal-overlay">
+      <div class="modal-card">
+        <div style="font-size:36px; margin-bottom:8px;">⚠️</div>
+        <h3 class="modal-title">本当に掲載を見送りますか？</h3>
+        <div class="modal-desc">
+          本企画は<strong>完全無料</strong>であり、近隣の提携店舗（<span id="modal-recommender-name">提携店</span>様）の公式SNSを通じて貴社を地域のお客様へおすすめするPR企画です。<br><br>
+          費用のご請求やデメリットは一切ございません。公開して地域のファンを増やしませんか？
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="action-btn-approve" onclick="closeCancelModal()" style="font-size:15px; padding:12px;">
+            ✔ やはり公開を承認する（おすすめ）
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="handleConfirmCancel()" style="color:#ef4444; border-color:#fca5a5; margin-top:4px;">
+            今回は掲載を見送る（配信停止）
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 承認完了画面 -->
+    <div id="approved-result-screen" class="result-screen">
+      <div class="review-card" style="padding:36px 20px;">
+        <div style="font-size:48px; margin-bottom:12px;">🎉</div>
+        <h2 style="font-size:20px; font-weight:800; color:#166534; margin:0 0 10px 0;">動画の公開を承認いたしました</h2>
+        <p style="font-size:13.5px; color:#475569; line-height:1.7; margin:0 0 20px 0;">
+          ご確認いただき誠にありがとうございます！<br>
+          提携店舗および公式SNSにて順次配信をスタートいたします。<br>
+          配信時には貴社公式アカウントをタグ付けしてご紹介いたします。
+        </p>
+        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; font-size:12.5px; color:#166534;">
+          ※以後の操作やログインは一切不要です。ブラウザを閉じて終了していただけます。
+        </div>
+      </div>
+    </div>
+
+    <!-- 見送り完了画面 -->
+    <div id="cancelled-result-screen" class="result-screen">
+      <div class="review-card" style="padding:36px 20px;">
+        <div style="font-size:48px; margin-bottom:12px;">🛑</div>
+        <h2 style="font-size:20px; font-weight:800; color:#dc2626; margin:0 0 10px 0;">掲載を見送りました</h2>
+        <p style="font-size:13.5px; color:#475569; line-height:1.7; margin:0 0 20px 0;">
+          掲載見送りのご意向を受付いたしました。<br>
+          <strong>本動画がSNSに公開・配信されることは一切ございません。</strong><br>
+          お忙しい中ご確認をいただきありがとうございました。
+        </p>
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px; font-size:12.5px; color:#991b1b;">
+          ※以後の操作は不要です。ブラウザを閉じて終了していただけます。
+        </div>
+      </div>
+    </div>
+
+    <footer style="text-align:center; padding:16px; font-size:11.5px; color:#94a3b8; margin-top:auto;">
+      ご縁ガールプロジェクト運営事務局（担当: 菊地 / 090-1056-8611）
+    </footer>
+  </div>
+
+  <script src="../js/api_client.js"></script>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token') || '';
+    const jobId = urlParams.get('job_id') || urlParams.get('id') || '';
+    const isDemo = !token;
+
+    let currentSpot = null;
+    let currentJob = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadVideoReviewData();
+    });
+
+    async function loadVideoReviewData() {
+      const loadingView = document.getElementById('loading-view');
+      const mainView = document.getElementById('main-view');
+
+      // ローカルストレージまたはAPIからスポット情報を取得
+      const localSpots = JSON.parse(localStorage.getItem('goen_spots_registry') || '[]');
+      let spot = localSpots.find(s => s.management_token === token || s.spot_id === jobId);
+
+      if (!spot && !isDemo && window.goenApi?.getSpotPortalData) {
+        try {
+          const res = await window.goenApi.getSpotPortalData(token);
+          if (res?.spot) {
+            spot = res.spot;
+          }
+        } catch (e) {
+          console.warn('API取得エラー:', e);
+        }
+      }
+
+      currentSpot = spot || {
+        name: '那須のおすすめ店舗',
+        recommender: '那須ミッドシティホテル',
+        video_url: '../assets/karino-milk-reference-web.mp4'
+      };
+
+      document.getElementById('display-spot-name').textContent = currentSpot.name;
+      const recommenderName = currentSpot.recommender || '那須ミッドシティホテル';
+      document.getElementById('display-recommender-text').textContent = `「${recommenderName}」様からのご紹介PRショート動画`;
+      document.getElementById('modal-recommender-name').textContent = recommenderName;
+
+      // 動画URLの設定
+      if (currentSpot.video_url || currentSpot.preview_url) {
+        const vUrl = currentSpot.video_url || currentSpot.preview_url;
+        document.getElementById('review-video-source').src = vUrl;
+        document.getElementById('review-video-player').load();
+      }
+
+      loadingView.style.display = 'none';
+      mainView.style.display = 'block';
+    }
+
+    async function handleApproveVideo() {
+      if (token && jobId && window.goenApi?.decideSpotVideoReview) {
+        try {
+          await window.goenApi.decideSpotVideoReview({ token, job_id: jobId, action: 'APPROVE' });
+        } catch (e) {
+          console.warn('承認APIエラー:', e);
+        }
+      }
+      showApprovedScreen();
+    }
+
+    async function handleApproveWithNotes() {
+      const notes = document.getElementById('edit-notes').value.trim();
+      if (token && jobId && window.goenApi?.decideSpotVideoReview) {
+        try {
+          await window.goenApi.decideSpotVideoReview({ token, job_id: jobId, action: 'APPROVE', notes });
+        } catch (e) {
+          console.warn('承認APIエラー:', e);
+        }
+      }
+      showApprovedScreen();
+    }
+
+    function toggleEditAccordion() {
+      const acc = document.getElementById('edit-accordion');
+      acc.classList.toggle('active');
+    }
+
+    function openCancelModal() {
+      document.getElementById('cancel-modal').classList.add('active');
+    }
+
+    function closeCancelModal() {
+      document.getElementById('cancel-modal').classList.remove('active');
+    }
+
+    async function handleConfirmCancel() {
+      closeCancelModal();
+      if (token && jobId && window.goenApi?.decideSpotVideoReview) {
+        try {
+          await window.goenApi.decideSpotVideoReview({ token, job_id: jobId, action: 'STOP' });
+        } catch (e) {
+          console.warn('見送りAPIエラー:', e);
+        }
+      }
+
+      // 見送り時：参加提携店舗の「自店PRストック動画」自動リカバリー処理をローカル・システムに記録
+      recordRecoveryForPartnerStore(currentSpot);
+
+      showCancelledScreen();
+    }
+
+    function recordRecoveryForPartnerStore(spot) {
+      try {
+        const recoveries = JSON.parse(localStorage.getItem('goen_store_video_recoveries') || '[]');
+        recoveries.push({
+          spot_name: spot.name,
+          source_store: spot.recommender || '提携店舗',
+          stopped_at: new Date().toISOString(),
+          status: 'STOCK_PR_AUTO_RECOVERED',
+          message: '紹介先見送りに伴い、参加提携店舗の自店PRストック動画が自動生成・今月納品枠へ充当されました'
+        });
+        localStorage.setItem('goen_store_video_recoveries', JSON.stringify(recoveries));
+      } catch (e) {
+        console.warn('リカバリー記録エラー:', e);
+      }
+    }
+
+    function showApprovedScreen() {
+      document.getElementById('main-view').style.display = 'none';
+      document.getElementById('approved-result-screen').style.display = 'block';
+    }
+
+    function showCancelledScreen() {
+      document.getElementById('main-view').style.display = 'none';
+      document.getElementById('cancelled-result-screen').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

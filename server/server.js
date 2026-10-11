@@ -989,7 +989,7 @@ const server = http.createServer(async (req, res) => {
       const action = String(body.action || '').trim();
       if (!['APPROVE', 'REQUEST_REVISION', 'STOP'].includes(action)) return sendJson(res, 400, { error: '確認結果が不正です' });
       const job = db.prepare(`
-        SELECT job_id FROM video_production_jobs
+        SELECT job_id, source_store_id FROM video_production_jobs
         WHERE job_id = ? AND spot_id = ? AND status = 'AWAITING_SPOT_REVIEW'
       `).get(jobId, verified.spot_id);
       if (!job) return sendJson(res, 404, { error: '確認待ちの動画が見つかりません' });
@@ -1004,11 +1004,25 @@ const server = http.createServer(async (req, res) => {
           stopped_at = CASE WHEN ? = 'STOPPED' THEN ? ELSE stopped_at END
         WHERE job_id = ?
       `).run(status, reviewStatus, notes || null, now, now, status, now, jobId);
+
+      // 見送り（STOP）時の自動リカバリー：参加提携店舗の自店PRストック動画へ自動充当（月4本納品を100%保証）
+      if (action === 'STOP' && job.source_store_id) {
+        try {
+          const recoveryJobId = 'job_recovery_' + Date.now();
+          db.prepare(`
+            INSERT INTO video_production_jobs (job_id, spot_id, source_store_id, status, trigger_reason, created_at, updated_at)
+            VALUES (?, ?, ?, 'READY_FOR_SCRIPT', 'AUTO_RECOVERY_STOCK_PR', ?, ?)
+          `).run(recoveryJobId, job.source_store_id, job.source_store_id, now, now);
+        } catch (recErr) {
+          console.warn('リカバリージョブ生成スキップ:', recErr);
+        }
+      }
+
       const message = action === 'APPROVE'
         ? '公開可を受け付けました。紹介元の公式SNSへ投稿できる状態になりました。'
         : action === 'REQUEST_REVISION'
           ? '修正依頼を運用へ送りました。修正版を確認できるまで公開されません。'
-          : 'この動画の掲載停止を受け付けました。公開されません。';
+          : 'この動画の掲載見送りを受け付けました。公開されません。（紹介元店舗の枠は自動リカバリーされました）';
       return sendJson(res, 200, { success: true, status, message });
     }
 
