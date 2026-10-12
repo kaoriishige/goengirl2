@@ -470,21 +470,32 @@ function filterGoenSpots() {
 
 // 施設詳細＆非公開情報モーダル
 async function openSpotDetailModal(spotId) {
-  const modalArea = document.getElementById('goen-modal-area');
+  let modalArea = document.getElementById('goen-modal-area');
+  if (!modalArea) {
+    modalArea = document.createElement('div');
+    modalArea.id = 'goen-modal-area';
+    document.body.appendChild(modalArea);
+  }
+
   modalArea.innerHTML = `
-    <div class="modal-backdrop" onclick="closeGoenModal()"></div>
-    <div class="modal-dialog" style="max-width: 760px; max-height: 85vh; overflow-y: auto;">
-      <div class="modal-header">
-        <h3 class="modal-title">施設詳細・権利許諾・非公開情報 [${spotId}]</h3>
-        <button class="modal-close" onclick="closeGoenModal()">×</button>
-      </div>
-      <div class="modal-body" id="modal-spot-detail-content">
-        <p style="text-align:center; padding: 20px;">非公開情報を安全に取得中...</p>
+    <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; background:rgba(9,30,66,0.65); backdrop-filter:blur(3px); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target === this) closeGoenModal();">
+      <div class="modal-dialog" style="background:#ffffff; border-radius:12px; width:100%; max-width:820px; max-height:88vh; overflow-y:auto; box-shadow:0 16px 48px rgba(0,0,0,0.3); padding:24px; position:relative;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ebecf0; padding-bottom:12px; margin-bottom:16px;">
+          <div>
+            <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">🏢 施設詳細・権利許諾・公式URL</span>
+            <h3 style="margin:4px 0 0; font-size:19px; font-weight:800; color:#0f172a;">施設詳細・権利許諾・非公開情報</h3>
+            <small style="color:#6b778c; font-size:11px;">ID: <code>${escapeHtml(spotId)}</code></small>
+          </div>
+          <button style="border:none; background:none; font-size:26px; cursor:pointer; color:#64748b; line-height:1;" onclick="closeGoenModal()">×</button>
+        </div>
+        <div id="modal-spot-detail-content">
+          <p style="text-align:center; padding:30px; font-size:14px; color:#5e6c84;">詳細情報を取得中...</p>
+        </div>
       </div>
     </div>
   `;
 
-  // 公開情報と非公開情報を別々に取得（RBAC検証・失敗時はローカルキャッシュにフォールバック）
+  // 公開情報と非公開情報を取得（失敗時は全ローカルストレージからフォールバック）
   let pubRes = { ok: false }, privRes = { ok: false };
   try {
     [pubRes, privRes] = await Promise.all([
@@ -498,16 +509,26 @@ async function openSpotDetailModal(spotId) {
   let p = privRes.ok ? privRes.data.private_info : null;
   let permissions = privRes.ok ? (privRes.data.permissions || []) : [];
 
-  // API未接続やオフライン時のローカルデータフォールバック
+  // 全ローカルストレージからのフォールバック検索
   if (!s) {
-    const localSpots = typeof getRegisteredLocalSpots === 'function' ? getRegisteredLocalSpots() : allSpotsCache;
-    s = localSpots.find(x => x.spot_id === spotId) || allSpotsCache.find(x => x.spot_id === spotId);
+    const allLocal = [
+      ...(typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : []),
+      ...(function() {
+        try { return JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]'); } catch (_) { return []; }
+      })(),
+      ...(function() {
+        try { return JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || []; } catch (_) { return []; }
+      })(),
+      ...(Array.isArray(allSpotsCache) ? allSpotsCache : [])
+    ];
+    s = allLocal.find(x => x && (x.spot_id === spotId || x.id === spotId || x.name === spotId));
     if (s) {
-      p = s.private_info || {
-        contact_person_name: s.contact_person_name || '未登録',
-        contact_person_role: s.contact_person_role || '役職なし',
-        contact_phone: s.contact_phone || '未登録',
-        contact_email: s.contact_email || ''
+      const priv = s.private_info || {};
+      p = {
+        contact_person_name: priv.contact_person_name || s.contact_person_name || '未登録',
+        contact_person_role: priv.contact_person_role || s.contact_person_role || '役職なし',
+        contact_phone: priv.contact_phone || s.contact_phone || '未登録',
+        contact_email: priv.contact_email || s.contact_email || ''
       };
     }
   }
@@ -1266,21 +1287,33 @@ window.selectDrillSpot = selectDrillSpot;
 
 // 任意の場所から1クリックで該当スポットの詳細（ステップ④）へ直行して開く関数
 function openDrillSpotDirect(spotId) {
-  const spots = typeof getRegisteredLocalSpots === 'function' ? getRegisteredLocalSpots() : allSpotsCache;
-  const target = spots.find(s => s.spot_id === spotId) || allSpotsCache.find(s => s.spot_id === spotId);
+  const allSpots = [
+    ...(typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : []),
+    ...(function() {
+      try { return JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]'); } catch (_) { return []; }
+    })(),
+    ...(function() {
+      try { return JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || []; } catch (_) { return []; }
+    })(),
+    ...(Array.isArray(allSpotsCache) ? allSpotsCache : [])
+  ];
+  const target = allSpots.find(s => s && (s.spot_id === spotId || s.id === spotId || s.name === spotId));
   if (target) {
     const { pref, area } = extractPrefAndArea(target.address);
     currentDrillPref = pref || 'その他・未分類';
     currentDrillArea = area || '全域・すべての地域';
-    currentDrillSpotId = spotId;
+    currentDrillSpotId = target.spot_id || spotId;
   } else {
     currentDrillSpotId = spotId;
   }
+
+  // 1. 背景のドリルダウン（ステップ④）も展開
   renderLocalRegisteredSpotsSection();
-  setTimeout(() => {
-    const el = document.getElementById('local-registered-spots-container');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 50);
+
+  // 2. 最前面に【詳細ポップアップモーダル】を即座に開く！
+  if (typeof openSpotDetailModal === 'function') {
+    openSpotDetailModal(spotId);
+  }
 }
 window.openDrillSpotDirect = openDrillSpotDirect;
 
