@@ -140,7 +140,9 @@ function renderPartnerMonthlyVideoSection() {
               </div>
               ${r.video_url ? `
                 <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
-                  <a href="${escapeHtml(r.video_url)}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px;">▶ プレビュー動画を見る</a>
+                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 10px; cursor:pointer;" onclick="document.getElementById('partner-monthly-video-container')?.scrollIntoView({behavior:'smooth'})">
+                    ▶ 今月の動画4本で確認・承認する
+                  </button>
                 </div>
               ` : ''}
             </div>
@@ -209,11 +211,36 @@ function renderPartnerMonthlyVideoSection() {
 
                 <!-- 動画プレイヤー -->
                 ${p.video_url ? `
-                  <div style="margin: 0 0 14px; border: 1px solid ${isDone ? '#86efac' : '#bae6fd'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
-                    <div style="position:relative;">
-                      <video controls preload="metadata" playsinline style="width:100%;max-height:360px;border-radius:6px;background:#0f172a;display:block;">
+                  <div style="margin: 0 0 14px; border: 1.5px solid ${isDone ? '#86efac' : '#f59e0b'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
+                    <div style="position:relative; overflow:hidden; border-radius:6px; background:#0f172a;">
+                      <video controls preload="metadata" playsinline 
+                        ${!isDone ? 'controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;"' : ''}
+                        style="width:100%;max-height:360px;border-radius:6px;background:#0f172a;display:block;">
                         <source src="${escapeHtml(p.video_url)}" type="video/mp4">お使いのブラウザは動画再生に対応していません。
                       </video>
+
+                      <!-- ★★★ サンプル透かし・ウォーターマーク（承認前のみ表示） ★★★ -->
+                      ${!isDone ? `
+                        <div style="position:absolute; inset:0; pointer-events:none; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:5; overflow:hidden;">
+                          <!-- 中央の特大斜めSAMPLE透かし -->
+                          <div style="font-size: clamp(36px, 8vw, 64px); font-weight: 900; letter-spacing: 12px; color: rgba(255, 255, 255, 0.4); text-shadow: 0 0 12px rgba(0,0,0,0.8), 2px 2px 6px rgba(0,0,0,0.9); transform: rotate(-22deg); user-select: none; border: 4px dashed rgba(255,255,255,0.4); padding: 6px 32px; border-radius: 12px; line-height: 1.1;">
+                            SAMPLE
+                          </div>
+                          <!-- サンプル注意書き帯 -->
+                          <div style="font-size: 12px; font-weight: 800; color: #fff; background: rgba(220, 38, 38, 0.88); padding: 4px 14px; border-radius: 20px; margin-top: 12px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); box-shadow: 0 2px 10px rgba(0,0,0,0.5); user-select: none; letter-spacing: 0.5px;">
+                            ⚠️ 確認用サンプル（承認前・ダウンロード禁止）
+                          </div>
+                        </div>
+                        <!-- 左上ステータスバッジ -->
+                        <div style="position:absolute; top:8px; left:8px; pointer-events:none; z-index:6; background:rgba(220, 38, 38, 0.92); color:#fff; font-size:11px; font-weight:800; padding:3px 10px; border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,0.4); display:flex; align-items:center; gap:5px;">
+                          <span>🔒</span><span>SAMPLE（承認待ち）</span>
+                        </div>
+                      ` : `
+                        <!-- 承認完了・正式納品版バッジ -->
+                        <div style="position:absolute; top:8px; left:8px; pointer-events:none; z-index:6; background:rgba(16, 185, 129, 0.92); color:#fff; font-size:11px; font-weight:800; padding:3px 10px; border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,0.3); display:flex; align-items:center; gap:5px;">
+                          <span>✔</span><span>正式納品版（透かし解除済）</span>
+                        </div>
+                      `}
                     </div>
                   </div>
                 ` : ''}
@@ -221,11 +248,15 @@ function renderPartnerMonthlyVideoSection() {
                 <!-- ★★★ 最重要：ワンタップ承認・受取ボタンエリア ★★★ -->
                 ${!isDone ? `
                   <div style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 10px; padding: 14px; margin-bottom: 14px; text-align: center; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);">
+                    <!-- 承認前のダウンロード制限告知 -->
+                    <div style="display:flex; align-items:center; justify-content:center; gap:6px; font-size: 11.5px; font-weight: 700; color: #dc2626; background: #fee2e2; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; border: 1px solid #fecaca;">
+                      <span>🔒</span> 承認前のサンプルのため動画ダウンロードは制限されています
+                    </div>
                     <div style="font-size: 12.5px; font-weight: 700; color: #065f46; margin-bottom: 8px;">
-                      👇 動画を確認後、下のボタンを押してください
+                      👇 動画を確認後、承認すると透かしが解除されダウンロード可能になります
                     </div>
                     <button type="button" class="btn" style="width: 100%; padding: 13px; font-size: 15px; font-weight: 800; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="approveVideoFromPartner('${p.project_id}')">
-                      <span style="font-size: 18px;">✅</span> この動画をワンタップ承認する（納品受取）
+                      <span style="font-size: 18px;">✅</span> この動画をワンタップ承認する（納品受取・DL解除）
                     </button>
                     <div style="margin-top: 8px;">
                       <button type="button" style="background: none; border: none; color: #64748b; font-size: 11.5px; text-decoration: underline; cursor: pointer;" onclick="openRevisionRequestModal('${p.project_id}')">
@@ -237,13 +268,13 @@ function renderPartnerMonthlyVideoSection() {
                   <div style="background: #ecfdf5; border: 1.5px solid #059669; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                       <span style="color: #065f46; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
-                        <span>✔</span> 承認受取済み（納品完了）
+                        <span>✔</span> 承認受取済み（納品完了・透かし解除済）
                       </span>
-                      <span style="font-size: 11px; background: #059669; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700;">受取完了</span>
+                      <span style="font-size: 11px; background: #059669; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700;">受取完了・DL可能</span>
                     </div>
                     <div style="display: flex; gap: 8px;">
                       <a href="${p.video_url}" download class="btn btn-primary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; text-align: center; text-decoration: none; border-radius: 6px; background: #0284c7; color: #fff; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                        <span>⬇ 動画DL</span>
+                        <span>⬇ 正式納品動画DL</span>
                       </a>
                       <button type="button" class="btn btn-secondary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; border-radius: 6px; background: #fff; color: #0284c7; border: 1.5px solid #0284c7; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="copyPartnerCaption('${p.project_id}')">
                         <span>📋 SNS投稿文コピー</span>
@@ -310,7 +341,7 @@ function approveAllVideosFromPartner() {
     return;
   }
 
-  if (!confirm("今月（2026年10月度）の配信動画全4本を一括承認しますか？\n承認後、すべての動画のダウンロードとSNS投稿用キャプションが即座にご利用いただけます。")) {
+  if (!confirm("今月（2026年10月度）の配信動画全4本を一括承認しますか？\n承認後、SAMPLE透かしが解除され、すべての動画のダウンロードとSNS投稿用キャプションが即座にご利用いただけます。")) {
     return;
   }
 
@@ -324,13 +355,13 @@ function approveAllVideosFromPartner() {
     window.videoStore.addAuditLog("店舗一括動画承認", `店舗ユーザーにより全4本の動画が一括承認・納品確定されました`);
   }
 
-  alert("✅ 今月の動画全4本を一括承認しました！\n動画ダウンロードやSNS投稿文のコピーがご利用いただけます。");
+  alert("✅ 今月の動画全4本を一括承認しました！\nSAMPLE透かしが解除され、正式納品動画のダウンロードおよびSNS投稿文のコピーがご利用いただけます。");
   renderPartnerMonthlyVideoSection();
 }
 
 // 店舗側での動画承認
 function approveVideoFromPartner(projectId) {
-  if (!confirm("この動画の内容・テロップ・音声を承認しますか？\n（承認後、納品パッケージが即座に生成されダウンロード可能になります）")) return;
+  if (!confirm("この動画の内容・テロップ・音声を承認しますか？\n（承認後、SAMPLE透かしが解除され、本納品動画のダウンロードが可能になります）")) return;
 
   if (window.videoStore) {
     window.videoStore.updateProject(projectId, {
@@ -340,7 +371,7 @@ function approveVideoFromPartner(projectId) {
     window.videoStore.addAuditLog("店舗動画承認", `店舗ユーザーにより [${projectId}] が承認・即時納品確定されました`);
   }
 
-  alert("✅ 動画を承認しました！\n「動画をDL」および「本文・タグコピー」ボタンからInstagramやTikTokにすぐ投稿できます。");
+  alert("✅ 動画を承認しました！\nSAMPLE透かしが解除されました。「正式納品動画DL」および「SNS投稿文コピー」ボタンからInstagramやTikTokにすぐ投稿できます。");
   renderPartnerMonthlyVideoSection();
   if (typeof renderDeliveries === "function") renderDeliveries();
 }
