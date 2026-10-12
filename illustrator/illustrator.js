@@ -11,7 +11,8 @@ const STORAGE_KEYS = {
   SUBMISSIONS: 'goen_illustrator_submissions_v1',
   ACTIVE_ID: 'goen_illustrator_active_id_v1',
   PARTNER_DB: 'goen_girl_partner_db',
-  COMPANIES_SHARED: 'goen_girl_companies_shared'
+  COMPANIES_SHARED: 'goen_girl_companies_shared',
+  TASKS: 'goen_costume_order_tasks'
 };
 
 // 状態管理
@@ -80,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
   refreshIllustratorSelector();
   handleRoleTypeChange();
   handleCharacterSelectionChange();
+  renderTasksList();
   
   const current = getCurrentIllustrator();
   if (current) {
@@ -121,7 +123,11 @@ function switchTab(tabId) {
   const titleEl = document.getElementById('page-title');
   const descEl = document.getElementById('page-desc');
 
-  if (tabId === 'submit') {
+  if (tabId === 'tasks') {
+    titleEl.textContent = '📥 作画依頼タスク（受注トレイ）';
+    descEl.textContent = '提携企業・店舗の決定衣装仕様書・AIプロンプトに基づき、衣装レイヤーのみを作画してください';
+    renderTasksList();
+  } else if (tabId === 'submit') {
     titleEl.textContent = '📤 イラスト納品・提出';
     descEl.textContent = '企業・店舗コラボ衣装や等身大パネル、グッズ用イラストの納品受付';
   } else if (tabId === 'threads') {
@@ -201,6 +207,14 @@ function updateSidebarCreatorInfo(creator) {
 function updateBadges() {
   const current = getCurrentIllustrator();
   const badgeEl = document.getElementById('badge-threads-count');
+  const taskBadgeEl = document.getElementById('badge-tasks-count');
+
+  const tasks = getCostumeOrderTasks();
+  const pendingTasks = tasks.filter(t => t.status !== 'DELIVERED' && t.status !== 'APPROVED');
+  if (taskBadgeEl) {
+    taskBadgeEl.textContent = pendingTasks.length.toString();
+  }
+
   if (!badgeEl) return;
 
   if (!current) {
@@ -214,6 +228,340 @@ function updateBadges() {
   const activeCount = mySubs.filter(s => s.status === 'revision_requested' || s.status === 'submitted' || s.status === 'reviewing').length;
   badgeEl.textContent = activeCount.toString();
 }
+
+// ==========================================
+// 2.5 作画依頼タスク（受注トレイ）の管理
+// ==========================================
+
+function getCostumeOrderTasks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.TASKS);
+    let list = raw ? JSON.parse(raw) : [];
+
+    // パイプラインからも衣装決定済み（STEP >= 4）の案件を自動収集して同期
+    const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+    if (pipeRaw) {
+      const pipelines = JSON.parse(pipeRaw);
+      pipelines.forEach(p => {
+        if (p.costumeDecided && (p.currentStep === 4 || p.currentStep === 5)) {
+          const exists = list.some(t => t.shopName === p.shopName);
+          if (!exists) {
+            list.push({
+              id: "TASK_" + (p.id || Date.now().toString(36)),
+              shopName: p.shopName,
+              character: p.character || "狩野みるく",
+              charId: p.charId || "CHAR_MILK",
+              region: p.region || "栃木県",
+              costumeTitle: p.costumeTitle || "店舗オリジナルコラボ衣装",
+              category: "costume",
+              spec: {
+                title: p.costumeTitle || "制服・エプロンスタイル",
+                style: "店舗ユニフォーム・ブランド調和",
+                tops: "店舗オリジナル上着・制服",
+                bottoms: "動きやすいボトムス",
+                acc: "店舗ロゴ入り名札・アクセサリ",
+                shoes: "店舗用シューズ",
+                motif: "お客様をお迎えする爽やかなポーズ"
+              },
+              palette: ["#0052cc", "#00875a", "#ffffff"],
+              aiPrompt: `A high quality full body anime character illustration of ${p.character}, wearing ${p.costumeTitle}. Keeping the exact same face, eyes, and hairstyle. strictly no food, strictly no drinks, clean white background, formal official outfit.`,
+              summary: `${p.character}のアイデンティティ（名前・顔・髪型）をそのまま継承した店舗衣装`,
+              status: p.currentStep === 5 ? "DELIVERED" : "ORDERED",
+              createdAt: p.createdAt || new Date().toISOString()
+            });
+          }
+        }
+      });
+    }
+
+    return list;
+  } catch (e) {
+    console.error('作画依頼タスク読み込みエラー:', e);
+    return [];
+  }
+}
+
+function saveCostumeOrderTasks(tasks) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
+  } catch (e) {
+    console.error('作画依頼タスク保存エラー:', e);
+  }
+}
+
+/**
+ * 作画依頼タスク一覧の描画
+ */
+function renderTasksList() {
+  const container = document.getElementById('tasks-list-container');
+  if (!container) return;
+
+  const tasks = getCostumeOrderTasks();
+  const pendingTasks = tasks.filter(t => t.status !== 'APPROVED');
+
+  updateBadges();
+
+  if (pendingTasks.length === 0) {
+    container.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 48px 16px; background: #faf5ff; border: 1.5px dashed #d8b4fe; border-radius: 12px; color: #6b21a8;">
+        <div style="font-size: 40px; margin-bottom: 12px;">📭</div>
+        <h3 style="margin: 0 0 8px; font-size: 16px; font-weight: 800;">現在、未着手の作画依頼タスクはありません</h3>
+        <p style="margin: 0 0 16px; font-size: 13px; color: #7e22ce; line-height: 1.6;">
+          提携企業・店舗がAI衣装提案を決定（STEP 03）すると、ここに自動で発注仕様書・AIプロンプトが届きます。
+        </p>
+        <button class="btn btn-secondary btn-sm" onclick="seedSampleCostumeTask()">🧪 検証用サンプル作画依頼を作成</button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = pendingTasks.map(task => {
+    const isDelivered = task.status === 'DELIVERED';
+    const spec = task.spec || {};
+    const palette = task.palette || ["#0052cc", "#00875a", "#ffffff"];
+
+    return `
+      <div class="card" style="border: 1.5px solid ${isDelivered ? '#86efac' : '#c084fc'}; background: ${isDelivered ? '#f0fdf4' : '#fff'}; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+        <div style="padding: 16px 18px;">
+          <!-- ヘッダー -->
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <span style="font-size: 11px; font-weight: 800; background: ${isDelivered ? '#dcfce7' : '#f3e8ff'}; color: ${isDelivered ? '#15803d' : '#7e22ce'}; padding: 3px 8px; border-radius: 4px;">
+              ${isDelivered ? '✅ 納品完了・店舗承認待ち' : '⚡ 作画依頼中（要作画）'}
+            </span>
+            <span style="font-size: 11px; color: #64748b;">${new Date(task.createdAt).toLocaleDateString('ja-JP')} 発注</span>
+          </div>
+
+          <h3 style="font-size: 16px; font-weight: 800; color: #1e293b; margin: 0 0 6px; line-height: 1.4;">
+            ${escapeHtml(task.shopName)}
+          </h3>
+
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; color: #475569;">
+            <span style="background: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: 700;">
+              守護ガール: ${escapeHtml(task.character)}
+            </span>
+            <span>📍 ${escapeHtml(task.region || '栃木県')}</span>
+          </div>
+
+          <!-- 決定衣装内容 -->
+          <div style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px;">
+            <div style="font-weight: 800; color: #6b21a8; margin-bottom: 4px;">
+              👗 決定衣装: ${escapeHtml(task.costumeTitle)}
+            </div>
+            <div style="color: #4b5563; font-size: 11px; line-height: 1.5;">
+              ${escapeHtml(spec.style || task.summary || '店舗専用ユニフォーム')}
+            </div>
+          </div>
+
+          <!-- 部位別仕様 -->
+          <table style="width: 100%; font-size: 11px; border-collapse: collapse; margin-bottom: 12px; color: #334155;">
+            <tbody>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 4px 0; font-weight: 700; color: #64748b; width: 65px;">上着</td>
+                <td style="padding: 4px 0;">${escapeHtml(spec.tops || '店舗指定上着')}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 4px 0; font-weight: 700; color: #64748b;">ボトムス</td>
+                <td style="padding: 4px 0;">${escapeHtml(spec.bottoms || '店舗指定ボトムス')}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 4px 0; font-weight: 700; color: #64748b;">小物/名札</td>
+                <td style="padding: 4px 0;">${escapeHtml(spec.acc || '店名入り名札')}</td>
+              </tr>
+              <tr>
+                <td style="padding: 4px 0; font-weight: 700; color: #64748b;">推奨色</td>
+                <td style="padding: 4px 0; display: flex; gap: 4px; align-items: center;">
+                  ${palette.map(c => `
+                    <span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:${c}; border:1px solid #cbd5e1;" title="${c}"></span>
+                  `).join('')}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- AI作画プロンプト -->
+          <div style="background: #0f172a; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-family: monospace; font-size: 10.5px; color: #e2e8f0; position: relative;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; border-bottom: 1px solid #334155; padding-bottom: 2px;">
+              <span style="color: #38bdf8; font-weight: 700;">🎨 AI作画指示プロンプト</span>
+              <button class="btn btn-sm" style="background:#0284c7; color:#fff; font-size:9.5px; padding:1px 6px; border:none; border-radius:3px; cursor:pointer;" onclick="navigator.clipboard.writeText(this.dataset.prompt); alert('AIプロンプトをコピーしました！')" data-prompt="${escapeHtml(task.aiPrompt || '')}">
+                📋 コピー
+              </button>
+            </div>
+            <div style="max-height: 48px; overflow-y: auto; line-height: 1.4; opacity: 0.85; word-break: break-all;">
+              ${escapeHtml(task.aiPrompt || 'A high quality illustration of the character.')}
+            </div>
+          </div>
+        </div>
+
+        <!-- カードフッター・アクション -->
+        <div style="padding: 12px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <button class="btn btn-secondary btn-sm" style="font-size: 11px;" onclick="copyTaskSpec('${task.id}')">
+            📄 仕様書コピー
+          </button>
+          <button class="btn btn-primary btn-sm" style="background: ${isDelivered ? '#059669' : '#7c3aed'}; border: none; font-weight: 800; font-size: 12px;" onclick="startTaskSubmission('${task.id}')">
+            ${isDelivered ? '🔄 再提出・差し替え' : '📤 この案件を納品する ➔'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * 仕様書テキストをクリップボードにコピー
+ */
+function copyTaskSpec(taskId) {
+  const tasks = getCostumeOrderTasks();
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  const spec = task.spec || {};
+  const text = `【ご縁ガール イラストレーター作画依頼書】
+案件名: ${task.shopName} 様 コラボ衣装
+担当守護ガール: ${task.character}（${task.region}）
+※完全厳守レギュレーション:
+- 親キャラクターの「名前・顔・髪型・瞳の色」は完全同一（変更不可）
+- 食べ物・飲み物は描画厳禁（メニュー改定等のリスク防止）
+- 衣装レイヤーのみを店舗仕様に合わせて作画してください
+
+■ 決定衣装: ${task.costumeTitle}
+コンセプト: ${spec.style || ''}
+上着: ${spec.tops || ''}
+ボトムス: ${spec.bottoms || ''}
+小物・名札: ${spec.acc || ''}
+履物: ${spec.shoes || ''}
+演出モチーフ: ${spec.motif || ''}
+推奨カラー: ${(task.palette || []).join(', ')}
+
+■ AI作画指示プロンプト:
+${task.aiPrompt || ''}
+`;
+
+  navigator.clipboard.writeText(text).then(() => {
+    alert(`『${task.shopName}』様の作画仕様書をコピーしました！`);
+  });
+}
+
+/**
+ * タスクから納品フォームへワンタップで引き継ぎ
+ */
+function startTaskSubmission(taskId) {
+  const tasks = getCostumeOrderTasks();
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  // 納品タブへ移動
+  switchTab('submit');
+
+  // フォームへ自動入力
+  const titleInput = document.getElementById('sub-title');
+  const charSelect = document.getElementById('sub-character');
+  const regionInput = document.getElementById('sub-region');
+  const shopSelect = document.getElementById('sub-target-shop');
+  const categorySelect = document.getElementById('sub-category');
+  const notesText = document.getElementById('sub-notes');
+  const childRadio = document.getElementById('sub-role-child');
+
+  if (childRadio) {
+    childRadio.checked = true;
+    handleRoleTypeChange();
+  }
+
+  if (titleInput) {
+    titleInput.value = `${task.character} ${task.shopName} ${task.costumeTitle}スタイル`;
+  }
+
+  if (charSelect && task.character) {
+    let found = false;
+    for (let i = 0; i < charSelect.options.length; i++) {
+      if (charSelect.options[i].value === task.character) {
+        charSelect.selectedIndex = i;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      const opt = document.createElement('option');
+      opt.value = task.character;
+      opt.textContent = `${task.character} (守護ガール)`;
+      charSelect.appendChild(opt);
+      charSelect.value = task.character;
+    }
+    handleCharacterSelectionChange();
+  }
+
+  if (regionInput) {
+    regionInput.value = task.region || '栃木県';
+  }
+
+  if (shopSelect && task.shopName) {
+    let found = false;
+    for (let i = 0; i < shopSelect.options.length; i++) {
+      if (shopSelect.options[i].value === task.shopName) {
+        shopSelect.selectedIndex = i;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      const opt = document.createElement('option');
+      opt.value = task.shopName;
+      opt.textContent = task.shopName;
+      shopSelect.appendChild(opt);
+      shopSelect.value = task.shopName;
+    }
+  }
+
+  if (categorySelect) {
+    categorySelect.value = 'costume';
+  }
+
+  if (notesText) {
+    notesText.value = `【作画完了納品】タスクID: ${task.id}\n衣装名: ${task.costumeTitle}\n親キャラクター（${task.character}）のアイデンティティを厳守し、衣装のみを制作いたしました。`;
+  }
+
+  // 画面上部へスクロールしてハイライト
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/**
+ * 検証用サンプルタスクの発行
+ */
+function seedSampleCostumeTask() {
+  const sample = {
+    id: "TASK_" + Date.now().toString(36),
+    shopName: "那須高原 森のベーカリー＆カフェ",
+    character: "狩野みるく",
+    charId: "CHAR_MILK",
+    region: "那須塩原市",
+    costumeTitle: "ナチュラルリネン・ベーカリーエプロン",
+    category: "costume",
+    spec: {
+      title: "ナチュラルリネン・ベーカリーエプロン",
+      style: "温もり・清潔感・職人気質",
+      tops: "生成り（きなり）のスタンドカラーシャツ、袖まくりスタイル",
+      bottoms: "動きやすいダークブラウンのテーパードパンツ",
+      acc: "店名刺繍入りリネンエプロン、木製ネームバッジ、ベレー帽",
+      shoes: "歩きやすいダークブラウンスリッポン",
+      motif: "焼きたてパンの温もりを届ける笑顔の看板スタッフ"
+    },
+    palette: ["#4a2c11", "#d4a373", "#fefae0"],
+    aiPrompt: "A high quality full body anime character illustration of Karino Milk, wearing a natural linen bakery apron and warm baker uniform. Same facial features, eyes, and hairstyle. strictly no food, strictly no drinks, white background.",
+    summary: "狩野みるくの顔・髪型を継承した森のベーカリー専用エプロン衣装",
+    status: "ORDERED",
+    createdAt: new Date().toISOString()
+  };
+
+  const tasks = getCostumeOrderTasks();
+  tasks.unshift(sample);
+  saveCostumeOrderTasks(tasks);
+  renderTasksList();
+  alert("🧪 検証用作画依頼タスク「那須高原 森のベーカリー＆カフェ」を追加しました！");
+}
+
+window.renderTasksList = renderTasksList;
+window.copyTaskSpec = copyTaskSpec;
+window.startTaskSubmission = startTaskSubmission;
+window.seedSampleCostumeTask = seedSampleCostumeTask;
 
 // 新規クリエイター登録モーダル
 function openNewIllustratorModal() {
@@ -700,6 +1048,62 @@ function handleIllustrationSubmit(event) {
   submissions.unshift(newSubmission);
   saveSubmissions(submissions);
 
+  // 【STEP 04 完了 ➔ STEP 05 自動連携】
+  if (isChild && targetShopName) {
+    try {
+      // 1. 作画依頼タスクのステータスを DELIVERED に更新
+      const tasks = getCostumeOrderTasks();
+      const task = tasks.find(t => t.shopName === targetShopName);
+      if (task) {
+        task.status = 'DELIVERED';
+        task.deliveredAt = new Date().toISOString();
+        task.submissionId = newSubmission.id;
+        task.deliveredImageUrl = currentSelectedImageBase64;
+        saveCostumeOrderTasks(tasks);
+      }
+
+      // 2. パイプラインを STEP 05（デザイン最終決定・受領）へ自動前進
+      const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+      if (pipeRaw) {
+        const pipelines = JSON.parse(pipeRaw);
+        const targetPipe = pipelines.find(p => p.shopName === targetShopName);
+        if (targetPipe) {
+          targetPipe.currentStep = 5; // STEP 05
+          targetPipe.finalCostumeImageUrl = currentSelectedImageBase64;
+          targetPipe.costumeDeliveredAt = new Date().toISOString();
+          localStorage.setItem('goen_girl_workflow_pipeline_v1', JSON.stringify(pipelines));
+        }
+      }
+
+      // 3. 提携店舗DB（partner_db）へ完成イラストを即時同期（店舗がSTEP 05で承認できるようにする）
+      const partnerRaw = localStorage.getItem('goen_girl_partner_db');
+      if (partnerRaw) {
+        const partners = JSON.parse(partnerRaw);
+        const targetPartner = partners.find(p => p.shopName === targetShopName || p.name === targetShopName);
+        if (targetPartner) {
+          targetPartner.costumeStatus = 'DELIVERED';
+          targetPartner.costumeStep = 5;
+          targetPartner.costumeImageUrl = currentSelectedImageBase64;
+          targetPartner.costumeTitle = title;
+          localStorage.setItem('goen_girl_partner_db', JSON.stringify(partners));
+        }
+      }
+
+      // 店舗側で即座に参照可能な共有キーにも書き込み
+      const deliveryKey = "goen_partner_costume_delivery_" + encodeURIComponent(targetShopName);
+      localStorage.setItem(deliveryKey, JSON.stringify({
+        shopName: targetShopName,
+        character: character,
+        title: title,
+        imageUrl: currentSelectedImageBase64,
+        deliveredAt: new Date().toISOString(),
+        status: "DELIVERED"
+      }));
+    } catch (syncErr) {
+      console.error('納品パイプライン自動同期エラー:', syncErr);
+    }
+  }
+
   // フォームリセット
   document.getElementById('form-submit-illustration').reset();
   clearSelectedFile();
@@ -707,7 +1111,12 @@ function handleIllustrationSubmit(event) {
   handleCharacterSelectionChange();
 
   updateBadges();
-  alert(`🎉 【${isChild ? '子: 店舗衣装' : '親: 基本キャラ'}】「${title}」を提出しました！\n運営事務局とのやりとりスレッド画面に移動します。`);
+  alert(`🎉 【${isChild ? '子: 店舗衣装' : '親: 基本キャラ'}】「${title}」を納品提出しました！
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【自動連携パイプライン】
+1. 制作タスクを受注トレイで「納品完了」に更新
+2. パイプラインを【STEP 05：デザイン最終受領】へ自動前進
+3. 提携店舗（${targetShopName}）の管理画面へ完成イラストを即座に連携しました！`);
 
   // やりとりスレッドタブへ移動し、該当提出を選択
   switchTab('threads');

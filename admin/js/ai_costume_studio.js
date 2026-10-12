@@ -810,18 +810,96 @@ function confirmCostumeDecision(shopName, costumeTitle, charName, charId, munId,
         decidedAt: new Date().toISOString()
       };
       localStorage.setItem(dbKey, JSON.stringify(existing));
-    } catch (_) {}
 
-    alert(`✅ 衣装デザイン『${costumeTitle}』を正式決定し、【自治体キャラクター台帳】へ自動登録しました！
-（名前・顔・髪型：${charName}完全同一）`);
-    
-    // 自治体管理タブへ戻って登録結果を確認できるように遷移
-    const munBtn = document.querySelector('.nav-item[data-tab="municipality-characters"]');
-    if (munBtn) {
-      munBtn.click();
+      // 3. 【STEP 04 完全自動連携】イラストレーター作画依頼タスクキューへの登録
+      const taskStorageKey = "goen_costume_order_tasks";
+      const tasks = JSON.parse(localStorage.getItem(taskStorageKey) || "[]");
+      const pat = currentActiveCostumeResult?.patterns[patternIndex];
+      const newTask = {
+        id: "TASK_" + Date.now().toString(36),
+        shopName: shopName,
+        character: charName,
+        charId: charId || "",
+        region: targetMun ? targetMun.region : (currentActiveCostumeResult?.character?.region || "栃木県"),
+        costumeTitle: costumeTitle,
+        category: "costume",
+        spec: pat ? pat.spec : null,
+        palette: pat ? pat.palette : ["#0052cc", "#00875a", "#ffffff"],
+        aiPrompt: pat ? pat.aiPrompt : "",
+        summary: pat ? pat.summary : "",
+        status: "ORDERED", // ORDERED -> DELIVERED -> APPROVED
+        createdAt: new Date().toISOString()
+      };
+      // 既存の同店舗・同衣装の重複を避けて追加または更新
+      const existingTaskIdx = tasks.findIndex(t => t.shopName === shopName);
+      if (existingTaskIdx >= 0) {
+        tasks[existingTaskIdx] = newTask;
+      } else {
+        tasks.unshift(newTask);
+      }
+      localStorage.setItem(taskStorageKey, JSON.stringify(tasks));
+
+      // 4. 【全11ステップパイプライン自動前進】STEP 04（イラストレーター作画依頼）へ進める
+      const pipeStorageKey = "goen_girl_workflow_pipeline_v1";
+      const pipelines = JSON.parse(localStorage.getItem(pipeStorageKey) || "[]");
+      const targetPipe = pipelines.find(p => p.shopName === shopName);
+      if (targetPipe) {
+        targetPipe.costumeDecided = true;
+        targetPipe.costumeTitle = costumeTitle;
+        if (targetPipe.currentStep < 4) {
+          targetPipe.currentStep = 4; // STEP 04へ自動前進
+        }
+        localStorage.setItem(pipeStorageKey, JSON.stringify(pipelines));
+      } else {
+        // パイプラインに未登録なら自動登録
+        pipelines.unshift({
+          id: "PIPE_" + Date.now().toString(36),
+          shopName: shopName,
+          industry: currentActiveCostumeResult?.industry || "提携店舗",
+          industryKey: currentActiveCostumeResult?.industryKey || "general",
+          contact: "ご担当者様",
+          region: targetMun ? targetMun.region : "栃木県",
+          character: charName,
+          charId: charId || "CHAR_MILK",
+          charImg: targetMun?.image || "../assets/karino-milk.png",
+          currentStep: 4, // STEP 04 作画依頼中
+          costumeDecided: true,
+          costumeTitle: costumeTitle,
+          createdAt: new Date().toISOString()
+        });
+        localStorage.setItem(pipeStorageKey, JSON.stringify(pipelines));
+      }
+
+      // 5. 提携店舗管理ポータル（partner_db）へも衣装発注中ステータスを即時同期
+      const partnerDbKey = "goen_girl_partner_db";
+      const partnerList = JSON.parse(localStorage.getItem(partnerDbKey) || "[]");
+      const targetPartner = partnerList.find(p => p.shopName === shopName || p.name === shopName);
+      if (targetPartner) {
+        targetPartner.costumeDecided = true;
+        targetPartner.costumeTitle = costumeTitle;
+        targetPartner.costumeStatus = "ORDERED";
+        targetPartner.costumeStep = 4;
+        localStorage.setItem(partnerDbKey, JSON.stringify(partnerList));
+      }
+    } catch (err) {
+      console.error("衣装決定同期エラー:", err);
     }
-  }
-}
+
+    alert(`✅ 衣装デザイン『${costumeTitle}』を正式決定しました！
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【自動連携パイプライン】
+1. 自治体キャラクター台帳へ登録完了
+2. 【STEP 04：イラストレーター作画依頼】へ自動前進
+3. イラストレーターポータルの「受注トレイ」へ作画指示・プロンプトを即時配信しました！`);
+    
+    // パイプライン管理タブまたは自治体管理タブへ遷移
+    if (typeof renderWorkflowPipelineTab === "function") {
+      renderWorkflowPipelineTab();
+    }
+    const pipeBtn = document.querySelector('.nav-item[data-tab="workflow-pipeline"]');
+    if (pipeBtn) {
+      pipeBtn.click();
+    }
 
 /**
  * 印刷用PDF出力

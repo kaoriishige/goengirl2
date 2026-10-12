@@ -32,7 +32,12 @@
       </div>
 
       <nav class="sidebar-nav">
-        <button class="nav-btn active" data-tab="submit">
+        <button class="nav-btn active" data-tab="tasks">
+          <span class="nav-icon">📥</span>
+          <span>作画依頼タスク（受注トレイ）</span>
+          <span class="nav-badge" id="badge-tasks-count" style="background:#0052cc;">0</span>
+        </button>
+        <button class="nav-btn" data-tab="submit">
           <span class="nav-icon">📤</span>
           <span>イラスト納品・提出</span>
         </button>
@@ -75,8 +80,29 @@
         </div>
       </header>
 
+      <!-- 0. 作画依頼タスク一覧（受注トレイ）タブ -->
+      <section class="tab-pane active" id="pane-tasks">
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h2 class="card-title">📥 担当エリアの作画依頼タスク一覧</h2>
+              <p class="card-subtitle">提携企業・店舗より衣装デザインが決定され、作画発注されたタスクです。</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="renderTasksList()">🔄 最新タスクを取得</button>
+          </div>
+
+          <div style="background: #fdf4ff; border: 1px solid #d8b4fe; border-radius: 8px; padding: 12px 16px; margin: 0 20px 16px; font-size: 12px; color: #581c87; line-height: 1.6;">
+            <strong>🔒 親子の制作レギュレーション厳守：</strong>親キャラクターの固有アイデンティティ（名前・顔・髪型・瞳の色）は100%固定となります。提供された仕様書・店舗カラーに基づき、<strong>衣装レイヤーのみ</strong>を作画してください（※食べ物・飲み物の描画は禁止）。
+          </div>
+
+          <div id="tasks-list-container" style="padding: 0 20px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;">
+            <!-- Rendered dynamically by JS -->
+          </div>
+        </div>
+      </section>
+
       <!-- 1. イラスト納品・提出タブ -->
-      <section class="tab-pane active" id="pane-submit">
+      <section class="tab-pane" id="pane-submit">
         <div class="card">
           <div class="card-header">
             <div>

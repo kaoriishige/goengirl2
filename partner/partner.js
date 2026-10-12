@@ -738,8 +738,115 @@ function renderPartnerSupplyChainStatus(shop) {
 
   if (!panelImg) return;
 
-  panelImg.src = info.characterImg;
-  panelName.textContent = `${info.character}（${info.costume}）`;
+  // 1. パイプラインおよび納品データの動的取得（STEP 04/05/06との完全同期）
+  let pipeItem = null;
+  try {
+    const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+    if (pipeRaw) {
+      const pipes = JSON.parse(pipeRaw);
+      pipeItem = pipes.find(p => p.shopName === info.name || (info.name && p.shopName.includes(info.name)) || p.id === info.id);
+    }
+  } catch (_) {}
+
+  let deliveredCostume = null;
+  try {
+    const deliveryKey = "goen_partner_costume_delivery_" + encodeURIComponent(info.name);
+    const dRaw = localStorage.getItem(deliveryKey);
+    if (dRaw) deliveredCostume = JSON.parse(dRaw);
+    if (!deliveredCostume && pipeItem?.finalCostumeImageUrl) {
+      deliveredCostume = {
+        title: pipeItem.costumeTitle || "店舗オリジナル衣装",
+        imageUrl: pipeItem.finalCostumeImageUrl,
+        status: "DELIVERED"
+      };
+    }
+    if (!deliveredCostume) {
+      const taskRaw = localStorage.getItem('goen_costume_order_tasks');
+      if (taskRaw) {
+        const tasks = JSON.parse(taskRaw);
+        const t = tasks.find(tk => (tk.shopName === info.name || tk.shopName === info.id) && tk.status === 'DELIVERED');
+        if (t && t.deliveredImageUrl) {
+          deliveredCostume = {
+            title: t.costumeTitle,
+            imageUrl: t.deliveredImageUrl,
+            status: "DELIVERED"
+          };
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 納品画像があればプレビュー画像と名称を更新
+  if (deliveredCostume?.imageUrl) {
+    panelImg.src = deliveredCostume.imageUrl;
+    panelName.textContent = `${info.character}（${deliveredCostume.title || info.costume}）`;
+  } else {
+    panelImg.src = info.characterImg;
+    panelName.textContent = `${info.character}（${info.costume}）`;
+  }
+
+  // 【STEP 04：イラストレーター作画依頼中（未納品）】
+  if (pipeItem && pipeItem.currentStep === 4 && !deliveredCostume && !shop.panelApproved) {
+    panelBadge.className = "status-pill status-pending";
+    panelBadge.innerHTML = "🎨 STEP 04: 作画中";
+    panelShipping.innerHTML = "イラスト納品・店舗承認後に印刷所へ発注";
+    panelActionArea.innerHTML = `
+      <div style="background: #fdf4ff; border: 1px solid #d8b4fe; border-radius: 6px; padding: 10px 12px;">
+        <strong style="color: #6b21a8; font-size: 12px; display: block; margin-bottom: 2px;">
+          🎨 公式イラストレーターが専用衣装を作画中です
+        </strong>
+        <div style="font-size: 11px; color: #581c87; line-height: 1.5;">
+          発注衣装: <strong>${escapeHtml(pipeItem.costumeTitle || '店舗専用衣装')}</strong><br>
+          完成次第、本画面にて高解像度プレビューと「デザイン最終決定」が可能になります。
+        </div>
+      </div>
+    `;
+
+    facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    goodsBadge.style.background = "#f1f5f9";
+    goodsBadge.style.color = "#64748b";
+    goodsBadge.innerHTML = "⏸ デザイン最終決定後に自動発注";
+    goodsStage.textContent = "イラスト完成・デザイン最終決定後にグッズ製造が開始されます";
+    goodsDate.textContent = "未定（デザイン決定後 約6営業日）";
+    goodsTracking.textContent = "未発注";
+    return;
+  }
+
+  // 【STEP 05：デザイン最終受領・確認待ち（納品完了、未承認）】
+  if ((deliveredCostume || (pipeItem && pipeItem.currentStep === 5)) && !shop.panelApproved) {
+    panelBadge.className = "status-pill status-pending";
+    panelBadge.innerHTML = "✨ STEP 05: 完成デザイン受領・確認待ち";
+    panelShipping.innerHTML = "デザイン承認後に印刷所へ即時自動発注";
+    panelActionArea.innerHTML = `
+      <div style="background: #fdf4ff; border: 1.5px solid #d8b4fe; border-radius: 8px; padding: 12px 14px; margin-top: 6px;">
+        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+          <span style="font-size: 16px;">✨</span>
+          <strong style="color: #6b21a8; font-size: 13px;">公式イラストレーターより完成衣装イラストが納品されました！</strong>
+        </div>
+        <p style="font-size: 11.5px; color: #581c87; margin: 0 0 10px; line-height: 1.5;">
+          親キャラクター（名前・顔・髪型同一）を継承し、貴店専用衣装を反映した完成デザインです。<br>
+          等身大パネル・公認限定グッズの印刷製造を開始するには、以下のボタンを押してください。
+        </p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-primary btn-sm" style="background: #7c3aed; border: none; font-weight: 800; font-size: 12px; padding: 7px 14px; border-radius: 6px; cursor: pointer;" onclick="approveCurrentPanelDesign()">
+            ✅ このデザインで最終決定する（STEP 06 印刷へ進む）
+          </button>
+          <button class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 6px 12px;" onclick="switchTab('inquiry')">
+            💬 修正要望・相談
+          </button>
+        </div>
+      </div>
+    `;
+
+    facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    goodsBadge.style.background = "#fef3c7";
+    goodsBadge.style.color = "#92400e";
+    goodsBadge.innerHTML = "⏳ デザイン承認待ち";
+    goodsStage.textContent = "店舗様によるデザイン最終決定後に自動発注されます";
+    goodsDate.textContent = "承認より約6営業日でお届け予定";
+    goodsTracking.textContent = "伝票手配準備中";
+    return;
+  }
 
   // 運営側サプライチェーンDBから最新オーダーデータを取得
   let adminOrder = null;
@@ -755,7 +862,6 @@ function renderPartnerSupplyChainStatus(shop) {
 
   // 運営側でオーダー情報が存在する場合はリアルタイム反映
   if (adminOrder) {
-    // パネル
     if (adminOrder.panelStatus.includes("完了") || adminOrder.panelStatus.includes("設置") || adminOrder.panelStatus.includes("稼働")) {
       panelBadge.className = "status-pill status-active";
       panelBadge.innerHTML = `✔ ${escapeHtml(adminOrder.panelStatus)}`;
@@ -764,12 +870,12 @@ function renderPartnerSupplyChainStatus(shop) {
           <span>✅</span> <span>店舗デザイン承認完了：店頭ロビーにて現在設置稼働中</span>
         </div>
       `;
-    } else if (adminOrder.panelStatus.includes("印刷") || adminOrder.panelStatus.includes("製造")) {
+    } else if (adminOrder.panelStatus.includes("印刷") || adminOrder.panelStatus.includes("製造") || adminOrder.panelStatus.includes("発注")) {
       panelBadge.className = "status-pill status-active";
       panelBadge.innerHTML = `🏭 ${escapeHtml(adminOrder.panelStatus)}`;
       panelActionArea.innerHTML = `
         <div style="font-size: 12px; color: #0369a1; background: #f0f9ff; padding: 8px 12px; border-radius: 4px; border: 1px solid #bae6fd; display: flex; align-items: center; gap: 6px;">
-          <span>🏭</span> <span>デザイン承認済：印刷工場にて制作中</span>
+          <span>🏭</span> <span>デザイン承認済：印刷工場にて制作中（STEP 06進行中）</span>
         </div>
       `;
     } else {
@@ -778,14 +884,12 @@ function renderPartnerSupplyChainStatus(shop) {
     }
     panelShipping.innerHTML = adminOrder.panelCarrier !== '-' ? `配送: ${escapeHtml(adminOrder.panelCarrier)} [伝票: ${escapeHtml(adminOrder.panelTrackingNo)}]` : '配送準備中';
 
-    // 就労支援施設
     facilityName.textContent = adminOrder.facilityName || "地域担当 就労支援施設";
     goodsPkg.textContent = adminOrder.goodsPkg || "公認限定グッズ (アクリルキーホルダー / 和紙ご縁印)";
     goodsStage.textContent = adminOrder.goodsFacilityDate || "施設受入・検品作業中";
     goodsDate.textContent = adminOrder.goodsShippingPlanDate || "店舗配送手配中";
     goodsTracking.textContent = adminOrder.storeTrackingNo || "伝票番号手配中";
 
-    // グッズバッジ
     if (adminOrder.goodsStatus.includes("完了") || adminOrder.goodsStatus.includes("納品完了")) {
       goodsBadge.style.background = "#ecfdf5";
       goodsBadge.style.color = "#047857";
@@ -803,7 +907,7 @@ function renderPartnerSupplyChainStatus(shop) {
   }
 
   // フォールバック（初期登録店舗別デフォルト）
-  if (info.id === "C001") {
+  if (info.id === "C001" || shop.panelApproved) {
     panelBadge.className = "status-pill status-active";
     panelBadge.innerHTML = "✔ 承認済み（設置稼働中）";
     panelShipping.innerHTML = "配送: ヤマト便 [伝票: 3892-1029-4401]";
@@ -831,72 +935,96 @@ function renderPartnerSupplyChainStatus(shop) {
       </div>
     `;
 
-    facilityName.textContent = "社会福祉法人那ナス共生会 あおぞらワークス（那須塩原市）";
+    facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
     goodsBadge.style.background = "#e0f2fe";
     goodsBadge.style.color = "#0369a1";
     goodsBadge.innerHTML = "🏭 工場製造中（施設納品手配中）";
     goodsPkg.textContent = "スターターパック (アクスタ30個 / 絵馬50枚)";
-    goodsStage.textContent = "グッズ工場にて印刷中 ➔ 9/21 就労支援施設へ納品予定";
+    goodsStage.textContent = "グッズ工場にて印刷中 ➔ 就労支援施設へ納品予定";
     goodsDate.textContent = "2026年9月24日頃（店頭お届け予定）";
     goodsTracking.textContent = "工場にて印字済み送り状同梱手配中";
   } else {
-    // C003: 未承認
-    const isApproved = shop.panelApproved === true;
-    if (isApproved) {
-      panelBadge.className = "status-pill status-active";
-      panelBadge.innerHTML = "✔ 承認完了（印刷所発注済）";
-      panelShipping.innerHTML = "配送: 佐川急便 [伝票: 印刷工場にて手配中]";
-      panelActionArea.innerHTML = `
-        <div style="font-size: 12px; color: #047857; background: #ecfdf5; padding: 8px 12px; border-radius: 4px; border: 1px solid #a7f3d0; display: flex; align-items: center; gap: 6px;">
-          <span>✅</span> <span>店舗デザイン承認を受付ました！印刷所およびグッズ製造工場へ自動発注しました。</span>
+    // 未承認
+    panelBadge.className = "status-pill status-pending";
+    panelBadge.innerHTML = "⏳ デザインご確認待ち";
+    panelShipping.innerHTML = "承認完了後に印刷所へ自動発注されます";
+    panelActionArea.innerHTML = `
+      <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <div style="font-size: 11px; color: #92400e; line-height: 1.4;">
+          ※ 表示中の立ち絵＆ロゴ配置で等身大パネルを印刷します。問題なければ承認ボタンを押してください。
         </div>
-      `;
-
-      goodsBadge.style.background = "#e0f2fe";
-      goodsBadge.style.color = "#0369a1";
-      goodsBadge.innerHTML = "🏭 工場へ自動発注完了";
-      goodsStage.textContent = "自動発注完了 ➔ 工場より「ひかり作業所」へ直送手配中";
-      goodsDate.textContent = "承認より約6営業日でお届け予定";
-      goodsTracking.textContent = "工場にて印字済み伝票手配中";
-    } else {
-      panelBadge.className = "status-pill status-pending";
-      panelBadge.innerHTML = "⏳ デザインご確認待ち";
-      panelShipping.innerHTML = "承認完了後に印刷所へ自動発注されます";
-      panelActionArea.innerHTML = `
-        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-          <div style="font-size: 11px; color: #92400e; line-height: 1.4;">
-            ※ 表示中の立ち絵＆ロゴ配置で等身大パネルを印刷します。問題なければ承認ボタンを押してください。
-          </div>
-          <button class="btn btn-primary btn-sm" style="white-space: nowrap; padding: 6px 14px; font-weight: 700;" onclick="approveCurrentPanelDesign()">
-            ✨ デザインを承認する
-          </button>
-        </div>
-      `;
-
-      goodsBadge.style.background = "#f1f5f9";
-      goodsBadge.style.color = "#64748b";
-      goodsBadge.innerHTML = "⏸ パネル承認後に自動発注";
-      goodsStage.textContent = "店舗様によるパネルデザイン承認後にグッズ製造が開始されます";
-      goodsDate.textContent = "未定（承認後約6営業日）";
-      goodsTracking.textContent = "-";
-    }
+        <button class="btn btn-primary btn-sm" style="white-space: nowrap; padding: 6px 14px; font-weight: 700;" onclick="approveCurrentPanelDesign()">
+          ✨ デザインを承認する
+        </button>
+      </div>
+    `;
 
     facilityName.textContent = "NPO法人ひかり福祉会 ひかり作業所（大田原市）";
     goodsPkg.textContent = "プレミアムパック (アクスタ100個 / 缶バッジ200個)";
+    goodsBadge.style.background = "#f1f5f9";
+    goodsBadge.style.color = "#64748b";
+    goodsBadge.innerHTML = "⏸ パネル承認後に自動発注";
+    goodsStage.textContent = "店舗様によるパネルデザイン承認後にグッズ製造が開始されます";
+    goodsDate.textContent = "未定（承認後約6営業日）";
+    goodsTracking.textContent = "-";
   }
 }
 
 // パネルデザイン承認アクション
 function approveCurrentPanelDesign() {
   const shop = partnerStore.getCurrentShop();
-  if (confirm(`【${shop.info.name}】のパネルデザインを承認しますか？\n\n承認すると印刷所およびグッズ製造工場へ自動で発注が送信され、大田原市の就労支援施設「ひかり作業所」へ包装指示データが連携されます。`)) {
+  if (confirm(`【${shop.info.name}】の衣装デザインを最終決定し、パネル・グッズの印刷発注（STEP 06）へ進みますか？\n\n承認すると印刷所およびグッズ製造工場へ自動で発注が送信され、地域の就労支援施設へ個別包装・検品指示データが即座に連携されます。`)) {
     shop.panelApproved = true;
+
+    // 1. パイプラインを STEP 06（パネル・グッズ印刷発注）へ前進
+    try {
+      const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+      if (pipeRaw) {
+        const pipelines = JSON.parse(pipeRaw);
+        const targetPipe = pipelines.find(p => p.shopName === shop.info.name || (shop.info.name && p.shopName.includes(shop.info.name)) || p.id === shop.info.id);
+        if (targetPipe) {
+          targetPipe.currentStep = 6; // STEP 06
+          targetPipe.designApprovedAt = new Date().toISOString();
+          localStorage.setItem('goen_girl_workflow_pipeline_v1', JSON.stringify(pipelines));
+        }
+      }
+
+      // 2. 作画依頼タスクを APPROVED に更新
+      const taskRaw = localStorage.getItem('goen_costume_order_tasks');
+      if (taskRaw) {
+        const tasks = JSON.parse(taskRaw);
+        const task = tasks.find(t => t.shopName === shop.info.name || (shop.info.name && t.shopName.includes(shop.info.name)));
+        if (task) {
+          task.status = 'APPROVED';
+          task.approvedAt = new Date().toISOString();
+          localStorage.setItem('goen_costume_order_tasks', JSON.stringify(tasks));
+        }
+      }
+
+      // 3. 納品衣装があれば店舗情報のアイコン・衣装名を更新
+      const deliveryKey = "goen_partner_costume_delivery_" + encodeURIComponent(shop.info.name);
+      const dRaw = localStorage.getItem(deliveryKey);
+      if (dRaw) {
+        const delivered = JSON.parse(dRaw);
+        if (delivered.imageUrl) shop.info.characterImg = delivered.imageUrl;
+        if (delivered.title) shop.info.costume = delivered.title;
+      }
+    } catch (e) {
+      console.error("承認同期エラー:", e);
+    }
+
     partnerStore.save(partnerStore.data);
     renderDashboard();
-    showToast("✅ パネルデザインを承認しました！印刷所・グッズ工場へ発注が自動送信されました。");
+    showToast("✅ デザインを最終決定しました！等身大パネル・グッズの製造を手配しました。（STEP 06へ進行）");
+    alert(`🎉 【${shop.info.name}】様の衣装デザインを最終決定しました！
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【自動連携パイプライン】
+1. 【STEP 06：パネル・グッズ印刷発注】へ自動前進しました
+2. 印刷工場および地域の就労支援施設へ製造手配データを自動送信しました！`);
   }
 }
 window.approveCurrentPanelDesign = approveCurrentPanelDesign;
+
 
 
 // 2. 納品動画リスト
