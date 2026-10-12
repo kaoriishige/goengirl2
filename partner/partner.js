@@ -449,7 +449,26 @@ function setupForms() {
         window.videoStore.generateAutoMonthlyPipeline(partnerStore.currentShopId, shop.info?.name || "自店");
       }
 
-      alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🚀 AIエンジンが入力URLの公開情報・写真をもとに、今月の動画4本を自動生成しました！\n画面下の「今月の動画4本」にて確認用SAMPLE動画をプレビューし、承認いただけます。`);
+      // 【STEP 08完了 ➔ STEP 09 自動前進】自社URL登録完了により専用紹介URL発行ステップへ
+      try {
+        const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+        if (pipeRaw) {
+          const pipelines = JSON.parse(pipeRaw);
+          const targetPipe = pipelines.find(p => p.shopName === shop.info?.name || (shop.info?.name && p.shopName.includes(shop.info?.name)) || p.id === partnerStore.currentShopId);
+          if (targetPipe && targetPipe.currentStep < 9) {
+            targetPipe.currentStep = 9; // STEP 09へ前進
+            targetPipe.hpUrl = hpUrl;
+            targetPipe.googleUrl = googleUrl;
+            targetPipe.snsUrl = snsUrl;
+            targetPipe.selfUrlRegisteredAt = new Date().toISOString();
+            localStorage.setItem('goen_girl_workflow_pipeline_v1', JSON.stringify(pipelines));
+          }
+        }
+      } catch (pipeErr) {
+        console.error("パイプラインSTEP 09前進エラー:", pipeErr);
+      }
+
+      alert(`✅ 自店動画の制作リクエスト（自社URL登録）を受け付けました！\n\n【登録URL】\n${summaryList}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【全自動パイプライン連携】\n・【STEP 08：自社URL登録】が完了しました！\n・【STEP 09：紹介企業・店舗の専用URL発行】へ自動前進しました。\n・近隣のおすすめ店舗へ送る専用URLを発行しましたので、「② 近隣店舗の動画許可をとる」タブもご確認ください。\n\n🚀 AIエンジンが入力URLの情報をもとに、今月の動画4本を自動生成しました！画面下にてプレビューいただけます。`);
 
       if (statusEl) {
         statusEl.style.display = "block";
@@ -562,7 +581,23 @@ function setupForms() {
       closeAddNeighborModal();
       renderNeighbors();
       renderDashboard();
-      showToast(`✅ 【${name}】の外観紹介動画の生成リクエストを登録しました！`);
+      // 【STEP 09完了 ➔ STEP 10 自動前進】近隣紹介先・動画許可登録により月次動画スロット発注へ
+      try {
+        const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+        if (pipeRaw) {
+          const pipelines = JSON.parse(pipeRaw);
+          const targetPipe = pipelines.find(p => p.shopName === shop.info?.name || (shop.info?.name && p.shopName.includes(shop.info?.name)) || p.id === partnerStore.currentShopId);
+          if (targetPipe && targetPipe.currentStep < 10) {
+            targetPipe.currentStep = 10; // STEP 10へ前進
+            targetPipe.neighborRegisteredAt = new Date().toISOString();
+            localStorage.setItem('goen_girl_workflow_pipeline_v1', JSON.stringify(pipelines));
+          }
+        }
+      } catch (pipeErr) {
+        console.error("パイプラインSTEP 10前進エラー:", pipeErr);
+      }
+
+      showToast(`✅ 【${name}】の外観紹介動画の生成リクエストを登録しました！（STEP 10: 動画制作スロットへ自動発注）`);
     });
   }
 }

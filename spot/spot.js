@@ -128,6 +128,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
   currentToken = urlParams.get('token') || '';
   currentInviteToken = urlParams.get('invite') || '';
+  const refShopId = urlParams.get('ref') || urlParams.get('shop') || '';
+  if (refShopId) {
+    sessionStorage.setItem('goen_spot_ref_shop_id', refShopId);
+  }
   isDemoInvitation = urlParams.get('demo') === '1' || currentInviteToken === TEST_INVITATION_TOKEN;
 
   // 運営窓口情報のテキスト反映
@@ -752,6 +756,53 @@ async function submitInvitationRegistration(event) {
 
   // 1. ローカルストレージに永続保存
   upsertStoredSpot(payload);
+
+  // 【STEP 09 完了 ➔ STEP 10 自動連携】紹介元提携店舗の台帳およびパイプラインを自動前進
+  try {
+    const activeRefShopId = sessionStorage.getItem('goen_spot_ref_shop_id');
+    if (activeRefShopId) {
+      // 1. 紹介元店舗のneighborsリストに追加
+      const partnerKey = 'goen_girl_partner_db';
+      const partnerRaw = localStorage.getItem(partnerKey);
+      if (partnerRaw) {
+        const partnerDb = JSON.parse(partnerRaw);
+        const refShop = partnerDb[activeRefShopId] || Object.values(partnerDb).find(s => s.info?.id === activeRefShopId || s.info?.name === activeRefShopId);
+        if (refShop) {
+          if (!refShop.neighbors) refShop.neighbors = [];
+          const exists = refShop.neighbors.some(n => n.name === name);
+          if (!exists) {
+            refShop.neighbors.push({
+              id: 'NB_' + Date.now(),
+              name: name,
+              category: category,
+              address: address,
+              googleMapUrl: google_maps_url,
+              sns: instagram_url || x_url || tiktok_url || '登録済み',
+              permission: '動画制作・掲載 許諾済み',
+              reason: '近隣連携スポットとしての魅力PR',
+              videoStatus: '紹介動画 自動生成待機',
+              collabStatus: '共同投稿 連携準備中'
+            });
+            localStorage.setItem(partnerKey, JSON.stringify(partnerDb));
+          }
+        }
+      }
+
+      // 2. 紹介元店舗のパイプラインを STEP 10（動画制作発注・月次スロット）へ自動前進
+      const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+      if (pipeRaw) {
+        const pipelines = JSON.parse(pipeRaw);
+        const targetPipe = pipelines.find(p => p.id === activeRefShopId || p.shopName === activeRefShopId);
+        if (targetPipe && targetPipe.currentStep < 10) {
+          targetPipe.currentStep = 10; // STEP 10へ前進！
+          targetPipe.refNeighborApprovedAt = new Date().toISOString();
+          localStorage.setItem('goen_girl_workflow_pipeline_v1', JSON.stringify(pipelines));
+        }
+      }
+    }
+  } catch (refErr) {
+    console.error('紹介元店舗パイプライン連動エラー:', refErr);
+  }
 
   // 2. APIサーバーが動いている場合はサーバーにも登録
   if (window.goenApi?.registerInvitedSpot && !isDemoInvitation) {

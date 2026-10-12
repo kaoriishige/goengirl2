@@ -9,7 +9,8 @@ function renderPartnerGoenNetworkTab() {
 
   const currentShop = (typeof partnerStore !== 'undefined' && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : {};
   const shopName = currentShop.info?.name || '自店';
-  const spotUrl = 'https://goengirl.com/spot/';
+  const currentShopId = (typeof partnerStore !== 'undefined' && partnerStore.currentShopId) ? partnerStore.currentShopId : (currentShop.info?.id || 'C001');
+  const spotUrl = 'https://goengirl.com/spot/?ref=' + encodeURIComponent(currentShopId);
 
   const mailSubject = `【貴社をSNSでご紹介させてください】${shopName}より動画制作・掲載のお願い`;
   const mailBody = `◯◯ 様
