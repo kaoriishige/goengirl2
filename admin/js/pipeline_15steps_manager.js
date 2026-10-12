@@ -1,28 +1,28 @@
 /**
- * ご縁ガール 運営コンソール：通常導入 15ステップ自動パイプライン管理
+ * ご縁ガール 運営コンソール：通常導入 全自動パイプライン管理（全11ステップ）
  * (admin/js/pipeline_15steps_manager.js)
  * 
- * 提携企業・店舗との商談〜衣装AI提案〜イラスト発注〜納品〜動画制作・SNS配信までの
- * 全15ステップ業務フローをリアルタイムで可視化・自動化。
+ * 商談・本申込・インボイス請求・決済から、AI衣装提案〜作画〜パネル納品、
+ * 自社URLのみ登録、紹介先URL発行、月次動画制作・SNS配信までの
+ * 全11ステップ業務フローをリアルタイムで可視化・自動化。
  */
 
-const WORKFLOW_15_STEPS = [
+const WORKFLOW_11_STEPS = [
   { step: 1, key: "STEP_01", title: "営業・LP問合せ・面談", desc: "ランディングページ・営業後のリアル/オンライン打ち合わせ", icon: "🤝", group: "商談・契約" },
-  { step: 2, key: "STEP_02", title: "導入決定（本申込）", desc: "プラン確定・契約合意・本申し込み受領", icon: "📝", group: "商談・契約" },
+  { step: 2, key: "STEP_02", title: "導入決定（本申込・請求・決済・口座振替）", desc: "本申込受領、初期費用（パネル・指定グッズ）のインボイス請求書発行、決済・口座引き落とし手続き完了", icon: "📝", group: "商談・契約" },
   { step: 3, key: "STEP_03", title: "AI衣装デザイン提案打ち合わせ", desc: "名前・顔・髪型は完全同一。店舗専用に衣装のみをAIで3パターン提案・決定", icon: "👗", group: "制作・準備" },
   { step: 4, key: "STEP_04", title: "イラストレーター作画依頼", desc: "決定衣装の作画指示書・プロンプトをイラストレーターへ発注", icon: "🎨", group: "制作・準備" },
   { step: 5, key: "STEP_05", title: "デザイン最終決定・受領", desc: "完成イラストの納品確認・店舗との最終合意", icon: "✨", group: "制作・準備" },
-  { step: 6, key: "STEP_06", title: "パネル・グッズ印刷発注", desc: "等身大/SDパネル、アクキー100個、ご縁印100枚の製造手配", icon: "🏭", group: "製造・決済" },
-  { step: 7, key: "STEP_07", title: "動画支払い確認（月額/一括）", desc: "動画費用の決済確認（Stripeクレジット決済 or 口座振替）", icon: "💳", group: "製造・決済" },
-  { step: 8, key: "STEP_08", title: "パイロット動画テスト作成", desc: "店舗専用キャラ・衣装を用いたテスト動画の制作・プレビュー確認", icon: "🎬", group: "製造・決済" },
-  { step: 9, key: "STEP_09", title: "パネル・グッズ納品＆動画視聴", desc: "店頭へのパネル・グッズ着荷、店舗オーナーによる完成動画初視聴", icon: "📦", group: "納品・開始" },
-  { step: 10, key: "STEP_10", title: "パネル・グッズ請求書発行", desc: "初期導入費用（パネル・指定グッズ）のインボイス請求書発行", icon: "🧾", group: "納品・開始" },
-  { step: 11, key: "STEP_11", title: "管理ページ（partner/）使用説明", desc: "提携店舗専用管理画面のログインID/PW発行・利用方法案内", icon: "🔑", group: "稼働・運用" },
-  { step: 12, key: "STEP_12", title: "自社紹介データ登録", desc: "自店の魅力、見どころ、公式写真、体験スポットの初期登録", icon: "🏢", group: "稼働・運用" },
-  { step: 13, key: "STEP_13", title: "紹介企業・店舗の専用URL発行", desc: "ご縁ネットワーク連携用URL（spot/?ref=...）を発行して近隣へ案内", icon: "🔗", group: "稼働・運用" },
-  { step: 14, key: "STEP_14", title: "動画制作発注（月次スロット）", desc: "毎月のショート動画制作依頼（紹介先スポット選定・テーマ指定）", icon: "📅", group: "月次サイクル" },
-  { step: 15, key: "STEP_15", title: "動画制作納品＆SNS配信", desc: "動画完成納品、店舗SNS（TikTok/YouTube/IG）への投稿・拡散完了", icon: "🚀", group: "月次サイクル" }
+  { step: 6, key: "STEP_06", title: "パネル・グッズ印刷発注", desc: "等身大/SDパネル、アクキー100個、ご縁印100枚の製造手配", icon: "🏭", group: "製造・納品" },
+  { step: 7, key: "STEP_07", title: "パネル・グッズ納品", desc: "店頭への等身大パネル・グッズ一式の着荷・店頭設置完了", icon: "📦", group: "製造・納品" },
+  { step: 8, key: "STEP_08", title: "管理ページ案内・自社URL登録", desc: "提携店舗専用管理画面（partner/）案内。公式ホームページ・Googleマップ・SNSのURLのみ入力", icon: "🔑", group: "稼働・運用" },
+  { step: 9, key: "STEP_09", title: "紹介企業・店舗の専用URL発行", desc: "ご縁ネットワーク連携用URL（spot/?ref=...）を発行して近隣へ案内", icon: "🔗", group: "稼働・運用" },
+  { step: 10, key: "STEP_10", title: "動画制作発注（月次スロット）", desc: "毎月のショート動画制作依頼（紹介先スポット選定・テーマ指定）", icon: "📅", group: "月次サイクル" },
+  { step: 11, key: "STEP_11", title: "動画制作納品＆SNS配信", desc: "動画完成納品、店舗SNS（TikTok/YouTube/IG）への投稿・拡散完了", icon: "🚀", group: "月次サイクル" }
 ];
+
+// 互換性エイリアス
+const WORKFLOW_15_STEPS = WORKFLOW_11_STEPS;
 
 const PIPELINE_STORAGE_KEY = "goen_girl_workflow_pipeline_v1";
 
@@ -42,7 +42,7 @@ function savePipelineData(data) {
 }
 
 /**
- * 15ステップ管理画面のレンダリング
+ * 全自動パイプライン管理画面のレンダリング
  */
 function renderWorkflowPipelineTab() {
   const container = document.getElementById('tab-workflow-pipeline');
@@ -56,11 +56,11 @@ function renderWorkflowPipelineTab() {
       <div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 26px;">🚀</span>
-          <h2 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">通常導入 15ステップ全自動パイプライン管理</h2>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">通常導入 全自動パイプライン管理（全11ステップ）</h2>
           <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">進行中: ${pipelines.length} 社</span>
         </div>
         <p style="margin: 8px 0 0; font-size: 13px; opacity: 0.92; line-height: 1.5;">
-          LP・営業面談（Step 1）から、AI衣装提案（Step 3）、イラスト・パネル発注、動画納品・SNS配信（Step 15）までの全工程を一元追跡。<br>
+          LP・営業面談（Step 1）から、本申込・請求・決済（Step 2）、AI衣装提案（Step 3）、パネル納品（Step 7）、自社URLのみ登録（Step 8）、月次動画配信（Step 11）までの全工程を一元追跡。<br>
           各企業ごとに現在の進捗ステップをワンクリックで前進・完了管理できます。
         </p>
       </div>
@@ -75,14 +75,14 @@ function renderWorkflowPipelineTab() {
       </div>
     </div>
 
-    <!-- 15ステップ全体図カード（ステップフローチャート） -->
+    <!-- 11ステップ全体図カード（ステップフローチャート） -->
     <div class="card" style="margin-bottom: 24px; padding: 20px; border-radius: 12px; border: 1px solid #dfe1e6;">
       <h3 style="font-size: 15px; font-weight: 800; color: #172b4d; margin-top: 0; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-        <span>🗺️</span> 導入・運用の全15ステップ工程ロードマップ
+        <span>🗺️</span> 導入・運用の全11ステップ工程ロードマップ
       </h3>
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px;">
-        ${WORKFLOW_15_STEPS.map(s => `
-          <div style="background: #fafbfc; border: 1px solid #ebecf0; border-radius: 8px; padding: 10px 12px; font-size: 12px; border-left: 3px solid ${s.step <= 2 ? '#ffab00' : (s.step <= 5 ? '#6554c0' : (s.step <= 10 ? '#0052cc' : '#00875a'))};">
+        ${WORKFLOW_11_STEPS.map(s => `
+          <div style="background: #fafbfc; border: 1px solid #ebecf0; border-radius: 8px; padding: 10px 12px; font-size: 12px; border-left: 3px solid ${s.step <= 2 ? '#ffab00' : (s.step <= 5 ? '#6554c0' : (s.step <= 7 ? '#0052cc' : '#00875a'))};">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
               <span style="font-weight: 800; color: #0747a6;">STEP ${s.step}</span>
               <span style="font-size: 14px;">${s.icon}</span>
@@ -109,7 +109,7 @@ function renderWorkflowPipelineTab() {
             <tr style="background: #fafbfc; color: #5e6c84;">
               <th style="padding: 12px 16px;">店舗・企業名</th>
               <th style="padding: 12px 16px;">自治体 / 担当ガール</th>
-              <th style="padding: 12px 16px;">現在ステップ (1〜15)</th>
+              <th style="padding: 12px 16px;">現在ステップ (1〜11)</th>
               <th style="padding: 12px 16px;">進捗率</th>
               <th style="padding: 12px 16px;">衣装・制作ステータス</th>
               <th style="padding: 12px 16px; text-align: right;">アクション</th>
@@ -183,8 +183,8 @@ function renderWorkflowPipelineTab() {
 }
 
 function renderPipelineRow(p) {
-  const currentStepObj = WORKFLOW_15_STEPS.find(s => s.step === p.currentStep) || WORKFLOW_15_STEPS[0];
-  const percent = Math.round((p.currentStep / 15) * 100);
+  const currentStepObj = WORKFLOW_11_STEPS.find(s => s.step === p.currentStep) || WORKFLOW_11_STEPS[0];
+  const percent = Math.round((p.currentStep / 11) * 100);
 
   return `
     <tr id="pipe-row-${p.id}" style="border-bottom: 1px solid #ebecf0;">
@@ -231,7 +231,7 @@ function renderPipelineRow(p) {
               👗 AI衣装提案
             </button>
           ` : ''}
-          ${p.currentStep < 15 ? `
+          ${p.currentStep < 11 ? `
             <button class="btn btn-secondary btn-sm" style="font-weight:700; border-color:#0052cc; color:#0052cc;" onclick="advancePipelineStep('${p.id}')">
               次へ進む ➔
             </button>
@@ -255,7 +255,7 @@ function advancePipelineStep(shopId) {
   const target = pipelines.find(p => p.id === shopId);
   if (!target) return;
 
-  if (target.currentStep < 15) {
+  if (target.currentStep < 11) {
     target.currentStep += 1;
     savePipelineData(pipelines);
     renderWorkflowPipelineTab();

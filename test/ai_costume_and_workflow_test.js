@@ -11,7 +11,8 @@ assert(!applyHtml.includes('<!-- STEP 2: キャラクター＆設置先衣装・
 assert(!applyHtml.includes('id="app-costume-setting" name="costume_setting" required'), '衣装設定が必須入力でないこと');
 assert(applyHtml.includes('<!-- STEP 2: パネル・指定導入グッズ・料金プラン（すべての課金選択） -->'), 'STEP 2 がプラン選択になっていること');
 assert(applyHtml.includes('<!-- STEP 3: 契約書別紙（P15〜17）の全重要確認事項 -->'), 'STEP 3 が契約確認になっていること');
-assert(applyHtml.includes('1自治体1キャラクター原則'), '1自治体1キャラクター原則の案内が存在すること');
+const applyJs = fs.readFileSync('apply/apply.js', 'utf8');
+assert(applyJs.includes('1自治体1キャラクター原則'), '1自治体1キャラクター原則の案内・ロジックが存在すること');
 console.log('✅ [PASS] 1. 本申し込み画面（apply/）の旧STEP 2削除＆スマート化の検証OK');
 
 // 2. ai_costume_studio.js のキャラクター固定定義と提案生成ロジックを検証
@@ -25,15 +26,17 @@ assert(studioJs.includes('【提案B】親しみ・現場ワークスタイル')
 assert(studioJs.includes('【提案C】名物コラボ・写真映えスタイル'), '提案C（名物コラボ）の生成ロジックが存在すること');
 console.log('✅ [PASS] 2. AI衣装デザイン提案スタジオのキャラクター保護＆3パターン生成ロジック検証OK');
 
-// 3. pipeline_15steps_manager.js の 15ステップ完全定義を検証
+// 3. pipeline_15steps_manager.js の 新11ステップ完全定義を検証
 const pipelineJs = fs.readFileSync('admin/js/pipeline_15steps_manager.js', 'utf8');
-for (let i = 1; i <= 15; i++) {
+for (let i = 1; i <= 11; i++) {
   assert(pipelineJs.includes(`step: ${i}`), `Step ${i} が定義されていること`);
 }
+assert(pipelineJs.includes('導入決定（本申込・請求・決済・口座振替）'), 'Step 2 が本申込・インボイス請求・決済であること');
 assert(pipelineJs.includes('AI衣装デザイン提案打ち合わせ'), 'Step 3 がAI衣装提案打ち合わせであること');
-assert(pipelineJs.includes('イラストレーター作画依頼'), 'Step 4 がイラストレーター作画依頼であること');
-assert(pipelineJs.includes('動画制作納品＆SNS配信'), 'Step 15 が動画納品・SNS配信であること');
-console.log('✅ [PASS] 3. 通常導入 15ステップ全自動パイプラインの定義＆進捗管理ロジック検証OK');
+assert(pipelineJs.includes('パネル・グッズ納品'), 'Step 7 がパネル・グッズ納品であること');
+assert(pipelineJs.includes('公式ホームページ・Googleマップ・SNSのURLのみ入力'), 'Step 8 が自社URLのみ入力であること');
+assert(pipelineJs.includes('動画制作納品＆SNS配信'), 'Step 11 が動画納品・SNS配信であること');
+console.log('✅ [PASS] 3. 通常導入 新11ステップ全自動パイプラインの定義＆進捗管理ロジック検証OK');
 
 // 4. admin/index.html および admin/admin.js の統合を検証
 const adminHtml = fs.readFileSync('admin/index.html', 'utf8');

@@ -506,7 +506,7 @@ function switchAdminTab(tabId) {
     meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳",
     illustrators: "イラストレーター管理（登録・担当地域・納品修正・報酬振込先）",
     "municipality-characters": "全国自治体キャラクター台帳 ＆ 企業・店舗衣装制作",
-    "workflow-pipeline": "通常導入 15ステップ全自動パイプライン",
+    "workflow-pipeline": "通常導入 全自動パイプライン管理（新11ステップ）",
     "ai-costume-studio": "AI衣装デザイン提案スタジオ"
   };
   document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
