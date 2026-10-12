@@ -281,21 +281,10 @@ function handleFormalApplySubmit(event) {
   const address = document.getElementById("app-address")?.value.trim() || "";
   const costumeSetting = document.getElementById("app-costume-setting")?.value.trim() || "通常導入企業 公式ライセンス設置";
 
-  // ログイン用パスワードの検証
-  const password = document.getElementById("app-password")?.value.trim() || "";
-  const passwordConfirm = document.getElementById("app-password-confirm")?.value.trim() || "";
-
-  if (password.length < 8) {
-    alert("提携店舗管理画面用のパスワードは半角英数字8文字以上で設定してください。");
-    document.getElementById("app-password")?.focus();
-    return;
-  }
-
-  if (password !== passwordConfirm) {
-    alert("パスワード（確認用）が一致しません。もう一度ご確認ください。");
-    document.getElementById("app-password-confirm")?.focus();
-    return;
-  }
+  // パスワード自動生成（オーナーの入力負担ゼロ化）
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  const password = `goen-${randomSuffix}`;
+  const magicToken = `tok_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
 
   // キャラクター名取得
   const charChoice = document.getElementById("app-character-choice")?.value || document.querySelector('input[name="character_choice"]:checked')?.value || "CHAR_MILK";
@@ -339,6 +328,7 @@ function handleFormalApplySubmit(event) {
       plan: `初年度定期動画(月4本) + ${quote.panelData.name}`,
       status: "契約中",
       password: password,
+      magicToken: magicToken,
       startDate: startDate,
       paymentInitMethod: quote.paymentInitLabel,
       paymentVideoMethod: quote.paymentVideoLabel,
@@ -346,7 +336,8 @@ function handleFormalApplySubmit(event) {
       contractDate: new Date().toISOString().split("T")[0],
       firstPaymentAmount: quote.firstPaymentAmount,
       monthlyRunningAmount: quote.monthlyRunningTotal,
-      annualTotalAmount: quote.grandTotal
+      annualTotalAmount: quote.grandTotal,
+      isPaid: false
     },
     deliveries: [
       {
@@ -378,11 +369,12 @@ function handleFormalApplySubmit(event) {
       shopId: newShopId,
       shopName: shopName,
       email: email,
+      magicToken: magicToken,
       loginAt: new Date().toISOString()
     }));
   } catch (e) {}
 
-  // 5. 完了モーダルの表示
+  // 5. 完了モーダルの表示＆即時決済・請求書発行アクションの描画
   const modal = document.getElementById("modal-apply-success");
   if (modal) {
     const elId = document.getElementById("success-shop-id");
@@ -407,14 +399,219 @@ function handleFormalApplySubmit(event) {
       `;
     }
 
+    // 即時アクションエリアの構築
+    const actionBox = document.getElementById("success-instant-action-box");
+    if (actionBox) {
+      const isCreditCard = quote.paymentInit === "credit_card" || quote.paymentVideo === "credit_card";
+      const isInvoice = quote.paymentInit === "invoice" || quote.paymentVideo === "invoice";
+
+      let actionHtml = "";
+      if (isCreditCard) {
+        actionHtml += `
+          <div style="background: #eef2ff; border: 2px solid #6366f1; border-radius: 10px; padding: 16px; margin-bottom: 12px; text-align: center;">
+            <div style="font-weight: 800; color: #3730a3; font-size: 15px; margin-bottom: 6px;">
+              💳 クレジットカード決済（Stripeオンライン決済）
+            </div>
+            <p style="font-size: 12.5px; color: #4338ca; margin: 0 0 12px; line-height: 1.5;">
+              初回お支払い額 <strong>${formatYen(quote.firstPaymentAmount)}</strong>（税込）のカード決済を今すぐ完了いただけます。<br>
+              ※決済完了と同時に適格請求書・領収書PDFが自動発行されます。
+            </p>
+            <button type="button" class="btn btn-primary" onclick="simulateStripeCheckout('${newShopId}', ${quote.firstPaymentAmount})" style="background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff; font-weight: 800; font-size: 14px; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(79,70,229,0.35);">
+              💳 今すぐオンラインカード決済を完了する ➔
+            </button>
+            <div id="stripe-checkout-status-${newShopId}" style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #166534;"></div>
+          </div>
+        `;
+      }
+
+      if (isInvoice) {
+        actionHtml += `
+          <div style="background: #fffbeb; border: 2px solid #f59e0b; border-radius: 10px; padding: 16px; margin-bottom: 12px; text-align: center;">
+            <div style="font-weight: 800; color: #92400e; font-size: 15px; margin-bottom: 6px;">
+              📄 適格請求書（インボイス）の即時発行
+            </div>
+            <p style="font-size: 12.5px; color: #b45309; margin: 0 0 12px; line-height: 1.5;">
+              お振込用のインボイス制度対応・適格請求書（振込先銀行口座・登録番号印字）を今すぐダウンロード・印刷できます。<br>
+              お振込期日：本お申込み日より7日以内
+            </p>
+            <button type="button" class="btn" onclick="openInvoiceModal('${newShopId}')" style="background: #d97706; color: #fff; font-weight: 800; font-size: 14px; padding: 10px 22px; border: none; border-radius: 6px; cursor: pointer;">
+              📄 適格請求書（インボイスPDF）を表示・印刷する ↗
+            </button>
+          </div>
+        `;
+      }
+
+      actionBox.innerHTML = actionHtml;
+    }
+
     const btnGoto = document.getElementById("btn-goto-partner-portal");
     if (btnGoto) {
-      btnGoto.href = `../partner/?shopId=${newShopId}`;
+      btnGoto.href = `../partner/?shopId=${newShopId}&token=${magicToken}`;
     }
 
     modal.style.display = "flex";
   }
 }
+
+/**
+ * Stripeオンライン決済シミュレーション
+ */
+function simulateStripeCheckout(shopId, amount) {
+  const statusEl = document.getElementById(`stripe-checkout-status-${shopId}`);
+  if (statusEl) {
+    statusEl.innerHTML = `⏳ Stripe決済セッションに接続中...`;
+    setTimeout(() => {
+      statusEl.innerHTML = `✅ クレジットカード決済が正常に完了しました！（決済ID: ch_${Date.now().toString(36)}）<br>適格領収書をメールへ自動送付いたしました。`;
+      alert(`🎉 クレジットカード決済（${formatYen(amount)}）が正常に完了いたしました！\n\n運営事務局にて入金確認が即時完了いたしました。\n続いて管理画面にて自社公式URLの登録にお進みください。`);
+    }, 800);
+  }
+}
+window.simulateStripeCheckout = simulateStripeCheckout;
+
+/**
+ * 適格請求書（インボイス）モーダルを開いてプレビュー描画
+ */
+function openInvoiceModal(shopId) {
+  let partnerDb = {};
+  try {
+    partnerDb = JSON.parse(localStorage.getItem(PARTNER_STORAGE_KEY) || "{}");
+  } catch (_) {}
+
+  const shop = partnerDb[shopId];
+  if (!shop) return;
+
+  const quote = calculateFormalQuote();
+  const todayStr = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
+  const dueDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  // 10%税込から税抜小計と税額を逆算
+  const taxRate = 0.10;
+  const grandTotal = quote.firstPaymentAmount;
+  const subtotal = Math.round(grandTotal / (1 + taxRate));
+  const taxAmount = grandTotal - subtotal;
+
+  const container = document.getElementById("invoice-sheet-container");
+  if (!container) return;
+
+  container.innerHTML = `
+    <div style="font-family: 'Noto Sans JP', sans-serif; color: #111; line-height: 1.5; font-size: 13px;">
+      
+      <!-- ヘッダー情報 -->
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+        <div style="width: 55%;">
+          <div style="font-size: 18px; font-weight: 800; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 8px;">
+            ${escapeHtml(shop.info.companyName)} 御中
+          </div>
+          <div style="font-size: 12px; color: #444;">導入店舗：${escapeHtml(shop.info.name)}</div>
+          <div style="font-size: 12px; color: #444;">ご担当：${escapeHtml(shop.info.contactName)} 様</div>
+          <div style="font-size: 12px; color: #444;">設置先：${escapeHtml(shop.info.address)}</div>
+        </div>
+
+        <div style="width: 42%; text-align: right; font-size: 12px; line-height: 1.4;">
+          <div style="font-weight: 700; margin-bottom: 2px;">請求書番号：INV-${shopId}-${Date.now().toString(36).toUpperCase()}</div>
+          <div>発行日：${todayStr}</div>
+          <div style="color: #b01b4c; font-weight: 800; margin-top: 4px;">お振込期日：${dueDate}</div>
+          <div style="margin-top: 8px; font-weight: 800; font-size: 13px;">ティーズデリー</div>
+          <div>代表者：菊地 孝史</div>
+          <div>〒329-3153 栃木県那須塩原市大原間西1-13-13</div>
+          <div>TEL: 090-1056-8611 ｜ Email: goengirl.ipc@gmail.com</div>
+          <div style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;">
+            適格請求書発行事業者登録番号：T1810793617195
+          </div>
+        </div>
+      </div>
+
+      <!-- 請求金額サマリー -->
+      <div style="background: #f8fafc; border: 2px solid #0f172a; border-radius: 6px; padding: 12px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 15px; font-weight: 800;">ご請求金額（税込）</span>
+        <span style="font-size: 24px; font-weight: 900; color: #0052cc;">${formatYen(grandTotal)}</span>
+      </div>
+
+      <!-- 明細テーブル -->
+      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px;">
+        <thead>
+          <tr style="background: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;">
+            <th style="padding: 8px; text-align: left;">項目名・品目</th>
+            <th style="padding: 8px; text-align: center; width: 60px;">数量</th>
+            <th style="padding: 8px; text-align: right; width: 90px;">税抜単価</th>
+            <th style="padding: 8px; text-align: right; width: 90px;">税抜金額</th>
+            <th style="padding: 8px; text-align: center; width: 60px;">税率</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 8px;"><strong>${escapeHtml(quote.panelData.name)}</strong>（製造・着手費用）</td>
+            <td style="padding: 8px; text-align: center;">1 式</td>
+            <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.panelData.price / 1.1))}</td>
+            <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.panelData.price / 1.1))}</td>
+            <td style="padding: 8px; text-align: center;">10%</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 8px;"><strong>指定導入グッズ一式</strong>（アクキー100個 ＋ ご縁印100枚）</td>
+            <td style="padding: 8px; text-align: center;">1 式</td>
+            <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.goodsTotalCost / 1.1))}</td>
+            <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.goodsTotalCost / 1.1))}</td>
+            <td style="padding: 8px; text-align: center;">10%</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 8px;"><strong>${escapeHtml(quote.videoData.name)}</strong>（初月または年間一括）</td>
+            <td style="padding: 8px; text-align: center;">1 式</td>
+            <td style="padding: 8px; text-align: right;">${formatYen(Math.round((quote.videoPlan === "annual" ? quote.videoData.annualTotal : quote.videoData.monthlyCost) / 1.1))}</td>
+            <td style="padding: 8px; text-align: right;">${formatYen(Math.round((quote.videoPlan === "annual" ? quote.videoData.annualTotal : quote.videoData.monthlyCost) / 1.1))}</td>
+            <td style="padding: 8px; text-align: center;">10%</td>
+          </tr>
+          ${quote.postData.setup > 0 ? `
+            <tr style="border-bottom: 1px solid #e2e8f0;">
+              <td style="padding: 8px;">投稿代行 初期アカウント連携料金</td>
+              <td style="padding: 8px; text-align: center;">1 式</td>
+              <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.postData.setup / 1.1))}</td>
+              <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.postData.setup / 1.1))}</td>
+              <td style="padding: 8px; text-align: center;">10%</td>
+            </tr>
+          ` : ''}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" style="padding: 8px; text-align: right; font-weight: 700;">小計（税抜）：</td>
+            <td style="padding: 8px; text-align: right; font-weight: 700;">${formatYen(subtotal)}</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td colspan="3" style="padding: 8px; text-align: right; font-weight: 700;">消費税額（10%対象）：</td>
+            <td style="padding: 8px; text-align: right; font-weight: 700;">${formatYen(taxAmount)}</td>
+            <td></td>
+          </tr>
+          <tr style="border-top: 2px solid #0f172a; background: #fafafa;">
+            <td colspan="3" style="padding: 8px; text-align: right; font-weight: 800; font-size: 14px;">合計金額（税込）：</td>
+            <td style="padding: 8px; text-align: right; font-weight: 900; font-size: 15px; color: #0052cc;">${formatYen(grandTotal)}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <!-- お振込先情報 -->
+      <div style="background: #fff; border: 1.5px solid #0052cc; border-radius: 6px; padding: 14px 18px;">
+        <div style="font-weight: 800; color: #0052cc; font-size: 13px; margin-bottom: 6px;">🏦 お振込先口座情報</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; font-size: 12px;">
+          <div>金融機関：<strong>足利銀行（0129）</strong></div>
+          <div>支店名：<strong>黒磯支店（150）</strong></div>
+          <div>預金種目：<strong>普通預金</strong></div>
+          <div>口座番号：<strong>１２３４５６７</strong></div>
+          <div style="grid-column: 1 / -1;">口座名義：<strong>カ）ティーズデリー</strong></div>
+        </div>
+        <div style="font-size: 11px; color: #64748b; margin-top: 6px;">
+          ※恐れ入りますが、お振込手数料は貴社にてご負担いただきますようお願い申し上げます。<br>
+          ※お振込名義人様の前に店舗ID「${shopId}」をお付けいただくと、入金確認がよりスムーズに行われます。
+        </div>
+      </div>
+
+    </div>
+  `;
+
+  const invoiceModal = document.getElementById("modal-invoice-preview");
+  if (invoiceModal) invoiceModal.style.display = "flex";
+}
+window.openInvoiceModal = openInvoiceModal;
 
 // 初期化
 document.addEventListener("DOMContentLoaded", () => {

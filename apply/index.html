@@ -188,27 +188,15 @@
                   <input type="text" id="app-address" name="address" required placeholder="例: 栃木県那須塩原市本町1-1" autocomplete="street-address">
                 </div>
 
-                <!-- ログイン情報登録ボックス -->
-                <div class="form-field full-width" style="background: #f0f7ff; border: 1px solid #cce0ff; border-radius: 8px; padding: 16px; margin-top: 8px;">
-                  <h4 style="font-size: 0.95rem; font-weight: 700; color: #0052cc; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                    <span>🔐</span> 参加企業・店舗 管理ページ ログイン情報登録
-                  </h4>
-                  <p style="font-size: 0.82rem; color: #42526e; margin-bottom: 12px; line-height: 1.4;">
-                    契約締結後、動画依頼・近隣紹介管理・成果確認を行う「提携店舗管理ポータル」へ入るためのログイン情報です。<br>
-                    <strong>ログインID</strong>: 上記で入力されたご連絡先メールアドレス（または本申込完了時に自動発行される店舗ID）
-                  </p>
-                  <div class="password-grid">
-                    <div>
-                      <label for="app-password" style="font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 4px;">管理画面パスワード <span class="req">必須</span></label>
-                      <input type="password" id="app-password" name="password" required minlength="8" placeholder="半角英数8文字以上" autocomplete="new-password">
-                      <small style="color: #6b778c; font-size: 0.75rem;">※ 半角英数字8文字以上</small>
-                    </div>
-                    <div>
-                      <label for="app-password-confirm" style="font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 4px;">パスワード（確認用） <span class="req">必須</span></label>
-                      <input type="password" id="app-password-confirm" name="password_confirm" required minlength="8" placeholder="同じパスワードを再入力" autocomplete="new-password">
-                      <small style="color: #6b778c; font-size: 0.75rem;">※ 確認のため再入力</small>
-                    </div>
+                <!-- ログイン情報自動発行ボックス（パスワード入力不要化） -->
+                <div class="form-field full-width" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 14px 16px; margin-top: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                    <span style="font-size: 18px;">🔑</span>
+                    <strong style="color: #166534; font-size: 13.5px;">管理ポータルのアクセスキーは本申込完了時に自動発行されます</strong>
                   </div>
+                  <p style="font-size: 12px; color: #15803d; margin: 0; line-height: 1.5;">
+                    面倒なパスワード設定は不要です。送信完了後、ワンクリックで専用管理画面（partner/）へ直行できる「専用アクセスURL」および初期ログイン情報を画面とメールへ即時お届けいたします。
+                  </p>
                 </div>
               </div>
             
@@ -583,55 +571,68 @@
     </div>
   </main>
 
-  <!-- 完了モーダル（本申込完了 ＆ 即時ログイン・決済案内） -->
+  <!-- 完了モーダル（本申込完了 ＆ 即時決済・インボイス請求書発行案内） -->
   <div id="modal-apply-success" class="modal-overlay" style="display: none;">
-    <div class="modal-card">
-      <div class="modal-header-success">
-        <span class="modal-icon-spark">🎉</span>
-        <h2 class="modal-title">本申し込みが完了いたしました</h2>
-        <p class="modal-sub">『ご縁ガール通常導入企業用 申込内容確認書』を正常に受理いたしました。</p>
+    <div class="modal-card" style="max-width: 680px; width: 95%;">
+      <div class="modal-header-success" style="background: linear-gradient(135deg, #0052cc, #0747a6); color: #fff; padding: 22px; border-radius: 12px 12px 0 0; text-align: center;">
+        <span class="modal-icon-spark" style="font-size: 36px; display: block; margin-bottom: 6px;">🎉</span>
+        <h2 class="modal-title" style="margin: 0; font-size: 20px; font-weight: 800; color: #fff;">本申し込みが完了いたしました</h2>
+        <p class="modal-sub" style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">『ご縁ガール通常導入企業用 申込内容確認書』および電子契約を正常に受理いたしました。</p>
       </div>
-      <div class="modal-body-content">
-        <div class="success-account-box">
-          <div class="box-title">🔑 発行された店舗専用アカウント情報</div>
-          <div class="account-row">
-            <span>店舗ID：</span>
-            <strong id="success-shop-id">C004</strong>
+
+      <div class="modal-body-content" style="padding: 20px 24px; max-height: 80vh; overflow-y: auto;">
+        
+        <!-- ★ 最重要：即時決済・請求書発行アクションエリア -->
+        <div id="success-instant-action-box" style="margin-bottom: 18px;">
+          <!-- JSでクレカ用または請求書払い用を動的描画 -->
+        </div>
+
+        <div class="success-account-box" style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px;">
+          <div class="box-title" style="font-weight: 800; color: #0f172a; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <span>🔑</span> 発行された店舗専用アカウント情報（ワンクリックログイン可能）
           </div>
-          <div class="account-row">
-            <span>店舗名：</span>
-            <strong id="success-shop-name">那須グランドホテル</strong>
-          </div>
-          <div class="account-row">
-            <span>ログインID（メール）：</span>
-            <strong id="success-login-email">info@example.com</strong>
-          </div>
-          <div class="account-row">
-            <span>ご登録パスワード：</span>
-            <strong id="success-initial-pw">ご設定いただいたパスワード</strong>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; font-size: 12.5px;">
+            <div>店舗ID: <strong id="success-shop-id" style="color: #0052cc;">C004</strong></div>
+            <div>店舗名: <strong id="success-shop-name">那須グランドホテル</strong></div>
+            <div>ログインID: <strong id="success-login-email">info@example.com</strong></div>
+            <div>初期アクセスキー: <strong id="success-initial-pw" style="color: #059669; font-family: monospace;">goen-auto-8821</strong></div>
           </div>
         </div>
 
-        <div class="payment-auto-status-box">
-          <div class="pay-status-head">💳 選択された自動決済情報</div>
-          <div id="success-payment-desc" style="font-size: 13px; line-height: 1.6; color: #1e293b;">
+        <div class="payment-auto-status-box" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px;">
+          <div class="pay-status-head" style="font-weight: 700; color: #334155; font-size: 13px; margin-bottom: 8px;">💳 お支払い・決済プラン情報</div>
+          <div id="success-payment-desc" style="font-size: 12.5px; line-height: 1.6; color: #1e293b;">
             <!-- Rendered by JS -->
           </div>
         </div>
 
-        <div class="modal-next-steps">
-          <h4>🚀 今後のステップ</h4>
-          <ol>
-            <li>運営事務局（ティーズデリー 菊地）より、店舗専用衣装のデザインおよび初月動画の企画案をご案内します。</li>
-            <li>下記のボタンより「提携店舗管理ポータル（/partner/）」へログインし、早速自店の紹介情報や動画リクエストをご確認いただけます。</li>
-          </ol>
+        <div class="modal-next-steps" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; font-size: 12px; color: #166534;">
+          <strong style="display: block; font-size: 13px; margin-bottom: 4px;">🚀 納品までのこれからの流れ（約30日間）</strong>
+          <div>1. 運営より、店舗専用衣装のAIデザイン3パターンをご提示（オンラインで即決可能）。</div>
+          <div>2. 等身大パネル・グッズ一式を店頭へ納品。管理画面で自社公式URLのみ入力いただけば、月4本のショート動画配信が自動スタートします。</div>
         </div>
 
-        <div class="modal-actions">
-          <a id="btn-goto-partner-portal" href="../partner/" class="btn-primary-large">
-            🏢 提携店舗管理ポータルへログインする ➔
+        <div class="modal-actions" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <a id="btn-goto-partner-portal" href="../partner/" class="btn-primary-large" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; font-size: 14px; font-weight: 800; border-radius: 8px; background: #0052cc; color: #fff; text-decoration: none; box-shadow: 0 4px 12px rgba(0,82,204,0.3);">
+            🏢 提携店舗管理ポータルへ今すぐ入る ➔
           </a>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📄 インボイス適格請求書 印刷・PDFプレビュー用モーダル -->
+  <div id="modal-invoice-preview" class="modal-overlay" style="display: none; z-index: 9999;">
+    <div class="modal-card" style="max-width: 800px; width: 95%; max-height: 90vh; overflow-y: auto; background: #fff; padding: 32px; border-radius: 8px; box-shadow: 0 20px 40px rgba(0,0,0,0.3);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px;">
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 2px;">御 請 求 書</h2>
+        <div style="display: flex; gap: 10px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()" style="padding: 6px 14px; font-weight: 700; background: #0052cc; color: #fff; border: none; border-radius: 4px; cursor: pointer;">🖨️ 印刷 / PDF保存</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('modal-invoice-preview').style.display='none'" style="padding: 6px 14px; cursor: pointer;">閉じる</button>
+        </div>
+      </div>
+      <div id="invoice-sheet-container">
+        <!-- JSでインボイス請求書を動的描画 -->
       </div>
     </div>
   </div>
