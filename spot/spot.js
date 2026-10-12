@@ -778,33 +778,62 @@ async function submitInvitationRegistration(event) {
 function showRegistrationCompleteModal(spotData, mypageUrl) {
   const modal = document.getElementById('modal-registration-complete');
   if (!modal) {
-    // モーダルがなければ直接終了
-    alert(`🌸「${spotData.name}」様の公式URLおよび素材利用許諾を受付いたしました！\n\n入力いただいた公式情報（Googleマップ・Instagram・ホームページ等）をもとに、AIと制作システムが30〜60秒の魅力的な紹介ショート動画を完全無料で制作いたします。\n\n動画の制作進捗や完成プレビューは、ご登録メールアドレス（${spotData.contact_email}）へ直接お届けします。`);
+    alert(`🌸「${spotData.name}」様の公式URLおよび掲載承諾を受付いたしました！\n\n入力いただいた公式情報をもとに、AIと制作システムが30〜60秒の魅力的な紹介ショート動画を完全無料で制作いたします。\n\n動画の制作進捗や完成プレビューは、ご登録メールアドレス（${spotData.contact_email}）へ直接お届けします。`);
     return;
   }
 
-  document.getElementById('modal-complete-spot-name').textContent = `施設・店舗名: ${spotData.name}`;
-  document.getElementById('modal-complete-spot-address').textContent = spotData.address;
-  document.getElementById('modal-complete-asset-count').textContent = `${spotData.assets.length} 枚`;
+  const urls = [];
+  if (spotData.google_maps_url) urls.push('📍 Googleマップ');
+  if (spotData.instagram_url) urls.push('📷 Instagram');
+  if (spotData.official_url) urls.push('🌐 公式HP');
+  if (spotData.x_url) urls.push('🐦 X');
+  if (spotData.tiktok_url) urls.push('🎵 TikTok');
+  if (spotData.youtube_url) urls.push('📺 YouTube');
+  const otherCount = (spotData.other_sns_urls || []).length;
+  if (otherCount > 0) urls.push(`🔗 その他リンク(${otherCount}件)`);
+  const urlSummary = urls.length > 0 ? urls.join(' / ') : '公式URL登録済み';
 
-  const inputUrl = document.getElementById('modal-complete-mypage-url');
-  if (inputUrl) inputUrl.value = mypageUrl;
+  const nameEl = document.getElementById('modal-complete-spot-name');
+  if (nameEl) nameEl.textContent = `施設・店舗名: ${spotData.name}`;
 
-  // 写真サムネイルの描画
-  const thumbsContainer = document.getElementById('modal-complete-asset-thumbs');
-  if (thumbsContainer) {
-    thumbsContainer.innerHTML = '';
-    if (spotData.assets && spotData.assets.length > 0) {
-      spotData.assets.forEach(asset => {
-        const img = document.createElement('img');
-        img.src = asset.dataUrl;
-        img.alt = asset.original_name;
-        img.style.cssText = 'width: 64px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); flex-shrink: 0;';
-        thumbsContainer.appendChild(img);
-      });
-    } else {
-      thumbsContainer.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">（写真の登録はありません）</span>';
-    }
+  const addrEl = document.getElementById('modal-complete-spot-address');
+  if (addrEl) addrEl.textContent = spotData.address;
+
+  const urlsEl = document.getElementById('modal-complete-spot-urls');
+  if (urlsEl) urlsEl.textContent = urlSummary;
+
+  const emailEl = document.getElementById('modal-complete-spot-email');
+  if (emailEl) emailEl.textContent = spotData.contact_email || '未設定';
+
+  // 受付控えメール用 mailto リンク
+  const mailtoLink = document.getElementById('modal-complete-mailto-link');
+  if (mailtoLink) {
+    const subject = `【ご縁ガール】${spotData.name} 様 受付完了・公式情報と動画掲載承諾の控え`;
+    const body = `${spotData.name} 様\n\n` +
+      `平素より大変お世話になっております。ご縁ガール運営事務局でございます。\n\n` +
+      `この度は、近隣提携店舗様からのご紹介による地域PR企画への公式情報ご提供および動画掲載の承諾をいただき、誠にありがとうございます。\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【ご登録内容の確認】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `・施設・店舗名: ${spotData.name}\n` +
+      `・所在地: ${spotData.address}\n` +
+      `・登録URL: ${urlSummary}\n` +
+      `・ご連絡先Email: ${spotData.contact_email}\n` +
+      `${spotData.contact_phone ? `・お電話番号: ${spotData.contact_phone}\n` : ''}\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【今後のご連絡について】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `面倒な管理画面へのログインやURL保存は必要ございません。\n` +
+      `「動画制作の進行状況」「完成動画のプレビュー確認」「SNS公開完了のご報告とURL」は、すべて本メールアドレス宛に直接お届けいたします。\n\n` +
+      `※勝手に動画が公開されることは一切ございません。必ず事前に完成動画をご確認いただき、貴社のご了承（承認）をいただいた後にのみ公開されます。\n\n` +
+      `----------------------------------------\n` +
+      `ご縁ガール運営事務局\n` +
+      `運営担当：菊地 孝史\n` +
+      `電話番号：090-1056-8611\n` +
+      `Email: goengirl.ipc@gmail.com\n` +
+      `公式サイト: https://goengirl.com/lp/\n` +
+      `----------------------------------------`;
+    mailtoLink.href = `mailto:${encodeURIComponent(spotData.contact_email)}?cc=goengirl.ipc@gmail.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   modal.classList.add('show');

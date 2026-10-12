@@ -249,18 +249,6 @@
         <div class="form-group"><label class="form-label">施設・店舗名 <span style="color:var(--danger);">*</span></label><input id="reg-name" class="form-input" required></div>
         <div class="form-group"><label class="form-label">所在地 <span style="color:var(--danger);">*</span></label><input id="reg-address" class="form-input" required></div>
         <div class="form-group"><label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label><input id="reg-category" class="form-input" placeholder="例: 宿泊施設、飲食店、観光施設" required></div>
-        <div class="form-group">
-          <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>🎬 紹介動画の担当キャラクター（希望スタイル）</span>
-            <span style="font-size: 11px; color: #0052cc; font-weight: 600;">※紹介元の提携店舗に合わせて選択</span>
-          </label>
-          <select id="reg-preferred-character" class="form-select" onchange="handlePreferredCharacterChange(this.value)">
-            <option value="milk" selected>🌸 那須塩原・狩野みるく（親しみ・元気・観光拠点・ホテル・カフェ）</option>
-            <option value="tsutsuji">🌺 那須町・那須乃つつじ（優雅・お嬢様・高原自然・温泉癒やし）</option>
-            <option value="chika">🌾 大田原市・大俵ちか（丁寧・伝統・老舗和食・歴史・神社仏閣）</option>
-            <option value="partner_decide">🤝 紹介元の提携店舗・運営事務局におまかせ</option>
-          </select>
-        </div>
         <!-- 🔗 自社の公式URL入力（HP・Googleマップ・SNS）＆ 素材利用許諾（最重要・ゼロ工数） -->
         <section class="url-input-card" style="background: #f0f7ff; border: 2px solid #0052cc; border-radius: 12px; padding: 20px; margin-bottom: 22px; box-shadow: 0 4px 14px rgba(0,82,204,0.08);">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
@@ -436,95 +424,8 @@
               <textarea id="reg-experience" class="form-textarea" rows="3" placeholder="入力内容をもとにAIが自動台本を生成します（自由にご記入いただけます）" style="background: #fff; border-color: #0052cc; font-size: 13px; line-height: 1.6;"></textarea>
             </div>
 
-            <!-- 4大シーン別写真スロット（写真がある場合のみ） -->
-            <div style="margin-top: 14px; border-top: 1px dashed #dfe1e6; padding-top: 14px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <strong style="font-size: 13px; color: #172b4d;">📸 （写真をお持ちの場合のみ）使いたい写真があれば直接登録（最大4枚）</strong>
-                <span style="font-size: 11px; color: #6b778c;">※写真がなくても大丈夫です</span>
-              </div>
-              <div class="video-slots-grid">
-                <div class="video-slot-card" id="slot-card-main">
-                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ① 主役</span><span style="font-size: 11px; color: #6b778c;">0〜8秒</span></div>
-                  <div class="video-slot-title">🍽️ イチオシの主役</div>
-                  <div class="video-slot-upload-area" id="slot-area-main" onclick="document.getElementById('input-slot-main').click()">
-                    <div id="slot-preview-main"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
-                    <input type="file" id="input-slot-main" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'main', 'イチオシ主役')">
-                  </div>
-                </div>
-                <div class="video-slot-card" id="slot-card-feature">
-                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ② こだわり</span><span style="font-size: 11px; color: #6b778c;">8〜18秒</span></div>
-                  <div class="video-slot-title">✨ こだわり・特徴</div>
-                  <div class="video-slot-upload-area" id="slot-area-feature" onclick="document.getElementById('input-slot-feature').click()">
-                    <div id="slot-preview-feature"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
-                    <input type="file" id="input-slot-feature" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'feature', 'こだわり・特徴')">
-                  </div>
-                </div>
-                <div class="video-slot-card" id="slot-card-space">
-                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ③ 店内</span><span style="font-size: 11px; color: #6b778c;">18〜25秒</span></div>
-                  <div class="video-slot-title">🛋️ 店内・空間</div>
-                  <div class="video-slot-upload-area" id="slot-area-space" onclick="document.getElementById('input-slot-space').click()">
-                    <div id="slot-preview-space"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
-                    <input type="file" id="input-slot-space" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'space', '店内・空間')">
-                  </div>
-                </div>
-                <div class="video-slot-card" id="slot-card-exterior">
-                  <div class="video-slot-header"><span class="video-slot-badge">🎬 ④ 外観</span><span style="font-size: 11px; color: #6b778c;">25〜30秒</span></div>
-                  <div class="video-slot-title">🏢 外観・看板</div>
-                  <div class="video-slot-upload-area" id="slot-area-exterior" onclick="document.getElementById('input-slot-exterior').click()">
-                    <div id="slot-preview-exterior"><div style="font-size: 20px;">📸</div><span style="font-size: 11px; color: #0052cc;">写真を選択</span></div>
-                    <input type="file" id="input-slot-exterior" style="display: none;" accept="image/jpeg,image/png,image/webp" onchange="handleSceneSlotFile(this, 'exterior', '外観・看板')">
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- 🎥 実際のショート動画での写真使用イメージ（ストーリーボードプレビュー） -->
-            <div class="storyboard-wrapper" style="margin-top: 16px;">
-              <div class="storyboard-title">
-                <span>🎞️</span> 実際のショート動画での写真使用イメージ（絵コンテプレビュー）
-              </div>
-              <div class="storyboard-timeline">
-                <div class="storyboard-frame">
-                  <div class="storyboard-frame-time">⏱ 0:00 - 0:08</div>
-                  <div class="storyboard-frame-thumb" id="sb-thumb-main">未設定</div>
-                  <div class="storyboard-frame-label">① 主役登場カット</div>
-                </div>
-                <div class="storyboard-frame">
-                  <div class="storyboard-frame-time">⏱ 0:08 - 0:18</div>
-                  <div class="storyboard-frame-thumb" id="sb-thumb-feature">未設定</div>
-                  <div class="storyboard-frame-label">② こだわり紹介</div>
-                </div>
-                <div class="storyboard-frame">
-                  <div class="storyboard-frame-time">⏱ 0:18 - 0:25</div>
-                  <div class="storyboard-frame-thumb" id="sb-thumb-space">未設定</div>
-                  <div class="storyboard-frame-label">③ 店内・空間カット</div>
-                </div>
-                <div class="storyboard-frame">
-                  <div class="storyboard-frame-time">⏱ 0:25 - 0:30</div>
-                  <div class="storyboard-frame-thumb" id="sb-thumb-exterior">未設定</div>
-                  <div class="storyboard-frame-label">④ 来店案内・外観</div>
-                </div>
-              </div>
-              <small style="color: #97a0af; font-size: 11px; display: block; margin-top: 8px;">
-                ※写真を指定しない場合は、GoogleマップやSNSの公開写真からAIが最適なシーンを自動割り当てします。
-              </small>
-            </div>
-
-            <!-- 追加の動画素材（任意・最大6枚） -->
-            <div style="background: #fafbfc; border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px; margin-top: 14px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <strong style="font-size: 13px; color: #172b4d;">📸 追加の動画用素材・スタッフ写真（任意・最大6枚）</strong>
-                <span style="font-size: 11px; color: #6b778c;">インサート・別角度用</span>
-              </div>
-              <p style="font-size: 12px; color: #6b778c; margin-bottom: 8px;">
-                スタッフの笑顔、その他のメニュー、季節の風景など、動画のシーン切り替えで使ってよい写真があれば追加してください。
-              </p>
-              <div class="dropzone" id="registration-dropzone" style="padding: 16px; margin-bottom: 0;" onclick="document.getElementById('registration-file-input').click()">
-                <div style="font-size: 20px; margin-bottom: 2px;">📁</div>
-                <p style="font-weight:700; font-size:13px; margin-bottom:2px;">クリックまたは追加写真をここにドロップ</p>
-                <p style="font-size:11px; color:var(--text-muted);">対応形式: JPG、PNG、WEBP</p>
-                <input type="file" id="registration-file-input" style="display:none;" accept="image/jpeg,image/png,image/webp" multiple onchange="handleRegistrationFileSelect(this.files)">
-              </div>
-              <div id="registration-uploaded-files-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 10px 14px; margin-top: 10px; font-size: 12px; color: #166534;">
+              ✨ 写真ファイルの準備やアップロードは不要です。上記にご入力いただいた特徴・こだわりをもとに、AIエンジンが魅力的なショート動画の台本と映像構成を全自動で組み立てます。
             </div>
           </div>
         </details>
@@ -794,21 +695,7 @@
             <th>紹介予定の体験・見どころ</th>
             <td id="spot-experience-text">地元の名物体験・おすすめ情報</td>
           </tr>
-          <tr>
-            <th>紹介するキャラクター</th>
-            <td>
-              <div class="character-preview">
-                <img src="../assets/karino-milk.png" class="character-thumb" id="character-thumb" alt="守護ガール">
-                <div>
-                  <strong id="character-name">ご縁ガール公式守護ガール</strong><br>
-                  <small style="color: var(--text-muted);" id="character-costume">提携パートナー専用衣装を着用して案内します</small>
-                </div>
-              </div>
-              <small style="color: var(--text-muted);">
-                ※パートナー店舗専用衣装のキャラクターが、貴施設の魅力やおすすめ体験を明るく元気にお客様へご紹介します。
-              </small>
-            </td>
-          </tr>
+
         </table>
       </section>
 
@@ -932,28 +819,35 @@
     <div class="spot-modal-card">
       <div class="spot-modal-header">
         <div class="reg-complete-badge">🎉 登録完了</div>
-        <h2 style="margin: 0; font-size: 18px; font-weight: 800;">公式情報と写真の登録が完了しました！</h2>
-        <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">紹介動画の制作素材として大切にお預かりいたしました。</p>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 800;">公式情報の登録・動画掲載の承諾が完了しました！</h2>
+        <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">紹介動画の制作素材（公式URL・公開情報）として大切にお預かりいたしました。</p>
       </div>
       <div class="spot-modal-body">
         <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
           <div style="font-weight: 800; color: #172b4d; font-size: 15px; margin-bottom: 6px;" id="modal-complete-spot-name"></div>
           <div style="font-size: 12px; color: #555; margin-bottom: 4px;">📍 所在地: <span id="modal-complete-spot-address"></span></div>
-          <div style="font-size: 12px; color: #555; margin-bottom: 8px;">📸 保存された写真: <strong id="modal-complete-asset-count" style="color: #00875a;">0 枚</strong></div>
-          <div id="modal-complete-asset-thumbs" style="display: flex; gap: 8px; overflow-x: auto; padding: 6px 0;"></div>
+          <div style="font-size: 12px; color: #555; margin-bottom: 4px;">🌐 登録URL: <span id="modal-complete-spot-urls" style="color: #0052cc; font-weight: 600;"></span></div>
+          <div style="font-size: 12.5px; color: #166534; font-weight: 800; background: #e3fcef; border: 1px solid #abf5d1; padding: 6px 10px; border-radius: 6px; margin-top: 6px;">
+            📧 連絡先メール: <span id="modal-complete-spot-email"></span>
+          </div>
         </div>
 
-        
         <!-- 📧 メール連絡最優先のご案内ボックス -->
         <div style="background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 16px 18px; margin-bottom: 16px;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
             <span style="font-size: 22px;">📧</span>
             <strong style="color: #166534; font-size: 14.5px;">受付完了メールおよび今後の進捗は、すべてメールでお届けします</strong>
           </div>
-          <p style="font-size: 13px; color: #166534; margin: 0 0 8px; line-height: 1.6;">
+          <p style="font-size: 13px; color: #166534; margin: 0 0 10px; line-height: 1.6;">
             面倒な管理画面へのログインやURL保存は必要ございません。<br>
-            <strong>「動画制作の進行状況」「完成動画のプレビュー」「SNS公開完了のご報告とURL」</strong>は、すべてご登録いただいたメールアドレス宛に直接お届けいたします。
+            <strong>「動画制作の進行状況」「完成動画のプレビュー」「SNS公開完了のご報告とURL」</strong>は、すべて上記のご登録メールアドレス宛に直接お届けいたします。
           </p>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px;">
+            <a id="modal-complete-mailto-link" href="#" class="btn btn-sm" style="background: #16a34a; color: #fff; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px;">
+              <span>✉️</span> 受付控えメールをメールソフトで送信・確認
+            </a>
+            <span style="font-size: 11px; color: #15803d;">※運営事務局より順次ご案内メールをお送りいたします。</span>
+          </div>
           <small style="color: #15803d; font-size: 11.5px; display: block;">※等身大パネル店頭設置・専属キャラ制作などの通常導入詳細は、<a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color: #0052cc; text-decoration: underline; font-weight: bold;">ご縁ガール公式サイト ↗</a> をご覧ください。</small>
         </div>
 

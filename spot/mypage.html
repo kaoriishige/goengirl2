@@ -28,14 +28,14 @@
           <strong style="color: #166534; font-size: 15px;">ご案内登録が正常に完了しました！</strong>
         </div>
         <p style="color: #166534; font-size: 13px; margin: 0; line-height: 1.6;">
-          ご入力いただいた施設情報および公式写真をお預かりしました。<br>
-          このマイページでは、<strong>写真の追加・差し替え、掲載情報の変更、完成動画の事前確認</strong>がいつでも行えます。ブラウザのブックマークに保存してご利用ください。
+          ご入力いただいた施設情報および公式情報をお預かりしました。<br>
+          このマイページでは、<strong>掲載情報の変更、完成動画の事前確認</strong>がいつでも行えます。
         </p>
       </div>
       <header class="header-card">
         <span class="header-badge">ご縁ネットワーク 紹介先企業・店舗専用</span>
         <h1 class="header-title" id="spot-name-header">紹介先マイページ</h1>
-        <p class="header-desc">紹介動画に使う情報・写真と、完成動画の公開確認を管理するページです。</p>
+        <p class="header-desc">紹介動画に使う公式情報と、完成動画の公開確認を管理するページです。</p>
       </header>
 
       <!-- 「感謝のご縁をつなぐ」地域SNSネットワーク コンセプトカード -->
@@ -189,23 +189,11 @@
         </div>
       </section>
 
-      <section class="card">
-        <h2 class="card-title"><span>📸</span> 写真の追加</h2>
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">紹介動画で使ってよい公式写真を追加できます。写真を選ぶごとに内容を入力してください。最大10枚、1枚10MBです。</p>
-        <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
-          <div class="dropzone-icon">📁</div>
-          <p style="font-weight:700; font-size:14px; margin-bottom:4px;">クリックまたは写真をここにドロップ</p>
-          <p style="font-size:12px; color:var(--text-muted);">対応形式: JPG、PNG、WEBP</p>
-          <input type="file" id="file-input" style="display:none;" accept="image/jpeg,image/png,image/webp" multiple onchange="handleFileSelect(this.files)">
-        </div>
-        <div id="uploaded-files-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
-      </section>
-
       <!-- 運営窓口・お問い合わせ入力カード -->
       <section class="card" style="border: 1.5px solid #0052cc; background: #fff;">
         <h2 class="card-title" style="color: #0052cc;"><span>💬</span> 運営事務局へのご質問・お問い合わせ入力</h2>
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
-          写真の差し替えや紹介内容のご要望、その他ご不明点がございましたら、こちらからお気軽にお問い合わせください。
+          紹介内容のご要望、その他ご不明点がございましたら、こちらからお気軽にお問い合わせください。
         </p>
         <form id="form-spot-inquiry" onsubmit="submitSpotInquiry(event)" style="display: flex; flex-direction: column; gap: 12px;">
           <div>
