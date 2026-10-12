@@ -330,6 +330,25 @@ function renderPartnerMonthlyVideoSection() {
   `;
 }
 
+// パイプライン連携ヘルパー（STEP 10 ➔ STEP 11 ➔ 全工程完走）
+function updateVideoWorkflowPipeline(storeId, storeName, targetStep, extraData = {}) {
+  try {
+    const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+    if (!pipeRaw) return;
+    const pipelines = JSON.parse(pipeRaw);
+    const targetPipe = pipelines.find(p => p.id === storeId || p.shopName === storeName);
+    if (targetPipe) {
+      if (targetStep && targetPipe.currentStep < targetStep) {
+        targetPipe.currentStep = targetStep;
+      }
+      Object.assign(targetPipe, extraData);
+      localStorage.setItem('goen_girl_workflow_pipeline_v1', JSON.stringify(pipelines));
+    }
+  } catch (err) {
+    console.error('パイプライン更新エラー:', err);
+  }
+}
+
 // 今月の動画を一括承認する関数
 function approveAllVideosFromPartner() {
   const currentShop = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
@@ -355,6 +374,12 @@ function approveAllVideosFromPartner() {
     window.videoStore.addAuditLog("店舗一括動画承認", `店舗ユーザーにより全4本の動画が一括承認・納品確定されました`);
   }
 
+  // 【STEP 10 完了 ➔ STEP 11 自動前進】
+  updateVideoWorkflowPipeline(storeId, (currentShop?.info?.name || "那須ミッドシティホテル"), 11, {
+    videoApprovedAt: new Date().toISOString(),
+    statusText: "動画納品完了（SNS配信可）"
+  });
+
   alert("✅ 今月の動画全4本を一括承認しました！\nSAMPLE透かしが解除され、正式納品動画のダウンロードおよびSNS投稿文のコピーがご利用いただけます。");
   renderPartnerMonthlyVideoSection();
 }
@@ -370,6 +395,15 @@ function approveVideoFromPartner(projectId) {
     });
     window.videoStore.addAuditLog("店舗動画承認", `店舗ユーザーにより [${projectId}] が承認・即時納品確定されました`);
   }
+
+  // 【STEP 10 完了 ➔ STEP 11 自動前進】
+  const currentShopSingle = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const storeIdSingle = currentShopSingle?.info?.id || "C001";
+  const storeNameSingle = currentShopSingle?.info?.name || "那須ミッドシティホテル";
+  updateVideoWorkflowPipeline(storeIdSingle, storeNameSingle, 11, {
+    videoApprovedAt: new Date().toISOString(),
+    statusText: "動画納品完了（SNS配信可）"
+  });
 
   alert("✅ 動画を承認しました！\nSAMPLE透かしが解除されました。「正式納品動画DL」および「SNS投稿文コピー」ボタンからInstagramやTikTokにすぐ投稿できます。");
   renderPartnerMonthlyVideoSection();
@@ -408,6 +442,18 @@ function openSnsReportModal(projectId) {
     });
     window.videoStore.addAuditLog("SNS投稿報告", `店舗が投稿完了URLを登録: ${url}`);
   }
+
+  // 【STEP 11 納品＆SNS配信完了 ➔ 全工程完走（運用稼働中）】
+  const currentShopSns = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const storeIdSns = currentShopSns?.info?.id || "C001";
+  const storeNameSns = currentShopSns?.info?.name || "那須ミッドシティホテル";
+  updateVideoWorkflowPipeline(storeIdSns, storeNameSns, 11, {
+    snsPostedAt: new Date().toISOString(),
+    snsUrl: url,
+    completedCycle: true,
+    allCompletedAt: new Date().toISOString(),
+    statusText: "全11工程完了・定期運用中"
+  });
 
   alert("✅ SNS投稿のご報告ありがとうございます！\n動画の再生数やご縁ガール会員の現地チェックイン成果の計測を開始しました。");
   renderPartnerMonthlyVideoSection();
@@ -560,6 +606,10 @@ function handlePartnerVideoRequestSubmit(event, storeId, storeName) {
   if (window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === 'function') {
     window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
   }
+  updateVideoWorkflowPipeline(storeId, storeName, 10, {
+    videoOrderedAt: new Date().toISOString(),
+    statusText: "月次動画スロット発注完了"
+  });
   alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🚀 AIエンジンがURLの情報を解析し、今月分の企画立案・台本作成・確認用SAMPLE動画を全自動で生成しました！\n画面下の「今月の動画4本」にてプレビューをご確認いただけます。`);
   renderPartnerMonthlyVideoSection();
 }
