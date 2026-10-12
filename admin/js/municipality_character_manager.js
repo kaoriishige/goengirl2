@@ -240,7 +240,7 @@ function renderMunicipalityCharactersTab() {
             </h3>
             <span style="font-size: 12px; color: #5e6c84;">日本全国47都道府県の中から選択してください。登録のある都道府県には自治体数バッジが表示されます。</span>
           </div>
-          <button class="btn btn-secondary btn-sm" style="border:1px solid #0052cc; color:#0052cc; font-weight:700;" onclick="selectDrillPref('栃木県')">
+          <button class="btn btn-secondary btn-sm" style="border:1px solid #0052cc; color:#0052cc; font-weight:700;" onclick="selectMunDrillPref('栃木県')">
             📍 導入実績エリア（栃木県）を開く
           </button>
         </div>
@@ -256,7 +256,7 @@ function renderMunicipalityCharactersTab() {
                   const cnt = prefCounts[p] || 0;
                   const hasMun = cnt > 0;
                   return `
-                    <button onclick="selectDrillPref('${p}')" style="padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid ${hasMun ? '#0052cc' : '#c1c7d0'}; background: ${hasMun ? '#f0f7ff' : '#fff'}; color: ${hasMun ? '#0052cc' : '#333'}; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+                    <button onclick="selectMunDrillPref('${p}')" style="padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid ${hasMun ? '#0052cc' : '#c1c7d0'}; background: ${hasMun ? '#f0f7ff' : '#fff'}; color: ${hasMun ? '#0052cc' : '#333'}; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
                       <span>${p}</span>
                       ${hasMun ? `<span style="background: #0052cc; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 999px;">${cnt} 自治体</span>` : ''}
                     </button>
@@ -549,10 +549,13 @@ function renderMunStoreCard(mun, s) {
 }
 
 // ドリルダウンナビゲーション操作関数群
-function selectDrillPref(pref) {
+function selectMunDrillPref(pref) {
   munDrillPref = pref;
   munDrillMunId = null;
   renderMunicipalityCharactersTab();
+}
+function selectDrillPref(pref) {
+  return selectMunDrillPref(pref);
 }
 
 function selectDrillMunId(munId) {
@@ -954,7 +957,10 @@ function deleteStoreCostume(munId, storeId) {
 
 // グローバルエクスポート
 window.renderMunicipalityCharactersTab = renderMunicipalityCharactersTab;
-window.selectDrillPref = selectDrillPref;
+window.selectMunDrillPref = selectMunDrillPref;
+if (!window.selectDrillPref) {
+  window.selectDrillPref = selectDrillPref;
+}
 window.selectDrillMunId = selectDrillMunId;
 window.resetDrillToAll = resetDrillToAll;
 window.resetDrillToPref = resetDrillToPref;

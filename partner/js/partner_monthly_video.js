@@ -498,10 +498,16 @@ function openPartnerVideoRequestModal(storeId, storeName) {
         </div>
 
         <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:#1e40af; line-height:1.6;">
-          <strong>【URLを入力するだけでお任せ制作！】</strong><br>
+          <div style="font-size:14px; font-weight:800; color:#0369a1; margin-bottom:4px;">
+            🌐 【URLを入力するだけで、動画制作 ＆ 紹介企業リストへ自動登録！】
+          </div>
           公式ホームページ、Googleページ、SNSのURLをご入力ください。<br>
           運営事務局がURL内の写真・情報をもとにショート動画を制作いたします。<br>
-          <span style="font-weight:700; color:#0369a1;">※要望を書き込みすぎず、URLを共有いただくだけでスムーズに進みます。</span>
+          <div style="margin-top:8px; padding:8px 10px; background:#e0f2fe; border:1.5px solid #38bdf8; border-radius:6px; color:#0369a1; font-size:12px; line-height:1.5;">
+            <strong>🤝 【紹介先企業・店舗リストへの自動登録について】</strong><br>
+            ご入力いただいた自店URLは、自店PR動画の制作素材として活用されるだけでなく、<strong>全国の参加企業・店舗が閲覧・選定できる『紹介先企業・店舗リスト』にも完全自動で登録・掲載</strong>されます！他店舗からの相互紹介の機会が広がり、地域での相互送客が始まります。
+          </div>
+          <span style="font-weight:700; color:#64748b; font-size:11.5px; display:inline-block; margin-top:4px;">※要望を書き込みすぎず、URLを共有いただくだけでスムーズに進みます。</span>
         </div>
 
         <form onsubmit="handlePartnerVideoRequestSubmit(event, '${escapeHtml(storeId)}', '${escapeHtml(storeName)}')">
@@ -531,9 +537,9 @@ function openPartnerVideoRequestModal(storeId, storeName) {
           </div>
 
           <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px 12px; margin-bottom:18px; font-size:12px; color:#334155;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
-              <input type="checkbox" required checked style="accent-color:#0284c7;">
-              <span>入力したURLの公開情報・写真をもとに、運営事務局へ動画制作を依頼することに同意します。</span>
+            <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-weight:600; line-height:1.5;">
+              <input type="checkbox" required checked style="accent-color:#0284c7; margin-top:2px;">
+              <span>入力したURLの公開情報・写真をもとに運営事務局へ動画制作を依頼すること、および参加企業・店舗ネットワーク（紹介先リスト）へ自動登録・相互PRに利用されることに同意します。</span>
             </label>
           </div>
 
@@ -594,6 +600,11 @@ function handlePartnerVideoRequestSubmit(event, storeId, storeName) {
     }
   }
 
+  // 【自店舗を紹介先企業・店舗リストへ完全自動登録・同期】
+  if (typeof syncSelfUrlToNetworkListing === "function") {
+    syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUrl);
+  }
+
   const modal = document.getElementById("partner-video-request-modal");
   if (modal) modal.remove();
 
@@ -610,7 +621,7 @@ function handlePartnerVideoRequestSubmit(event, storeId, storeName) {
     videoOrderedAt: new Date().toISOString(),
     statusText: "月次動画スロット発注完了"
   });
-  alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🚀 AIエンジンがURLの情報を解析し、今月分の企画立案・台本作成・確認用SAMPLE動画を全自動で生成しました！\n画面下の「今月の動画4本」にてプレビューをご確認いただけます。`);
+  alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🤝 【紹介先企業・店舗リストへの自動登録】\n入力された自店URLは、自店PR動画の制作素材として反映されただけでなく、全国の参加企業・店舗が閲覧・選定できる『紹介先企業・店舗リスト』にも完全自動で掲載されました！他店舗からの推薦動画の対象として相互PRが始まります。\n\n🚀 AIエンジンがURLの情報を解析し、今月分の企画立案・台本作成・確認用SAMPLE動画を全自動で生成しました！\n画面下の「今月の動画4本」にてプレビューをご確認いただけます。`);
   renderPartnerMonthlyVideoSection();
 }
 

@@ -484,31 +484,84 @@ async function openSpotDetailModal(spotId) {
     </div>
   `;
 
-  // 公開情報と非公開情報を別々に取得（RBAC検証）
-  const [pubRes, privRes] = await Promise.all([
-    window.goenApi.getPublicSpotDetail(spotId),
-    window.goenApi.getPrivateSpotDetail(spotId)
-  ]);
+  // 公開情報と非公開情報を別々に取得（RBAC検証・失敗時はローカルキャッシュにフォールバック）
+  let pubRes = { ok: false }, privRes = { ok: false };
+  try {
+    [pubRes, privRes] = await Promise.all([
+      window.goenApi ? window.goenApi.getPublicSpotDetail(spotId) : Promise.resolve({ ok: false }),
+      window.goenApi ? window.goenApi.getPrivateSpotDetail(spotId) : Promise.resolve({ ok: false })
+    ]);
+  } catch (_) {}
 
   const content = document.getElementById('modal-spot-detail-content');
-  if (!pubRes.ok) {
-    content.innerHTML = `<p style="color:red;">公開情報の取得に失敗しました: ${pubRes.error}</p>`;
+  let s = pubRes.ok ? pubRes.data.spot : null;
+  let p = privRes.ok ? privRes.data.private_info : null;
+  let permissions = privRes.ok ? (privRes.data.permissions || []) : [];
+
+  // API未接続やオフライン時のローカルデータフォールバック
+  if (!s) {
+    const localSpots = typeof getRegisteredLocalSpots === 'function' ? getRegisteredLocalSpots() : allSpotsCache;
+    s = localSpots.find(x => x.spot_id === spotId) || allSpotsCache.find(x => x.spot_id === spotId);
+    if (s) {
+      p = s.private_info || {
+        contact_person_name: s.contact_person_name || '未登録',
+        contact_person_role: s.contact_person_role || '役職なし',
+        contact_phone: s.contact_phone || '未登録',
+        contact_email: s.contact_email || ''
+      };
+    }
+  }
+
+  if (!s) {
+    content.innerHTML = `<p style="color:red; padding:20px; text-align:center;">施設情報が見つかりませんでした (ID: ${escapeHtml(spotId)})</p>`;
     return;
   }
 
-  const s = pubRes.data.spot;
-  const p = privRes.ok ? privRes.data.private_info : null;
-  const permissions = privRes.ok ? privRes.data.permissions : [];
-
   content.innerHTML = `
+    <!-- 🌐 公式URL・各種SNSリンク連携（AI自動抽出モデル） -->
+    <div style="background: #f0f7ff; border: 1px solid #b3d4ff; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 4px;">
+        <strong style="color: #0747a6; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
+          <span>🌐</span> 登録された公式URL・SNS（AI自動抽出モデル）
+        </strong>
+        <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">動画素材ソース</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; font-size: 12px;">
+        <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+          <strong>🌐 公式HP:</strong><br>
+          ${s.official_url ? `<a href="${escapeHtml(s.official_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.official_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+        </div>
+        <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+          <strong>🗺️ Googleマップ:</strong><br>
+          ${s.google_maps_url ? `<a href="${escapeHtml(s.google_maps_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.google_maps_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+        </div>
+        <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+          <strong>📷 Instagram:</strong><br>
+          ${s.instagram_url ? `<a href="${escapeHtml(s.instagram_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.instagram_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+        </div>
+        <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+          <strong>🐦 X (Twitter):</strong><br>
+          ${s.x_url ? `<a href="${escapeHtml(s.x_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.x_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+        </div>
+        <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+          <strong>🎵 TikTok:</strong><br>
+          ${s.tiktok_url ? `<a href="${escapeHtml(s.tiktok_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.tiktok_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+        </div>
+        <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+          <strong>📺 YouTube:</strong><br>
+          ${s.youtube_url ? `<a href="${escapeHtml(s.youtube_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtml(s.youtube_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+        </div>
+      </div>
+    </div>
+
     <!-- 公開情報セクション -->
     <div style="background:#f4f5f7; border:1px solid #dfe1e6; border-radius:8px; padding:14px; margin-bottom:16px;">
-      <h4 style="margin:0 0 8px; color:#0747a6;">🌐 公開情報（全店舗・ファン閲覧可能）</h4>
+      <h4 style="margin:0 0 8px; color:#0747a6;">🏢 基本公開情報</h4>
       <table style="width:100%; font-size:13px; border-collapse:collapse;">
-        <tr><th style="text-align:left; width:25%;">施設名</th><td><strong>${escapeHtml(s.name)}</strong> (${s.name_kana})</td></tr>
+        <tr><th style="text-align:left; width:25%;">施設名</th><td><strong>${escapeHtml(s.name)}</strong> (${escapeHtml(s.name_kana || s.name)})</td></tr>
         <tr><th style="text-align:left;">所在地</th><td>${escapeHtml(s.address)}</td></tr>
         <tr><th style="text-align:left;">カテゴリー</th><td>${escapeHtml(s.category)}</td></tr>
-        <tr><th style="text-align:left;">体験内容</th><td>${escapeHtml(s.experience)}</td></tr>
+        <tr><th style="text-align:left;">体験内容</th><td>${escapeHtml(s.experience || '未設定')}</td></tr>
         <tr><th style="text-align:left;">営業時間/定休</th><td>${escapeHtml(s.business_hours || '未設定')} / ${escapeHtml(s.holiday || '未設定')}</td></tr>
         <tr><th style="text-align:left;">制作適格性</th><td>${s.is_video_ready ? '<span style="color:green; font-weight:700;">制作可能</span>' : '<span style="color:red; font-weight:700;">制作不可</span>'}</td></tr>
       </table>
@@ -1211,6 +1264,26 @@ function selectDrillSpot(spotId) {
 }
 window.selectDrillSpot = selectDrillSpot;
 
+// 任意の場所から1クリックで該当スポットの詳細（ステップ④）へ直行して開く関数
+function openDrillSpotDirect(spotId) {
+  const spots = typeof getRegisteredLocalSpots === 'function' ? getRegisteredLocalSpots() : allSpotsCache;
+  const target = spots.find(s => s.spot_id === spotId) || allSpotsCache.find(s => s.spot_id === spotId);
+  if (target) {
+    const { pref, area } = extractPrefAndArea(target.address);
+    currentDrillPref = pref || 'その他・未分類';
+    currentDrillArea = area || '全域・すべての地域';
+    currentDrillSpotId = spotId;
+  } else {
+    currentDrillSpotId = spotId;
+  }
+  renderLocalRegisteredSpotsSection();
+  setTimeout(() => {
+    const el = document.getElementById('local-registered-spots-container');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+window.openDrillSpotDirect = openDrillSpotDirect;
+
 function resetDrilldown(level) {
   if (level === 'all') {
     currentDrillPref = null;
@@ -1364,7 +1437,7 @@ function renderLocalRegisteredSpotsSection() {
         <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
           <div>
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-              <strong style="font-size: 15px; color: #0747a6; cursor: pointer; line-height: 1.3;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')" title="クリックして詳細を表示">
+              <strong style="font-size: 15px; color: #0747a6; cursor: pointer; line-height: 1.3;" onclick="openDrillSpotDirect('${s.spot_id}')" title="クリックして詳細を表示">
                 🏢 ${escapeHtml(s.name)}
               </strong>
               <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
@@ -1409,7 +1482,7 @@ function renderLocalRegisteredSpotsSection() {
               <span>🌐</span> 公式URL連携済（AI抽出）
             </span>
             <div style="display: flex; gap: 6px; align-items: center;">
-              <button class="btn btn-primary btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="selectDrillPref('${pref}'); selectDrillArea('${area}'); selectDrillSpot('${s.spot_id}')">
+              <button class="btn btn-primary btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="openDrillSpotDirect('${s.spot_id}')">
                 詳細 ↗
               </button>
               ${!isApproved ? `

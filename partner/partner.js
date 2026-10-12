@@ -387,6 +387,78 @@ function setupShopSelect() {
   }
 }
 
+
+// 自店のURL登録時に、紹介先企業・店舗リスト（ネットワーク台帳）へ自動登録・同期する共通処理
+function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUrl) {
+  try {
+    // 1. partnerStore の currentShop に URL 反映
+    if (typeof partnerStore !== "undefined" && partnerStore.data) {
+      const shop = partnerStore.data[storeId] || partnerStore.getCurrentShop();
+      if (shop && shop.info) {
+        if (hpUrl) shop.info.hp_url = hpUrl;
+        if (googleUrl) shop.info.googleMapUrl = googleUrl;
+        if (snsUrl) shop.info.sns = snsUrl;
+        partnerStore.save(partnerStore.data);
+      }
+    }
+
+    // 2. 自店を紹介先スポット台帳（goen_spot_portal_db_v1）へ PARTNER_STORE として登録・更新
+    const spotKey = "goen_spot_portal_db_v1";
+    const raw = localStorage.getItem(spotKey);
+    const db = raw ? JSON.parse(raw) : { spots: [] };
+    const spotId = `PARTNER_${storeId}`;
+    const shop = typeof partnerStore !== "undefined" ? (partnerStore.data[storeId] || partnerStore.getCurrentShop()) : null;
+    const category = shop?.info?.industry || "提携企業・店舗";
+    const address = shop?.info?.address || "那須塩原市";
+
+    const existingIdx = db.spots.findIndex(s => s.spot_id === spotId || s.store_id === storeId || s.name === storeName);
+    const spotData = {
+      spot_id: spotId,
+      store_id: storeId,
+      name: storeName,
+      category: category,
+      address: address,
+      official_url: hpUrl || "",
+      google_maps_url: googleUrl || "",
+      sns_other_url: snsUrl || "",
+      experience: `【提携企業・店舗】${storeName}の公式情報・口コミ・写真を解析し、全国の参加企業・店舗の紹介ショート動画候補として連携されます。`,
+      category_type: "PARTNER_STORE",
+      network_status: "ACTIVE",
+      is_video_ready: true,
+      listing_consent: true,
+      registered_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    if (existingIdx >= 0) {
+      db.spots[existingIdx] = { ...db.spots[existingIdx], ...spotData };
+    } else {
+      db.spots.push(spotData);
+    }
+    localStorage.setItem(spotKey, JSON.stringify(db));
+
+    // 自店舗掲載デモ用ストレージ（goen_partner_self_listing_demo_v1）にも同期
+    localStorage.setItem("goen_partner_self_listing_demo_v1", JSON.stringify({ profile: spotData }));
+
+    // 3. API サーバー稼働時
+    if (typeof window !== "undefined" && window.goenApi?.savePartnerNetworkProfile) {
+      window.goenApi.savePartnerNetworkProfile({
+        name: storeName,
+        category: category,
+        address: address,
+        official_url: hpUrl || "",
+        google_maps_url: googleUrl || "",
+        sns_other_url: snsUrl || "",
+        experience: spotData.experience,
+        listing_consent: true
+      }).catch(() => {});
+    }
+  } catch (err) {
+    console.warn("自店URLの紹介先ネットワーク自動登録同期エラー:", err);
+  }
+}
+window.syncSelfUrlToNetworkListing = syncSelfUrlToNetworkListing;
+
 function setupForms() {
   // 1. 自店の動画を運営へ依頼する（公式HP・Google・SNSのURLのみ）
   const formRequest = document.getElementById("form-video-request");
@@ -449,6 +521,9 @@ function setupForms() {
         window.videoStore.generateAutoMonthlyPipeline(partnerStore.currentShopId, shop.info?.name || "自店");
       }
 
+            // 【自店舗を紹介先企業・店舗リストへ完全自動登録】
+      syncSelfUrlToNetworkListing(partnerStore.currentShopId, shop.info?.name || "自店", hpUrl, googleUrl, snsUrl);
+
       // 【STEP 08完了 ➔ STEP 09 自動前進】自社URL登録完了により専用紹介URL発行ステップへ
       try {
         const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
@@ -468,7 +543,8 @@ function setupForms() {
         console.error("パイプラインSTEP 09前進エラー:", pipeErr);
       }
 
-      alert(`✅ 自店動画の制作リクエスト（自社URL登録）を受け付けました！\n\n【登録URL】\n${summaryList}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【全自動パイプライン連携】\n・【STEP 08：自社URL登録】が完了しました！\n・【STEP 09：紹介企業・店舗の専用URL発行】へ自動前進しました。\n・近隣のおすすめ店舗へ送る専用URLを発行しましたので、「② 近隣店舗の動画許可をとる」タブもご確認ください。\n\n🚀 AIエンジンが入力URLの情報をもとに、今月の動画4本を自動生成しました！画面下にてプレビューいただけます。`);
+      alert(`✅ 自店動画の制作リクエスト（自社URL登録）を受け付けました！\n\n【登録URL】\n${summaryList}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【全自動パイプライン連携】\n・【STEP 08：自社URL登録】が完了しました！
+・【紹介先企業リストへの自動掲載】自店のURLが全国の紹介先リストへ自動登録されました！他店舗からの推薦動画の対象として掲載されます。\n・【STEP 09：紹介企業・店舗の専用URL発行】へ自動前進しました。\n・近隣のおすすめ店舗へ送る専用URLを発行しましたので、「② 近隣店舗の動画許可をとる」タブもご確認ください。\n\n🚀 AIエンジンが入力URLの情報をもとに、今月の動画4本を自動生成しました！画面下にてプレビューいただけます。`);
 
       if (statusEl) {
         statusEl.style.display = "block";
@@ -1280,6 +1356,73 @@ function renderDeliveries() {
   }).join("");
 }
 
+// 紹介先（近隣店舗）詳細モーダル表示
+function openPartnerNeighborDetailModal(neighborIdOrName) {
+  const shop = partnerStore.getCurrentShop();
+  const list = shop.neighbors || [];
+  const n = list.find(item => item.id === neighborIdOrName || item.name === neighborIdOrName);
+  if (!n) {
+    alert("該当の紹介先情報が見つかりませんでした。");
+    return;
+  }
+
+  const existing = document.getElementById("partner-neighbor-detail-modal");
+  if (existing) existing.remove();
+
+  const modalHtml = `
+    <div id="partner-neighbor-detail-modal" class="modal-backdrop" style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:center; justify-content:center;" onclick="if(event.target === this) this.remove();">
+      <div class="modal-dialog" style="background:#fff; border-radius:12px; width:90%; max-width:580px; max-height:85vh; overflow-y:auto; padding:24px; box-shadow:0 8px 30px rgba(0,0,0,0.25);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; border-bottom:1px solid #e2e8f0; padding-bottom:12px;">
+          <div>
+            <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">🤝 近隣・紹介先情報</span>
+            <h3 style="margin:4px 0 0; font-size:18px; color:#0f172a;">${escapeHtml(n.name)}</h3>
+          </div>
+          <button onclick="document.getElementById('partner-neighbor-detail-modal').remove()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#64748b;">✕</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:14px; font-size:13px; line-height:1.6;">
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px;">
+            <div style="font-weight:700; color:#334155; margin-bottom:6px;">📍 施設・立地情報</div>
+            <div><strong>業種:</strong> ${escapeHtml(n.category || "未分類")}</div>
+            ${n.address ? `<div><strong>所在地:</strong> ${escapeHtml(n.address)}</div>` : ""}
+            <div style="margin-top:6px;">
+              <strong>Googleマップ:</strong>
+              ${n.googleMapUrl 
+                ? `<a href="${escapeHtml(n.googleMapUrl)}" target="_blank" style="color:#0284c7; font-weight:700; margin-left:4px; text-decoration:none;">📍 Googleマップを開く ↗</a>` 
+                : `<span style="color:#94a3b8; margin-left:4px;">未登録</span>`}
+            </div>
+            ${n.sns && n.sns !== "未設定" ? `
+              <div style="margin-top:4px;">
+                <strong>SNSアカウント:</strong>
+                <span style="color:#e11d48; font-weight:600; margin-left:4px;">${escapeHtml(n.sns)}</span>
+              </div>
+            ` : ""}
+          </div>
+
+          <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:8px; padding:12px 14px;">
+            <div style="font-weight:700; color:#9a3412; margin-bottom:4px;">💡 推薦・紹介理由</div>
+            <p style="margin:0; color:#431407;">${escapeHtml(n.reason || "近隣連携スポットとしての魅力PR")}</p>
+          </div>
+
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 14px;">
+            <div style="font-weight:700; color:#166534; margin-bottom:4px;">🎬 動画制作＆連携状況</div>
+            <div><strong>許諾状況:</strong> <span style="color:#059669; font-weight:700;">${escapeHtml(n.permission || "動画制作・掲載 許諾済み")}</span></div>
+            <div><strong>動画制作:</strong> ${escapeHtml(n.videoStatus || "紹介動画 自動生成待機")}</div>
+            <div><strong>SNS共同投稿:</strong> ${escapeHtml(n.collabStatus || "連携準備中")}</div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:flex-end;">
+          <button class="btn btn-secondary" onclick="document.getElementById('partner-neighbor-detail-modal').remove()" style="padding:8px 20px; font-weight:600;">閉じる</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML("beforeend", modalHtml);
+}
+window.openPartnerNeighborDetailModal = openPartnerNeighborDetailModal;
+
+
 function togglePosted(delivId) {
   const shop = partnerStore.getCurrentShop();
   const deliv = (shop.deliveries || []).find(d => d.id === delivId);
@@ -1359,7 +1502,7 @@ function renderNeighbors() {
           <small style="color: var(--text-muted);">${escapeHtml(n.collabStatus)}</small>
         </td>
         <td>
-          <button class="btn btn-secondary btn-sm" onclick="alert('紹介先情報「${escapeHtml(n.name)}」の確認画面（モック）')">詳細</button>
+          <button class="btn btn-secondary btn-sm" onclick="openPartnerNeighborDetailModal('${escapeHtml(n.id || n.name)}')">詳細</button>
         </td>
       </tr>
     `;
