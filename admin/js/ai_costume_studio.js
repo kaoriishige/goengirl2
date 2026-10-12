@@ -138,13 +138,13 @@ const INDUSTRY_DESIGN_RULES = {
       motif: "温泉リゾートの館内を案内し、お客様に寛ぎを提供するスタイル"
     },
     patternC: {
-      title: "高原リゾート・モーニングドレス",
+      title: "館内意匠・プレミアムアンバサダードレス",
       style: "華やか・写真映え・オリジナルコラボ",
-      tops: "高原の朝をイメージしたパステルブルーと生成りのベスト重ね着スタイル",
+      tops: "ホテルの建築意匠やロビーカラーを取り入れた、上質素材のベスト重ね着スタイル",
       bottoms: "ふんわり広がるAラインフレアスカート",
-      acc: "店舗の特製アメニティやウェルカムドリンクのトレイを持つポーズ、特製ブローチ",
+      acc: "店舗の公式ロゴピンバッジ、ご案内用レザーバインダー、特製スカーフ",
       shoes: "編み上げショートブーツ",
-      motif: "朝食ビュッフェやラウンジでお客様と記念撮影が楽しめるコラボ衣装"
+      motif: "ロビーや店頭パネルでお客様と上品に記念撮影ができるプレミアムなアンバサダースタイル"
     }
   },
   cafe: {
@@ -157,36 +157,36 @@ const INDUSTRY_DESIGN_RULES = {
       style: "本格派・こだわり・トラッド",
       tops: "深煎り珈琲色のベストに純白のオックスフォードシャツ、シックな蝶ネクタイ",
       bottoms: "センタープレス入りのスラックスまたは上品なタイトスカート",
-      acc: "胸元に真鍮製ネームプレート、珈琲豆ピンバッジ",
+      acc: "胸元に真鍮製ネームプレート、店舗ロゴピンバッジ",
       shoes: "ブラウンのオックスフォードシューズ",
-      motif: "こだわりの自家焙煎珈琲をドリップするプロフェッショナルな佇まい"
+      motif: "落ち着いた店内で丁寧にお客様を迎えるプロフェッショナルな佇まい"
     },
     patternB: {
-      title: "焼きたてベーカリー・ギャルソンエプロン",
+      title: "ワークスタッフ・ギャルソンエプロン",
       style: "現場・清潔感・親しみ",
       tops: "麻混のナチュラルベージュブラウスに、胸当て付きデニム/帆布エプロン",
       bottoms: "チェック柄のキュロットスカートまたはチノパンツ",
-      acc: "エプロン中央に店名ロゴの刺繍、ウエストにペン差しポケットと手ぬぐい",
+      acc: "エプロン中央に店名ロゴの刺繍、ウエストにペン差しポケットとご案内メモ",
       shoes: "滑り止め付きの軽量モックシューズ",
-      motif: "焼きたてパンやスコーンをバスケットに載せて運ぶ元気な姿"
+      motif: "明るい笑顔でお客様をお迎えする、清潔感あふれる店舗スタッフ姿"
     },
     patternC: {
-      title: "パティスリー・スイーツフルール",
-      style: "甘口・写真映え・SNS特化",
-      tops: "クリーム色とベリーピンクのパティシエ風ダブルボタンコックコート（七分袖）",
-      bottoms: "レースのあしらわれたプリーツスカート",
-      acc: "首元にふんわりスカーフ、名物スイーツ（ケーキやクロワッサン）のマスコットブローチ",
+      title: "ブランドロゴ・クラシックサロンエプロン",
+      style: "洗練・写真映え・SNS特化",
+      tops: "店舗ブランドカラーを取り入れたダブルボタンのスタイリッシュジャケット（七分袖）",
+      bottoms: "プリーツスカートまたはスマートパンツ",
+      acc: "首元にシルクスカーフ、店舗ロゴメタルチャーム",
       shoes: "リボン付きローファー",
-      motif: "限定スイーツとのコラボにぴったりな、SNS映え抜群のアイドルスタイル"
+      motif: "店舗の洗練された世界観を象徴する、写真映え抜群の公式アンバサダースタイル"
     }
   },
   japanese: {
-    category: "和食・割烹・和菓子・蕎麦",
+    category: "和食・割烹・伝統料理・蕎麦",
     defaultColor: "#1d2a44",
     colorName: "濃藍（こいあい）＆真田紐",
     colors: ["#1d2a44", "#c0392b", "#f5f5dc"],
     patternA: {
-      title: "老舗料亭・格式の若女将着物",
+      title: "老舗格式・若女将着物",
       style: "伝統・上品・格式",
       tops: "落ち着いた藍色または桜色の小紋着物、半襟には上品な地模様",
       bottoms: "伝統的な着物仕立て、足元は白足袋",
@@ -195,22 +195,22 @@ const INDUSTRY_DESIGN_RULES = {
       motif: "「いらっしゃいませ」と両手を前で揃えてお辞儀するおもてなしの姿"
     },
     patternB: {
-      title: "現代風前掛け作務衣",
-      style: "活気・お祭り・元気なスタッフ衣装",
+      title: "屋号暖簾・帆前掛け作務衣",
+      style: "活気・職人技・元気なスタッフ衣装",
       tops: "藍染め調の上着に袖まくり用のたすき掛け、白のVネックインナー",
-      bottoms: "動きやすい八分丈パンツに藍色の帆前掛け（店名白抜き文字）",
+      bottoms: "動きやすい八分丈パンツに藍色の帆前掛け（屋号ロゴ・店名白抜き文字）",
       acc: "腰元にそろばんチャーム、手ぬぐい、特製木札",
       shoes: "地下足袋または歩きやすい黒スニーカー",
-      motif: "出来立ての蕎麦や名物料理を元気に配膳する活気ある公式キャラクター姿"
+      motif: "伝統の屋号を背負い、元気に店頭でお客様を出迎える活気あるスタッフ姿"
     },
     patternC: {
-      title: "銘菓コラボ・甘味処エプロン着物",
-      style: "可愛らしい・和洋折衷・スイーツ",
-      tops: "短め丈のモダン小紋着物に、純白のフリル付きカフェエプロンを重ね着",
-      bottoms: "小豆色（あずきいろ）の袴風スカート",
-      acc: "店舗自慢の銘菓（温泉まんじゅう、団子等）をデザインした帯留め",
+      title: "歴史伝統紋様・モダン羽織スタイル",
+      style: "格式・和モダン・店舗シンボル",
+      tops: "店舗の暖簾意匠や伝統家紋を取り入れた短め丈の和モダン羽織に白ブラウス",
+      bottoms: "小豆色（あずきいろ）の袴風プリーツスカート",
+      acc: "店舗のシンボル紋様を刻印した帯留め、真鍮製キーホルダー",
       shoes: "編み上げブーツ（大正ロマン風）",
-      motif: "和菓子と抹茶をお盆に載せた、大正ロマンを感じさせるフォトジェニックな姿"
+      motif: "店舗の歴史と建築美を象徴する、大正ロマンを感じさせるフォトジェニックな姿"
     }
   },
   shrine: {
@@ -270,13 +270,13 @@ const INDUSTRY_DESIGN_RULES = {
       motif: "気さくに話しかけられる、アットホームな店舗スタッフスタイル"
     },
     patternC: {
-      title: "地域特産コラボ・フェスティバル",
-      style: "お祭り・名産品アピール・賑やか",
-      tops: "店舗名・特産品ロゴを染め抜いた短め丈の法被（はっぴ）に白Tシャツ",
-      bottoms: "黒のショートパンツまたは七分丈クロップドパンツ",
-      acc: "手ぬぐいのたすき、特産品を抱えるポーズ、提灯チャーム",
-      shoes: "スニーカーまたは雪駄",
-      motif: "地域のイベントや店頭物販で圧倒的な存在感を放つ元気スタイル"
+      title: "地域伝統・屋号法被スタイル",
+      style: "お祭り・伝統・活気あるアンバサダー",
+      tops: "店舗名・屋号ロゴマークを染め抜いた短め丈の上質法被（はっぴ）に白インナー",
+      bottoms: "黒のストレートパンツまたは清楚なラップスカート",
+      acc: "手ぬぐいのたすき、店舗ロゴ木札キーホルダー",
+      shoes: "清潔感のあるスニーカーまたは履きやすい草履",
+      motif: "地域の伝統と店舗の活気を前面に出し、店頭でお客様を元気にお迎えする公式スタイル"
     }
   }
 };
@@ -294,38 +294,39 @@ function generateAICostumeProposals(input) {
 
   const shopName = input.shopName || "提携企業・店舗";
   const customColor = input.themeColor || rules.defaultColor;
-  const customItems = input.customItems || "特製商品・おもてなしアイテム";
+  const customItems = input.customItems || "店舗ロゴ・ブランドシンボル";
   const shopConcept = input.shopConcept || "地域の皆様に愛される温もりのおもてなし";
   const costumeImageWish = input.costumeImageWish || "";
 
   // 3つの提案パターンを構築（名前・顔・髪型は同一、衣装のみ3パターン）
+  // ★ 重要規則：メニュー改定・賞味期限による廃版を防ぐため、食べ物・飲み物は完全排除
   const patterns = [
     {
       patternKey: "A",
       type: "【提案A】公式・王道制服スタイル",
-      subtitle: "格式と信頼感・店舗の顔としてお客様を迎えるプロフェッショナル仕様",
+      subtitle: "実務ユニフォーム再現・店舗の顔としてお客様を迎えるプロフェッショナル仕様",
       spec: rules.patternA,
       palette: [customColor, rules.colors[1] || "#d4af37", "#ffffff"],
-      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} official uniform, ${rules.patternA.tops}, ${rules.patternA.bottoms}, ${rules.patternA.acc}, ${rules.patternA.shoes}, ${costumeImageWish ? 'costume detail: ' + costumeImageWish + ', ' : ''}elegant posture, clean hotel/shop interior background, extremely detailed costume texture, 8k resolution anime art`,
-      summary: `${shopName}様の公式制服として、店頭やロビーで圧倒的な清潔感と信頼感を放つスタイルです。親（基本体）『${char.name}』の公式の容姿（顔立ち・髪型【${(char.features?.hair || '').split('、')[0]}】）はそのままに、店舗専用の制服でプロフェッショナルを表現します。`
+      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} official uniform, ${rules.patternA.tops}, ${rules.patternA.bottoms}, ${rules.patternA.acc}, ${rules.patternA.shoes}, ${costumeImageWish ? 'costume detail: ' + costumeImageWish + ', ' : ''}elegant posture, clean hotel/shop interior background, extremely detailed costume texture, 8k resolution anime art, strictly no food, strictly no drinks`,
+      summary: `${shopName}様の公式制服（実務ユニフォーム）として、店頭やロビーで圧倒的な清潔感と信頼感を放つスタイルです。親（基本体）『${char.name}』の公式の容姿（顔立ち・髪型【${(char.features?.hair || '').split('、')[0]}】）はそのままに、店舗専用の制服でプロフェッショナルを表現します。`
     },
     {
       patternKey: "B",
       type: "【提案B】親しみ・現場ワークスタイル",
-      subtitle: "実務とおもてなし・日常の温もりと距離の近さを伝えるアクティブ仕様",
+      subtitle: "実務とおもてなし・日常の温もりと現場感を伝えるエプロン・作務衣仕様",
       spec: rules.patternB,
       palette: [rules.colors[1] || "#c0392b", customColor, "#f5f5dc"],
-      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} working apron attire, ${rules.patternB.tops}, ${rules.patternB.bottoms}, ${rules.patternB.acc}, ${rules.patternB.shoes}, ${costumeImageWish ? 'costume detail: ' + costumeImageWish + ', ' : ''}holding ${customItems}, friendly welcoming pose, warm shop ambient lighting, detailed fabric texture, masterpiece anime illustration`,
-      summary: `お客様との距離をぐっと縮める、温かみあふれるワークスタイルです。親（基本体）『${char.name}』の親しみやすい容姿（顔立ち・髪型）を維持したまま、${customItems}を手にした店舗専用エプロン・作業着姿でお届けします。`
+      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} working apron attire, ${rules.patternB.tops}, ${rules.patternB.bottoms}, ${rules.patternB.acc}, ${rules.patternB.shoes}, ${costumeImageWish ? 'costume detail: ' + costumeImageWish + ', ' : ''}holding shop binder or sign, friendly welcoming pose, warm shop ambient lighting, detailed fabric texture, masterpiece anime illustration, strictly no food, strictly no drinks`,
+      summary: `お客様との距離をぐっと縮める、温かみあふれるワークスタイルです。親（基本体）『${char.name}』の親しみやすい容姿（顔立ち・髪型）を維持したまま、店舗の屋号ロゴや暖簾カラーを取り入れた専用エプロン・作業着姿でお届けします。`
     },
     {
       patternKey: "C",
-      type: "【提案C】名物コラボ・写真映えスタイル",
-      subtitle: "SNS拡散・看板商品アピール・フォトジェニックな限定コラボ仕様",
+      type: "【提案C】伝統・格式プレミアム装束",
+      subtitle: "歴史・建築意匠・ブランドシンボルを表現した特別仕様（※食べ物・飲み物は完全排除）",
       spec: rules.patternC,
       palette: [customColor, "#ff5630", "#fff0b3"],
-      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} special promotional collaboration dress, ${rules.patternC.tops}, ${rules.patternC.bottoms}, ${rules.patternC.acc}, ${rules.patternC.shoes}, ${costumeImageWish ? 'costume detail: ' + costumeImageWish + ', ' : ''}featuring motif of ${customItems}, cute charming photogenic pose, vibrant aesthetic, high quality key visual art`,
-      summary: `${shopName}様の名物・看板商品（${customItems}）を衣装の装飾に取り入れた特別仕様です。親（基本体）『${char.name}』の公式ビジュアル（顔・髪型）はそのままに、観光客が思わずスマホカメラで撮影したくなるフォトジェニックな専用衣装です。`
+      aiPrompt: `${char.fixedPrompt}, wearing ${shopName} special brand symbol architectural costume, ${rules.patternC.tops}, ${rules.patternC.bottoms}, ${rules.patternC.acc}, ${rules.patternC.shoes}, ${costumeImageWish ? 'costume detail: ' + costumeImageWish + ', ' : ''}featuring motif of shop emblem and architecture, dignified charming photogenic pose, vibrant aesthetic, high quality key visual art, strictly no food, strictly no drinks`,
+      summary: `${shopName}様の歴史、建築の意匠、伝統的な暖簾やブランドシンボルマークを取り入れた特別装束です。メニュー改定に左右されず永年愛されるよう、食べ物・飲み物は一切用いず、気品ある店舗専用アンバサダー姿として仕立てます。`
     }
   ];
 
@@ -438,18 +439,35 @@ function renderAICostumeStudio(containerId = "tab-ai-costume-studio") {
             </select>
           </div>
 
-          <!-- 店舗の象徴・名物アイテム -->
+          <!-- 店舗の象徴・シンボル・屋号ロゴ（※食べ物・飲み物は禁止） -->
           <div style="margin-bottom: 12px;">
             <label style="font-weight: 700; font-size: 12px; color: #344563; display: block; margin-bottom: 4px;">
-              店舗の名物・商品・おもてなしの特徴 <span style="color:#de350b;">*</span>
+              店舗の象徴・屋号ロゴ・建築意匠 <span style="color:#de350b;">*</span>
             </label>
-            <input type="text" id="costume-items-input" placeholder="例: 源泉掛け流し湯桶、自家焙煎珈琲、手打ち蕎麦" value="源泉掛け流しの湯桶と特製ウェルカムハーブティー" style="width: 100%; padding: 8px 10px; border: 1px solid #c1c7d0; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+            <input type="text" id="costume-items-input" placeholder="例: 創業時の屋号ロゴ、伝統の青暖簾、ロビーの木製格子" value="伝統の藍色暖簾と特製真鍮ロゴピンバッジ" style="width: 100%; padding: 8px 10px; border: 1px solid #c1c7d0; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+            <div style="background: #fff1f0; border: 1px solid #ffa39e; border-radius: 4px; padding: 4px 8px; margin-top: 4px; font-size: 11px; color: #cf1322; font-weight: 600;">
+              ⚠️ メニュー改定や賞味期限による廃版を防ぐため、食べ物・飲み物は衣装に指定できません。
+            </div>
+          </div>
+
+          <!-- 店舗の実物制服・ロゴ・看板写真アップロード（ありきたり防止） -->
+          <div style="margin-bottom: 12px;">
+            <label style="font-weight: 700; font-size: 12px; color: #344563; display: block; margin-bottom: 4px;">
+              📷 店舗の実物写真（スタッフ制服・看板・ロゴ・暖簾など 1〜2枚）
+            </label>
+            <div style="border: 2px dashed #b3bac5; border-radius: 6px; padding: 10px; text-align: center; background: #fafbfc; cursor: pointer;" onclick="document.getElementById('costume-photo-upload').click()">
+              <span style="font-size: 18px;">📁</span>
+              <div style="font-size: 11.5px; font-weight: 700; color: #0052cc;">実物写真を選択またはドロップ</div>
+              <div style="font-size: 10.5px; color: #6b778c;">実物制服やロゴの色・形状をAIが反映し、オリジナル衣装を生成します</div>
+              <input type="file" id="costume-photo-upload" style="display: none;" accept="image/*" multiple onchange="handleCostumePhotoSelect(this.files)">
+            </div>
+            <div id="costume-photo-preview-list" style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;"></div>
           </div>
 
           <!-- 衣装の具体的なイメージ・要望 -->
           <div style="margin-bottom: 12px;">
             <label style="font-weight: 700; font-size: 12px; color: #344563; display: block; margin-bottom: 4px;">
-              希望する衣装のイメージ（制服・エプロン等）
+              希望する衣装のイメージ（実務制服・エプロン等）
             </label>
             <textarea id="costume-image-wish" rows="2" placeholder="例: シックな濃紺のジャケットにスカーフ、名札を着用。上品で落ち着いたおもてなし制服。" style="width: 100%; padding: 8px 10px; border: 1px solid #c1c7d0; border-radius: 6px; font-size: 12px; box-sizing: border-box;">ホテルのネイビーブレザーにゴールドの名札プレート、上品なスカーフを合わせたフロント制服</textarea>
           </div>
@@ -815,6 +833,26 @@ function printActiveCostumeProposal() {
   }
   window.print();
 }
+
+/**
+ * 実物制服・ロゴ写真のサムネイル表示処理
+ */
+function handleCostumePhotoSelect(files) {
+  const container = document.getElementById('costume-photo-preview-list');
+  if (!container || !files) return;
+
+  Array.from(files).slice(0, 2).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.cssText = 'width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #0052cc;';
+      container.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+window.handleCostumePhotoSelect = handleCostumePhotoSelect;
 
 window.renderAICostumeStudio = renderAICostumeStudio;
 window.executeAICostumeGeneration = executeAICostumeGeneration;

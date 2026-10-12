@@ -23,8 +23,9 @@ assert(studioJs.includes('CHAR_CHIKA'), '大俵ちか の定義が存在する�
 assert(studioJs.includes('identical facial features and hairstyle strictly preserved'), '名前・顔・髪型の完全固定プロンプトが含まれていること');
 assert(studioJs.includes('【提案A】公式・王道制服スタイル'), '提案A（公式制服）の生成ロジックが存在すること');
 assert(studioJs.includes('【提案B】親しみ・現場ワークスタイル'), '提案B（ワークエプロン/作務衣）の生成ロジックが存在すること');
-assert(studioJs.includes('【提案C】名物コラボ・写真映えスタイル'), '提案C（名物コラボ）の生成ロジックが存在すること');
-console.log('✅ [PASS] 2. AI衣装デザイン提案スタジオのキャラクター保護＆3パターン生成ロジック検証OK');
+assert(studioJs.includes('【提案C】伝統・格式プレミアム装束'), '提案C（伝統・格式プレミアム装束）の生成ロジックが存在すること');
+assert(studioJs.includes('strictly no food, strictly no drinks'), '食べ物・飲み物排除ルールがプロンプトに含まれていること');
+console.log('✅ [PASS] 2. AI衣装デザイン提案スタジオのキャラクター保護＆食べ物排除3パターン生成ロジック検証OK');
 
 // 3. pipeline_15steps_manager.js の 新11ステップ完全定義を検証
 const pipelineJs = fs.readFileSync('admin/js/pipeline_15steps_manager.js', 'utf8');
