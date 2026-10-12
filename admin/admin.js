@@ -3013,11 +3013,13 @@ function renderSupplyChainTracking() {
   }).join("");
 }
 
-// ステータス更新（デモ用サイクル）
+// ステータス更新（デモ用サイクル ＆ パイプライン双方向同期）
 function advanceOrderStatus(orderId) {
   const db = getSupplyChainDb();
   const ord = db.orders.find(o => o.id === orderId);
   if (!ord) return;
+
+  let nextStep = 6;
 
   if (!ord.panelDesignApproved) {
     ord.panelDesignApproved = true;
@@ -3029,26 +3031,90 @@ function advanceOrderStatus(orderId) {
     ord.goodsFacilityDate = "3営業日後 施設納品予定";
     ord.goodsShippingPlanDate = "6営業日後 店舗発送予定";
     ord.storeTrackingNo = "工場にて印字済み送り状同梱手配中";
-    alert(`【${ord.shopName}】のデザイン承認を確認し、印刷所およびグッズ製造工場へ自動発注データを送信しました！\n就労支援施設宛てに「店舗宛て送り状同梱」の指示書が作成されました。`);
+    nextStep = 6;
+    alert(`【${ord.shopName}】のデザイン承認を確認し、印刷所およびグッズ製造工場へ自動発注データを送信しました！（STEP 06: 製造中）\n就労支援施設宛てに「店舗宛て送り状同梱」の指示書が作成されました。`);
   } else if (ord.goodsStatus.includes("工場製造中")) {
     ord.goodsStatus = "就労施設にて個別包装中";
+    ord.panelStatus = "提携店舗へ発送完了（配送中）";
     ord.goodsFacilityDate = "本日 施設受入・包装作業中";
     ord.storeTrackingNo = "9921-" + Math.floor(1000 + Math.random() * 9000) + "-8812";
-    alert(`【${ord.shopName}】のグッズが工場から就労支援施設（${ord.facilityName}）へ到着しました。\n工場同梱の店舗宛て伝票を使い、1点ずつ丁寧な包装作業が開始されました！`);
+    nextStep = 7; // STEP 07 納品・設置待ちへ前進
+    alert(`【${ord.shopName}】のグッズが工場から就労支援施設（${ord.facilityName}）へ到着し、等身大パネルが店舗宛てに発送されました！（STEP 07: 納品・店頭設置待ち）\n施設スタッフによる1点ずつの丁寧な個別包装が進んでいます。`);
   } else if (ord.goodsStatus.includes("包装中")) {
     ord.goodsStatus = "包装完了・提携店舗へ配送完了";
     ord.panelStatus = "店舗納品完了（設置稼働中）";
     ord.goodsShippingPlanDate = "店舗へお届け完了";
-    alert(`【${ord.shopName}】へ就労支援施設から丁寧に包装されたグッズが納品完了しました！`);
+    nextStep = 8; // STEP 08 自社URL登録・稼働へ前進
+    alert(`【${ord.shopName}】へ就労支援施設から丁寧に包装されたグッズが納品完了し、店頭設置が完了しました！（STEP 08: 稼働中）`);
   } else {
     ord.goodsStatus = "工場製造中（就労施設へ納品手配中）";
     ord.goodsFacilityDate = "2営業日後 施設納品予定";
+    nextStep = 6;
     alert(`【${ord.shopName}】のステータスをリセットしました（テスト用）。`);
+  }
+
+  // パイプライン（goen_girl_workflow_pipeline_v1）と同期
+  try {
+    const pipeRaw = localStorage.getItem("goen_girl_workflow_pipeline_v1");
+    if (pipeRaw) {
+      const pipelines = JSON.parse(pipeRaw);
+      const targetPipe = pipelines.find(p => p.shopName === ord.shopName || p.id === ord.shopId);
+      if (targetPipe) {
+        targetPipe.currentStep = nextStep;
+        localStorage.setItem("goen_girl_workflow_pipeline_v1", JSON.stringify(pipelines));
+      }
+    }
+  } catch (err) {
+    console.error("パイプライン同期エラー:", err);
   }
 
   saveSupplyChainDb(db);
   renderSupplyChainTracking();
+  if (typeof renderWorkflowPipelineTab === "function") {
+    renderWorkflowPipelineTab();
+  }
 }
+
+// 1,000店舗規模対応：印刷工場EDI入稿データ一括出力（CSVエクスポート）
+function exportSupplyChainEdiCsv() {
+  const db = getSupplyChainDb();
+  if (!db.orders || db.orders.length === 0) {
+    alert("発注対象のオーダーがありません。");
+    return;
+  }
+
+  const headers = ["オーダーID", "店舗ID", "店舗名", "都道府県", "市区町村", "担当就労支援施設", "等身大パネル仕様", "パネル発注状況", "配送会社", "パネル追跡番号", "グッズ仕様", "グッズ数量", "グッズ発注状況", "就労施設納品予定", "店舗配送伝票番号"];
+  const rows = db.orders.map(o => [
+    o.id,
+    o.shopId,
+    `"${o.shopName}"`,
+    o.pref,
+    o.city,
+    `"${o.facilityName}"`,
+    "等身大パネル(5mmスチレン・自立金具付)",
+    o.panelStatus,
+    o.panelCarrier || "未定",
+    o.panelTrackingNo || "-",
+    `"${o.goodsPkg || '公認限定グッズ一式'}"`,
+    "アクキー100個 / ご縁印100枚",
+    o.goodsStatus,
+    o.goodsFacilityDate || "-",
+    o.storeTrackingNo || "-"
+  ]);
+
+  const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `goen_girl_printing_edi_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  alert(`✅ 印刷工場・グッズ製造工場 EDI入稿データ（全 ${db.orders.length} 件）をCSV出力しました！\n印刷所への一括入稿アップロードにご活用ください。`);
+}
+window.exportSupplyChainEdiCsv = exportSupplyChainEdiCsv;
 
 // 2. 都道府県・市町村別 就労支援施設マスター
 function renderFacilityMaster() {

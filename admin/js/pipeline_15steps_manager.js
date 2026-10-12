@@ -248,7 +248,7 @@ function renderPipelineRow(p) {
 }
 
 /**
- * 次のステップへ前進
+ * 次のステップへ前進（全11ステップ自動パイプライン連動）
  */
 function advancePipelineStep(shopId) {
   const pipelines = getPipelineData();
@@ -258,6 +258,69 @@ function advancePipelineStep(shopId) {
   if (target.currentStep < 11) {
     target.currentStep += 1;
     savePipelineData(pipelines);
+
+    // サプライチェーン（STEP 06・07・08）との連動同期
+    try {
+      const scKey = "goen_girl_supply_chain_v1";
+      const scRaw = localStorage.getItem(scKey);
+      if (scRaw) {
+        const scData = JSON.parse(scRaw);
+        if (scData.orders) {
+          let ord = scData.orders.find(o => o.shopName === target.shopName || o.shopId === target.id);
+          if (!ord && target.currentStep >= 6) {
+            ord = {
+              id: "ord_" + (target.id ? target.id.toLowerCase() : Date.now().toString(36)),
+              shopId: target.id || "C" + String(Date.now()).slice(-3),
+              shopName: target.shopName,
+              pref: target.region || "栃木県",
+              city: "那須塩原市",
+              facilityName: "社会福祉法人那須共生会 あおぞらワークス",
+              panelDesignApproved: true,
+              panelStatus: target.currentStep === 6 ? "印刷工場にて製造中" : (target.currentStep === 7 ? "提携店舗へ発送完了（配送中）" : "店舗納品完了（設置稼働中）"),
+              panelCarrier: "ヤマト便",
+              panelTrackingNo: "3892-1029-4401",
+              goodsStatus: target.currentStep === 6 ? "工場製造中（就労施設へ納品手配中）" : (target.currentStep === 7 ? "就労施設にて個別包装中" : "納品完了（店頭稼働中）"),
+              goodsPkg: "公認限定グッズ (アクリルキーホルダー100個 / 和紙ご縁印100枚)",
+              goodsFactoryDate: "工場出荷済",
+              goodsFacilityDate: target.currentStep >= 7 ? "就労施設での検品・包装完了" : "施設受入予定",
+              goodsShippingPlanDate: target.currentStep >= 8 ? "店舗納品完了" : "店舗発送手配中",
+              storeTrackingNo: "佐川急便 [伝票: 9910-4420-1123]"
+            };
+            scData.orders.unshift(ord);
+          } else if (ord) {
+            if (target.currentStep === 6) {
+              ord.panelStatus = "印刷工場にて製造中";
+              ord.goodsStatus = "工場製造中（就労施設へ納品手配中）";
+            } else if (target.currentStep === 7) {
+              ord.panelStatus = "提携店舗へ発送完了（配送中）";
+              ord.goodsStatus = "就労施設にて個別包装中";
+            } else if (target.currentStep >= 8) {
+              ord.panelStatus = "店舗納品完了（設置稼働中）";
+              ord.goodsStatus = "納品完了（店頭稼働中）";
+            }
+          }
+          localStorage.setItem(scKey, JSON.stringify(scData));
+        }
+      }
+
+      // 提携店舗DB（partner_db）にも同期
+      const partnerKey = "goen_girl_partner_db";
+      const pRaw = localStorage.getItem(partnerKey);
+      if (pRaw) {
+        const pList = JSON.parse(pRaw);
+        const pShop = pList.find(p => p.shopName === target.shopName || p.name === target.shopName || p.id === target.id);
+        if (pShop) {
+          pShop.currentStep = target.currentStep;
+          if (target.currentStep >= 8) {
+            pShop.deliveryInstalled = true;
+          }
+          localStorage.setItem(partnerKey, JSON.stringify(pList));
+        }
+      }
+    } catch (e) {
+      console.error("パイプライン前進連動エラー:", e);
+    }
+
     renderWorkflowPipelineTab();
   }
 }
