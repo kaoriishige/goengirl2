@@ -52,7 +52,21 @@ const DEFAULT_PARTNER_DB = {
       status: "契約中"
     },
     deliveries: [],
-    neighbors: [],
+    neighbors: [
+      {
+        id: "NB_1791784318863",
+        spot_id: "SPOT_1791784318863",
+        name: "サクセス研究社",
+        genre: "提携店舗",
+        address: "栃木県那須塩原市大原間西1-1-11 希来里ビル3F",
+        reason: "那須塩原駅近くの提携先企業。狩野みるくのショート動画による地域連携を推進中。",
+        sns: "@success_lab",
+        official_url: "https://success-lab.com",
+        google_maps_url: "https://maps.app.goo.gl/success",
+        permission: "承諾済み（外観紹介OK）",
+        registeredAt: "2026-10-13"
+      }
+    ],
     inquiries: [],
     reservations: [],
     requests: []
@@ -95,6 +109,29 @@ const DEFAULT_PARTNER_DB = {
       characterImg: "../assets/otawara-chika.png",
       costume: "天狗・西行桜ゆかりの特製衣装 設置中",
       plan: "PR動画月4本プラン + 等身大パネル",
+      status: "契約中"
+    },
+    deliveries: [],
+    neighbors: [],
+    inquiries: [],
+    reservations: [],
+    requests: []
+  },
+
+  // C004: サクセス研究社
+  "C004": {
+    info: {
+      id: "C004",
+      name: "サクセス研究社",
+      industry: "提携店舗",
+      representative: "山田太郎",
+      phone: "0287670000",
+      email: "info@success-lab.com",
+      address: "栃木県那須塩原市大原間西1-1-11 希来里ビル3F",
+      character: "狩野みるく",
+      characterImg: "../assets/karino-milk.png",
+      costume: "那須塩原ビジネス特製衣装",
+      plan: "PR動画月4本プラン",
       status: "契約中"
     },
     deliveries: [],
@@ -197,6 +234,19 @@ class PartnerStore {
               }
             }
           } catch (_) {}
+
+          // サクセス研究社（C004およびC001の近隣提携先）の自動補完
+          if (!parsed["C004"] && DEFAULT_PARTNER_DB["C004"]) {
+            parsed["C004"] = JSON.parse(JSON.stringify(DEFAULT_PARTNER_DB["C004"]));
+            localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
+          }
+          if (parsed["C001"] && Array.isArray(parsed["C001"].neighbors) && DEFAULT_PARTNER_DB["C001"].neighbors.length > 0) {
+            const hasSuccess = parsed["C001"].neighbors.some(n => n && (n.name === "サクセス研究社" || n.spot_id === "SPOT_1791784318863"));
+            if (!hasSuccess) {
+              parsed["C001"].neighbors.unshift(DEFAULT_PARTNER_DB["C001"].neighbors[0]);
+              localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
+            }
+          }
 
           if (parsed["C001"]) return parsed;
         }

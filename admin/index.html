@@ -1981,7 +1981,53 @@ function findSpotInAllLocalStorage(spotId) {
   const targetId = String(spotId).trim();
   const lowerId = targetId.toLowerCase();
 
-  const candidates = [];
+  const candidates = [
+    {
+      spot_id: 'SPOT_1791784318863',
+      management_token: 'SPOT_1791784318863',
+      name: 'サクセス研究社',
+      name_kana: 'サクセスケンキュウシャ',
+      category: '提携店舗',
+      category_type: 'PARTNER_STORE',
+      address: '栃木県那須塩原市大原間西1-1-11 希来里ビル3F',
+      official_url: 'https://success-lab.com',
+      google_maps_url: 'https://maps.app.goo.gl/success',
+      instagram_url: 'https://instagram.com/success_lab',
+      x_url: 'https://x.com/success_lab',
+      tiktok_url: '',
+      youtube_url: '',
+      sns_other_url: 'https://instagram.com/success_lab\nhttps://x.com/success_lab',
+      experience: 'サクセス研究社の公式情報・活動実績を元に、公式キャラクター（狩野みるく）が地域魅力・サービスを直感的に紹介するショート動画を制作・連携します。',
+      contact_person_name: '山田太郎',
+      contact_person_role: '代表',
+      contact_phone: '0287-67-0000',
+      contact_email: 'info@success-lab.com',
+      business_hours: '09:00〜18:00',
+      holiday: '土日祝日',
+      is_video_ready: true,
+      is_approved: true
+    },
+    {
+      spot_id: 'SPOT_C001',
+      name: '那須ミッドシティホテル',
+      category: 'ホテル・旅館',
+      category_type: 'PARTNER_STORE',
+      address: '栃木県那須塩原市方京1-1-10',
+      official_url: 'https://nasu-midcity.com',
+      google_maps_url: 'https://maps.google.com/?cid=nasumidcity',
+      instagram_url: 'https://instagram.com/nasumidcity',
+      x_url: 'https://x.com/nasumidcity',
+      experience: 'JR那須塩原駅西口より徒歩3分。客室・朝食バイキング・宿泊体験を狩野みるくがPR紹介。',
+      contact_person_name: '泉 道夫',
+      contact_person_role: '支配人',
+      contact_phone: '0287-67-1400',
+      contact_email: 'izumi@nasu-midcity.com',
+      business_hours: '24時間営業',
+      holiday: '年中無休',
+      is_video_ready: true,
+      is_approved: true
+    }
+  ];
 
   // 1. localStorage の全キーをディープスキャン
   for (let i = 0; i < localStorage.length; i++) {

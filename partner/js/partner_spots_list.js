@@ -31,6 +31,114 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+// 全端末共通シードデータ（スマホ初回アクセス時等、端末ローカルが空でも即時利用可能）
+const DEFAULT_NETWORK_SEED_SPOTS = [
+  {
+    spot_id: 'SPOT_1791784318863',
+    name: 'サクセス研究社',
+    category: '提携店舗',
+    category_type: 'PARTNER_STORE',
+    address: '栃木県那須塩原市大原間西1-1-11 希来里ビル3F',
+    official_url: 'https://success-lab.com',
+    google_maps_url: 'https://maps.app.goo.gl/success',
+    instagram_url: 'https://instagram.com/success_lab',
+    x_url: 'https://x.com/success_lab',
+    tiktok_url: '',
+    youtube_url: '',
+    sns_other_url: 'https://instagram.com/success_lab\nhttps://x.com/success_lab',
+    experience: 'サクセス研究社の公式情報・活動実績を元に、公式キャラクター（狩野みるく）が地域魅力・サービスを直感的に紹介するショート動画を制作・連携します。',
+    contact_person_name: '山田太郎',
+    contact_phone: '0287-67-0000',
+    contact_email: 'info@success-lab.com',
+    is_approved: true,
+    registered_at: 1791784318863
+  },
+  {
+    spot_id: 'SPOT_C001',
+    name: '那須ミッドシティホテル',
+    category: 'ホテル・旅館',
+    category_type: 'PARTNER_STORE',
+    address: '栃木県那須塩原市方京1-1-10',
+    official_url: 'https://nasu-midcity.com',
+    google_maps_url: 'https://maps.google.com/?cid=nasumidcity',
+    instagram_url: 'https://instagram.com/nasumidcity',
+    x_url: 'https://x.com/nasumidcity',
+    experience: 'JR那須塩原駅西口より徒歩3分。客室・朝食バイキング・宿泊体験を狩野みるくがPR紹介。',
+    contact_person_name: '支配人 泉 道夫',
+    contact_phone: '0287-67-1400',
+    contact_email: 'izumi@nasu-midcity.com',
+    is_approved: true,
+    registered_at: 1791784000000
+  },
+  {
+    spot_id: 'SPOT_C002',
+    name: '高野山真言宗 高福寺',
+    category: '寺社・仏閣',
+    category_type: 'COOPERATIVE_SPOT',
+    address: '栃木県那須郡那須町大字高久甲578',
+    official_url: 'https://nasu-kofukuji.jp',
+    google_maps_url: 'https://maps.google.com/?cid=kofukuji',
+    experience: '弘法大師ゆかりの祈りの地。四季の自然と歴史的景観を那須乃つつじが厳かにご案内。',
+    contact_person_name: '住職',
+    contact_phone: '0287-62-0000',
+    contact_email: 'info@nasu-kofukuji.jp',
+    is_approved: true,
+    registered_at: 1791783000000
+  },
+  {
+    spot_id: 'SPOT_C003',
+    name: '光丸山法輪寺',
+    category: '観光案内・物産館',
+    category_type: 'COOPERATIVE_SPOT',
+    address: '栃木県大田原市佐良土1401',
+    official_url: 'https://mitsumaruyama.jp',
+    google_maps_url: 'https://maps.google.com/?cid=mitsumaruyama',
+    experience: '日本一の大天狗面と歴史ある杉並木。大俵ちかが地域の伝統文化と共にご紹介。',
+    contact_person_name: '代表',
+    contact_phone: '0287-98-0000',
+    contact_email: 'info@mitsumaruyama.jp',
+    is_approved: true,
+    registered_at: 1791782000000
+  }
+];
+
+// 外部マスタ/クラウドからの非同期同期キャッシュ
+let remoteNetworkSpotsCache = [];
+let hasFetchedRemoteSpots = false;
+
+async function syncNetworkSpotsFromMaster() {
+  if (hasFetchedRemoteSpots) return;
+  hasFetchedRemoteSpots = true;
+  try {
+    const res = await fetch('../data/network_spots.json?v=' + Date.now());
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        remoteNetworkSpotsCache = data;
+        try {
+          const raw = localStorage.getItem('goen_spot_registrations_v1');
+          const current = raw ? JSON.parse(raw) : [];
+          const merged = [...current];
+          data.forEach(item => {
+            if (!merged.some(m => m.name === item.name || m.spot_id === item.spot_id)) {
+              merged.push(item);
+            }
+          });
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(merged));
+        } catch (_) {}
+
+        if (typeof renderPartnerSpotsListTab === 'function') {
+          renderPartnerSpotsListTab();
+        }
+      }
+    }
+  } catch (_) {}
+}
+
+if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
+  setTimeout(() => { syncNetworkSpotsFromMaster(); }, 100);
+}
+
 /**
  * 全ストレージ横断で登録済み紹介先企業・店舗を正規化取得
  */
@@ -101,7 +209,9 @@ function getAllNetworkSpotsForPartner() {
   // 1. goen_spot_registrations_v1 (管理コンソール登録済み一覧)
   try {
     const list = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
-    if (Array.isArray(list)) list.forEach(addSpot);
+    if (Array.isArray(list) && list.length > 0) {
+      list.forEach(addSpot);
+    }
   } catch (_) {}
 
   // 2. goen_spot_portal_db_v1 (ポータル台帳)
@@ -126,6 +236,14 @@ function getAllNetworkSpotsForPartner() {
       });
     }
   } catch (_) {}
+
+  // 5. リモートキャッシュ
+  if (Array.isArray(remoteNetworkSpotsCache)) {
+    remoteNetworkSpotsCache.forEach(addSpot);
+  }
+
+  // 6. デフォルトシード（スマホ初回アクセス等でストレージが空の時も確実に表示）
+  DEFAULT_NETWORK_SEED_SPOTS.forEach(addSpot);
 
   return candidates;
 }
