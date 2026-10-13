@@ -1,8 +1,39 @@
 /**
  * ご縁ガール 提携店舗管理ポータル：紹介企業・店舗一覧 ＆ 動画制作選択モジュール
  * (partner/js/partner_spots_list.js)
+ * 
+ * 1,000店舗以上の全国・地域ネットワークでも爆速かつ直感的に探せる
+ * スケーラブルUI（エリア絞り込み、業種フィルター、自店近隣優先ソート、ページネーション）
  */
 
+// 状態管理
+const partnerSpotsState = {
+  allSpots: [],
+  filteredSpots: [],
+  currentPage: 1,
+  pageSize: 24,
+  searchQuery: '',
+  areaFilter: 'ALL',
+  categoryFilter: 'ALL',
+  sortBy: 'NEARBY' // NEARBY: 自店エリア優先, NEWEST: 新着順, NAME: 五十音順, ASSETS: 公式情報充実順
+};
+
+/**
+ * HTMLエスケープヘルパー
+ */
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+/**
+ * 全ストレージ横断で登録済み紹介先企業・店舗を正規化取得
+ */
 function getAllNetworkSpotsForPartner() {
   const candidates = [];
   const seenIds = new Set();
@@ -43,11 +74,14 @@ function getAllNetworkSpotsForPartner() {
       else if (!instagram_url && !x_url) instagram_url = sns_general;
     }
 
+    const address = s.address || s.addr || info.address || '栃木県那須塩原市';
+    const category = s.category || s.industry || info.industry || '提携企業・店舗';
+
     candidates.push({
       spot_id: spotId,
       name,
-      category: s.category || s.industry || info.industry || '提携企業・店舗',
-      address: s.address || s.addr || info.address || '栃木県那須塩原市',
+      category,
+      address,
       experience: s.experience || `${name}の公式情報・口コミ・写真を解析し、公式キャラクターが魅力を最大化するショート動画候補として連携されます。`,
       official_url,
       google_maps_url,
@@ -59,7 +93,8 @@ function getAllNetworkSpotsForPartner() {
       contact_person_name: s.contact_person_name || priv.contact_person_name || s.representative || info.representative || '',
       contact_phone: s.contact_phone || priv.contact_phone || s.phone || info.phone || '',
       contact_email: s.contact_email || priv.contact_email || s.email || info.email || '',
-      is_approved: s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE' || Boolean(official_url || google_maps_url)
+      is_approved: s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE' || Boolean(official_url || google_maps_url),
+      createdAt: s.registered_at || s.createdAt || s.created_at || (s.spot_id ? parseInt(s.spot_id.replace(/\D/g, '') || 0) : Date.now())
     });
   }
 
@@ -96,30 +131,181 @@ function getAllNetworkSpotsForPartner() {
 }
 
 /**
- * 紹介企業・店舗一覧タブのメイン描画
+ * ログイン中店舗のエリア・市区町村を取得
+ */
+function getCurrentShopLocation() {
+  try {
+    if (typeof partnerStore !== 'undefined' && partnerStore.getCurrentShop) {
+      const shop = partnerStore.getCurrentShop();
+      if (shop && shop.info && shop.info.address) {
+        return shop.info.address;
+      }
+    }
+  } catch (_) {}
+  return '那須塩原市';
+}
+
+/**
+ * 住所からエリアを判定するヘルパー
+ */
+function matchArea(address, areaKey) {
+  if (!address) return false;
+  if (areaKey === 'ALL') return true;
+
+  const currentAddr = getCurrentShopLocation();
+
+  if (areaKey === 'MY_LOCAL') {
+    // 自店と同じ市区町村（例: 那須塩原市、那須町、大田原市など）
+    const matchCity = currentAddr.match(/(\S+?[市区町村])/);
+    const city = matchCity ? matchCity[1] : '那須塩原';
+    return address.includes(city);
+  }
+  if (areaKey === 'NORTH_TOCHIGI') {
+    return /那須|塩原|大田原|矢板|さくら市|日光/.test(address);
+  }
+  if (areaKey === 'CENTRAL_TOCHIGI') {
+    return /宇都宮|鹿沼|真岡|上三川|芳賀|高根沢/.test(address);
+  }
+  if (areaKey === 'SOUTH_TOCHIGI') {
+    return /小山|栃木市|佐野|足利|下野|野木|壬生/.test(address);
+  }
+  if (areaKey === 'TOKYO_KANTO') {
+    return /東京|神奈川|埼玉|千葉|群馬|茨城/.test(address);
+  }
+  if (areaKey === 'OTHER') {
+    return !/栃木/.test(address);
+  }
+  return address.includes(areaKey);
+}
+
+/**
+ * 業種判定ヘルパー
+ */
+function matchCategory(category, catKey) {
+  if (catKey === 'ALL') return true;
+  if (!category) return false;
+
+  if (catKey === 'FOOD') {
+    return /飲食|カフェ|レストラン|居酒屋|スイーツ|ベーカリー|ラーメン|焼肉|食堂|BAR/.test(category);
+  }
+  if (catKey === 'HOTEL') {
+    return /ホテル|旅館|宿泊|ペンション|ゲストハウス|キャンプ|グランピング/.test(category);
+  }
+  if (catKey === 'SIGHTSEEING') {
+    return /観光|レジャー|牧場|温泉|美術館|博物館|テーマパーク|公園|神社|寺/.test(category);
+  }
+  if (catKey === 'SHOP') {
+    return /ショップ|お土産|小売|直売所|物販|雑貨|菓子|酒|セレクト/.test(category);
+  }
+  if (catKey === 'EXPERIENCE') {
+    return /体験|アクティビティ|ワークショップ|クラフト|陶芸|いちご狩り/.test(category);
+  }
+  if (catKey === 'BEAUTY') {
+    return /美容|サロン|エステ|リラク|整体|マッサージ|ヘア|ネイル/.test(category);
+  }
+  if (catKey === 'CORP') {
+    return /企業|サービス|提携|オフィス|スタジオ|IT|デザイン/.test(category);
+  }
+  return category.includes(catKey);
+}
+
+/**
+ * フィルタ・ソート処理を適用
+ */
+function applySpotsFiltersAndSort() {
+  const currentAddr = getCurrentShopLocation();
+  const matchCity = currentAddr.match(/(\S+?[市区町村])/);
+  const myCity = matchCity ? matchCity[1] : '那須塩原';
+
+  const q = partnerSpotsState.searchQuery.trim().toLowerCase();
+
+  // 1. フィルタリング
+  partnerSpotsState.filteredSpots = partnerSpotsState.allSpots.filter(s => {
+    // 検索語句
+    if (q) {
+      const hit = (s.name || '').toLowerCase().includes(q) ||
+                  (s.category || '').toLowerCase().includes(q) ||
+                  (s.address || '').toLowerCase().includes(q) ||
+                  (s.contact_person_name || '').toLowerCase().includes(q);
+      if (!hit) return false;
+    }
+
+    // エリア
+    if (!matchArea(s.address, partnerSpotsState.areaFilter)) return false;
+
+    // 業種
+    if (!matchCategory(s.category, partnerSpotsState.categoryFilter)) return false;
+
+    return true;
+  });
+
+  // 2. ソート
+  partnerSpotsState.filteredSpots.sort((a, b) => {
+    if (partnerSpotsState.sortBy === 'NEARBY') {
+      const aLocal = (a.address || '').includes(myCity) ? 1 : 0;
+      const bLocal = (b.address || '').includes(myCity) ? 1 : 0;
+      if (aLocal !== bLocal) return bLocal - aLocal; // 自店エリア優先
+      // 同一エリア内は新着順
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    }
+    if (partnerSpotsState.sortBy === 'NEWEST') {
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    }
+    if (partnerSpotsState.sortBy === 'NAME') {
+      return (a.name || '').localeCompare(b.name || '', 'ja');
+    }
+    if (partnerSpotsState.sortBy === 'ASSETS') {
+      const countA = (a.official_url ? 1 : 0) + (a.google_maps_url ? 1 : 0) + (a.instagram_url ? 1 : 0) + (a.x_url ? 1 : 0);
+      const countB = (b.official_url ? 1 : 0) + (b.google_maps_url ? 1 : 0) + (b.instagram_url ? 1 : 0) + (b.x_url ? 1 : 0);
+      return countB - countA;
+    }
+    return 0;
+  });
+
+  // ページ範囲の補正
+  const totalPages = Math.ceil(partnerSpotsState.filteredSpots.length / partnerSpotsState.pageSize) || 1;
+  if (partnerSpotsState.currentPage > totalPages) {
+    partnerSpotsState.currentPage = totalPages;
+  }
+  if (partnerSpotsState.currentPage < 1) {
+    partnerSpotsState.currentPage = 1;
+  }
+}
+
+/**
+ * 紹介企業・店舗一覧タブのメイン描画（親フレーム）
  */
 function renderPartnerSpotsListTab() {
   const container = document.getElementById('tab-partner-spots-list');
   if (!container) return;
 
-  const spots = getAllNetworkSpotsForPartner();
+  partnerSpotsState.allSpots = getAllNetworkSpotsForPartner();
+  applySpotsFiltersAndSort();
 
   // サイドバーのバッジ更新
   const badgeEl = document.getElementById('badge-partner-spots-count');
-  if (badgeEl) badgeEl.textContent = `${spots.length}件`;
+  if (badgeEl) badgeEl.textContent = `${partnerSpotsState.allSpots.length}件`;
+
+  const currentAddr = getCurrentShopLocation();
+  const matchCity = currentAddr.match(/(\S+?[市区町村])/);
+  const myCity = matchCity ? matchCity[1] : '那須塩原市';
+
+  // 自店近隣のスポット（ピックアップ候補）
+  const nearbySpots = partnerSpotsState.allSpots.filter(s => (s.address || '').includes(myCity)).slice(0, 3);
 
   container.innerHTML = `
-    <div style="max-width: 1080px; margin: 0 auto;">
+    <div style="max-width: 1140px; margin: 0 auto;">
+
       <!-- ヘッダーカード -->
-      <div class="card" style="margin-bottom: 24px; background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border: 2px solid #38bdf8; border-radius: 12px; padding: 22px 24px;">
+      <div class="card" style="margin-bottom: 20px; background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border: 2px solid #38bdf8; border-radius: 12px; padding: 20px 24px;">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 12px;">
           <div>
             <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
-              <span>🌸</span> <span>地域みんなで紹介し合う相互PRネットワーク</span>
+              <span>🌸</span> <span>地域・全国みんなで紹介し合う相互PRネットワーク</span>
             </div>
             <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
               <span>🤝</span> <span>紹介先・提携企業一覧（ご縁ネットワーク）</span>
-              <span style="font-size: 12px; background: #0284c7; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700;">全 ${spots.length} 施設</span>
+              <span style="font-size: 12px; background: #0284c7; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700;">登録総数: ${partnerSpotsState.allSpots.length} 施設</span>
             </h2>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -127,108 +313,373 @@ function renderPartnerSpotsListTab() {
               ＋ おすすめ店舗・企業を新規登録 ↗
             </a>
             <button class="btn btn-secondary btn-sm" onclick="renderPartnerSpotsListTab()" style="font-weight: 700; padding: 8px 12px;">
-              🔄 更新
+              🔄 最新情報に更新
             </button>
           </div>
         </div>
 
         <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.6;">
-          ご縁ガールに参加している提携店舗や、近隣で登録された紹介可能スポットの一覧です。<br>
+          ご縁ガールに参加している提携店舗や、全国・地域で登録された紹介可能スポットの一覧です。<br>
           気になる企業・店舗を見つけたら、<strong>『🎬 この店舗の紹介動画を依頼する』</strong>ボタンを押すだけで、今月の動画制作枠（月4本のうち近隣紹介枠2本）として自動連携・制作依頼できます！
         </p>
 
-        <!-- リアルタイム検索フィルター -->
-        <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
-          <input type="text" id="partner-spot-search-input" placeholder="🔍 企業・店舗名、業種、住所で絞り込み..." oninput="filterPartnerSpotsList()" style="flex: 1; min-width: 260px; padding: 9px 14px; border: 1.5px solid #94a3b8; border-radius: 8px; font-size: 13px; background: #fff;">
+        <!-- 1000店規模でも快適に探せる多機能コントロールバー -->
+        <div style="margin-top: 16px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+          <!-- 検索入力 -->
+          <div style="margin-bottom: 12px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <div style="flex: 2; min-width: 280px; position: relative;">
+              <input type="text" id="partner-spot-search-input" value="${escapeHtml(partnerSpotsState.searchQuery)}" placeholder="🔍 店舗名、業種、住所（市区町村）、担当者名で検索..." oninput="onPartnerSpotSearchChange(this.value)" style="width: 100%; box-sizing: border-box; padding: 9px 14px; border: 1.5px solid #94a3b8; border-radius: 6px; font-size: 13.5px; background: #fff;">
+            </div>
+            <div style="flex: 1; min-width: 180px;">
+              <select id="partner-spot-sort-select" onchange="onPartnerSpotSortChange(this.value)" style="width: 100%; padding: 9px 12px; border: 1.5px solid #94a3b8; border-radius: 6px; font-size: 13px; background: #fff; font-weight: 600; color: #1e293b;">
+                <option value="NEARBY" ${partnerSpotsState.sortBy === 'NEARBY' ? 'selected' : ''}>📍 貴店近隣エリア優先</option>
+                <option value="NEWEST" ${partnerSpotsState.sortBy === 'NEWEST' ? 'selected' : ''}>🆕 新着登録順</option>
+                <option value="NAME" ${partnerSpotsState.sortBy === 'NAME' ? 'selected' : ''}>🔤 店舗名順（あいうえお順）</option>
+                <option value="ASSETS" ${partnerSpotsState.sortBy === 'ASSETS' ? 'selected' : ''}>⭐ 公式情報・SNS充実順</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- エリア＆業種フィルターボタン群 -->
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- エリアフィルター -->
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px;">
+              <strong style="color: #475569; min-width: 60px;">🗺️ エリア:</strong>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.areaFilter === 'ALL' ? 'active' : ''}" onclick="onPartnerSpotAreaChange('ALL')">全エリア</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.areaFilter === 'MY_LOCAL' ? 'active' : ''}" onclick="onPartnerSpotAreaChange('MY_LOCAL')">📍 貴店周辺（${escapeHtml(myCity)}）</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.areaFilter === 'NORTH_TOCHIGI' ? 'active' : ''}" onclick="onPartnerSpotAreaChange('NORTH_TOCHIGI')">那須塩原・那須・大田原</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.areaFilter === 'CENTRAL_TOCHIGI' ? 'active' : ''}" onclick="onPartnerSpotAreaChange('CENTRAL_TOCHIGI')">宇都宮・県央</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.areaFilter === 'SOUTH_TOCHIGI' ? 'active' : ''}" onclick="onPartnerSpotAreaChange('SOUTH_TOCHIGI')">小山・足利・県南</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.areaFilter === 'TOKYO_KANTO' ? 'active' : ''}" onclick="onPartnerSpotAreaChange('TOKYO_KANTO')">東京・関東</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.areaFilter === 'OTHER' ? 'active' : ''}" onclick="onPartnerSpotAreaChange('OTHER')">その他全国</button>
+            </div>
+
+            <!-- 業種フィルター -->
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px;">
+              <strong style="color: #475569; min-width: 60px;">🏷️ 業種:</strong>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'ALL' ? 'active' : ''}" onclick="onPartnerSpotCatChange('ALL')">全業種</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'FOOD' ? 'active' : ''}" onclick="onPartnerSpotCatChange('FOOD')">🍽️ 飲食・カフェ</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'HOTEL' ? 'active' : ''}" onclick="onPartnerSpotCatChange('HOTEL')">🏨 宿泊・ホテル</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'SIGHTSEEING' ? 'active' : ''}" onclick="onPartnerSpotCatChange('SIGHTSEEING')">🏞️ 観光・温泉</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'SHOP' ? 'active' : ''}" onclick="onPartnerSpotCatChange('SHOP')">🛍️ お土産・ショップ</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'EXPERIENCE' ? 'active' : ''}" onclick="onPartnerSpotCatChange('EXPERIENCE')">🎨 体験・アクティビティ</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'BEAUTY' ? 'active' : ''}" onclick="onPartnerSpotCatChange('BEAUTY')">💆 美容・健康</button>
+              <button type="button" class="btn-filter-tag ${partnerSpotsState.categoryFilter === 'CORP' ? 'active' : ''}" onclick="onPartnerSpotCatChange('CORP')">🏢 企業・サービス</button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- スポット一覧カードグリッド -->
-      <div id="partner-spots-grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 30px;">
-        ${renderPartnerSpotCards(spots)}
+      <!-- スタイル定義 -->
+      <style>
+        .btn-filter-tag {
+          background: #f1f5f9;
+          border: 1px solid #cbd5e1;
+          color: #334155;
+          padding: 4px 10px;
+          border-radius: 999px;
+          font-size: 11.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .btn-filter-tag:hover {
+          background: #e2e8f0;
+          color: #0f172a;
+        }
+        .btn-filter-tag.active {
+          background: #0284c7;
+          border-color: #0284c7;
+          color: #ffffff;
+          font-weight: 700;
+          box-shadow: 0 1px 4px rgba(2, 132, 199, 0.3);
+        }
+        .partner-spot-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(0,0,0,0.08) !important;
+          border-color: #38bdf8 !important;
+        }
+      </style>
+
+      <!-- 件数とページ情報ステータスバー -->
+      <div id="partner-spots-status-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding: 4px 2px;">
+        <!-- 動的更新エリア -->
       </div>
+
+      <!-- スポット一覧カードグリッド -->
+      <div id="partner-spots-grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <!-- 動的更新エリア -->
+      </div>
+
+      <!-- ページネーションバー -->
+      <div id="partner-spots-pagination-container" style="display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 36px;">
+        <!-- 動的更新エリア -->
+      </div>
+
     </div>
   `;
+
+  renderSpotsCardsAndPagination();
 }
 
-function renderPartnerSpotCards(spots) {
-  if (!spots || spots.length === 0) {
-    return `
-      <div style="grid-column: 1 / -1; background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 40px 20px; text-align: center;">
-        <div style="font-size: 32px; margin-bottom: 8px;">🏢</div>
-        <strong style="color: #0f172a; font-size: 15px; display: block; margin-bottom: 6px;">登録されている紹介先企業・店舗がまだありません</strong>
-        <p style="font-size: 12.5px; color: #64748b; margin-bottom: 16px;">
-          近隣のおすすめ店舗や知り合いのお店を登録すると、自店の紹介ショート動画として取り上げることができます。
-        </p>
-        <a href="../spot/?ref=${encodeURIComponent((typeof partnerStore !== 'undefined' && partnerStore.currentShopId) || 'C001')}" target="_blank" class="btn btn-primary" style="text-decoration:none; font-weight:700;">
-          ＋ おすすめ店舗のURLを登録する ↗
-        </a>
+/**
+ * フィルター適用後のカードとページネーションの再描画
+ */
+function renderSpotsCardsAndPagination() {
+  const statusBar = document.getElementById('partner-spots-status-bar');
+  const gridContainer = document.getElementById('partner-spots-grid-container');
+  const paginationContainer = document.getElementById('partner-spots-pagination-container');
+
+  if (!gridContainer) return;
+
+  const total = partnerSpotsState.filteredSpots.length;
+  const startIdx = (partnerSpotsState.currentPage - 1) * partnerSpotsState.pageSize;
+  const endIdx = Math.min(startIdx + partnerSpotsState.pageSize, total);
+  const pageSpots = partnerSpotsState.filteredSpots.slice(startIdx, endIdx);
+  const totalPages = Math.ceil(total / partnerSpotsState.pageSize) || 1;
+
+  // 1. ステータスバー
+  if (statusBar) {
+    statusBar.innerHTML = `
+      <div style="font-size: 13px; color: #475569; font-weight: 600;">
+        <span>該当件数: <strong style="color: #0284c7; font-size: 15px;">${total}</strong> 件</span>
+        ${total > 0 ? `<span style="color: #94a3b8; margin: 0 4px;">|</span> <span>${startIdx + 1}〜${endIdx} 件目を表示中</span>` : ''}
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <label style="font-size: 12px; color: #64748b;">1ページの表示件数:</label>
+        <select onchange="onPartnerSpotPageSizeChange(this.value)" style="padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; background: #fff;">
+          <option value="24" ${partnerSpotsState.pageSize === 24 ? 'selected' : ''}>24件</option>
+          <option value="48" ${partnerSpotsState.pageSize === 48 ? 'selected' : ''}>48件</option>
+          <option value="96" ${partnerSpotsState.pageSize === 96 ? 'selected' : ''}>96件</option>
+        </select>
       </div>
     `;
   }
 
-  return spots.map(s => {
-    return `
-      <div class="partner-spot-card" data-name="${escapeHtml((s.name || '').toLowerCase())}" data-category="${escapeHtml((s.category || '').toLowerCase())}" data-address="${escapeHtml((s.address || '').toLowerCase())}" style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.04); transition: transform 0.15s, box-shadow 0.15s;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-            <strong style="font-size: 15.5px; color: #0f172a; line-height: 1.3;">
-              🏢 ${escapeHtml(s.name)}
-            </strong>
-            <span style="font-size: 10.5px; padding: 2px 7px; border-radius: 4px; font-weight: 700; background: #e0f2fe; color: #0369a1; white-space: nowrap;">
-              ${escapeHtml(s.category)}
-            </span>
-          </div>
-
-          <div style="font-size: 11.5px; color: #64748b; margin-bottom: 8px; line-height: 1.4;">
-            📍 ${escapeHtml(s.address)}
-          </div>
-
-          ${s.contact_person_name ? `
-            <div style="font-size: 11.5px; color: #334155; margin-bottom: 8px; font-weight: 600;">
-              👤 担当: ${escapeHtml(s.contact_person_name)} ${s.contact_phone ? `(${escapeHtml(s.contact_phone)})` : ''}
-            </div>
-          ` : ''}
-
-          <!-- 登録URLリンク -->
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 11.5px;">
-            <div style="font-weight: 700; color: #475569; margin-bottom: 4px;">🌐 登録された公式情報:</div>
-            <div style="display: flex; flex-wrap: wrap; gap: 6px 12px;">
-              ${s.official_url ? `<a href="${escapeHtml(s.official_url)}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">公式HP ↗</a>` : '<span style="color:#94a3b8;">HP未登録</span>'}
-              ${s.google_maps_url ? `<a href="${escapeHtml(s.google_maps_url)}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">Googleマップ ↗</a>` : '<span style="color:#94a3b8;">マップ未登録</span>'}
-              ${s.instagram_url ? `<a href="${escapeHtml(s.instagram_url)}" target="_blank" style="color: #e1306c; text-decoration: underline; font-weight: 600;">Instagram ↗</a>` : ''}
-              ${s.x_url ? `<a href="${escapeHtml(s.x_url)}" target="_blank" style="color: #1da1f2; text-decoration: underline; font-weight: 600;">X ↗</a>` : ''}
-            </div>
-          </div>
-        </div>
-
-        <!-- アクションボタンエリア -->
-        <div style="border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 4px; display: flex; gap: 8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="selectSpotForVideoRequest('${escapeHtml(s.spot_id || s.name)}')" style="flex: 2; font-weight: 800; font-size: 12px; padding: 8px 10px; background: #0284c7; color: #fff; border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);">
-            <span>🎬</span> <span>この店舗の紹介動画を依頼</span>
-          </button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}')" style="flex: 1; font-size: 11.5px; padding: 8px 6px;">
-            詳細 ↗
-          </button>
-        </div>
+  // 2. カード一覧
+  if (total === 0) {
+    gridContainer.innerHTML = `
+      <div style="grid-column: 1 / -1; background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 48px 20px; text-align: center;">
+        <div style="font-size: 36px; margin-bottom: 10px;">🔍</div>
+        <strong style="color: #0f172a; font-size: 16px; display: block; margin-bottom: 6px;">条件に一致する企業・店舗が見つかりませんでした</strong>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+          検索キーワードを変えるか、エリア・業種のフィルターを「すべて」に戻してお試しください。
+        </p>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetPartnerSpotsFilters()" style="font-weight: 700;">
+          🔄 フィルター条件をリセット
+        </button>
       </div>
     `;
-  }).join('');
+  } else {
+    gridContainer.innerHTML = pageSpots.map(s => {
+      return `
+        <div class="partner-spot-card" style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: all 0.2s ease;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+              <strong style="font-size: 15.5px; color: #0f172a; line-height: 1.35;">
+                🏢 ${escapeHtml(s.name)}
+              </strong>
+              <span style="font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 700; background: #e0f2fe; color: #0369a1; white-space: nowrap;">
+                ${escapeHtml(s.category)}
+              </span>
+            </div>
+
+            <div style="font-size: 12px; color: #64748b; margin-bottom: 8px; line-height: 1.4;">
+              📍 ${escapeHtml(s.address)}
+            </div>
+
+            ${s.contact_person_name ? `
+              <div style="font-size: 11.5px; color: #334155; margin-bottom: 8px; font-weight: 600;">
+                👤 担当: ${escapeHtml(s.contact_person_name)} ${s.contact_phone ? `(${escapeHtml(s.contact_phone)})` : ''}
+              </div>
+            ` : ''}
+
+            <!-- 登録URLリンク -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 11.5px;">
+              <div style="font-weight: 700; color: #475569; margin-bottom: 4px;">🌐 登録された公式情報:</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px 12px;">
+                ${s.official_url ? `<a href="${escapeHtml(s.official_url)}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">公式HP ↗</a>` : '<span style="color:#94a3b8;">HP未登録</span>'}
+                ${s.google_maps_url ? `<a href="${escapeHtml(s.google_maps_url)}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">Googleマップ ↗</a>` : '<span style="color:#94a3b8;">マップ未登録</span>'}
+                ${s.instagram_url ? `<a href="${escapeHtml(s.instagram_url)}" target="_blank" style="color: #e1306c; text-decoration: underline; font-weight: 600;">Instagram ↗</a>` : ''}
+                ${s.x_url ? `<a href="${escapeHtml(s.x_url)}" target="_blank" style="color: #1da1f2; text-decoration: underline; font-weight: 600;">X ↗</a>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- アクションボタンエリア -->
+          <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; margin-top: 4px; display: flex; gap: 8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="selectSpotForVideoRequest('${escapeHtml(s.spot_id || s.name)}')" style="flex: 2; font-weight: 800; font-size: 12px; padding: 8px 10px; background: #0284c7; color: #fff; border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);">
+              <span>🎬</span> <span>この店舗の紹介動画を依頼</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}')" style="flex: 1; font-size: 11.5px; padding: 8px 6px;">
+              詳細 ↗
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 3. ページネーションコントロール
+  if (paginationContainer) {
+    if (totalPages <= 1) {
+      paginationContainer.innerHTML = '';
+      return;
+    }
+
+    let pagesHtml = '';
+
+    // 前へボタン
+    pagesHtml += `
+      <button type="button" class="btn-page-nav" onclick="changePartnerSpotPage(${partnerSpotsState.currentPage - 1})" ${partnerSpotsState.currentPage === 1 ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''} style="padding: 6px 12px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">
+        « 前へ
+      </button>
+    `;
+
+    // ページ番号ボタン（最大7個のスマート表示）
+    const maxVisible = 5;
+    let startPage = Math.max(1, partnerSpotsState.currentPage - Math.floor(maxVisible / 2));
+    let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+    if (endPage - startPage + 1 < maxVisible) {
+      startPage = Math.max(1, endPage - maxVisible + 1);
+    }
+
+    if (startPage > 1) {
+      pagesHtml += `<button type="button" class="btn-page-num" onclick="changePartnerSpotPage(1)" style="padding: 6px 11px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">1</button>`;
+      if (startPage > 2) pagesHtml += `<span style="padding: 0 4px; color: #94a3b8;">...</span>`;
+    }
+
+    for (let p = startPage; p <= endPage; p++) {
+      const isActive = p === partnerSpotsState.currentPage;
+      pagesHtml += `
+        <button type="button" class="btn-page-num ${isActive ? 'active' : ''}" onclick="changePartnerSpotPage(${p})" style="padding: 6px 11px; border: 1px solid ${isActive ? '#0284c7' : '#cbd5e1'}; background: ${isActive ? '#0284c7' : '#fff'}; color: ${isActive ? '#fff' : '#1e293b'}; border-radius: 6px; font-size: 12px; font-weight: ${isActive ? '800' : '600'}; cursor: pointer;">
+          ${p}
+        </button>
+      `;
+    }
+
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) pagesHtml += `<span style="padding: 0 4px; color: #94a3b8;">...</span>`;
+      pagesHtml += `<button type="button" class="btn-page-num" onclick="changePartnerSpotPage(${totalPages})" style="padding: 6px 11px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">${totalPages}</button>`;
+    }
+
+    // 次へボタン
+    pagesHtml += `
+      <button type="button" class="btn-page-nav" onclick="changePartnerSpotPage(${partnerSpotsState.currentPage + 1})" ${partnerSpotsState.currentPage === totalPages ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''} style="padding: 6px 12px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">
+        次へ »
+      </button>
+    `;
+
+    paginationContainer.innerHTML = pagesHtml;
+  }
 }
 
 /**
- * 検索絞り込み
+ * ページ遷移
  */
-function filterPartnerSpotsList() {
-  const query = (document.getElementById('partner-spot-search-input')?.value || '').trim().toLowerCase();
-  const cards = document.querySelectorAll('.partner-spot-card');
-  cards.forEach(card => {
-    const name = card.getAttribute('data-name') || '';
-    const category = card.getAttribute('data-category') || '';
-    const address = card.getAttribute('data-address') || '';
-    const match = !query || name.includes(query) || category.includes(query) || address.includes(query);
-    card.style.display = match ? 'flex' : 'none';
+function changePartnerSpotPage(newPage) {
+  const totalPages = Math.ceil(partnerSpotsState.filteredSpots.length / partnerSpotsState.pageSize) || 1;
+  if (newPage < 1 || newPage > totalPages) return;
+  partnerSpotsState.currentPage = newPage;
+  renderSpotsCardsAndPagination();
+
+  const gridContainer = document.getElementById('partner-spots-status-bar');
+  if (gridContainer) {
+    gridContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+/**
+ * 1ページ表示件数変更
+ */
+function onPartnerSpotPageSizeChange(val) {
+  partnerSpotsState.pageSize = parseInt(val, 10) || 24;
+  partnerSpotsState.currentPage = 1;
+  renderSpotsCardsAndPagination();
+}
+
+/**
+ * 検索語句変更（デバウンス連動）
+ */
+let searchDebounceTimer = null;
+function onPartnerSpotSearchChange(val) {
+  partnerSpotsState.searchQuery = val;
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    partnerSpotsState.currentPage = 1;
+    applySpotsFiltersAndSort();
+    renderSpotsCardsAndPagination();
+  }, 150);
+}
+
+/**
+ * エリアフィルター変更
+ */
+function onPartnerSpotAreaChange(areaKey) {
+  partnerSpotsState.areaFilter = areaKey;
+  partnerSpotsState.currentPage = 1;
+  applySpotsFiltersAndSort();
+
+  // ボタンスタイル更新
+  document.querySelectorAll('.btn-filter-tag').forEach(btn => {
+    if (btn.getAttribute('onclick')?.includes('onPartnerSpotAreaChange')) {
+      btn.classList.toggle('active', btn.getAttribute('onclick').includes(`'${areaKey}'`));
+    }
   });
+
+  renderSpotsCardsAndPagination();
+}
+
+/**
+ * 業種フィルター変更
+ */
+function onPartnerSpotCatChange(catKey) {
+  partnerSpotsState.categoryFilter = catKey;
+  partnerSpotsState.currentPage = 1;
+  applySpotsFiltersAndSort();
+
+  // ボタンスタイル更新
+  document.querySelectorAll('.btn-filter-tag').forEach(btn => {
+    if (btn.getAttribute('onclick')?.includes('onPartnerSpotCatChange')) {
+      btn.classList.toggle('active', btn.getAttribute('onclick').includes(`'${catKey}'`));
+    }
+  });
+
+  renderSpotsCardsAndPagination();
+}
+
+/**
+ * ソート変更
+ */
+function onPartnerSpotSortChange(sortVal) {
+  partnerSpotsState.sortBy = sortVal;
+  partnerSpotsState.currentPage = 1;
+  applySpotsFiltersAndSort();
+  renderSpotsCardsAndPagination();
+}
+
+/**
+ * フィルターリセット
+ */
+function resetPartnerSpotsFilters() {
+  partnerSpotsState.searchQuery = '';
+  partnerSpotsState.areaFilter = 'ALL';
+  partnerSpotsState.categoryFilter = 'ALL';
+  partnerSpotsState.sortBy = 'NEARBY';
+  partnerSpotsState.currentPage = 1;
+
+  const searchInput = document.getElementById('partner-spot-search-input');
+  if (searchInput) searchInput.value = '';
+
+  const sortSelect = document.getElementById('partner-spot-sort-select');
+  if (sortSelect) sortSelect.value = 'NEARBY';
+
+  document.querySelectorAll('.btn-filter-tag').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('onclick')?.includes("'ALL'"));
+  });
+
+  applySpotsFiltersAndSort();
+  renderSpotsCardsAndPagination();
 }
 
 /**
@@ -236,8 +687,7 @@ function filterPartnerSpotsList() {
  * 依頼フォーム（tab-request）へシームレスに遷移し、URLを自動入力して紹介動画モードに切り替える
  */
 function selectSpotForVideoRequest(spotId) {
-  const spots = getAllNetworkSpotsForPartner();
-  const target = spots.find(s => s && (s.spot_id === spotId || s.name === spotId));
+  const target = partnerSpotsState.allSpots.find(s => s && (s.spot_id === spotId || s.name === spotId));
   if (!target) {
     alert('指定された店舗情報が見つかりませんでした。');
     return;
@@ -340,8 +790,7 @@ function clearSelectedSpotMode() {
  * 詳細モーダル表示
  */
 function openPartnerSpotDetail(spotId) {
-  const spots = getAllNetworkSpotsForPartner();
-  const s = spots.find(x => x && (x.spot_id === spotId || x.name === spotId));
+  const s = partnerSpotsState.allSpots.find(x => x && (x.spot_id === spotId || x.name === spotId));
   if (!s) {
     alert('店舗情報が見つかりませんでした。');
     return;
@@ -397,10 +846,17 @@ function openPartnerSpotDetail(spotId) {
   `;
 }
 
-// グローバル公開
+window.partnerSpotsState = partnerSpotsState;
 window.getAllNetworkSpotsForPartner = getAllNetworkSpotsForPartner;
 window.renderPartnerSpotsListTab = renderPartnerSpotsListTab;
-window.filterPartnerSpotsList = filterPartnerSpotsList;
+window.renderSpotsCardsAndPagination = renderSpotsCardsAndPagination;
+window.changePartnerSpotPage = changePartnerSpotPage;
+window.onPartnerSpotPageSizeChange = onPartnerSpotPageSizeChange;
+window.onPartnerSpotSearchChange = onPartnerSpotSearchChange;
+window.onPartnerSpotAreaChange = onPartnerSpotAreaChange;
+window.onPartnerSpotCatChange = onPartnerSpotCatChange;
+window.onPartnerSpotSortChange = onPartnerSpotSortChange;
+window.resetPartnerSpotsFilters = resetPartnerSpotsFilters;
 window.selectSpotForVideoRequest = selectSpotForVideoRequest;
 window.clearSelectedSpotMode = clearSelectedSpotMode;
 window.openPartnerSpotDetail = openPartnerSpotDetail;
