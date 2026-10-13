@@ -32,73 +32,28 @@ function escapeHtml(str) {
 }
 
 // 全端末共通シードデータ（スマホ初回アクセス時等、端末ローカルが空でも即時利用可能）
+// 全端末共通シードデータ（PC実データと完全一致：Success Shoken）
 const DEFAULT_NETWORK_SEED_SPOTS = [
   {
-    spot_id: 'SPOT_1791784318863',
-    name: 'サクセス研究社',
-    category: '提携店舗',
-    category_type: 'PARTNER_STORE',
-    address: '栃木県那須塩原市大原間西1-1-11 希来里ビル3F',
-    official_url: 'https://success-lab.com',
-    google_maps_url: 'https://maps.app.goo.gl/success',
-    instagram_url: 'https://instagram.com/success_lab',
-    x_url: 'https://x.com/success_lab',
+    spot_id: 'SPOT_1791851077045',
+    management_token: 'tok_uoerp1xanw',
+    name: 'Success Shoken',
+    category: '飲食店・カフェ',
+    category_type: 'COOPERATIVE_SPOT',
+    address: 'Tochigi Nasushiobara',
+    official_url: '',
+    google_maps_url: '',
+    instagram_url: '',
+    x_url: '',
     tiktok_url: '',
     youtube_url: '',
-    sns_other_url: 'https://instagram.com/success_lab\nhttps://x.com/success_lab',
-    experience: 'サクセス研究社の公式情報・活動実績を元に、公式キャラクター（狩野みるく）が地域魅力・サービスを直感的に紹介するショート動画を制作・連携します。',
-    contact_person_name: '山田太郎',
-    contact_phone: '0287-67-0000',
-    contact_email: 'info@success-lab.com',
+    sns_other_url: '',
+    experience: 'Success Shokenの魅力やメニューを、公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
+    contact_person_name: '',
+    contact_phone: '',
+    contact_email: '',
     is_approved: true,
-    registered_at: 1791784318863
-  },
-  {
-    spot_id: 'SPOT_C001',
-    name: '那須ミッドシティホテル',
-    category: 'ホテル・旅館',
-    category_type: 'PARTNER_STORE',
-    address: '栃木県那須塩原市方京1-1-10',
-    official_url: 'https://nasu-midcity.com',
-    google_maps_url: 'https://maps.google.com/?cid=nasumidcity',
-    instagram_url: 'https://instagram.com/nasumidcity',
-    x_url: 'https://x.com/nasumidcity',
-    experience: 'JR那須塩原駅西口より徒歩3分。客室・朝食バイキング・宿泊体験を狩野みるくがPR紹介。',
-    contact_person_name: '支配人 泉 道夫',
-    contact_phone: '0287-67-1400',
-    contact_email: 'izumi@nasu-midcity.com',
-    is_approved: true,
-    registered_at: 1791784000000
-  },
-  {
-    spot_id: 'SPOT_C002',
-    name: '高野山真言宗 高福寺',
-    category: '寺社・仏閣',
-    category_type: 'COOPERATIVE_SPOT',
-    address: '栃木県那須郡那須町大字高久甲578',
-    official_url: 'https://nasu-kofukuji.jp',
-    google_maps_url: 'https://maps.google.com/?cid=kofukuji',
-    experience: '弘法大師ゆかりの祈りの地。四季の自然と歴史的景観を那須乃つつじが厳かにご案内。',
-    contact_person_name: '住職',
-    contact_phone: '0287-62-0000',
-    contact_email: 'info@nasu-kofukuji.jp',
-    is_approved: true,
-    registered_at: 1791783000000
-  },
-  {
-    spot_id: 'SPOT_C003',
-    name: '光丸山法輪寺',
-    category: '観光案内・物産館',
-    category_type: 'COOPERATIVE_SPOT',
-    address: '栃木県大田原市佐良土1401',
-    official_url: 'https://mitsumaruyama.jp',
-    google_maps_url: 'https://maps.google.com/?cid=mitsumaruyama',
-    experience: '日本一の大天狗面と歴史ある杉並木。大俵ちかが地域の伝統文化と共にご紹介。',
-    contact_person_name: '代表',
-    contact_phone: '0287-98-0000',
-    contact_email: 'info@mitsumaruyama.jp',
-    is_approved: true,
-    registered_at: 1791782000000
+    registered_at: '2026-10-13T00:24:37.045Z'
   }
 ];
 

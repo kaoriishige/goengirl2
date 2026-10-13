@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📲 ご縁ガール 端末間データ完全同期システム</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --success: #16a34a;
+      --bg: #f8fafc;
+      --text: #0f172a;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      max-width: 520px;
+      width: 100%;
+      padding: 32px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    h1 {
+      font-size: 22px;
+      margin-top: 0;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+    p {
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .qr-container {
+      background: #f1f5f9;
+      padding: 20px;
+      border-radius: 12px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 14px 20px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      box-sizing: border-box;
+      transition: background 0.2s;
+    }
+    .btn:hover {
+      background: var(--primary-dark);
+    }
+    .btn-success {
+      background: var(--success);
+    }
+    .btn-success:hover {
+      background: #15803d;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #334155;
+      margin-top: 10px;
+    }
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .status-success {
+      background: #dcfce7;
+      color: var(--success);
+    }
+    .code-box {
+      width: 100%;
+      height: 90px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      padding: 8px;
+      box-sizing: border-box;
+      margin-bottom: 14px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="sync-container">
+    <div id="loading-view">
+      <h1>同期準備中...</h1>
+      <p>データを解析しています</p>
+    </div>
+
+    <!-- メイン表示ビュー -->
+    <div id="main-view" style="display: none;">
+      <span class="status-badge status-success">📲 端末間データ完全同期</span>
+      <h1>PCと同じデータに同期する</h1>
+      <p>
+        PCで管理している最新データ（那須ミッドシティホテル1社、パネル1台、売上3件、Success Shoken）をこの端末に完全同期します。
+      </p>
+
+      <!-- スマホ向けワンタップ同期ボタン -->
+      <button class="btn btn-success" onclick="applyPcSnapshotDirectly()" style="margin-bottom: 14px; font-size: 16px; padding: 16px;">
+        ⚡ 今すぐこの端末をPCと同じデータにする
+      </button>
+
+      <div style="margin: 20px 0; border-top: 1px dashed #cbd5e1; padding-top: 20px;">
+        <span style="font-size: 12px; font-weight: 700; color: #64748b; display: block; margin-bottom: 10px;">
+          ▼ PCからスマホへQRコードで同期する場合
+        </span>
+        <div class="qr-container">
+          <div id="qrcode"></div>
+        </div>
+        <button class="btn btn-secondary" onclick="copySyncUrl()">📋 同期URLをコピー</button>
+      </div>
+
+      <div style="margin-top: 16px; text-align: left;">
+        <small style="color: #64748b; font-weight: 700; display: block; margin-bottom: 6px;">手動同期URL：</small>
+        <textarea id="sync-code-area" class="code-box" readonly onclick="this.select()"></textarea>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <a href="partner/index.html" class="btn btn-secondary">提携店舗ポータルへ戻る</a>
+      </div>
+    </div>
+
+    <!-- 完了ビュー -->
+    <div id="receiver-view" style="display: none;">
+      <span class="status-badge status-success">📱 データ同期完了</span>
+      <h1>🎉 PCと同じデータに同期しました！</h1>
+      <p>
+        PCの全データ（店舗情報、契約状況、紹介スポット等）を<br>
+        この端末に完全反映・上書きしました！
+      </p>
+
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 13px; color: #166534; text-align: left; line-height: 1.8;">
+        ✔ 提携店舗: 那須ミッドシティホテル（契約中・1社）<br>
+        ✔ パネル設置: 1台（PN-001）<br>
+        ✔ 決済・請求: 3件（パネル・グッズ・動画プラン）<br>
+        ✔ 紹介協力店舗: Success Shoken（飲食店・カフェ）
+      </div>
+
+      <a href="partner/index.html" class="btn">提携店舗ポータルを開く ↗</a>
+      <a href="admin/index.html" class="btn btn-secondary" style="margin-top: 10px;">運営管理コンソールを開く ↗</a>
+    </div>
+  </div>
+
+  <script>
+    // PCから抽出した正確なマスターデータスナップショット
+    const PC_MASTER_SNAPSHOT = {
+      "goen_girl_companies_shared": [
+        {
+          "id": "C001",
+          "name": "那須ミッドシティホテル",
+          "industry": "ホテル・旅館",
+          "representative": "支配人",
+          "phone": "0287-67-2000",
+          "email": "info@nasumidcity.com",
+          "address": "栃木県那須塩原市方京1-1-10",
+          "character": "狩野みるく",
+          "panelType": "等身大パネル",
+          "panelLocation": "ロビー特設",
+          "panelFee": 120000,
+          "panelFeeTax": 132000,
+          "goodsEnabled": true,
+          "goodsAmount": 59091,
+          "goodsAmountTax": 65000,
+          "snsEnabled": true,
+          "snsBillingType": "毎月決済",
+          "monthlyFee": 10000,
+          "monthlyFeeTax": 11000,
+          "startDate": "2026-10-15",
+          "nextRenewal": "2027-10-15",
+          "status": "契約中"
+        }
+      ],
+      "goen_girl_admin_db_permanent": {
+        "companies": [
+          {
+            "id": "C001",
+            "name": "那須ミッドシティホテル",
+            "industry": "ホテル・旅館",
+            "representative": "支配人",
+            "phone": "0287-67-2000",
+            "email": "info@nasumidcity.com",
+            "address": "栃木県那須塩原市方京1-1-10",
+            "character": "狩野みるく",
+            "panelType": "等身大パネル",
+            "panelLocation": "ロビー特設",
+            "panelFee": 120000,
+            "panelFeeTax": 132000,
+            "goodsEnabled": true,
+            "goodsAmount": 59091,
+            "goodsAmountTax": 65000,
+            "snsEnabled": true,
+            "snsBillingType": "毎月決済",
+            "monthlyFee": 10000,
+            "monthlyFeeTax": 11000,
+            "startDate": "2026-10-15",
+            "nextRenewal": "2027-10-15",
+            "status": "契約中"
+          }
+        ],
+        "panels": [
+          {
+            "id": "PN-001",
+            "companyId": "C001",
+            "companyName": "那須ミッドシティホテル",
+            "character": "狩野みるく",
+            "type": "等身大パネル",
+            "location": "ロビー特設",
+            "status": "設置中",
+            "installedDate": "2026-10-15"
+          }
+        ],
+        "goods": [],
+        "payments": [
+          {
+            "id": "INV-PANEL-001",
+            "companyId": "C001",
+            "companyName": "那須ミッドシティホテル",
+            "item": "等身大パネル制作費",
+            "amount": 132000,
+            "status": "請求済み",
+            "billingDate": "2026-10-15"
+          },
+          {
+            "id": "INV-GOODS-001",
+            "companyId": "C001",
+            "companyName": "那須ミッドシティホテル",
+            "item": "公式コラボグッズ仕入パック",
+            "amount": 65000,
+            "status": "請求済み",
+            "billingDate": "2026-10-15"
+          },
+          {
+            "id": "SUB-SNS-001",
+            "companyId": "C001",
+            "companyName": "那須ミッドシティホテル",
+            "item": "毎月SNS動画配信プラン（10月分）",
+            "amount": 11000,
+            "status": "決済完了",
+            "billingDate": "2026-10-15"
+          }
+        ]
+      },
+      "goen_spot_registrations_v1": [
+        {
+          "spot_id": "SPOT_1791851077045",
+          "management_token": "tok_uoerp1xanw",
+          "name": "Success Shoken",
+          "category": "飲食店・カフェ",
+          "address": "Tochigi Nasushiobara",
+          "experience": "",
+          "official_url": "",
+          "google_maps_url": "",
+          "instagram_url": "",
+          "x_url": "",
+          "tiktok_url": "",
+          "youtube_url": "",
+          "registered_at": "2026-10-13T00:24:37.045Z",
+          "created_at": "2026-10-13T00:24:37.045Z",
+          "updated_at": "2026-10-13T00:24:37.045Z",
+          "network_status": "ACTIVE",
+          "category_type": "COOPERATIVE_SPOT",
+          "is_video_ready": false,
+          "is_approved": true,
+          "private_info": {
+            "contact_person_name": "",
+            "contact_person_role": "",
+            "contact_phone": "",
+            "contact_email": ""
+          },
+          "contact_person_name": "",
+          "contact_phone": "",
+          "contact_email": "",
+          "assets": []
+        }
+      ],
+      "goen_girl_partner_db": {
+        "C001": {
+          "info": {
+            "id": "C001",
+            "name": "那須ミッドシティホテル",
+            "industry": "ホテル・旅館",
+            "representative": "支配人",
+            "phone": "0287-67-2000",
+            "email": "info@nasumidcity.com",
+            "address": "栃木県那須塩原市方京1-1-10",
+            "character": "狩野みるく",
+            "characterImg": "../assets/karino-milk.png",
+            "costume": "ホテル制服コラボ衣装 設置中",
+            "plan": "PR動画月4本プラン + 等身大パネル",
+            "status": "契約中"
+          },
+          "deliveries": [],
+          "neighbors": [
+            {
+              "id": "NB_1791851077045",
+              "spot_id": "SPOT_1791851077045",
+              "name": "Success Shoken",
+              "genre": "飲食店・カフェ",
+              "address": "Tochigi Nasushiobara",
+              "reason": "那須塩原の提携飲食店・カフェ。狩野みるくによるショート動画PR連携。",
+              "sns": "",
+              "official_url": "",
+              "google_maps_url": "",
+              "permission": "承諾済み",
+              "registeredAt": "2026-10-13"
+            }
+          ],
+          "inquiries": [],
+          "reservations": [],
+          "requests": []
+        }
+      }
+    };
+
+    function applyPayload(payload) {
+      Object.keys(payload).forEach(key => {
+        if (typeof payload[key] === 'object') {
+          localStorage.setItem(key, JSON.stringify(payload[key]));
+        } else {
+          localStorage.setItem(key, payload[key]);
+        }
+      });
+      document.getElementById('loading-view').style.display = 'none';
+      document.getElementById('main-view').style.display = 'none';
+      document.getElementById('receiver-view').style.display = 'block';
+    }
+
+    function applyPcSnapshotDirectly() {
+      applyPayload(PC_MASTER_SNAPSHOT);
+    }
+
+    function initSync() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const incomingData = urlParams.get('data');
+
+      if (incomingData) {
+        try {
+          const jsonStr = decodeURIComponent(escape(atob(incomingData)));
+          const payload = JSON.parse(jsonStr);
+          applyPayload(payload);
+          return;
+        } catch (e) {
+          console.error('復元エラー:', e);
+        }
+      }
+
+      // 送信用URL生成
+      const exportData = {};
+      const keys = ['goen_girl_companies_shared', 'goen_girl_admin_db_permanent', 'goen_spot_registrations_v1', 'goen_girl_partner_db'];
+      keys.forEach(k => {
+        const val = localStorage.getItem(k);
+        if (val) {
+          try { exportData[k] = JSON.parse(val); } catch (_) { exportData[k] = val; }
+        } else if (PC_MASTER_SNAPSHOT[k]) {
+          exportData[k] = PC_MASTER_SNAPSHOT[k];
+        }
+      });
+
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(exportData))));
+      const currentUrl = window.location.origin + window.location.pathname;
+      const fullSyncUrl = currentUrl + '?data=' + encodeURIComponent(b64);
+
+      document.getElementById('loading-view').style.display = 'none';
+      document.getElementById('main-view').style.display = 'block';
+      document.getElementById('sync-code-area').value = fullSyncUrl;
+
+      try {
+        new QRCode(document.getElementById('qrcode'), {
+          text: fullSyncUrl,
+          width: 180,
+          height: 180,
+          colorDark: "#0f172a",
+          colorLight: "#f1f5f9",
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      } catch (err) {
+        console.error('QR生成エラー:', err);
+      }
+    }
+
+    function copySyncUrl() {
+      const codeArea = document.getElementById('sync-code-area');
+      codeArea.select();
+      navigator.clipboard.writeText(codeArea.value).then(() => {
+        alert('同期URLをコピーしました！スマホのブラウザで開いてください。');
+      }).catch(() => {
+        alert('コピーしました！');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', initSync);
+  </script>
+</body>
+</html>

@@ -35,7 +35,7 @@ const DEFAULT_ANNOUNCEMENTS = [
 
 // デフォルトデータ（店舗初期データ：例題・仮データ完全排除のクリーン状態）
 const DEFAULT_PARTNER_DB = {
-  // C001: 那須ミッドシティホテル
+  // C001: 那須ミッドシティホテル（PC実データと完全一致：提携契約1社）
   "C001": {
     info: {
       id: "C001",
@@ -54,88 +54,19 @@ const DEFAULT_PARTNER_DB = {
     deliveries: [],
     neighbors: [
       {
-        id: "NB_1791784318863",
-        spot_id: "SPOT_1791784318863",
-        name: "サクセス研究社",
-        genre: "提携店舗",
-        address: "栃木県那須塩原市大原間西1-1-11 希来里ビル3F",
-        reason: "那須塩原駅近くの提携先企業。狩野みるくのショート動画による地域連携を推進中。",
-        sns: "@success_lab",
-        official_url: "https://success-lab.com",
-        google_maps_url: "https://maps.app.goo.gl/success",
-        permission: "承諾済み（外観紹介OK）",
+        id: "NB_1791851077045",
+        spot_id: "SPOT_1791851077045",
+        name: "Success Shoken",
+        genre: "飲食店・カフェ",
+        address: "Tochigi Nasushiobara",
+        reason: "那須塩原の提携飲食店・カフェ。狩野みるくによるショート動画PR連携。",
+        sns: "",
+        official_url: "",
+        google_maps_url: "",
+        permission: "承諾済み",
         registeredAt: "2026-10-13"
       }
     ],
-    inquiries: [],
-    reservations: [],
-    requests: []
-  },
-
-  // C002: 高野山真言宗 高福寺
-  "C002": {
-    info: {
-      id: "C002",
-      name: "高野山真言宗 高福寺",
-      industry: "寺社・仏閣",
-      representative: "住職",
-      phone: "0287762247",
-      email: "info@kofukuji-nasu.jp",
-      address: "栃木県那須郡那須町大字高久甲578",
-      character: "那須乃つつじ",
-      characterImg: "../assets/nasuno-tsutsuji.png",
-      costume: "参拝装束コラボ衣装 設置中",
-      plan: "PR動画月4本プラン + 等身大パネル",
-      status: "契約中"
-    },
-    deliveries: [],
-    neighbors: [],
-    inquiries: [],
-    reservations: [],
-    requests: []
-  },
-
-  // C003: 光丸山法輪寺
-  "C003": {
-    info: {
-      id: "C003",
-      name: "光丸山法輪寺",
-      industry: "観光案内・寺社",
-      representative: "案内窓口",
-      phone: "0287238700",
-      email: "info@ohtawara-tourism.jp",
-      address: "栃木県大田原市佐良土1401",
-      character: "大俵ちか",
-      characterImg: "../assets/otawara-chika.png",
-      costume: "天狗・西行桜ゆかりの特製衣装 設置中",
-      plan: "PR動画月4本プラン + 等身大パネル",
-      status: "契約中"
-    },
-    deliveries: [],
-    neighbors: [],
-    inquiries: [],
-    reservations: [],
-    requests: []
-  },
-
-  // C004: サクセス研究社
-  "C004": {
-    info: {
-      id: "C004",
-      name: "サクセス研究社",
-      industry: "提携店舗",
-      representative: "山田太郎",
-      phone: "0287670000",
-      email: "info@success-lab.com",
-      address: "栃木県那須塩原市大原間西1-1-11 希来里ビル3F",
-      character: "狩野みるく",
-      characterImg: "../assets/karino-milk.png",
-      costume: "那須塩原ビジネス特製衣装",
-      plan: "PR動画月4本プラン",
-      status: "契約中"
-    },
-    deliveries: [],
-    neighbors: [],
     inquiries: [],
     reservations: [],
     requests: []
@@ -235,18 +166,17 @@ class PartnerStore {
             }
           } catch (_) {}
 
-          // サクセス研究社（C004およびC001の近隣提携先）の自動補完
-          if (!parsed["C004"] && DEFAULT_PARTNER_DB["C004"]) {
-            parsed["C004"] = JSON.parse(JSON.stringify(DEFAULT_PARTNER_DB["C004"]));
-            localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
-          }
-          if (parsed["C001"] && Array.isArray(parsed["C001"].neighbors) && DEFAULT_PARTNER_DB["C001"].neighbors.length > 0) {
-            const hasSuccess = parsed["C001"].neighbors.some(n => n && (n.name === "サクセス研究社" || n.spot_id === "SPOT_1791784318863"));
+          // 不要な未登録デモ店舗（C002, C003, C004等）をクリーンアップしてPC実データ（C001のみ）に統一
+          delete parsed["C002"];
+          delete parsed["C003"];
+          delete parsed["C004"];
+          if (parsed["C001"] && Array.isArray(parsed["C001"].neighbors)) {
+            const hasSuccess = parsed["C001"].neighbors.some(n => n && (n.name === "Success Shoken" || n.name === "サクセス研究社" || n.spot_id === "SPOT_1791851077045"));
             if (!hasSuccess) {
               parsed["C001"].neighbors.unshift(DEFAULT_PARTNER_DB["C001"].neighbors[0]);
-              localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
             }
           }
+          localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
 
           if (parsed["C001"]) return parsed;
         }

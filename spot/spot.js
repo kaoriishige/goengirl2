@@ -76,32 +76,38 @@ let latestCreatedManagementUrl = '';
 
 const GOEN_SPOT_SEED_SPOTS = [
   {
-    spot_id: 'SPOT_1791784318863',
-    management_token: 'SPOT_1791784318863',
-    invite_token: 'SPOT_1791784318863',
-    name: 'サクセス研究社',
-    name_kana: 'サクセスケンキュウシャ',
-    category: '提携店舗',
-    category_type: 'PARTNER_STORE',
-    address: '栃木県那須塩原市大原間西1-1-11 希来里ビル3F',
-    official_url: 'https://success-lab.com',
-    google_maps_url: 'https://maps.app.goo.gl/success',
-    instagram_url: 'https://instagram.com/success_lab',
-    x_url: 'https://x.com/success_lab',
+    spot_id: 'SPOT_1791851077045',
+    management_token: 'tok_uoerp1xanw',
+    invite_token: 'tok_uoerp1xanw',
+    name: 'Success Shoken',
+    name_kana: 'サクセスショウケン',
+    category: '飲食店・カフェ',
+    category_type: 'COOPERATIVE_SPOT',
+    address: 'Tochigi Nasushiobara',
+    official_url: '',
+    google_maps_url: '',
+    instagram_url: '',
+    x_url: '',
     tiktok_url: '',
     youtube_url: '',
-    sns_other_url: 'https://instagram.com/success_lab\nhttps://x.com/success_lab',
-    experience: 'サクセス研究社の公式情報・活動実績を元に、公式キャラクター（狩野みるく）が地域魅力・サービスを直感的に紹介するショート動画を制作・連携します。',
-    contact_person_name: '山田太郎',
-    contact_person_role: '代表',
-    contact_phone: '0287-67-0000',
-    contact_email: 'info@success-lab.com',
-    business_hours: '09:00〜18:00',
-    holiday: '土日祝日',
-    is_video_ready: true,
+    sns_other_url: '',
+    experience: '',
+    contact_person_name: '',
+    contact_phone: '',
+    contact_email: '',
+    business_hours: '',
+    holiday: '',
+    is_video_ready: false,
     is_approved: true,
-    registered_at: 1791784318863,
-    status: 'ACTIVE'
+    registered_at: '2026-10-13T00:24:37.045Z',
+    status: 'ACTIVE',
+    private_info: {
+      contact_person_name: '',
+      contact_person_role: '',
+      contact_phone: '',
+      contact_email: ''
+    },
+    assets: []
   }
 ];
 
@@ -113,8 +119,8 @@ function getStoredSpots() {
       spots = [...GOEN_SPOT_SEED_SPOTS];
       saveStoredSpots(spots);
     } else {
-      const hasSuccess = spots.some(s => s && (s.spot_id === 'SPOT_1791784318863' || s.name === 'サクセス研究社'));
-      if (!hasSuccess) {
+      const hasSpot = spots.some(s => s && (s.spot_id === 'SPOT_1791851077045' || s.name === 'Success Shoken' || s.name === 'サクセス研究社'));
+      if (!hasSpot) {
         spots.unshift(GOEN_SPOT_SEED_SPOTS[0]);
         saveStoredSpots(spots);
       }
