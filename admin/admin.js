@@ -305,10 +305,24 @@ class AdminStore {
       const stored = localStorage.getItem(this.storageKey);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed && Array.isArray(parsed.companies)) {
+        if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
           parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id));
-          parsed.panels = (parsed.panels || []).filter(p => !deletedIds.includes(p.companyId));
-          parsed.payments = (parsed.payments || []).filter(p => !deletedIds.includes(p.companyId));
+          // C001 (那須ミッドシティホテル) の売上・契約金額をPC正式値で完全同期
+          const midcity = parsed.companies.find(c => c.id === "C001");
+          if (midcity) {
+            midcity.totalAmount = 299091;
+            midcity.totalAmountTax = 329000;
+            midcity.monthlyFee = 10000;
+            midcity.monthlyFeeTax = 11000;
+            midcity.panelFee = 120000;
+            midcity.panelFeeTax = 132000;
+            midcity.goodsAmount = 59091;
+            midcity.goodsAmountTax = 65000;
+            midcity.goodsAmountInclTax = 65000;
+            midcity.status = "契約中";
+          }
+          parsed.panels = (parsed.panels && parsed.panels.length > 0) ? parsed.panels : JSON.parse(JSON.stringify(DEFAULT_DATA.panels));
+          parsed.payments = (parsed.payments && parsed.payments.length > 0) ? parsed.payments : JSON.parse(JSON.stringify(DEFAULT_DATA.payments));
           this.save(parsed);
           return parsed;
         }
@@ -386,20 +400,22 @@ class AdminStore {
           }
           
           this.data.companies = companies.map(cleanAndSanitizeCompany);
-          this.data.panels = companies.map((comp, i) => ({
-            id: "PN-" + String(i + 1).padStart(3, "0"),
-            serial: "GG-" + comp.id,
-            character: comp.character || "狩野みるく",
-            costume: comp.panelType || "等身大",
-            companyId: comp.id,
-            companyName: comp.name,
-            location: comp.panelLocation || "ロビー特設",
-            lat: comp.lat || 0,
-            lng: comp.lng || 0,
-            status: "稼働中",
-            condition: "良好",
-            image: comp.characterImg || ""
-          }));
+          // C001 の売上・金額をPC正式値で完全設定
+          const sMid = this.data.companies.find(c => c.id === "C001");
+          if (sMid) {
+            sMid.totalAmount = 299091;
+            sMid.totalAmountTax = 329000;
+            sMid.monthlyFee = 10000;
+            sMid.monthlyFeeTax = 11000;
+            sMid.panelFee = 120000;
+            sMid.panelFeeTax = 132000;
+            sMid.goodsAmount = 59091;
+            sMid.goodsAmountTax = 65000;
+            sMid.goodsAmountInclTax = 65000;
+            sMid.status = "契約中";
+          }
+          this.data.panels = JSON.parse(JSON.stringify(DEFAULT_DATA.panels));
+          this.data.payments = JSON.parse(JSON.stringify(DEFAULT_DATA.payments));
           localStorage.setItem(this.storageKey, JSON.stringify(this.data));
           try {
             localStorage.setItem("goen_girl_companies_shared", JSON.stringify(this.data.companies));
