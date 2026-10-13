@@ -306,7 +306,13 @@ class AdminStore {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
-          parsed.companies = parsed.companies.filter(c => !deletedIds.includes(c.id));
+          // 不要な旧デモ企業（C002, C003, C004等）を全端末のストレージから完全除去
+          parsed.companies = parsed.companies.filter(c => c && !deletedIds.includes(c.id) && !["C002", "C003", "C004"].includes(c.id) && !c.name?.includes("八汐荘") && !c.name?.includes("りんどう湖") && !c.name?.includes("那須温泉神社"));
+          
+          if (!parsed.companies.some(c => c.id === "C001")) {
+            parsed.companies.unshift(JSON.parse(JSON.stringify(DEFAULT_DATA.companies[0])));
+          }
+
           // C001 (那須ミッドシティホテル) の売上・契約金額をPC正式値で完全同期
           const midcity = parsed.companies.find(c => c.id === "C001");
           if (midcity) {
@@ -321,8 +327,18 @@ class AdminStore {
             midcity.goodsAmountInclTax = 65000;
             midcity.status = "契約中";
           }
-          parsed.panels = (parsed.panels && parsed.panels.length > 0) ? parsed.panels : JSON.parse(JSON.stringify(DEFAULT_DATA.panels));
-          parsed.payments = (parsed.payments && parsed.payments.length > 0) ? parsed.payments : JSON.parse(JSON.stringify(DEFAULT_DATA.payments));
+
+          // パネル・請求データも不要なデモ企業を除去しPC正式マスターに完全合致
+          parsed.panels = (parsed.panels || []).filter(p => p && !["C002", "C003", "C004"].includes(p.companyId));
+          if (parsed.panels.length === 0) {
+            parsed.panels = JSON.parse(JSON.stringify(DEFAULT_DATA.panels));
+          }
+
+          parsed.payments = (parsed.payments || []).filter(p => p && !["C002", "C003", "C004"].includes(p.companyId) && !p.id?.startsWith("INV-DEMO") && !p.id?.startsWith("SUB-DEMO"));
+          if (parsed.payments.length === 0) {
+            parsed.payments = JSON.parse(JSON.stringify(DEFAULT_DATA.payments));
+          }
+
           this.save(parsed);
           return parsed;
         }
@@ -393,9 +409,27 @@ class AdminStore {
         // end if empty
 
         if (companies.length > 0) {
-          // ローカルにすでに企業データがある場合は、ユーザーの登録データを最優先保護し、絶対に消去・上書きしない
+          // ローカルにすでに企業データがある場合は、ユーザーの登録データを保護しつつ旧デモ企業を完全除去
           if (this.data && Array.isArray(this.data.companies) && this.data.companies.length > 0 && !force) {
-            console.info("🔒 既存の登録企業マスター (" + this.data.companies.length + "件) を保護します。外部ファイルでの上書きを防止しました。");
+            this.data.companies = this.data.companies.filter(c => c && !["C002", "C003", "C004"].includes(c.id) && !c.name?.includes("八汐荘") && !c.name?.includes("りんどう湖") && !c.name?.includes("那須温泉神社"));
+            const sMid = this.data.companies.find(c => c.id === "C001");
+            if (sMid) {
+              sMid.totalAmount = 299091;
+              sMid.totalAmountTax = 329000;
+              sMid.monthlyFee = 10000;
+              sMid.monthlyFeeTax = 11000;
+              sMid.panelFee = 120000;
+              sMid.panelFeeTax = 132000;
+              sMid.goodsAmount = 59091;
+              sMid.goodsAmountTax = 65000;
+              sMid.goodsAmountInclTax = 65000;
+              sMid.status = "契約中";
+            }
+            this.data.panels = (this.data.panels || []).filter(p => p && !["C002", "C003", "C004"].includes(p.companyId));
+            if (this.data.panels.length === 0) this.data.panels = JSON.parse(JSON.stringify(DEFAULT_DATA.panels));
+            this.data.payments = (this.data.payments || []).filter(p => p && !["C002", "C003", "C004"].includes(p.companyId) && !p.id?.startsWith("INV-DEMO") && !p.id?.startsWith("SUB-DEMO"));
+            if (this.data.payments.length === 0) this.data.payments = JSON.parse(JSON.stringify(DEFAULT_DATA.payments));
+            this.save();
             return;
           }
           

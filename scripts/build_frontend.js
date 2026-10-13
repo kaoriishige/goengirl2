@@ -29,7 +29,8 @@ const ROOT_FILES = [
   'tokusho.html',
   'privacy.html',
   'contract-terms.html',
-  'proposal-sheet.html'
+  'proposal-sheet.html',
+  'sync.html'
 ];
 
 for (const file of ROOT_FILES) {
@@ -137,6 +138,12 @@ const sanitizedCompanies = rawCompanies.map(c => ({
   status: c.status
 }));
 fs.writeFileSync(path.join(distDataDir, 'companies.json'), JSON.stringify(sanitizedCompanies, null, 2), 'utf8');
+
+// network_spots.json: 近隣店舗・紹介先ネットワークマスターを配置
+const spotsSrcPath = path.join(ROOT_DIR, 'data', 'network_spots.json');
+if (fs.existsSync(spotsSrcPath)) {
+  fs.copyFileSync(spotsSrcPath, path.join(distDataDir, 'network_spots.json'));
+}
 
 console.log('📦 公開ファイル出力完了: dist/');
 
