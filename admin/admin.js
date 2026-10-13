@@ -1445,7 +1445,7 @@ function renderKPIs() {
   try {
     const rawSpots = localStorage.getItem('goen_spot_registrations_v1');
     let spotList = rawSpots ? JSON.parse(rawSpots) : [];
-    spotList = spotList.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.name?.includes('那須ミッドシティホテル') && !s.address?.includes('方京1-1-10'));
+    spotList = spotList.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺') && !s.address?.includes('方京1-1-10'));
     const spotKpi = document.getElementById('kpi-spot-registration-count');
     const spotBadge = document.getElementById('badge-spot-registrations');
     if (spotKpi) spotKpi.textContent = `${spotList.length} 件`;

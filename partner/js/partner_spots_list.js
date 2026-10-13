@@ -73,7 +73,7 @@ async function syncNetworkSpotsFromMaster() {
         try {
           const raw = localStorage.getItem('goen_spot_registrations_v1');
           const current = raw ? JSON.parse(raw) : [];
-          const merged = [...current];
+          let merged = current.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
           data.forEach(item => {
             if (!merged.some(m => m.name === item.name || m.spot_id === item.spot_id)) {
               merged.push(item);

@@ -47,6 +47,17 @@ const GOEN_GLOBAL_SEED_SPOTS = [
   }
 ];
 
+function isObsoleteDemoSpot(s) {
+  if (!s) return true;
+  const id = String(s.spot_id || '');
+  const name = String(s.name || '');
+  const addr = String(s.address || '');
+  if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
+  if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
+  if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || addr.includes('方京1-1-10')) return true;
+  return false;
+}
+
 function getLocalSpotRegistrations() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
@@ -61,7 +72,7 @@ function getLocalSpotRegistrations() {
         saveLocalSpotRegistrations(spots);
       }
     }
-    const filtered = spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && s.spot_id !== 'SPOT_KOFUKUJI_OFFICIAL' && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺') && !s.address?.includes('方京1-1-10'));
+    const filtered = spots.filter(s => !isObsoleteDemoSpot(s));
     if (filtered.length !== spots.length) {
       saveLocalSpotRegistrations(filtered);
     }
@@ -75,6 +86,50 @@ function saveLocalSpotRegistrations(spots) {
   try {
     localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
   } catch (_) {}
+}
+
+let hasSyncedSpotsFromServer = false;
+async function syncGoenSpotsFromMasterServer(force = false) {
+  if (hasSyncedSpotsFromServer && !force) return;
+  hasSyncedSpotsFromServer = true;
+  try {
+    const res = await fetch('../data/network_spots.json?v=' + Date.now()).catch(() => null);
+    if (res && res.ok) {
+      const serverSpots = await res.json();
+      if (Array.isArray(serverSpots) && serverSpots.length > 0) {
+        let currentSpots = getLocalSpotRegistrations();
+        serverSpots.forEach(srv => {
+          if (!srv || isObsoleteDemoSpot(srv)) return;
+          const idx = currentSpots.findIndex(c => c.spot_id === srv.spot_id || c.name === srv.name);
+          if (idx >= 0) {
+            currentSpots[idx] = { ...currentSpots[idx], ...srv };
+          } else {
+            currentSpots.unshift(srv);
+          }
+        });
+        currentSpots = currentSpots.filter(s => !isObsoleteDemoSpot(s));
+        saveLocalSpotRegistrations(currentSpots);
+
+        if (typeof renderLocalRegisteredSpotsSection === 'function') {
+          renderLocalRegisteredSpotsSection();
+        }
+        if (typeof loadGoenSpotsFromApi === 'function') {
+          loadGoenSpotsFromApi();
+        }
+        const spotKpi = document.getElementById('kpi-spot-registration-count');
+        const spotBadge = document.getElementById('badge-spot-registrations');
+        if (spotKpi) spotKpi.textContent = `${currentSpots.length} 件`;
+        if (spotBadge) spotBadge.textContent = currentSpots.length.toString();
+      }
+    }
+  } catch (e) {
+    console.warn("ご縁ネットワーク サーバー同期警告:", e);
+  }
+}
+window.syncGoenSpotsFromMasterServer = syncGoenSpotsFromMasterServer;
+
+if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
+  setTimeout(() => { syncGoenSpotsFromMasterServer(); }, 50);
 }
 
 function isGoenNetworkDemo() {
@@ -276,7 +331,7 @@ function renderGoenNetworkTab() {
           <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700; background: #0052cc; border-color: #0052cc;">
             ＋ 紹介先ご案内・登録フォームを開く ↗
           </a>
-          <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 最新状態に更新</button>
+          <button class="btn btn-secondary btn-sm" onclick="syncGoenSpotsFromMasterServer(true)">🔄 最新状態に更新</button>
           <button class="btn btn-secondary btn-sm" style="color: #de350b; font-size: 11px;" onclick="clearAllGoenNetworkData()" title="全紹介先登録データをクリア">🗑️ 全データ初期化 (0件)</button>
         </div>
       </div>
@@ -321,7 +376,7 @@ function renderGoenNetworkTab() {
             <option value="UNREADY">制作不可 (未許可・素材待ち)</option>
           </select>
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="loadGoenSpotsFromApi()">最新状態に更新</button>
+        <button class="btn btn-secondary btn-sm" onclick="syncGoenSpotsFromMasterServer(true)">最新状態に更新</button>
       </div>
     </div>
 
@@ -527,7 +582,8 @@ async function loadGoenSpotsFromApi() {
 
   // ローカル登録スポットをマージ（公式URL・SNS・担当者情報も完全保持）
   localSpots.forEach(ls => {
-    if (!spots.some(s => s.spot_id === ls.spot_id)) {
+    if (!ls || isObsoleteDemoSpot(ls)) return;
+    if (!spots.some(s => s.spot_id === ls.spot_id || s.name === ls.name)) {
       spots.unshift({
         ...ls,
         spot_id: ls.spot_id,
@@ -543,6 +599,7 @@ async function loadGoenSpotsFromApi() {
     }
   });
 
+  spots = spots.filter(s => !isObsoleteDemoSpot(s));
   allSpotsCache = spots;
   renderSpotsTable(allSpotsCache);
 }
@@ -1622,7 +1679,7 @@ function renderLocalRegisteredSpotsSection() {
           </div>
           <div style="display: flex; gap: 6px;">
             <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
-            <button class="btn btn-secondary btn-sm" onclick="renderLocalRegisteredSpotsSection()">🔄 更新</button>
+            <button class="btn btn-secondary btn-sm" onclick="syncGoenSpotsFromMasterServer(true)">🔄 更新</button>
             <button class="btn btn-danger btn-sm" onclick="clearAllGoenNetworkData()" style="font-size: 11px; padding: 2px 8px;">🗑️ データを全件削除</button>
           </div>
         </div>
