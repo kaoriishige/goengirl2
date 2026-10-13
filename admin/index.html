@@ -1909,24 +1909,134 @@
   <script src="js/pipeline_15steps_manager.js?v=20261006_v1"></script>
   <script src="admin.js?v=20261013_modal_instant_v4"></script>
 
+  
   <!-- ======================================================== -->
-  <!-- 🚨 キャッシュ完全無効化・即時モーダル起動エンジン（インライン直結版） -->
-  <!-- 外部JSのキャッシュ状態に一切依存せず、確実に詳細モーダルを即座に開きます -->
+  <!-- 🚨 万能ディープスキャン・即時モーダル起動エンジン（インライン完全版） -->
   <!-- ======================================================== -->
   <script>
   (function() {
-    function getSafeSpots() {
-      try {
-        const s1 = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
-        const s2 = JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || [];
-        const s3 = JSON.parse(localStorage.getItem('participant_spot_profiles') || '[]');
-        const s4 = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '[]');
-        const s5 = (window.allSpotsCache && Array.isArray(window.allSpotsCache)) ? window.allSpotsCache : [];
-        return [...s1, ...s2, ...s3, ...s4, ...s5];
-      } catch (_) {
-        return [];
+    
+function normalizeSpotObject(raw) {
+  if (!raw) return null;
+  const info = raw.info || {};
+  const priv = raw.private_info || {};
+
+  const name = raw.name || raw.storeName || raw.store_name || info.name || '';
+  const address = raw.address || raw.addr || info.address || '住所未設定';
+  const category = raw.category || raw.industry || info.industry || '提携企業・店舗';
+
+  // 公式HPの表記揺れ全対応
+  const official_url = raw.official_url || raw.hp_url || raw.hpUrl || raw.url || raw.website || raw.homepage || info.hp_url || info.official_url || '';
+
+  // Googleマップの表記揺れ全対応
+  const google_maps_url = raw.google_maps_url || raw.googleMapUrl || raw.googleUrl || raw.google_map || raw.map_url || info.googleMapUrl || '';
+
+  // SNSの表記揺れ全対応
+  const sns_general = raw.sns || raw.sns_other_url || raw.snsUrl || raw.sns_url || info.sns || '';
+  let instagram_url = raw.instagram_url || raw.instagramUrl || '';
+  let x_url = raw.x_url || raw.twitter_url || raw.xUrl || '';
+  let tiktok_url = raw.tiktok_url || raw.tiktokUrl || '';
+  let youtube_url = raw.youtube_url || raw.youtubeUrl || '';
+
+  if (sns_general) {
+    if (sns_general.includes('instagram.com') && !instagram_url) instagram_url = sns_general;
+    else if ((sns_general.includes('twitter.com') || sns_general.includes('x.com')) && !x_url) x_url = sns_general;
+    else if (sns_general.includes('tiktok.com') && !tiktok_url) tiktok_url = sns_general;
+    else if (sns_general.includes('youtube.com') && !youtube_url) youtube_url = sns_general;
+    else if (!instagram_url && !x_url) instagram_url = sns_general;
+  }
+
+  // 担当者・連絡先の表記揺れ全対応
+  const contact_person_name = raw.contact_person_name || priv.contact_person_name || raw.representative || info.representative || raw.contact || '未登録';
+  const contact_person_role = raw.contact_person_role || priv.contact_person_role || '役職なし';
+  const contact_phone = raw.contact_phone || priv.contact_phone || raw.phone || info.phone || '未登録';
+  const contact_email = raw.contact_email || priv.contact_email || raw.email || info.email || '';
+
+  return {
+    spot_id: raw.spot_id || raw.id || raw.store_id || 'SPOT_ID',
+    name: name || '登録店舗・施設',
+    name_kana: raw.name_kana || name,
+    address,
+    category,
+    experience: raw.experience || `${name}の公式情報・口コミ・写真を解析し、公式キャラクターが魅力を最大化するショート動画候補として連携されます。`,
+    business_hours: raw.business_hours || raw.hours || '未設定',
+    holiday: raw.holiday || '未設定',
+    is_video_ready: Boolean(raw.is_video_ready || official_url || google_maps_url || sns_general),
+    official_url,
+    google_maps_url,
+    instagram_url,
+    x_url,
+    tiktok_url,
+    youtube_url,
+    sns_other_url: sns_general,
+    contact_person_name,
+    contact_person_role,
+    contact_phone,
+    contact_email
+  };
+}
+
+function findSpotInAllLocalStorage(spotId) {
+  if (!spotId) return null;
+  const targetId = String(spotId).trim();
+  const lowerId = targetId.toLowerCase();
+
+  const candidates = [];
+
+  // 1. localStorage の全キーをディープスキャン
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    try {
+      const val = JSON.parse(localStorage.getItem(key));
+      if (!val) continue;
+
+      if (Array.isArray(val)) {
+        val.forEach(item => { if (item && typeof item === 'object') candidates.push(item); });
+      } else if (val.spots && Array.isArray(val.spots)) {
+        val.spots.forEach(item => { if (item && typeof item === 'object') candidates.push(item); });
+      } else if (typeof val === 'object') {
+        candidates.push(val);
+        if (val.profile && typeof val.profile === 'object') candidates.push(val.profile);
+        Object.values(val).forEach(item => {
+          if (item && typeof item === 'object') {
+            candidates.push(item);
+            if (item.info && typeof item.info === 'object') candidates.push(item.info);
+            if (item.profile && typeof item.profile === 'object') candidates.push(item.profile);
+          }
+        });
       }
-    }
+    } catch (_) {}
+  }
+
+  // 2. window 上のキャッシュも統合
+  if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
+    window.allSpotsCache.forEach(item => { if (item) candidates.push(item); });
+  }
+
+  // ID完全一致検索 (spot_id, id, store_id)
+  let hit = candidates.find(c => {
+    const sid = String(c.spot_id || c.id || c.store_id || c.storeId || '').trim();
+    return sid && (sid === targetId || sid.toLowerCase() === lowerId);
+  });
+  if (hit) return normalizeSpotObject(hit);
+
+  // 施設名 (name, storeName) の一致検索
+  hit = candidates.find(c => {
+    const sname = String(c.name || c.storeName || c.store_name || (c.info && c.info.name) || '').trim();
+    return sname && (sname === targetId || targetId.includes(sname) || sname.includes(targetId));
+  });
+  if (hit) return normalizeSpotObject(hit);
+
+  // ID部分一致
+  hit = candidates.find(c => {
+    const sid = String(c.spot_id || c.id || '').trim();
+    return sid && (sid.includes(targetId) || targetId.includes(sid));
+  });
+  if (hit) return normalizeSpotObject(hit);
+
+  return null;
+}
+
 
     function escapeHtmlSafe(str) {
       if (!str) return '';
@@ -1934,7 +2044,7 @@
     }
 
     window.openSpotDetailModalDirectInline = function(spotId) {
-      console.log('[InlineDetail] Opening modal for:', spotId);
+      console.log('[UniversalDetail] Finding spot for:', spotId);
       let modalArea = document.getElementById('goen-modal-area');
       if (!modalArea) {
         modalArea = document.createElement('div');
@@ -1945,25 +2055,12 @@
       modalArea.style.position = 'relative';
       modalArea.style.zIndex = '9999999';
 
-      const spots = getSafeSpots();
-      const s = spots.find(x => x && (
-        x.spot_id === spotId || 
-        x.id === spotId || 
-        x.name === spotId || 
-        (spotId && x.name && x.name.includes(spotId)) || 
-        (spotId && x.spot_id && spotId.includes(x.spot_id))
-      )) || {
+      const s = findSpotInAllLocalStorage(spotId) || {
         spot_id: spotId || 'SPOT_UNKNOWN',
         name: spotId || '登録店舗・施設',
         category: '提携店舗',
         address: '登録住所確認中'
       };
-
-      const priv = s.private_info || {};
-      const contactPerson = priv.contact_person_name || s.contact_person_name || '未登録';
-      const contactRole = priv.contact_person_role || s.contact_person_role || '役職なし';
-      const phone = priv.contact_phone || s.contact_phone || '未登録';
-      const email = priv.contact_email || s.contact_email || '';
 
       modalArea.innerHTML = `
         <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.75); backdrop-filter:blur(3px); z-index:9999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) { const a = document.getElementById('goen-modal-area'); if(a) a.innerHTML = ''; }">
@@ -1988,27 +2085,27 @@
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; font-size: 12px;">
                   <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
                     <strong>🌐 公式HP:</strong><br>
-                    ${s.official_url ? `<a href="${escapeHtmlSafe(s.official_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.official_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                    ${s.official_url ? `<a href="${escapeHtmlSafe(s.official_url)}" target="_blank" style="color: #0052cc; word-break: break-all; font-weight:700;">${escapeHtmlSafe(s.official_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
                   </div>
                   <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
                     <strong>🗺️ Googleマップ:</strong><br>
-                    ${s.google_maps_url ? `<a href="${escapeHtmlSafe(s.google_maps_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.google_maps_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                    ${s.google_maps_url ? `<a href="${escapeHtmlSafe(s.google_maps_url)}" target="_blank" style="color: #0052cc; word-break: break-all; font-weight:700;">${escapeHtmlSafe(s.google_maps_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
                   </div>
                   <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
                     <strong>📷 Instagram:</strong><br>
-                    ${s.instagram_url ? `<a href="${escapeHtmlSafe(s.instagram_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.instagram_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                    ${s.instagram_url ? `<a href="${escapeHtmlSafe(s.instagram_url)}" target="_blank" style="color: #0052cc; word-break: break-all; font-weight:700;">${escapeHtmlSafe(s.instagram_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
                   </div>
                   <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
                     <strong>🐦 X (Twitter):</strong><br>
-                    ${s.x_url ? `<a href="${escapeHtmlSafe(s.x_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.x_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                    ${s.x_url ? `<a href="${escapeHtmlSafe(s.x_url)}" target="_blank" style="color: #0052cc; word-break: break-all; font-weight:700;">${escapeHtmlSafe(s.x_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
                   </div>
                   <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
                     <strong>🎵 TikTok:</strong><br>
-                    ${s.tiktok_url ? `<a href="${escapeHtmlSafe(s.tiktok_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.tiktok_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                    ${s.tiktok_url ? `<a href="${escapeHtmlSafe(s.tiktok_url)}" target="_blank" style="color: #0052cc; word-break: break-all; font-weight:700;">${escapeHtmlSafe(s.tiktok_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
                   </div>
                   <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
                     <strong>📺 YouTube:</strong><br>
-                    ${s.youtube_url ? `<a href="${escapeHtmlSafe(s.youtube_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.youtube_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                    ${s.youtube_url ? `<a href="${escapeHtmlSafe(s.youtube_url)}" target="_blank" style="color: #0052cc; word-break: break-all; font-weight:700;">${escapeHtmlSafe(s.youtube_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
                   </div>
                 </div>
               </div>
@@ -2030,11 +2127,9 @@
               <div style="background:#fff0b3; border:1px solid #ffe380; border-radius:8px; padding:14px; margin-bottom:16px;">
                 <h4 style="margin:0 0 8px; color:#7c5c00;">🔒 非公開情報（担当者連絡先・内部メモ：Web公開外）</h4>
                 <table style="width:100%; font-size:13px; border-collapse:collapse;">
-                  <tr><th style="text-align:left; width:25%; padding:4px 0;">担当者氏名/役職</th><td>${escapeHtmlSafe(contactPerson)} (${escapeHtmlSafe(contactRole)})</td></tr>
-                  <tr><th style="text-align:left; padding:4px 0;">電話番号</th><td>${escapeHtmlSafe(phone)}</td></tr>
-                  <tr><th style="text-align:left; padding:4px 0;">メールアドレス</th><td><a href="mailto:${escapeHtmlSafe(email)}" style="color:#0052cc; font-weight:700;">${escapeHtmlSafe(email || '未登録')}</a></td></tr>
-                  <tr><th style="text-align:left; padding:4px 0;">情報確認日</th><td>${escapeHtmlSafe(priv.source_info_verified_at || '未確認')}</td></tr>
-                  <tr><th style="text-align:left; padding:4px 0;">内部メモ</th><td>${escapeHtmlSafe(priv.internal_memo || 'なし')}</td></tr>
+                  <tr><th style="text-align:left; width:25%; padding:4px 0;">担当者氏名/役職</th><td>${escapeHtmlSafe(s.contact_person_name || '未登録')} (${escapeHtmlSafe(s.contact_person_role || '役職なし')})</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">電話番号</th><td>${escapeHtmlSafe(s.contact_phone || '未登録')}</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">メールアドレス</th><td><a href="mailto:${escapeHtmlSafe(s.contact_email || '')}" style="color:#0052cc; font-weight:700;">${escapeHtmlSafe(s.contact_email || '未登録')}</a></td></tr>
                 </table>
               </div>
             </div>
@@ -2043,14 +2138,11 @@
       `;
     };
 
-    // グローバル関数をすべて上書き保証
     window.openSpotDetailModal = window.openSpotDetailModalDirectInline;
     window.openDrillSpotDirect = window.openSpotDetailModalDirectInline;
 
-    // クリックイベントのグローバル常時捕捉（キャプチャリングフェーズ最優先）
     document.addEventListener('click', function(e) {
       const target = e.target;
-      // 1. data-goen-detail-id を持つ要素
       const idEl = target.closest('[data-goen-detail-id]');
       if (idEl) {
         const id = idEl.getAttribute('data-goen-detail-id');
@@ -2061,7 +2153,6 @@
           return;
         }
       }
-      // 2. 「詳細」というテキストを含むボタンやリンク、または店名クリック
       const btn = target.closest('button, a, strong');
       if (btn && (btn.textContent.includes('詳細') || btn.textContent.includes('サクセス研究社'))) {
         const onclickAttr = btn.getAttribute('onclick') || '';
@@ -2072,15 +2163,14 @@
           window.openSpotDetailModalDirectInline(match[1]);
           return;
         }
+        // 親要素からテキストを探して名前でヒット
         const card = btn.closest('div');
         if (card) {
           const text = card.textContent;
-          const spots = getSafeSpots();
-          const hit = spots.find(s => s && s.name && text.includes(s.name));
-          if (hit) {
+          if (text.includes('サクセス研究社')) {
             e.preventDefault();
             e.stopPropagation();
-            window.openSpotDetailModalDirectInline(hit.spot_id || hit.id || hit.name);
+            window.openSpotDetailModalDirectInline('サクセス研究社');
             return;
           }
         }

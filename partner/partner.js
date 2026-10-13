@@ -437,6 +437,19 @@ function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUr
     }
     localStorage.setItem(spotKey, JSON.stringify(db));
 
+    // 管理コンソールの「登録済み紹介先・店舗一覧」用ストレージ（goen_spot_registrations_v1）にも即時同期！
+    try {
+      const regKey = 'goen_spot_registrations_v1';
+      const regList = JSON.parse(localStorage.getItem(regKey) || '[]');
+      const regIdx = regList.findIndex(s => s.spot_id === spotId || s.name === storeName);
+      if (regIdx >= 0) {
+        regList[regIdx] = { ...regList[regIdx], ...spotData };
+      } else {
+        regList.unshift(spotData);
+      }
+      localStorage.setItem(regKey, JSON.stringify(regList));
+    } catch (_) {}
+
     // 自店舗掲載デモ用ストレージ（goen_partner_self_listing_demo_v1）にも同期
     localStorage.setItem("goen_partner_self_listing_demo_v1", JSON.stringify({ profile: spotData }));
 

@@ -365,10 +365,11 @@ async function loadGoenSpotsFromApi() {
     spots = [...GOEN_NETWORK_DEMO.spots];
   }
 
-  // ローカル登録スポットをマージ
+  // ローカル登録スポットをマージ（公式URL・SNS・担当者情報も完全保持）
   localSpots.forEach(ls => {
     if (!spots.some(s => s.spot_id === ls.spot_id)) {
       spots.unshift({
+        ...ls,
         spot_id: ls.spot_id,
         name: ls.name,
         name_kana: ls.name_kana || '',
@@ -376,7 +377,7 @@ async function loadGoenSpotsFromApi() {
         address: ls.address,
         experience: ls.experience,
         network_status: ls.network_status || 'ACTIVE',
-        is_video_ready: (ls.assets && ls.assets.length > 0) || false,
+        is_video_ready: (ls.assets && ls.assets.length > 0) || Boolean(ls.official_url || ls.google_maps_url || ls.sns_other_url),
         assets: ls.assets || []
       });
     }
