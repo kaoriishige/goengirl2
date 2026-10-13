@@ -31,8 +31,34 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-// 全端末共通シードデータ
-const DEFAULT_NETWORK_SEED_SPOTS = [];
+// 全端末共通シードデータ（PC実データと完全一致：サクセス研究社）
+const DEFAULT_NETWORK_SEED_SPOTS = [
+  {
+    spot_id: 'SPOT_1791851077045',
+    management_token: 'tok_uoerp1xanw',
+    name: 'サクセス研究社',
+    name_kana: 'サクセスケンキュウシャ',
+    category: 'コンサルティング',
+    category_type: 'COOPERATIVE_SPOT',
+    address: '栃木県那須塩原市上厚崎578-30',
+    official_url: '',
+    google_maps_url: '',
+    instagram_url: '',
+    x_url: '',
+    tiktok_url: '',
+    youtube_url: '',
+    sns_other_url: '',
+    experience: 'サクセス研究社の事業紹介・コンサルティング実績を公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
+    contact_person_name: '田代稔',
+    contact_phone: '07026394905',
+    contact_email: '1st.market.c@gmail.com',
+    business_hours: '',
+    holiday: '',
+    is_video_ready: true,
+    is_approved: true,
+    registered_at: '2026-10-13T00:24:37.045Z'
+  }
+];
 
 // 外部マスタ/クラウドからの非同期同期キャッシュ
 let remoteNetworkSpotsCache = [];
@@ -92,10 +118,11 @@ function getAllNetworkSpotsForPartner() {
     if (!s) return true;
     const id = String(s.spot_id || s.id || '');
     const name = String(s.name || s.storeName || '');
+    if (name.includes('サクセス研究社') || id === 'SPOT_1791851077045') return false;
     if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
-    if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'SPOT_1791851077045'].includes(id)) return true;
+    if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
     if (name.includes('那須ミッドシティホテル') || name.includes('高福寺')) return true;
-    if (name.includes('Success') || name.includes('サクセス') || id.includes('success')) return true;
+    if (name === 'Success Shoken') return true;
     return false;
   }
 

@@ -52,7 +52,21 @@ const DEFAULT_PARTNER_DB = {
       status: "契約中"
     },
     deliveries: [],
-    neighbors: [],
+    neighbors: [
+      {
+        id: "NB_1791851077045",
+        spot_id: "SPOT_1791851077045",
+        name: "サクセス研究社",
+        genre: "コンサルティング",
+        address: "栃木県那須塩原市上厚崎578-30",
+        reason: "栃木県那須塩原市の提携企業。狩野みるくによるPR動画連携。",
+        sns: "",
+        official_url: "",
+        google_maps_url: "",
+        permission: "承諾済み",
+        registeredAt: "2026-10-13"
+      }
+    ],
     inquiries: [],
     reservations: [],
     requests: []
@@ -157,7 +171,11 @@ class PartnerStore {
           delete parsed["C003"];
           delete parsed["C004"];
           if (parsed["C001"] && Array.isArray(parsed["C001"].neighbors)) {
-            parsed["C001"].neighbors = parsed["C001"].neighbors.filter(n => n && !n.name?.includes("Success") && !n.name?.includes("サクセス") && n.spot_id !== "SPOT_1791851077045");
+            parsed["C001"].neighbors = parsed["C001"].neighbors.filter(n => n && n.name !== "Success Shoken");
+            const hasKenkyusha = parsed["C001"].neighbors.some(n => n && n.name === "サクセス研究社");
+            if (!hasKenkyusha && DEFAULT_PARTNER_DB["C001"].neighbors.length > 0) {
+              parsed["C001"].neighbors.unshift(DEFAULT_PARTNER_DB["C001"].neighbors[0]);
+            }
           }
           localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
 

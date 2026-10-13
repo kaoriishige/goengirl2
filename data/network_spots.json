@@ -1,1 +1,38 @@
-[]
+[
+  {
+    "spot_id": "SPOT_1791851077045",
+    "management_token": "tok_uoerp1xanw",
+    "name": "サクセス研究社",
+    "name_kana": "サクセスケンキュウシャ",
+    "category": "コンサルティング",
+    "category_type": "COOPERATIVE_SPOT",
+    "address": "栃木県那須塩原市上厚崎578-30",
+    "official_url": "",
+    "google_maps_url": "",
+    "instagram_url": "",
+    "x_url": "",
+    "tiktok_url": "",
+    "youtube_url": "",
+    "sns_other_url": "",
+    "experience": "サクセス研究社の事業紹介・コンサルティング実績を公式キャラクター（狩野みるく）がPR紹介するショート動画連携。",
+    "contact_person_name": "田代稔",
+    "contact_phone": "07026394905",
+    "contact_email": "1st.market.c@gmail.com",
+    "business_hours": "",
+    "holiday": "",
+    "is_video_ready": true,
+    "is_approved": true,
+    "registered_at": "2026-10-13T00:24:37.045Z",
+    "created_at": "2026-10-13T00:24:37.045Z",
+    "updated_at": "2026-10-13T00:24:37.045Z",
+    "network_status": "ACTIVE",
+    "status": "ACTIVE",
+    "private_info": {
+      "contact_person_name": "田代稔",
+      "contact_person_role": "代表",
+      "contact_phone": "07026394905",
+      "contact_email": "1st.market.c@gmail.com"
+    },
+    "assets": []
+  }
+]

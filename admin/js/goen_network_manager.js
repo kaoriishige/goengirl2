@@ -8,17 +8,56 @@ let currentGoenFilterReady = 'ALL';
 let currentGoenFilterPref = 'ALL';
 let allSpotsCache = [];
 
-const GOEN_GLOBAL_SEED_SPOTS = [];
+const GOEN_GLOBAL_SEED_SPOTS = [
+  {
+    spot_id: 'SPOT_1791851077045',
+    management_token: 'tok_uoerp1xanw',
+    name: 'サクセス研究社',
+    name_kana: 'サクセスケンキュウシャ',
+    category: 'コンサルティング',
+    category_type: 'COOPERATIVE_SPOT',
+    address: '栃木県那須塩原市上厚崎578-30',
+    official_url: '',
+    google_maps_url: '',
+    instagram_url: '',
+    x_url: '',
+    tiktok_url: '',
+    youtube_url: '',
+    sns_other_url: '',
+    experience: 'サクセス研究社の事業紹介・コンサルティング実績を公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
+    contact_person_name: '田代稔',
+    contact_phone: '07026394905',
+    contact_email: '1st.market.c@gmail.com',
+    business_hours: '',
+    holiday: '',
+    is_video_ready: true,
+    is_approved: true,
+    registered_at: '2026-10-13T00:24:37.045Z',
+    created_at: '2026-10-13T00:24:37.045Z',
+    updated_at: '2026-10-13T00:24:37.045Z',
+    network_status: 'ACTIVE',
+    status: 'ACTIVE',
+    private_info: {
+      contact_person_name: '田代稔',
+      contact_person_role: '代表',
+      contact_phone: '07026394905',
+      contact_email: '1st.market.c@gmail.com'
+    },
+    assets: []
+  }
+];
 
 function isObsoleteDemoSpot(s) {
   if (!s) return true;
   const id = String(s.spot_id || '');
   const name = String(s.name || '');
   const addr = String(s.address || '');
+  // 正式データ「サクセス研究社」は絶対に除外しない
+  if (name.includes('サクセス研究社') || id === 'SPOT_1791851077045') return false;
   if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
-  if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'SPOT_1791851077045'].includes(id)) return true;
+  if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
   if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || addr.includes('方京1-1-10')) return true;
-  if (name.includes('Success') || name.includes('サクセス') || id.includes('success')) return true;
+  if (name === 'Success Shoken') return true;
   return false;
 }
 
@@ -26,9 +65,15 @@ function getLocalSpotRegistrations() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
     let spots = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(spots)) {
-      spots = [];
+    if (!Array.isArray(spots) || spots.length === 0) {
+      spots = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
       saveLocalSpotRegistrations(spots);
+    } else {
+      const hasKenkyusha = spots.some(s => s && (s.name === 'サクセス研究社' || s.spot_id === 'SPOT_1791851077045'));
+      if (!hasKenkyusha && GOEN_GLOBAL_SEED_SPOTS.length > 0) {
+        spots.unshift(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS[0])));
+        saveLocalSpotRegistrations(spots);
+      }
     }
     const filtered = spots.filter(s => !isObsoleteDemoSpot(s));
     if (filtered.length !== spots.length) {
@@ -36,7 +81,7 @@ function getLocalSpotRegistrations() {
     }
     return filtered;
   } catch (_) {
-    return [];
+    return JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
   }
 }
 
@@ -112,8 +157,8 @@ window.syncGoenSpotsFromMasterServer = syncGoenSpotsFromMasterServer;
  */
 function forceFullSyncWithPcMaster() {
   try {
-    // 1. 近隣店舗マスターの旧テストデータを完全消去
-    saveLocalSpotRegistrations([]);
+    // 1. 近隣店舗マスターをPC正本（サクセス研究社）に完全同期
+    saveLocalSpotRegistrations(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS)));
 
     // 2. 売上・提携企業マスター（AdminStore）を那須ミッドシティホテル（PC正式値）に完全リセット
     if (typeof AdminStore !== 'undefined' && typeof DEFAULT_DATA !== 'undefined') {
@@ -150,7 +195,7 @@ function forceFullSyncWithPcMaster() {
       renderCompaniesTable();
     }
 
-    alert('🎉 PCとの完全同期が完了しました！\n\n・提携企業: 那須ミッドシティホテル (1社 / 受注売上329,000円 / 月額11,000円)\n・架空・テスト店舗データを完全消去しました。\n\nPCと全く同一のデータになりました。');
+    alert('🎉 PCとの完全同期が完了しました！\n\n・近隣店舗: サクセス研究社 (全1件 / 承認済)\n・提携企業: 那須ミッドシティホテル (受注売上329,000円 / 月額11,000円)\n\nPCと全く同一のデータになりました。');
   } catch (err) {
     alert('同期処理でエラーが発生しました: ' + err.message);
   }
