@@ -82,20 +82,19 @@
             (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('goen_firebase_env') === 'staging');
 
           // PC（localhost）と スマホ（Netlify）の間でリアルタイム全自動同期を実現するため、
-          // デフォルトは常に実クラウド（goengirl-staging）へ接続する。
-          // （※明示的に ?env=emulator または localStorage に指定された場合のみローカルEmulatorを使用）
-          const isEmulatorParam = urlParams.get('env') === 'emulator' || 
-            (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('goen_firebase_env') === 'emulator');
+          // 常に実クラウド（goengirl-staging）へ統一接続する。
+          const isExplicitEmulator = urlParams.get('env') === 'emulator';
 
-          if (!isEmulatorParam) {
+          if (!isExplicitEmulator) {
             this.mode = 'staging';
             this.isEmulator = false;
             console.log('🚀 [GoenFirebase] 【実クラウド共有モード有効】Auth/Firestore接続先: goengirl-staging (PC・スマホ双方向リアルタイム同期)');
             console.log('🛡️ [GoenFirebase] 【安全ガード】本番環境への接続は物理遮断中。');
+            try { localStorage.removeItem('goen_firebase_env'); } catch (_) {}
           } else {
             this.mode = 'emulator';
             this.isEmulator = true;
-            console.log('🛡️ [GoenFirebase] ローカルEmulator接続モードを有効化 (Auth:9099, Firestore:8080, Storage:9199)');
+            console.log('🛡️ [GoenFirebase] 明示的Emulator指定 (Auth:9099, Firestore:8080, Storage:9199)');
             if (this.auth && typeof this.auth.useEmulator === 'function') {
               try { this.auth.useEmulator('http://127.0.0.1:9099'); } catch (e) {}
             }
@@ -108,7 +107,7 @@
           }
 
           this.isInitialized = true;
-          console.log(`🔥 [GoenFirebase] 初期化完了 (モード: ${this.mode === 'staging' ? '実クラウド goengirl-staging' : 'ローカルEmulator (127.0.0.1)'})`);
+          console.log(`🔥 [GoenFirebase] 初期化完了 (モード: ${this.mode === 'staging' ? '実クラウド goengirl-staging (PC・スマホ双方向リアルタイム同期)' : 'ローカルEmulator'})`);
 
           // 画面上部バナーの更新（ローカル開発時のみ表示し、公開本番ではレイアウト保護のため表示しない）
           if (isLocalhost) {
@@ -148,8 +147,8 @@
         banner.style.color = '#0050b3';
         banner.style.borderBottom = '2px solid #1890ff';
         banner.innerHTML = `
-          <span>🚀 <strong>【実クラウド検証モード】</strong> Firebase Auth 接続先: <code>goengirl-staging</code>（※本番環境は物理遮断）</span>
-          <button style="background: #0050b3; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('emulator')">ローカルEmulatorに戻す</button>
+          <span>🚀 <strong>【クラウド自動同期稼働中】</strong> PCとスマホがリアルタイムに双方向で完全同期しています (Firestore: <code>goengirl-staging</code>)</span>
+          <span style="font-size: 11px; background: #0050b3; color: #fff; padding: 2px 8px; border-radius: 4px;">常時接続中</span>
         `;
       } else {
         banner.style.background = '#fffbe6';
@@ -157,7 +156,7 @@
         banner.style.borderBottom = '2px solid #ffe58f';
         banner.innerHTML = `
           <span>🛡️ <strong>【ローカルEmulatorモード】</strong> Auth: 9099, Firestore: 8080 (127.0.0.1)</span>
-          <button style="background: #fa8c16; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('staging')">実クラウド goengirl-staging 検証モードに切替</button>
+          <button style="background: #fa8c16; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('staging')">実クラウド goengirl-staging に切替</button>
         `;
       }
     },
