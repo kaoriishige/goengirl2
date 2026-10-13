@@ -153,7 +153,7 @@
             <span style="font-size: 20px;">📲</span>
             <div>
               <strong style="font-size: 14px; display: block;">PC ＆ スマホ データ完全同期システム</strong>
-              <span style="font-size: 11.5px; opacity: 0.95;">スマホ端末の古いキャッシュ・ゴミデータを即座にクリアし、PC正式値（売上329,000円 / Success Shoken 1件）に100%完全一致させます</span>
+              <span style="font-size: 11.5px; opacity: 0.95;">スマホ端末の古いキャッシュ・ゴミデータを即座にクリアし、PC正式値（那須ミッドシティホテル: 受注売上329,000円 / 月額11,000円）に100%完全一致させます</span>
             </div>
           </div>
           <div style="display: flex; gap: 8px;">
@@ -1917,19 +1917,19 @@
   <script src="../js/firebase_config.js"></script>
 
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
-  <script src="../js/goen_cloud_client.js?v=20261013_sync_master_v1"></script>
-  <script src="../js/api_client.js?v=20261013_sync_master_v1"></script>
-  <script src="../js/video_engine/provider.js?v=20261013_sync_master_v1"></script>
-  <script src="js/character_binding.js?v=20261013_sync_master_v1"></script>
-  <script src="js/video_constants.js?v=20261013_sync_master_v1"></script>
-  <script src="js/video_manager.js?v=20261013_sync_master_v1"></script>
-  <script src="js/voice_talent_manager.js?v=20261013_sync_master_v1"></script>
-  <script src="js/goen_network_manager.js?v=20261013_sync_master_v1"></script>
-  <script src="js/illustrator_manager.js?v=20261013_sync_master_v1"></script>
-  <script src="js/municipality_character_manager.js?v=20261013_sync_master_v1"></script>
-  <script src="js/ai_costume_studio.js?v=20261013_sync_master_v1"></script>
-  <script src="js/pipeline_15steps_manager.js?v=20261013_sync_master_v1"></script>
-  <script src="admin.js?v=20261013_sync_master_v1"></script>
+  <script src="../js/goen_cloud_client.js?v=20261013_clean_pc_v1"></script>
+  <script src="../js/api_client.js?v=20261013_clean_pc_v1"></script>
+  <script src="../js/video_engine/provider.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/character_binding.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/video_constants.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/video_manager.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/voice_talent_manager.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/goen_network_manager.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/illustrator_manager.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/municipality_character_manager.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/ai_costume_studio.js?v=20261013_clean_pc_v1"></script>
+  <script src="js/pipeline_15steps_manager.js?v=20261013_clean_pc_v1"></script>
+  <script src="admin.js?v=20261013_clean_pc_v1"></script>
 
   
   <!-- ======================================================== -->
@@ -2003,33 +2003,7 @@ function findSpotInAllLocalStorage(spotId) {
   const targetId = String(spotId).trim();
   const lowerId = targetId.toLowerCase();
 
-  const candidates = [
-    {
-      spot_id: 'SPOT_1791851077045',
-      management_token: 'tok_uoerp1xanw',
-      name: 'Success Shoken',
-      name_kana: 'サクセスショウケン',
-      category: '飲食店・カフェ',
-      category_type: 'COOPERATIVE_SPOT',
-      address: 'Tochigi Nasushiobara',
-      official_url: '',
-      google_maps_url: '',
-      instagram_url: '',
-      x_url: '',
-      tiktok_url: '',
-      youtube_url: '',
-      sns_other_url: '',
-      experience: 'Success Shokenの魅力や看板メニューを公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
-      contact_person_name: '',
-      contact_person_role: '',
-      contact_phone: '',
-      contact_email: '',
-      business_hours: '',
-      holiday: '',
-      is_video_ready: false,
-      is_approved: true
-    }
-  ];
+  const candidates = [];
 
   // 1. localStorage の全キーをディープスキャン
   for (let i = 0; i < localStorage.length; i++) {

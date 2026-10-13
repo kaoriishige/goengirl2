@@ -52,21 +52,7 @@ const DEFAULT_PARTNER_DB = {
       status: "契約中"
     },
     deliveries: [],
-    neighbors: [
-      {
-        id: "NB_1791851077045",
-        spot_id: "SPOT_1791851077045",
-        name: "Success Shoken",
-        genre: "飲食店・カフェ",
-        address: "Tochigi Nasushiobara",
-        reason: "那須塩原の提携飲食店・カフェ。狩野みるくによるショート動画PR連携。",
-        sns: "",
-        official_url: "",
-        google_maps_url: "",
-        permission: "承諾済み",
-        registeredAt: "2026-10-13"
-      }
-    ],
+    neighbors: [],
     inquiries: [],
     reservations: [],
     requests: []
@@ -171,10 +157,7 @@ class PartnerStore {
           delete parsed["C003"];
           delete parsed["C004"];
           if (parsed["C001"] && Array.isArray(parsed["C001"].neighbors)) {
-            const hasSuccess = parsed["C001"].neighbors.some(n => n && (n.name === "Success Shoken" || n.name === "サクセス研究社" || n.spot_id === "SPOT_1791851077045"));
-            if (!hasSuccess) {
-              parsed["C001"].neighbors.unshift(DEFAULT_PARTNER_DB["C001"].neighbors[0]);
-            }
+            parsed["C001"].neighbors = parsed["C001"].neighbors.filter(n => n && !n.name?.includes("Success") && !n.name?.includes("サクセス") && n.spot_id !== "SPOT_1791851077045");
           }
           localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
 

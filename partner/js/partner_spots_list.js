@@ -31,31 +31,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-// 全端末共通シードデータ（スマホ初回アクセス時等、端末ローカルが空でも即時利用可能）
-// 全端末共通シードデータ（PC実データと完全一致：Success Shoken）
-const DEFAULT_NETWORK_SEED_SPOTS = [
-  {
-    spot_id: 'SPOT_1791851077045',
-    management_token: 'tok_uoerp1xanw',
-    name: 'Success Shoken',
-    category: '飲食店・カフェ',
-    category_type: 'COOPERATIVE_SPOT',
-    address: 'Tochigi Nasushiobara',
-    official_url: '',
-    google_maps_url: '',
-    instagram_url: '',
-    x_url: '',
-    tiktok_url: '',
-    youtube_url: '',
-    sns_other_url: '',
-    experience: 'Success Shokenの魅力やメニューを、公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
-    contact_person_name: '',
-    contact_phone: '',
-    contact_email: '',
-    is_approved: true,
-    registered_at: '2026-10-13T00:24:37.045Z'
-  }
-];
+// 全端末共通シードデータ
+const DEFAULT_NETWORK_SEED_SPOTS = [];
 
 // 外部マスタ/クラウドからの非同期同期キャッシュ
 let remoteNetworkSpotsCache = [];
@@ -116,8 +93,9 @@ function getAllNetworkSpotsForPartner() {
     const id = String(s.spot_id || s.id || '');
     const name = String(s.name || s.storeName || '');
     if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
-    if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
+    if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'SPOT_1791851077045'].includes(id)) return true;
     if (name.includes('那須ミッドシティホテル') || name.includes('高福寺')) return true;
+    if (name.includes('Success') || name.includes('サクセス') || id.includes('success')) return true;
     return false;
   }
 
@@ -180,7 +158,7 @@ function getAllNetworkSpotsForPartner() {
     });
   }
 
-  // 1. リモートキャッシュ（サーバー正本: Success Shoken）
+  // 1. リモートキャッシュ（サーバー正本）
   if (Array.isArray(remoteNetworkSpotsCache) && remoteNetworkSpotsCache.length > 0) {
     remoteNetworkSpotsCache.forEach(addSpot);
   }
@@ -193,7 +171,7 @@ function getAllNetworkSpotsForPartner() {
     }
   } catch (_) {}
 
-  // 3. デフォルトシード（Success Shoken）
+  // 3. デフォルトシード
   DEFAULT_NETWORK_SEED_SPOTS.forEach(addSpot);
 
   return candidates;

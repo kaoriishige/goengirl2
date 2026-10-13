@@ -74,61 +74,22 @@ let latestCreatedManagementUrl = '';
 // 1. ローカルストレージ・データヘルパー
 // ==========================================
 
-const GOEN_SPOT_SEED_SPOTS = [
-  {
-    spot_id: 'SPOT_1791851077045',
-    management_token: 'tok_uoerp1xanw',
-    invite_token: 'tok_uoerp1xanw',
-    name: 'Success Shoken',
-    name_kana: 'サクセスショウケン',
-    category: '飲食店・カフェ',
-    category_type: 'COOPERATIVE_SPOT',
-    address: 'Tochigi Nasushiobara',
-    official_url: '',
-    google_maps_url: '',
-    instagram_url: '',
-    x_url: '',
-    tiktok_url: '',
-    youtube_url: '',
-    sns_other_url: '',
-    experience: '',
-    contact_person_name: '',
-    contact_phone: '',
-    contact_email: '',
-    business_hours: '',
-    holiday: '',
-    is_video_ready: false,
-    is_approved: true,
-    registered_at: '2026-10-13T00:24:37.045Z',
-    status: 'ACTIVE',
-    private_info: {
-      contact_person_name: '',
-      contact_person_role: '',
-      contact_phone: '',
-      contact_email: ''
-    },
-    assets: []
-  }
-];
+const GOEN_SPOT_SEED_SPOTS = [];
 
 function getStoredSpots() {
   try {
     const raw = localStorage.getItem(SPOT_STORAGE_KEY);
     let spots = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(spots) || spots.length === 0) {
-      spots = [...GOEN_SPOT_SEED_SPOTS];
+    if (!Array.isArray(spots)) {
+      spots = [];
       saveStoredSpots(spots);
-    } else {
-      const hasSpot = spots.some(s => s && (s.spot_id === 'SPOT_1791851077045' || s.name === 'Success Shoken' || s.name === 'サクセス研究社'));
-      if (!hasSpot) {
-        spots.unshift(GOEN_SPOT_SEED_SPOTS[0]);
-        saveStoredSpots(spots);
-      }
     }
+    // 旧デモ・架空店舗を除去
+    spots = spots.filter(s => s && !s.name?.includes('Success') && !s.name?.includes('サクセス') && s.spot_id !== 'SPOT_1791851077045');
     return spots;
   } catch (e) {
     console.error('紹介先スポットDB読み込みエラー:', e);
-    return [...GOEN_SPOT_SEED_SPOTS];
+    return [];
   }
 }
 

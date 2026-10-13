@@ -8,44 +8,7 @@ let currentGoenFilterReady = 'ALL';
 let currentGoenFilterPref = 'ALL';
 let allSpotsCache = [];
 
-const GOEN_GLOBAL_SEED_SPOTS = [
-  {
-    spot_id: 'SPOT_1791851077045',
-    management_token: 'tok_uoerp1xanw',
-    name: 'Success Shoken',
-    name_kana: 'サクセスショウケン',
-    category: '飲食店・カフェ',
-    category_type: 'COOPERATIVE_SPOT',
-    address: 'Tochigi Nasushiobara',
-    official_url: '',
-    google_maps_url: '',
-    instagram_url: '',
-    x_url: '',
-    tiktok_url: '',
-    youtube_url: '',
-    sns_other_url: '',
-    experience: '',
-    contact_person_name: '',
-    contact_phone: '',
-    contact_email: '',
-    business_hours: '',
-    holiday: '',
-    is_video_ready: false,
-    is_approved: true,
-    registered_at: '2026-10-13T00:24:37.045Z',
-    created_at: '2026-10-13T00:24:37.045Z',
-    updated_at: '2026-10-13T00:24:37.045Z',
-    network_status: 'ACTIVE',
-    status: 'ACTIVE',
-    private_info: {
-      contact_person_name: '',
-      contact_person_role: '',
-      contact_phone: '',
-      contact_email: ''
-    },
-    assets: []
-  }
-];
+const GOEN_GLOBAL_SEED_SPOTS = [];
 
 function isObsoleteDemoSpot(s) {
   if (!s) return true;
@@ -53,8 +16,9 @@ function isObsoleteDemoSpot(s) {
   const name = String(s.name || '');
   const addr = String(s.address || '');
   if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
-  if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
+  if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'SPOT_1791851077045'].includes(id)) return true;
   if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || addr.includes('方京1-1-10')) return true;
+  if (name.includes('Success') || name.includes('サクセス') || id.includes('success')) return true;
   return false;
 }
 
@@ -62,15 +26,9 @@ function getLocalSpotRegistrations() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
     let spots = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(spots) || spots.length === 0) {
-      spots = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
+    if (!Array.isArray(spots)) {
+      spots = [];
       saveLocalSpotRegistrations(spots);
-    } else {
-      const hasSpot = spots.some(s => s && (s.spot_id === 'SPOT_1791851077045' || s.name === 'Success Shoken'));
-      if (!hasSpot) {
-        spots.unshift(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS[0])));
-        saveLocalSpotRegistrations(spots);
-      }
     }
     const filtered = spots.filter(s => !isObsoleteDemoSpot(s));
     if (filtered.length !== spots.length) {
@@ -78,7 +36,7 @@ function getLocalSpotRegistrations() {
     }
     return filtered;
   } catch (_) {
-    return JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
+    return [];
   }
 }
 
@@ -117,17 +75,18 @@ async function syncGoenSpotsFromMasterServer(force = false) {
       } catch (_) {}
     }
 
-    if (Array.isArray(serverSpots) && serverSpots.length > 0) {
-      // サーバー正本（Success Shoken）をベースに同期
+    if (Array.isArray(serverSpots)) {
+      // サーバー正本をベースに同期（不要なデモ・架空店舗を完全排除）
       const validServerSpots = serverSpots.filter(s => !isObsoleteDemoSpot(s));
       
-      // ローカルストレージの登録データもサーバー正本ベースで完全上書き同期
+      // ローカルストレージの登録データもサーバー正本ベースで完全同期
       saveLocalSpotRegistrations(validServerSpots);
 
       // 他の古いゴミストレージキーからも旧デモデータをパージ
       try {
         localStorage.removeItem('goen_spot_portal_db_v1');
         localStorage.removeItem('participant_spot_profiles');
+        localStorage.removeItem('goen_spots_cache');
       } catch (_) {}
 
       if (typeof renderLocalRegisteredSpotsSection === 'function') {
@@ -153,8 +112,8 @@ window.syncGoenSpotsFromMasterServer = syncGoenSpotsFromMasterServer;
  */
 function forceFullSyncWithPcMaster() {
   try {
-    // 1. 近隣店舗マスターをSuccess Shoken（PC正式値）に完全リセット
-    saveLocalSpotRegistrations(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS)));
+    // 1. 近隣店舗マスターの旧テストデータを完全消去
+    saveLocalSpotRegistrations([]);
 
     // 2. 売上・提携企業マスター（AdminStore）を那須ミッドシティホテル（PC正式値）に完全リセット
     if (typeof AdminStore !== 'undefined' && typeof DEFAULT_DATA !== 'undefined') {
@@ -191,7 +150,7 @@ function forceFullSyncWithPcMaster() {
       renderCompaniesTable();
     }
 
-    alert('🎉 PCとの完全同期が完了しました！\n\n・近隣店舗: Success Shoken (全1件)\n・提携企業: 那須ミッドシティホテル (受注売上329,000円 / 月額11,000円)\n\nPCと全く同一のデータになりました。');
+    alert('🎉 PCとの完全同期が完了しました！\n\n・提携企業: 那須ミッドシティホテル (1社 / 受注売上329,000円 / 月額11,000円)\n・架空・テスト店舗データを完全消去しました。\n\nPCと全く同一のデータになりました。');
   } catch (err) {
     alert('同期処理でエラーが発生しました: ' + err.message);
   }
