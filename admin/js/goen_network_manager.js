@@ -476,15 +476,18 @@ async function openSpotDetailModal(spotId) {
     modalArea.id = 'goen-modal-area';
     document.body.appendChild(modalArea);
   }
+  modalArea.style.display = 'block';
+  modalArea.style.position = 'relative';
+  modalArea.style.zIndex = '999999';
 
   modalArea.innerHTML = `
-    <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; background:rgba(9,30,66,0.65); backdrop-filter:blur(3px); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target === this) closeGoenModal();">
-      <div class="modal-dialog" style="background:#ffffff; border-radius:12px; width:100%; max-width:820px; max-height:88vh; overflow-y:auto; box-shadow:0 16px 48px rgba(0,0,0,0.3); padding:24px; position:relative;">
+    <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.7); backdrop-filter:blur(3px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) closeGoenModal();">
+      <div class="modal-dialog" style="background:#ffffff; border-radius:12px; width:100%; max-width:820px; max-height:88vh; overflow-y:auto; box-shadow:0 16px 48px rgba(0,0,0,0.3); padding:24px; position:relative; z-index:1000000;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ebecf0; padding-bottom:12px; margin-bottom:16px;">
           <div>
             <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">🏢 施設詳細・権利許諾・公式URL</span>
             <h3 style="margin:4px 0 0; font-size:19px; font-weight:800; color:#0f172a;">施設詳細・権利許諾・非公開情報</h3>
-            <small style="color:#6b778c; font-size:11px;">ID: <code>${escapeHtml(spotId)}</code></small>
+            <small style="color:#6b778c; font-size:11px;">ID: <code>${escapeHtml(spotId || '')}</code></small>
           </div>
           <button style="border:none; background:none; font-size:26px; cursor:pointer; color:#64748b; line-height:1;" onclick="closeGoenModal()">×</button>
         </div>
@@ -509,7 +512,7 @@ async function openSpotDetailModal(spotId) {
   let p = privRes.ok ? privRes.data.private_info : null;
   let permissions = privRes.ok ? (privRes.data.permissions || []) : [];
 
-  // 全ローカルストレージからのフォールバック検索
+  // 全ローカルストレージからの柔軟なフォールバック検索（ID/店名いずれでも合致）
   if (!s) {
     const allLocal = [
       ...(typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : []),
@@ -519,9 +522,21 @@ async function openSpotDetailModal(spotId) {
       ...(function() {
         try { return JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || []; } catch (_) { return []; }
       })(),
+      ...(function() {
+        try { return JSON.parse(localStorage.getItem('participant_spot_profiles') || '[]'); } catch (_) { return []; }
+      })(),
+      ...(function() {
+        try { return JSON.parse(localStorage.getItem('goen_girl_partner_db') || '[]'); } catch (_) { return []; }
+      })(),
       ...(Array.isArray(allSpotsCache) ? allSpotsCache : [])
     ];
-    s = allLocal.find(x => x && (x.spot_id === spotId || x.id === spotId || x.name === spotId));
+    s = allLocal.find(x => x && (
+      x.spot_id === spotId || 
+      x.id === spotId || 
+      x.name === spotId || 
+      (spotId && x.name && x.name.includes(spotId)) || 
+      (spotId && x.spot_id && spotId.includes(x.spot_id))
+    ));
     if (s) {
       const priv = s.private_info || {};
       p = {
@@ -534,7 +549,7 @@ async function openSpotDetailModal(spotId) {
   }
 
   if (!s) {
-    content.innerHTML = `<p style="color:red; padding:20px; text-align:center;">施設情報が見つかりませんでした (ID: ${escapeHtml(spotId)})</p>`;
+    content.innerHTML = `<p style="color:red; padding:20px; text-align:center;">施設情報が見つかりませんでした (ID/店名: ${escapeHtml(spotId || '')})</p>`;
     return;
   }
 
@@ -624,7 +639,7 @@ async function openSpotDetailModal(spotId) {
                 <td style="padding:4px 8px;"><strong>${perm.permission_type === 'COMMON' ? '🌸 ネットワーク共通' : '🏢 個別許可'}</strong></td>
                 <td style="padding:4px 8px;">${escapeHtml(perm.granter_name)} (${escapeHtml(perm.granter_role)})</td>
                 <td style="padding:4px 8px;">${perm.allowed_sns}</td>
-                <td style="padding:4px 8px;"><small>${perm.valid_from.split('T')[0]} 〜 ${perm.valid_until.split('T')[0]}</small></td>
+                <td style="padding:4px 8px;"><small>${escapeHtml(perm.valid_from ? String(perm.valid_from).split('T')[0] : '未設定')} 〜 ${escapeHtml(perm.valid_until ? String(perm.valid_until).split('T')[0] : '無期限')}</small></td>
                 <td style="padding:4px 8px;"><span class="badge ${perm.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}">${perm.status}</span></td>
               </tr>
             `).join('')}
@@ -1153,6 +1168,8 @@ function closeGoenModal() {
   const modalArea = document.getElementById('goen-modal-area');
   if (modalArea) modalArea.innerHTML = '';
 }
+window.closeGoenModal = closeGoenModal;
+window.openSpotDetailModal = openSpotDetailModal;
 
 function escapeHtml(str) {
   if (!str) return '';
@@ -1285,34 +1302,14 @@ function selectDrillSpot(spotId) {
 }
 window.selectDrillSpot = selectDrillSpot;
 
-// 任意の場所から1クリックで該当スポットの詳細（ステップ④）へ直行して開く関数
+// 任意の場所から1クリックで該当スポットの詳細を開く関数
 function openDrillSpotDirect(spotId) {
-  const allSpots = [
-    ...(typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : []),
-    ...(function() {
-      try { return JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]'); } catch (_) { return []; }
-    })(),
-    ...(function() {
-      try { return JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || []; } catch (_) { return []; }
-    })(),
-    ...(Array.isArray(allSpotsCache) ? allSpotsCache : [])
-  ];
-  const target = allSpots.find(s => s && (s.spot_id === spotId || s.id === spotId || s.name === spotId));
-  if (target) {
-    const { pref, area } = extractPrefAndArea(target.address);
-    currentDrillPref = pref || 'その他・未分類';
-    currentDrillArea = area || '全域・すべての地域';
-    currentDrillSpotId = target.spot_id || spotId;
-  } else {
-    currentDrillSpotId = spotId;
-  }
-
-  // 1. 背景のドリルダウン（ステップ④）も展開
-  renderLocalRegisteredSpotsSection();
-
-  // 2. 最前面に【詳細ポップアップモーダル】を即座に開く！
-  if (typeof openSpotDetailModal === 'function') {
-    openSpotDetailModal(spotId);
+  try {
+    if (typeof openSpotDetailModal === 'function') {
+      openSpotDetailModal(spotId);
+    }
+  } catch (err) {
+    console.error('モーダル起動エラー:', err);
   }
 }
 window.openDrillSpotDirect = openDrillSpotDirect;
@@ -1465,12 +1462,13 @@ function renderLocalRegisteredSpotsSection() {
       const contactPerson = priv.contact_person_name || s.contact_person_name || '';
       const email = priv.contact_email || s.contact_email || '';
       const phone = priv.contact_phone || s.contact_phone || '';
+      const spotKey = escapeHtml(s.spot_id || s.id || s.name || '');
 
       html += `
         <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
           <div>
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-              <strong style="font-size: 15px; color: #0747a6; cursor: pointer; line-height: 1.3;" onclick="openDrillSpotDirect('${s.spot_id}')" title="クリックして詳細を表示">
+              <strong style="font-size: 15px; color: #0747a6; cursor: pointer; line-height: 1.3;" data-goen-detail-id="${spotKey}" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして詳細を表示">
                 🏢 ${escapeHtml(s.name)}
               </strong>
               <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
@@ -1515,7 +1513,7 @@ function renderLocalRegisteredSpotsSection() {
               <span>🌐</span> 公式URL連携済（AI抽出）
             </span>
             <div style="display: flex; gap: 6px; align-items: center;">
-              <button class="btn btn-primary btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="openDrillSpotDirect('${s.spot_id}')">
+              <button type="button" class="btn btn-primary btn-sm" data-goen-detail-id="${spotKey}" style="font-size: 11px; padding: 3px 8px; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;">
                 詳細 ↗
               </button>
               ${!isApproved ? `
@@ -2389,3 +2387,17 @@ function sendEmailToSpot(spotId, emailType) {
 
 window.toggleEmailDropdown = toggleEmailDropdown;
 window.sendEmailToSpot = sendEmailToSpot;
+
+// 確実に「詳細」ボタンと店名クリックでモーダルを開くイベント委譲リスナー
+document.addEventListener('click', function(e) {
+  const trigger = e.target.closest('[data-goen-detail-id]');
+  if (trigger) {
+    e.preventDefault();
+    e.stopPropagation();
+    const id = trigger.getAttribute('data-goen-detail-id');
+    if (id && typeof window.openSpotDetailModal === 'function') {
+      window.openSpotDetailModal(id);
+    }
+  }
+});
+

@@ -900,6 +900,8 @@ function confirmCostumeDecision(shopName, costumeTitle, charName, charId, munId,
     if (pipeBtn) {
       pipeBtn.click();
     }
+  }
+}
 
 /**
  * 印刷用PDF出力
