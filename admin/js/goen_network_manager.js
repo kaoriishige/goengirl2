@@ -469,91 +469,13 @@ function filterGoenSpots() {
 }
 
 // 施設詳細＆非公開情報モーダル
-async function openSpotDetailModal(spotId) {
-  let modalArea = document.getElementById('goen-modal-area');
-  if (!modalArea) {
-    modalArea = document.createElement('div');
-    modalArea.id = 'goen-modal-area';
-    document.body.appendChild(modalArea);
-  }
-  modalArea.style.display = 'block';
-  modalArea.style.position = 'relative';
-  modalArea.style.zIndex = '999999';
-
-  modalArea.innerHTML = `
-    <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.7); backdrop-filter:blur(3px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) closeGoenModal();">
-      <div class="modal-dialog" style="background:#ffffff; border-radius:12px; width:100%; max-width:820px; max-height:88vh; overflow-y:auto; box-shadow:0 16px 48px rgba(0,0,0,0.3); padding:24px; position:relative; z-index:1000000;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ebecf0; padding-bottom:12px; margin-bottom:16px;">
-          <div>
-            <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">🏢 施設詳細・権利許諾・公式URL</span>
-            <h3 style="margin:4px 0 0; font-size:19px; font-weight:800; color:#0f172a;">施設詳細・権利許諾・非公開情報</h3>
-            <small style="color:#6b778c; font-size:11px;">ID: <code>${escapeHtml(spotId || '')}</code></small>
-          </div>
-          <button style="border:none; background:none; font-size:26px; cursor:pointer; color:#64748b; line-height:1;" onclick="closeGoenModal()">×</button>
-        </div>
-        <div id="modal-spot-detail-content">
-          <p style="text-align:center; padding:30px; font-size:14px; color:#5e6c84;">詳細情報を取得中...</p>
-        </div>
-      </div>
-    </div>
-  `;
-
-  // 公開情報と非公開情報を取得（失敗時は全ローカルストレージからフォールバック）
-  let pubRes = { ok: false }, privRes = { ok: false };
-  try {
-    [pubRes, privRes] = await Promise.all([
-      window.goenApi ? window.goenApi.getPublicSpotDetail(spotId) : Promise.resolve({ ok: false }),
-      window.goenApi ? window.goenApi.getPrivateSpotDetail(spotId) : Promise.resolve({ ok: false })
-    ]);
-  } catch (_) {}
-
-  const content = document.getElementById('modal-spot-detail-content');
-  let s = pubRes.ok ? pubRes.data.spot : null;
-  let p = privRes.ok ? privRes.data.private_info : null;
-  let permissions = privRes.ok ? (privRes.data.permissions || []) : [];
-
-  // 全ローカルストレージからの柔軟なフォールバック検索（ID/店名いずれでも合致）
+// 施設詳細＆非公開情報モーダル本体のHTML生成
+function renderModalSpotBody(s, p, permissions, spotId) {
   if (!s) {
-    const allLocal = [
-      ...(typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : []),
-      ...(function() {
-        try { return JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]'); } catch (_) { return []; }
-      })(),
-      ...(function() {
-        try { return JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || []; } catch (_) { return []; }
-      })(),
-      ...(function() {
-        try { return JSON.parse(localStorage.getItem('participant_spot_profiles') || '[]'); } catch (_) { return []; }
-      })(),
-      ...(function() {
-        try { return JSON.parse(localStorage.getItem('goen_girl_partner_db') || '[]'); } catch (_) { return []; }
-      })(),
-      ...(Array.isArray(allSpotsCache) ? allSpotsCache : [])
-    ];
-    s = allLocal.find(x => x && (
-      x.spot_id === spotId || 
-      x.id === spotId || 
-      x.name === spotId || 
-      (spotId && x.name && x.name.includes(spotId)) || 
-      (spotId && x.spot_id && spotId.includes(x.spot_id))
-    ));
-    if (s) {
-      const priv = s.private_info || {};
-      p = {
-        contact_person_name: priv.contact_person_name || s.contact_person_name || '未登録',
-        contact_person_role: priv.contact_person_role || s.contact_person_role || '役職なし',
-        contact_phone: priv.contact_phone || s.contact_phone || '未登録',
-        contact_email: priv.contact_email || s.contact_email || ''
-      };
-    }
+    return `<p style="color:red; padding:20px; text-align:center;">施設情報が見つかりませんでした (ID/店名: ${escapeHtml(spotId || '')})</p>`;
   }
 
-  if (!s) {
-    content.innerHTML = `<p style="color:red; padding:20px; text-align:center;">施設情報が見つかりませんでした (ID/店名: ${escapeHtml(spotId || '')})</p>`;
-    return;
-  }
-
-  content.innerHTML = `
+  return `
     <!-- 🌐 公式URL・各種SNSリンク連携（AI自動抽出モデル） -->
     <div style="background: #f0f7ff; border: 1px solid #b3d4ff; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 4px;">
@@ -596,7 +518,7 @@ async function openSpotDetailModal(spotId) {
       <table style="width:100%; font-size:13px; border-collapse:collapse;">
         <tr><th style="text-align:left; width:25%;">施設名</th><td><strong>${escapeHtml(s.name)}</strong> (${escapeHtml(s.name_kana || s.name)})</td></tr>
         <tr><th style="text-align:left;">所在地</th><td>${escapeHtml(s.address)}</td></tr>
-        <tr><th style="text-align:left;">カテゴリー</th><td>${escapeHtml(s.category)}</td></tr>
+        <tr><th style="text-align:left;">カテゴリー</th><td>${escapeHtml(s.category || '未設定')}</td></tr>
         <tr><th style="text-align:left;">体験内容</th><td>${escapeHtml(s.experience || '未設定')}</td></tr>
         <tr><th style="text-align:left;">営業時間/定休</th><td>${escapeHtml(s.business_hours || '未設定')} / ${escapeHtml(s.holiday || '未設定')}</td></tr>
         <tr><th style="text-align:left;">制作適格性</th><td>${s.is_video_ready ? '<span style="color:green; font-weight:700;">制作可能</span>' : '<span style="color:red; font-weight:700;">制作不可</span>'}</td></tr>
@@ -614,7 +536,7 @@ async function openSpotDetailModal(spotId) {
           <tr><th style="text-align:left;">情報確認日</th><td>${escapeHtml(p.source_info_verified_at || '未確認')}</td></tr>
           <tr><th style="text-align:left;">内部メモ</th><td>${escapeHtml(p.internal_memo || 'なし')}</td></tr>
         </table>
-      ` : '<p style="color:red;">非公開情報の権限がありません（403 Forbidden）</p>'}
+      ` : '<p style="color:#5e6c84; font-size:12px;">非公開情報（担当者・電話番号等）は未登録です</p>'}
     </div>
 
     <!-- 許可証跡セクション -->
@@ -659,6 +581,98 @@ async function openSpotDetailModal(spotId) {
       </button>
     </div>
   `;
+}
+
+// 施設詳細＆非公開情報モーダル
+async function openSpotDetailModal(spotId) {
+  let modalArea = document.getElementById('goen-modal-area');
+  if (!modalArea) {
+    modalArea = document.createElement('div');
+    modalArea.id = 'goen-modal-area';
+    document.body.appendChild(modalArea);
+  }
+  modalArea.style.display = 'block';
+  modalArea.style.position = 'relative';
+  modalArea.style.zIndex = '999999';
+
+  // 1. まずローカルデータから即座に施設データを取得（0ミリ秒・フリーズ完全防止）
+  const allLocal = [
+    ...(typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : []),
+    ...(function() {
+      try { return JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]'); } catch (_) { return []; }
+    })(),
+    ...(function() {
+      try { return JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || []; } catch (_) { return []; }
+    })(),
+    ...(function() {
+      try { return JSON.parse(localStorage.getItem('participant_spot_profiles') || '[]'); } catch (_) { return []; }
+    })(),
+    ...(function() {
+      try { return JSON.parse(localStorage.getItem('goen_girl_partner_db') || '[]'); } catch (_) { return []; }
+    })(),
+    ...(Array.isArray(allSpotsCache) ? allSpotsCache : [])
+  ];
+
+  let s = allLocal.find(x => x && (
+    x.spot_id === spotId || 
+    x.id === spotId || 
+    x.name === spotId || 
+    (spotId && x.name && x.name.includes(spotId)) || 
+    (spotId && x.spot_id && spotId.includes(x.spot_id))
+  ));
+
+  let p = null;
+  let permissions = [];
+
+  if (s) {
+    const priv = s.private_info || {};
+    p = {
+      contact_person_name: priv.contact_person_name || s.contact_person_name || '未登録',
+      contact_person_role: priv.contact_person_role || s.contact_person_role || '役職なし',
+      contact_phone: priv.contact_phone || s.contact_phone || '未登録',
+      contact_email: priv.contact_email || s.contact_email || ''
+    };
+  }
+
+  // 2. モーダルを即座に描画（ローカルデータがあれば待たずに0秒で表示完了）
+  modalArea.innerHTML = `
+    <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.7); backdrop-filter:blur(3px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) closeGoenModal();">
+      <div class="modal-dialog" style="background:#ffffff; border-radius:12px; width:100%; max-width:820px; max-height:88vh; overflow-y:auto; box-shadow:0 16px 48px rgba(0,0,0,0.3); padding:24px; position:relative; z-index:1000000;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ebecf0; padding-bottom:12px; margin-bottom:16px;">
+          <div>
+            <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">🏢 施設詳細・権利許諾・公式URL</span>
+            <h3 style="margin:4px 0 0; font-size:19px; font-weight:800; color:#0f172a;">施設詳細・権利許諾・非公開情報</h3>
+            <small style="color:#6b778c; font-size:11px;">ID: <code>${escapeHtml(spotId || (s ? s.spot_id : ''))}</code></small>
+          </div>
+          <button style="border:none; background:none; font-size:26px; cursor:pointer; color:#64748b; line-height:1;" onclick="closeGoenModal()">×</button>
+        </div>
+        <div id="modal-spot-detail-content">
+          ${s ? renderModalSpotBody(s, p, permissions, spotId) : '<p style="text-align:center; padding:30px; font-size:14px; color:#5e6c84;">詳細情報を取得中...</p>'}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // 3. ローカルデータに無い場合のみ、または補完として最大300msのタイムアウト付きでAPIから取得
+  if (!s && window.goenApi) {
+    try {
+      const timeoutPromise = new Promise(resolve => setTimeout(() => resolve({ ok: false }), 300));
+      const [pubRes, privRes] = await Promise.all([
+        Promise.race([window.goenApi.getPublicSpotDetail(spotId), timeoutPromise]),
+        Promise.race([window.goenApi.getPrivateSpotDetail(spotId), timeoutPromise])
+      ]);
+      if (pubRes && pubRes.ok && pubRes.data && pubRes.data.spot) {
+        s = pubRes.data.spot;
+        p = privRes && privRes.ok ? privRes.data.private_info : null;
+        permissions = privRes && privRes.ok ? (privRes.data.permissions || []) : [];
+      }
+    } catch (_) {}
+
+    const content = document.getElementById('modal-spot-detail-content');
+    if (content) {
+      content.innerHTML = renderModalSpotBody(s, p, permissions, spotId);
+    }
+  }
 }
 
 // 外部連絡チャネル（Amazon SES / LINE）連携モーダル
