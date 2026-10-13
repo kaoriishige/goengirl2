@@ -337,7 +337,8 @@ function switchTab(tabId) {
   const titles = {
     dashboard: "📊 ダッシュボード",
     "monthly-videos": "① 自店の動画制作（依頼＆受取）",
-    "partner-goen-network": "② 近隣のおすすめ店舗の動画制作の許可をとる",
+    "partner-spots-list": "🤝 紹介企業・提携先一覧（動画選択）",
+    "partner-goen-network": "③ 近隣店舗の新規登録・動画許可",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 設置店まるわかりスタートガイド",
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
@@ -364,6 +365,9 @@ function switchTab(tabId) {
   }
   if (tabId === "self-network-listing" && window.renderPartnerSelfNetworkListing) {
     renderPartnerSelfNetworkListing();
+  }
+  if (tabId === "partner-spots-list" && window.renderPartnerSpotsListTab) {
+    renderPartnerSpotsListTab();
   }
 
   // モバイルメニューを閉じる
@@ -803,6 +807,13 @@ function renderDashboard() {
   if (badgeRes) badgeRes.textContent = `${pendingResCount}件`;
   const badgeInquiry = document.getElementById("badge-inquiry-count");
   if (badgeInquiry) badgeInquiry.textContent = `${inquiries.length}件`;
+  const badgePartnerSpots = document.getElementById("badge-partner-spots-count");
+  if (badgePartnerSpots && window.getAllNetworkSpotsForPartner) {
+    try {
+      const spList = window.getAllNetworkSpotsForPartner();
+      badgePartnerSpots.textContent = `${spList.length}件`;
+    } catch (_) {}
+  }
 
   // 🪧 パネルデザイン承認 ＆ 🛍️ 就労支援施設ステータス連動（運営側DBと直接連動）
   renderPartnerSupplyChainStatus(shop);
