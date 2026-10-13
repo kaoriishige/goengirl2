@@ -400,8 +400,11 @@
       });
 
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(exportData))));
-      const currentUrl = window.location.origin + window.location.pathname;
-      const fullSyncUrl = currentUrl + '?data=' + encodeURIComponent(b64);
+      
+      // スマホがQRコードから開けるよう、localhostの場合はNetlify公開URLを使用
+      const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const baseOrigin = isLocalhost ? 'https://goen-girl.netlify.app' : window.location.origin;
+      const fullSyncUrl = `${baseOrigin}/sync.html?data=${encodeURIComponent(b64)}`;
 
       document.getElementById('loading-view').style.display = 'none';
       document.getElementById('main-view').style.display = 'block';

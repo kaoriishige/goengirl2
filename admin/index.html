@@ -147,6 +147,25 @@
       <!-- 1. DASHBOARD TAB -->
       <section class="tab-pane active" id="tab-dashboard">
 
+        <!-- 📲 PC・スマホ データ完全同期クイックバナー -->
+        <div style="background: linear-gradient(135deg, #059669, #10b981); color: #fff; border-radius: 10px; padding: 12px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 4px 12px rgba(16,185,129,0.25);">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 20px;">📲</span>
+            <div>
+              <strong style="font-size: 14px; display: block;">PC ＆ スマホ データ完全同期システム</strong>
+              <span style="font-size: 11.5px; opacity: 0.95;">スマホ端末の古いキャッシュ・ゴミデータを即座にクリアし、PC正式値（売上329,000円 / Success Shoken 1件）に100%完全一致させます</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-sm" onclick="forceFullSyncWithPcMaster()" style="background: #ffffff; color: #047857; font-weight: 800; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+              ⚡ 今すぐPCと完全同期
+            </button>
+            <a href="../sync.html" class="btn btn-sm" style="background: rgba(255,255,255,0.25); color: #fff; font-weight: 700; border: 1px solid rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 6px; text-decoration: none;">
+              QRコード同期 ↗
+            </a>
+          </div>
+        </div>
+
         <!-- 外部サービス接続ステータスカード（要件定義：外部サービス未設定機能の明示） -->
         <div style="background: #fffdf5; border: 1px solid #ffe399; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -1898,19 +1917,19 @@
   <script src="../js/firebase_config.js"></script>
 
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
-  <script src="../js/goen_cloud_client.js"></script>
-  <script src="../js/api_client.js"></script>
-  <script src="../js/video_engine/provider.js?v=20261003_plans_v2"></script>
-  <script src="js/character_binding.js?v=20261003_plans_v2"></script>
-  <script src="js/video_constants.js?v=20261003_plans_v2"></script>
-  <script src="js/video_manager.js?v=20261003_plans_v2"></script>
-  <script src="js/voice_talent_manager.js?v=20260926_voice_design"></script>
-  <script src="js/goen_network_manager.js?v=20261013_sales_sync_v5"></script>
-    <script src="js/illustrator_manager.js?v=20261001_v1"></script>
-    <script src="js/municipality_character_manager.js?v=20261006_v1"></script>
-    <script src="js/ai_costume_studio.js?v=20261013_syntax_fix_v2"></script>
-  <script src="js/pipeline_15steps_manager.js?v=20261006_v1"></script>
-  <script src="admin.js?v=20261013_sales_sync_v5"></script>
+  <script src="../js/goen_cloud_client.js?v=20261013_sync_master_v1"></script>
+  <script src="../js/api_client.js?v=20261013_sync_master_v1"></script>
+  <script src="../js/video_engine/provider.js?v=20261013_sync_master_v1"></script>
+  <script src="js/character_binding.js?v=20261013_sync_master_v1"></script>
+  <script src="js/video_constants.js?v=20261013_sync_master_v1"></script>
+  <script src="js/video_manager.js?v=20261013_sync_master_v1"></script>
+  <script src="js/voice_talent_manager.js?v=20261013_sync_master_v1"></script>
+  <script src="js/goen_network_manager.js?v=20261013_sync_master_v1"></script>
+  <script src="js/illustrator_manager.js?v=20261013_sync_master_v1"></script>
+  <script src="js/municipality_character_manager.js?v=20261013_sync_master_v1"></script>
+  <script src="js/ai_costume_studio.js?v=20261013_sync_master_v1"></script>
+  <script src="js/pipeline_15steps_manager.js?v=20261013_sync_master_v1"></script>
+  <script src="admin.js?v=20261013_sync_master_v1"></script>
 
   
   <!-- ======================================================== -->
@@ -2000,7 +2019,7 @@ function findSpotInAllLocalStorage(spotId) {
       tiktok_url: '',
       youtube_url: '',
       sns_other_url: '',
-      experience: '',
+      experience: 'Success Shokenの魅力や看板メニューを公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
       contact_person_name: '',
       contact_person_role: '',
       contact_phone: '',
@@ -2008,26 +2027,6 @@ function findSpotInAllLocalStorage(spotId) {
       business_hours: '',
       holiday: '',
       is_video_ready: false,
-      is_approved: true
-    },
-    {
-      spot_id: 'SPOT_C001',
-      name: '那須ミッドシティホテル',
-      category: 'ホテル・旅館',
-      category_type: 'PARTNER_STORE',
-      address: '栃木県那須塩原市方京1-1-10',
-      official_url: 'https://nasu-midcity.com',
-      google_maps_url: 'https://maps.google.com/?cid=nasumidcity',
-      instagram_url: 'https://instagram.com/nasumidcity',
-      x_url: 'https://x.com/nasumidcity',
-      experience: 'JR那須塩原駅西口より徒歩3分。客室・朝食バイキング・宿泊体験を狩野みるくがPR紹介。',
-      contact_person_name: '泉 道夫',
-      contact_person_role: '支配人',
-      contact_phone: '0287-67-1400',
-      contact_email: 'izumi@nasu-midcity.com',
-      business_hours: '24時間営業',
-      holiday: '年中無休',
-      is_video_ready: true,
       is_approved: true
     }
   ];

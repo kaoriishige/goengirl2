@@ -65,33 +65,42 @@ async function syncNetworkSpotsFromMaster() {
   if (hasFetchedRemoteSpots) return;
   hasFetchedRemoteSpots = true;
   try {
-    const res = await fetch('../data/network_spots.json?v=' + Date.now());
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        remoteNetworkSpotsCache = data;
-        try {
-          const raw = localStorage.getItem('goen_spot_registrations_v1');
-          const current = raw ? JSON.parse(raw) : [];
-          let merged = current.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
-          data.forEach(item => {
-            if (!merged.some(m => m.name === item.name || m.spot_id === item.spot_id)) {
-              merged.push(item);
-            }
-          });
-          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(merged));
-        } catch (_) {}
-
-        if (typeof renderPartnerSpotsListTab === 'function') {
-          renderPartnerSpotsListTab();
+    const candidatePaths = [
+      '../data/network_spots.json',
+      '/data/network_spots.json',
+      './data/network_spots.json',
+      'data/network_spots.json'
+    ];
+    let data = null;
+    for (const p of candidatePaths) {
+      try {
+        const res = await fetch(`${p}?v=${Date.now()}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json) && json.length > 0) {
+            data = json;
+            break;
+          }
         }
+      } catch (_) {}
+    }
+
+    if (Array.isArray(data) && data.length > 0) {
+      remoteNetworkSpotsCache = data;
+      try {
+        const validSpots = data.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
+        localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(validSpots));
+      } catch (_) {}
+
+      if (typeof renderPartnerSpotsListTab === 'function') {
+        renderPartnerSpotsListTab();
       }
     }
   } catch (_) {}
 }
 
 if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
-  setTimeout(() => { syncNetworkSpotsFromMaster(); }, 100);
+  setTimeout(() => { syncNetworkSpotsFromMaster(); }, 50);
 }
 
 /**
@@ -102,8 +111,18 @@ function getAllNetworkSpotsForPartner() {
   const seenIds = new Set();
   const seenNames = new Set();
 
+  function isObsolete(s) {
+    if (!s) return true;
+    const id = String(s.spot_id || s.id || '');
+    const name = String(s.name || s.storeName || '');
+    if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
+    if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
+    if (name.includes('那須ミッドシティホテル') || name.includes('高福寺')) return true;
+    return false;
+  }
+
   function addSpot(s) {
-    if (!s || typeof s !== 'object') return;
+    if (!s || typeof s !== 'object' || isObsolete(s)) return;
     const info = s.info || {};
     const priv = s.private_info || {};
 
@@ -161,7 +180,12 @@ function getAllNetworkSpotsForPartner() {
     });
   }
 
-  // 1. goen_spot_registrations_v1 (管理コンソール登録済み一覧)
+  // 1. リモートキャッシュ（サーバー正本: Success Shoken）
+  if (Array.isArray(remoteNetworkSpotsCache) && remoteNetworkSpotsCache.length > 0) {
+    remoteNetworkSpotsCache.forEach(addSpot);
+  }
+
+  // 2. goen_spot_registrations_v1 (管理コンソール登録済み一覧)
   try {
     const list = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
     if (Array.isArray(list) && list.length > 0) {
@@ -169,35 +193,7 @@ function getAllNetworkSpotsForPartner() {
     }
   } catch (_) {}
 
-  // 2. goen_spot_portal_db_v1 (ポータル台帳)
-  try {
-    const db = JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}');
-    if (db && Array.isArray(db.spots)) db.spots.forEach(addSpot);
-  } catch (_) {}
-
-  // 3. participant_spot_profiles
-  try {
-    const list = JSON.parse(localStorage.getItem('participant_spot_profiles') || '[]');
-    if (Array.isArray(list)) list.forEach(addSpot);
-  } catch (_) {}
-
-  // 4. goen_girl_partner_db (提携店舗台帳)
-  try {
-    const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
-    if (pDb && typeof pDb === 'object') {
-      Object.values(pDb).forEach(item => {
-        if (item && item.info) addSpot(item.info);
-        if (item && Array.isArray(item.neighbors)) item.neighbors.forEach(addSpot);
-      });
-    }
-  } catch (_) {}
-
-  // 5. リモートキャッシュ
-  if (Array.isArray(remoteNetworkSpotsCache)) {
-    remoteNetworkSpotsCache.forEach(addSpot);
-  }
-
-  // 6. デフォルトシード（スマホ初回アクセス等でストレージが空の時も確実に表示）
+  // 3. デフォルトシード（Success Shoken）
   DEFAULT_NETWORK_SEED_SPOTS.forEach(addSpot);
 
   return candidates;

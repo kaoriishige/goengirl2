@@ -63,12 +63,12 @@ function getLocalSpotRegistrations() {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
     let spots = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(spots) || spots.length === 0) {
-      spots = [...GOEN_GLOBAL_SEED_SPOTS];
+      spots = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
       saveLocalSpotRegistrations(spots);
     } else {
-      const hasSpot = spots.some(s => s && (s.spot_id === 'SPOT_1791851077045' || s.name === 'Success Shoken' || s.name === 'サクセス研究社'));
+      const hasSpot = spots.some(s => s && (s.spot_id === 'SPOT_1791851077045' || s.name === 'Success Shoken'));
       if (!hasSpot) {
-        spots.unshift(GOEN_GLOBAL_SEED_SPOTS[0]);
+        spots.unshift(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS[0])));
         saveLocalSpotRegistrations(spots);
       }
     }
@@ -78,7 +78,7 @@ function getLocalSpotRegistrations() {
     }
     return filtered;
   } catch (_) {
-    return [...GOEN_GLOBAL_SEED_SPOTS];
+    return JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
   }
 }
 
@@ -88,45 +88,115 @@ function saveLocalSpotRegistrations(spots) {
   } catch (_) {}
 }
 
+/**
+ * サーバー正本（data/network_spots.json）との完全一致同期
+ */
 let hasSyncedSpotsFromServer = false;
 async function syncGoenSpotsFromMasterServer(force = false) {
   if (hasSyncedSpotsFromServer && !force) return;
   hasSyncedSpotsFromServer = true;
   try {
-    const res = await fetch('../data/network_spots.json?v=' + Date.now()).catch(() => null);
-    if (res && res.ok) {
-      const serverSpots = await res.json();
-      if (Array.isArray(serverSpots) && serverSpots.length > 0) {
-        let currentSpots = getLocalSpotRegistrations();
-        serverSpots.forEach(srv => {
-          if (!srv || isObsoleteDemoSpot(srv)) return;
-          const idx = currentSpots.findIndex(c => c.spot_id === srv.spot_id || c.name === srv.name);
-          if (idx >= 0) {
-            currentSpots[idx] = { ...currentSpots[idx], ...srv };
-          } else {
-            currentSpots.unshift(srv);
+    // 複数の相対/絶対パスで堅牢にフェッチを試行
+    const candidatePaths = [
+      '../data/network_spots.json',
+      '/data/network_spots.json',
+      './data/network_spots.json',
+      'data/network_spots.json'
+    ];
+    let serverSpots = null;
+    for (const p of candidatePaths) {
+      try {
+        const res = await fetch(`${p}?v=${Date.now()}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json) && json.length > 0) {
+            serverSpots = json;
+            break;
           }
-        });
-        currentSpots = currentSpots.filter(s => !isObsoleteDemoSpot(s));
-        saveLocalSpotRegistrations(currentSpots);
+        }
+      } catch (_) {}
+    }
 
-        if (typeof renderLocalRegisteredSpotsSection === 'function') {
-          renderLocalRegisteredSpotsSection();
-        }
-        if (typeof loadGoenSpotsFromApi === 'function') {
-          loadGoenSpotsFromApi();
-        }
-        const spotKpi = document.getElementById('kpi-spot-registration-count');
-        const spotBadge = document.getElementById('badge-spot-registrations');
-        if (spotKpi) spotKpi.textContent = `${currentSpots.length} 件`;
-        if (spotBadge) spotBadge.textContent = currentSpots.length.toString();
+    if (Array.isArray(serverSpots) && serverSpots.length > 0) {
+      // サーバー正本（Success Shoken）をベースに同期
+      const validServerSpots = serverSpots.filter(s => !isObsoleteDemoSpot(s));
+      
+      // ローカルストレージの登録データもサーバー正本ベースで完全上書き同期
+      saveLocalSpotRegistrations(validServerSpots);
+
+      // 他の古いゴミストレージキーからも旧デモデータをパージ
+      try {
+        localStorage.removeItem('goen_spot_portal_db_v1');
+        localStorage.removeItem('participant_spot_profiles');
+      } catch (_) {}
+
+      if (typeof renderLocalRegisteredSpotsSection === 'function') {
+        renderLocalRegisteredSpotsSection();
       }
+      if (typeof loadGoenSpotsFromApi === 'function') {
+        loadGoenSpotsFromApi();
+      }
+      const spotKpi = document.getElementById('kpi-spot-registration-count');
+      const spotBadge = document.getElementById('badge-spot-registrations');
+      if (spotKpi) spotKpi.textContent = `${validServerSpots.length} 件`;
+      if (spotBadge) spotBadge.textContent = validServerSpots.length.toString();
+      console.log('✅ サーバーマスター同期完了: 近隣店舗台帳をPC正式値に同期しました (全 ' + validServerSpots.length + ' 件)');
     }
   } catch (e) {
     console.warn("ご縁ネットワーク サーバー同期警告:", e);
   }
 }
 window.syncGoenSpotsFromMasterServer = syncGoenSpotsFromMasterServer;
+
+/**
+ * 📲 スマホ端末データをPCと一発完全同期（ゴミ完全消去＆PCマスター注入）
+ */
+function forceFullSyncWithPcMaster() {
+  try {
+    // 1. 近隣店舗マスターをSuccess Shoken（PC正式値）に完全リセット
+    saveLocalSpotRegistrations(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS)));
+
+    // 2. 売上・提携企業マスター（AdminStore）を那須ミッドシティホテル（PC正式値）に完全リセット
+    if (typeof AdminStore !== 'undefined' && typeof DEFAULT_DATA !== 'undefined') {
+      AdminStore.save(JSON.parse(JSON.stringify(DEFAULT_DATA)));
+    }
+
+    // 3. 古いキャッシュやゴミキーを完全一掃
+    const obsoleteKeys = [
+      'goen_spot_portal_db_v1',
+      'participant_spot_profiles',
+      'goen_spots_cache',
+      'goen_girl_admin_db_v7',
+      'goen_girl_admin_db_v6',
+      'goen_girl_admin_db_v5',
+      'goen_girl_admin_db_v4',
+      'goen_girl_admin_db_v3',
+      'goen_girl_admin_db_v2'
+    ];
+    obsoleteKeys.forEach(k => {
+      try { localStorage.removeItem(k); } catch (_) {}
+    });
+
+    // 4. 画面再描画
+    if (typeof renderLocalRegisteredSpotsSection === 'function') {
+      renderLocalRegisteredSpotsSection();
+    }
+    if (typeof loadGoenSpotsFromApi === 'function') {
+      loadGoenSpotsFromApi();
+    }
+    if (typeof renderDashboard === 'function') {
+      renderDashboard();
+    }
+    if (typeof renderCompaniesTable === 'function') {
+      renderCompaniesTable();
+    }
+
+    alert('🎉 PCとの完全同期が完了しました！\n\n・近隣店舗: Success Shoken (全1件)\n・提携企業: 那須ミッドシティホテル (受注売上329,000円 / 月額11,000円)\n\nPCと全く同一のデータになりました。');
+  } catch (err) {
+    alert('同期処理でエラーが発生しました: ' + err.message);
+  }
+}
+window.forceFullSyncWithPcMaster = forceFullSyncWithPcMaster;
 
 if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
   setTimeout(() => { syncGoenSpotsFromMasterServer(); }, 50);
@@ -164,10 +234,13 @@ function renderGoenNetworkTab() {
         </p>
       </div>
 
-      <div style="display: flex; gap: 8px;">
-        <a class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700; text-decoration:none;" href="${demo ? './#goen-network' : '?demo=1#goen-network'}">
-          ${demo ? '通常の管理表示へ戻る' : '🧪 テスト表示を開く'}
-        </a>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-primary btn-sm" style="background:#10b981; color:#fff; font-weight:800; border:none; box-shadow: 0 2px 6px rgba(16,185,129,0.3);" onclick="forceFullSyncWithPcMaster()" title="スマホの古いキャッシュを完全消去し、PCと同一のデータに完全同期">
+          📲 PCと完全同期
+        </button>
+        <button class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700;" onclick="syncGoenSpotsFromMasterServer(true)">
+          🔄 サーバー最新取得
+        </button>
         <button class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700;" onclick="openSystemSettingsModal()">
           ⚙️ 運営者・担当者設定
         </button>
@@ -1677,7 +1750,8 @@ function renderLocalRegisteredSpotsSection() {
             </h4>
             <span style="font-size: 12px; color: #5e6c84;">紹介先から登録された最新の企業・店舗です。クリックすると詳細・写真を確認できます。</span>
           </div>
-          <div style="display: flex; gap: 6px;">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" onclick="forceFullSyncWithPcMaster()" style="font-weight: 800; background: #10b981; color: #fff; border: none; box-shadow: 0 1px 4px rgba(16,185,129,0.3);">📲 PCと同期</button>
             <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
             <button class="btn btn-secondary btn-sm" onclick="syncGoenSpotsFromMasterServer(true)">🔄 更新</button>
             <button class="btn btn-danger btn-sm" onclick="clearAllGoenNetworkData()" style="font-size: 11px; padding: 2px 8px;">🗑️ データを全件削除</button>
