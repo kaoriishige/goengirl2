@@ -84,7 +84,8 @@ ${shopName}
 ▼ 動画制作・掲載許可はこちら（1分で完了）
 ${spotUrl}`;
 
-  container.innerHTML = `
+  setTimeout(renderPartnerMailSendHistory, 50);
+    container.innerHTML = `
     <div class="card" style="max-width: 780px; margin: 0 auto; box-shadow: 0 4px 16px rgba(0,0,0,0.06);">
       <div class="card-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px;">
         <h2 class="card-title" style="font-size: 19px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
@@ -108,10 +109,15 @@ ${spotUrl}`;
       <!-- 1. 相手店舗への添付URL（クリックで直接見れるリンク） -->
       <div style="background: #f0fdf4; border: 2px solid #22c55e; border-radius: 10px; padding: 18px; margin-bottom: 24px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-          <label style="font-weight: 800; font-size: 14.5px; color: #15803d; display: flex; align-items: center; gap: 6px;">
-            <span>🔗</span>
-            <span>相手店舗への添付URL（動画制作の許可・承諾ページ）</span>
-          </label>
+          <div>
+            <div style="font-weight: 800; font-size: 15px; color: #e11d48; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+              <span>▼</span> <span>動画制作・掲載許可のご登録はこちら（約1分で完了）</span>
+            </div>
+            <label style="font-weight: 800; font-size: 13px; color: #15803d; display: flex; align-items: center; gap: 6px;">
+              <span>🔗</span>
+              <span>相手店舗への添付URL（動画制作の許可・承諾ページ）</span>
+            </label>
+          </div>
           <span style="font-size: 12px; color: #15803d; font-weight: 700;">※URLをクリックして実際のページを確認できます</span>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
@@ -123,6 +129,23 @@ ${spotUrl}`;
           <a href="${spotUrl}" target="_blank" rel="noopener noreferrer" style="white-space: nowrap; font-weight: 800; font-size: 14px; background: #0284c7; color: #fff; border: none; padding: 0 20px; height: 44px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(2,132,199,0.3);">↗ ページを見る</a>
         </div>
         <small style="color: #166534; font-size: 12px; margin-top: 8px; display: block;">※上記のURLをクリックすると、相手店舗が実際にアクセスする公式承諾ページが開きます</small>
+      </div>
+
+      <!-- ⚡ 相手のメールアドレスを入れるだけで簡単メール送信 -->
+      <div style="background: linear-gradient(135deg, #fff1f2, #ffe4e6); border: 2px solid #f43f5e; border-radius: 10px; padding: 18px 20px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(244,63,94,0.12);">
+        <div style="font-size: 15px; font-weight: 800; color: #be123c; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+          <span>⚡</span> <span>相手のメールアドレスを入力して、ワンクリックで簡単メール送信！</span>
+        </div>
+        <p style="margin: 0 0 12px; font-size: 12.5px; color: #881337; line-height: 1.5;">
+          本文を手動でコピー＆ペーストする手間なし！相手店舗のメールアドレスを入力して送信ボタンを押すだけで、宛先・件名・本文（承諾URL付き）が自動セットされた状態でメールソフトが起動し、すぐに送信できます。
+        </p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <input type="email" id="partner-direct-send-email" placeholder="相手店舗のメールアドレスを入力 (例: info@partner-shop.jp)" style="flex: 1; min-width: 260px; height: 44px; padding: 0 14px; border: 1.5px solid #fb7185; border-radius: 6px; font-size: 13.5px; background: #fff; box-sizing: border-box;">
+          <button type="button" onclick="sendPartnerDirectInvitationEmail()" style="white-space: nowrap; font-weight: 800; font-size: 14px; background: #e11d48; color: #fff; border: none; padding: 0 22px; height: 44px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 10px rgba(225, 29, 72, 0.3);">
+            <span>✉️</span> <span>メールソフトを開いて送信</span>
+          </button>
+        </div>
+        <div id="partner-mail-send-history" style="margin-top: 10px; font-size: 11.5px; color: #9f1239;"></div>
       </div>
 
       <!-- 2. メール送信用の例題（そのまま使える例文テンプレート） -->
@@ -199,9 +222,55 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+
+function renderPartnerMailSendHistory() {
+  const container = document.getElementById('partner-mail-send-history');
+  if (!container) return;
+  try {
+    const logs = JSON.parse(localStorage.getItem('goen_partner_invitation_mail_logs') || '[]');
+    if (logs.length > 0) {
+      container.innerHTML = '📨 <strong>直近の送信履歴:</strong> ' + logs.slice(0, 3).map(l => `${escapeHtml(l.email)} (${escapeHtml(l.date)})`).join(' ｜ ');
+    }
+  } catch (_) {}
+}
+
+function sendPartnerDirectInvitationEmail() {
+  const emailInput = document.getElementById('partner-direct-send-email');
+  const email = (emailInput?.value || '').trim();
+  if (!email || !email.includes('@')) {
+    alert('相手店舗のメールアドレスを正しく入力してください。');
+    if (emailInput) emailInput.focus();
+    return;
+  }
+
+  const subject = document.getElementById('network-invite-email-subject')?.value || '';
+  const body = document.getElementById('network-invite-email-body')?.value || '';
+
+  const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  // 送信ログを記録
+  try {
+    const logs = JSON.parse(localStorage.getItem('goen_partner_invitation_mail_logs') || '[]');
+    logs.unshift({
+      email,
+      date: new Date().toLocaleString('ja-JP'),
+      subject
+    });
+    localStorage.setItem('goen_partner_invitation_mail_logs', JSON.stringify(logs.slice(0, 20)));
+    renderPartnerMailSendHistory();
+  } catch (_) {}
+
+  // メーラーを起動
+  window.location.href = mailtoUrl;
+
+  alert(`✅ メールソフトを起動しました！\n\n【宛先】: ${email}\n【件名】: ${subject}\n\n宛先・件名・承諾URL入り本文が自動入力されていますので、内容をご確認のうえ送信してください。`);
+}
+
 if (typeof window !== 'undefined') {
   window.renderPartnerGoenNetworkTab = renderPartnerGoenNetworkTab;
   window.copyNetworkInvitationUrl = copyNetworkInvitationUrl;
   window.copyNetworkInvitationEmail = copyNetworkInvitationEmail;
   window.copyNetworkInvitationLine = copyNetworkInvitationLine;
+  window.sendPartnerDirectInvitationEmail = sendPartnerDirectInvitationEmail;
+  window.renderPartnerMailSendHistory = renderPartnerMailSendHistory;
 }

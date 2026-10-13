@@ -116,11 +116,16 @@ function renderGoenNetworkTab() {
 
         <!-- 1. 相手店舗への添付URL（動画制作の許可・承諾ページ） -->
         <div style="background: #f0fdf4; border: 2px solid #22c55e; border-radius: 10px; padding: 16px 18px; margin-bottom: 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-            <label style="font-weight: 800; font-size: 14px; color: #15803d; display: flex; align-items: center; gap: 6px;">
-              <span>🔗</span>
-              <span>相手店舗への添付URL（動画制作の許可・承諾ページ）</span>
-            </label>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div style="font-weight: 800; font-size: 15px; color: #e11d48; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+                <span>▼</span> <span>動画制作・掲載許可のご登録はこちら（約1分で完了）</span>
+              </div>
+              <label style="font-weight: 800; font-size: 13px; color: #15803d; display: flex; align-items: center; gap: 6px;">
+                <span>🔗</span>
+                <span>相手店舗への添付URL（動画制作の許可・承諾ページ）</span>
+              </label>
+            </div>
             <span style="font-size: 12px; color: #15803d; font-weight: 700;">※相手店舗がアクセスする実際の公式承諾ページ</span>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
@@ -134,6 +139,23 @@ function renderGoenNetworkTab() {
           <small style="color: #166534; font-size: 12px; margin-top: 8px; display: block;">
             ※相手店舗様はこのページを開き、公式HP・Googleマップ・SNSのURLを入力するだけで1分で承諾・素材登録が完了します。
           </small>
+        </div>
+
+        <!-- ⚡ 相手のメールアドレスを入れるだけで簡単メール送信 -->
+        <div style="background: linear-gradient(135deg, #fff1f2, #ffe4e6); border: 2px solid #f43f5e; border-radius: 10px; padding: 18px 20px; margin-bottom: 22px; box-shadow: 0 4px 14px rgba(244,63,94,0.12);">
+          <div style="font-size: 15px; font-weight: 800; color: #be123c; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+            <span>⚡</span> <span>相手のメールアドレスを入力して、ワンクリックで簡単メール送信！</span>
+          </div>
+          <p style="margin: 0 0 12px; font-size: 12.5px; color: #881337; line-height: 1.5;">
+            相手店舗のメールアドレスを入力して「メールソフトを開いて送信」を押すだけで、宛先・件名・承諾URL入り本文が自動セットされた状態で既定のメールアプリ（Outlook / Gmail / メールアプリ等）が即座に起動します。
+          </p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <input type="email" id="admin-direct-send-email" placeholder="相手店舗のメールアドレスを入力 (例: shop-contact@example.com)" style="flex: 1; min-width: 260px; height: 44px; padding: 0 14px; border: 1.5px solid #fb7185; border-radius: 6px; font-size: 13.5px; background: #fff; box-sizing: border-box;">
+            <button type="button" onclick="sendAdminDirectInvitationEmail()" style="white-space: nowrap; font-weight: 800; font-size: 14px; background: #e11d48; color: #fff; border: none; padding: 0 22px; height: 44px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 10px rgba(225, 29, 72, 0.3);">
+              <span>✉️</span> <span>メールソフトを開いて送信</span>
+            </button>
+          </div>
+          <div id="admin-mail-send-history" style="margin-top: 10px; font-size: 11.5px; color: #9f1239;"></div>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
@@ -307,6 +329,7 @@ function renderGoenNetworkTab() {
 
   initAdminGoenSenderSelect();
   updateAdminGoenTemplates();
+  renderAdminMailSendHistory();
   renderLocalRegisteredSpotsSection();
   loadGoenSpotsFromApi();
   loadNetworkOperations();
@@ -2685,3 +2708,50 @@ window.updateAdminGoenTemplates = updateAdminGoenTemplates;
 window.copyAdminNetworkInvitationUrl = copyAdminNetworkInvitationUrl;
 window.copyAdminNetworkInvitationEmail = copyAdminNetworkInvitationEmail;
 window.copyAdminNetworkInvitationLine = copyAdminNetworkInvitationLine;
+
+function renderAdminMailSendHistory() {
+  const container = document.getElementById('admin-mail-send-history');
+  if (!container) return;
+  try {
+    const logs = JSON.parse(localStorage.getItem('goen_admin_invitation_mail_logs') || '[]');
+    if (logs.length > 0) {
+      container.innerHTML = '📨 <strong>直近の送信履歴:</strong> ' + logs.slice(0, 3).map(l => `${escapeHtml(l.email)} (${escapeHtml(l.date)})`).join(' ｜ ');
+    }
+  } catch (_) {}
+}
+
+function sendAdminDirectInvitationEmail() {
+  const emailInput = document.getElementById('admin-direct-send-email');
+  const email = (emailInput?.value || '').trim();
+  if (!email || !email.includes('@')) {
+    alert('相手店舗のメールアドレスを正しく入力してください。');
+    if (emailInput) emailInput.focus();
+    return;
+  }
+
+  const subject = document.getElementById('admin-network-invite-email-subject')?.value || '';
+  const body = document.getElementById('admin-network-invite-email-body')?.value || '';
+
+  const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  // 送信ログを記録
+  try {
+    const logs = JSON.parse(localStorage.getItem('goen_admin_invitation_mail_logs') || '[]');
+    logs.unshift({
+      email,
+      date: new Date().toLocaleString('ja-JP'),
+      subject
+    });
+    localStorage.setItem('goen_admin_invitation_mail_logs', JSON.stringify(logs.slice(0, 20)));
+    renderAdminMailSendHistory();
+  } catch (_) {}
+
+  // メーラーを起動
+  window.location.href = mailtoUrl;
+
+  alert(`✅ メールソフトを起動しました！\n\n【宛先】: ${email}\n【件名】: ${subject}\n\n宛先・件名・承諾URL入り本文が自動入力されていますので、内容をご確認のうえ送信してください。`);
+}
+
+window.sendAdminDirectInvitationEmail = sendAdminDirectInvitationEmail;
+window.renderAdminMailSendHistory = renderAdminMailSendHistory;
+

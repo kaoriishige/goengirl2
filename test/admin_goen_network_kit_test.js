@@ -16,6 +16,14 @@ assert(goenManagerJs.includes('近隣店舗の新規登録・動画制作の許�
 assert(goenManagerJs.includes('openNewSpotModal()'), '新規登録モーダル起動ボタンが含まれていること');
 assert(goenManagerJs.includes('copyAdminNetworkInvitationUrl'), 'URLコピー関数が含まれていること');
 assert(goenManagerJs.includes('copyAdminNetworkInvitationEmail'), 'メールコピー関数が含まれていること');
-assert(goenManagerJs.includes('copyAdminNetworkInvitationLine'), 'LINEコピー関数が含まれていること');
+assert(goenManagerJs.includes('color: #e11d48'), 'goen_network_manager.js にピンク文字スタイルが含まれていること');
+assert(goenManagerJs.includes('admin-direct-send-email'), 'goen_network_manager.js に簡単メール送信の宛先入力欄があること');
+assert(goenManagerJs.includes('sendAdminDirectInvitationEmail'), 'goen_network_manager.js に直接メール送信関数があること');
 
-console.log('✅ 運営管理ページ「近隣店舗の新規登録・動画許可」実装テスト ALL PASS！');
+// 4. partner/js/partner_goen_network.js の検証
+const partnerGoenJs = fs.readFileSync(path.join(__dirname, '..', 'partner', 'js', 'partner_goen_network.js'), 'utf8');
+assert(partnerGoenJs.includes('color: #e11d48'), 'partner_goen_network.js にピンク文字スタイルが含まれていること');
+assert(partnerGoenJs.includes('partner-direct-send-email'), 'partner_goen_network.js に簡単メール送信の宛先入力欄があること');
+assert(partnerGoenJs.includes('sendPartnerDirectInvitationEmail'), 'partner_goen_network.js に直接メール送信関数があること');
+
+console.log('✅ 運営＆提携店舗「近隣店舗の新規登録・動画許可（ピンク文字＆簡単メール送信）」テスト ALL PASS！');
