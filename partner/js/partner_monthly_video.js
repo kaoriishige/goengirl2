@@ -686,21 +686,18 @@ function renderMonthlyQuotaMeter() {
     projects = window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
   }
 
-  // スロットの割り当て判定（4本）
-  const slot1 = projects.find(p => p.slot_no === 1) || { slot_no: 1, type: 'self', title: '自店PR 1本目', status: '空き枠' };
-  const slot2 = projects.find(p => p.slot_no === 2) || { slot_no: 2, type: 'self', title: '自店PR 2本目', status: '空き枠' };
-  const slot3 = projects.find(p => p.slot_no === 3) || { slot_no: 3, type: 'spot', title: '近隣紹介 1本目', target_spot: '', status: '空き枠' };
-  const slot4 = projects.find(p => p.slot_no === 4) || { slot_no: 4, type: 'spot', title: '近隣紹介 2本目', target_spot: '', status: '空き枠' };
+  // スロット1〜4の割り当て判定（自店4本もOK、組み合わせ自由設計）
+  const slots = [1, 2, 3, 4].map(slotNo => {
+    const p = projects.find(item => item.slot_no === slotNo);
+    if (p) return p;
+    return { slot_no: slotNo, status: '空き枠' };
+  });
 
-  const slots = [slot1, slot2, slot3, slot4];
-
-  // 使用状況の集計
-  const selfUsed = (slot1.status !== '空き枠' ? 1 : 0) + (slot2.status !== '空き枠' ? 1 : 0);
-  const spotUsed = (slot3.status !== '空き枠' ? 1 : 0) + (slot4.status !== '空き枠' ? 1 : 0);
+  // 使用状況の集計（自店・近隣どちらでも4本まで自由）
+  const selfUsed = slots.filter(s => s.status !== '空き枠' && s.type === 'self').length;
+  const spotUsed = slots.filter(s => s.status !== '空き枠' && s.type === 'spot').length;
   const totalUsed = selfUsed + spotUsed;
-  const totalRemaining = 4 - totalUsed;
-  const selfRemaining = 2 - selfUsed;
-  const spotRemaining = 2 - spotUsed;
+  const totalRemaining = Math.max(0, 4 - totalUsed);
 
   const isFull = totalUsed >= 4;
 
@@ -709,10 +706,11 @@ function renderMonthlyQuotaMeter() {
       <!-- ヘッダー -->
       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1.5px solid #f1f5f9; padding-bottom: 14px;">
         <div>
-          <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-bottom: 3px; display: flex; align-items: center; gap: 6px;">
+          <div style="font-size: 11.5px; font-weight: 800; color: #0284c7; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
             <span>📋</span> <span>ご契約プラン：月4本制作プラン（基本料金内・追加費用なし）</span>
+            <span style="background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px; font-weight: 800;">✨ 自店4本すべてでも、近隣紹介との自由な組み合わせでもOK！</span>
           </div>
-          <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span>📊</span> <span>${targetMonthLabel} 動画制作枠メーター（全4枠）</span>
             <span style="font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700; background: ${isFull ? '#dcfce7; color: #166534;' : '#e0f2fe; color: #0369a1;'};">
               ${isFull ? '✔ 今月4枠すべて確定済み' : `残り枠: あと ${totalRemaining} 本`}
@@ -721,14 +719,14 @@ function renderMonthlyQuotaMeter() {
         </div>
         <div style="text-align: right; font-size: 12px; color: #64748b;">
           <div>毎月1日〜末日サイクル（翌月枠へ自動更新）</div>
-          <strong style="color: #0f172a;">自店PR枠: 残り${selfRemaining}本 ｜ 近隣紹介枠: 残り${spotRemaining}本</strong>
+          <strong style="color: #0f172a; font-size: 13px;">内訳: 自店PR ${selfUsed}本 ＋ 近隣紹介 ${spotUsed}本（計 ${totalUsed}/4本）</strong>
         </div>
       </div>
 
       <!-- メータープログレスバー -->
       <div style="margin-bottom: 18px;">
         <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
-          <span>今月の消化状況：${totalUsed} / 4枠 使用中</span>
+          <span>今月の消化状況：${totalUsed} / 4枠 使用中（自店 ${selfUsed}本 ｜ 近隣紹介 ${spotUsed}本）</span>
           <span style="color: ${isFull ? '#10b981' : '#0284c7'};">${totalUsed * 25}% 完了</span>
         </div>
         <div style="width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex;">
@@ -737,28 +735,28 @@ function renderMonthlyQuotaMeter() {
       </div>
 
       <!-- 4枠スロットカードグリッド -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-bottom: 16px;">
         ${slots.map((s, idx) => {
           const isSlotUsed = s.status !== '空き枠';
           const isSelf = s.type === 'self';
-          const labelType = isSelf ? '自店PR枠' : '近隣紹介枠';
-          const badgeBg = isSelf ? '#e0f2fe' : '#fef3c7';
-          const badgeColor = isSelf ? '#0369a1' : '#92400e';
+          const labelType = isSlotUsed ? (isSelf ? '自店PR枠' : '近隣紹介枠') : '自由選択枠（自店/近隣どちらもOK）';
+          const badgeBg = isSlotUsed ? (isSelf ? '#e0f2fe' : '#fef3c7') : '#f1f5f9';
+          const badgeColor = isSlotUsed ? (isSelf ? '#0369a1' : '#92400e') : '#475569';
 
           return `
-            <div style="background: ${isSlotUsed ? '#f8fafc' : '#ffffff'}; border: 1.5px solid ${isSlotUsed ? '#cbd5e1' : '#93c5fd'}; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+            <div style="background: ${isSlotUsed ? '#f8fafc' : '#ffffff'}; border: 1.5px solid ${isSlotUsed ? '#cbd5e1' : '#38bdf8'}; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
               <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                   <span style="font-size: 10.5px; font-weight: 800; background: ${badgeBg}; color: ${badgeColor}; padding: 2px 7px; border-radius: 4px;">
                     枠${idx + 1}【${labelType}】
                   </span>
-                  <span style="font-size: 11px; font-weight: 700; color: ${isSlotUsed ? (s.status === '納品済み' ? '#059669' : '#0284c7') : '#94a3b8'};">
-                    ${isSlotUsed ? (s.status === '納品済み' ? '✔ 納品済み' : '🎬 制作完了・確認待ち') : '⚪ 空き枠'}
+                  <span style="font-size: 11px; font-weight: 700; color: ${isSlotUsed ? (s.status === '納品済み' ? '#059669' : '#0284c7') : '#0284c7'};">
+                    ${isSlotUsed ? (s.status === '納品済み' ? '✔ 納品済み' : '🎬 制作完了・確認待ち') : '⚪ 空き枠（依頼可能）'}
                   </span>
                 </div>
 
                 <div style="font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 4px;">
-                  ${isSlotUsed ? escapeHtml(s.target_spot ? `${s.target_spot} 様の紹介` : s.title) : `${labelType}の依頼が可能です`}
+                  ${isSlotUsed ? escapeHtml(s.target_spot ? `${s.target_spot} 様の紹介` : s.title) : '自店PR または 近隣紹介のいずれでも依頼可能'}
                 </div>
 
                 ${isSlotUsed ? `
@@ -766,27 +764,26 @@ function renderMonthlyQuotaMeter() {
                     ${escapeHtml(s.hook_3sec || s.script_summary || 'AIと運営がURL情報を元に動画制作')}
                   </div>
                 ` : `
-                  <div style="font-size: 11px; color: #94a3b8; line-height: 1.3;">
-                    ${isSelf ? '公式HPやGoogleページのURLを入れるだけで即座に制作されます' : '紹介先企業・店舗一覧から選んでワンクリックで依頼できます'}
+                  <div style="font-size: 11px; color: #64748b; line-height: 1.3;">
+                    自店PR動画として4本目まで追加することも、近隣の提携店舗を紹介することも自由です。
                   </div>
                 `}
               </div>
 
               <!-- スロットアクション -->
-              <div style="margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 8px; display: flex; justify-content: flex-end;">
+              <div style="margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 8px; display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
                 ${isSlotUsed ? `
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('partner-monthly-video-container')?.scrollIntoView({behavior:'smooth'})" style="font-size: 11px; padding: 3px 8px; font-weight: 700;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('partner-monthly-video-container')?.scrollIntoView({behavior:'smooth'})" style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
                     ▶ 動画を確認・承認
                   </button>
-                ` : (isSelf ? `
-                  <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('form-video-request')?.scrollIntoView({behavior:'smooth'})" style="font-size: 11px; padding: 4px 10px; font-weight: 800; background: #0284c7; color:#fff; border:none; border-radius:4px; cursor:pointer;">
-                    ＋ 自店URLを入れて依頼
-                  </button>
                 ` : `
-                  <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('partner-spots-list')" style="font-size: 11px; padding: 4px 10px; font-weight: 800; background: #b45309; color:#fff; border:none; border-radius:4px; cursor:pointer;">
-                    ＋ 紹介企業から選ぶ
+                  <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('form-video-request')?.scrollIntoView({behavior:'smooth'})" style="font-size: 11px; padding: 4px 9px; font-weight: 800; background: #0284c7; color:#fff; border:none; border-radius:4px; cursor:pointer;">
+                    ＋ 自店PRで依頼
                   </button>
-                `)}
+                  <button type="button" class="btn btn-warning btn-sm" onclick="switchTab('partner-spots-list')" style="font-size: 11px; padding: 4px 9px; font-weight: 800; background: #ffab00; color:#172b4d; border:none; border-radius:4px; cursor:pointer;">
+                    ＋ 近隣紹介で依頼
+                  </button>
+                `}
               </div>
             </div>
           `;
@@ -799,7 +796,7 @@ function renderMonthlyQuotaMeter() {
           ${isFull ? `
             <span>🎉 <strong>今月（${targetMonthLabel}）の4枠はすべて確定済みです！</strong> 画面下の「①-2 確認・納品」から完成動画の試聴・ワンタップ承認を行ってください。</span>
           ` : `
-            <span>💡 <strong>空き枠があります（残り ${totalRemaining} 本）</strong>：下の自店URLフォーム、または「紹介企業一覧」から希望の店舗を選んで動画をご依頼ください。</span>
+            <span>💡 <strong>空き枠があります（残り ${totalRemaining} 本）</strong>：自店の公式URLを入れて自店PR動画（最大4本OK）を依頼するか、または「紹介企業一覧」から希望の店舗を選んで動画をご依頼ください。</span>
           `}
         </div>
         <div style="font-size: 11px; color: #64748b;">

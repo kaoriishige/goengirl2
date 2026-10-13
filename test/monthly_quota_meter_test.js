@@ -49,4 +49,16 @@ assert(renderedHtml.includes('動画制作枠メーター'), 'メータータイ
 assert(renderedHtml.includes('4 / 4枠 使用中'), '4枠使用中と判定されること');
 assert(renderedHtml.includes('南ヶ丘牧場'), 'スロット3に南ヶ丘牧場が反映されていること');
 
-console.log('✅ 月4本制作枠メーター単体テスト PASS！');
+// 自店4本の場合のテスト
+context.window.videoStore.getProjects = () => [
+  { slot_no: 1, type: 'self', title: '看板メニュー特製料理', status: '店舗確認待ち' },
+  { slot_no: 2, type: 'self', title: '客室と館内設備紹介', status: '店舗確認待ち' },
+  { slot_no: 3, type: 'self', title: 'アクセスと周辺観光案内', status: '店舗確認待ち' },
+  { slot_no: 4, type: 'self', title: 'スタッフのこだわりインタビュー', status: '店舗確認待ち' }
+];
+
+context.renderMonthlyQuotaMeter();
+assert(renderedHtml.includes('自店 4本 ｜ 近隣紹介 0本'), '自店4本すべて使用中と正しく判定されること');
+assert(renderedHtml.includes('自店4本すべてでも、近隣紹介との自由な組み合わせでもOK'), '柔軟なプラン案内が表示されること');
+
+console.log('✅ 月4本制作枠メーター（自店4本・自由組み合わせ）単体テスト PASS！');

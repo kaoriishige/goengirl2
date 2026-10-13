@@ -493,16 +493,24 @@ function setupForms() {
         return;
       }
 
+      const submitBtn = formRequest.querySelector('button[type="submit"]');
+      const targetSpotName = submitBtn?.getAttribute('data-target-spot-name') || '';
+      const isNeighborMode = Boolean(targetSpotName);
+
+      const requestType = isNeighborMode ? 'spot' : 'self';
+      const requestTheme = isNeighborMode ? `【近隣紹介】${targetSpotName} 様の紹介動画制作` : '自店の魅力PR動画制作';
+
       const requestId = "REQ_" + Date.now().toString().slice(-6);
       const newRequest = {
         id: requestId,
         date: new Date().toLocaleString("ja-JP"),
-        type: "self",
+        type: requestType,
+        target_spot: targetSpotName || undefined,
         shopName: shop.info?.name || "自店",
         hp_url: hpUrl,
         google_url: googleUrl,
         sns_url: snsUrl,
-        theme: "自店の魅力PR動画制作",
+        theme: requestTheme,
         description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}`,
         status: "制作受付済み（運営進行中）",
         created_at: new Date().toISOString()
@@ -517,8 +525,9 @@ function setupForms() {
           id: requestId,
           store_id: partnerStore.currentShopId,
           store_name: shop.info?.name || "自店",
-          theme: "自店の魅力PR動画制作",
-          type: "self",
+          theme: requestTheme,
+          type: requestType,
+          target_spot: targetSpotName || undefined,
           hp_url: hpUrl,
           google_url: googleUrl,
           sns_url: snsUrl,
@@ -574,6 +583,9 @@ function setupForms() {
       }
 
       formRequest.reset();
+      if (typeof clearSelectedSpotMode === "function") {
+        clearSelectedSpotMode();
+      }
     });
   }
 
