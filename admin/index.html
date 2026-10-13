@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>ご縁ガール 運営管理コンソール</title>
   <link rel="stylesheet" href="admin.css?v=8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
@@ -1905,5 +1908,186 @@
     <script src="js/ai_costume_studio.js?v=20261013_syntax_fix_v2"></script>
   <script src="js/pipeline_15steps_manager.js?v=20261006_v1"></script>
   <script src="admin.js?v=20261013_modal_instant_v4"></script>
+
+  <!-- ======================================================== -->
+  <!-- 🚨 キャッシュ完全無効化・即時モーダル起動エンジン（インライン直結版） -->
+  <!-- 外部JSのキャッシュ状態に一切依存せず、確実に詳細モーダルを即座に開きます -->
+  <!-- ======================================================== -->
+  <script>
+  (function() {
+    function getSafeSpots() {
+      try {
+        const s1 = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
+        const s2 = JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '{}').spots || [];
+        const s3 = JSON.parse(localStorage.getItem('participant_spot_profiles') || '[]');
+        const s4 = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '[]');
+        const s5 = (window.allSpotsCache && Array.isArray(window.allSpotsCache)) ? window.allSpotsCache : [];
+        return [...s1, ...s2, ...s3, ...s4, ...s5];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function escapeHtmlSafe(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    window.openSpotDetailModalDirectInline = function(spotId) {
+      console.log('[InlineDetail] Opening modal for:', spotId);
+      let modalArea = document.getElementById('goen-modal-area');
+      if (!modalArea) {
+        modalArea = document.createElement('div');
+        modalArea.id = 'goen-modal-area';
+        document.body.appendChild(modalArea);
+      }
+      modalArea.style.display = 'block';
+      modalArea.style.position = 'relative';
+      modalArea.style.zIndex = '9999999';
+
+      const spots = getSafeSpots();
+      const s = spots.find(x => x && (
+        x.spot_id === spotId || 
+        x.id === spotId || 
+        x.name === spotId || 
+        (spotId && x.name && x.name.includes(spotId)) || 
+        (spotId && x.spot_id && spotId.includes(x.spot_id))
+      )) || {
+        spot_id: spotId || 'SPOT_UNKNOWN',
+        name: spotId || '登録店舗・施設',
+        category: '提携店舗',
+        address: '登録住所確認中'
+      };
+
+      const priv = s.private_info || {};
+      const contactPerson = priv.contact_person_name || s.contact_person_name || '未登録';
+      const contactRole = priv.contact_person_role || s.contact_person_role || '役職なし';
+      const phone = priv.contact_phone || s.contact_phone || '未登録';
+      const email = priv.contact_email || s.contact_email || '';
+
+      modalArea.innerHTML = `
+        <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.75); backdrop-filter:blur(3px); z-index:9999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) { const a = document.getElementById('goen-modal-area'); if(a) a.innerHTML = ''; }">
+          <div class="modal-dialog" style="background:#ffffff; border-radius:12px; width:100%; max-width:820px; max-height:88vh; overflow-y:auto; box-shadow:0 16px 48px rgba(0,0,0,0.35); padding:24px; position:relative; z-index:10000000;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ebecf0; padding-bottom:12px; margin-bottom:16px;">
+              <div>
+                <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">🏢 施設詳細・権利許諾・公式URL</span>
+                <h3 style="margin:4px 0 0; font-size:19px; font-weight:800; color:#0f172a;">施設詳細・権利許諾・非公開情報</h3>
+                <small style="color:#6b778c; font-size:11px;">ID: <code>${escapeHtmlSafe(s.spot_id || spotId)}</code></small>
+              </div>
+              <button style="border:none; background:none; font-size:28px; cursor:pointer; color:#64748b; line-height:1;" onclick="const a = document.getElementById('goen-modal-area'); if(a) a.innerHTML = '';">×</button>
+            </div>
+            <div id="modal-spot-detail-content">
+              <!-- 🌐 公式URL・各種SNSリンク連携 -->
+              <div style="background: #f0f7ff; border: 1px solid #b3d4ff; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 4px;">
+                  <strong style="color: #0747a6; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
+                    <span>🌐</span> 登録された公式URL・SNS（AI自動抽出モデル）
+                  </strong>
+                  <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">動画素材ソース</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; font-size: 12px;">
+                  <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+                    <strong>🌐 公式HP:</strong><br>
+                    ${s.official_url ? `<a href="${escapeHtmlSafe(s.official_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.official_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                  </div>
+                  <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+                    <strong>🗺️ Googleマップ:</strong><br>
+                    ${s.google_maps_url ? `<a href="${escapeHtmlSafe(s.google_maps_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.google_maps_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                  </div>
+                  <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+                    <strong>📷 Instagram:</strong><br>
+                    ${s.instagram_url ? `<a href="${escapeHtmlSafe(s.instagram_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.instagram_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                  </div>
+                  <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+                    <strong>🐦 X (Twitter):</strong><br>
+                    ${s.x_url ? `<a href="${escapeHtmlSafe(s.x_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.x_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                  </div>
+                  <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+                    <strong>🎵 TikTok:</strong><br>
+                    ${s.tiktok_url ? `<a href="${escapeHtmlSafe(s.tiktok_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.tiktok_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                  </div>
+                  <div style="background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dfe1e6;">
+                    <strong>📺 YouTube:</strong><br>
+                    ${s.youtube_url ? `<a href="${escapeHtmlSafe(s.youtube_url)}" target="_blank" style="color: #0052cc; word-break: break-all;">${escapeHtmlSafe(s.youtube_url)} ↗</a>` : '<span style="color:#8993a4;">未登録</span>'}
+                  </div>
+                </div>
+              </div>
+
+              <!-- 🏢 基本公開情報 -->
+              <div style="background:#f4f5f7; border:1px solid #dfe1e6; border-radius:8px; padding:14px; margin-bottom:16px;">
+                <h4 style="margin:0 0 8px; color:#0747a6;">🏢 基本公開情報</h4>
+                <table style="width:100%; font-size:13px; border-collapse:collapse;">
+                  <tr><th style="text-align:left; width:25%; padding:4px 0;">施設名</th><td><strong>${escapeHtmlSafe(s.name)}</strong> (${escapeHtmlSafe(s.name_kana || s.name)})</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">所在地</th><td>${escapeHtmlSafe(s.address)}</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">カテゴリー</th><td>${escapeHtmlSafe(s.category || '未設定')}</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">体験内容</th><td>${escapeHtmlSafe(s.experience || '未設定')}</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">営業時間/定休</th><td>${escapeHtmlSafe(s.business_hours || '未設定')} / ${escapeHtmlSafe(s.holiday || '未設定')}</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">制作適格性</th><td>${s.is_video_ready ? '<span style="color:green; font-weight:700;">制作可能</span>' : '<span style="color:red; font-weight:700;">制作不可</span>'}</td></tr>
+                </table>
+              </div>
+
+              <!-- 🔒 非公開情報 -->
+              <div style="background:#fff0b3; border:1px solid #ffe380; border-radius:8px; padding:14px; margin-bottom:16px;">
+                <h4 style="margin:0 0 8px; color:#7c5c00;">🔒 非公開情報（担当者連絡先・内部メモ：Web公開外）</h4>
+                <table style="width:100%; font-size:13px; border-collapse:collapse;">
+                  <tr><th style="text-align:left; width:25%; padding:4px 0;">担当者氏名/役職</th><td>${escapeHtmlSafe(contactPerson)} (${escapeHtmlSafe(contactRole)})</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">電話番号</th><td>${escapeHtmlSafe(phone)}</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">メールアドレス</th><td><a href="mailto:${escapeHtmlSafe(email)}" style="color:#0052cc; font-weight:700;">${escapeHtmlSafe(email || '未登録')}</a></td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">情報確認日</th><td>${escapeHtmlSafe(priv.source_info_verified_at || '未確認')}</td></tr>
+                  <tr><th style="text-align:left; padding:4px 0;">内部メモ</th><td>${escapeHtmlSafe(priv.internal_memo || 'なし')}</td></tr>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    // グローバル関数をすべて上書き保証
+    window.openSpotDetailModal = window.openSpotDetailModalDirectInline;
+    window.openDrillSpotDirect = window.openSpotDetailModalDirectInline;
+
+    // クリックイベントのグローバル常時捕捉（キャプチャリングフェーズ最優先）
+    document.addEventListener('click', function(e) {
+      const target = e.target;
+      // 1. data-goen-detail-id を持つ要素
+      const idEl = target.closest('[data-goen-detail-id]');
+      if (idEl) {
+        const id = idEl.getAttribute('data-goen-detail-id');
+        if (id) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.openSpotDetailModalDirectInline(id);
+          return;
+        }
+      }
+      // 2. 「詳細」というテキストを含むボタンやリンク、または店名クリック
+      const btn = target.closest('button, a, strong');
+      if (btn && (btn.textContent.includes('詳細') || btn.textContent.includes('サクセス研究社'))) {
+        const onclickAttr = btn.getAttribute('onclick') || '';
+        const match = onclickAttr.match(/open(?:DrillSpotDirect|SpotDetailModal)\(['"]([^'"]+)['"]\)/);
+        if (match && match[1]) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.openSpotDetailModalDirectInline(match[1]);
+          return;
+        }
+        const card = btn.closest('div');
+        if (card) {
+          const text = card.textContent;
+          const spots = getSafeSpots();
+          const hit = spots.find(s => s && s.name && text.includes(s.name));
+          if (hit) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.openSpotDetailModalDirectInline(hit.spot_id || hit.id || hit.name);
+            return;
+          }
+        }
+      }
+    }, true);
+  })();
+  </script>
+
 </body>
 </html>
