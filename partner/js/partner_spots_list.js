@@ -293,6 +293,16 @@ function renderPartnerSpotsListTab() {
   // 自店近隣のスポット（ピックアップ候補）
   const nearbySpots = partnerSpotsState.allSpots.filter(s => (s.address || '').includes(myCity)).slice(0, 3);
 
+  // 近隣枠の残数確認
+  let spotRemainingBadge = '';
+  try {
+    const storeId = (typeof partnerStore !== 'undefined' && partnerStore.currentShopId) || 'C001';
+    const projs = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+    const usedSpot = projs.filter(p => p.slot_no === 3 || p.slot_no === 4).filter(p => p.status !== '空き枠').length;
+    const remain = Math.max(0, 2 - usedSpot);
+    spotRemainingBadge = `<span style="font-size: 11.5px; background: #fef3c7; color: #92400e; padding: 3px 9px; border-radius: 4px; font-weight: 700; border: 1px solid #fde68a;">🤝 今月の近隣紹介枠: 残り ${remain} 本</span>`;
+  } catch (_) {}
+
   container.innerHTML = `
     <div style="max-width: 1140px; margin: 0 auto;">
 
@@ -302,6 +312,7 @@ function renderPartnerSpotsListTab() {
           <div>
             <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
               <span>🌸</span> <span>地域・全国みんなで紹介し合う相互PRネットワーク</span>
+              ${spotRemainingBadge}
             </div>
             <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
               <span>🤝</span> <span>紹介先・提携企業一覧（ご縁ネットワーク）</span>

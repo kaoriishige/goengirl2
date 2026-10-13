@@ -2,7 +2,21 @@
  * ご縁ガール 企業・店舗パートナー用：月次4本進行統合マネージャー（5〜10分で完了するゼロ負担設計）
  */
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 function renderPartnerMonthlyVideoSection() {
+  // 月4本枠メーターの描画
+  if (typeof renderMonthlyQuotaMeter === "function") {
+    renderMonthlyQuotaMeter();
+  }
   const container = document.getElementById("partner-monthly-video-container");
   if (!container) return;
 
@@ -648,8 +662,157 @@ function triggerAutoApprovalSimulation(storeId = "C001") {
   }
 }
 
+
+/**
+ * 📊 月4本 動画制作枠メーター（残枠・スロット管理コンポーネント）
+ * 提携店舗が「今月何本使っていて、あと何本残っているのか」をひと目で確認・操作できる
+ */
+function renderMonthlyQuotaMeter() {
+  const container = document.getElementById("partner-monthly-quota-meter-container");
+  if (!container) return;
+
+  const currentShop = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const storeId = currentShop?.info?.id || "C001";
+  const storeName = currentShop?.info?.name || "那須ミッドシティホテル";
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonthNum = now.getMonth() + 1;
+  const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
+
+  // プロジェクト（制作スロット4本）
+  let projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+  if (projects.length === 0 && window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === 'function') {
+    projects = window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
+  }
+
+  // スロットの割り当て判定（4本）
+  const slot1 = projects.find(p => p.slot_no === 1) || { slot_no: 1, type: 'self', title: '自店PR 1本目', status: '空き枠' };
+  const slot2 = projects.find(p => p.slot_no === 2) || { slot_no: 2, type: 'self', title: '自店PR 2本目', status: '空き枠' };
+  const slot3 = projects.find(p => p.slot_no === 3) || { slot_no: 3, type: 'spot', title: '近隣紹介 1本目', target_spot: '', status: '空き枠' };
+  const slot4 = projects.find(p => p.slot_no === 4) || { slot_no: 4, type: 'spot', title: '近隣紹介 2本目', target_spot: '', status: '空き枠' };
+
+  const slots = [slot1, slot2, slot3, slot4];
+
+  // 使用状況の集計
+  const selfUsed = (slot1.status !== '空き枠' ? 1 : 0) + (slot2.status !== '空き枠' ? 1 : 0);
+  const spotUsed = (slot3.status !== '空き枠' ? 1 : 0) + (slot4.status !== '空き枠' ? 1 : 0);
+  const totalUsed = selfUsed + spotUsed;
+  const totalRemaining = 4 - totalUsed;
+  const selfRemaining = 2 - selfUsed;
+  const spotRemaining = 2 - spotUsed;
+
+  const isFull = totalUsed >= 4;
+
+  container.innerHTML = `
+    <div class="card" style="background: #ffffff; border: 2px solid ${isFull ? '#10b981' : '#0284c7'}; border-radius: 12px; padding: 20px 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.05);">
+      <!-- ヘッダー -->
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1.5px solid #f1f5f9; padding-bottom: 14px;">
+        <div>
+          <div style="font-size: 11px; font-weight: 800; color: #0284c7; margin-bottom: 3px; display: flex; align-items: center; gap: 6px;">
+            <span>📋</span> <span>ご契約プラン：月4本制作プラン（基本料金内・追加費用なし）</span>
+          </div>
+          <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+            <span>📊</span> <span>${targetMonthLabel} 動画制作枠メーター（全4枠）</span>
+            <span style="font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700; background: ${isFull ? '#dcfce7; color: #166534;' : '#e0f2fe; color: #0369a1;'};">
+              ${isFull ? '✔ 今月4枠すべて確定済み' : `残り枠: あと ${totalRemaining} 本`}
+            </span>
+          </h3>
+        </div>
+        <div style="text-align: right; font-size: 12px; color: #64748b;">
+          <div>毎月1日〜末日サイクル（翌月枠へ自動更新）</div>
+          <strong style="color: #0f172a;">自店PR枠: 残り${selfRemaining}本 ｜ 近隣紹介枠: 残り${spotRemaining}本</strong>
+        </div>
+      </div>
+
+      <!-- メータープログレスバー -->
+      <div style="margin-bottom: 18px;">
+        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
+          <span>今月の消化状況：${totalUsed} / 4枠 使用中</span>
+          <span style="color: ${isFull ? '#10b981' : '#0284c7'};">${totalUsed * 25}% 完了</span>
+        </div>
+        <div style="width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex;">
+          <div style="width: ${totalUsed * 25}%; background: linear-gradient(90deg, #0284c7, #10b981); transition: width 0.3s ease;"></div>
+        </div>
+      </div>
+
+      <!-- 4枠スロットカードグリッド -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px;">
+        ${slots.map((s, idx) => {
+          const isSlotUsed = s.status !== '空き枠';
+          const isSelf = s.type === 'self';
+          const labelType = isSelf ? '自店PR枠' : '近隣紹介枠';
+          const badgeBg = isSelf ? '#e0f2fe' : '#fef3c7';
+          const badgeColor = isSelf ? '#0369a1' : '#92400e';
+
+          return `
+            <div style="background: ${isSlotUsed ? '#f8fafc' : '#ffffff'}; border: 1.5px solid ${isSlotUsed ? '#cbd5e1' : '#93c5fd'}; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <span style="font-size: 10.5px; font-weight: 800; background: ${badgeBg}; color: ${badgeColor}; padding: 2px 7px; border-radius: 4px;">
+                    枠${idx + 1}【${labelType}】
+                  </span>
+                  <span style="font-size: 11px; font-weight: 700; color: ${isSlotUsed ? (s.status === '納品済み' ? '#059669' : '#0284c7') : '#94a3b8'};">
+                    ${isSlotUsed ? (s.status === '納品済み' ? '✔ 納品済み' : '🎬 制作完了・確認待ち') : '⚪ 空き枠'}
+                  </span>
+                </div>
+
+                <div style="font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 4px;">
+                  ${isSlotUsed ? escapeHtml(s.target_spot ? `${s.target_spot} 様の紹介` : s.title) : `${labelType}の依頼が可能です`}
+                </div>
+
+                ${isSlotUsed ? `
+                  <div style="font-size: 11px; color: #64748b; line-height: 1.3;">
+                    ${escapeHtml(s.hook_3sec || s.script_summary || 'AIと運営がURL情報を元に動画制作')}
+                  </div>
+                ` : `
+                  <div style="font-size: 11px; color: #94a3b8; line-height: 1.3;">
+                    ${isSelf ? '公式HPやGoogleページのURLを入れるだけで即座に制作されます' : '紹介先企業・店舗一覧から選んでワンクリックで依頼できます'}
+                  </div>
+                `}
+              </div>
+
+              <!-- スロットアクション -->
+              <div style="margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 8px; display: flex; justify-content: flex-end;">
+                ${isSlotUsed ? `
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('partner-monthly-video-container')?.scrollIntoView({behavior:'smooth'})" style="font-size: 11px; padding: 3px 8px; font-weight: 700;">
+                    ▶ 動画を確認・承認
+                  </button>
+                ` : (isSelf ? `
+                  <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('form-video-request')?.scrollIntoView({behavior:'smooth'})" style="font-size: 11px; padding: 4px 10px; font-weight: 800; background: #0284c7; color:#fff; border:none; border-radius:4px; cursor:pointer;">
+                    ＋ 自店URLを入れて依頼
+                  </button>
+                ` : `
+                  <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('partner-spots-list')" style="font-size: 11px; padding: 4px 10px; font-weight: 800; background: #b45309; color:#fff; border:none; border-radius:4px; cursor:pointer;">
+                    ＋ 紹介企業から選ぶ
+                  </button>
+                `)}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- 案内文 -->
+      <div style="background: ${isFull ? '#f0fdf4' : '#f0f9ff'}; border: 1px solid ${isFull ? '#bbf7d0' : '#bae6fd'}; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: ${isFull ? '#166534' : '#0369a1'}; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <div>
+          ${isFull ? `
+            <span>🎉 <strong>今月（${targetMonthLabel}）の4枠はすべて確定済みです！</strong> 画面下の「①-2 確認・納品」から完成動画の試聴・ワンタップ承認を行ってください。</span>
+          ` : `
+            <span>💡 <strong>空き枠があります（残り ${totalRemaining} 本）</strong>：下の自店URLフォーム、または「紹介企業一覧」から希望の店舗を選んで動画をご依頼ください。</span>
+          `}
+        </div>
+        <div style="font-size: 11px; color: #64748b;">
+          翌月（${currentMonthNum === 12 ? 1 : currentMonthNum + 1}月度）になると自動的に新しい4枠が補充されます
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 if (typeof window !== "undefined") {
   window.renderPartnerMonthlyVideoSection = renderPartnerMonthlyVideoSection;
+  window.renderMonthlyQuotaMeter = renderMonthlyQuotaMeter;
   window.approveVideoFromPartner = approveVideoFromPartner;
   window.approveAllVideosFromPartner = approveAllVideosFromPartner;
   window.openRevisionRequestModal = openRevisionRequestModal;
