@@ -140,6 +140,46 @@ function saveStoredSpots(spots) {
   } catch (e) {
     console.error('紹介先スポットDB保存エラー:', e);
   }
+  // クラウド同期
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) || (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore());
+    if (db && Array.isArray(spots)) {
+      db.collection('shared_network_spots').doc('master').set({
+        spots: spots,
+        updated_at: new Date().toISOString(),
+        updated_by: 'spot_portal'
+      }, { merge: true }).catch(() => {});
+    }
+  } catch (_) {}
+}
+
+let isSpotListeningToCloud = false;
+function initSpotCloudRealtimeSync() {
+  if (isSpotListeningToCloud) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+             (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
+      window.GoenFirebase.onReady(() => initSpotCloudRealtimeSync());
+    } else {
+      setTimeout(initSpotCloudRealtimeSync, 500);
+    }
+    return;
+  }
+  isSpotListeningToCloud = true;
+  db.collection('shared_network_spots').doc('master').onSnapshot((doc) => {
+    if (!doc.exists) return;
+    const data = doc.data();
+    if (data && Array.isArray(data.spots)) {
+      try {
+        localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(data.spots));
+      } catch (_) {}
+    }
+  }, () => {});
+}
+
+if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
+  setTimeout(initSpotCloudRealtimeSync, 100);
 }
 
 function findStoredSpotByToken(token) {

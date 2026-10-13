@@ -85,11 +85,98 @@ function getLocalSpotRegistrations() {
   }
 }
 
+let isSavingToCloud = false;
+
 function saveLocalSpotRegistrations(spots) {
   try {
     localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
   } catch (_) {}
+  // PC・スマホ間で全自動リアルタイム同期するため、Firestoreへも即座に自動保存
+  saveSpotRegistrationsToCloud(spots);
 }
+
+/**
+ * ☁️ クラウド共有マスター（Firestore shared_network_spots/master）への全自動保存
+ */
+async function saveSpotRegistrationsToCloud(spots) {
+  if (!Array.isArray(spots)) return;
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+    if (!db) return;
+    isSavingToCloud = true;
+    await db.collection('shared_network_spots').doc('master').set({
+      spots: spots,
+      updated_at: new Date().toISOString(),
+      updated_by: 'goen_network_manager'
+    }, { merge: true });
+    console.log('☁️ [CloudSync] Firestore shared_network_spots/master へ自動保存完了 (' + spots.length + ' 件)');
+  } catch (err) {
+    console.warn('⚠️ [CloudSync] Firestore自動保存スキップ/オフライン:', err.message);
+  } finally {
+    setTimeout(() => { isSavingToCloud = false; }, 800);
+  }
+}
+window.saveSpotRegistrationsToCloud = saveSpotRegistrationsToCloud;
+
+/**
+ * 🔄 クラウド共有マスターからのリアルタイム受信リスナー（onSnapshot）
+ * PCで登録・変更されたデータが、スマホ側で何もしなくても即座に画面へ反映されます
+ */
+let isListeningToCloud = false;
+function initCloudRealtimeSync() {
+  if (isListeningToCloud) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+             (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
+      window.GoenFirebase.onReady(() => initCloudRealtimeSync());
+    } else {
+      setTimeout(initCloudRealtimeSync, 500);
+    }
+    return;
+  }
+  isListeningToCloud = true;
+  console.log('🔄 [CloudSync] Firestore shared_network_spots/master リアルタイム同期リスナー接続中...');
+
+  db.collection('shared_network_spots').doc('master').onSnapshot((doc) => {
+    if (!doc.exists) {
+      console.log('🌱 [CloudSync] Firestore masterドキュメント初回作成: ローカルデータをシード');
+      const current = getLocalSpotRegistrations();
+      saveSpotRegistrationsToCloud(current);
+      return;
+    }
+    if (isSavingToCloud) {
+      return;
+    }
+    const data = doc.data();
+    if (data && Array.isArray(data.spots)) {
+      const incoming = data.spots.filter(s => !isObsoleteDemoSpot(s));
+      const localRaw = localStorage.getItem('goen_spot_registrations_v1');
+      const incomingStr = JSON.stringify(incoming);
+
+      if (incomingStr !== localRaw) {
+        console.log('⚡ [CloudSync] クラウドから最新データを受信！自動反映します (' + incoming.length + ' 件)');
+        try {
+          localStorage.setItem('goen_spot_registrations_v1', incomingStr);
+        } catch (_) {}
+        if (typeof renderLocalRegisteredSpotsSection === 'function') {
+          renderLocalRegisteredSpotsSection();
+        }
+        if (typeof loadGoenSpotsFromApi === 'function') {
+          loadGoenSpotsFromApi();
+        }
+        const spotKpi = document.getElementById('kpi-spot-registration-count');
+        const spotBadge = document.getElementById('badge-spot-registrations');
+        if (spotKpi) spotKpi.textContent = `${incoming.length} 件`;
+        if (spotBadge) spotBadge.textContent = incoming.length.toString();
+      }
+    }
+  }, (err) => {
+    console.warn('⚠️ [CloudSync] リアルタイム同期リスナー警告:', err.message);
+  });
+}
+window.initCloudRealtimeSync = initCloudRealtimeSync;
 
 /**
  * サーバー正本（data/network_spots.json）との完全一致同期
@@ -203,7 +290,10 @@ function forceFullSyncWithPcMaster() {
 window.forceFullSyncWithPcMaster = forceFullSyncWithPcMaster;
 
 if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
-  setTimeout(() => { syncGoenSpotsFromMasterServer(); }, 50);
+  setTimeout(() => { 
+    syncGoenSpotsFromMasterServer(); 
+    initCloudRealtimeSync();
+  }, 50);
 }
 
 function isGoenNetworkDemo() {

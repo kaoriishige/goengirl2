@@ -81,15 +81,17 @@
           const isStagingParam = urlParams.get('env') === 'staging' || 
             (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('goen_firebase_env') === 'staging');
 
-          // 公開ホスティング環境（Netlify等）では常に実クラウド（staging）をデフォルトとし、
-          // ローカル環境でのみEmulator接続をデフォルトとする
-          if (!isLocalhost || isStagingParam) {
+          // PC（localhost）と スマホ（Netlify）の間でリアルタイム全自動同期を実現するため、
+          // デフォルトは常に実クラウド（goengirl-staging）へ接続する。
+          // （※明示的に ?env=emulator または localStorage に指定された場合のみローカルEmulatorを使用）
+          const isEmulatorParam = urlParams.get('env') === 'emulator' || 
+            (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('goen_firebase_env') === 'emulator');
+
+          if (!isEmulatorParam) {
             this.mode = 'staging';
             this.isEmulator = false;
-            console.log('🚀 [GoenFirebase] 【実クラウド検証モード有効】Auth接続先: goengirl-staging (Firebase Cloud Authentication)');
+            console.log('🚀 [GoenFirebase] 【実クラウド共有モード有効】Auth/Firestore接続先: goengirl-staging (PC・スマホ双方向リアルタイム同期)');
             console.log('🛡️ [GoenFirebase] 【安全ガード】本番環境への接続は物理遮断中。');
-
-            // 実クラウド環境では Emulator 設定は行わない
           } else {
             this.mode = 'emulator';
             this.isEmulator = true;

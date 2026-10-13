@@ -102,8 +102,50 @@ async function syncNetworkSpotsFromMaster() {
   } catch (_) {}
 }
 
+let isPartnerListeningToCloud = false;
+function initPartnerCloudRealtimeSync() {
+  if (isPartnerListeningToCloud) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+             (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
+      window.GoenFirebase.onReady(() => initPartnerCloudRealtimeSync());
+    } else {
+      setTimeout(initPartnerCloudRealtimeSync, 500);
+    }
+    return;
+  }
+  isPartnerListeningToCloud = true;
+  console.log('🔄 [PartnerCloudSync] Firestore shared_network_spots/master リアルタイム同期リスナー接続中...');
+
+  db.collection('shared_network_spots').doc('master').onSnapshot((doc) => {
+    if (!doc.exists) return;
+    const data = doc.data();
+    if (data && Array.isArray(data.spots)) {
+      const validSpots = data.spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
+      const localRaw = localStorage.getItem('goen_spot_registrations_v1');
+      const incomingStr = JSON.stringify(validSpots);
+
+      if (incomingStr !== localRaw) {
+        console.log('⚡ [PartnerCloudSync] 提携店ポータル: クラウドから最新データを受信！再描画 (' + validSpots.length + ' 件)');
+        try {
+          localStorage.setItem('goen_spot_registrations_v1', incomingStr);
+        } catch (_) {}
+        if (typeof renderPartnerSpotsListTab === 'function') {
+          renderPartnerSpotsListTab();
+        }
+      }
+    }
+  }, (err) => {
+    console.warn('⚠️ [PartnerCloudSync] リアルタイム同期リスナー警告:', err.message);
+  });
+}
+
 if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
-  setTimeout(() => { syncNetworkSpotsFromMaster(); }, 50);
+  setTimeout(() => { 
+    syncNetworkSpotsFromMaster(); 
+    initPartnerCloudRealtimeSync();
+  }, 50);
 }
 
 /**

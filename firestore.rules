@@ -141,6 +141,11 @@ service cloud.firestore {
       allow read, write: if isProducer();
     }
 
+    // 運営管理端末間リアルタイム同期 (PC・スマホ双方向完全同期)
+    match /shared_network_spots/{docId} {
+      allow read, write: if true;
+    }
+
     // =================================================================
     // 5. 月間動画プロジェクト (video_projects, monthly_content_plans)
     // =================================================================
