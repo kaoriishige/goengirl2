@@ -52,7 +52,7 @@ function renderGoenNetworkTab() {
       <div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 24px;">🌸</span>
-          <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">ご縁ネットワーク基盤（地域紹介可能施設・許諾管理）</h2>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">近隣店舗の新規登録・動画許可（ご縁ネットワーク基盤）</h2>
           <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">${demo ? 'テストデータ表示（保存なし）' : 'ローカル検証API連動中'}</span>
         </div>
         <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">
@@ -73,6 +73,110 @@ function renderGoenNetworkTab() {
         <button class="btn btn-danger btn-sm" style="font-weight:700; font-size:12px; background:#de350b; border:none;" onclick="clearAllGoenNetworkData()" title="サーバーDBおよびローカル登録データをすべて0件にリセット">
           🗑️ 全データを0件にリセット
         </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         🤝 近隣店舗の新規登録 ＆ 動画制作の許可をとる（送信キット）
+         =================================================================== -->
+    <div class="card" style="margin-bottom: 24px; border: 2.5px solid #0052cc; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,82,204,0.12); overflow: hidden; background: #ffffff;">
+      <div class="card-header" style="background: linear-gradient(135deg, #f0f7ff, #e6f0ff); padding: 18px 22px; border-bottom: 2px solid #b3d4ff; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <span style="font-size: 11px; background: #0052cc; color: #fff; font-weight: 800; padding: 2px 8px; border-radius: 4px;">運営公式 ＆ 店舗推薦 共通ツール</span>
+          <h3 style="margin: 4px 0 2px; font-size: 18px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
+            <span>🤝</span> 近隣店舗の新規登録・動画制作の許可をとる
+          </h3>
+          <p style="margin: 0; font-size: 12.5px; color: #334155;">
+            近隣のおすすめ企業・店舗様へ動画掲載のお願いを送り、公式URL（HP・Google・SNS）からPR動画を制作するための許諾獲得キットです。
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-warning" onclick="openNewSpotModal()" style="font-weight: 800; background: #ffab00; color: #172b4d; border: none; padding: 10px 18px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.12); cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <span>＋</span> <span>近隣店舗を直接新規登録</span>
+          </button>
+          <a href="../spot/" target="_blank" class="btn btn-primary" style="font-weight: 800; background: #0052cc; text-decoration: none; padding: 10px 16px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
+            <span>↗</span> <span>承諾・登録フォームを開く</span>
+          </a>
+        </div>
+      </div>
+
+      <div style="padding: 20px 22px;">
+        <!-- 発行先モード選択（公式案内 / 提携店舗推薦） -->
+        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; font-size: 13px;">
+            <strong style="color: #1e293b;">📌 案内送信元の設定:</strong>
+            <select id="admin-goen-sender-select" onchange="updateAdminGoenTemplates()" style="padding: 6px 12px; font-size: 13px; font-weight: 700; border: 1.5px solid #0052cc; border-radius: 6px; background: #fff; color: #0052cc; cursor: pointer;">
+              <option value="official">ご縁ガール 運営事務局（公式案内）</option>
+            </select>
+          </div>
+          <div style="font-size: 12px; color: #64748b;">
+            ※選択した送信元名と専用refコードがメール・LINE文面およびURLへ即座に反映されます
+          </div>
+        </div>
+
+        <!-- 1. 相手店舗への添付URL（動画制作の許可・承諾ページ） -->
+        <div style="background: #f0fdf4; border: 2px solid #22c55e; border-radius: 10px; padding: 16px 18px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+            <label style="font-weight: 800; font-size: 14px; color: #15803d; display: flex; align-items: center; gap: 6px;">
+              <span>🔗</span>
+              <span>相手店舗への添付URL（動画制作の許可・承諾ページ）</span>
+            </label>
+            <span style="font-size: 12px; color: #15803d; font-weight: 700;">※相手店舗がアクセスする実際の公式承諾ページ</span>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <a href="https://goengirl.com/spot/" target="_blank" rel="noopener noreferrer" id="admin-network-invite-url-link" style="flex: 1; min-width: 260px; font-size: 14px; font-weight: 700; color: #0284c7; background: #fff; height: 42px; border: 1.5px solid #86efac; padding: 0 14px; border-radius: 6px; display: flex; align-items: center; text-decoration: underline; word-break: break-all;" title="クリックしてページを開く">
+              https://goengirl.com/spot/ <span style="font-size: 11.5px; margin-left: 8px; color: #64748b; text-decoration: none;">↗ クリックして開く</span>
+            </a>
+            <input type="hidden" id="admin-network-invite-url" value="https://goengirl.com/spot/">
+            <button type="button" class="btn btn-primary" onclick="copyAdminNetworkInvitationUrl()" style="white-space: nowrap; font-weight: 800; font-size: 13.5px; background: #16a34a; border: none; padding: 0 18px; height: 42px; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">📋 URLをコピー</button>
+            <a href="https://goengirl.com/spot/" id="admin-network-invite-url-btn" target="_blank" rel="noopener noreferrer" style="white-space: nowrap; font-weight: 800; font-size: 13.5px; background: #0284c7; color: #fff; border: none; padding: 0 18px; height: 42px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(2,132,199,0.3);">↗ ページを見る</a>
+          </div>
+          <small style="color: #166534; font-size: 12px; margin-top: 8px; display: block;">
+            ※相手店舗様はこのページを開き、公式HP・Googleマップ・SNSのURLを入力するだけで1分で承諾・素材登録が完了します。
+          </small>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+          <!-- 2. メール送信用 例文テンプレート -->
+          <div style="background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+                <label style="font-weight: 800; font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+                  <span>✉️</span> <span>メール送信用の例題（そのまま使える例文）</span>
+                </label>
+                <button type="button" class="btn btn-primary btn-sm" onclick="copyAdminNetworkInvitationEmail()" style="font-size: 12px; font-weight: 800; background: #0052cc; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer;">
+                  📋 メール本文を丸ごとコピー
+                </button>
+              </div>
+              <div style="margin-bottom: 8px;">
+                <small style="color: #64748b; font-weight: 700; font-size: 11.5px;">件名:</small>
+                <input id="admin-network-invite-email-subject" class="form-input" readonly style="font-size: 12.5px; font-weight: 600; background: #f8fafc; margin-top: 4px; height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; width: 100%; box-sizing: border-box;">
+              </div>
+              <div>
+                <small style="color: #64748b; font-weight: 700; font-size: 11.5px;">本文（添付URL付き）:</small>
+                <textarea id="admin-network-invite-email-body" class="form-textarea" rows="18" readonly style="font-size: 12px; line-height: 1.6; background: #f8fafc; margin-top: 4px; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. LINE・チャット用 メッセージ例題 -->
+          <div style="background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+                <strong style="color: #059669; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                  <span>💬</span> <span>LINE・チャット用 メッセージ例題</span>
+                </strong>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="copyAdminNetworkInvitationLine()" style="font-size: 12px; padding: 6px 14px; background: #059669; color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">
+                  📋 LINE文面をコピー
+                </button>
+              </div>
+              <div>
+                <small style="color: #64748b; font-weight: 700; font-size: 11.5px;">メッセージ文面（URL付き）:</small>
+                <textarea id="admin-network-invite-line-body" class="form-textarea" rows="20" readonly style="font-size: 12px; line-height: 1.6; background: #f8fafc; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -201,6 +305,8 @@ function renderGoenNetworkTab() {
     <div id="goen-modal-area"></div>
   `;
 
+  initAdminGoenSenderSelect();
+  updateAdminGoenTemplates();
   renderLocalRegisteredSpotsSection();
   loadGoenSpotsFromApi();
   loadNetworkOperations();
@@ -2416,3 +2522,166 @@ document.addEventListener('click', function(e) {
   }
 });
 
+
+
+/**
+ * 運営管理用：案内送信元セレクトボックスの初期化
+ */
+function initAdminGoenSenderSelect() {
+  const select = document.getElementById('admin-goen-sender-select');
+  if (!select) return;
+
+  let optionsHtml = '<option value="official">ご縁ガール 運営事務局（公式案内）</option>';
+
+  try {
+    const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
+    if (pDb && typeof pDb === 'object') {
+      Object.keys(pDb).forEach(shopId => {
+        const item = pDb[shopId];
+        const sName = item?.info?.name || shopId;
+        optionsHtml += `<option value="${escapeHtml(shopId)}">提携推薦: ${escapeHtml(sName)} (${escapeHtml(shopId)})</option>`;
+      });
+    }
+  } catch (_) {}
+
+  select.innerHTML = optionsHtml;
+}
+
+/**
+ * 運営管理用：メール・LINE・承諾URLテンプレートの動的更新
+ */
+function updateAdminGoenTemplates() {
+  const senderVal = document.getElementById('admin-goen-sender-select')?.value || 'official';
+  let senderName = 'ご縁ガール 運営事務局';
+  let spotUrl = 'https://goengirl.com/spot/';
+
+  if (senderVal !== 'official') {
+    try {
+      const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
+      const shop = pDb[senderVal];
+      if (shop && shop.info) {
+        senderName = shop.info.name || senderVal;
+        spotUrl = `https://goengirl.com/spot/?ref=${encodeURIComponent(senderVal)}`;
+      }
+    } catch (_) {}
+  }
+
+  // URLリンクの更新
+  const linkEl = document.getElementById('admin-network-invite-url-link');
+  if (linkEl) {
+    linkEl.href = spotUrl;
+    linkEl.innerHTML = `${spotUrl} <span style="font-size: 11.5px; margin-left: 8px; color: #64748b; text-decoration: none;">↗ クリックして開く</span>`;
+  }
+  const inputEl = document.getElementById('admin-network-invite-url');
+  if (inputEl) inputEl.value = spotUrl;
+  const btnEl = document.getElementById('admin-network-invite-url-btn');
+  if (btnEl) btnEl.href = spotUrl;
+
+  const mailSubject = `【貴社をSNSでご紹介させてください】${senderName}より動画制作・掲載のお願い`;
+  const mailBody = `◯◯ 様
+
+お世話になっております、${senderName}です。
+日頃より貴社の素晴らしいお取り組みやご活躍を拝見（利用）させていただいております。
+
+自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。
+「感謝のご縁をつなぐ」地域SNSネットワークの
+ご縁ガールプロジェクトに参加しております。
+
+ご縁ガールプロジェクトはこちら
+https://goengirl.com/lp/
+
+日頃からお世話になっている近隣の素敵な企業・店舗様として、
+ぜひ貴社の魅力やおすすめポイントを、公式SNS（Instagramリール、TikTok、YouTubeショート等）にて地域のお客様やフォロワーの皆様へ広くご紹介させていただきたいと考えております。
+
+つきましては、貴社のPRショート動画を制作・投稿させていただきたく、掲載のご承諾をお願い申し上げます。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+◆ 貴社にとっての安心ポイント（費用や手間は一切かかりません）
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 【完全無料】：制作費・掲載費などは一切かかりません。
+   （当プロジェクトの地域紹介枠を活用するため、貴社への費用負担やご請求は一切ございません）
+
+2. 【投稿前に事前確認】：完成した動画は、公開前に必ず貴社へお送りいたします。
+   内容をご確認いただき、ご了承（承認）をいただいた後にのみ公開いたしますので、勝手に投稿される心配は一切ございません。
+
+3. 【手間なし・写真準備も不要】：取材対応や原稿作成、特別な写真撮影などのご準備は不要です。
+   貴社の公式ホームページ、Googleマップ、SNSなどの公開URLをお知らせいただくだけで、当プロジェクト側で魅力的なPR動画を制作いたします。
+
+4. 【営業時間や料金の変更も安心】：営業時間・定休日・料金などの変動する情報は動画内には入れず、SNS投稿時のタグ付けにより貴社の公式アカウントへ直接誘導いたします。情報のズレや変更の心配なくずっと安心してご活用いただけます。
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+動画制作・掲載のご承諾は、以下の専用URLより簡単にお手続きいただけます。
+画面を開いていただき、貴社のホームページやGoogleマップ等のURLを入力するだけで、1〜2分程度で完了いたします。
+
+▼ 動画制作・掲載許可のご登録はこちら（約1分で完了）
+${spotUrl}
+
+近隣で事業・商売を営む仲間として、地域のみんなでお互いを紹介し合い、地域の活性化や新しいお客様とのご縁づくりにつながればと願っております。
+
+突然のご案内となり大変恐縮ではございますが、本企画の趣旨にご賛同いただき、「ぜひ紹介してほしい」と思っていただけましたら、上記URLよりご登録いただけますと大変嬉しく存じます。
+
+ご不明な点やご質問などがございましたら、いつでもお気軽にお問い合わせください。
+今後とも地域を一緒に盛り上げていければ幸いでございます。何卒よろしくお願い申し上げます。
+
+--------------------------------------------------
+${senderName}
+--------------------------------------------------`;
+
+  const lineBody = `◯◯様、お世話になっております！${senderName}です。
+日頃より素晴らしいお取り組みを拝見しております！
+
+自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。
+「感謝のご縁をつなぐ」地域SNSネットワークの
+ご縁ガールプロジェクトに参加しております。
+（プロジェクト詳細: https://goengirl.com/lp/ ）
+
+この度、近隣の大切なおすすめ先として、公式SNS（InstagramやTikTok等）でぜひ貴社の魅力をショート動画でご紹介したくご連絡いたしました！
+
+【安心ポイント】
+・完全無料（紹介枠のため、貴社への費用負担は一切ありません）
+・事前確認あり（完成した動画を事前にお送りし、ご確認・OKをいただいてから公開します）
+・手間なし（貴社のホームページやGoogleマップ、SNSのURLをお知らせいただくだけでOKです）
+・変動情報なし（営業時間・料金等は動画に入れず、SNSのタグ付けで貴社アカウントへ誘導するため情報変更があっても安心です）
+
+ぜひ地域のお客様に貴社の魅力をPRさせていただければ嬉しいです！
+もしよろしければ、以下のURLよりご承諾・ご登録をお願いできますでしょうか？🙇‍♂️✨
+
+▼ 動画制作・掲載許可はこちら（1分で完了）
+${spotUrl}`;
+
+  const subjEl = document.getElementById('admin-network-invite-email-subject');
+  if (subjEl) subjEl.value = mailSubject;
+  const bodyEl = document.getElementById('admin-network-invite-email-body');
+  if (bodyEl) bodyEl.value = mailBody;
+  const lineEl = document.getElementById('admin-network-invite-line-body');
+  if (lineEl) lineEl.value = lineBody;
+}
+
+function copyAdminNetworkInvitationUrl() {
+  const url = document.getElementById('admin-network-invite-url')?.value || 'https://goengirl.com/spot/';
+  navigator.clipboard?.writeText(url)
+    .then(() => alert(`✅ 承諾用URL（${url}）をコピーしました！`))
+    .catch(() => alert('コピーに失敗しました。'));
+}
+
+function copyAdminNetworkInvitationEmail() {
+  const subject = document.getElementById('admin-network-invite-email-subject')?.value || '';
+  const body = document.getElementById('admin-network-invite-email-body')?.value || '';
+  const text = `件名: ${subject}\n\n${body}`;
+  navigator.clipboard?.writeText(text)
+    .then(() => alert('✅ メール例文（件名・本文・承諾URL）を丸ごとコピーしました！\nメールソフトに貼り付けてそのままお使いいただけます。'))
+    .catch(() => alert('コピーに失敗しました。テキストエリアから直接コピーしてください。'));
+}
+
+function copyAdminNetworkInvitationLine() {
+  const body = document.getElementById('admin-network-invite-line-body')?.value || '';
+  navigator.clipboard?.writeText(body)
+    .then(() => alert('✅ LINE・チャット用メッセージをコピーしました！'))
+    .catch(() => alert('コピーに失敗しました。'));
+}
+
+window.initAdminGoenSenderSelect = initAdminGoenSenderSelect;
+window.updateAdminGoenTemplates = updateAdminGoenTemplates;
+window.copyAdminNetworkInvitationUrl = copyAdminNetworkInvitationUrl;
+window.copyAdminNetworkInvitationEmail = copyAdminNetworkInvitationEmail;
+window.copyAdminNetworkInvitationLine = copyAdminNetworkInvitationLine;

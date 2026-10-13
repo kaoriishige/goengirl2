@@ -501,7 +501,7 @@ function switchAdminTab(tabId) {
     "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
     "video-production": "全国1,000店舗対応 動画制作統合管理システム (月4,000本)",
     "voice-talents": "声優・音声登録管理（実装前の運用設計）",
-    "goen-network": "紹介先企業・店舗 登録管理 ＆ ご縁ネットワーク基盤（地域紹介施設・写真素材）",
+    "goen-network": "🤝 近隣店舗の新規登録・動画許可（ご縁ネットワーク管理・紹介先台帳）",
     "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
     meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳",
     illustrators: "イラストレーター管理（登録・担当地域・納品修正・報酬振込先）",
