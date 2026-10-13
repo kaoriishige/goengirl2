@@ -563,6 +563,64 @@
       margin: 0 auto 36px;
       line-height: 1.8;
     }
+    /* パネルPR説明動画 */
+    .panel-video-wrapper {
+      max-width: 860px;
+      margin: 0 auto 36px;
+      background: #111827;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 16px 40px rgba(176, 27, 76, 0.14), 0 6px 16px rgba(0, 0, 0, 0.12);
+      border: 1.5px solid rgba(176, 27, 76, 0.3);
+    }
+    .panel-video-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 12px 12px;
+      color: #f1f5f9;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .panel-video-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #b01b4c;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(176, 27, 76, 0.4);
+    }
+    .panel-video-container {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 16 / 9;
+    }
+    .panel-video-container video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+    .panel-video-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px 2px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
     .panel-concept-cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -724,6 +782,25 @@
             ご縁ガールは、既製品の看板を置くだけのサービスではありません。<br>
             <strong>企業・店舗の魅力やこだわりなど</strong>をAIによるデザイン相談（約5日）と専属プロイラストレーターの作画（約15日）で描き起こし、世界に一つだけのオリジナル衣装として等身大パネル・限定グッズに仕立てます。
           </p>
+
+          <!-- ご縁ガールPR説明動画 -->
+          <div class="panel-video-wrapper">
+            <div class="panel-video-header">
+              <span class="panel-video-badge">🎬 PR説明動画（約1分20秒）</span>
+              <span>ご縁ガールの魅力・店舗専用パネルの仕組みを動画で解説</span>
+            </div>
+            <div class="panel-video-container">
+              <video controls controlslist="nodownload" playsinline preload="metadata" aria-label="ご縁ガール PR説明動画">
+                <source src="assets/goengirl-pr.mp4" type="video/mp4">
+                <source src="ご縁ガールPR動画%20(1).mp4" type="video/mp4">
+                お使いのブラウザは動画の再生に対応していません。
+              </video>
+            </div>
+            <div class="panel-video-footer">
+              <span>🔊 音声（ナレーション・BGM）が流れます</span>
+              <span>※ 全画面表示・倍速再生対応</span>
+            </div>
+          </div>
 
           <div class="panel-how-to-banner">
             <div class="panel-how-to-text">

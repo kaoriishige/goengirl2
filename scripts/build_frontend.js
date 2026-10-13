@@ -60,7 +60,8 @@ const SOURCE_VIDEO_FILES = new Set([
   'karino-milk-sample.mp4',
   'otawara-chika-sample.mp4',
   'karino-milk-reference.mp4',
-  'nasuno-tsutsuji-sample.mp4'
+  'nasuno-tsutsuji-sample.mp4',
+  'goengirl-pr.mp4'
 ]);
 const MAX_PUBLIC_VIDEO_BYTES = 10 * 1024 * 1024;
 
