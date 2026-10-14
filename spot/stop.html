@@ -71,7 +71,14 @@
   </style>
 </head>
 <body>
-  <div class="stop-container">
+    <!-- 最上部 戻るバー -->
+    <div style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+      <a href="./" style="display: inline-flex; align-items: center; gap: 6px; color: #0052cc; font-weight: 700; font-size: 13px; text-decoration: underline; background: #ffffff; padding: 8px 14px; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        <span>←</span> <span>受付トップへ戻る</span>
+      </a>
+      <span style="font-size: 12px; color: #64748b;">ご縁ガール 掲載管理</span>
+    </div>
+
     <div class="stop-card" id="form-card">
       <div class="icon-header">🛑</div>
       <h1 class="stop-title">紹介動画の掲載停止・取り消し</h1>
@@ -83,24 +90,35 @@
       </div>
 
       <!-- トークンがある場合はワンクリック停止 -->
-      <div id="token-stop-section">
+      <div id="token-stop-section" style="display: flex; flex-direction: column; gap: 10px;">
         <button type="button" class="btn-stop-action" onclick="executeStopPublication()">
           掲載停止を確定する（ワンクリック停止）
         </button>
+        <div style="text-align: center; margin-top: 6px;">
+          <a href="./" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 10px 24px; text-decoration: none;">
+            <span>↩️</span> <span>停止せず受付トップへ戻る</span>
+          </a>
+        </div>
       </div>
 
-      <!-- トークンがない場合のメールアドレス検索停止フォーム -->
+      <!-- トークンがない場合のメールアドレス・電話番号検索停止フォーム -->
       <div id="email-search-section" style="display:none; text-align:left; margin-top:16px;">
-        <label class="form-label" style="font-size:13px; font-weight:700;">ご登録のメールアドレスを入力</label>
-        <div style="display:flex; gap:8px;">
-          <input type="email" id="search-email" class="form-input" placeholder="例: info@example.com" required style="font-size:13px;">
-          <button type="button" class="btn btn-primary" onclick="handleEmailStopSearch()" style="white-space:nowrap; font-size:13px; font-weight:700;">
-            停止する
+        <label class="form-label" style="font-size:13px; font-weight:700; color: #1e293b;">ご登録のメールアドレス または お電話番号</label>
+        <div style="display:flex; gap:8px; flex-wrap: wrap;">
+          <input type="text" id="search-email" class="form-input" placeholder="例: info@example.com または 090-xxxx-xxxx" required style="font-size:13.5px; flex: 1; min-width: 220px;" onkeydown="if(event.key==='Enter') handleEmailStopSearch()">
+          <button type="button" class="btn btn-danger" onclick="handleEmailStopSearch()" style="white-space:nowrap; font-size:13px; font-weight:800; padding: 10px 18px;">
+            掲載停止する
           </button>
         </div>
         <small style="color:#64748b; font-size:11.5px; margin-top:6px; display:block;">
-          ※登録メールアドレス宛てに停止リンクをお送りするか、登録情報と照合して即時停止いたします。
+          ※登録メールアドレスまたはお電話番号と照合して、即座に動画制作・配信を停止いたします。
         </small>
+
+        <div style="border-top: 1px dashed #cbd5e1; padding-top: 14px; margin-top: 18px; text-align: center;">
+          <a href="./" style="color: #0052cc; font-weight: 700; text-decoration: underline; font-size: 13px; display: inline-flex; align-items: center; gap: 4px;">
+            <span>↩️</span> <span>間違えてクリックした方はこちら（停止せず受付トップへ戻る）</span>
+          </a>
+        </div>
       </div>
     </div>
 
@@ -113,6 +131,10 @@
         <strong>動画の新規制作および今後の配信はすべて停止されます。</strong><br>
         これまでご協力いただき誠にありがとうございました。
       </p>
+      <a href="./" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 800; padding: 10px 24px;">
+        <span>🏠</span> <span>受付トップへ戻る</span>
+      </a>
+    </div>
       <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; font-size:12px; color:#166534;">
         ※以後の連絡やお手続きは一切不要です。ブラウザを閉じて終了していただけます。
       </div>

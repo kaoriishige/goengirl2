@@ -8,6 +8,14 @@
 </head>
 <body>
   <div class="container" id="app">
+    <!-- 最上部 戻るバー -->
+    <div style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+      <a href="./" style="display: inline-flex; align-items: center; gap: 6px; color: #0052cc; font-weight: 700; font-size: 13px; text-decoration: underline; background: #ffffff; padding: 8px 14px; border-radius: 6px; border: 1.5px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        <span>←</span> <span>受付トップへ戻る</span>
+      </a>
+      <span style="font-size: 12px; color: #64748b;">ご縁ガール 紹介先マイページ</span>
+    </div>
+
     <div id="loading-view" class="card" style="text-align:center; padding:48px;">
       <div style="font-size:32px; margin-bottom:12px;">🌸</div>
       <p style="font-weight:700;">紹介先マイページを開いています...</p>
@@ -80,6 +88,42 @@
         </table>
       </section>
 
+      <!-- 🔍 ご登録情報の照会・呼び出しカード（誰でもメールまたは電話番号で自分の登録を呼び出せる） -->
+      <section class="card" id="mypage-lookup-card" style="border: 2px solid #0052cc; background: #ffffff; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(0,82,204,0.08);">
+        <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
+          <span style="font-size: 28px; line-height: 1;">🔍</span>
+          <div>
+            <span style="font-size: 11px; font-weight: 800; color: #0052cc; background: #ebf3ff; border: 1px solid #cce0ff; padding: 2px 10px; border-radius: 999px;">登録情報の変更・確認</span>
+            <h2 style="margin: 4px 0 0; font-size: 17px; font-weight: 800; color: #0747a6;">
+              ご登録店舗の呼び出し（最初から入力し直す必要はありません）
+            </h2>
+          </div>
+        </div>
+        <p style="font-size: 13px; color: #4b5563; line-height: 1.6; margin: 0 0 14px;">
+          ご登録時の<strong>【メールアドレス】</strong>または<strong>【お電話番号】</strong>を入力して【登録内容を呼び出す】を押すと、以前の登録情報が自動入力され、そのまま変更・追記していただけます。
+        </p>
+
+        <!-- 最近登録した店舗のクイック呼び出し（localStorageにある場合） -->
+        <div id="recent-spot-quick-bar" style="display: none; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <div style="font-size: 13px; color: #166534;">
+              <span>📌</span> <strong>この端末で最近登録された店舗:</strong> <span id="recent-spot-name" style="font-weight: 800; text-decoration: underline;"></span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadRecentSpotQuickly()" style="background: #166534; color: #fff; border: none; font-weight: 800; padding: 6px 14px; font-size: 12px; cursor: pointer;">
+              この店舗の登録内容を表示 ➔
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+          <input type="text" id="spot-lookup-input" class="form-input" placeholder="例: info@example.com または 090-xxxx-xxxx" style="flex: 1; min-width: 220px; font-size: 14px; padding: 10px 14px; border: 1.5px solid #0052cc; border-radius: 6px;" onkeydown="if(event.key==='Enter') lookupSpotByContact()">
+          <button type="button" class="btn btn-primary" onclick="lookupSpotByContact()" style="padding: 10px 22px; font-weight: 800; font-size: 14px; white-space: nowrap;">
+            登録内容を呼び出す ➔
+          </button>
+        </div>
+        <div id="spot-lookup-status" style="display: none; font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 6px; margin-top: 6px;"></div>
+      </section>
+
       <section class="card" id="video-review-card" style="display:none;">
         <h2 class="card-title"><span>🎬</span> 完成した紹介動画のご確認</h2>
         <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">紹介元の公式SNSへ公開する前に確認してください。<strong>「公開可」を選ぶまで投稿されません。</strong></p>
@@ -87,20 +131,86 @@
       </section>
 
       <section class="card" id="profile-management-card">
-        <h2 class="card-title"><span>⚙️</span> 紹介先企業・店舗の管理</h2>
+        <h2 class="card-title"><span>⚙️</span> 紹介先企業・店舗の登録内容（変更・保存）</h2>
         <div id="profile-network-status" class="alert-box alert-info" style="font-size:13px; margin-bottom:16px;"></div>
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">ここで登録内容を変更すると、今後の紹介動画の候補へ反映されます。掲載停止は未公開動画と今後の制作にだけ反映され、SNS公開済み動画は停止しません。</p>
-        <div class="form-group"><label class="form-label">施設・店舗名</label><input id="profile-name" class="form-input"></div>
-        <div class="form-group"><label class="form-label">所在地</label><input id="profile-address" class="form-input"></div>
-        <div class="form-group"><label class="form-label">業種・カテゴリー</label><input id="profile-category" class="form-input"></div>
-        <div class="form-group"><label class="form-label">紹介文・見どころ</label><textarea id="profile-experience" class="form-textarea" rows="3"></textarea></div>
-        <div class="form-group"><label class="form-label">公式サイト</label><input id="profile-official-url" type="url" class="form-input"></div>
-        <div class="form-group"><label class="form-label">管理担当者名</label><input id="profile-contact-name" class="form-input"></div>
-        <div class="form-group"><label class="form-label">役職・ご担当</label><input id="profile-contact-role" class="form-input"></div>
-        <div class="form-group"><label class="form-label">管理用メールアドレス</label><input id="profile-contact-email" type="email" class="form-input"></div>
-        <div class="btn-group">
-          <button type="button" class="btn btn-secondary" onclick="saveSpotProfile()">内容を保存する</button>
-          <button type="button" class="btn btn-danger" id="profile-publication-button" onclick="toggleSpotPublication()">紹介を停止する</button>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+          内容を変更して【内容を保存する】を押すと、今後のショート動画制作および配信設定へ即座に反映されます。<br>
+          ※配信を止めたい場合は、最下部の【紹介動画の掲載を停止する】からワンクリックで停止できます。
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">施設・店舗名 <span style="color:var(--danger);">*</span></label>
+          <input id="profile-name" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">所在地 <span style="color:var(--danger);">*</span></label>
+          <input id="profile-address" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label>
+          <input id="profile-category" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">紹介文・見どころ・PRポイント</label>
+          <textarea id="profile-experience" class="form-textarea" rows="3" placeholder="店舗の魅力、おすすめメニュー、こだわりなど"></textarea>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+          <strong style="display: block; font-size: 13.5px; color: #1e293b; margin-bottom: 10px;">🌐 公式サイト・WEBリンク</strong>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px;">公式サイト / ホームページ URL</label>
+            <input id="profile-official-url" type="url" class="form-input" placeholder="https://...">
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px;">Googleマップ URL</label>
+            <input id="profile-google-maps-url" type="url" class="form-input" placeholder="https://maps.app.goo.gl/...">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size: 12px;">Instagram URL</label>
+            <input id="profile-instagram-url" type="url" class="form-input" placeholder="https://www.instagram.com/店舗アカウント/">
+          </div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+          <strong style="display: block; font-size: 13.5px; color: #1e293b; margin-bottom: 10px;">👤 ご担当者様・ご連絡先情報</strong>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px;">ご担当者名 <span style="color:var(--danger);">*</span></label>
+            <input id="profile-contact-name" class="form-input" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px;">役職・ご担当 <span style="color:var(--danger);">*</span></label>
+            <input id="profile-contact-role" class="form-input" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px;">管理用メールアドレス <span style="color:var(--danger);">*</span></label>
+            <input id="profile-contact-email" type="email" class="form-input" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size: 12px;">お電話番号</label>
+            <input id="profile-contact-phone" type="tel" class="form-input" placeholder="例: 090-xxxx-xxxx または 0287-xx-xxxx">
+          </div>
+        </div>
+
+        <!-- 登録済み写真一覧 & 追加アップロード枠 -->
+        <div style="margin-bottom: 20px;">
+          <strong style="display: block; font-size: 13.5px; color: #1e293b; margin-bottom: 8px;">📷 紹介動画に使う写真・画像素材（保存済み）</strong>
+          <div id="uploaded-files-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;"></div>
+
+          <div class="dropzone" id="profile-dropzone" style="border: 2px dashed #0052cc; border-radius: 8px; padding: 20px; text-align: center; background: #f8fbff; cursor: pointer;">
+            <div style="font-size: 28px; margin-bottom: 6px;">📸</div>
+            <strong style="color: #0052cc; font-size: 13px;">写真の追加（クリックまたはドラッグ＆ドロップ）</strong>
+            <p style="font-size: 11.5px; color: #64748b; margin: 4px 0 0;">JPEG, PNG, WebP（1枚あたり最大10MB）</p>
+            <input type="file" id="profile-file-input" multiple accept="image/jpeg,image/png,image/webp" style="display: none;">
+          </div>
+        </div>
+
+        <div class="btn-group" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" onclick="saveSpotProfile()" style="padding: 12px 28px; font-weight: 800; font-size: 14.5px;">
+            💾 変更内容を保存する
+          </button>
+          <a href="stop.html" id="profile-stop-link" class="btn btn-danger" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 700; padding: 12px 20px; font-size: 13px;">
+            🛑 紹介動画の掲載を停止する
+          </a>
         </div>
       </section>
 
@@ -221,9 +331,13 @@
         <small>© 2026 GOEN GIRL PROJECT</small>
       </footer>
     </main>
-  </div>
+  <!-- Firebase Web SDK (Compat版 CDN) ＆ 検証環境接続設定 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js"></script>
   <script src="../js/api_client.js"></script>
-  <script src="spot.js"></script>
+  <script src="spot.js?v=20261014_mypage_lookup_v1"></script>
 </body>
 </html>

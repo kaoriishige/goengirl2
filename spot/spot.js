@@ -10,7 +10,15 @@ const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const TEST_INVITATION_TOKEN = 'GOEN_TEST_INVITATION_2026';
-const isManagementPage = /\/spot\/mypage\.html$/i.test(window.location.pathname);
+function checkIsManagementPage() {
+  if (typeof window === 'undefined') return false;
+  const path = (window.location.pathname || '').toLowerCase();
+  const href = (window.location.href || '').toLowerCase();
+  if (path.includes('mypage') || href.includes('mypage')) return true;
+  if (typeof document !== 'undefined' && (document.getElementById('profile-management-card') || document.getElementById('mypage-lookup-card'))) return true;
+  return false;
+}
+const isManagementPage = checkIsManagementPage();
 
 // 運営窓口情報（最新公式設定）
 const OPERATOR_INFO = {
@@ -216,7 +224,7 @@ function readFileAsDataUrl(file) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
-  currentToken = urlParams.get('token') || '';
+  currentToken = urlParams.get('token') || urlParams.get('spot_id') || '';
   currentInviteToken = urlParams.get('invite') || '';
   const refShopId = urlParams.get('ref') || urlParams.get('shop') || '';
   if (refShopId) {
@@ -236,18 +244,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
 
-  if (isManagementPage) {
+  const isMgmt = checkIsManagementPage();
+  if (isMgmt) {
     // 登録直後のウェルカムバナー判定
     if (urlParams.get('registered') === '1') {
       const banner = document.getElementById('welcome-registration-banner');
       if (banner) banner.style.display = 'block';
     }
 
+    // ローカルストレージに登録済み店舗があるか確認し、クイックバーを表示
+    const spots = getStoredSpots();
+    if (spots.length > 0) {
+      const recentBar = document.getElementById('recent-spot-quick-bar');
+      const recentName = document.getElementById('recent-spot-name');
+      if (recentBar && recentName) {
+        recentName.textContent = spots[0].name || 'ご登録店舗';
+        recentBar.style.display = 'block';
+      }
+    }
+
     if (currentToken) {
       await verifyToken();
     } else {
-      // トークンなしでmypageを開いた場合、直近の登録データがあれば開く
-      const spots = getStoredSpots();
+      // トークンなしでmypageを開いた場合、直近の登録データがあれば自動で開く
       if (spots.length > 0) {
         currentToken = spots[0].management_token || spots[0].spot_id;
         await verifyToken();
@@ -314,60 +333,79 @@ function showInvitationView() {
 function showEmptyManagement() {
   const loading = document.getElementById('loading-view');
   if (loading) loading.style.display = 'none';
+  const error = document.getElementById('error-view');
+  if (error) error.style.display = 'none';
   const main = document.getElementById('main-view');
   if (main) main.style.display = 'block';
 
-  document.getElementById('spot-name-header').textContent = '紹介先マイページ（登録情報の変更）';
-  document.getElementById('spot-experience-text').textContent = 'ご登録時のメールアドレスまたはお電話番号で、貴店の登録データを呼び出して編集できます。';
+  const lookupCard = document.getElementById('mypage-lookup-card');
+  if (lookupCard) {
+    lookupCard.style.display = 'block';
+  }
 
-  const card = document.getElementById('profile-management-card');
-  if (card) {
-    card.innerHTML = `
-      <div style="background: #ffffff; border: 2px solid #0052cc; border-radius: 12px; padding: 28px 20px; box-shadow: 0 4px 16px rgba(0,82,204,0.08); text-align: center; max-width: 520px; margin: 0 auto;">
-        <div style="font-size: 36px; margin-bottom: 8px;">🔍</div>
-        <h3 style="font-size: 18px; font-weight: 800; color: #0747a6; margin: 0 0 8px;">登録店舗情報の呼び出し</h3>
-        <p style="color: #4b5563; font-size: 13px; line-height: 1.6; margin: 0 0 20px;">
-          最初から入力し直す必要はございません。<br>
-          登録時に設定した<strong>【メールアドレス】</strong>または<strong>【お電話番号】</strong>を入力すると、既存データが自動入力された状態で編集できます。
-        </p>
+  const nameHeader = document.getElementById('spot-name-header');
+  if (nameHeader) nameHeader.textContent = '紹介先マイページ（登録情報の変更）';
+  const expText = document.getElementById('spot-experience-text');
+  if (expText) expText.textContent = 'メールアドレスまたはお電話番号で登録内容を呼び出して編集できます。';
 
-        <div style="display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 16px;">
-          <label style="font-size: 12.5px; font-weight: 700; color: #1e293b;">ご登録のメールアドレス または お電話番号</label>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <input type="text" id="spot-lookup-input" class="form-input" placeholder="例: info@example.com または 090-xxxx-xxxx" style="flex: 1; min-width: 220px; font-size: 14px; padding: 10px 12px; border: 1.5px solid #0052cc; border-radius: 6px;" onkeydown="if(event.key==='Enter') lookupSpotByContact()">
-            <button type="button" class="btn btn-primary" onclick="lookupSpotByContact()" style="padding: 10px 18px; font-weight: 800; white-space: nowrap; font-size: 13.5px;">
-              呼び出す ➔
-            </button>
-          </div>
-          <div id="spot-lookup-error" style="display: none; color: #e11d48; font-size: 12px; font-weight: 700; margin-top: 4px;"></div>
-        </div>
-
-        <div style="border-top: 1px dashed #cbd5e1; padding-top: 16px; margin-top: 16px;">
-          <span style="font-size: 12px; color: #64748b;">まだ登録されていない企業・店舗様はこちら：</span><br>
-          <a href="./" style="display: inline-block; margin-top: 6px; color: #0052cc; font-weight: 700; text-decoration: underline; font-size: 13px;">
-            ✍️ 新規の紹介・素材ご案内フォームを開く ↗
-          </a>
-        </div>
-      </div>
-    `;
+  // 最近登録された店舗があればクイックバーを表示
+  const spots = getStoredSpots();
+  if (spots.length > 0) {
+    const recentBar = document.getElementById('recent-spot-quick-bar');
+    const recentName = document.getElementById('recent-spot-name');
+    if (recentBar && recentName) {
+      recentName.textContent = spots[0].name || 'ご登録店舗';
+      recentBar.style.display = 'block';
+    }
   }
 }
 
+// 直近登録された店舗のクイック呼び出し
+function loadRecentSpotQuickly() {
+  const spots = getStoredSpots();
+  if (spots.length > 0) {
+    currentToken = spots[0].management_token || spots[0].spot_id;
+    const newUrl = `${window.location.pathname}?token=${encodeURIComponent(currentToken)}`;
+    window.history.replaceState(null, '', newUrl);
+
+    const statusEl = document.getElementById('spot-lookup-status');
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#f0fdf4';
+      statusEl.style.color = '#166534';
+      statusEl.innerHTML = `✅ <strong>${escapeHtml(spots[0].name || 'ご登録店舗')}</strong> 様の登録情報を呼び出しました！`;
+    }
+
+    verifyToken();
+
+    const profileCard = document.getElementById('profile-management-card');
+    if (profileCard) {
+      profileCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+}
+window.loadRecentSpotQuickly = loadRecentSpotQuickly;
+
 // メールアドレスまたは電話番号で店舗を特定し、マイページを復元する
-function lookupSpotByContact() {
+async function lookupSpotByContact() {
   const inputEl = document.getElementById('spot-lookup-input');
-  const errEl = document.getElementById('spot-lookup-error');
+  const statusEl = document.getElementById('spot-lookup-status');
   if (!inputEl) return;
   const query = inputEl.value.trim().toLowerCase();
   if (!query) {
-    if (errEl) { errEl.textContent = 'メールアドレスまたは電話番号を入力してください'; errEl.style.display = 'block'; }
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#fef2f2';
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = '⚠️ メールアドレスまたはお電話番号を入力してください。';
+    }
     return;
   }
 
   const spots = getStoredSpots();
   const cleanQDigits = query.replace(/[^0-9]/g, '');
 
-  const matched = spots.find(s => {
+  let matched = spots.find(s => {
     if (!s) return false;
     const email = (s.contact_email || (s.private_info && s.private_info.contact_email) || '').toLowerCase();
     const phone = (s.contact_phone || (s.private_info && s.private_info.contact_phone) || '').replace(/[^0-9]/g, '');
@@ -382,17 +420,41 @@ function lookupSpotByContact() {
     return false;
   });
 
+  // APIクライアントによる照会（リモート対応）
+  if (!matched && window.goenApi?.lookupSpot) {
+    try {
+      const res = await window.goenApi.lookupSpot(query);
+      if (res && res.ok && res.data) {
+        matched = res.data;
+      }
+    } catch (_) {}
+  }
+
   if (matched) {
-    if (errEl) errEl.style.display = 'none';
     currentToken = matched.management_token || matched.spot_id;
     // URLパラメータを書き換えてリロード時も保持
     const newUrl = `${window.location.pathname}?token=${encodeURIComponent(currentToken)}`;
     window.history.replaceState(null, '', newUrl);
-    verifyToken();
+
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#f0fdf4';
+      statusEl.style.color = '#166534';
+      statusEl.innerHTML = `✅ <strong>${escapeHtml(matched.name || 'ご登録店舗')}</strong> 様の登録情報を呼び出しました！下のフォームから変更できます。`;
+    }
+
+    await verifyToken();
+
+    const profileCard = document.getElementById('profile-management-card');
+    if (profileCard) {
+      profileCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   } else {
-    if (errEl) {
-      errEl.textContent = '一致する登録店舗が見つかりませんでした。入力内容をご確認ください。';
-      errEl.style.display = 'block';
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#fef2f2';
+      statusEl.style.color = '#dc2626';
+      statusEl.innerHTML = `⚠️ 一致する登録店舗が見つかりませんでした。入力内容をご確認いただくか、新規登録ページ（<a href="./" style="color:#0052cc; text-decoration:underline; font-weight:700;">受付トップ</a>）からご登録ください。`;
     }
   }
 }
@@ -1105,7 +1167,7 @@ function setupRegistrationDropzone() {
 }
 
 function setupDropzone() {
-  const dropzone = document.getElementById('dropzone');
+  const dropzone = document.getElementById('dropzone') || document.getElementById('profile-dropzone');
   if (!dropzone || dropzone.dataset.ready) return;
   dropzone.dataset.ready = 'true';
 
@@ -1113,6 +1175,12 @@ function setupDropzone() {
     dropzone.addEventListener(eventName, event => { event.preventDefault(); event.stopPropagation(); }, false);
   });
   dropzone.addEventListener('drop', event => handleFileSelect(event.dataTransfer.files));
+
+  const fileInput = document.getElementById('profile-file-input') || document.getElementById('file-input');
+  if (fileInput) {
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => handleFileSelect(fileInput.files));
+  }
 }
 
 async function handleRegistrationFileSelect(files) {
@@ -1334,6 +1402,11 @@ async function verifyToken() {
     } catch (_) {}
   }
 
+  if (checkIsManagementPage()) {
+    showEmptyManagement();
+    return;
+  }
+
   showError('アクセスできません', '指定された紹介先データが見つかりませんでした。正しいURLからアクセスしてください。');
 }
 
@@ -1382,16 +1455,24 @@ function populateProfileForm(spot) {
   setVal('profile-category', spot.category);
   setVal('profile-experience', spot.experience);
   setVal('profile-official-url', spot.official_url);
+  setVal('profile-google-maps-url', spot.google_maps_url);
+  setVal('profile-instagram-url', spot.instagram_url);
   setVal('profile-contact-name', priv.contact_person_name);
   setVal('profile-contact-role', priv.contact_person_role);
   setVal('profile-contact-email', priv.contact_email);
+  setVal('profile-contact-phone', priv.contact_phone || spot.contact_phone);
+
+  const stopLink = document.getElementById('profile-stop-link');
+  if (stopLink && (spot.management_token || spot.spot_id)) {
+    stopLink.href = `stop.html?token=${encodeURIComponent(spot.management_token || spot.spot_id)}`;
+  }
 
   const statusEl = document.getElementById('profile-network-status');
   if (statusEl) {
-    statusEl.innerHTML = `
-      <strong>掲載ステータス:</strong> <span style="color:#00875a; font-weight:700;">配信候補として登録完了</span><br>
-      <small>登録された公式写真（${(spot.assets || []).length}枚）をもとに、地域紹介ショート動画の制作が進められます。</small>
-    `;
+    const isPaused = spot.network_status === 'PAUSED';
+    statusEl.innerHTML = isPaused
+      ? `<strong>掲載ステータス:</strong> <span style="color:#e11d48; font-weight:700;">⏸️ 掲載・動画制作 停止中</span><br><small>現在ショート動画の制作およびSNS配信が停止されています。再開したい場合は運営窓口までご連絡ください。</small>`
+      : `<strong>掲載ステータス:</strong> <span style="color:#00875a; font-weight:700;">✔ 配信候補として登録完了</span><br><small>登録された公式写真（${(spot.assets || []).length}枚）をもとに、地域紹介ショート動画の制作が進められます。</small>`;
   }
 }
 
@@ -1493,10 +1574,20 @@ function saveSpotProfile() {
   spot.experience = document.getElementById('profile-experience').value.trim();
   spot.official_url = document.getElementById('profile-official-url').value.trim();
 
+  const mapsVal = document.getElementById('profile-google-maps-url')?.value.trim() || '';
+  if (mapsVal) spot.google_maps_url = mapsVal;
+
+  const instaVal = document.getElementById('profile-instagram-url')?.value.trim() || '';
+  if (instaVal) spot.instagram_url = instaVal;
+
+  const phoneVal = document.getElementById('profile-contact-phone')?.value.trim() || '';
+  spot.contact_phone = phoneVal;
+
   if (!spot.private_info) spot.private_info = {};
   spot.private_info.contact_person_name = document.getElementById('profile-contact-name').value.trim();
   spot.private_info.contact_person_role = document.getElementById('profile-contact-role').value.trim();
   spot.private_info.contact_email = document.getElementById('profile-contact-email').value.trim();
+  spot.private_info.contact_phone = phoneVal;
 
   upsertStoredSpot(spot);
   alert('✅ 施設情報の内容を保存しました！');
