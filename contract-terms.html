@@ -363,7 +363,10 @@
   <!-- 画面上部操作バー -->
   <div class="action-bar">
     <div class="action-bar-left">
-      <a href="/apply/" class="btn-back" id="btn-back-link">
+      <a href="index.html" class="btn-back" id="btn-back-lp" style="background: #b01b4c; color: #fff; border-color: #b01b4c; font-weight: 700;">
+        <span>←</span> <span>企業・店舗向けLPに戻る</span>
+      </a>
+      <a href="apply/" class="btn-back" id="btn-back-link">
         <span>←</span> <span id="btn-back-text">ご縁ガール導入申し込みに戻る</span>
       </a>
     </div>
@@ -806,35 +809,41 @@
       var params = new URLSearchParams(window.location.search);
       var from = params.get('from');
       var ref = document.referrer || '';
-      var backBtns = document.querySelectorAll('.btn-back');
       
-      var targetUrl = '/apply/';
-      var label = 'ご縁ガール導入申し込みに戻る';
-
-      if (from === 'lp' || (!from && ref.indexOf('/lp') !== -1 && ref.indexOf('/apply') === -1)) {
-        targetUrl = '/lp/#form';
-        label = '導入相談・申込フォームに戻る';
+      var lpUrl = 'index.html';
+      if (from === 'lp_dir' || ref.indexOf('/lp/') !== -1 || ref.indexOf('/lp/index.html') !== -1) {
+        lpUrl = 'lp/';
       }
 
-      backBtns.forEach(function(btn) {
-        btn.setAttribute('href', targetUrl);
-        var textEl = btn.querySelector('#btn-back-text');
-        if (textEl) textEl.textContent = label;
-        var bottomTextEl = btn.querySelector('.btn-back-bottom-text');
-        if (bottomTextEl) bottomTextEl.textContent = label;
-
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
+      var btnLp = document.getElementById('btn-back-lp');
+      if (btnLp) {
+        btnLp.setAttribute('href', lpUrl);
+        btnLp.addEventListener('click', function(e) {
           try {
             if (window.opener && !window.opener.closed) {
+              e.preventDefault();
               window.opener.focus();
               window.close();
               return;
             }
           } catch (err) {}
-          window.location.href = targetUrl;
+          if (ref && (ref.indexOf(window.location.host) !== -1 || ref.startsWith('file:')) && window.history.length > 1) {
+            e.preventDefault();
+            window.history.back();
+          }
         });
-      });
+      }
+
+      var btnApply = document.getElementById('btn-back-link');
+      if (btnApply) {
+        btnApply.setAttribute('href', 'apply/');
+      }
+
+      // from=apply の場合は申し込みボタンを強調、from=lp の場合はLPボタンのみ表示
+      if (from === 'apply') {
+        if (btnLp) btnLp.style.background = '#fff', btnLp.style.color = '#374151', btnLp.style.borderColor = '#d1d5db', btnLp.style.fontWeight = '500';
+        if (btnApply) btnApply.style.background = '#0052cc', btnApply.style.color = '#fff', btnApply.style.borderColor = '#0052cc', btnApply.style.fontWeight = '700';
+      }
     })();
   </script>
 </body>

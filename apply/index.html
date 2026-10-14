@@ -16,10 +16,15 @@
   <!-- ヘッダー -->
   <header class="apply-header">
     <div class="apply-header-inner">
-      <a href="../lp/" class="apply-brand" title="ご縁ガール 公式LPへ">
-        <img src="../assets/goen-girl-logo.png?v=2" alt="ご縁ガール" class="apply-logo">
-        <span class="apply-brand-badge">導入申し込みシステム</span>
-      </a>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <a href="../" id="btn-back-to-lp" class="apply-back-btn" title="企業・店舗向けLPに戻る" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #fff; border: 1.5px solid #b01b4c; color: #b01b4c; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; transition: all .2s; white-space: nowrap; box-shadow: 0 1px 3px rgba(176, 27, 76, 0.1);">
+          <span>←</span> <span>企業・店舗向けLPに戻る</span>
+        </a>
+        <a href="../" class="apply-brand" id="apply-brand-link" title="ご縁ガール 公式LPへ">
+          <img src="../assets/goen-girl-logo.png?v=2" alt="ご縁ガール" class="apply-logo">
+          <span class="apply-brand-badge">導入申し込みシステム</span>
+        </a>
+      </div>
       <div class="apply-header-links">
         <a href="../assets/goen-girl-proposal-and-pricing.pdf" target="_blank" download="ご縁ガール導入提案書_料金早見表.pdf" class="apply-link-text" style="color: #b01b4c; font-weight: 700;">📥 提案書・料金早見表PDF ↗</a>
         <a href="../contract-terms.html?from=apply" target="_blank" class="apply-link-text">契約重要事項 ↗</a>
@@ -649,6 +654,12 @@
     </a>
   </div>
 
+  <div style="text-align: center; margin: 40px auto 20px; padding: 24px 16px 0; max-width: 600px;">
+    <a href="../" class="btn-return-to-lp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 28px; background: #fff; border: 2px solid #b01b4c; color: #b01b4c; border-radius: 999px; font-size: 14px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 12px rgba(176, 27, 76, 0.08); transition: all .2s;">
+      <span>←</span> <span>企業・店舗向けLP（トップ）へ戻る</span>
+    </a>
+  </div>
+
   <footer class="apply-footer">
     <div>ご縁ガール運営事務局 / ティーズデリー（代表：菊地 孝史）</div>
     <div style="margin-top: 8px; display: flex; justify-content: center; gap: 16px; font-size: 12px; flex-wrap: wrap;">
@@ -660,5 +671,35 @@
   </footer>
 
   <script src="apply.js?v=1"></script>
+  <script>
+    (function() {
+      // どこから来たか（LP直下か /lp/ か referrer か）を判定して戻り先URLを最適化
+      var params = new URLSearchParams(window.location.search);
+      var from = params.get('from');
+      var ref = document.referrer || '';
+      var lpUrl = '../';
+      if (from === 'lp_dir' || ref.indexOf('/lp/') !== -1 || ref.indexOf('/lp/index.html') !== -1) {
+        lpUrl = '../lp/';
+      }
+      
+      var backBtns = [
+        document.getElementById('btn-back-to-lp'),
+        document.getElementById('apply-brand-link'),
+        document.querySelector('.btn-return-to-lp')
+      ];
+
+      backBtns.forEach(function(btn) {
+        if (!btn) return;
+        btn.setAttribute('href', lpUrl);
+        btn.addEventListener('click', function(e) {
+          // ブラウザ履歴がある場合は history.back() でLPの元のスクロール位置に復帰
+          if (ref && (ref.indexOf(window.location.host) !== -1 || ref.startsWith('file:')) && window.history.length > 1) {
+            e.preventDefault();
+            window.history.back();
+          }
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

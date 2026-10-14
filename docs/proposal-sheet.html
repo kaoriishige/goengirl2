@@ -189,9 +189,72 @@
       display: flex;
       justify-content: space-between;
     }
+
+    /* 画面上部操作バー（印刷時は非表示） */
+    .screen-action-bar {
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .screen-action-bar a, .screen-action-bar button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-return-lp {
+      background: #b01b4c;
+      color: #fff;
+      border: none;
+    }
+    .btn-screen-print {
+      background: #374151;
+      color: #fff;
+      border: 1px solid #4b5563;
+    }
+    .btn-screen-apply {
+      background: #059669;
+      color: #fff;
+      border: none;
+    }
+    @media print {
+      .screen-action-bar {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>
+
+  <!-- 画面表示時専用 操作バー -->
+  <aside class="screen-action-bar" aria-label="ナビゲーションバー">
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="../" id="proposal-back-lp" class="btn-return-lp">
+        <span>←</span> <span>企業・店舗向けLPに戻る</span>
+      </a>
+      <a href="../apply/" class="btn-screen-apply">
+        <span>📝</span> <span>導入申し込み画面へ</span>
+      </a>
+    </div>
+    <div>
+      <button type="button" onclick="window.print()" class="btn-screen-print">
+        <span>🖨️</span> <span>このページを印刷 / PDF保存</span>
+      </button>
+    </div>
+  </aside>
 
   <div class="header-bar">
     <div>
@@ -307,5 +370,34 @@
     <div>運営事業者：ティーズデリー（栃木県那須塩原市）</div>
   </div>
 
+  <script>
+    (function() {
+      var params = new URLSearchParams(window.location.search);
+      var from = params.get('from');
+      var ref = document.referrer || '';
+      var lpUrl = '../';
+      if (from === 'lp_dir' || ref.indexOf('/lp/') !== -1 || ref.indexOf('/lp/index.html') !== -1) {
+        lpUrl = '../lp/';
+      }
+      var btn = document.getElementById('proposal-back-lp');
+      if (btn) {
+        btn.setAttribute('href', lpUrl);
+        btn.addEventListener('click', function(e) {
+          try {
+            if (window.opener && !window.opener.closed) {
+              e.preventDefault();
+              window.opener.focus();
+              window.close();
+              return;
+            }
+          } catch(err) {}
+          if (ref && (ref.indexOf(window.location.host) !== -1 || ref.startsWith('file:')) && window.history.length > 1) {
+            e.preventDefault();
+            window.history.back();
+          }
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

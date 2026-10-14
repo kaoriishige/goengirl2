@@ -11,10 +11,15 @@
   <body class="legal-page">
     <main>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
-        <a href="/apply/" class="back-link btn-back-nav" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none; padding: 8px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-          <img src="assets/goen-girl-logo.png?v=2" alt="ご縁ガール" style="height: 36px; object-fit: contain;">
-          <span class="back-link-text" style="font-weight: 700; color: #1e293b;">← ご縁ガール導入申し込みに戻る</span>
-        </a>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <a href="index.html" class="back-link btn-back-lp" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; padding: 8px 16px; background: #b01b4c; color: #fff; font-weight: 700; border-radius: 8px; box-shadow: 0 1px 3px rgba(176,27,76,0.2);">
+            <span>←</span> <span>企業・店舗向けLPに戻る</span>
+          </a>
+          <a href="apply/" class="back-link btn-back-nav" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none; padding: 8px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <img src="assets/goen-girl-logo.png?v=2" alt="ご縁ガール" style="height: 36px; object-fit: contain;">
+            <span class="back-link-text" style="font-weight: 700; color: #1e293b;">← 導入申し込みに戻る</span>
+          </a>
+        </div>
       </div>
       <p class="eyebrow">PRIVACY POLICY</p>
       <h1>プライバシーポリシー</h1>
@@ -79,9 +84,12 @@
         </a>
       </div>
 
-      <div style="text-align: center; margin: 40px 0 16px; padding-top: 24px; border-top: 1px dashed #cbd5e1;">
-        <a href="/apply/" class="btn-back-nav" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; background: #c84127; color: #fff; font-weight: 700; font-size: 15px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(200, 65, 39, 0.25); ">
-          <span>←</span> <span class="back-link-bottom-text">ご縁ガール導入申し込み画面に戻る</span>
+      <div style="text-align: center; margin: 40px 0 16px; padding-top: 24px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
+        <a href="index.html" class="btn-back-lp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; background: #b01b4c; color: #fff; font-weight: 700; font-size: 15px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(176, 27, 76, 0.25);">
+          <span>←</span> <span>企業・店舗向けLPに戻る</span>
+        </a>
+        <a href="apply/" class="btn-back-nav" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; background: #fff; color: #1e293b; border: 1.5px solid #cbd5e1; font-weight: 700; font-size: 15px; border-radius: 8px; text-decoration: none;">
+          <span>←</span> <span class="back-link-bottom-text">導入申し込み画面に戻る</span>
         </a>
       </div>
     </main>
@@ -91,33 +99,28 @@
         var params = new URLSearchParams(window.location.search);
         var from = params.get('from');
         var ref = document.referrer || '';
-        var backBtns = document.querySelectorAll('.btn-back-nav');
         
-        var targetUrl = '/apply/';
-        var label = 'ご縁ガール導入申し込みに戻る';
-
-        if (from === 'lp' || (!from && ref.indexOf('/lp') !== -1 && ref.indexOf('/apply') === -1)) {
-          targetUrl = '/lp/#form';
-          label = '導入相談・申込フォームに戻る';
+        var lpUrl = 'index.html';
+        if (from === 'lp_dir' || ref.indexOf('/lp/') !== -1 || ref.indexOf('/lp/index.html') !== -1) {
+          lpUrl = 'lp/';
         }
 
-        backBtns.forEach(function(btn) {
-          btn.setAttribute('href', targetUrl);
-          var textEl = btn.querySelector('.back-link-text');
-          if (textEl) textEl.textContent = '← ' + label;
-          var bottomTextEl = btn.querySelector('.back-link-bottom-text');
-          if (bottomTextEl) bottomTextEl.textContent = label;
-
+        var lpBtns = document.querySelectorAll('.btn-back-lp');
+        lpBtns.forEach(function(btn) {
+          btn.setAttribute('href', lpUrl);
           btn.addEventListener('click', function(e) {
-            e.preventDefault();
             try {
               if (window.opener && !window.opener.closed) {
+                e.preventDefault();
                 window.opener.focus();
                 window.close();
                 return;
               }
             } catch (err) {}
-            window.location.href = targetUrl;
+            if (ref && (ref.indexOf(window.location.host) !== -1 || ref.startsWith('file:')) && window.history.length > 1) {
+              e.preventDefault();
+              window.history.back();
+            }
           });
         });
       })();
