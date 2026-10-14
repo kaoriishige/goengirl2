@@ -946,6 +946,16 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
   const emailEl = document.getElementById('modal-complete-spot-email');
   if (emailEl) emailEl.textContent = spotData.contact_email || '未設定';
 
+  // 変更・掲載停止用リンクの設定
+  const mypageLink = document.getElementById('modal-complete-mypage-link');
+  if (mypageLink) {
+    mypageLink.href = `mypage.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}`;
+  }
+  const stopLink = document.getElementById('modal-complete-stop-link');
+  if (stopLink) {
+    stopLink.href = `stop.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}`;
+  }
+
   // 受付控えメール用 mailto リンク
   const mailtoLink = document.getElementById('modal-complete-mailto-link');
   if (mailtoLink) {
@@ -967,6 +977,14 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
       `面倒な管理画面へのログインやURL保存は必要ございません。\n` +
       `「動画制作の進行状況」「完成動画のプレビュー確認」「SNS公開完了のご報告とURL」は、すべて本メールアドレス宛に直接お届けいたします。\n\n` +
       `※勝手に動画が公開されることは一切ございません。必ず事前に完成動画をご確認いただき、貴社のご了承（承認）をいただいた後にのみ公開されます。\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【登録内容の変更・掲載取り消しについて】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `登録内容の変更や動画掲載の取り消し・停止は、いつでも以下の専用ページからワンクリックで行っていただけます（電話連絡等は一切不要です）：\n\n` +
+      `▼ 登録内容の変更（マイページ）：\n` +
+      `https://goengirl.com/spot/mypage.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}\n\n` +
+      `▼ 掲載停止・取り消し申請（ワンクリック停止）：\n` +
+      `https://goengirl.com/spot/stop.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
       `運営担当：菊地 孝史\n` +
