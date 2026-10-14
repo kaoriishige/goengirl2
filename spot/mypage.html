@@ -3,24 +3,55 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>紹介先企業・店舗 マイページ — ご縁ガール</title>
+  <title>登録情報の変更・停止 — ご縁ガール紹介先マイページ</title>
   <link rel="stylesheet" href="spot.css">
+  <style>
+    /* 初心者向けすっきりデザイン */
+    .quick-action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 600px) {
+      .quick-action-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .action-card-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 800;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .action-card-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+  </style>
 </head>
 <body>
-  <div class="container" id="app">
+  <div class="container" id="app" style="max-width: 680px;">
     <!-- 最上部 戻るバー -->
     <div style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
       <a href="./" style="display: inline-flex; align-items: center; gap: 6px; color: #0052cc; font-weight: 700; font-size: 13px; text-decoration: underline; background: #ffffff; padding: 8px 14px; border-radius: 6px; border: 1.5px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
         <span>←</span> <span>受付トップへ戻る</span>
       </a>
-      <span style="font-size: 12px; color: #64748b;">ご縁ガール 紹介先マイページ</span>
+      <span style="font-size: 12px; color: #64748b;">紹介先企業・店舗専用ページ</span>
     </div>
 
+    <!-- 読込中画面 -->
     <div id="loading-view" class="card" style="text-align:center; padding:48px;">
       <div style="font-size:32px; margin-bottom:12px;">🌸</div>
-      <p style="font-weight:700;">紹介先マイページを開いています...</p>
+      <p style="font-weight:700;">マイページを読み込んでいます...</p>
     </div>
 
+    <!-- エラー画面 -->
     <div id="error-view" class="card" style="display:none; text-align:center; padding:40px;">
       <div style="font-size:36px; margin-bottom:12px; color:var(--danger);">⚠️</div>
       <h1 style="margin-bottom:10px; color:var(--danger);" id="error-title">アクセスできません</h1>
@@ -33,130 +64,132 @@
       <div id="welcome-registration-banner" style="display: none; background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 5px solid #00875a; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px;">
         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
           <span style="font-size: 20px;">🎉</span>
-          <strong style="color: #166534; font-size: 15px;">ご案内登録が正常に完了しました！</strong>
+          <strong style="color: #166534; font-size: 15px;">ご案内登録が完了しました！</strong>
         </div>
         <p style="color: #166534; font-size: 13px; margin: 0; line-height: 1.6;">
-          ご入力いただいた施設情報および公式情報をお預かりしました。<br>
-          このマイページでは、<strong>掲載情報の変更、完成動画の事前確認</strong>がいつでも行えます。
+          この画面でいつでも<strong>登録内容の変更</strong>や<strong>掲載の停止</strong>が行えます。
         </p>
       </div>
-      <header class="header-card">
-        <span class="header-badge">ご縁ネットワーク 紹介先企業・店舗専用</span>
-        <h1 class="header-title" id="spot-name-header">紹介先マイページ</h1>
-        <p class="header-desc">紹介動画に使う公式情報と、完成動画の公開確認を管理するページです。</p>
+
+      <!-- メインヘッダー（一目で誰のページかわかる） -->
+      <header class="card" style="background: linear-gradient(135deg, #0747a6 0%, #0052cc 100%); color: #ffffff; border: none; border-radius: 12px; padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 4px 14px rgba(7,71,166,0.18);">
+        <span style="display: inline-block; font-size: 11px; font-weight: 800; background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;">
+          ご縁ガール 地域紹介企画 登録企業・店舗
+        </span>
+        <h1 style="margin: 0 0 6px; font-size: 24px; font-weight: 900; color: #ffffff;" id="spot-name-header">
+          紹介先マイページ
+        </h1>
+        <p style="margin: 0; font-size: 13.5px; opacity: 0.95; line-height: 1.5;" id="spot-experience-text">
+          ご登録情報の<strong>【変更】</strong>や、紹介動画の<strong>【掲載停止】</strong>がこの画面で行えます。
+        </p>
       </header>
 
-      <!-- 「感謝のご縁をつなぐ」地域SNSネットワーク コンセプトカード -->
-      <section class="card" style="background: linear-gradient(135deg, #fff9fa 0%, #fff5f6 100%); border: 2px solid #e89ba9; border-radius: 12px; padding: 22px 24px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(176, 27, 76, 0.08);">
-        <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
-          <span style="font-size: 28px; line-height: 1;">🌸</span>
+      <!-- 初心者向け：迷わない2大操作ボタン -->
+      <div class="quick-action-grid">
+        <a href="#profile-management-card" class="action-card-btn" style="background: #ffffff; border: 2px solid #0052cc; color: #0052cc;">
+          <span style="font-size: 28px;">✏️</span>
           <div>
-            <span style="font-size: 11px; font-weight: 800; color: #b01b4c; letter-spacing: 0.05em; background: rgba(176,27,76,0.1); padding: 2px 10px; border-radius: 999px;">ご縁ガール プロジェクトコンセプト</span>
-            <h3 style="margin: 6px 0 0; font-size: 17px; font-weight: 800; color: #90113c; line-height: 1.45;">
-              自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。<br>
-              「感謝のご縁をつなぐ」地域SNSネットワーク
-            </h3>
+            <div style="font-size: 15px; font-weight: 800;">登録内容を変更する</div>
+            <div style="font-size: 11.5px; font-weight: 500; color: #4b5563;">店名・住所・電話・写真の変更</div>
           </div>
-        </div>
-        <div style="font-size: 13.5px; color: #333; line-height: 1.8; border-top: 1px dashed #f0b2bc; padding-top: 14px;">
-          <p style="margin: 0 0 10px; font-weight: 700; color: #172b4d;">
-            ご縁ガールは、参加企業・店舗をつなぐ地域SNSネットワークです。
-          </p>
-          <p style="margin: 0 0 12px;">
-            ご縁ガールプロジェクトの基本コンセプトは、<strong>「感謝のご縁をつなぐ」</strong>こと。<br>
-            各企業・店舗が自社だけを宣伝するのではなく、参加企業・店舗同士がお互いを紹介し合うことで、地域全体に新しい出会いとつながりを生み出します。
-          </p>
-          <div style="background: #ffffff; border-left: 4px solid #b01b4c; padding: 12px 16px; border-radius: 4px; color: #731131; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-            「紹介されたお店から、また次のお店へ。」<br>
-            <span style="font-weight: 500; font-size: 13px; color: #555;">ご縁がつながるほど、地域内で情報が循環し、新しいお客様との出会いが広がっていきます。</span>
-          </div>
-        </div>
-      </section>
-
-
-      <section class="card">
-        <h2 class="card-title"><span>🤝</span> 紹介の内容</h2>
-        <table class="info-table">
-          <tr><th>紹介元企業・店舗</th><td id="recommender-name">ご縁ガール提携企業・店舗</td></tr>
-          <tr><th>紹介内容</th><td id="spot-experience-text"></td></tr>
-          <tr><th>運営窓口</th><td id="operator-info-text">
-            <strong>ご縁ガール運営事務局</strong><br>
-            運営担当：菊地孝史<br>
-            電話：<a href="tel:090-1056-8611" style="color: #0052cc; font-weight: 700;">090-1056-8611</a><br>
-            Email：<a href="mailto:goengirl.ipc@gmail.com" style="color: #0052cc; font-weight: 700;">goengirl.ipc@gmail.com</a>
-          </td></tr>
-        </table>
-      </section>
-
-      <!-- 🔍 ご登録情報の照会・呼び出しカード（誰でもメールまたは電話番号で自分の登録を呼び出せる） -->
-      <section class="card" id="mypage-lookup-card" style="border: 2px solid #0052cc; background: #ffffff; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(0,82,204,0.08);">
-        <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
-          <span style="font-size: 28px; line-height: 1;">🔍</span>
+        </a>
+        <a href="stop.html" id="top-quick-stop-link" class="action-card-btn" style="background: #fff5f5; border: 2px solid #dc2626; color: #dc2626;">
+          <span style="font-size: 28px;">🛑</span>
           <div>
-            <span style="font-size: 11px; font-weight: 800; color: #0052cc; background: #ebf3ff; border: 1px solid #cce0ff; padding: 2px 10px; border-radius: 999px;">登録情報の変更・確認</span>
-            <h2 style="margin: 4px 0 0; font-size: 17px; font-weight: 800; color: #0747a6;">
-              ご登録店舗の呼び出し（最初から入力し直す必要はありません）
-            </h2>
+            <div style="font-size: 15px; font-weight: 800;">動画の掲載を停止する</div>
+            <div style="font-size: 11.5px; font-weight: 500; color: #991b1b;">ワンクリックで即座に配信停止</div>
           </div>
-        </div>
-        <p style="font-size: 13px; color: #4b5563; line-height: 1.6; margin: 0 0 14px;">
-          ご登録時の<strong>【メールアドレス】</strong>または<strong>【お電話番号】</strong>を入力して【登録内容を呼び出す】を押すと、以前の登録情報が自動入力され、そのまま変更・追記していただけます。
-        </p>
+        </a>
+      </div>
 
-        <!-- 最近登録した店舗のクイック呼び出し（localStorageにある場合） -->
-        <div id="recent-spot-quick-bar" style="display: none; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-            <div style="font-size: 13px; color: #166534;">
-              <span>📌</span> <strong>この端末で最近登録された店舗:</strong> <span id="recent-spot-name" style="font-weight: 800; text-decoration: underline;"></span>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="loadRecentSpotQuickly()" style="background: #166534; color: #fff; border: none; font-weight: 800; padding: 6px 14px; font-size: 12px; cursor: pointer;">
-              この店舗の登録内容を表示 ➔
+      <!-- 困ったときはお電話でのご案内バナー -->
+      <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px 18px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <div style="font-size: 13px; color: #1e293b; line-height: 1.5;">
+          <span>📞</span> <strong>操作方法がご不明な方・お電話で手続きしたい方:</strong><br>
+          <span style="font-size: 12px; color: #475569;">お電話でも変更や停止を承ります。お気軽にご連絡ください。</span>
+        </div>
+        <a href="tel:090-1056-8611" style="background: #0052cc; color: #ffffff; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,82,204,0.2);">
+          TEL: 090-1056-8611
+        </a>
+      </div>
+
+      <!-- 別の店舗を呼び出す（折りたたみ式：必要な方だけ開く） -->
+      <details id="mypage-lookup-accordion" style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 22px;">
+        <summary style="font-size: 13px; font-weight: 700; color: #0052cc; cursor: pointer; user-select: none;">
+          🔍 別の店舗・別の登録情報を呼び出したい方はこちら（クリックして開く）
+        </summary>
+        <div style="margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 12px;">
+          <p style="font-size: 12.5px; color: #4b5563; margin: 0 0 10px; line-height: 1.5;">
+            ご登録時の<strong>【メールアドレス】</strong>または<strong>【お電話番号】</strong>を入力して【呼び出す】を押すと、該当店舗のデータに切り替わります。
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="text" id="spot-lookup-input" class="form-input" placeholder="例: 090-xxxx-xxxx または info@example.com" style="flex: 1; min-width: 200px; font-size: 13px; padding: 9px 12px; border: 1.5px solid #0052cc; border-radius: 6px;" onkeydown="if(event.key==='Enter') lookupSpotByContact()">
+            <button type="button" class="btn btn-primary" onclick="lookupSpotByContact()" style="padding: 9px 18px; font-size: 13px; font-weight: 800; white-space: nowrap;">
+              呼び出す ➔
             </button>
           </div>
+          <div id="spot-lookup-status" style="display: none; font-size: 12.5px; font-weight: 700; padding: 8px 12px; border-radius: 6px; margin-top: 8px;"></div>
         </div>
+      </details>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-          <input type="text" id="spot-lookup-input" class="form-input" placeholder="例: info@example.com または 090-xxxx-xxxx" style="flex: 1; min-width: 220px; font-size: 14px; padding: 10px 14px; border: 1.5px solid #0052cc; border-radius: 6px;" onkeydown="if(event.key==='Enter') lookupSpotByContact()">
-          <button type="button" class="btn btn-primary" onclick="lookupSpotByContact()" style="padding: 10px 22px; font-weight: 800; font-size: 14px; white-space: nowrap;">
-            登録内容を呼び出す ➔
-          </button>
-        </div>
-        <div id="spot-lookup-status" style="display: none; font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 6px; margin-top: 6px;"></div>
-      </section>
-
-      <section class="card" id="video-review-card" style="display:none;">
+      <!-- 完成した紹介動画のご確認（動画が存在する場合のみ自動表示） -->
+      <section class="card" id="video-review-card" style="display:none; border: 2px solid #8b5cf6;">
         <h2 class="card-title"><span>🎬</span> 完成した紹介動画のご確認</h2>
         <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">紹介元の公式SNSへ公開する前に確認してください。<strong>「公開可」を選ぶまで投稿されません。</strong></p>
         <div id="video-review-list"></div>
       </section>
 
-      <section class="card" id="profile-management-card">
-        <h2 class="card-title"><span>⚙️</span> 紹介先企業・店舗の登録内容（変更・保存）</h2>
-        <div id="profile-network-status" class="alert-box alert-info" style="font-size:13px; margin-bottom:16px;"></div>
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
-          内容を変更して【内容を保存する】を押すと、今後のショート動画制作および配信設定へ即座に反映されます。<br>
-          ※配信を止めたい場合は、最下部の【紹介動画の掲載を停止する】からワンクリックで停止できます。
-        </p>
-
-        <div class="form-group">
-          <label class="form-label">施設・店舗名 <span style="color:var(--danger);">*</span></label>
-          <input id="profile-name" class="form-input" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">所在地 <span style="color:var(--danger);">*</span></label>
-          <input id="profile-address" class="form-input" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label>
-          <input id="profile-category" class="form-input" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">紹介文・見どころ・PRポイント</label>
-          <textarea id="profile-experience" class="form-textarea" rows="3" placeholder="店舗の魅力、おすすめメニュー、こだわりなど"></textarea>
+      <!-- メインフォーム：登録内容の変更 -->
+      <section class="card" id="profile-management-card" style="border: 2px solid #e2e8f0; border-radius: 12px; padding: 24px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+        <div style="border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 18px;">
+          <h2 style="font-size: 18px; font-weight: 800; color: #1e293b; margin: 0 0 4px; display: flex; align-items: center; gap: 8px;">
+            <span>✏️</span> 登録情報の確認・変更フォーム
+          </h2>
+          <p style="font-size: 12.5px; color: #64748b; margin: 0;">
+            変更したい項目を書き換えて、最下部の<strong>【💾 変更内容を保存する】</strong>を押してください。
+          </p>
         </div>
 
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
-          <strong style="display: block; font-size: 13.5px; color: #1e293b; margin-bottom: 10px;">🌐 公式サイト・WEBリンク</strong>
+        <div id="profile-network-status" class="alert-box alert-info" style="font-size: 13px; margin-bottom: 18px;"></div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-weight: 700;">施設・店舗名 <span style="color:var(--danger);">*</span></label>
+          <input id="profile-name" class="form-input" style="font-size: 14px; padding: 10px 12px;" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-weight: 700;">所在地（ご住所） <span style="color:var(--danger);">*</span></label>
+          <input id="profile-address" class="form-input" style="font-size: 14px; padding: 10px 12px;" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-weight: 700;">業種・カテゴリー <span style="color:var(--danger);">*</span></label>
+          <input id="profile-category" class="form-input" style="font-size: 14px; padding: 10px 12px;" placeholder="例: 飲食、宿泊、物販、レジャー" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-weight: 700;">お電話番号</label>
+          <input id="profile-contact-phone" type="tel" class="form-input" style="font-size: 14px; padding: 10px 12px;" placeholder="例: 090-xxxx-xxxx または 0287-xx-xxxx">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-weight: 700;">ご担当者名 <span style="color:var(--danger);">*</span></label>
+          <input id="profile-contact-name" class="form-input" style="font-size: 14px; padding: 10px 12px;" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-weight: 700;">役職・ご担当 <span style="color:var(--danger);">*</span></label>
+          <input id="profile-contact-role" class="form-input" style="font-size: 14px; padding: 10px 12px;" placeholder="例: 店長、オーナー、支配人" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 18px;">
+          <label class="form-label" style="font-weight: 700;">管理用メールアドレス <span style="color:var(--danger);">*</span></label>
+          <input id="profile-contact-email" type="email" class="form-input" style="font-size: 14px; padding: 10px 12px;" required>
+        </div>
+
+        <!-- 任意項目（すっきり整理） -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 18px;">
+          <strong style="display: block; font-size: 13px; color: #1e293b; margin-bottom: 10px;">🌐 ホームページ・SNSリンク（任意）</strong>
           <div class="form-group" style="margin-bottom: 10px;">
             <label class="form-label" style="font-size: 12px;">公式サイト / ホームページ URL</label>
             <input id="profile-official-url" type="url" class="form-input" placeholder="https://...">
@@ -171,166 +204,58 @@
           </div>
         </div>
 
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
-          <strong style="display: block; font-size: 13.5px; color: #1e293b; margin-bottom: 10px;">👤 ご担当者様・ご連絡先情報</strong>
-          <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12px;">ご担当者名 <span style="color:var(--danger);">*</span></label>
-            <input id="profile-contact-name" class="form-input" required>
-          </div>
-          <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12px;">役職・ご担当 <span style="color:var(--danger);">*</span></label>
-            <input id="profile-contact-role" class="form-input" required>
-          </div>
-          <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12px;">管理用メールアドレス <span style="color:var(--danger);">*</span></label>
-            <input id="profile-contact-email" type="email" class="form-input" required>
-          </div>
-          <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" style="font-size: 12px;">お電話番号</label>
-            <input id="profile-contact-phone" type="tel" class="form-input" placeholder="例: 090-xxxx-xxxx または 0287-xx-xxxx">
-          </div>
+        <div class="form-group" style="margin-bottom: 18px;">
+          <label class="form-label" style="font-weight: 700;">紹介文・見どころ・PRポイント（任意）</label>
+          <textarea id="profile-experience" class="form-textarea" rows="3" placeholder="店舗の魅力、おすすめメニュー、こだわりなどをご自由に入力してください" style="font-size: 13px; line-height: 1.6;"></textarea>
         </div>
 
-        <!-- 登録済み写真一覧 & 追加アップロード枠 -->
-        <div style="margin-bottom: 20px;">
-          <strong style="display: block; font-size: 13.5px; color: #1e293b; margin-bottom: 8px;">📷 紹介動画に使う写真・画像素材（保存済み）</strong>
-          <div id="uploaded-files-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;"></div>
+        <!-- 写真素材（任意） -->
+        <div style="margin-bottom: 22px;">
+          <label class="form-label" style="font-weight: 700;">紹介動画に使う写真素材（任意）</label>
+          <div id="uploaded-files-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;"></div>
 
-          <div class="dropzone" id="profile-dropzone" style="border: 2px dashed #0052cc; border-radius: 8px; padding: 20px; text-align: center; background: #f8fbff; cursor: pointer;">
-            <div style="font-size: 28px; margin-bottom: 6px;">📸</div>
-            <strong style="color: #0052cc; font-size: 13px;">写真の追加（クリックまたはドラッグ＆ドロップ）</strong>
-            <p style="font-size: 11.5px; color: #64748b; margin: 4px 0 0;">JPEG, PNG, WebP（1枚あたり最大10MB）</p>
+          <div class="dropzone" id="profile-dropzone" style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 18px; text-align: center; background: #f8fafc; cursor: pointer;">
+            <span style="font-size: 24px; display: block; margin-bottom: 4px;">📸</span>
+            <strong style="color: #0052cc; font-size: 13px;">写真の追加（クリックして写真を選択）</strong>
             <input type="file" id="profile-file-input" multiple accept="image/jpeg,image/png,image/webp" style="display: none;">
           </div>
         </div>
 
-        <div class="btn-group" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-          <button type="button" class="btn btn-primary" onclick="saveSpotProfile()" style="padding: 12px 28px; font-weight: 800; font-size: 14.5px;">
+        <!-- 保存ボタン -->
+        <div style="text-align: center; padding: 10px 0;">
+          <button type="button" class="btn btn-primary" onclick="saveSpotProfile()" style="width: 100%; max-width: 420px; padding: 14px 24px; font-weight: 800; font-size: 16px; justify-content: center; box-shadow: 0 4px 12px rgba(0,82,204,0.25);">
             💾 変更内容を保存する
           </button>
-          <a href="stop.html" id="profile-stop-link" class="btn btn-danger" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 700; padding: 12px 20px; font-size: 13px;">
-            🛑 紹介動画の掲載を停止する
-          </a>
         </div>
       </section>
 
-      <!-- 💡 参加企業・店舗として通常導入したい場合のLP案内 ＆ パネル来店メカニズム -->
-      <section class="card" style="background: linear-gradient(135deg, #fffafb 0%, #fff0f3 100%); border: 2px solid #f3b1bd; border-radius: 14px; padding: 24px 22px; margin: 26px 0; box-shadow: 0 6px 20px rgba(176,27,76,0.09);">
-        
-        <!-- ヘッダー：疑問を惹きつけるアイキャッチ -->
-        <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
-          <span style="font-size: 32px; line-height: 1; flex-shrink: 0;">🌸</span>
-          <div>
-            <span style="display: inline-block; font-size: 11px; font-weight: 800; color: #b01b4c; background: #ffe4e9; border: 1px solid #ffccd5; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; letter-spacing: 0.03em;">
-              💡 いま観光地や地域店舗で話題の集客プロジェクト
-            </span>
-            <h3 style="color: #880e4f; font-size: 18px; font-weight: 900; margin: 0; line-height: 1.45;">
-              ところで……「ご縁ガール」って一体なに？<br>
-              <span style="color: #b01b4c; font-size: 15px; font-weight: 700;">貴店専用の“公式キャラクター”が、全国からファンを連れてくる新しい集客の仕組みです。</span>
-            </h3>
-          </div>
-        </div>
-
-        <!-- 30秒でわかる ご縁ガールの特徴 -->
-        <div style="background: rgba(255, 255, 255, 0.85); border: 1px solid #f8bbd0; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; line-height: 1.7; font-size: 13.5px; color: #374151;">
-          <p style="margin: 0 0 8px; font-weight: 800; color: #880e4f;">
-            「自分たちだけで頑張るSNS発信から、地域みんなで紹介し合うSNSへ。」
-          </p>
-          <p style="margin: 0; font-size: 13px; color: #4b5563;">
-            ご縁ガールは、地域の可愛いキャラクターたちが貴店のアンバサダーとなり、TikTok・Instagram・YouTubeショートで魅力を継続発信。<br>
-            さらに店頭の<strong>「等身大パネル」</strong>と<strong>「限定グッズ」</strong>を目的に、全国のファンがリアルに来店する仕組みです。
-          </p>
-        </div>
-
-        <!-- 🌟 パネル設置店に全国のファンが押し寄せる3大メカニズム -->
-        <div style="background: #ffffff; border: 1.5px solid #f48fb1; border-radius: 12px; padding: 18px 16px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(176,27,76,0.05);">
-          <strong style="color: #880e4f; font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
-            <span>📍</span> なぜ等身大パネルを置くと、全国からファンがやってくるのか？（3つの秘密）
-          </strong>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
-            <!-- ステップ1: 聖地巡礼フォトスポット -->
-            <div style="background: #fff8f9; border: 1px solid #ffcdd2; border-radius: 8px; padding: 14px 12px;">
-              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-                <span style="font-size: 20px;">📸</span>
-                <strong style="font-size: 13px; color: #b71c1c;">①「推しと会える場所」として聖地巡礼化！</strong>
-              </div>
-              <p style="font-size: 12px; color: #555; margin: 0; line-height: 1.65;">
-                ファンは<strong>「キャラクターの等身大パネルと写真を撮る」ためにわざわざ旅行や遠方から来店</strong>します。撮影した写真がSNSで拡散され、次のお客様を自然に呼び込みます。
-              </p>
-            </div>
-
-            <!-- ステップ2: 店頭限定グッズ物販 -->
-            <div style="background: #fff8f9; border: 1px solid #ffcdd2; border-radius: 8px; padding: 14px 12px;">
-              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-                <span style="font-size: 20px;">🛍️</span>
-                <strong style="font-size: 13px; color: #b71c1c;">② 店頭限定グッズで客単価がアップ！</strong>
-              </div>
-              <p style="font-size: 12px; color: #555; margin: 0; line-height: 1.65;">
-                通販NGの<strong>「貴店店頭でしか手に入らない限定アクキーやご縁印」</strong>を販売。ファンは必ず立ち寄り、グッズ購入のついでに飲食・お買い物をして客単価が大きく上がります。
-              </p>
-            </div>
-
-            <!-- ステップ3: 地域みんなで紹介し合う「相互送客」 -->
-            <div style="background: #fff8f9; border: 1px solid #ffcdd2; border-radius: 8px; padding: 14px 12px;">
-              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-                <span style="font-size: 20px;">🤝</span>
-                <strong style="font-size: 13px; color: #b71c1c;">③ 地域みんなで紹介し合う「相互送客」！</strong>
-              </div>
-              <p style="font-size: 12px; color: #555; margin: 0; line-height: 1.65;">
-                近隣の提携ホテルや飲食店とお互いのファンを紹介し合います。自店だけの広告にとどまらず、地域全体でファンを行き交わせる新しい仕組みです。
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 思わずクリックしたくなるメインCTAボタンエリア -->
-        <div style="background: linear-gradient(135deg, #ffeef2 0%, #fff 100%); border: 1px dashed #f06292; border-radius: 12px; padding: 18px 16px; text-align: center;">
-          <p style="font-size: 13.5px; font-weight: 800; color: #880e4f; margin: 0 0 10px;">
-            ＼ どんなキャラクターがいるの？ うちのお店はどう変わる？ ／
-          </p>
-          <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #e91e63 0%, #ad1457 100%); color: #ffffff; text-decoration: none; font-weight: 800; font-size: 15px; padding: 14px 28px; border-radius: 50px; box-shadow: 0 4px 16px rgba(233,30,99,0.35); transition: all 0.2s ease; letter-spacing: 0.02em;">
-            <span>✨ ご縁ガールとは？ キャラクター・仕組み・導入事例を見る（公式LP） ↗</span>
-          </a>
-          <p style="font-size: 11.5px; color: #6b7280; margin: 10px 0 0; line-height: 1.5;">
-            ※公式LPにて、キャラクター図鑑・実際の動画サンプル・料金体系・導入事例の資料を今すぐご覧いただけます。<br>
-            （しつこい営業電話等は一切ございませんので安心してご確認ください）
-          </p>
-        </div>
-      </section>
-
-      <!-- 運営窓口・お問い合わせ入力カード -->
-      <section class="card" style="border: 1.5px solid #0052cc; background: #fff;">
-        <h2 class="card-title" style="color: #0052cc;"><span>💬</span> 運営事務局へのご質問・お問い合わせ入力</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
-          紹介内容のご要望、その他ご不明点がございましたら、こちらからお気軽にお問い合わせください。
+      <!-- 掲載停止専用カード（独立してわかりやすい赤枠） -->
+      <section class="card" style="border: 2px solid #fecaca; background: #fffbfb; border-radius: 12px; padding: 22px 20px; margin-top: 24px; text-align: center;">
+        <div style="font-size: 32px; margin-bottom: 6px;">🛑</div>
+        <h3 style="margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #991b1b;">
+          紹介動画の配信・掲載を停止したい方へ
+        </h3>
+        <p style="font-size: 12.5px; color: #7f1d1d; line-height: 1.6; margin: 0 0 16px;">
+          ボタンを押すと、貴社をご紹介するショート動画の新規制作および配信を即座に停止いたします。<br>
+          ※以後のご連絡やお電話は一切不要です。画面上の操作だけで完了します。
         </p>
-        <form id="form-spot-inquiry" onsubmit="submitSpotInquiry(event)" style="display: flex; flex-direction: column; gap: 12px;">
-          <div>
-            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">店舗名・ご担当者名</label>
-            <input type="text" id="spot-inq-name" class="form-input" placeholder="例: カフェ 〇〇 / 担当：山田" style="font-size: 13px;">
-          </div>
-          <div>
-            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">ご連絡先（メールアドレスまたは電話番号） <span style="color:#e53e3e;">*</span></label>
-            <input type="text" id="spot-inq-contact" class="form-input" required placeholder="例: info@example.com または 090-xxxx-xxxx" style="font-size: 13px;">
-          </div>
-          <div>
-            <label style="font-size: 12.5px; font-weight: 700; color: #172b4d; display: block; margin-bottom: 4px;">お問い合わせ・ご相談内容 <span style="color:#e53e3e;">*</span></label>
-            <textarea id="spot-inq-message" class="form-textarea" rows="3" required placeholder="ご質問や動画に関するご要望などをご自由に入力してください。運営担当者より迅速にご回答いたします。" style="font-size: 13px;"></textarea>
-          </div>
-          <button type="submit" class="btn btn-primary" style="padding: 10px 20px; font-weight: 700; font-size: 14px; justify-content: center;">
-            <span>✉️ お問い合わせを送信する</span>
-          </button>
-          <div id="spot-inq-status" style="display: none; padding: 10px; border-radius: 6px; font-size: 12.5px; font-weight: 700;"></div>
-        </form>
+        <a href="stop.html" id="profile-stop-link" class="btn btn-danger" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; padding: 12px 28px; text-decoration: none;">
+          <span>🛑</span> <span>紹介動画の掲載を停止する ➔</span>
+        </a>
       </section>
 
-      <footer style="text-align:center; color:var(--text-muted); font-size:12px; margin-top:32px;">
+      <footer style="text-align:center; color:var(--text-muted); font-size:12px; margin-top:36px; padding-bottom: 30px;">
         <p id="footer-operator-text">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
-        <div style="margin:8px 0;"><a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color:#e91e63; font-weight:700; text-decoration:underline;">👉 ご縁ガールについて詳しく見る ↗</a></div>
+        <div style="margin:8px 0;">
+          <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color:#64748b; font-size: 11.5px; text-decoration:underline;">
+            ご縁ガール プロジェクト概要（公式LP） ↗
+          </a>
+        </div>
         <small>© 2026 GOEN GIRL PROJECT</small>
       </footer>
     </main>
+  </div>
+
   <!-- Firebase Web SDK (Compat版 CDN) ＆ 検証環境接続設定 -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -338,6 +263,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js"></script>
   <script src="../js/api_client.js"></script>
-  <script src="spot.js?v=20261014_mypage_lookup_v1"></script>
+  <script src="spot.js?v=20261014_mypage_simple_v2"></script>
 </body>
 </html>

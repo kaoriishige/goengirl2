@@ -338,26 +338,15 @@ function showEmptyManagement() {
   const main = document.getElementById('main-view');
   if (main) main.style.display = 'block';
 
-  const lookupCard = document.getElementById('mypage-lookup-card');
-  if (lookupCard) {
-    lookupCard.style.display = 'block';
+  const lookupAcc = document.getElementById('mypage-lookup-accordion');
+  if (lookupAcc) {
+    lookupAcc.open = true;
   }
 
   const nameHeader = document.getElementById('spot-name-header');
   if (nameHeader) nameHeader.textContent = '紹介先マイページ（登録情報の変更）';
   const expText = document.getElementById('spot-experience-text');
   if (expText) expText.textContent = 'メールアドレスまたはお電話番号で登録内容を呼び出して編集できます。';
-
-  // 最近登録された店舗があればクイックバーを表示
-  const spots = getStoredSpots();
-  if (spots.length > 0) {
-    const recentBar = document.getElementById('recent-spot-quick-bar');
-    const recentName = document.getElementById('recent-spot-name');
-    if (recentBar && recentName) {
-      recentName.textContent = spots[0].name || 'ご登録店舗';
-      recentBar.style.display = 'block';
-    }
-  }
 }
 
 // 直近登録された店舗のクイック呼び出し
@@ -1463,8 +1452,11 @@ function populateProfileForm(spot) {
   setVal('profile-contact-phone', priv.contact_phone || spot.contact_phone);
 
   const stopLink = document.getElementById('profile-stop-link');
-  if (stopLink && (spot.management_token || spot.spot_id)) {
-    stopLink.href = `stop.html?token=${encodeURIComponent(spot.management_token || spot.spot_id)}`;
+  const topStopLink = document.getElementById('top-quick-stop-link');
+  if (spot.management_token || spot.spot_id) {
+    const tokenVal = spot.management_token || spot.spot_id;
+    if (stopLink) stopLink.href = `stop.html?token=${encodeURIComponent(tokenVal)}`;
+    if (topStopLink) topStopLink.href = `stop.html?token=${encodeURIComponent(tokenVal)}`;
   }
 
   const statusEl = document.getElementById('profile-network-status');
