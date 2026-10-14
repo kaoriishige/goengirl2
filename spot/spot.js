@@ -1443,9 +1443,22 @@ function populateProfileForm(spot) {
   setVal('profile-address', spot.address);
   setVal('profile-category', spot.category);
   setVal('profile-experience', spot.experience);
-  setVal('profile-official-url', spot.official_url);
-  setVal('profile-google-maps-url', spot.google_maps_url);
-  setVal('profile-instagram-url', spot.instagram_url);
+
+  // 登録時に入力されたURLの全網羅・フォールバック
+  const official = spot.official_url || spot.website || spot.site_url || spot.url || (spot.urls && spot.urls.official) || '';
+  const gmaps = spot.google_maps_url || spot.maps_url || spot.map_url || (spot.urls && spot.urls.google_maps) || '';
+  const insta = spot.instagram_url || spot.instagram || (spot.urls && spot.urls.instagram) || '';
+  const xUrl = spot.x_url || spot.twitter_url || spot.twitter || (spot.urls && spot.urls.x) || '';
+  const tiktok = spot.tiktok_url || spot.tiktok || (spot.urls && spot.urls.tiktok) || '';
+  const youtube = spot.youtube_url || spot.youtube || (spot.urls && spot.urls.youtube) || '';
+
+  setVal('profile-official-url', official);
+  setVal('profile-google-maps-url', gmaps);
+  setVal('profile-instagram-url', insta);
+  setVal('profile-x-url', xUrl);
+  setVal('profile-tiktok-url', tiktok);
+  setVal('profile-youtube-url', youtube);
+
   setVal('profile-contact-name', priv.contact_person_name);
   setVal('profile-contact-role', priv.contact_person_role);
   setVal('profile-contact-email', priv.contact_email);
@@ -1564,13 +1577,28 @@ function saveSpotProfile() {
   spot.address = document.getElementById('profile-address').value.trim();
   spot.category = document.getElementById('profile-category').value.trim();
   spot.experience = document.getElementById('profile-experience').value.trim();
-  spot.official_url = document.getElementById('profile-official-url').value.trim();
 
+  const offVal = document.getElementById('profile-official-url')?.value.trim() || '';
   const mapsVal = document.getElementById('profile-google-maps-url')?.value.trim() || '';
-  if (mapsVal) spot.google_maps_url = mapsVal;
-
   const instaVal = document.getElementById('profile-instagram-url')?.value.trim() || '';
-  if (instaVal) spot.instagram_url = instaVal;
+  const xVal = document.getElementById('profile-x-url')?.value.trim() || '';
+  const tiktokVal = document.getElementById('profile-tiktok-url')?.value.trim() || '';
+  const ytVal = document.getElementById('profile-youtube-url')?.value.trim() || '';
+
+  // ホームページ・SNSリンクは動画制作の公式情報元として必須（いずれか1つ以上）
+  if (!offVal && !mapsVal && !instaVal && !xVal && !tiktokVal && !ytVal) {
+    alert('【重要】ショート動画制作の公式情報元として、公式サイト・Googleマップ・Instagram・X等のURLのいずれか1つ以上を入力してください。');
+    const firstInput = document.getElementById('profile-official-url') || document.getElementById('profile-google-maps-url');
+    if (firstInput) firstInput.focus();
+    return;
+  }
+
+  spot.official_url = offVal;
+  spot.google_maps_url = mapsVal;
+  spot.instagram_url = instaVal;
+  spot.x_url = xVal;
+  spot.tiktok_url = tiktokVal;
+  spot.youtube_url = ytVal;
 
   const phoneVal = document.getElementById('profile-contact-phone')?.value.trim() || '';
   spot.contact_phone = phoneVal;
@@ -1582,7 +1610,7 @@ function saveSpotProfile() {
   spot.private_info.contact_phone = phoneVal;
 
   upsertStoredSpot(spot);
-  alert('✅ 施設情報の内容を保存しました！');
+  alert('✅ 登録内容を正常に保存しました！');
   renderSpotView({ spot, recommender_name: currentSpotData?.recommender_name, operator_info: OPERATOR_INFO });
 }
 

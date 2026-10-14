@@ -90,14 +90,14 @@
           <span style="font-size: 28px;">✏️</span>
           <div>
             <div style="font-size: 15px; font-weight: 800;">登録内容を変更する</div>
-            <div style="font-size: 11.5px; font-weight: 500; color: #4b5563;">店名・住所・電話・写真の変更</div>
+            <div style="font-size: 11.5px; font-weight: 500; color: #4b5563;">店名・住所・電話・URLの変更</div>
           </div>
         </a>
         <a href="stop.html" id="top-quick-stop-link" class="action-card-btn" style="background: #fff5f5; border: 2px solid #dc2626; color: #dc2626;">
           <span style="font-size: 28px;">🛑</span>
           <div>
-            <div style="font-size: 15px; font-weight: 800;">動画の掲載を停止する</div>
-            <div style="font-size: 11.5px; font-weight: 500; color: #991b1b;">ワンクリックで即座に配信停止</div>
+            <div style="font-size: 15px; font-weight: 800;">今後の紹介動画を停止する</div>
+            <div style="font-size: 11.5px; font-weight: 500; color: #991b1b;">今後の新規制作・配信を即時停止</div>
           </div>
         </a>
       </div>
@@ -187,20 +187,46 @@
           <input id="profile-contact-email" type="email" class="form-input" style="font-size: 14px; padding: 10px 12px;" required>
         </div>
 
-        <!-- 任意項目（すっきり整理） -->
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 18px;">
-          <strong style="display: block; font-size: 13px; color: #1e293b; margin-bottom: 10px;">🌐 ホームページ・SNSリンク（任意）</strong>
+        <!-- 🌐 ホームページ・SNSリンク（ショート動画制作の公式情報・必須） -->
+        <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 10px; padding: 18px 16px; margin-bottom: 20px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">🌐</span>
+              <strong style="font-size: 14.5px; color: #1e3a8a;">
+                ホームページ・SNSリンク
+              </strong>
+            </div>
+            <span style="background: #dc2626; color: #ffffff; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 800;">
+              必須（いずれか1つ以上）
+            </span>
+          </div>
+          <p style="font-size: 12.5px; color: #1e40af; margin: 0 0 14px; line-height: 1.5;">
+            ※貴社を紹介するショート動画制作の<strong>公式情報元として必須</strong>です。公式サイト・Googleマップ・Instagram・X等のうち<strong>いずれか1つ以上</strong>を必ずご入力ください。
+          </p>
+
           <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12px;">公式サイト / ホームページ URL</label>
-            <input id="profile-official-url" type="url" class="form-input" placeholder="https://...">
+            <label class="form-label" style="font-size: 12px; font-weight: 700; color: #1e3a8a;">公式サイト / ホームページ URL</label>
+            <input id="profile-official-url" type="url" class="form-input" placeholder="例: https://example.com" style="background:#fff;">
           </div>
           <div class="form-group" style="margin-bottom: 10px;">
-            <label class="form-label" style="font-size: 12px;">Googleマップ URL</label>
-            <input id="profile-google-maps-url" type="url" class="form-input" placeholder="https://maps.app.goo.gl/...">
+            <label class="form-label" style="font-size: 12px; font-weight: 700; color: #1e3a8a;">Googleマップ URL</label>
+            <input id="profile-google-maps-url" type="url" class="form-input" placeholder="例: https://maps.app.goo.gl/xxxx" style="background:#fff;">
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px; font-weight: 700; color: #1e3a8a;">Instagram URL</label>
+            <input id="profile-instagram-url" type="url" class="form-input" placeholder="例: https://www.instagram.com/店舗アカウント/" style="background:#fff;">
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px; font-weight: 700; color: #1e3a8a;">X（旧Twitter）URL</label>
+            <input id="profile-x-url" type="url" class="form-input" placeholder="例: https://x.com/店舗アカウント" style="background:#fff;">
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 12px; font-weight: 700; color: #1e3a8a;">TikTok URL</label>
+            <input id="profile-tiktok-url" type="url" class="form-input" placeholder="例: https://www.tiktok.com/@店舗アカウント" style="background:#fff;">
           </div>
           <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" style="font-size: 12px;">Instagram URL</label>
-            <input id="profile-instagram-url" type="url" class="form-input" placeholder="https://www.instagram.com/店舗アカウント/">
+            <label class="form-label" style="font-size: 12px; font-weight: 700; color: #1e3a8a;">YouTube URL</label>
+            <input id="profile-youtube-url" type="url" class="form-input" placeholder="例: https://www.youtube.com/@チャンネル" style="background:#fff;">
           </div>
         </div>
 
@@ -232,15 +258,16 @@
       <!-- 掲載停止専用カード（独立してわかりやすい赤枠） -->
       <section class="card" style="border: 2px solid #fecaca; background: #fffbfb; border-radius: 12px; padding: 22px 20px; margin-top: 24px; text-align: center;">
         <div style="font-size: 32px; margin-bottom: 6px;">🛑</div>
-        <h3 style="margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #991b1b;">
-          紹介動画の配信・掲載を停止したい方へ
+        <h3 style="margin: 0 0 6px; font-size: 16.5px; font-weight: 800; color: #991b1b;">
+          今後の紹介動画の新規制作・配信を停止したい方へ
         </h3>
-        <p style="font-size: 12.5px; color: #7f1d1d; line-height: 1.6; margin: 0 0 16px;">
-          ボタンを押すと、貴社をご紹介するショート動画の新規制作および配信を即座に停止いたします。<br>
-          ※以後のご連絡やお電話は一切不要です。画面上の操作だけで完了します。
+        <p style="font-size: 12.5px; color: #7f1d1d; line-height: 1.65; margin: 0 0 16px;">
+          ボタンを押すと、貴社をご紹介するショート動画の<strong>【今後の新規制作および今後の配信】を即座に停止</strong>いたします。<br>
+          <strong style="color:#b91c1c;">※すでにSNS等へ公開された過去の動画は削除されず、今後制作される動画のみを安全に停止いたします。</strong><br>
+          ※お電話やメールでのご連絡は不要です。画面上の操作だけで完了します。
         </p>
         <a href="stop.html" id="profile-stop-link" class="btn btn-danger" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; padding: 12px 28px; text-decoration: none;">
-          <span>🛑</span> <span>紹介動画の掲載を停止する ➔</span>
+          <span>🛑</span> <span>今後の紹介動画の制作・配信を停止する ➔</span>
         </a>
       </section>
 
