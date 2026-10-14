@@ -837,6 +837,15 @@
     <!-- ページ共通フッター（全画面最下部に表示） -->
     <footer style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 36px; padding: 24px 16px; border-top: 1px solid #ebecf0;">
       <p id="footer-operator-text" style="margin: 0 0 6px; font-weight: 600; color: #42526e;">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
+      
+      <!-- すでにご登録済みの企業・店舗様向け案内リンク -->
+      <div style="margin: 14px 0 10px; padding: 12px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: inline-block;">
+        <span style="font-weight: 700; color: #334155;">【すでにご登録済みの店舗様】</span>
+        <a href="mypage.html" style="color: #0052cc; font-weight: 700; text-decoration: underline; margin: 0 8px;">⚙️ 登録内容の確認・変更</a>
+        <span style="color: #cbd5e1;">|</span>
+        <a href="stop.html" style="color: #dc2626; font-weight: 700; text-decoration: underline; margin: 0 8px;">🛑 掲載の停止・取り消し</a>
+      </div>
+
       <div style="margin: 8px 0;">
         👉 <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color: #e91e63; font-weight: 700; text-decoration: underline; font-size: 13.5px;">ご縁ガールについて詳しく見る ↗</a>
       </div>
@@ -888,6 +897,30 @@
             <span style="font-size: 11px; color: #15803d;">※運営事務局より順次ご案内メールをお送りいたします。</span>
           </div>
           <small style="color: #15803d; font-size: 11.5px; display: block;">※等身大パネル店頭設置・専属キャラ制作などの通常導入詳細は、<a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color: #0052cc; text-decoration: underline; font-weight: bold;">ご縁ガール公式サイト ↗</a> をご覧ください。</small>
+        </div>
+
+        <!-- ⚙️ 登録内容の変更・停止への直通カード -->
+        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px;">
+          <div style="font-size: 13.5px; font-weight: 800; color: #1e293b; margin-bottom: 6px;">
+            ⚙️ ご登録内容の変更・掲載停止はこちらから行えます
+          </div>
+          <p style="font-size: 12px; color: #475569; margin: 0 0 10px; line-height: 1.5;">
+            店舗情報の変更や、今後の紹介動画配信の停止・取り消しは、以下のボタンからいつでも操作いただけます。
+          </p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <a id="modal-complete-mypage-btn" href="mypage.html" target="_blank" class="btn btn-secondary" style="font-size: 12.5px; font-weight: 700; padding: 8px 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              <span>⚙️</span> 登録内容を変更する（マイページ） ↗
+            </a>
+            <a id="modal-complete-stop-btn" href="stop.html" target="_blank" class="btn btn-danger" style="font-size: 12.5px; font-weight: 700; padding: 8px 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              <span>🛑</span> 掲載を取り消す・停止する ↗
+            </a>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <input type="text" id="modal-complete-mypage-url" readonly style="flex: 1; font-size: 11px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #475569;" value="" placeholder="マイページ専用URL">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="copyMyPageUrlFromModal()" style="font-size: 11px; padding: 6px 10px; white-space: nowrap;">
+              URLをコピー
+            </button>
+          </div>
         </div>
 
         <div class="operator-card" style="margin: 0;">

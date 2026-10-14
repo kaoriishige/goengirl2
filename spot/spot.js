@@ -318,20 +318,112 @@ function showEmptyManagement() {
   if (main) main.style.display = 'block';
 
   document.getElementById('spot-name-header').textContent = '紹介先マイページ';
-  document.getElementById('spot-experience-text').textContent = '登録された情報がありません。「紹介先企業・店舗へのご案内」から登録を行ってください。';
+  document.getElementById('spot-experience-text').textContent = '登録時のメールアドレスまたはお電話番号から、店舗情報を呼び出して内容の変更や掲載停止が行えます。';
 
   const card = document.getElementById('profile-management-card');
   if (card) {
     card.innerHTML = `
-      <div style="text-align: center; padding: 36px 16px;">
-        <div style="font-size: 36px; margin-bottom: 8px;">📂</div>
-        <h3>まだ登録された紹介先店舗データがありません</h3>
-        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
-          案内ページから店舗情報と公式写真を登録すると、マイページでいつでも写真の追加や内容の更新が行えます。
-        </p>
-        <a href="./" class="btn btn-primary" style="text-decoration: none;">紹介先のご案内・登録ページを開く</a>
+      <div style="padding: 24px 16px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <div style="font-size: 36px; margin-bottom: 8px;">🔍</div>
+          <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 800; color: #172b4d;">登録内容の確認・変更・停止</h3>
+          <p style="color: var(--text-muted); font-size: 13px; margin: 0; line-height: 1.6;">
+            ご登録時に入力された<strong>「メールアドレス」</strong>または<strong>「お電話番号」</strong>を入力して【登録内容を呼び出す】を押してください。<br>
+            登録情報の編集や、今後の紹介動画配信の停止が行えます。
+          </p>
+        </div>
+
+        <div style="max-width: 460px; margin: 0 auto; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 22px;">
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label" style="font-size: 13px; font-weight: 700;">ご登録のメールアドレス または お電話番号</label>
+            <input type="text" id="lookup-contact-input" class="form-input" placeholder="例: info@example.com または 090-1234-5678" style="font-size: 14px;">
+          </div>
+          <button type="button" class="btn btn-primary" onclick="lookupSpotByContact()" style="width: 100%; justify-content: center; font-weight: 800; padding: 12px; font-size: 14.5px;">
+            🔍 登録内容を呼び出す
+          </button>
+          <div id="lookup-status-msg" style="display: none; margin-top: 12px; font-size: 12.5px; font-weight: 700; padding: 10px; border-radius: 6px;"></div>
+        </div>
+
+        <div style="text-align: center; margin-top: 24px;">
+          <a href="./" style="font-size: 13px; color: #0052cc; text-decoration: underline; font-weight: 600;">← 新規の紹介先登録ページを開く</a>
+        </div>
       </div>
     `;
+  }
+}
+
+async function lookupSpotByContact() {
+  const inputEl = document.getElementById('lookup-contact-input');
+  const statusEl = document.getElementById('lookup-status-msg');
+  if (!inputEl) return;
+  const query = inputEl.value.trim();
+  if (!query) {
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#ffebe6';
+      statusEl.style.color = '#de350b';
+      statusEl.textContent = 'メールアドレスまたはお電話番号を入力してください。';
+    }
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.style.background = '#deebff';
+    statusEl.style.color = '#0747a6';
+    statusEl.textContent = '登録情報を照合中...';
+  }
+
+  const cleanQuery = query.replace(/[-\s]/g, '').toLowerCase();
+
+  // 1. ローカルストレージから検索
+  const spots = getStoredSpots();
+  let matched = spots.find(s => {
+    const email = (s.contact_email || s.private_info?.contact_email || '').trim().toLowerCase();
+    const phone = (s.contact_phone || s.private_info?.contact_phone || '').replace(/[-\s]/g, '');
+    return email === query.toLowerCase() || (phone && phone === cleanQuery);
+  });
+
+  // 2. なければ Firestore / API 検索
+  if (!matched && window.goenApi?.searchSpots) {
+    try {
+      const results = await window.goenApi.searchSpots(query);
+      if (results && results.length > 0) {
+        matched = results[0];
+      }
+    } catch (e) {
+      console.warn('API lookup error:', e);
+    }
+  }
+
+  // 3. なければ window.db (Firestore直接) 照会
+  if (!matched && window.db) {
+    try {
+      const snapByEmail = await window.db.collection('spots').where('contact_email', '==', query).limit(1).get();
+      if (!snapByEmail.empty) {
+        matched = { spot_id: snapByEmail.docs[0].id, ...snapByEmail.docs[0].data() };
+      }
+    } catch (e) {
+      console.warn('Firestore lookup error:', e);
+    }
+  }
+
+  if (matched) {
+    if (statusEl) {
+      statusEl.style.background = '#e3fcef';
+      statusEl.style.color = '#006644';
+      statusEl.textContent = `✅ 「${matched.name}」様の登録情報が見つかりました。マイページを読み込んでいます...`;
+    }
+    const token = matched.management_token || matched.spot_id;
+    setTimeout(() => {
+      window.location.href = `mypage.html?token=${encodeURIComponent(token)}`;
+    }, 500);
+  } else {
+    if (statusEl) {
+      statusEl.style.background = '#ffebe6';
+      statusEl.style.color = '#de350b';
+      statusEl.textContent = '一致する登録情報が見つかりませんでした。入力内容をご確認いただくか、運営事務局へお問い合わせください。';
+    }
   }
 }
 
@@ -946,6 +1038,18 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
   const emailEl = document.getElementById('modal-complete-spot-email');
   if (emailEl) emailEl.textContent = spotData.contact_email || '未設定';
 
+  // マイページURLおよび掲載停止URLの設定
+  const stopUrl = mypageUrl.replace(/mypage\.html/i, 'stop.html');
+
+  const mypageInput = document.getElementById('modal-complete-mypage-url');
+  if (mypageInput) mypageInput.value = mypageUrl;
+
+  const mypageBtn = document.getElementById('modal-complete-mypage-btn');
+  if (mypageBtn) mypageBtn.href = mypageUrl;
+
+  const stopBtn = document.getElementById('modal-complete-stop-btn');
+  if (stopBtn) stopBtn.href = stopUrl;
+
   // 受付控えメール用 mailto リンク
   const mailtoLink = document.getElementById('modal-complete-mailto-link');
   if (mailtoLink) {
@@ -962,9 +1066,18 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
       `・ご連絡先Email: ${spotData.contact_email}\n` +
       `${spotData.contact_phone ? `・お電話番号: ${spotData.contact_phone}\n` : ''}\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【登録内容の確認・変更】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `登録情報の修正や追加は、以下の専用マイページからいつでも行えます。\n` +
+      `${mypageUrl}\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【掲載の停止・取り消し】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `今後の動画制作や配信を停止したい場合は、以下の専用URLよりワンクリックで即時停止いただけます。\n` +
+      `${stopUrl}\n\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `【今後のご連絡について】\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `面倒な管理画面へのログインやURL保存は必要ございません。\n` +
       `「動画制作の進行状況」「完成動画のプレビュー確認」「SNS公開完了のご報告とURL」は、すべて本メールアドレス宛に直接お届けいたします。\n\n` +
       `※勝手に動画が公開されることは一切ございません。必ず事前に完成動画をご確認いただき、貴社のご了承（承認）をいただいた後にのみ公開されます。\n\n` +
       `----------------------------------------\n` +
