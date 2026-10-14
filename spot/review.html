@@ -281,6 +281,69 @@
             掲載を見送る（非公開）
           </button>
         </div>
+
+        <!-- ⚙️ 登録内容の変更 ＆ 🛑 掲載停止 セクション（ログイン不要） -->
+        <div style="background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; padding: 18px 16px; margin: 24px 0 10px; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+            <strong style="color: #1e293b; font-size: 14.5px; display: flex; align-items: center; gap: 6px;">
+              <span>⚙️</span> 登録内容の変更・今後の配信停止
+            </strong>
+            <span style="font-size: 11px; background: #e2e8f0; color: #475569; font-weight: 700; padding: 2px 8px; border-radius: 4px;">
+              ログイン不要
+            </span>
+          </div>
+          <p style="font-size: 12.5px; color: #475569; margin: 0 0 12px; line-height: 1.6;">
+            店舗基本情報（公式URL、SNS、紹介文）の変更や、紹介動画企画そのものの配信停止・取り消しは、こちらからいつでも行えます。
+          </p>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+            <button type="button" class="btn btn-secondary" onclick="toggleSpotEditForm()" style="font-size: 13px; font-weight: 700; padding: 9px 15px; border: 1.5px solid #0052cc; color: #0052cc; background: #f0f7ff; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+              <span>📝</span> 登録内容（URL・紹介文）を変更する
+            </button>
+            <button type="button" class="btn btn-danger" onclick="openDirectStopConfirm()" style="font-size: 13px; font-weight: 700; padding: 9px 15px; background: #dc2626; color: #fff; border-radius: 8px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+              <span>🛑</span> 紹介動画の掲載を停止する
+            </button>
+          </div>
+
+          <!-- 登録内容変更フォーム（アコーディオン） -->
+          <div id="spot-edit-form-panel" style="display: none; background: #ffffff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 14px; margin-top: 10px;">
+            <h4 style="margin: 0 0 10px; font-size: 13.5px; color: #0052cc; font-weight: 800;">📝 登録内容の修正</h4>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size: 12px; font-weight: 700;">施設・店舗名</label>
+              <input type="text" id="edit-spot-name" class="form-input" style="font-size: 13px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size: 12px; font-weight: 700;">公式サイト / SNS URL</label>
+              <input type="url" id="edit-spot-official-url" class="form-input" placeholder="https://..." style="font-size: 13px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size: 12px; font-weight: 700;">紹介文・見どころ・PRポイント</label>
+              <textarea id="edit-spot-experience" class="form-textarea" rows="3" style="font-size: 13px;"></textarea>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" style="font-size: 12px; font-weight: 700;">ご連絡先メールアドレス</label>
+              <input type="email" id="edit-spot-email" class="form-input" style="font-size: 13px;">
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveSpotReviewEdits()" style="font-weight: 700; padding: 8px 16px;">
+                ✔ 変更内容を保存する
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSpotEditForm()" style="font-size: 12px;">
+                キャンセル
+              </button>
+            </div>
+            <div id="spot-edit-status-msg" style="display: none; margin-top: 8px; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 4px;"></div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; flex-wrap: wrap; gap: 8px;">
+            <a id="link-external-mypage" href="mypage.html" target="_blank" style="color: #0052cc; text-decoration: underline; font-weight: 600;">
+              ⚙️ 専用マイページで詳細設定を開く ↗
+            </a>
+            <a id="link-external-stop" href="stop.html" target="_blank" style="color: #dc2626; text-decoration: underline; font-weight: 600;">
+              🛑 停止専用画面を開く ↗
+            </a>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -392,8 +455,107 @@
         document.getElementById('review-video-player').load();
       }
 
+      // 編集フォームの初期値設定
+      const editName = document.getElementById('edit-spot-name');
+      if (editName) editName.value = currentSpot.name || '';
+      const editUrl = document.getElementById('edit-spot-official-url');
+      if (editUrl) editUrl.value = currentSpot.official_url || currentSpot.instagram_url || '';
+      const editExp = document.getElementById('edit-spot-experience');
+      if (editExp) editExp.value = currentSpot.experience || currentSpot.notes || '';
+      const editEmail = document.getElementById('edit-spot-email');
+      if (editEmail) editEmail.value = currentSpot.contact_email || '';
+
+      // 外部リンク（マイページ / 停止）のURL設定
+      const mypageLink = document.getElementById('link-external-mypage');
+      const stopLink = document.getElementById('link-external-stop');
+      const effectiveToken = token || currentSpot.management_token || currentSpot.spot_id || '';
+      if (mypageLink && effectiveToken) {
+        mypageLink.href = `mypage.html?token=${encodeURIComponent(effectiveToken)}`;
+      }
+      if (stopLink && effectiveToken) {
+        stopLink.href = `stop.html?token=${encodeURIComponent(effectiveToken)}`;
+      }
+
       loadingView.style.display = 'none';
       mainView.style.display = 'block';
+    }
+
+    function toggleSpotEditForm() {
+      const panel = document.getElementById('spot-edit-form-panel');
+      if (!panel) return;
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function saveSpotReviewEdits() {
+      const newName = (document.getElementById('edit-spot-name')?.value || '').trim();
+      const newUrl = (document.getElementById('edit-spot-official-url')?.value || '').trim();
+      const newExp = (document.getElementById('edit-spot-experience')?.value || '').trim();
+      const newEmail = (document.getElementById('edit-spot-email')?.value || '').trim();
+      const statusEl = document.getElementById('spot-edit-status-msg');
+
+      if (!newName) {
+        alert('店舗名を入力してください。');
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.style.background = '#deebff';
+        statusEl.style.color = '#0747a6';
+        statusEl.textContent = '登録内容を更新中...';
+      }
+
+      // 1. メモリ反映
+      if (currentSpot) {
+        currentSpot.name = newName;
+        currentSpot.official_url = newUrl;
+        currentSpot.experience = newExp;
+        currentSpot.contact_email = newEmail;
+        document.getElementById('display-spot-name').textContent = newName;
+      }
+
+      // 2. ローカルストレージ反映
+      try {
+        const spots = JSON.parse(localStorage.getItem('goen_spots_registry') || '[]');
+        const target = spots.find(s => s.management_token === token || s.spot_id === jobId || s.name === newName);
+        if (target) {
+          target.name = newName;
+          target.official_url = newUrl;
+          target.experience = newExp;
+          target.contact_email = newEmail;
+          localStorage.setItem('goen_spots_registry', JSON.stringify(spots));
+        }
+      } catch (e) {}
+
+      // 3. API更新
+      if (token && window.goenApi?.updateSpotProfile) {
+        try {
+          await window.goenApi.updateSpotProfile(token, {
+            name: newName,
+            official_url: newUrl,
+            experience: newExp,
+            contact_email: newEmail
+          });
+        } catch (e) {
+          console.warn('API更新警告:', e);
+        }
+      }
+
+      if (statusEl) {
+        statusEl.style.background = '#e3fcef';
+        statusEl.style.color = '#006644';
+        statusEl.textContent = '✅ 登録内容の変更を保存しました！';
+        setTimeout(() => {
+          toggleSpotEditForm();
+          statusEl.style.display = 'none';
+        }, 1500);
+      }
+    }
+
+    function openDirectStopConfirm() {
+      if (confirm('紹介動画の掲載を停止しますか？\n\n※本操作を行うと、動画の新規制作および今後のSNS配信はすべて停止されます。よろしいですか？')) {
+        handleConfirmCancel();
+      }
     }
 
     async function handleApproveVideo() {
