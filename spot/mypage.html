@@ -80,9 +80,20 @@
         </table>
       </section>
 
-      <section class="card" id="video-review-card" style="display:none;">
-        <h2 class="card-title"><span>🎬</span> 完成した紹介動画のご確認</h2>
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">紹介元の公式SNSへ公開する前に確認してください。<strong>「公開可」を選ぶまで投稿されません。</strong></p>
+      <!-- 🎬 完成した紹介動画のご確認（常時確認可能） -->
+      <section class="card" id="video-review-card" style="border: 2px solid #16a34a; background: #ffffff; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(22,163,74,0.08);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <h2 class="card-title" style="margin: 0; color: #15803d;"><span>🎬</span> 完成した紹介動画のご確認・公開承認</h2>
+          <span style="font-size: 11.5px; background: #dcfce7; color: #166534; font-weight: 800; padding: 3px 10px; border-radius: 999px;">事前確認必須ルール</span>
+        </div>
+        <p style="font-size:13px; color:#475569; margin-bottom:14px; line-height: 1.6;">
+          紹介元の公式SNSへ公開する前に、動画の内容を事前にご確認いただけます。<strong>店舗様が「公開承認」を押すまで勝手に投稿されることは一切ありません。</strong>
+        </p>
+        <div style="text-align: center; margin: 16px 0;">
+          <a href="review.html" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 15px; padding: 14px 28px; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: #ffffff; text-decoration: none; border-radius: 8px; box-shadow: 0 4px 14px rgba(22,163,74,0.3);">
+            <span>🎬</span> <span>完成動画の確認・公開承認画面を開く ↗</span>
+          </a>
+        </div>
         <div id="video-review-list"></div>
       </section>
 

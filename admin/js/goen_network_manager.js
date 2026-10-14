@@ -2314,6 +2314,7 @@ function renderLocalRegisteredSpotsSection() {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
   });
   const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
+  const reviewUrl = `../spot/review.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
   const isApproved = s.category_type === 'COOPERATIVE_SPOT';
 
   html += breadcrumbHtml;
@@ -2340,6 +2341,12 @@ function renderLocalRegisteredSpotsSection() {
         </div>
 
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <a href="${reviewUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 800; color: #15803d; border-color: #86efac; background: #f0fdf4; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+            <span>🎬</span> <span>完成動画の確認画面を開く ↗</span>
+          </a>
+          <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #0052cc; border-color: #cce0ff; background: #f4f8ff; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+            <span>⚙️</span> <span>マイページ ↗</span>
+          </a>
           <!-- 📧 メール送信ボタン（紹介企業・店舗は管理ページに興味がないため、連絡はすべてメールで直接送る） -->
           <div style="position: relative; display: inline-block;">
             <button class="btn btn-primary btn-sm" style="font-size: 12px; font-weight: 800; background: #0052cc; border-color: #0052cc; display: flex; align-items: center; gap: 6px;" onclick="toggleEmailDropdown('${s.spot_id}')">
