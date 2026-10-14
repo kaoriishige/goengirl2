@@ -93,7 +93,7 @@ const GOEN_SPOT_SEED_SPOTS = [
     category_type: 'COOPERATIVE_SPOT',
     address: '栃木県那須塩原市上厚崎578-30',
     official_url: '',
-    google_maps_url: '',
+    google_maps_url: 'https://maps.google.com/?q=%E6%A0%83%E6%9C%A8%E7%9C%8C%E9%82%A3%E9%A0%88%E5%A1%A9%E5%8E%9F%E5%B8%82%E4%B8%8A%E5%8E%9A%E5%B4%8E578-30',
     instagram_url: '',
     x_url: '',
     tiktok_url: '',
@@ -127,10 +127,17 @@ function getStoredSpots() {
       spots = [...GOEN_SPOT_SEED_SPOTS];
       saveStoredSpots(spots);
     } else {
-      const hasKenkyusha = spots.some(s => s && s.name === 'サクセス研究社');
-      if (!hasKenkyusha && GOEN_SPOT_SEED_SPOTS.length > 0) {
+      const idx = spots.findIndex(s => s && s.name === 'サクセス研究社');
+      if (idx < 0 && GOEN_SPOT_SEED_SPOTS.length > 0) {
         spots.unshift(GOEN_SPOT_SEED_SPOTS[0]);
         saveStoredSpots(spots);
+      } else if (idx >= 0 && GOEN_SPOT_SEED_SPOTS.length > 0) {
+        // 既存レコードにURLが欠けている場合、シード側のURLを補完
+        const target = spots[idx];
+        if (!target.google_maps_url && GOEN_SPOT_SEED_SPOTS[0].google_maps_url) {
+          target.google_maps_url = GOEN_SPOT_SEED_SPOTS[0].google_maps_url;
+          saveStoredSpots(spots);
+        }
       }
     }
     // 旧デモ店舗を除去（サクセス研究社は保護）
@@ -193,14 +200,47 @@ if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
 function findStoredSpotByToken(token) {
   if (!token) return null;
   const spots = getStoredSpots();
-  return spots.find(s => s.management_token === token || s.spot_id === token || s.invite_token === token) || null;
+  let found = spots.find(s => s.management_token === token || s.spot_id === token || s.invite_token === token) || null;
+
+  if (found) {
+    // もし見つかったレコードでURLが空の場合、同名の別レコード（直前の新規登録データ等）からURLをサルベージ
+    const sameNameSpot = spots.find(s => s && s.name === found.name && (s.official_url || s.google_maps_url || s.instagram_url || s.x_url || s.tiktok_url || s.youtube_url));
+    if (sameNameSpot) {
+      found = {
+        ...found,
+        official_url: found.official_url || sameNameSpot.official_url || '',
+        google_maps_url: found.google_maps_url || sameNameSpot.google_maps_url || '',
+        instagram_url: found.instagram_url || sameNameSpot.instagram_url || '',
+        x_url: found.x_url || sameNameSpot.x_url || '',
+        tiktok_url: found.tiktok_url || sameNameSpot.tiktok_url || '',
+        youtube_url: found.youtube_url || sameNameSpot.youtube_url || ''
+      };
+    }
+  }
+  return found;
 }
 
 function upsertStoredSpot(spotRecord) {
   const spots = getStoredSpots();
-  const idx = spots.findIndex(s => s.spot_id === spotRecord.spot_id || (spotRecord.management_token && s.management_token === spotRecord.management_token));
+  // IDまたはトークン、あるいは同一店舗名で検索してマージ
+  const idx = spots.findIndex(s => 
+    s.spot_id === spotRecord.spot_id || 
+    (spotRecord.management_token && s.management_token === spotRecord.management_token) ||
+    (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim())
+  );
   if (idx >= 0) {
-    spots[idx] = { ...spots[idx], ...spotRecord, updated_at: new Date().toISOString() };
+    spots[idx] = { 
+      ...spots[idx], 
+      ...spotRecord,
+      // URLが入力されている場合は確実に上書き保持
+      official_url: spotRecord.official_url || spots[idx].official_url || '',
+      google_maps_url: spotRecord.google_maps_url || spots[idx].google_maps_url || '',
+      instagram_url: spotRecord.instagram_url || spots[idx].instagram_url || '',
+      x_url: spotRecord.x_url || spots[idx].x_url || '',
+      tiktok_url: spotRecord.tiktok_url || spots[idx].tiktok_url || '',
+      youtube_url: spotRecord.youtube_url || spots[idx].youtube_url || '',
+      updated_at: new Date().toISOString() 
+    };
   } else {
     spots.unshift(spotRecord);
   }
@@ -1445,12 +1485,38 @@ function populateProfileForm(spot) {
   setVal('profile-experience', spot.experience);
 
   // 登録時に入力されたURLの全網羅・フォールバック
-  const official = spot.official_url || spot.website || spot.site_url || spot.url || (spot.urls && spot.urls.official) || '';
-  const gmaps = spot.google_maps_url || spot.maps_url || spot.map_url || (spot.urls && spot.urls.google_maps) || '';
-  const insta = spot.instagram_url || spot.instagram || (spot.urls && spot.urls.instagram) || '';
-  const xUrl = spot.x_url || spot.twitter_url || spot.twitter || (spot.urls && spot.urls.x) || '';
-  const tiktok = spot.tiktok_url || spot.tiktok || (spot.urls && spot.urls.tiktok) || '';
-  const youtube = spot.youtube_url || spot.youtube || (spot.urls && spot.urls.youtube) || '';
+  let official = spot.official_url || spot.website || spot.site_url || spot.url || (spot.urls && spot.urls.official) || '';
+  let gmaps = spot.google_maps_url || spot.maps_url || spot.map_url || (spot.urls && spot.urls.google_maps) || '';
+  let insta = spot.instagram_url || spot.instagram || (spot.urls && spot.urls.instagram) || '';
+  let xUrl = spot.x_url || spot.twitter_url || spot.twitter || (spot.urls && spot.urls.x) || '';
+  let tiktok = spot.tiktok_url || spot.tiktok || (spot.urls && spot.urls.tiktok) || '';
+  let youtube = spot.youtube_url || spot.youtube || (spot.urls && spot.urls.youtube) || '';
+
+  // もしURLが空の場合、ストレージ内の同一店舗名レコード（直前に登録された最新データ等）からURLをサルベージ
+  if (!official && !gmaps && !insta && !xUrl && !tiktok && !youtube) {
+    const allSpots = getStoredSpots();
+    const candidate = allSpots.find(s => s && s.name && spot.name && s.name.trim() === spot.name.trim() && (s.official_url || s.google_maps_url || s.instagram_url || s.x_url || s.tiktok_url || s.youtube_url));
+    if (candidate) {
+      official = candidate.official_url || candidate.website || candidate.url || '';
+      gmaps = candidate.google_maps_url || candidate.maps_url || '';
+      insta = candidate.instagram_url || '';
+      xUrl = candidate.x_url || '';
+      tiktok = candidate.tiktok_url || '';
+      youtube = candidate.youtube_url || '';
+    }
+    // experience（紹介文・AI抽出モードテキスト）内にURLが含まれている場合のサルベージ
+    if (!official && !gmaps && spot.experience) {
+      const urlMatches = spot.experience.match(/(https?:\/\/[^\s"'<>]+)/g);
+      if (urlMatches && urlMatches.length > 0) {
+        urlMatches.forEach(u => {
+          if (u.includes('maps.google') || u.includes('goo.gl/maps') || u.includes('maps.app.goo.gl')) gmaps = u;
+          else if (u.includes('instagram.com')) insta = u;
+          else if (u.includes('x.com') || u.includes('twitter.com')) xUrl = u;
+          else if (!official) official = u;
+        });
+      }
+    }
+  }
 
   setVal('profile-official-url', official);
   setVal('profile-google-maps-url', gmaps);
