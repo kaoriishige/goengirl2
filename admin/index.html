@@ -29,6 +29,20 @@
         <span class="nav-icon">📊</span> ダッシュボード
       </button>
 
+      <div class="nav-section-title" style="color: #38bdf8; font-weight: 800; letter-spacing: 0.05em;">🌸 紹介先企業・店舗の管理</div>
+      <button class="nav-item" data-tab="goen-network" id="nav-btn-goen-network" style="background: rgba(14, 165, 233, 0.15); border-left: 3px solid #38bdf8; font-weight: 800; color: #fff;">
+        <span class="nav-icon">🤝</span> 近隣店舗の新規登録・動画許可 <span class="nav-badge" id="badge-spot-registrations" style="background:#0284c7; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:4px;">1</span>
+      </button>
+      <a class="nav-item" href="../spot/mypage.html" target="_blank" style="background: rgba(255, 255, 255, 0.04); border-left: 3px solid #60a5fa; font-weight: 700; color: #93c5fd; text-decoration: none; padding-left: 28px; font-size: 12px; display: flex; align-items: center;">
+        <span class="nav-icon">⚙️</span> 登録内容の変更（マイページ） ↗
+      </a>
+      <a class="nav-item" href="../spot/stop.html" target="_blank" style="background: rgba(244, 63, 94, 0.12); border-left: 3px solid #f43f5e; font-weight: 700; color: #fda4af; text-decoration: none; padding-left: 28px; font-size: 12px; display: flex; align-items: center;">
+        <span class="nav-icon">🛑</span> 紹介動画の掲載停止・取り消し ↗
+      </a>
+      <a class="nav-item" href="../spot/review.html" target="_blank" style="background: rgba(16, 185, 129, 0.15); border-left: 3px solid #10b981; font-weight: 800; color: #6ee7b7; text-decoration: none; padding-left: 28px; font-size: 12px; display: flex; align-items: center;">
+        <span class="nav-icon">🎬</span> 完成動画の確認・公開承認 ↗
+      </a>
+
       <div class="nav-section-title">MANAGEMENT</div>
       <button class="nav-item" data-tab="companies">
         <span class="nav-icon">🏢</span> 登録企業・店舗管理
@@ -63,18 +77,7 @@
       <button class="nav-item" data-tab="voice-talents" style="background: rgba(101, 84, 192, 0.10); border-left: 3px solid #6554c0; font-weight: 700;">
         <span class="nav-icon">🎙️</span> 声優・音声登録管理（設計）
       </button>
-      <button class="nav-item" data-tab="goen-network" id="nav-btn-goen-network" style="background: rgba(0, 82, 204, 0.08); border-left: 3px solid #0052cc; font-weight: 700;">
-        <span class="nav-icon">🤝</span> 近隣店舗の新規登録・動画許可 <span class="nav-badge" id="badge-spot-registrations" style="background:#0052cc; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:4px;">0</span>
-      </button>
-      <a class="nav-item" href="../spot/mypage.html" target="_blank" style="background: rgba(0, 82, 204, 0.05); border-left: 3px solid #0052cc; font-weight: 700; color: #0052cc; text-decoration: none; padding-left: 28px; font-size: 12.5px; display: flex; align-items: center;">
-        <span class="nav-icon">⚙️</span> 登録内容の変更（マイページ） ↗
-      </a>
-      <a class="nav-item" href="../spot/stop.html" target="_blank" style="background: rgba(225, 29, 72, 0.05); border-left: 3px solid #e11d48; font-weight: 700; color: #e11d48; text-decoration: none; padding-left: 28px; font-size: 12.5px; display: flex; align-items: center;">
-        <span class="nav-icon">🛑</span> 紹介動画の掲載停止・取り消し ↗
-      </a>
-      <a class="nav-item" href="../spot/review.html" target="_blank" style="background: rgba(22, 163, 74, 0.08); border-left: 3px solid #16a34a; font-weight: 800; color: #15803d; text-decoration: none; padding-left: 28px; font-size: 12.5px; display: flex; align-items: center;">
-        <span class="nav-icon">🎬</span> 完成動画の確認・公開承認 ↗
-      </a>
+
       <button class="nav-item" data-tab="supply-chain">
         <span class="nav-icon">🏭</span> サプライチェーン・就労支援
       </button>
@@ -180,6 +183,28 @@
             </button>
             <a href="../sync.html" class="btn btn-sm" style="background: rgba(255,255,255,0.25); color: #fff; font-weight: 700; border: 1px solid rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 6px; text-decoration: none;">
               QRコード同期 ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- 🌸 紹介先企業・店舗 管理クイックバー（登録内容変更・停止・完成動画確認） -->
+        <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 24px;">🌸</span>
+            <div>
+              <strong style="color: #0747a6; font-size: 14px; display: block;">紹介先企業・店舗の管理（変更・停止・動画確認）</strong>
+              <span style="font-size: 12px; color: #64748b;">紹介先店舗が登録した情報の変更、紹介動画の配信停止、完成動画のプレビュー承認はこちらから行えます。</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="../spot/mypage.html" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #0052cc; border-color: #cbd5e1; background: #fff; text-decoration: none; padding: 6px 12px;">
+              <span>⚙️</span> 登録内容の変更 ↗
+            </a>
+            <a href="../spot/stop.html" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #e11d48; border-color: #cbd5e1; background: #fff; text-decoration: none; padding: 6px 12px;">
+              <span>🛑</span> 掲載停止・取り消し ↗
+            </a>
+            <a href="../spot/review.html" target="_blank" class="btn btn-primary btn-sm" style="font-size: 12px; font-weight: 800; background: #16a34a; border-color: #16a34a; color: #fff; text-decoration: none; padding: 6px 14px;">
+              <span>🎬</span> 完成動画の確認・承認 ↗
             </a>
           </div>
         </div>
