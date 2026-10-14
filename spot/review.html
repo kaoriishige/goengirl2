@@ -298,41 +298,125 @@
 
           <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
             <button type="button" class="btn btn-secondary" onclick="toggleSpotEditForm()" style="font-size: 13px; font-weight: 700; padding: 9px 15px; border: 1.5px solid #0052cc; color: #0052cc; background: #f0f7ff; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-              <span>📝</span> 登録内容（URL・紹介文）を変更する
+              <span>📝</span> 登録内容を変更する（全項目）
             </button>
             <button type="button" class="btn btn-danger" onclick="openDirectStopConfirm()" style="font-size: 13px; font-weight: 700; padding: 9px 15px; background: #dc2626; color: #fff; border-radius: 8px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-              <span>🛑</span> 紹介動画の掲載を停止する
+              <span>🛑</span> 今後の紹介動画の掲載停止
             </button>
           </div>
 
-          <!-- 登録内容変更フォーム（アコーディオン） -->
-          <div id="spot-edit-form-panel" style="display: none; background: #ffffff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 14px; margin-top: 10px;">
-            <h4 style="margin: 0 0 10px; font-size: 13.5px; color: #0052cc; font-weight: 800;">📝 登録内容の修正</h4>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label class="form-label" style="font-size: 12px; font-weight: 700;">施設・店舗名</label>
-              <input type="text" id="edit-spot-name" class="form-input" style="font-size: 13px;">
+          <!-- 登録内容変更フォーム（全項目網羅） -->
+          <div id="spot-edit-form-panel" style="display: none; background: #ffffff; border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 18px; margin-top: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+              <h4 style="margin: 0; font-size: 15px; color: #0052cc; font-weight: 800;">📝 登録内容の変更（全項目）</h4>
+              <span style="font-size: 11.5px; color: #64748b;">変更内容は今後の制作・配信へ即時反映されます</span>
             </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label class="form-label" style="font-size: 12px; font-weight: 700;">公式サイト / SNS URL</label>
-              <input type="url" id="edit-spot-official-url" class="form-input" placeholder="https://..." style="font-size: 13px;">
+
+            <!-- ① 施設の基本情報 -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
+              <strong style="color: #1e293b; font-size: 13px; display: block; margin-bottom: 8px;">🏢 施設の基本情報</strong>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">施設・店舗名 <span style="color:#e53e3e;">*</span></label>
+                <input type="text" id="edit-spot-name" class="form-input" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">所在地</label>
+                <input type="text" id="edit-spot-address" class="form-input" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">業種・カテゴリー</label>
+                <input type="text" id="edit-spot-category" class="form-input" placeholder="例: 飲食店、カフェ、宿泊施設" style="font-size: 13px;">
+              </div>
             </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label class="form-label" style="font-size: 12px; font-weight: 700;">紹介文・見どころ・PRポイント</label>
-              <textarea id="edit-spot-experience" class="form-textarea" rows="3" style="font-size: 13px;"></textarea>
+
+            <!-- ② 公式URL情報 -->
+            <div style="background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
+              <strong style="color: #0052cc; font-size: 13px; display: block; margin-bottom: 8px;">🌐 自社の公式URL（動画素材・リンク先）</strong>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">📍 Googleマップ URL</label>
+                <input type="url" id="edit-spot-google-maps-url" class="form-input" placeholder="https://maps.app.goo.gl/..." style="font-size: 12.5px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">📷 公式Instagram URL</label>
+                <input type="url" id="edit-spot-instagram-url" class="form-input" placeholder="https://www.instagram.com/..." style="font-size: 12.5px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">🌐 公式ホームページ URL</label>
+                <input type="url" id="edit-spot-official-url" class="form-input" placeholder="https://..." style="font-size: 12.5px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">🐦 公式X (旧Twitter) URL</label>
+                <input type="url" id="edit-spot-x-url" class="form-input" placeholder="https://x.com/..." style="font-size: 12.5px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">🎵 公式TikTok URL</label>
+                <input type="url" id="edit-spot-tiktok-url" class="form-input" placeholder="https://www.tiktok.com/@..." style="font-size: 12.5px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">📺 公式YouTube URL</label>
+                <input type="url" id="edit-spot-youtube-url" class="form-input" placeholder="https://www.youtube.com/@..." style="font-size: 12.5px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">🔗 その他のSNS・WEBリンク（食べログ等）</label>
+                <input type="url" id="edit-spot-other-sns-url" class="form-input" placeholder="https://..." style="font-size: 12.5px;">
+              </div>
             </div>
-            <div class="form-group" style="margin-bottom: 12px;">
-              <label class="form-label" style="font-size: 12px; font-weight: 700;">ご連絡先メールアドレス</label>
-              <input type="email" id="edit-spot-email" class="form-input" style="font-size: 13px;">
+
+            <!-- ③ 動画素材・こだわり情報 -->
+            <div style="background: #fff9fa; border: 1px solid #fbcfe8; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
+              <strong style="color: #9d174d; font-size: 13px; display: block; margin-bottom: 8px;">🎬 動画素材・見どころ・こだわり</strong>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">看板メニュー・名物・見どころ</label>
+                <input type="text" id="edit-spot-main-feature" class="form-input" placeholder="例: とちぎ和牛ヒレステーキ、露天風呂 など" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">動画の冒頭キャッチコピー</label>
+                <input type="text" id="edit-spot-hook" class="form-input" placeholder="例: 「那須に来たら絶対に寄らないと損する名所！」" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">ここだけのこだわり・特徴・限定感</label>
+                <input type="text" id="edit-spot-feature-points" class="form-input" placeholder="例: 創業80年、1日15食限定 など" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">おすすめのお客様・ターゲット層</label>
+                <input type="text" id="edit-spot-target-audience" class="form-input" placeholder="例: 観光客、カップル、ご家族連れ など" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">紹介文・見どころメモ（台本反映）</label>
+                <textarea id="edit-spot-experience" class="form-textarea" rows="3" style="font-size: 13px;"></textarea>
+              </div>
             </div>
+
+            <!-- ④ 管理担当者情報 -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
+              <strong style="color: #1e293b; font-size: 13px; display: block; margin-bottom: 8px;">✍️ 管理担当者情報</strong>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">管理担当者お名前</label>
+                <input type="text" id="edit-spot-contact-name" class="form-input" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">役職・ご担当</label>
+                <input type="text" id="edit-spot-contact-role" class="form-input" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">ご連絡先メールアドレス</label>
+                <input type="email" id="edit-spot-email" class="form-input" style="font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 12px; font-weight: 700;">お電話番号</label>
+                <input type="tel" id="edit-spot-phone" class="form-input" style="font-size: 13px;">
+              </div>
+            </div>
+
             <div style="display: flex; gap: 8px;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="saveSpotReviewEdits()" style="font-weight: 700; padding: 8px 16px;">
+              <button type="button" class="btn btn-primary" onclick="saveSpotReviewEdits()" style="font-weight: 800; padding: 10px 22px; font-size: 14px;">
                 ✔ 変更内容を保存する
               </button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSpotEditForm()" style="font-size: 12px;">
+              <button type="button" class="btn btn-secondary" onclick="toggleSpotEditForm()" style="font-size: 13px;">
                 キャンセル
               </button>
             </div>
-            <div id="spot-edit-status-msg" style="display: none; margin-top: 8px; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 4px;"></div>
+            <div id="spot-edit-status-msg" style="display: none; margin-top: 10px; font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 6px;"></div>
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; flex-wrap: wrap; gap: 8px;">
@@ -361,7 +445,7 @@
             ✔ やはり公開を承認する（おすすめ）
           </button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="handleConfirmCancel()" style="color:#ef4444; border-color:#fca5a5; margin-top:4px;">
-            今回は掲載を見送る（配信停止）
+            🛑 今後の紹介動画の掲載停止
           </button>
         </div>
       </div>
@@ -455,15 +539,35 @@
         document.getElementById('review-video-player').load();
       }
 
-      // 編集フォームの初期値設定
-      const editName = document.getElementById('edit-spot-name');
-      if (editName) editName.value = currentSpot.name || '';
-      const editUrl = document.getElementById('edit-spot-official-url');
-      if (editUrl) editUrl.value = currentSpot.official_url || currentSpot.instagram_url || '';
-      const editExp = document.getElementById('edit-spot-experience');
-      if (editExp) editExp.value = currentSpot.experience || currentSpot.notes || '';
-      const editEmail = document.getElementById('edit-spot-email');
-      if (editEmail) editEmail.value = currentSpot.contact_email || '';
+      // 編集フォームの初期値設定（全項目）
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val || '';
+      };
+      setVal('edit-spot-name', currentSpot.name);
+      setVal('edit-spot-address', currentSpot.address);
+      setVal('edit-spot-category', currentSpot.category);
+
+      setVal('edit-spot-google-maps-url', currentSpot.google_maps_url);
+      setVal('edit-spot-instagram-url', currentSpot.instagram_url);
+      setVal('edit-spot-official-url', currentSpot.official_url);
+      setVal('edit-spot-x-url', currentSpot.x_url);
+      setVal('edit-spot-tiktok-url', currentSpot.tiktok_url);
+      setVal('edit-spot-youtube-url', currentSpot.youtube_url);
+      const otherUrl = Array.isArray(currentSpot.other_sns_urls) ? currentSpot.other_sns_urls.join(', ') : (currentSpot.other_sns_urls || '');
+      setVal('edit-spot-other-sns-url', otherUrl);
+
+      setVal('edit-spot-main-feature', currentSpot.main_feature || currentSpot.specialty);
+      setVal('edit-spot-hook', currentSpot.hook_custom || currentSpot.hook);
+      setVal('edit-spot-feature-points', currentSpot.feature_points);
+      const targetAudienceStr = Array.isArray(currentSpot.target_audience) ? currentSpot.target_audience.join(', ') : (currentSpot.target_audience || '');
+      setVal('edit-spot-target-audience', targetAudienceStr);
+      setVal('edit-spot-experience', currentSpot.experience || currentSpot.notes);
+
+      setVal('edit-spot-contact-name', currentSpot.contact_name || currentSpot.private_info?.contact_name);
+      setVal('edit-spot-contact-role', currentSpot.contact_role || currentSpot.private_info?.contact_role);
+      setVal('edit-spot-email', currentSpot.contact_email || currentSpot.private_info?.contact_email);
+      setVal('edit-spot-phone', currentSpot.contact_phone || currentSpot.private_info?.contact_phone);
 
       // 外部リンク（マイページ / 停止）のURL設定
       const mypageLink = document.getElementById('link-external-mypage');
@@ -487,14 +591,34 @@
     }
 
     async function saveSpotReviewEdits() {
-      const newName = (document.getElementById('edit-spot-name')?.value || '').trim();
-      const newUrl = (document.getElementById('edit-spot-official-url')?.value || '').trim();
-      const newExp = (document.getElementById('edit-spot-experience')?.value || '').trim();
-      const newEmail = (document.getElementById('edit-spot-email')?.value || '').trim();
+      const getVal = (id) => (document.getElementById(id)?.value || '').trim();
+      const newName = getVal('edit-spot-name');
+      const newAddress = getVal('edit-spot-address');
+      const newCategory = getVal('edit-spot-category');
+
+      const newGoogleMapsUrl = getVal('edit-spot-google-maps-url');
+      const newInstagramUrl = getVal('edit-spot-instagram-url');
+      const newOfficialUrl = getVal('edit-spot-official-url');
+      const newXUrl = getVal('edit-spot-x-url');
+      const newTiktokUrl = getVal('edit-spot-tiktok-url');
+      const newYoutubeUrl = getVal('edit-spot-youtube-url');
+      const newOtherSnsUrl = getVal('edit-spot-other-sns-url');
+
+      const newMainFeature = getVal('edit-spot-main-feature');
+      const newHook = getVal('edit-spot-hook');
+      const newFeaturePoints = getVal('edit-spot-feature-points');
+      const newTargetAudience = getVal('edit-spot-target-audience');
+      const newExperience = getVal('edit-spot-experience');
+
+      const newContactName = getVal('edit-spot-contact-name');
+      const newContactRole = getVal('edit-spot-contact-role');
+      const newEmail = getVal('edit-spot-email');
+      const newPhone = getVal('edit-spot-phone');
+
       const statusEl = document.getElementById('spot-edit-status-msg');
 
       if (!newName) {
-        alert('店舗名を入力してください。');
+        alert('施設・店舗名を入力してください。');
         return;
       }
 
@@ -505,12 +629,31 @@
         statusEl.textContent = '登録内容を更新中...';
       }
 
+      const updateData = {
+        name: newName,
+        address: newAddress,
+        category: newCategory,
+        google_maps_url: newGoogleMapsUrl,
+        instagram_url: newInstagramUrl,
+        official_url: newOfficialUrl,
+        x_url: newXUrl,
+        tiktok_url: newTiktokUrl,
+        youtube_url: newYoutubeUrl,
+        other_sns_urls: newOtherSnsUrl ? newOtherSnsUrl.split(',').map(s => s.trim()) : [],
+        main_feature: newMainFeature,
+        hook_custom: newHook,
+        feature_points: newFeaturePoints,
+        target_audience: newTargetAudience ? newTargetAudience.split(',').map(s => s.trim()) : [],
+        experience: newExperience,
+        contact_name: newContactName,
+        contact_role: newContactRole,
+        contact_email: newEmail,
+        contact_phone: newPhone
+      };
+
       // 1. メモリ反映
       if (currentSpot) {
-        currentSpot.name = newName;
-        currentSpot.official_url = newUrl;
-        currentSpot.experience = newExp;
-        currentSpot.contact_email = newEmail;
+        Object.assign(currentSpot, updateData);
         document.getElementById('display-spot-name').textContent = newName;
       }
 
@@ -519,10 +662,7 @@
         const spots = JSON.parse(localStorage.getItem('goen_spots_registry') || '[]');
         const target = spots.find(s => s.management_token === token || s.spot_id === jobId || s.name === newName);
         if (target) {
-          target.name = newName;
-          target.official_url = newUrl;
-          target.experience = newExp;
-          target.contact_email = newEmail;
+          Object.assign(target, updateData);
           localStorage.setItem('goen_spots_registry', JSON.stringify(spots));
         }
       } catch (e) {}
@@ -530,12 +670,7 @@
       // 3. API更新
       if (token && window.goenApi?.updateSpotProfile) {
         try {
-          await window.goenApi.updateSpotProfile(token, {
-            name: newName,
-            official_url: newUrl,
-            experience: newExp,
-            contact_email: newEmail
-          });
+          await window.goenApi.updateSpotProfile(token, updateData);
         } catch (e) {
           console.warn('API更新警告:', e);
         }
@@ -553,7 +688,7 @@
     }
 
     function openDirectStopConfirm() {
-      if (confirm('紹介動画の掲載を停止しますか？\n\n※本操作を行うと、動画の新規制作および今後のSNS配信はすべて停止されます。よろしいですか？')) {
+      if (confirm('今後の紹介動画の掲載を停止しますか？\n\n※本操作を行うと、動画の新規制作および今後のSNS配信はすべて停止されます。よろしいですか？')) {
         handleConfirmCancel();
       }
     }
