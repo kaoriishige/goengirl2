@@ -10,15 +10,7 @@ const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const TEST_INVITATION_TOKEN = 'GOEN_TEST_INVITATION_2026';
-function checkIsManagementPage() {
-  if (typeof window === 'undefined') return false;
-  const path = (window.location.pathname || '').toLowerCase();
-  const href = (window.location.href || '').toLowerCase();
-  if (path.includes('mypage') || href.includes('mypage')) return true;
-  if (typeof document !== 'undefined' && (document.getElementById('profile-management-card') || document.getElementById('mypage-lookup-card'))) return true;
-  return false;
-}
-const isManagementPage = checkIsManagementPage();
+const isManagementPage = /\/spot\/mypage\.html$/i.test(window.location.pathname);
 
 // 運営窓口情報（最新公式設定）
 const OPERATOR_INFO = {
@@ -93,7 +85,7 @@ const GOEN_SPOT_SEED_SPOTS = [
     category_type: 'COOPERATIVE_SPOT',
     address: '栃木県那須塩原市上厚崎578-30',
     official_url: '',
-    google_maps_url: 'https://maps.google.com/?q=%E6%A0%83%E6%9C%A8%E7%9C%8C%E9%82%A3%E9%A0%88%E5%A1%A9%E5%8E%9F%E5%B8%82%E4%B8%8A%E5%8E%9A%E5%B4%8E578-30',
+    google_maps_url: '',
     instagram_url: '',
     x_url: '',
     tiktok_url: '',
@@ -127,17 +119,10 @@ function getStoredSpots() {
       spots = [...GOEN_SPOT_SEED_SPOTS];
       saveStoredSpots(spots);
     } else {
-      const idx = spots.findIndex(s => s && s.name === 'サクセス研究社');
-      if (idx < 0 && GOEN_SPOT_SEED_SPOTS.length > 0) {
+      const hasKenkyusha = spots.some(s => s && s.name === 'サクセス研究社');
+      if (!hasKenkyusha && GOEN_SPOT_SEED_SPOTS.length > 0) {
         spots.unshift(GOEN_SPOT_SEED_SPOTS[0]);
         saveStoredSpots(spots);
-      } else if (idx >= 0 && GOEN_SPOT_SEED_SPOTS.length > 0) {
-        // 既存レコードにURLが欠けている場合、シード側のURLを補完
-        const target = spots[idx];
-        if (!target.google_maps_url && GOEN_SPOT_SEED_SPOTS[0].google_maps_url) {
-          target.google_maps_url = GOEN_SPOT_SEED_SPOTS[0].google_maps_url;
-          saveStoredSpots(spots);
-        }
       }
     }
     // 旧デモ店舗を除去（サクセス研究社は保護）
@@ -200,47 +185,14 @@ if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
 function findStoredSpotByToken(token) {
   if (!token) return null;
   const spots = getStoredSpots();
-  let found = spots.find(s => s.management_token === token || s.spot_id === token || s.invite_token === token) || null;
-
-  if (found) {
-    // もし見つかったレコードでURLが空の場合、同名の別レコード（直前の新規登録データ等）からURLをサルベージ
-    const sameNameSpot = spots.find(s => s && s.name === found.name && (s.official_url || s.google_maps_url || s.instagram_url || s.x_url || s.tiktok_url || s.youtube_url));
-    if (sameNameSpot) {
-      found = {
-        ...found,
-        official_url: found.official_url || sameNameSpot.official_url || '',
-        google_maps_url: found.google_maps_url || sameNameSpot.google_maps_url || '',
-        instagram_url: found.instagram_url || sameNameSpot.instagram_url || '',
-        x_url: found.x_url || sameNameSpot.x_url || '',
-        tiktok_url: found.tiktok_url || sameNameSpot.tiktok_url || '',
-        youtube_url: found.youtube_url || sameNameSpot.youtube_url || ''
-      };
-    }
-  }
-  return found;
+  return spots.find(s => s.management_token === token || s.spot_id === token || s.invite_token === token) || null;
 }
 
 function upsertStoredSpot(spotRecord) {
   const spots = getStoredSpots();
-  // IDまたはトークン、あるいは同一店舗名で検索してマージ
-  const idx = spots.findIndex(s => 
-    s.spot_id === spotRecord.spot_id || 
-    (spotRecord.management_token && s.management_token === spotRecord.management_token) ||
-    (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim())
-  );
+  const idx = spots.findIndex(s => s.spot_id === spotRecord.spot_id || (spotRecord.management_token && s.management_token === spotRecord.management_token));
   if (idx >= 0) {
-    spots[idx] = { 
-      ...spots[idx], 
-      ...spotRecord,
-      // URLが入力されている場合は確実に上書き保持
-      official_url: spotRecord.official_url || spots[idx].official_url || '',
-      google_maps_url: spotRecord.google_maps_url || spots[idx].google_maps_url || '',
-      instagram_url: spotRecord.instagram_url || spots[idx].instagram_url || '',
-      x_url: spotRecord.x_url || spots[idx].x_url || '',
-      tiktok_url: spotRecord.tiktok_url || spots[idx].tiktok_url || '',
-      youtube_url: spotRecord.youtube_url || spots[idx].youtube_url || '',
-      updated_at: new Date().toISOString() 
-    };
+    spots[idx] = { ...spots[idx], ...spotRecord, updated_at: new Date().toISOString() };
   } else {
     spots.unshift(spotRecord);
   }
@@ -264,7 +216,7 @@ function readFileAsDataUrl(file) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
-  currentToken = urlParams.get('token') || urlParams.get('spot_id') || '';
+  currentToken = urlParams.get('token') || '';
   currentInviteToken = urlParams.get('invite') || '';
   const refShopId = urlParams.get('ref') || urlParams.get('shop') || '';
   if (refShopId) {
@@ -284,29 +236,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
 
-  const isMgmt = checkIsManagementPage();
-  if (isMgmt) {
+  if (isManagementPage) {
     // 登録直後のウェルカムバナー判定
     if (urlParams.get('registered') === '1') {
       const banner = document.getElementById('welcome-registration-banner');
       if (banner) banner.style.display = 'block';
     }
 
-    // ローカルストレージに登録済み店舗があるか確認し、クイックバーを表示
-    const spots = getStoredSpots();
-    if (spots.length > 0) {
-      const recentBar = document.getElementById('recent-spot-quick-bar');
-      const recentName = document.getElementById('recent-spot-name');
-      if (recentBar && recentName) {
-        recentName.textContent = spots[0].name || 'ご登録店舗';
-        recentBar.style.display = 'block';
-      }
-    }
-
     if (currentToken) {
       await verifyToken();
     } else {
-      // トークンなしでmypageを開いた場合、直近の登録データがあれば自動で開く
+      // トークンなしでmypageを開いた場合、直近の登録データがあれば開く
+      const spots = getStoredSpots();
       if (spots.length > 0) {
         currentToken = spots[0].management_token || spots[0].spot_id;
         await verifyToken();
@@ -373,121 +314,26 @@ function showInvitationView() {
 function showEmptyManagement() {
   const loading = document.getElementById('loading-view');
   if (loading) loading.style.display = 'none';
-  const error = document.getElementById('error-view');
-  if (error) error.style.display = 'none';
   const main = document.getElementById('main-view');
   if (main) main.style.display = 'block';
 
-  const lookupAcc = document.getElementById('mypage-lookup-accordion');
-  if (lookupAcc) {
-    lookupAcc.open = true;
-  }
+  document.getElementById('spot-name-header').textContent = '紹介先マイページ';
+  document.getElementById('spot-experience-text').textContent = '登録された情報がありません。「紹介先企業・店舗へのご案内」から登録を行ってください。';
 
-  const nameHeader = document.getElementById('spot-name-header');
-  if (nameHeader) nameHeader.textContent = '紹介先マイページ（登録情報の変更）';
-  const expText = document.getElementById('spot-experience-text');
-  if (expText) expText.textContent = 'メールアドレスまたはお電話番号で登録内容を呼び出して編集できます。';
-}
-
-// 直近登録された店舗のクイック呼び出し
-function loadRecentSpotQuickly() {
-  const spots = getStoredSpots();
-  if (spots.length > 0) {
-    currentToken = spots[0].management_token || spots[0].spot_id;
-    const newUrl = `${window.location.pathname}?token=${encodeURIComponent(currentToken)}`;
-    window.history.replaceState(null, '', newUrl);
-
-    const statusEl = document.getElementById('spot-lookup-status');
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.background = '#f0fdf4';
-      statusEl.style.color = '#166534';
-      statusEl.innerHTML = `✅ <strong>${escapeHtml(spots[0].name || 'ご登録店舗')}</strong> 様の登録情報を呼び出しました！`;
-    }
-
-    verifyToken();
-
-    const profileCard = document.getElementById('profile-management-card');
-    if (profileCard) {
-      profileCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  const card = document.getElementById('profile-management-card');
+  if (card) {
+    card.innerHTML = `
+      <div style="text-align: center; padding: 36px 16px;">
+        <div style="font-size: 36px; margin-bottom: 8px;">📂</div>
+        <h3>まだ登録された紹介先店舗データがありません</h3>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
+          案内ページから店舗情報と公式写真を登録すると、マイページでいつでも写真の追加や内容の更新が行えます。
+        </p>
+        <a href="./" class="btn btn-primary" style="text-decoration: none;">紹介先のご案内・登録ページを開く</a>
+      </div>
+    `;
   }
 }
-window.loadRecentSpotQuickly = loadRecentSpotQuickly;
-
-// メールアドレスまたは電話番号で店舗を特定し、マイページを復元する
-async function lookupSpotByContact() {
-  const inputEl = document.getElementById('spot-lookup-input');
-  const statusEl = document.getElementById('spot-lookup-status');
-  if (!inputEl) return;
-  const query = inputEl.value.trim().toLowerCase();
-  if (!query) {
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.background = '#fef2f2';
-      statusEl.style.color = '#dc2626';
-      statusEl.textContent = '⚠️ メールアドレスまたはお電話番号を入力してください。';
-    }
-    return;
-  }
-
-  const spots = getStoredSpots();
-  const cleanQDigits = query.replace(/[^0-9]/g, '');
-
-  let matched = spots.find(s => {
-    if (!s) return false;
-    const email = (s.contact_email || (s.private_info && s.private_info.contact_email) || '').toLowerCase();
-    const phone = (s.contact_phone || (s.private_info && s.private_info.contact_phone) || '').replace(/[^0-9]/g, '');
-    const id = (s.spot_id || '').toLowerCase();
-    const token = (s.management_token || '').toLowerCase();
-    const name = (s.name || '').toLowerCase();
-
-    if (email && email === query) return true;
-    if (cleanQDigits.length >= 8 && phone && (phone === cleanQDigits || phone.includes(cleanQDigits))) return true;
-    if (id === query || token === query) return true;
-    if (query.length >= 3 && name.includes(query)) return true;
-    return false;
-  });
-
-  // APIクライアントによる照会（リモート対応）
-  if (!matched && window.goenApi?.lookupSpot) {
-    try {
-      const res = await window.goenApi.lookupSpot(query);
-      if (res && res.ok && res.data) {
-        matched = res.data;
-      }
-    } catch (_) {}
-  }
-
-  if (matched) {
-    currentToken = matched.management_token || matched.spot_id;
-    // URLパラメータを書き換えてリロード時も保持
-    const newUrl = `${window.location.pathname}?token=${encodeURIComponent(currentToken)}`;
-    window.history.replaceState(null, '', newUrl);
-
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.background = '#f0fdf4';
-      statusEl.style.color = '#166534';
-      statusEl.innerHTML = `✅ <strong>${escapeHtml(matched.name || 'ご登録店舗')}</strong> 様の登録情報を呼び出しました！下のフォームから変更できます。`;
-    }
-
-    await verifyToken();
-
-    const profileCard = document.getElementById('profile-management-card');
-    if (profileCard) {
-      profileCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  } else {
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.background = '#fef2f2';
-      statusEl.style.color = '#dc2626';
-      statusEl.innerHTML = `⚠️ 一致する登録店舗が見つかりませんでした。入力内容をご確認いただくか、新規登録ページ（<a href="./" style="color:#0052cc; text-decoration:underline; font-weight:700;">受付トップ</a>）からご登録ください。`;
-    }
-  }
-}
-window.lookupSpotByContact = lookupSpotByContact;
 
 // ==========================================
 // 1.5 動画切り替え ＆ シーン別スロット処理
@@ -1100,16 +946,6 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
   const emailEl = document.getElementById('modal-complete-spot-email');
   if (emailEl) emailEl.textContent = spotData.contact_email || '未設定';
 
-  // 変更・掲載停止用リンクの設定
-  const mypageLink = document.getElementById('modal-complete-mypage-link');
-  if (mypageLink) {
-    mypageLink.href = `mypage.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}`;
-  }
-  const stopLink = document.getElementById('modal-complete-stop-link');
-  if (stopLink) {
-    stopLink.href = `stop.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}`;
-  }
-
   // 受付控えメール用 mailto リンク
   const mailtoLink = document.getElementById('modal-complete-mailto-link');
   if (mailtoLink) {
@@ -1131,14 +967,6 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
       `面倒な管理画面へのログインやURL保存は必要ございません。\n` +
       `「動画制作の進行状況」「完成動画のプレビュー確認」「SNS公開完了のご報告とURL」は、すべて本メールアドレス宛に直接お届けいたします。\n\n` +
       `※勝手に動画が公開されることは一切ございません。必ず事前に完成動画をご確認いただき、貴社のご了承（承認）をいただいた後にのみ公開されます。\n\n` +
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `【登録内容の変更・掲載取り消しについて】\n` +
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `登録内容の変更や動画掲載の取り消し・停止は、いつでも以下の専用ページからワンクリックで行っていただけます（電話連絡等は一切不要です）：\n\n` +
-      `▼ 登録内容の変更（マイページ）：\n` +
-      `https://goengirl.com/spot/mypage.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}\n\n` +
-      `▼ 掲載停止・取り消し申請（ワンクリック停止）：\n` +
-      `https://goengirl.com/spot/stop.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
       `運営担当：菊地 孝史\n` +
@@ -1196,7 +1024,7 @@ function setupRegistrationDropzone() {
 }
 
 function setupDropzone() {
-  const dropzone = document.getElementById('dropzone') || document.getElementById('profile-dropzone');
+  const dropzone = document.getElementById('dropzone');
   if (!dropzone || dropzone.dataset.ready) return;
   dropzone.dataset.ready = 'true';
 
@@ -1204,12 +1032,6 @@ function setupDropzone() {
     dropzone.addEventListener(eventName, event => { event.preventDefault(); event.stopPropagation(); }, false);
   });
   dropzone.addEventListener('drop', event => handleFileSelect(event.dataTransfer.files));
-
-  const fileInput = document.getElementById('profile-file-input') || document.getElementById('file-input');
-  if (fileInput) {
-    dropzone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', () => handleFileSelect(fileInput.files));
-  }
 }
 
 async function handleRegistrationFileSelect(files) {
@@ -1431,11 +1253,6 @@ async function verifyToken() {
     } catch (_) {}
   }
 
-  if (checkIsManagementPage()) {
-    showEmptyManagement();
-    return;
-  }
-
   showError('アクセスできません', '指定された紹介先データが見つかりませんでした。正しいURLからアクセスしてください。');
 }
 
@@ -1483,67 +1300,17 @@ function populateProfileForm(spot) {
   setVal('profile-address', spot.address);
   setVal('profile-category', spot.category);
   setVal('profile-experience', spot.experience);
-
-  // 登録時に入力されたURLの全網羅・フォールバック
-  let official = spot.official_url || spot.website || spot.site_url || spot.url || (spot.urls && spot.urls.official) || '';
-  let gmaps = spot.google_maps_url || spot.maps_url || spot.map_url || (spot.urls && spot.urls.google_maps) || '';
-  let insta = spot.instagram_url || spot.instagram || (spot.urls && spot.urls.instagram) || '';
-  let xUrl = spot.x_url || spot.twitter_url || spot.twitter || (spot.urls && spot.urls.x) || '';
-  let tiktok = spot.tiktok_url || spot.tiktok || (spot.urls && spot.urls.tiktok) || '';
-  let youtube = spot.youtube_url || spot.youtube || (spot.urls && spot.urls.youtube) || '';
-
-  // もしURLが空の場合、ストレージ内の同一店舗名レコード（直前に登録された最新データ等）からURLをサルベージ
-  if (!official && !gmaps && !insta && !xUrl && !tiktok && !youtube) {
-    const allSpots = getStoredSpots();
-    const candidate = allSpots.find(s => s && s.name && spot.name && s.name.trim() === spot.name.trim() && (s.official_url || s.google_maps_url || s.instagram_url || s.x_url || s.tiktok_url || s.youtube_url));
-    if (candidate) {
-      official = candidate.official_url || candidate.website || candidate.url || '';
-      gmaps = candidate.google_maps_url || candidate.maps_url || '';
-      insta = candidate.instagram_url || '';
-      xUrl = candidate.x_url || '';
-      tiktok = candidate.tiktok_url || '';
-      youtube = candidate.youtube_url || '';
-    }
-    // experience（紹介文・AI抽出モードテキスト）内にURLが含まれている場合のサルベージ
-    if (!official && !gmaps && spot.experience) {
-      const urlMatches = spot.experience.match(/(https?:\/\/[^\s"'<>]+)/g);
-      if (urlMatches && urlMatches.length > 0) {
-        urlMatches.forEach(u => {
-          if (u.includes('maps.google') || u.includes('goo.gl/maps') || u.includes('maps.app.goo.gl')) gmaps = u;
-          else if (u.includes('instagram.com')) insta = u;
-          else if (u.includes('x.com') || u.includes('twitter.com')) xUrl = u;
-          else if (!official) official = u;
-        });
-      }
-    }
-  }
-
-  setVal('profile-official-url', official);
-  setVal('profile-google-maps-url', gmaps);
-  setVal('profile-instagram-url', insta);
-  setVal('profile-x-url', xUrl);
-  setVal('profile-tiktok-url', tiktok);
-  setVal('profile-youtube-url', youtube);
-
+  setVal('profile-official-url', spot.official_url);
   setVal('profile-contact-name', priv.contact_person_name);
   setVal('profile-contact-role', priv.contact_person_role);
   setVal('profile-contact-email', priv.contact_email);
-  setVal('profile-contact-phone', priv.contact_phone || spot.contact_phone);
-
-  const stopLink = document.getElementById('profile-stop-link');
-  const topStopLink = document.getElementById('top-quick-stop-link');
-  if (spot.management_token || spot.spot_id) {
-    const tokenVal = spot.management_token || spot.spot_id;
-    if (stopLink) stopLink.href = `stop.html?token=${encodeURIComponent(tokenVal)}`;
-    if (topStopLink) topStopLink.href = `stop.html?token=${encodeURIComponent(tokenVal)}`;
-  }
 
   const statusEl = document.getElementById('profile-network-status');
   if (statusEl) {
-    const isPaused = spot.network_status === 'PAUSED';
-    statusEl.innerHTML = isPaused
-      ? `<strong>掲載ステータス:</strong> <span style="color:#e11d48; font-weight:700;">⏸️ 掲載・動画制作 停止中</span><br><small>現在ショート動画の制作およびSNS配信が停止されています。再開したい場合は運営窓口までご連絡ください。</small>`
-      : `<strong>掲載ステータス:</strong> <span style="color:#00875a; font-weight:700;">✔ 配信候補として登録完了</span><br><small>登録された公式写真（${(spot.assets || []).length}枚）をもとに、地域紹介ショート動画の制作が進められます。</small>`;
+    statusEl.innerHTML = `
+      <strong>掲載ステータス:</strong> <span style="color:#00875a; font-weight:700;">配信候補として登録完了</span><br>
+      <small>登録された公式写真（${(spot.assets || []).length}枚）をもとに、地域紹介ショート動画の制作が進められます。</small>
+    `;
   }
 }
 
@@ -1643,40 +1410,15 @@ function saveSpotProfile() {
   spot.address = document.getElementById('profile-address').value.trim();
   spot.category = document.getElementById('profile-category').value.trim();
   spot.experience = document.getElementById('profile-experience').value.trim();
-
-  const offVal = document.getElementById('profile-official-url')?.value.trim() || '';
-  const mapsVal = document.getElementById('profile-google-maps-url')?.value.trim() || '';
-  const instaVal = document.getElementById('profile-instagram-url')?.value.trim() || '';
-  const xVal = document.getElementById('profile-x-url')?.value.trim() || '';
-  const tiktokVal = document.getElementById('profile-tiktok-url')?.value.trim() || '';
-  const ytVal = document.getElementById('profile-youtube-url')?.value.trim() || '';
-
-  // ホームページ・SNSリンクは動画制作の公式情報元として必須（いずれか1つ以上）
-  if (!offVal && !mapsVal && !instaVal && !xVal && !tiktokVal && !ytVal) {
-    alert('【重要】ショート動画制作の公式情報元として、公式サイト・Googleマップ・Instagram・X等のURLのいずれか1つ以上を入力してください。');
-    const firstInput = document.getElementById('profile-official-url') || document.getElementById('profile-google-maps-url');
-    if (firstInput) firstInput.focus();
-    return;
-  }
-
-  spot.official_url = offVal;
-  spot.google_maps_url = mapsVal;
-  spot.instagram_url = instaVal;
-  spot.x_url = xVal;
-  spot.tiktok_url = tiktokVal;
-  spot.youtube_url = ytVal;
-
-  const phoneVal = document.getElementById('profile-contact-phone')?.value.trim() || '';
-  spot.contact_phone = phoneVal;
+  spot.official_url = document.getElementById('profile-official-url').value.trim();
 
   if (!spot.private_info) spot.private_info = {};
   spot.private_info.contact_person_name = document.getElementById('profile-contact-name').value.trim();
   spot.private_info.contact_person_role = document.getElementById('profile-contact-role').value.trim();
   spot.private_info.contact_email = document.getElementById('profile-contact-email').value.trim();
-  spot.private_info.contact_phone = phoneVal;
 
   upsertStoredSpot(spot);
-  alert('✅ 登録内容を正常に保存しました！');
+  alert('✅ 施設情報の内容を保存しました！');
   renderSpotView({ spot, recommender_name: currentSpotData?.recommender_name, operator_info: OPERATOR_INFO });
 }
 
