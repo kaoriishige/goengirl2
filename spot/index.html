@@ -9,6 +9,23 @@
 <body>
 
   <div class="container" id="app">
+    <!-- 🌟 最上部共通ナビゲーションバー（登録後の変更・掲載停止への常設導線） -->
+    <nav style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 10px 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 18px;">🌸</span>
+        <strong style="color: #0747a6; font-size: 13.5px;">ご縁ネットワーク 紹介先専用窓口</strong>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center; font-size: 12.5px; flex-wrap: wrap;">
+        <span style="color: #64748b; font-size: 11.5px;">【すでにご登録済みの店舗様】</span>
+        <a href="mypage.html" style="color: #0052cc; font-weight: 700; text-decoration: underline; display: flex; align-items: center; gap: 4px;">
+          <span>⚙️</span> <span>登録内容の変更（マイページ）</span>
+        </a>
+        <a href="stop.html" style="color: #e11d48; font-weight: 700; text-decoration: underline; display: flex; align-items: center; gap: 4px;">
+          <span>🛑</span> <span>掲載停止・取り消し</span>
+        </a>
+      </div>
+    </nav>
+
     <!-- ローディング状態 -->
     <div id="loading-view" class="card" style="text-align: center; padding: 48px;">
       <div style="font-size: 32px; margin-bottom: 12px;">🌸</div>
@@ -802,6 +819,13 @@
 
     <!-- ページ共通フッター（全画面最下部に表示） -->
     <footer style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 36px; padding: 24px 16px; border-top: 1px solid #ebecf0;">
+      <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 12px; font-size: 12.5px; flex-wrap: wrap;">
+        <a href="mypage.html" style="color: #0052cc; font-weight: 700; text-decoration: underline;">⚙️ 登録内容の変更（マイページ）</a>
+        <span style="color: #cbd5e1;">|</span>
+        <a href="stop.html" style="color: #e11d48; font-weight: 700; text-decoration: underline;">🛑 掲載停止・取り消し申請</a>
+        <span style="color: #cbd5e1;">|</span>
+        <a href="review.html" style="color: #16a34a; font-weight: 700; text-decoration: underline;">🎬 完成動画プレビュー確認</a>
+      </div>
       <p id="footer-operator-text" style="margin: 0 0 6px; font-weight: 600; color: #42526e;">ご縁ガール運営事務局 (担当：菊地孝史 / TEL: 090-1056-8611 / Email: goengirl.ipc@gmail.com)</p>
       <div style="margin: 8px 0;">
         👉 <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color: #e91e63; font-weight: 700; text-decoration: underline; font-size: 13.5px;">ご縁ガールについて詳しく見る ↗</a>
