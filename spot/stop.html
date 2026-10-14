@@ -146,12 +146,12 @@
 
       // ローカルストレージ内の登録データも停止へ更新
       try {
-        const spots = JSON.parse(localStorage.getItem('goen_spots_registry') || '[]');
-        const target = spots.find(s => s.management_token === token);
+        const spots = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || localStorage.getItem('goen_spots_registry') || '[]');
+        const target = spots.find(s => s && (s.management_token === token || s.spot_id === token));
         if (target) {
           target.network_status = 'PAUSED';
           target.is_video_ready = false;
-          localStorage.setItem('goen_spots_registry', JSON.stringify(spots));
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
         }
       } catch (err) {}
 
@@ -159,20 +159,29 @@
     }
 
     async function handleEmailStopSearch() {
-      const email = document.getElementById('search-email').value.trim();
-      if (!email) {
-        alert('メールアドレスを入力してください');
+      const input = document.getElementById('search-email').value.trim().toLowerCase();
+      if (!input) {
+        alert('メールアドレスまたはお電話番号を入力してください');
         return;
       }
 
       // ローカルまたはAPIで照合して停止
       try {
-        const spots = JSON.parse(localStorage.getItem('goen_spots_registry') || '[]');
-        const target = spots.find(s => (s.contact_email || s.private_info?.contact_email) === email);
+        const spots = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || localStorage.getItem('goen_spots_registry') || '[]');
+        const cleanDigits = input.replace(/[^0-9]/g, '');
+        const target = spots.find(s => {
+          if (!s) return false;
+          const email = (s.contact_email || s.private_info?.contact_email || '').toLowerCase();
+          const phone = (s.contact_phone || s.private_info?.contact_phone || '').replace(/[^0-9]/g, '');
+          if (email && email === input) return true;
+          if (cleanDigits.length >= 8 && phone && phone.includes(cleanDigits)) return true;
+          return false;
+        });
+
         if (target) {
           target.network_status = 'PAUSED';
           target.is_video_ready = false;
-          localStorage.setItem('goen_spots_registry', JSON.stringify(spots));
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
           if (target.management_token && window.goenApi?.pausePublication) {
             await window.goenApi.pausePublication(target.management_token);
           }

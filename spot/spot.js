@@ -317,23 +317,86 @@ function showEmptyManagement() {
   const main = document.getElementById('main-view');
   if (main) main.style.display = 'block';
 
-  document.getElementById('spot-name-header').textContent = '紹介先マイページ';
-  document.getElementById('spot-experience-text').textContent = '登録された情報がありません。「紹介先企業・店舗へのご案内」から登録を行ってください。';
+  document.getElementById('spot-name-header').textContent = '紹介先マイページ（登録情報の変更）';
+  document.getElementById('spot-experience-text').textContent = 'ご登録時のメールアドレスまたはお電話番号で、貴店の登録データを呼び出して編集できます。';
 
   const card = document.getElementById('profile-management-card');
   if (card) {
     card.innerHTML = `
-      <div style="text-align: center; padding: 36px 16px;">
-        <div style="font-size: 36px; margin-bottom: 8px;">📂</div>
-        <h3>まだ登録された紹介先店舗データがありません</h3>
-        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
-          案内ページから店舗情報と公式写真を登録すると、マイページでいつでも写真の追加や内容の更新が行えます。
+      <div style="background: #ffffff; border: 2px solid #0052cc; border-radius: 12px; padding: 28px 20px; box-shadow: 0 4px 16px rgba(0,82,204,0.08); text-align: center; max-width: 520px; margin: 0 auto;">
+        <div style="font-size: 36px; margin-bottom: 8px;">🔍</div>
+        <h3 style="font-size: 18px; font-weight: 800; color: #0747a6; margin: 0 0 8px;">登録店舗情報の呼び出し</h3>
+        <p style="color: #4b5563; font-size: 13px; line-height: 1.6; margin: 0 0 20px;">
+          最初から入力し直す必要はございません。<br>
+          登録時に設定した<strong>【メールアドレス】</strong>または<strong>【お電話番号】</strong>を入力すると、既存データが自動入力された状態で編集できます。
         </p>
-        <a href="./" class="btn btn-primary" style="text-decoration: none;">紹介先のご案内・登録ページを開く</a>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 16px;">
+          <label style="font-size: 12.5px; font-weight: 700; color: #1e293b;">ご登録のメールアドレス または お電話番号</label>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="text" id="spot-lookup-input" class="form-input" placeholder="例: info@example.com または 090-xxxx-xxxx" style="flex: 1; min-width: 220px; font-size: 14px; padding: 10px 12px; border: 1.5px solid #0052cc; border-radius: 6px;" onkeydown="if(event.key==='Enter') lookupSpotByContact()">
+            <button type="button" class="btn btn-primary" onclick="lookupSpotByContact()" style="padding: 10px 18px; font-weight: 800; white-space: nowrap; font-size: 13.5px;">
+              呼び出す ➔
+            </button>
+          </div>
+          <div id="spot-lookup-error" style="display: none; color: #e11d48; font-size: 12px; font-weight: 700; margin-top: 4px;"></div>
+        </div>
+
+        <div style="border-top: 1px dashed #cbd5e1; padding-top: 16px; margin-top: 16px;">
+          <span style="font-size: 12px; color: #64748b;">まだ登録されていない企業・店舗様はこちら：</span><br>
+          <a href="./" style="display: inline-block; margin-top: 6px; color: #0052cc; font-weight: 700; text-decoration: underline; font-size: 13px;">
+            ✍️ 新規の紹介・素材ご案内フォームを開く ↗
+          </a>
+        </div>
       </div>
     `;
   }
 }
+
+// メールアドレスまたは電話番号で店舗を特定し、マイページを復元する
+function lookupSpotByContact() {
+  const inputEl = document.getElementById('spot-lookup-input');
+  const errEl = document.getElementById('spot-lookup-error');
+  if (!inputEl) return;
+  const query = inputEl.value.trim().toLowerCase();
+  if (!query) {
+    if (errEl) { errEl.textContent = 'メールアドレスまたは電話番号を入力してください'; errEl.style.display = 'block'; }
+    return;
+  }
+
+  const spots = getStoredSpots();
+  const cleanQDigits = query.replace(/[^0-9]/g, '');
+
+  const matched = spots.find(s => {
+    if (!s) return false;
+    const email = (s.contact_email || (s.private_info && s.private_info.contact_email) || '').toLowerCase();
+    const phone = (s.contact_phone || (s.private_info && s.private_info.contact_phone) || '').replace(/[^0-9]/g, '');
+    const id = (s.spot_id || '').toLowerCase();
+    const token = (s.management_token || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+
+    if (email && email === query) return true;
+    if (cleanQDigits.length >= 8 && phone && (phone === cleanQDigits || phone.includes(cleanQDigits))) return true;
+    if (id === query || token === query) return true;
+    if (query.length >= 3 && name.includes(query)) return true;
+    return false;
+  });
+
+  if (matched) {
+    if (errEl) errEl.style.display = 'none';
+    currentToken = matched.management_token || matched.spot_id;
+    // URLパラメータを書き換えてリロード時も保持
+    const newUrl = `${window.location.pathname}?token=${encodeURIComponent(currentToken)}`;
+    window.history.replaceState(null, '', newUrl);
+    verifyToken();
+  } else {
+    if (errEl) {
+      errEl.textContent = '一致する登録店舗が見つかりませんでした。入力内容をご確認ください。';
+      errEl.style.display = 'block';
+    }
+  }
+}
+window.lookupSpotByContact = lookupSpotByContact;
 
 // ==========================================
 // 1.5 動画切り替え ＆ シーン別スロット処理
