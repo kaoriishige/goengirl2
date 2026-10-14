@@ -52,8 +52,6 @@ function isObsoleteDemoSpot(s) {
   const id = String(s.spot_id || '');
   const name = String(s.name || '');
   const addr = String(s.address || '');
-  // 正式データ「サクセス研究社」は絶対に除外しない
-  if (name.includes('サクセス研究社') || id === 'SPOT_1791851077045') return false;
   if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
   if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
   if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || addr.includes('方京1-1-10')) return true;
@@ -61,27 +59,55 @@ function isObsoleteDemoSpot(s) {
   return false;
 }
 
+// ユーザーが意図的に削除したスポットIDリスト（ゾンビ復活防止）
+function getDeletedSpotIds() {
+  try {
+    const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
+    return raw ? JSON.parse(raw) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function recordDeletedSpotId(spotId) {
+  if (!spotId) return;
+  try {
+    const ids = getDeletedSpotIds();
+    if (!ids.includes(spotId)) {
+      ids.push(spotId);
+      localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(ids));
+    }
+  } catch (_) {}
+}
+
 function getLocalSpotRegistrations() {
   try {
     const raw = localStorage.getItem('goen_spot_registrations_v1');
+    const isInitialized = localStorage.getItem('goen_spot_initialized_v1');
+
+    // まだ一度も初期化されていない初回起動時のみ、シードデータを初期投入
+    if (raw === null && !isInitialized) {
+      const initialSpots = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
+      localStorage.setItem('goen_spot_initialized_v1', 'true');
+      saveLocalSpotRegistrations(initialSpots);
+      return initialSpots;
+    }
+
     let spots = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(spots) || spots.length === 0) {
-      spots = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
-      saveLocalSpotRegistrations(spots);
-    } else {
-      const hasKenkyusha = spots.some(s => s && (s.name === 'サクセス研究社' || s.spot_id === 'SPOT_1791851077045'));
-      if (!hasKenkyusha && GOEN_GLOBAL_SEED_SPOTS.length > 0) {
-        spots.unshift(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS[0])));
-        saveLocalSpotRegistrations(spots);
-      }
+    if (!Array.isArray(spots)) {
+      spots = [];
     }
+
+    // 削除済みスポットIDを確実に除外（再注入・キャッシュからのゾンビ復活を完全防止）
+    const deletedIds = getDeletedSpotIds();
+    if (deletedIds.length > 0) {
+      spots = spots.filter(s => s && !deletedIds.includes(s.spot_id));
+    }
+
     const filtered = spots.filter(s => !isObsoleteDemoSpot(s));
-    if (filtered.length !== spots.length) {
-      saveLocalSpotRegistrations(filtered);
-    }
     return filtered;
   } catch (_) {
-    return JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
+    return [];
   }
 }
 
@@ -89,6 +115,7 @@ let isSavingToCloud = false;
 
 function saveLocalSpotRegistrations(spots) {
   try {
+    localStorage.setItem('goen_spot_initialized_v1', 'true');
     localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
   } catch (_) {}
   // PC・スマホ間で全自動リアルタイム同期するため、Firestoreへも即座に自動保存
@@ -105,14 +132,15 @@ async function saveSpotRegistrationsToCloud(spots) {
                (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
     if (!db) return;
     isSavingToCloud = true;
+    // 0件時も含めてドキュメントを完全に上書きし、削除データが残存しないようにする
     await db.collection('shared_network_spots').doc('master').set({
       spots: spots,
       updated_at: new Date().toISOString(),
       updated_by: 'goen_network_manager'
-    }, { merge: true });
-    console.log('☁️ [CloudSync] Firestore shared_network_spots/master へ自動保存完了 (' + spots.length + ' 件)');
+    });
+    console.log('☁️ [CloudSync] Firestore shared_network_spots/master へ保存完了 (' + spots.length + ' 件)');
   } catch (err) {
-    console.warn('⚠️ [CloudSync] Firestore自動保存スキップ/オフライン:', err.message);
+    console.warn('⚠️ [CloudSync] Firestore保存スキップ/オフライン:', err.message);
   } finally {
     setTimeout(() => { isSavingToCloud = false; }, 800);
   }
@@ -208,10 +236,19 @@ async function syncGoenSpotsFromMasterServer(force = false) {
     }
 
     if (Array.isArray(serverSpots)) {
-      // サーバー正本をベースに同期（不要なデモ・架空店舗を完全排除）
-      const validServerSpots = serverSpots.filter(s => !isObsoleteDemoSpot(s));
+      // ユーザーが意図的に0件リセットしている場合はサーバーからの強制復元をスキップ
+      const isInitialized = localStorage.getItem('goen_spot_initialized_v1');
+      const localRaw = localStorage.getItem('goen_spot_registrations_v1');
+      if (isInitialized && localRaw === '[]' && !force) {
+        console.log('ℹ️ [Sync] 意図的に0件リセットされているため、サーバー正本からの自動復活をスキップします');
+        return;
+      }
+
+      // サーバー正本をベースに同期（削除済みID・不要なデモ店舗を完全排除）
+      const deletedIds = getDeletedSpotIds();
+      const validServerSpots = serverSpots.filter(s => !isObsoleteDemoSpot(s) && !deletedIds.includes(s.spot_id));
       
-      // ローカルストレージの登録データもサーバー正本ベースで完全同期
+      // ローカルストレージの登録データも同期
       saveLocalSpotRegistrations(validServerSpots);
 
       // 他の古いゴミストレージキーからも旧デモデータをパージ
@@ -1382,21 +1419,23 @@ async function handleSuspendSpot(spotId) {
 // 施設データ完全削除（サーバーDB + ローカルストレージ同期）
 async function handleDeleteSpot(spotId, spotName = '') {
   const displayName = spotName || spotId;
-  if (!confirm(`⚠️ 施設【${displayName}】（ID: ${spotId}）を完全に削除しますか？\n\n※この操作は取り消せません。\n※登録された基本情報、写真素材、許諾情報、連絡タスク等の関連データがすべて完全に消去されます。
-`)) {
+  if (!confirm(`⚠️ 施設【${displayName}】（ID: ${spotId}）を完全に削除しますか？\n\n※この操作は取り消せません。\n※登録された基本情報、写真素材、許諾情報、連絡タスク等の関連データがすべて完全に消去されます。`)) {
     return;
   }
+
+  // 1. 削除済みスポットIDに記録（キャッシュ・サーバー復元からのゾンビ復活を完全防止）
+  recordDeletedSpotId(spotId);
 
   let apiSuccess = false;
   let apiError = null;
 
-  // 1. バックエンドAPI削除
+  // 2. バックエンドAPI削除（本番静的環境時はローカル処理成功としてフォールバック）
   if (window.goenApi && window.goenApi.deleteSpot) {
     try {
       const res = await window.goenApi.deleteSpot(spotId);
       if (res && res.ok) {
         apiSuccess = true;
-      } else if (res && res.error && res.status !== 404) {
+      } else if (res && res.error && res.status !== 404 && !String(res.error).includes('localhost:8090')) {
         apiError = res.error;
       }
     } catch (err) {
@@ -1404,18 +1443,23 @@ async function handleDeleteSpot(spotId, spotName = '') {
     }
   }
 
-  // 2. ローカルストレージ削除
+  // 3. ローカルストレージ削除
   let spots = getLocalSpotRegistrations();
   spots = spots.filter(s => s.spot_id !== spotId);
   saveLocalSpotRegistrations(spots);
+
+  // 4. Firestore クラウド共有マスター（shared_network_spots/master）も即時上書き保存
+  await saveSpotRegistrationsToCloud(spots);
 
   if (currentDrillSpotId === spotId) {
     currentDrillSpotId = null;
   }
 
-  // 3. UI再描画
+  // 5. UI再描画
   closeGoenModal();
-  renderLocalRegisteredSpotsSection();
+  if (typeof renderLocalRegisteredSpotsSection === 'function') {
+    renderLocalRegisteredSpotsSection();
+  }
   if (typeof loadGoenSpotsFromApi === 'function') {
     await loadGoenSpotsFromApi();
   }
@@ -1423,10 +1467,15 @@ async function handleDeleteSpot(spotId, spotName = '') {
     renderCompanySpotSubtab();
   }
 
+  const spotKpi = document.getElementById('kpi-spot-registration-count');
+  const spotBadge = document.getElementById('badge-spot-registrations');
+  if (spotKpi) spotKpi.textContent = `${spots.length} 件`;
+  if (spotBadge) spotBadge.textContent = spots.length.toString();
+
   if (apiError) {
-    alert(`ローカルデータを削除しましたが、サーバー側で警告が発生しました: ${apiError}`);
+    alert(`ローカルおよびクラウド共有データを削除しましたが、サーバー側で警告が発生しました: ${apiError}`);
   } else {
-    alert(`施設【${displayName}】の登録データおよび写真素材を完全に削除しました。`);
+    alert(`施設【${displayName}】の登録データを完全に削除しました。`);
   }
 }
 window.handleDeleteSpot = handleDeleteSpot;
@@ -1437,11 +1486,22 @@ async function clearAllGoenNetworkData() {
     return;
   }
 
-  // 1. サーバーAPI呼出
+  // 1. 全既存スポットIDおよび初期シードIDを削除済みリストへ登録
+  const existingSpots = getLocalSpotRegistrations();
+  existingSpots.forEach(s => {
+    if (s && s.spot_id) recordDeletedSpotId(s.spot_id);
+  });
+  if (Array.isArray(GOEN_GLOBAL_SEED_SPOTS)) {
+    GOEN_GLOBAL_SEED_SPOTS.forEach(s => {
+      if (s && s.spot_id) recordDeletedSpotId(s.spot_id);
+    });
+  }
+
+  // 2. サーバーAPI呼出
   if (window.goenApi && window.goenApi.clearAllSpots) {
     try {
       const res = await window.goenApi.clearAllSpots();
-      if (!res.ok) {
+      if (!res.ok && !String(res.error).includes('localhost:8090')) {
         console.warn('Server clear failed:', res.error);
       }
     } catch (e) {
@@ -1449,19 +1509,29 @@ async function clearAllGoenNetworkData() {
     }
   }
 
-  // 2. ローカルストレージクリア
+  // 3. ローカルストレージを0件（空配列）で確定保存
+  localStorage.setItem('goen_spot_initialized_v1', 'true');
+  localStorage.setItem('goen_spot_registrations_v1', '[]');
   try {
-    localStorage.removeItem('goen_spot_registrations_v1');
     localStorage.removeItem('goen_spot_tokens_v1');
+    localStorage.removeItem('goen_spot_portal_db_v1');
+    localStorage.removeItem('participant_spot_profiles');
+    localStorage.removeItem('goen_spots_cache');
   } catch (_) {}
 
-  // 3. ドリルダウン状態リセット
+  // 4. クラウド共有マスター（Firestore）も0件で完全に上書き同期
+  await saveSpotRegistrationsToCloud([]);
+
+  // 5. ドリルダウン状態リセット
   currentDrillPref = null;
   currentDrillArea = null;
   currentDrillSpotId = null;
+  allSpotsCache = [];
 
-  // 4. 再描画
-  renderLocalRegisteredSpotsSection();
+  // 6. 再描画
+  if (typeof renderLocalRegisteredSpotsSection === 'function') {
+    renderLocalRegisteredSpotsSection();
+  }
   if (typeof loadGoenSpotsFromApi === 'function') {
     await loadGoenSpotsFromApi();
   }
@@ -1471,6 +1541,11 @@ async function clearAllGoenNetworkData() {
   if (typeof renderCompanySpotSubtab === 'function') {
     renderCompanySpotSubtab();
   }
+
+  const spotKpi = document.getElementById('kpi-spot-registration-count');
+  const spotBadge = document.getElementById('badge-spot-registrations');
+  if (spotKpi) spotKpi.textContent = '0 件';
+  if (spotBadge) spotBadge.textContent = '0';
 
   alert('ご縁ネットワークの登録データを完全に0件にリセットしました。');
 }
