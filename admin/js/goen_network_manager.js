@@ -2315,6 +2315,7 @@ function renderLocalRegisteredSpotsSection() {
   });
   const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
   const reviewUrl = `../spot/review.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
+  const stopUrl = `../spot/stop.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
   const isApproved = s.category_type === 'COOPERATIVE_SPOT';
 
   html += breadcrumbHtml;
@@ -2345,7 +2346,10 @@ function renderLocalRegisteredSpotsSection() {
             <span>🎬</span> <span>完成動画の確認画面を開く ↗</span>
           </a>
           <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #0052cc; border-color: #cce0ff; background: #f4f8ff; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
-            <span>⚙️</span> <span>マイページ ↗</span>
+            <span>⚙️</span> <span>登録内容の変更（マイページ） ↗</span>
+          </a>
+          <a href="${stopUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #e11d48; border-color: #fca5a5; background: #fff5f5; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+            <span>🛑</span> <span>紹介動画の掲載停止 ↗</span>
           </a>
           <!-- 📧 メール送信ボタン（紹介企業・店舗は管理ページに興味がないため、連絡はすべてメールで直接送る） -->
           <div style="position: relative; display: inline-block;">
