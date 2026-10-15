@@ -368,17 +368,17 @@
       <!-- URL入力欄 -->
       <div class="form-group">
         <label>① 公式ホームページURL</label>
-        <input type="url" id="input-hp-url" class="form-input" placeholder="https://www.nasu-midcity.com/">
+        <input type="url" id="input-hp-url" class="form-input" value="https://www.nasu-midcity.com/">
       </div>
 
       <div class="form-group">
-        <label>② Googleマップ URL (クチコミ★4.6・駅近)</label>
-        <input type="url" id="input-google-url" class="form-input" placeholder="https://maps.google.com/?cid=...">
+        <label>② Googleマップ URL (那須ミッドシティホテル)</label>
+        <input type="url" id="input-google-url" class="form-input" value="https://www.google.co.jp/maps/place/那須ミッドシティホテル">
       </div>
 
       <div class="form-group">
-        <label>③ 公式Instagram / SNS URL</label>
-        <input type="url" id="input-sns-url" class="form-input" placeholder="https://instagram.com/nasumidcity">
+        <label>③ 公式SNS URL (公式X: @nasu_midcity)</label>
+        <input type="url" id="input-sns-url" class="form-input" value="https://twitter.com/nasu_midcity">
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--card-border);">
@@ -477,31 +477,31 @@
   <!-- スタジオ用スクリプト -->
   <script>
     // ==========================================
-    // 1. 那須ミッドシティホテルのデータ定義
+    // 1. 那須ミッドシティホテルの公式実データ定義 (公式HP・Googleマップ・公式Xより取得)
     // ==========================================
     const NASU_MIDCITY_DATA = {
       storeName: "那須ミッドシティホテル",
       hpUrl: "https://www.nasu-midcity.com/",
-      googleUrl: "https://maps.google.com/?cid=123456789",
-      snsUrl: "https://www.instagram.com/nasumidcity/",
+      googleUrl: "https://www.google.co.jp/maps/place/%E9%82%A3%E9%A0%88%E3%83%9F%E3%83%83%E3%83%89%E3%82%B7%E3%83%86%E3%82%A3%E3%83%9B%E3%83%86%E3%83%AB/@36.9332433,140.0156013,15z/data=!4m2!3m1!1s0x601f809e141cc49f:0x365efe4a5259adc8",
+      snsUrl: "https://twitter.com/nasu_midcity",
       character: {
         id: "CHAR_MILK",
         name: "狩野みるく",
         avatarSrc: "../assets/karino-milk.png",
         themeColor: "#ff2e7e"
       },
-      // 30秒・5シーン構成（0-3sフック, 3-10s自己紹介, 10-18s客室, 18-25s朝食/パネル, 25-30s誘導）
+      // 30秒・5シーン構成（公式HP取材データに基づく正確な紹介）
       scenes: [
         {
           id: 1,
           start: 0,
           end: 3.5,
           tag: "🔥 爆速フック",
-          hookTitle: "駅から徒歩3分！？",
-          subtitle: "那須観光の最強ホテル見つけた！",
-          speechText: "駅から徒歩3分！？那須観光の最強ホテル見つけた！",
-          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "surprise", // 驚き
+          hookTitle: "那須塩原駅 西口徒歩3分！",
+          subtitle: "JR那須塩原駅西口から徒歩3分！那須観光・ビジネスの最強ホテル見つけた！",
+          speechText: "JR那須塩原駅西口から徒歩3分！那須観光・ビジネスの最強ホテル見つけた！",
+          bgImageSrc: "../assets/nasu_midcity_exterior.jpg", // 公式実写外観写真
+          action: "surprise",
           zoomType: "in"
         },
         {
@@ -509,11 +509,11 @@
           start: 3.5,
           end: 10.0,
           tag: "✨ 自己紹介＆導入",
-          hookTitle: "那須塩原駅 西口すぐ！",
+          hookTitle: "那須ミッドシティホテル！",
           subtitle: "みんなやっほー！那須塩原市の守護ガール、狩野みるくだよ！",
           speechText: "みんなやっほー！那須塩原市の守護ガール、狩野みるくだよ！",
           bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "bounce", // ぴょこぴょこ
+          action: "bounce",
           zoomType: "pan"
         },
         {
@@ -521,23 +521,23 @@
           start: 10.0,
           end: 18.0,
           tag: "🛏️ 広々快適な客室",
-          hookTitle: "広々ベッド＆無料駐車場！",
-          subtitle: "見て見て！広々ベッドで超快適！無料Wi-Fiやデスクも完備でビジネスにも最高！",
-          speechText: "見て見て！広々ベッドで超快適！無料Wi-Fiやデスクも完備でビジネスにも最高！",
-          bgImageSrc: "../assets/nasu_midcity_room.jpg",
-          action: "point", // 指差し
+          hookTitle: "改装客室＆普通車駐車場無料！",
+          subtitle: "リニューアルされた客室は広々ベッドで超快適！無料Wi-Fi完備で出張にも旅行にも最高！",
+          speechText: "リニューアルされた客室は広々ベッドで超快適！無料Wi-Fi完備で出張にも旅行にも最高！",
+          bgImageSrc: "../assets/nasu_midcity_room.jpg", // 公式実写客室写真
+          action: "point",
           zoomType: "in"
         },
         {
           id: 4,
           start: 18.0,
           end: 25.0,
-          tag: "🍳 絶品朝食＆パネル",
-          hookTitle: "絶品朝食 ＆ 等身大パネル！",
-          subtitle: "朝食ビュッフェもおいしくて、1階ロビーには等身大の私のみるくパネルもあるんだよ♪",
-          speechText: "朝食ビュッフェもおいしくて、1階ロビーには等身大の私のみるくパネルもあるんだよ♪",
-          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg",
-          action: "happy", // 笑顔
+          tag: "🍳 レストラン＆等身大パネル",
+          hookTitle: "朝食バイキング ＆ パネル設置！",
+          subtitle: "レストラン『オールヴォワール』の朝食バイキングも絶品！1階ロビーには私みるくの等身大パネルもあるよ♪",
+          speechText: "レストラン『オールヴォワール』の朝食バイキングも絶品！1階ロビーには私みるくの等身大パネルもあるよ♪",
+          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg", // 公式実写朝食写真
+          action: "happy",
           zoomType: "in"
         },
         {
@@ -545,11 +545,11 @@
           start: 25.0,
           end: 30.0,
           tag: "📍 プロフ誘導",
-          hookTitle: "那須の拠点はここで決まり！",
-          subtitle: "お得な宿泊予約はプロフィールリンクからチェックしてね！待ってるよ〜！",
-          speechText: "お得な宿泊予約はプロフィールリンクからチェックしてね！待ってるよ〜！",
+          hookTitle: "黒磯板室ICから10分！",
+          subtitle: "車でもアクセス抜群！お得な宿泊予約はプロフィールリンクから今すぐチェックしてね！",
+          speechText: "車でもアクセス抜群！お得な宿泊予約はプロフィールリンクから今すぐチェックしてね！",
           bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "wave", // 手振り
+          action: "wave",
           zoomType: "pan"
         }
       ]
