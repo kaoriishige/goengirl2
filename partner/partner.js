@@ -318,8 +318,8 @@ function switchTab(tabId) {
   const titles = {
     dashboard: "📊 ダッシュボード",
     "monthly-videos": "① 自店の動画制作（依頼＆受取）",
-    "partner-spots-list": "🤝 紹介企業・提携先一覧（動画選択）",
-    "partner-goen-network": "③ 近隣店舗の新規登録・動画許可",
+    "partner-goen-network": "② 近隣店舗の新規登録・動画許可",
+    "partner-spots-list": "③ 紹介企業・提携先一覧（動画選択）",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 設置店まるわかりスタートガイド",
     tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
