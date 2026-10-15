@@ -1034,8 +1034,9 @@
               <span>📅</span> オンライン導入相談 面談スケジュール ＆ Google Meet管理台帳
             </h2>
             <p style="font-size: 12px; color: #1d4ed8; margin-top: 4px; line-height: 1.6;">
-              LPの即時カレンダー予約から自動発行されたGoogle Meet URLが集約されます。<br>
-              ワンクリックでGoogle Meetに入室・リマインド文面をコピーでき、面談完了後はそのまま<strong>【正式契約（企業・店舗管理）】</strong>へ引き継ぐことができます。
+              店舗様からの<strong>【第1希望・第2希望】の仮予約リクエスト</strong>が集約されます。<br>
+              代表のご都合が良い日時を<strong>「🟢 第1希望で確定」または「🔵 第2希望で確定」の1クリックで承認</strong>でき、自動でGoogle Meet URLが発行されます。<br>
+              日々の空き枠入力は不要で、他の仕事の都合に合わせて無理なく面談を確定・実施できます。
             </p>
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -1053,15 +1054,15 @@
 
         <!-- 面談KPIカード -->
         <div class="kpi-grid" style="margin-bottom: 24px;">
-          <div class="kpi-card" style="border-left: 4px solid #0052cc;">
-            <div class="kpi-title">📅 今週の面談予定</div>
-            <div class="kpi-value" id="kpi-meeting-week-count">0 件</div>
-            <div class="kpi-meta"><span id="kpi-meeting-week-sub">オンライン打ち合わせ</span></div>
-          </div>
           <div class="kpi-card gold" style="border-left: 4px solid #f59e0b;">
-            <div class="kpi-title">⏳ 面談待ち（未実施）</div>
+            <div class="kpi-title">⏳ 仮予約リクエスト（未確定）</div>
             <div class="kpi-value" id="kpi-meeting-pending-count">0 件</div>
-            <div class="kpi-meta"><span>Google Meet URL発行済</span></div>
+            <div class="kpi-meta"><span>第1・第2希望から承認待ち</span></div>
+          </div>
+          <div class="kpi-card" style="border-left: 4px solid #0052cc;">
+            <div class="kpi-title">📅 確定済みの面談</div>
+            <div class="kpi-value" id="kpi-meeting-week-count">0 件</div>
+            <div class="kpi-meta"><span id="kpi-meeting-week-sub">Google Meet URL発行済</span></div>
           </div>
           <div class="kpi-card green" style="border-left: 4px solid #10b981;">
             <div class="kpi-title">🤝 正式契約へ移行</div>
@@ -1075,54 +1076,49 @@
           </div>
         </div>
 
-        <!-- 🗓️ 面談予約の空き枠・スケジュール管理パネル（1面談1時間：空いてる／空いてないの入力） -->
-        <div class="card" style="margin-bottom: 24px; border: 2px solid #0284c7; box-shadow: 0 4px 14px rgba(2,132,199,0.12); border-radius: 10px;">
-          <div class="card-header" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 16px 20px; border-bottom: 1.5px solid #bae6fd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <!-- 🗓️ 面談予約の空き枠・スケジュール管理パネル（予備：丸ごと休止日などの設定） -->
+        <div class="card" style="margin-bottom: 24px; border: 1.5px solid #cbd5e1; border-radius: 10px;">
+          <div class="card-header" style="background: #f8fafc; padding: 14px 18px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div>
-              <h3 class="card-title" style="color: #0369a1; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-                <span>⏱️</span> 1面談1時間：受付可能スケジュール設定（空き・空いてないの入力）
+              <h3 class="card-title" style="color: #334155; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                <span>⏱️</span> 予備スケジュール設定（特定日の一括休止ブロックなど）
               </h3>
-              <p class="card-subtitle" style="color: #0284c7; font-size: 12px; margin-top: 4px;">
-                日付と1時間枠をクリックするだけで「🟢 空き（予約可能）」と「🔴 空いてない（予約不可・NG）」を切り替えられます。LPのカレンダー予約へ即座に反映されます。
+              <p class="card-subtitle" style="color: #64748b; font-size: 11.5px; margin-top: 2px;">
+                💡 面談は「第1・第2希望リクエスト制」のため毎日の入力は不要です。出張や丸一日不在にする日を一括で受付不可（休止）にしたい場合のみご利用ください。
               </p>
             </div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <button type="button" class="btn btn-sm" style="background: #10b981; color: #fff; font-weight: 700; border: none; padding: 6px 14px; cursor: pointer;" onclick="setAllSlotsForSelectedDate(true)">
-                ✨ 選択日を全枠「空き」にする
-              </button>
               <button type="button" class="btn btn-sm" style="background: #ef4444; color: #fff; font-weight: 700; border: none; padding: 6px 14px; cursor: pointer;" onclick="setAllSlotsForSelectedDate(false)">
-                🚫 選択日を全枠「空いてない（不可）」にする
+                🚫 選択日を全枠「不可（休止）」にする
               </button>
-              <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px;" onclick="resetAllAvailabilityToDefault()" title="初期状態（平日全枠空き）にリセット">
-                🔄 初期設定に戻す
+              <button type="button" class="btn btn-sm" style="background: #10b981; color: #fff; font-weight: 700; border: none; padding: 6px 14px; cursor: pointer;" onclick="setAllSlotsForSelectedDate(true)">
+                ✨ 選択日を全枠「受付可能」にする
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px;" onclick="resetAllAvailabilityToDefault()" title="初期状態にリセット">
+                🔄 リセット
               </button>
             </div>
           </div>
-          <div style="padding: 18px 20px;">
+          <div style="padding: 16px 18px;">
             <!-- 日付選択カルーセル / タブ -->
-            <div style="margin-bottom: 16px;">
-              <label style="font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 8px; display: block;">
-                ① スケジュールを設定する日付を選択:
+            <div style="margin-bottom: 14px;">
+              <label style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; display: block;">
+                日付を選択:
               </label>
-              <div id="admin-availability-date-tabs" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px;">
+              <div id="admin-availability-date-tabs" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;">
                 <!-- JSで翌日から14日分を生成 -->
               </div>
             </div>
 
             <!-- 1時間ごとの空き枠トグルグリッド -->
             <div>
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: flex; align-items: center; gap: 6px;">
-                  <span>② 1時間ごとの空き状況（クリックで切り替え）:</span>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                <label style="font-size: 12px; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 6px;">
+                  <span>1時間ごとの設定:</span>
                   <span id="admin-selected-date-display" style="color: #0284c7; font-weight: 800;"></span>
                 </label>
-                <div style="font-size: 11.5px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 12px; height: 12px; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 3px;"></span> 🟢 空き（LPから予約可能）</span>
-                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 12px; height: 12px; background: #fef2f2; border: 1.5px solid #ef4444; border-radius: 3px;"></span> 🔴 空いてない（予約受付停止）</span>
-                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 12px; height: 12px; background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 3px;"></span> 🔵 予約済み（確定面談あり）</span>
-                </div>
               </div>
-              <div id="admin-availability-slots-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;">
+              <div id="admin-availability-slots-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;">
                 <!-- JSで1時間枠をカード描画 -->
               </div>
             </div>
@@ -1133,15 +1129,16 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">📹 オンライン面談 予約・進行一覧</h3>
-              <p class="card-subtitle">参加URL、相談事項、リマインドメール送信、正式契約への移行ステータス</p>
+              <h3 class="card-title">📹 オンライン面談・仮予約リクエスト管理台帳</h3>
+              <p class="card-subtitle">第1希望・第2希望の承認、Google Meet発行、確定案内メール送信、正式契約への移行</p>
             </div>
             <div style="display: flex; gap: 8px;">
               <select id="select-filter-meeting-status" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;" onchange="renderMeetingsAll()">
                 <option value="ALL">すべてのステータス</option>
-                <option value="確定（面談待ち）">面談待ち（未実施）</option>
-                <option value="面談完了">面談完了</option>
-                <option value="正式契約移行済">正式契約へ移行済</option>
+                <option value="日程調整中（仮予約）">⏳ 日程調整中（仮予約のみ）</option>
+                <option value="確定（面談待ち）">🟢 確定（面談待ち）</option>
+                <option value="面談完了">✔ 面談完了</option>
+                <option value="正式契約移行済">🤝 正式契約へ移行済</option>
               </select>
             </div>
           </div>

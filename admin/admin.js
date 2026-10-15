@@ -3883,12 +3883,52 @@ function resetAllAvailabilityToDefault() {
   }
 }
 
+function generateAdminGoogleMeetUrl() {
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  const r = (len) => Array.from({length: len}, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+  return `https://meet.google.com/${r(3)}-${r(4)}-${r(3)}`;
+}
+
+// 🎯 第1希望または第2希望で面談を確定する
+function confirmMeetingWithChoice(meetingId, choiceNumber) {
+  const db = getMeetingsDb();
+  const m = db.find(x => x.id === meetingId);
+  if (!m) return;
+
+  const choice = (choiceNumber === 1) ? (m.preferred1 || { date: m.date, time: m.time }) : (m.preferred2 || { date: m.date, time: m.time });
+  if (!choice || !choice.date) {
+    alert("該当の希望日時データが見つかりませんでした。");
+    return;
+  }
+
+  if (!confirm(`【${m.company}】様の面談を\n第${choiceNumber}希望：${choice.date} ${choice.time} で確定し、Google Meet URLを発行しますか？`)) {
+    return;
+  }
+
+  // Meet URLを新規発行（未発行の場合）
+  if (!m.meetUrl) {
+    m.meetUrl = generateAdminGoogleMeetUrl();
+  }
+  m.date = choice.date;
+  m.time = choice.time;
+  m.status = "確定（面談待ち）";
+  m.confirmedChoice = choiceNumber;
+
+  saveMeetingsDb(db);
+  renderMeetingsAll();
+
+  // 確定メール文面案内
+  copyMeetingReminder(m.id, true);
+}
+window.confirmMeetingWithChoice = confirmMeetingWithChoice;
+
 function renderMeetingsAll() {
   renderMeetingAvailabilityManager();
   const meetings = getMeetingsDb();
   const filterStatus = document.getElementById("select-filter-meeting-status")?.value || "ALL";
 
   // KPI集計
+  const pendingRequests = meetings.filter(m => m.status.includes("仮予約") || m.status.includes("調整中")).length;
   const pendingCount = meetings.filter(m => m.status.includes("面談待ち") || m.status.includes("確定")).length;
   const convertedCount = meetings.filter(m => m.status.includes("契約移行") || m.status.includes("成約")).length;
   const totalCount = meetings.length;
@@ -3898,8 +3938,8 @@ function renderMeetingsAll() {
   const kpiConverted = document.getElementById("kpi-meeting-converted-count");
   const kpiTotal = document.getElementById("kpi-meeting-total-count");
 
-  if (kpiPending) kpiPending.textContent = pendingCount + " 件";
-  if (kpiWeek) kpiWeek.textContent = pendingCount + " 件";
+  if (kpiPending) kpiPending.textContent = pendingRequests + " 件 (仮予約)";
+  if (kpiWeek) kpiWeek.textContent = pendingCount + " 件 (確定)";
   if (kpiConverted) kpiConverted.textContent = convertedCount + " 件";
   if (kpiTotal) kpiTotal.textContent = totalCount + " 件";
 
@@ -3917,22 +3957,96 @@ function renderMeetingsAll() {
   }
 
   tbody.innerHTML = filtered.map(m => {
+    const isPendingRequest = m.status.includes("仮予約") || m.status.includes("調整中");
     let statusBadge = "";
-    if (m.status.includes("面談待ち") || m.status.includes("確定")) {
-      statusBadge = '<span class="status-pill status-pending" style="font-size:11px;">⏳ ' + escapeHtml(m.status) + '</span>';
+    if (isPendingRequest) {
+      statusBadge = '<span style="display:inline-block; font-size:11px; font-weight:700; color:#b45309; background:#fef3c7; border:1px solid #fde68a; padding:3px 8px; border-radius:12px;">⏳ 日程調整中（仮予約）</span>';
+    } else if (m.status.includes("面談待ち") || m.status.includes("確定")) {
+      statusBadge = '<span class="status-pill status-pending" style="font-size:11px;">🟢 確定（面談待ち）</span>';
     } else if (m.status.includes("完了")) {
       statusBadge = '<span class="status-pill status-active" style="font-size:11px;">✔ ' + escapeHtml(m.status) + '</span>';
     } else {
       statusBadge = '<span class="badge badge-success" style="font-size:11px;">🤝 ' + escapeHtml(m.status) + '</span>';
     }
 
+    // 日時セルの表示（仮予約なら第1・第2希望を表示）
+    let dateCellHtml = "";
+    if (isPendingRequest && m.preferred1) {
+      dateCellHtml = `
+        <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 8px; font-size:12px;">
+          <div style="color:#0052cc; font-weight:700;">【第1希望】</div>
+          <div style="font-weight:700; color:#0f172a;">${escapeHtml(m.preferred1.date)} ${escapeHtml(m.preferred1.time)}</div>
+          <div style="color:#475569; font-weight:700; margin-top:4px;">【第2希望】</div>
+          <div style="color:#334155;">${escapeHtml(m.preferred2?.date || "-")} ${escapeHtml(m.preferred2?.time || "-")}</div>
+        </div>
+        <small style="color:#6b778c; display:block; margin-top:3px;">受付: ${escapeHtml(m.createdAt || "-")}</small>
+      `;
+    } else {
+      const choiceText = m.confirmedChoice ? `<span style="font-size:10px; color:#059669; font-weight:700; background:#ecfdf5; padding:1px 5px; border-radius:4px; margin-left:4px;">(第${m.confirmedChoice}希望で確定)</span>` : "";
+      dateCellHtml = `
+        <div style="font-weight:700; color:#172b4d;">${escapeHtml(m.date)} ${choiceText}</div>
+        <div style="font-weight:800; color:#0052cc; font-size:13px; margin-top:2px;">${escapeHtml(m.time)} (1時間)</div>
+        <small style="color:#6b778c;">申込: ${escapeHtml(m.createdAt || "-")}</small>
+      `;
+    }
+
+    // Meetセル
+    let meetCellHtml = "";
+    if (m.meetUrl) {
+      meetCellHtml = `
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <a href="${m.meetUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#047857; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; font-weight:700;">
+            <span>📞</span> Meetに参加 ↗
+          </a>
+          <code style="font-size:10px; background:#f1f5f9; padding:2px 4px; border-radius:3px; color:#0f172a; word-break:break-all;">${escapeHtml(m.meetUrl)}</code>
+        </div>
+      `;
+    } else {
+      meetCellHtml = `
+        <div style="font-size:11px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:6px; border-radius:6px; text-align:center;">
+          ⏳ 日時確定時に<br>自動発行されます
+        </div>
+      `;
+    }
+
+    // アクションセル
+    let actionCellHtml = "";
+    if (isPendingRequest) {
+      actionCellHtml = `
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <button class="btn btn-sm" style="background:#059669; color:#fff; font-weight:700; font-size:11px; padding:6px; border-radius:6px; cursor:pointer;" onclick="confirmMeetingWithChoice('${m.id}', 1)" title="第1希望の日時で面談を確定する">
+            🟢 第1希望で確定
+          </button>
+          <button class="btn btn-sm" style="background:#0284c7; color:#fff; font-weight:700; font-size:11px; padding:6px; border-radius:6px; cursor:pointer;" onclick="confirmMeetingWithChoice('${m.id}', 2)" title="第2希望の日時で面談を確定する">
+            🔵 第2希望で確定
+          </button>
+          <button class="btn btn-sm" style="background:#fee2e2; color:#b91c1c; font-size:11px; border:1px solid #fecaca;" onclick="deleteMeeting('${m.id}')" title="この仮予約を削除">
+            🗑️ 削除
+          </button>
+        </div>
+      `;
+    } else {
+      actionCellHtml = `
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <button class="btn btn-secondary btn-sm" onclick="copyMeetingReminder('${m.id}')" title="確定・リマインドメール文面をコピー">
+            📋 確定案内文面
+          </button>
+          <button class="btn btn-sm" style="background:#4338ca; color:#fff; font-size:11px;" onclick="convertMeetingToCompany('${m.id}')" title="商談成立！店舗登録へ進む">
+            🏢 正式契約へ移行 ➔
+          </button>
+          <button class="btn btn-sm" style="background:#f1f5f9; color:#475569; font-size:11px;" onclick="advanceMeetingStatus('${m.id}')">
+            ステータス切替
+          </button>
+          <button class="btn btn-sm" style="background:#fee2e2; color:#b91c1c; font-size:11px; border:1px solid #fecaca;" onclick="deleteMeeting('${m.id}')" title="この面談を削除">
+            🗑️ 削除
+          </button>
+        </div>
+      `;
+    }
+
     return `
       <tr>
-        <td>
-          <div style="font-weight:700; color:#172b4d;">${escapeHtml(m.date)}</div>
-          <div style="font-weight:800; color:#0052cc; font-size:13px; margin-top:2px;">${escapeHtml(m.time)}</div>
-          <small style="color:#6b778c;">申込: ${escapeHtml(m.createdAt || "-")}</small>
-        </td>
+        <td>${dateCellHtml}</td>
         <td>
           <div style="font-weight:700; color:#172b4d; font-size:14px;">${escapeHtml(m.company)}</div>
           <small style="color:#6b778c;">📍 ${escapeHtml(m.address || "所在地未入力")}</small>
@@ -3945,52 +4059,31 @@ function renderMeetingsAll() {
         <td style="max-width: 220px;">
           <div style="font-size:12px; color:#1e293b; line-height:1.5;">${escapeHtml(m.topic)}</div>
         </td>
-        <td>
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <a href="${m.meetUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#047857; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; font-weight:700;">
-              <span>📞</span> Meetに参加 ↗
-            </a>
-            <code style="font-size:10px; background:#f1f5f9; padding:2px 4px; border-radius:3px; color:#0f172a; word-break:break-all;">${escapeHtml(m.meetUrl)}</code>
-          </div>
-        </td>
-        <td>
-          ${statusBadge}
-        </td>
-        <td style="white-space:nowrap;">
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <button class="btn btn-secondary btn-sm" onclick="copyMeetingReminder('${m.id}')" title="リマインドメール文面をコピー">
-              📋 リマインド文面
-            </button>
-            <button class="btn btn-sm" style="background:#4338ca; color:#fff; font-size:11px;" onclick="convertMeetingToCompany('${m.id}')" title="商談成立！店舗登録へ進む">
-              🏢 正式契約へ移行 ➔
-            </button>
-            <button class="btn btn-sm" style="background:#f1f5f9; color:#475569; font-size:11px;" onclick="advanceMeetingStatus('${m.id}')">
-              ステータス切替
-            </button>
-            <button class="btn btn-sm" style="background:#fee2e2; color:#b91c1c; font-size:11px; border:1px solid #fecaca;" onclick="deleteMeeting('${m.id}')" title="この面談を削除">
-              🗑️ 削除
-            </button>
-          </div>
-        </td>
+        <td>${meetCellHtml}</td>
+        <td>${statusBadge}</td>
+        <td style="white-space:nowrap;">${actionCellHtml}</td>
       </tr>
     `;
   }).join("");
 }
 
-// リマインドメール文面コピー
-function copyMeetingReminder(meetingId) {
+// 確定案内・リマインドメール文面コピー
+function copyMeetingReminder(meetingId, isJustConfirmed = false) {
   const db = getMeetingsDb();
   const m = db.find(x => x.id === meetingId);
   if (!m) return;
+
+  const titlePrefix = isJustConfirmed ? "【面談確定】" : "【日程ご案内】";
 
   const text = `${m.company}
 ${m.contactName} 様
 
 いつも大変お世話になっております。
-ご縁ガール運営事務局（ティーズデリー）の菊地でございます。
+企業・店舗の魅力をカタチにするキャラクターIP「ご縁ガール」プロジェクト
+運営事務局（ティーズデリー）代表の菊地です。
 
-この度は「ご縁ガール」オンライン導入相談にお申し込みいただき、誠にありがとうございます。
-ご予約いただきました日時のご案内を申し上げます。
+この度は、オンライン個別相談にお申し込みいただき、誠にありがとうございます。
+ご希望いただきました日程を確認し、以下の日時で面談を確定いたしましたのでご案内申し上げます。
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ■ オンライン面談日時: ${m.date} ${m.time} (所要1時間)
@@ -3999,10 +4092,10 @@ ${m.contactName} 様
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 当日はお時間になりましたら、上記URLをクリックしてご入室ください。
-（PC・スマートフォンのブラウザからインストール不要でご参加いただけます）
+（PC・スマートフォンのブラウザからアプリ不要でそのままご参加いただけます）
 
-貴店のご状況や、等身大パネル・グッズ・PRショート動画の活用について、詳しくご案内させていただきます。
-お会いできますことを心より楽しみにしております。
+貴店の魅力やおすすめポイント、等身大パネル・地域コラボグッズ・PRショート動画の活用について、詳しくご案内させていただきます。
+お話しできますことを心より楽しみにしております。
 
 どうぞよろしくお願い申し上げます。
 
@@ -4011,12 +4104,12 @@ ${m.contactName} 様
 代表　菊地 孝史
 TEL: 090-1056-8611
 Mail: goengirl.ipc@gmail.com
-URL: https://goengirl.jp
+URL: https://goengirl.com/lp/
 --------------------------------------------------`;
 
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() => {
-      alert(`✅ 【${m.company}様宛て】のリマインドメール文面をコピーしました！\nメールソフトに貼り付けてそのまま送信できます。`);
+      alert(`🎉 【${m.company}様宛て】の面談確定案内メール文面をコピーしました！\n\n■ 確定日時: ${m.date} ${m.time}\n■ Meet URL: ${m.meetUrl}\n\nメールソフトに貼り付けてそのまま送信していただけます。`);
     });
   } else {
     prompt("下記をコピーしてメール送信してください:", text);
