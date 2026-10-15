@@ -1865,8 +1865,8 @@
                   <span><strong>すぐに正式申し込み</strong>（オンライン契約書・パネル仕様の確認に進む）</span>
                 </label>
                 <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; font-weight: normal;">
-                  <input type="radio" name="apply_type" value="資料請求・メール相談" style="width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; flex-shrink: 0 !important; cursor: pointer; accent-color: #0052cc;">
-                  <span><strong>まずはメール相談・資料確認</strong></span>
+                  <input type="radio" name="apply_type" value="メールでお問い合わせ" id="apply-mode-inquiry" style="width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; flex-shrink: 0 !important; cursor: pointer; accent-color: #0052cc;">
+                  <span><strong>メールでお問い合わせ</strong></span>
                 </label>
               </div>
             </div>
@@ -1907,8 +1907,8 @@
 
             <label for="message">ご縁ガールでやりたいこと・ご希望の打ち合わせ日時など<textarea id="message" name="message" rows="4" placeholder="例: ○月○日午後のオンライン面談を希望、店頭に等身大パネルを置きたい、就労支援施設との連携グッズを作りたい、など"></textarea></label>
             
-            <!-- お申込み前の重要事項（契約条件）の確認ボックス -->
-            <div style="background: #fdfaf8; border: 1px solid #e06a3b; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 13px;">
+            <!-- お申込み前の重要事項（契約条件）の確認ボックス（すぐに正式申し込み時のみ表示） -->
+            <div id="contract-terms-box" data-terms-url="contract-terms.html?from=lp" data-privacy-url="privacy.html?from=lp" style="display: none; background: #fdfaf8; border: 1px solid #e06a3b; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 13px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
                 <strong style="color: #c44f24; font-size: 13px; display: flex; align-items: center; gap: 6px;">
                   <span>📑</span> お申込み前の契約条件・重要事項の確認
@@ -1925,7 +1925,7 @@
 
             <label class="consent" for="agree_privacy">
               <input id="agree_privacy" type="checkbox" name="agree_privacy" required value="yes">
-              <span><a href="contract-terms.html?from=lp" target="_blank" rel="noopener noreferrer">お申込み前の重要事項</a>および<a href="privacy.html?from=lp" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>に同意します <span class="req">必須</span></span>
+              <span id="consent-text"><a href="privacy.html?from=lp" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>に同意します <span class="req">必須</span></span>
             </label>
             <button type="submit" class="cta-submit" data-event="cta_inquiry_click">送信する（2営業日以内にご連絡） <span aria-hidden="true">→</span></button>
           </form>
@@ -2454,9 +2454,32 @@
         }
       }
 
+      function updateApplyConsentVisibility() {
+        const isFormal = document.getElementById("apply-mode-formal")?.checked;
+        const termsBox = document.getElementById("contract-terms-box");
+        const consentText = document.getElementById("consent-text");
+        const termsUrl = termsBox?.dataset?.termsUrl || "contract-terms.html?from=lp";
+        const privacyUrl = termsBox?.dataset?.privacyUrl || "privacy.html?from=lp";
+
+        if (termsBox) {
+          termsBox.style.display = isFormal ? "block" : "none";
+        }
+        if (consentText) {
+          if (isFormal) {
+            consentText.innerHTML = `<a href="${termsUrl}" target="_blank" rel="noopener noreferrer">お申込み前の重要事項</a>および<a href="${privacyUrl}" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>に同意します <span class="req">必須</span>`;
+          } else {
+            consentText.innerHTML = `<a href="${privacyUrl}" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>に同意します <span class="req">必須</span>`;
+          }
+        }
+      }
+
       // 初回ロード時実行
       document.addEventListener("DOMContentLoaded", () => {
         updateLpSimQuote();
+        updateApplyConsentVisibility();
+        document.querySelectorAll('input[name="apply_type"]').forEach((r) => {
+          r.addEventListener("change", updateApplyConsentVisibility);
+        });
       });
     </script>
 
