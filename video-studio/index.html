@@ -477,77 +477,150 @@
   <!-- スタジオ用スクリプト -->
   <script>
     // ==========================================
-    // 1. 那須ミッドシティホテルの公式実データ定義 (公式HP・Googleマップ・公式Xより取得)
+    // ==========================================
+    // 1. 那須ミッドシティホテル Wキャラクター掛け合い公式実データ定義
+    // (狩野みるく × 牛のモーちゃん 漫才・掛け合いショート動画)
     // ==========================================
     const NASU_MIDCITY_DATA = {
       storeName: "那須ミッドシティホテル",
       hpUrl: "https://www.nasu-midcity.com/",
-      googleUrl: "https://www.google.co.jp/maps/place/%E9%82%A3%E9%A0%88%E3%83%9F%E3%83%83%E3%83%89%E3%82%B7%E3%83%86%E3%82%A3%E3%83%9B%E3%83%86%E3%83%AB/@36.9332433,140.0156013,15z/data=!4m2!3m1!1s0x601f809e141cc49f:0x365efe4a5259adc8",
+      googleUrl: "https://www.google.co.jp/maps/place/那須ミッドシティホテル",
       snsUrl: "https://twitter.com/nasu_midcity",
-      character: {
-        id: "CHAR_MILK",
-        name: "狩野みるく",
-        avatarSrc: "../assets/karino-milk.png",
-        themeColor: "#ff2e7e"
+      characters: {
+        milk: {
+          id: "CHAR_MILK",
+          name: "狩野みるく",
+          avatarSrc: "../assets/karino-milk.png",
+          themeColor: "#ff2e7e",
+          badgeColor: "#ff2e7e",
+          pitch: 1.35,
+          rate: 1.15
+        },
+        moo: {
+          id: "CHAR_MOO",
+          name: "牛のモーちゃん",
+          avatarSrc: "../assets/moo-chan.svg",
+          themeColor: "#0284c7",
+          badgeColor: "#0284c7",
+          pitch: 0.85,
+          rate: 1.10
+        }
       },
-      // 30秒・5シーン構成（公式HP取材データに基づく正確な紹介）
+      // 30秒・9カット完全掛け合い構成（みるくとモーちゃんが交互にテンポよく発話）
       scenes: [
         {
           id: 1,
           start: 0,
-          end: 3.5,
+          end: 2.5,
+          speaker: "moo",
           tag: "🔥 爆速フック",
-          hookTitle: "那須塩原駅 西口徒歩3分！",
-          subtitle: "JR那須塩原駅西口から徒歩3分！那須観光・ビジネスの最強ホテル見つけた！",
-          speechText: "JR那須塩原駅西口から徒歩3分！那須観光・ビジネスの最強ホテル見つけた！",
-          bgImageSrc: "../assets/nasu_midcity_exterior.jpg", // 公式実写外観写真
+          hookTitle: "ここはどこだモー！？",
+          subtitle: "モ〜ッ！？ここはどこだモー！？駅の目の前だモー！",
+          speechText: "モーッ！？ここはどこだモー！？駅の目の前だモー！",
+          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
           action: "surprise",
           zoomType: "in"
         },
         {
           id: 2,
-          start: 3.5,
-          end: 10.0,
-          tag: "✨ 自己紹介＆導入",
-          hookTitle: "那須ミッドシティホテル！",
-          subtitle: "みんなやっほー！那須塩原市の守護ガール、狩野みるくだよ！",
-          speechText: "みんなやっほー！那須塩原市の守護ガール、狩野みるくだよ！",
+          start: 2.5,
+          end: 6.0,
+          speaker: "milk",
+          tag: "🏨 ホテル紹介",
+          hookTitle: "那須塩原駅 西口徒歩3分！",
+          subtitle: "JR那須塩原駅西口から徒歩3分！那須ミッドシティホテルだよ！",
+          speechText: "JR那須塩原駅西口から徒歩3分！那須ミッドシティホテルだよ！",
           bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
           action: "bounce",
           zoomType: "pan"
         },
         {
           id: 3,
-          start: 10.0,
-          end: 18.0,
-          tag: "🛏️ 広々快適な客室",
-          hookTitle: "改装客室＆普通車駐車場無料！",
-          subtitle: "リニューアルされた客室は広々ベッドで超快適！無料Wi-Fi完備で出張にも旅行にも最高！",
-          speechText: "リニューアルされた客室は広々ベッドで超快適！無料Wi-Fi完備で出張にも旅行にも最高！",
-          bgImageSrc: "../assets/nasu_midcity_room.jpg", // 公式実写客室写真
-          action: "point",
+          start: 6.0,
+          end: 9.5,
+          speaker: "moo",
+          tag: "🐮 相棒登場",
+          hookTitle: "みるく ＆ モーちゃん！",
+          subtitle: "那須の守護ガールみるくと、相棒モーちゃんの最強コンビだモ〜！",
+          speechText: "那須の守護ガールみるくと、相棒モーちゃんの最強コンビだモー！",
+          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
+          action: "wave",
           zoomType: "in"
         },
         {
           id: 4,
-          start: 18.0,
-          end: 25.0,
-          tag: "🍳 レストラン＆等身大パネル",
-          hookTitle: "朝食バイキング ＆ パネル設置！",
-          subtitle: "レストラン『オールヴォワール』の朝食バイキングも絶品！1階ロビーには私みるくの等身大パネルもあるよ♪",
-          speechText: "レストラン『オールヴォワール』の朝食バイキングも絶品！1階ロビーには私みるくの等身大パネルもあるよ♪",
-          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg", // 公式実写朝食写真
-          action: "happy",
+          start: 9.5,
+          end: 13.5,
+          speaker: "moo",
+          tag: "🛏️ 客室リアクション",
+          hookTitle: "ベッドが広々だモー！",
+          subtitle: "見て見て！お部屋が広くてベッドもふかふか！超快適だモー！",
+          speechText: "見て見て！お部屋が広くてベッドもふかふか！超快適だモー！",
+          bgImageSrc: "../assets/nasu_midcity_room.jpg",
+          action: "bounce",
           zoomType: "in"
         },
         {
           id: 5,
+          start: 13.5,
+          end: 18.0,
+          speaker: "milk",
+          tag: "✨ 設備・サービス",
+          hookTitle: "改装客室＆普通車駐車場無料！",
+          subtitle: "無料Wi-Fi完備で出張にも最高！普通車の駐車場も無料なんだよ！",
+          speechText: "無料Wi-Fi完備で出張にも最高！普通車の駐車場も無料なんだよ！",
+          bgImageSrc: "../assets/nasu_midcity_room.jpg",
+          action: "point",
+          zoomType: "pan"
+        },
+        {
+          id: 6,
+          start: 18.0,
+          end: 21.5,
+          speaker: "milk",
+          tag: "🍳 朝食バイキング",
+          hookTitle: "絶品！朝食バイキング！",
+          subtitle: "レストラン『オールヴォワール』の朝食バイキングも大人気！",
+          speechText: "レストラン『オールヴォワール』の朝食バイキングも大人気！",
+          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg",
+          action: "happy",
+          zoomType: "in"
+        },
+        {
+          id: 7,
+          start: 21.5,
+          end: 25.0,
+          speaker: "moo",
+          tag: "😋 グルメ絶賛＆パネル",
+          hookTitle: "等身大みるくもいるモー！",
+          subtitle: "地元食材がモ〜たまらん！ロビーには等身大のみるくもいるモ〜！",
+          speechText: "地元食材がモ〜たまらん！ロビーには等身大のみるくもいるモー！",
+          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg",
+          action: "happy",
+          zoomType: "pan"
+        },
+        {
+          id: 8,
           start: 25.0,
-          end: 30.0,
-          tag: "📍 プロフ誘導",
+          end: 28.0,
+          speaker: "milk",
+          tag: "🚗 アクセス抜群",
           hookTitle: "黒磯板室ICから10分！",
-          subtitle: "車でもアクセス抜群！お得な宿泊予約はプロフィールリンクから今すぐチェックしてね！",
-          speechText: "車でもアクセス抜群！お得な宿泊予約はプロフィールリンクから今すぐチェックしてね！",
+          subtitle: "東北道 黒磯板室ICから車で10分！観光の拠点にぴったり！",
+          speechText: "東北道 黒磯板室ICから車で10分！観光の拠点にぴったり！",
+          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
+          action: "point",
+          zoomType: "in"
+        },
+        {
+          id: 9,
+          start: 28.0,
+          end: 30.0,
+          speaker: "moo",
+          tag: "📍 予約誘導",
+          hookTitle: "プロフから今すぐ予約！",
+          subtitle: "お得な宿泊予約はプロフから！みんな待ってるモ〜ッ！",
+          speechText: "お得な宿泊予約はプロフから！みんな待ってるモーッ！",
           bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
           action: "wave",
           zoomType: "pan"
@@ -573,11 +646,15 @@
     const imageCache = {};
 
     function preloadImages(data) {
-      // キャラ画像
-      if (data.character && !imageCache[data.character.avatarSrc]) {
-        const img = new Image();
-        img.src = data.character.avatarSrc;
-        imageCache[data.character.avatarSrc] = img;
+      // 狩野みるく ＆ 牛のモーちゃん の画像
+      if (data.characters) {
+        Object.values(data.characters).forEach(c => {
+          if (c.avatarSrc && !imageCache[c.avatarSrc]) {
+            const img = new Image();
+            img.src = c.avatarSrc;
+            imageCache[c.avatarSrc] = img;
+          }
+        });
       }
       // 各シーンの背景画像
       data.scenes.forEach(s => {
@@ -608,24 +685,30 @@
       const container = document.getElementById("timeline-list");
       if (!currentData || !container) return;
 
-      container.innerHTML = currentData.scenes.map((s, idx) => `
-        <div class="scene-card ${currentTime >= s.start && currentTime < s.end ? 'active' : ''}" onclick="seekTo(${s.start})" id="scene-card-${s.id}">
-          <div class="scene-header">
-            <span class="scene-hook-tag">${escapeHtml(s.tag)}</span>
-            <span class="scene-time">${s.start.toFixed(1)}s - ${s.end.toFixed(1)}s</span>
+      container.innerHTML = currentData.scenes.map((s) => {
+        const charInfo = currentData.characters[s.speaker] || currentData.characters.milk;
+        const speakerBadge = s.speaker === "moo" 
+          ? `<span style="background:#0284c7; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🐮 モーちゃん</span>`
+          : `<span style="background:#ff2e7e; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🌸 みるく</span>`;
+
+        return `
+          <div class="scene-card ${currentTime >= s.start && currentTime < s.end ? 'active' : ''}" onclick="seekTo(${s.start})" id="scene-card-${s.id}">
+            <div class="scene-header">
+              <div style="display:flex; align-items:center; gap:6px;">
+                ${speakerBadge}
+                <span class="scene-hook-tag">${escapeHtml(s.tag)}</span>
+              </div>
+              <span class="scene-time">${s.start.toFixed(1)}s - ${s.end.toFixed(1)}s</span>
+            </div>
+            <div style="font-weight: 800; font-size: 13px; color: var(--accent-gold); margin-bottom: 2px;">
+              ${escapeHtml(s.hookTitle)}
+            </div>
+            <div class="scene-script">
+              「${escapeHtml(s.subtitle)}」
+            </div>
           </div>
-          <div style="font-weight: 800; font-size: 13px; color: var(--accent-gold); margin-bottom: 2px;">
-            ${escapeHtml(s.hookTitle)}
-          </div>
-          <div class="scene-script">
-            「${escapeHtml(s.subtitle)}」
-          </div>
-          <div class="scene-meta">
-            <span>🖼️ 背景写真切替</span>
-            <span>👄 キャラ口パク同期</span>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function escapeHtml(str) {
@@ -661,14 +744,14 @@
     }
 
     // ==========================================
-    // 4. Canvas描画コア（60fps・Ken Burns・口パク・テロップ）
+    // 4. Canvas描画コア（みるく＆モーちゃん Wキャラクター掛け合い）
     // ==========================================
     function drawFrame(t) {
       if (!currentData) return;
 
       // 現在のシーンを取得
       const scene = currentData.scenes.find(s => t >= s.start && t < s.end) || currentData.scenes[currentData.scenes.length - 1];
-      const sceneProgress = (t - scene.start) / (scene.end - scene.start);
+      const sceneProgress = (t - scene.start) / Math.max(0.1, (scene.end - scene.start));
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -679,17 +762,16 @@
         let scale = 1.0;
         let transY = 0;
         if (scene.zoomType === "in") {
-          scale = 1.0 + sceneProgress * 0.12; // 12%ズームイン
+          scale = 1.0 + sceneProgress * 0.12;
         } else {
           scale = 1.08;
-          transY = Math.sin(sceneProgress * Math.PI) * 15; // ゆるやかにパンスライド
+          transY = Math.sin(sceneProgress * Math.PI) * 15;
         }
 
         ctx.translate(canvas.width / 2, canvas.height / 2 + transY);
         ctx.scale(scale, scale);
         ctx.translate(-canvas.width / 2, -canvas.height / 2);
 
-        // カバー描画
         const hRatio = canvas.width / bgImg.naturalWidth;
         const vRatio = canvas.height / bgImg.naturalHeight;
         const ratio = Math.max(hRatio, vRatio);
@@ -700,7 +782,6 @@
                       centerShiftX, centerShiftY, bgImg.naturalWidth * ratio, bgImg.naturalHeight * ratio);
         ctx.restore();
       } else {
-        // グラデーションフォールバック
         const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
         grad.addColorStop(0, "#1e3a8a");
         grad.addColorStop(1, "#0f172a");
@@ -708,50 +789,91 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      // 画面上下のシャドウオーバーレイ（文字の視認性アップ）
-      const topGrad = ctx.createLinearGradient(0, 0, 0, 300);
-      topGrad.addColorStop(0, "rgba(0,0,0,0.75)");
+      // 上下のグラデーションシャドウ
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 260);
+      topGrad.addColorStop(0, "rgba(0,0,0,0.8)");
       topGrad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = topGrad;
-      ctx.fillRect(0, 0, canvas.width, 300);
+      ctx.fillRect(0, 0, canvas.width, 260);
 
-      const bottomGrad = ctx.createLinearGradient(0, canvas.height - 400, 0, canvas.height);
+      const bottomGrad = ctx.createLinearGradient(0, canvas.height - 460, 0, canvas.height);
       bottomGrad.addColorStop(0, "rgba(0,0,0,0)");
-      bottomGrad.addColorStop(1, "rgba(0,0,0,0.85)");
+      bottomGrad.addColorStop(1, "rgba(0,0,0,0.9)");
       ctx.fillStyle = bottomGrad;
-      ctx.fillRect(0, canvas.height - 400, canvas.width, 400);
+      ctx.fillRect(0, canvas.height - 460, canvas.width, 460);
 
-      // --- ② 狩野みるくキャラクターの描画（口パク・瞬き・バウンス） ---
-      const charImg = imageCache[currentData.character.avatarSrc];
-      if (charImg && charImg.complete && charImg.naturalWidth > 0) {
+      const isMilkSpeaking = scene.speaker === "milk";
+      const isMooSpeaking = scene.speaker === "moo";
+
+      // --- ② 左側：牛のモーちゃん描画（話すときはジャンプ＆口パク） ---
+      const mooImg = imageCache[currentData.characters.moo.avatarSrc];
+      if (mooImg && mooImg.complete && mooImg.naturalWidth > 0) {
         ctx.save();
+        let mooBounceY = 0;
+        let mooScale = 1.0;
 
-        // 呼吸＆バウンスの計算
-        let bounceY = Math.sin(t * 8) * 8; // 会話中のリズミカルな上下運動
-        let charScale = 1.0;
-
-        // アクションによる微変化
-        if (scene.action === "surprise") {
-          bounceY -= Math.abs(Math.sin(sceneProgress * Math.PI * 4)) * 16;
+        if (isMooSpeaking) {
+          // モーちゃんが元気に上下バウンス！
+          mooBounceY = -Math.abs(Math.sin(t * 12)) * 20;
+          mooScale = 1.04;
+        } else {
+          // 話していない時は優しくうなずき
+          mooBounceY = Math.sin(t * 4) * 5;
         }
 
-        // キャラクター配置（右下に配置し、写真を見せる）
-        const charW = 480;
-        const charH = 680;
-        const charX = canvas.width - charW + 40;
-        const charY = canvas.height - charH + 40 + bounceY;
+        const mooW = 340;
+        const mooH = 410;
+        const mooX = 10;
+        const mooY = canvas.height - mooH - 140 + mooBounceY;
 
-        ctx.drawImage(charImg, charX, charY, charW, charH);
+        ctx.translate(mooX + mooW/2, mooY + mooH/2);
+        ctx.scale(mooScale, mooScale);
+        ctx.drawImage(mooImg, -mooW/2, -mooH/2, mooW, mooH);
 
-        // 口パクアニメーション（発話に合わせて口の位置に母音シェイプを重ねる）
-        // みるくの口元付近にピンクの開閉エフェクト
-        const mouthOpen = Math.abs(Math.sin(t * 14)) > 0.35;
-        if (mouthOpen) {
+        // モーちゃんの口パク（発話中に口を大きく開閉）
+        if (isMooSpeaking && Math.abs(Math.sin(t * 14)) > 0.3) {
           ctx.beginPath();
-          // 口の推定位置（顔の比率から計算）
-          const mouthX = charX + 218;
-          const mouthY = charY + 185;
-          ctx.ellipse(mouthX, mouthY, 5, 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 26, 18, 12, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "#991b1b";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(0, 29, 12, 6, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "#f43f5e";
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // --- ③ 右側：狩野みるく描画（話すときはジャンプ＆口パク） ---
+      const milkImg = imageCache[currentData.characters.milk.avatarSrc];
+      if (milkImg && milkImg.complete && milkImg.naturalWidth > 0) {
+        ctx.save();
+        let milkBounceY = 0;
+        let milkScale = 1.0;
+
+        if (isMilkSpeaking) {
+          // みるくが元気に上下バウンス！
+          milkBounceY = -Math.abs(Math.sin(t * 12)) * 18;
+          milkScale = 1.03;
+        } else {
+          // 話していない時は優しくうなずき
+          milkBounceY = Math.sin(t * 4) * 4;
+        }
+
+        const milkW = 440;
+        const milkH = 640;
+        const milkX = canvas.width - milkW + 20;
+        const milkY = canvas.height - milkH - 60 + milkBounceY;
+
+        ctx.translate(milkX + milkW/2, milkY + milkH/2);
+        ctx.scale(milkScale, milkScale);
+        ctx.drawImage(milkImg, -milkW/2, -milkH/2, milkW, milkH);
+
+        // みるくの口パク
+        if (isMilkSpeaking && Math.abs(Math.sin(t * 14)) > 0.3) {
+          ctx.beginPath();
+          ctx.ellipse(26, -135, 6, 8, 0, 0, Math.PI * 2);
           ctx.fillStyle = "#e11d48";
           ctx.fill();
         }
@@ -759,66 +881,68 @@
         ctx.restore();
       }
 
-      // --- ③ 上部：インパクト大・フックタイトルテロップ ---
+      // --- ④ 上部：インパクト大・フックタイトルテロップ ---
       ctx.save();
       ctx.textAlign = "center";
 
-      // タイトル座布団
-      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
       ctx.beginPath();
-      ctx.roundRect(40, 60, canvas.width - 80, 76, 16);
+      ctx.roundRect(40, 50, canvas.width - 80, 76, 16);
       ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#ffb800";
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = isMooSpeaking ? "#38bdf8" : "#ffb800";
       ctx.stroke();
 
-      // タイトル文字
-      ctx.font = "900 36px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#ffb800";
-      ctx.fillText(scene.hookTitle, canvas.width / 2, 114);
+      ctx.font = "900 34px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = isMooSpeaking ? "#38bdf8" : "#ffb800";
+      ctx.fillText(scene.hookTitle, canvas.width / 2, 102);
       ctx.restore();
 
-      // --- ④ 下部：字幕テロップ（ポップなピンク×白枠座布団） ---
+      // --- ⑤ 下部：話者連動字幕テロップ（みるく＝ピンク、モーちゃん＝水色） ---
       ctx.save();
-      const boxW = canvas.width - 60;
-      const boxH = 130;
-      const boxX = 30;
-      const boxY = canvas.height - 240;
+      const boxW = canvas.width - 50;
+      const boxH = 136;
+      const boxX = 25;
+      const boxY = canvas.height - 210;
+
+      const borderColor = isMooSpeaking ? "#0284c7" : "#ff2e7e";
+      const speakerName = isMooSpeaking ? "牛のモーちゃん" : "狩野みるく";
+      const speakerEmoji = isMooSpeaking ? "🐮 " : "🌸 ";
 
       // 字幕ボックス
-      ctx.fillStyle = "rgba(17, 24, 39, 0.9)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
       ctx.beginPath();
       ctx.roundRect(boxX, boxY, boxW, boxH, 18);
       ctx.fill();
       ctx.lineWidth = 4;
-      ctx.strokeStyle = "#ff2e7e";
+      ctx.strokeStyle = borderColor;
       ctx.stroke();
 
       // 話者名バッジ
-      ctx.fillStyle = "#ff2e7e";
+      ctx.fillStyle = borderColor;
       ctx.beginPath();
-      ctx.roundRect(boxX + 16, boxY - 18, 140, 32, 8);
+      ctx.roundRect(boxX + 16, boxY - 18, 170, 32, 8);
       ctx.fill();
 
-      ctx.font = "800 16px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#fff";
+      ctx.font = "900 16px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
-      ctx.fillText("狩野みるく", boxX + 86, boxY + 4);
+      ctx.fillText(speakerEmoji + speakerName, boxX + 101, boxY + 4);
 
-      // 字幕本文（自動改行）
+      // 字幕本文
       ctx.font = "800 24px 'Noto Sans JP', sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "left";
-      wrapText(ctx, scene.subtitle, boxX + 24, boxY + 50, boxW - 48, 34);
+      wrapText(ctx, scene.subtitle, boxX + 22, boxY + 48, boxW - 44, 34);
 
       ctx.restore();
 
-      // --- ⑤ 右上：ご縁ガール公式ロゴ＆透かし ---
+      // --- ⑥ 右上：公式ロゴ透かし ---
       ctx.save();
-      ctx.font = "800 18px 'Noto Sans JP', sans-serif";
+      ctx.font = "800 16px 'Noto Sans JP', sans-serif";
       ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
       ctx.textAlign = "right";
-      ctx.fillText("🌸 ご縁ガール公式", canvas.width - 40, 48);
+      ctx.fillText("🌸 那須ミッドシティホテル × ご縁ガール", canvas.width - 30, 42);
       ctx.restore();
     }
 
@@ -844,7 +968,7 @@
     }
 
     // ==========================================
-    // 5. アニメーションループ ＆ 音声再生
+    // 5. アニメーションループ ＆ 音声掛け合い再生
     // ==========================================
     let currentSpeechUtterance = null;
 
@@ -854,8 +978,16 @@
 
       const utter = new SpeechSynthesisUtterance(scene.speechText);
       utter.lang = 'ja-JP';
-      utter.rate = 1.15; // 明るく少し早口なテンポ
-      utter.pitch = 1.35; // 高めの可愛いアニメ声
+
+      // 狩野みるく(女子高生)と牛のモーちゃん(牛マスコット)で声色を変えて掛け合い！
+      if (scene.speaker === 'moo') {
+        utter.pitch = 0.82; // モーちゃん：少し低めで元気なコミカル牛マスコット声
+        utter.rate = 1.12;
+      } else {
+        utter.pitch = 1.38; // 狩野みるく：高めで明るいアニメ女子声
+        utter.rate = 1.18;
+      }
+
       currentSpeechUtterance = utter;
       window.speechSynthesis.speak(utter);
     }

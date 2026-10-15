@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <filter id="drop-shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="rgba(0,0,0,0.25)"/>
+    </filter>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="hornGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+    <linearGradient id="snoutGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbcfe8"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+    <linearGradient id="bellGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#drop-shadow)">
+    <!-- 尻尾 -->
+    <path d="M 120 380 Q 80 400 70 430" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="68" cy="435" rx="14" ry="8" fill="#1e293b" transform="rotate(-30 68 435)"/>
+
+    <!-- 体 (ふっくら丸み) -->
+    <ellipse cx="200" cy="330" rx="110" ry="95" fill="url(#bodyGrad)" stroke="#1e293b" stroke-width="8"/>
+
+    <!-- 体の牛柄ブチ -->
+    <path d="M 110 300 Q 140 280 160 320 Q 140 370 105 350 Z" fill="#1e293b"/>
+    <path d="M 260 310 Q 295 290 305 340 Q 280 380 250 350 Z" fill="#1e293b"/>
+
+    <!-- 後ろ足・前足 -->
+    <ellipse cx="150" cy="415" rx="26" ry="16" fill="#1e293b"/>
+    <ellipse cx="250" cy="415" rx="26" ry="16" fill="#1e293b"/>
+    <!-- ひづめ -->
+    <path d="M 135 415 L 165 415 L 160 425 L 140 425 Z" fill="#475569"/>
+    <path d="M 235 415 L 265 415 L 260 425 L 240 425 Z" fill="#475569"/>
+
+    <!-- 手（前肢）元気なバンザイ・ツッコミポーズ -->
+    <!-- 左手 -->
+    <g transform="rotate(-25 110 280)">
+      <rect x="80" y="260" width="36" height="55" rx="18" fill="url(#bodyGrad)" stroke="#1e293b" stroke-width="7"/>
+      <ellipse cx="98" cy="310" rx="16" ry="10" fill="#1e293b"/>
+    </g>
+    <!-- 右手 -->
+    <g transform="rotate(25 290 280)">
+      <rect x="284" y="260" width="36" height="55" rx="18" fill="url(#bodyGrad)" stroke="#1e293b" stroke-width="7"/>
+      <ellipse cx="302" cy="310" rx="16" ry="10" fill="#1e293b"/>
+    </g>
+
+    <!-- 首輪＆ベル -->
+    <path d="M 140 245 Q 200 270 260 245" fill="none" stroke="#ef4444" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="200" cy="265" r="18" fill="url(#bellGrad)" stroke="#b45309" stroke-width="4"/>
+    <circle cx="200" cy="272" r="3.5" fill="#78350f"/>
+    <line x1="200" y1="265" x2="200" y2="272" stroke="#78350f" stroke-width="2.5"/>
+
+    <!-- 耳（左右） -->
+    <!-- 左耳 -->
+    <ellipse cx="90" cy="130" rx="42" ry="22" fill="#1e293b" stroke="#1e293b" stroke-width="6" transform="rotate(-25 90 130)"/>
+    <ellipse cx="94" cy="130" rx="28" ry="12" fill="#fbcfe8" transform="rotate(-25 94 130)"/>
+    <!-- 右耳 -->
+    <ellipse cx="310" cy="130" rx="42" ry="22" fill="url(#bodyGrad)" stroke="#1e293b" stroke-width="6" transform="rotate(25 310 130)"/>
+    <ellipse cx="306" cy="130" rx="28" ry="12" fill="#fbcfe8" transform="rotate(25 306 130)"/>
+
+    <!-- ツノ（黄色くて可愛い丸み） -->
+    <path d="M 130 95 Q 115 50 145 60 Q 155 85 150 98 Z" fill="url(#hornGrad)" stroke="#a16207" stroke-width="4"/>
+    <path d="M 270 95 Q 285 50 255 60 Q 245 85 250 98 Z" fill="url(#hornGrad)" stroke="#a16207" stroke-width="4"/>
+
+    <!-- 頭部（大きな卵型） -->
+    <ellipse cx="200" cy="155" rx="105" ry="92" fill="url(#bodyGrad)" stroke="#1e293b" stroke-width="8"/>
+
+    <!-- 頭のブチ模様（ホルスタイン柄） -->
+    <path d="M 125 95 Q 160 80 185 110 Q 150 160 105 135 Z" fill="#1e293b"/>
+    <path d="M 260 85 Q 295 105 285 145 Q 245 130 255 95 Z" fill="#1e293b"/>
+
+    <!-- 眉毛（表情豊か） -->
+    <path d="M 140 115 Q 158 106 175 118" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 260 115 Q 242 106 225 118" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- 目（アニメ風のキラキラ大きな瞳） -->
+    <!-- 左目 -->
+    <ellipse cx="155" cy="138" rx="16" ry="22" fill="#1e293b"/>
+    <circle cx="150" cy="128" r="8" fill="#ffffff"/>
+    <circle cx="162" cy="148" r="3.5" fill="#ffffff"/>
+    <!-- 右目 -->
+    <ellipse cx="245" cy="138" rx="16" ry="22" fill="#1e293b"/>
+    <circle cx="240" cy="128" r="8" fill="#ffffff"/>
+    <circle cx="252" cy="148" r="3.5" fill="#ffffff"/>
+
+    <!-- チーク（ほんのりピンク） -->
+    <ellipse cx="125" cy="165" rx="14" ry="8" fill="#f472b6" opacity="0.6"/>
+    <ellipse cx="275" cy="165" rx="14" ry="8" fill="#f472b6" opacity="0.6"/>
+
+    <!-- 鼻口（マズル） -->
+    <ellipse cx="200" cy="190" rx="65" ry="42" fill="url(#snoutGrad)" stroke="#be185d" stroke-width="5"/>
+    <!-- 鼻の穴 -->
+    <ellipse cx="180" cy="184" rx="7" ry="10" fill="#9d174d"/>
+    <ellipse cx="220" cy="184" rx="7" ry="10" fill="#9d174d"/>
+
+    <!-- 口（大きく笑っている口・口パク対応ベース） -->
+    <path d="M 180 205 Q 200 225 220 205 Z" fill="#991b1b" stroke="#831843" stroke-width="3"/>
+    <path d="M 188 214 Q 200 222 212 214" fill="#f43f5e"/>
+  </g>
+</svg>
