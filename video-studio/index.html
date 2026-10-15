@@ -231,7 +231,36 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 12px;
+    }
+    .video-tab-group {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      max-width: 400px;
+      background: #111827;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid #374151;
+    }
+    .btn-video-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 8px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .btn-video-tab.active {
+      background: linear-gradient(135deg, #ff2e7e, #ec4899);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(255,46,126,0.3);
     }
     .player-wrapper {
       position: relative;
@@ -242,31 +271,40 @@
       overflow: hidden;
       box-shadow: 0 16px 40px rgba(0,0,0,0.6), 0 0 0 6px #1f2937;
     }
-    #videoCanvas {
+    #mainVideo {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+    #overlayCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
     }
 
     /* プレイヤー操作バー */
     .player-controls {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       width: 100%;
       max-width: 400px;
       background: #1f2937;
       border-radius: 10px;
-      padding: 10px 16px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
     }
     .btn-ctrl {
       background: var(--primary);
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 8px 16px;
-      font-size: 13px;
+      padding: 8px 14px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -279,8 +317,8 @@
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 8px 16px;
-      font-size: 13px;
+      padding: 8px 14px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -288,6 +326,22 @@
       gap: 6px;
     }
     .btn-record:hover {
+      filter: brightness(1.1);
+    }
+    .btn-download-src {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-download-src:hover {
       filter: brightness(1.1);
     }
 
@@ -403,14 +457,28 @@
     <section class="panel preview-panel">
       <div class="panel-title" style="width: 100%; justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span>📱</span> 9:16 縦型ショート動画リアルタイムプレビュー (1080×1920)
+          <span>📱</span> 9:16 縦型ショート動画リアルタイムプレビュー
         </div>
         <span id="playback-timer" style="font-family: monospace; font-size: 13px; color: var(--accent-gold); font-weight: 800;">00:00 / 00:30</span>
       </div>
 
+      <!-- 神クオリティ動画 バリエーション選択タブ -->
+      <div class="video-tab-group">
+        <button type="button" class="btn-video-tab active" id="tab-v1" onclick="switchVideoPreset('v1')">
+          🌟 駅西口〜到着 (30s)
+        </button>
+        <button type="button" class="btn-video-tab" id="tab-v2" onclick="switchVideoPreset('v2')">
+          🎡 ハイランドパーク (40s)
+        </button>
+        <button type="button" class="btn-video-tab" id="tab-v3" onclick="switchVideoPreset('v3')">
+          🌄 恋人の聖地展望台 (63s)
+        </button>
+      </div>
+
       <!-- スマホ枠 -->
       <div class="player-wrapper">
-        <canvas id="videoCanvas" width="720" height="1280"></canvas>
+        <video id="mainVideo" src="../assets/nasu-midcity-demo-03-web.mp4" playsinline preload="auto" loop></video>
+        <canvas id="overlayCanvas" width="720" height="1280"></canvas>
       </div>
 
       <!-- コントロールバー -->
@@ -421,9 +489,20 @@
         <button type="button" class="btn-ctrl" style="background: #374151;" onclick="restartVideo()">
           <span>🔄</span> 最初から
         </button>
-        <button type="button" class="btn-record" id="btn-export-video" onclick="startExport()">
-          <span>🎬</span> MP4/WebM 動画を書き出す
+        <button type="button" class="btn-download-src" onclick="downloadCurrentVideo()">
+          <span>⬇️</span> MP4保存
         </button>
+        <button type="button" class="btn-record" id="btn-export-video" onclick="startExport()">
+          <span>🎬</span> テロップ合成保存
+        </button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #94a3b8; width: 100%; max-width: 400px; justify-content: space-between;">
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="check-overlay-telop" checked onchange="toggleOverlayTelop(this.checked)">
+          <span>SNSプロ級テロップをオーバーレイ表示</span>
+        </label>
+        <span style="color: #38bdf8; font-weight: 700;" id="video-info-badge">HD縦型 (360×640 / 30fps)</span>
       </div>
 
       <div id="export-progress" style="display: none; width: 100%; max-width: 400px; background: #1e293b; border-radius: 8px; padding: 10px; font-size: 12px; text-align: center; color: var(--accent-green); border: 1px solid var(--accent-green);">
@@ -477,208 +556,248 @@
   <!-- スタジオ用スクリプト -->
   <script>
     // ==========================================
+    // 1. 神クオリティ実写×キャラクターアニメーション 3大プリセット定義
+    // (Google Flow / Kling AI 生成による最高峰クオリティ実演動画)
     // ==========================================
-    // 1. 那須ミッドシティホテル Wキャラクター掛け合い公式実データ定義
-    // (狩野みるく × 牛のモーちゃん 漫才・掛け合いショート動画)
-    // ==========================================
-    const NASU_MIDCITY_DATA = {
-      storeName: "那須ミッドシティホテル",
-      hpUrl: "https://www.nasu-midcity.com/",
-      googleUrl: "https://www.google.co.jp/maps/place/那須ミッドシティホテル",
-      snsUrl: "https://twitter.com/nasu_midcity",
-      characters: {
-        milk: {
-          id: "CHAR_MILK",
-          name: "狩野みるく",
-          avatarSrc: "../assets/karino-milk.png",
-          themeColor: "#ff2e7e",
-          badgeColor: "#ff2e7e",
-          pitch: 1.35,
-          rate: 1.15
-        },
-        moo: {
-          id: "CHAR_MOO",
-          name: "牛のモーちゃん",
-          avatarSrc: "../assets/moo-chan.svg",
-          themeColor: "#0284c7",
-          badgeColor: "#0284c7",
-          pitch: 0.85,
-          rate: 1.10
-        }
+    const VIDEO_PRESETS = {
+      v1: {
+        id: "v1",
+        title: "那須塩原駅西口〜ホテル到着・ひと休み編",
+        duration: 30,
+        src: "../assets/nasu-midcity-demo-03-web.mp4",
+        badge: "🌟 30秒ショート最適版 (駅徒歩3分・ロビー)",
+        scenes: [
+          {
+            id: 1,
+            start: 0,
+            end: 6.0,
+            speaker: "milk",
+            tag: "🚆 駅前スタート",
+            hookTitle: "那須塩原駅 西口からお届け！",
+            subtitle: "那須塩原駅西口からスタート！那須ミッドシティホテルをご案内するよ！"
+          },
+          {
+            id: 2,
+            start: 6.0,
+            end: 14.0,
+            speaker: "moo",
+            tag: "🚶 徒歩約3分",
+            hookTitle: "ホテルまで徒歩約3分だモー！",
+            subtitle: "駅からまっすぐ歩いてすぐ到着！重い荷物があっても安心だモー！"
+          },
+          {
+            id: 3,
+            start: 14.0,
+            end: 22.0,
+            speaker: "milk",
+            tag: "🏨 ホテル到着",
+            hookTitle: "那須ミッドシティホテルに到着！",
+            subtitle: "外観もスタイリッシュ！観光にもビジネスにも最高のロケーション！"
+          },
+          {
+            id: 4,
+            start: 22.0,
+            end: 30.0,
+            speaker: "moo",
+            tag: "☕ ロビーでひと休み",
+            hookTitle: "ひと休みしてチェックインだモー！",
+            subtitle: "コーヒーを飲んでホッと一息！公式サイトから予約してほしいモー！"
+          }
+        ]
       },
-      // 30秒・9カット完全掛け合い構成（みるくとモーちゃんが交互にテンポよく発話）
-      scenes: [
-        {
-          id: 1,
-          start: 0,
-          end: 2.5,
-          speaker: "moo",
-          tag: "🔥 爆速フック",
-          hookTitle: "ここはどこだモー！？",
-          subtitle: "モ〜ッ！？ここはどこだモー！？駅の目の前だモー！",
-          speechText: "モーッ！？ここはどこだモー！？駅の目の前だモー！",
-          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "surprise",
-          zoomType: "in"
-        },
-        {
-          id: 2,
-          start: 2.5,
-          end: 6.0,
-          speaker: "milk",
-          tag: "🏨 ホテル紹介",
-          hookTitle: "那須塩原駅 西口徒歩3分！",
-          subtitle: "JR那須塩原駅西口から徒歩3分！那須ミッドシティホテルだよ！",
-          speechText: "JR那須塩原駅西口から徒歩3分！那須ミッドシティホテルだよ！",
-          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "bounce",
-          zoomType: "pan"
-        },
-        {
-          id: 3,
-          start: 6.0,
-          end: 9.5,
-          speaker: "moo",
-          tag: "🐮 相棒登場",
-          hookTitle: "みるく ＆ モーちゃん！",
-          subtitle: "那須の守護ガールみるくと、相棒モーちゃんの最強コンビだモ〜！",
-          speechText: "那須の守護ガールみるくと、相棒モーちゃんの最強コンビだモー！",
-          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "wave",
-          zoomType: "in"
-        },
-        {
-          id: 4,
-          start: 9.5,
-          end: 13.5,
-          speaker: "moo",
-          tag: "🛏️ 客室リアクション",
-          hookTitle: "ベッドが広々だモー！",
-          subtitle: "見て見て！お部屋が広くてベッドもふかふか！超快適だモー！",
-          speechText: "見て見て！お部屋が広くてベッドもふかふか！超快適だモー！",
-          bgImageSrc: "../assets/nasu_midcity_room.jpg",
-          action: "bounce",
-          zoomType: "in"
-        },
-        {
-          id: 5,
-          start: 13.5,
-          end: 18.0,
-          speaker: "milk",
-          tag: "✨ 設備・サービス",
-          hookTitle: "改装客室＆普通車駐車場無料！",
-          subtitle: "無料Wi-Fi完備で出張にも最高！普通車の駐車場も無料なんだよ！",
-          speechText: "無料Wi-Fi完備で出張にも最高！普通車の駐車場も無料なんだよ！",
-          bgImageSrc: "../assets/nasu_midcity_room.jpg",
-          action: "point",
-          zoomType: "pan"
-        },
-        {
-          id: 6,
-          start: 18.0,
-          end: 21.5,
-          speaker: "milk",
-          tag: "🍳 朝食バイキング",
-          hookTitle: "絶品！朝食バイキング！",
-          subtitle: "レストラン『オールヴォワール』の朝食バイキングも大人気！",
-          speechText: "レストラン『オールヴォワール』の朝食バイキングも大人気！",
-          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg",
-          action: "happy",
-          zoomType: "in"
-        },
-        {
-          id: 7,
-          start: 21.5,
-          end: 25.0,
-          speaker: "moo",
-          tag: "😋 グルメ絶賛＆パネル",
-          hookTitle: "等身大みるくもいるモー！",
-          subtitle: "地元食材がモ〜たまらん！ロビーには等身大のみるくもいるモ〜！",
-          speechText: "地元食材がモ〜たまらん！ロビーには等身大のみるくもいるモー！",
-          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg",
-          action: "happy",
-          zoomType: "pan"
-        },
-        {
-          id: 8,
-          start: 25.0,
-          end: 28.0,
-          speaker: "milk",
-          tag: "🚗 アクセス抜群",
-          hookTitle: "黒磯板室ICから10分！",
-          subtitle: "東北道 黒磯板室ICから車で10分！観光の拠点にぴったり！",
-          speechText: "東北道 黒磯板室ICから車で10分！観光の拠点にぴったり！",
-          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "point",
-          zoomType: "in"
-        },
-        {
-          id: 9,
-          start: 28.0,
-          end: 30.0,
-          speaker: "moo",
-          tag: "📍 予約誘導",
-          hookTitle: "プロフから今すぐ予約！",
-          subtitle: "お得な宿泊予約はプロフから！みんな待ってるモ〜ッ！",
-          speechText: "お得な宿泊予約はプロフから！みんな待ってるモーッ！",
-          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
-          action: "wave",
-          zoomType: "pan"
-        }
-      ]
+      v2: {
+        id: "v2",
+        title: "那須ハイランドパーク観光〜ホテルロビー編",
+        duration: 40,
+        src: "../assets/nasu-midcity-demo-02-web.mp4",
+        badge: "🎡 40秒観光満喫版 (遊園地・アトラクション)",
+        scenes: [
+          {
+            id: 1,
+            start: 0,
+            end: 10.0,
+            speaker: "milk",
+            tag: "🎢 那須ハイランドパーク",
+            hookTitle: "大人気！那須ハイランドパーク！",
+            subtitle: "那須ハイランドパークにやってきたよ！アトラクションがいっぱい！"
+          },
+          {
+            id: 2,
+            start: 10.0,
+            end: 22.0,
+            speaker: "moo",
+            tag: "🐮 アトラクション乗車",
+            hookTitle: "アトラクション楽しいモー！",
+            subtitle: "モーちゃんも乗っちゃうモー！風が気持ちよくて最高だモー！"
+          },
+          {
+            id: 3,
+            start: 22.0,
+            end: 32.0,
+            speaker: "milk",
+            tag: "🏨 ホテルへ移動",
+            hookTitle: "遊んだ後はミッドシティホテルへ！",
+            subtitle: "いっぱい遊んだ後は、駅チカの那須ミッドシティホテルへ直行！"
+          },
+          {
+            id: 4,
+            start: 32.0,
+            end: 40.0,
+            speaker: "moo",
+            tag: "☕ ロビーで乾杯",
+            hookTitle: "快適ステイを楽しむモー！",
+            subtitle: "チェックインしてのんびりステイ！那須旅行はこれで決まりだモー！"
+          }
+        ]
+      },
+      v3: {
+        id: "v3",
+        title: "那須高原展望台（恋人の聖地）〜ホテル全貌編",
+        duration: 63,
+        src: "../assets/karino-milk-sample-web.mp4",
+        badge: "🌄 63秒フルバージョン (展望台・ホテル・音声完全同期)",
+        scenes: [
+          {
+            id: 1,
+            start: 0,
+            end: 8.0,
+            speaker: "milk",
+            tag: "🏨 ホテル前ご挨拶",
+            hookTitle: "那須ミッドシティホテルの狩野みるくです！",
+            subtitle: "こんにちは！那須ミッドシティホテルの狩野みるくです！"
+          },
+          {
+            id: 2,
+            start: 8.0,
+            end: 18.0,
+            speaker: "moo",
+            tag: "🐮 モーちゃん登場",
+            hookTitle: "モーちゃんだモー！よろしくモー！",
+            subtitle: "モーちゃんだモー！どこへ遊びに行くにも超便利なホテルだモー！"
+          },
+          {
+            id: 3,
+            start: 18.0,
+            end: 35.0,
+            speaker: "milk",
+            tag: "🌄 恋人の聖地・那須高原展望台",
+            hookTitle: "第100番目の恋人の聖地！",
+            subtitle: "那須高原展望台からは関東平野が一望！絶景スポットだよ！"
+          },
+          {
+            id: 4,
+            start: 35.0,
+            end: 50.0,
+            speaker: "milk",
+            tag: "🍳 朝食＆客室",
+            hookTitle: "快適客室＆美味しい朝食！",
+            subtitle: "ホテルに戻れば清潔な客室と、美味しい地元野菜の朝食が待ってるよ！"
+          },
+          {
+            id: 5,
+            start: 50.0,
+            end: 63.0,
+            speaker: "moo",
+            tag: "✨ 公式予約特典",
+            hookTitle: "公式サイトから予約するんだモー！",
+            subtitle: "那須旅行の拠点に超おすすめ！みんなも遊びに来てほしいモー！"
+          }
+        ]
+      }
     };
 
+    let currentPresetKey = 'v1';
+    let currentData = VIDEO_PRESETS.v1;
+    let isOverlayTelopEnabled = true;
+
+    const mainVideo = document.getElementById("mainVideo");
+    const overlayCanvas = document.getElementById("overlayCanvas");
+    const ctx = overlayCanvas.getContext("2d");
+
     // ==========================================
-    // 2. 状態管理 ＆ レンダリングエンジン
+    // 2. プリセット切り替え
     // ==========================================
-    let currentData = null;
-    let isPlaying = false;
-    let currentTime = 0;
-    const TOTAL_DURATION = 30.0; // 30秒
-    let lastTimestamp = 0;
-    let animationFrameId = null;
+    function switchVideoPreset(key) {
+      if (!VIDEO_PRESETS[key]) return;
+      currentPresetKey = key;
+      currentData = VIDEO_PRESETS[key];
 
-    // Canvas要素
-    const canvas = document.getElementById("videoCanvas");
-    const ctx = canvas.getContext("2d");
+      document.querySelectorAll(".btn-video-tab").forEach(tab => tab.classList.remove("active"));
+      const activeTab = document.getElementById("tab-" + key);
+      if (activeTab) activeTab.classList.add("active");
 
-    // 画像アセットキャッシュ
-    const imageCache = {};
+      mainVideo.pause();
+      mainVideo.src = currentData.src;
+      mainVideo.load();
 
-    function preloadImages(data) {
-      // 狩野みるく ＆ 牛のモーちゃん の画像
-      if (data.characters) {
-        Object.values(data.characters).forEach(c => {
-          if (c.avatarSrc && !imageCache[c.avatarSrc]) {
-            const img = new Image();
-            img.src = c.avatarSrc;
-            imageCache[c.avatarSrc] = img;
-          }
-        });
-      }
-      // 各シーンの背景画像
-      data.scenes.forEach(s => {
-        if (s.bgImageSrc && !imageCache[s.bgImageSrc]) {
-          const img = new Image();
-          img.src = s.bgImageSrc;
-          imageCache[s.bgImageSrc] = img;
-        }
-      });
+      document.getElementById("video-info-badge").textContent = currentData.badge;
+      updateTimerDisplay();
+      renderTimelineUI();
+
+      mainVideo.onloadeddata = () => {
+        drawOverlay(0);
+      };
+    }
+
+    function toggleOverlayTelop(enabled) {
+      isOverlayTelopEnabled = enabled;
+      drawOverlay(mainVideo.currentTime || 0);
     }
 
     // ==========================================
-    // 3. UI初期化 ＆ プリセットロード
+    // 3. 動画プレイヤー連携
     // ==========================================
-    function loadNasuMidcityPreset() {
-      currentData = JSON.parse(JSON.stringify(NASU_MIDCITY_DATA));
-      document.getElementById("input-hp-url").value = currentData.hpUrl;
-      document.getElementById("input-google-url").value = currentData.googleUrl;
-      document.getElementById("input-sns-url").value = currentData.snsUrl;
+    function togglePlay() {
+      if (mainVideo.paused) {
+        mainVideo.play();
+      } else {
+        mainVideo.pause();
+      }
+      updatePlayButtonUI();
+    }
 
-      preloadImages(currentData);
-      renderTimelineUI();
-      currentTime = 0;
-      drawFrame(0);
+    function restartVideo() {
+      mainVideo.currentTime = 0;
+      mainVideo.play();
+      updatePlayButtonUI();
+    }
+
+    function updatePlayButtonUI() {
+      const playIcon = document.getElementById("play-icon");
+      const playText = document.getElementById("play-text");
+      if (mainVideo.paused) {
+        playIcon.textContent = "▶";
+        playText.textContent = "動画を再生";
+      } else {
+        playIcon.textContent = "⏸";
+        playText.textContent = "一時停止";
+      }
+    }
+
+    mainVideo.addEventListener("play", updatePlayButtonUI);
+    mainVideo.addEventListener("pause", updatePlayButtonUI);
+
+    mainVideo.addEventListener("timeupdate", () => {
+      const t = mainVideo.currentTime;
+      updateTimerDisplay();
+      updateTimelineActive(t);
+      drawOverlay(t);
+    });
+
+    function updateTimerDisplay() {
+      const curT = mainVideo.currentTime || 0;
+      const totalT = currentData.duration;
+      const curM = String(Math.floor(curT / 60)).padStart(2, '0');
+      const curS = String(Math.floor(curT % 60)).padStart(2, '0');
+      const totM = String(Math.floor(totalT / 60)).padStart(2, '0');
+      const totS = String(Math.floor(totalT % 60)).padStart(2, '0');
+      document.getElementById("playback-timer").textContent = `${curM}:${curS} / ${totM}:${totS}`;
+    }
+
+    function seekTo(sec) {
+      mainVideo.currentTime = sec;
+      drawOverlay(sec);
+      updateTimelineActive(sec);
     }
 
     function renderTimelineUI() {
@@ -686,13 +805,13 @@
       if (!currentData || !container) return;
 
       container.innerHTML = currentData.scenes.map((s) => {
-        const charInfo = currentData.characters[s.speaker] || currentData.characters.milk;
-        const speakerBadge = s.speaker === "moo" 
-          ? `<span style="background:#0284c7; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🐮 モーちゃん</span>`
-          : `<span style="background:#ff2e7e; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🌸 みるく</span>`;
+        const isMoo = s.speaker === "moo";
+        const speakerBadge = isMoo 
+          ? `<span style="background:#0284c7; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🐮 牛のモーちゃん</span>`
+          : `<span style="background:#ff2e7e; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🌸 狩野みるく</span>`;
 
         return `
-          <div class="scene-card ${currentTime >= s.start && currentTime < s.end ? 'active' : ''}" onclick="seekTo(${s.start})" id="scene-card-${s.id}">
+          <div class="scene-card" onclick="seekTo(${s.start})" id="scene-card-${s.id}">
             <div class="scene-header">
               <div style="display:flex; align-items:center; gap:6px;">
                 ${speakerBadge}
@@ -711,30 +830,12 @@
       }).join("");
     }
 
-    function escapeHtml(str) {
-      if (!str) return "";
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function seekTo(sec) {
-      currentTime = sec;
-      updateTimerDisplay();
-      drawFrame(currentTime);
-      updateTimelineActive();
-    }
-
-    function updateTimerDisplay() {
-      const curM = String(Math.floor(currentTime / 60)).padStart(2, '0');
-      const curS = String(Math.floor(currentTime % 60)).padStart(2, '0');
-      document.getElementById("playback-timer").textContent = `${curM}:${curS} / 00:30`;
-    }
-
-    function updateTimelineActive() {
+    function updateTimelineActive(t) {
       if (!currentData) return;
       currentData.scenes.forEach(s => {
         const el = document.getElementById(`scene-card-${s.id}`);
         if (el) {
-          if (currentTime >= s.start && currentTime < s.end) {
+          if (t >= s.start && t < s.end) {
             el.classList.add("active");
           } else {
             el.classList.remove("active");
@@ -743,210 +844,92 @@
       });
     }
 
-    // ==========================================
-    // 4. Canvas描画コア（みるく＆モーちゃん Wキャラクター掛け合い）
-    // ==========================================
-    function drawFrame(t) {
-      if (!currentData) return;
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
-      // 現在のシーンを取得
+    // ==========================================
+    // 4. プロ級テロップ・オーバーレイ描画
+    // ==========================================
+    function drawOverlay(t) {
+      ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      if (!isOverlayTelopEnabled) return;
+
       const scene = currentData.scenes.find(s => t >= s.start && t < s.end) || currentData.scenes[currentData.scenes.length - 1];
-      const sceneProgress = (t - scene.start) / Math.max(0.1, (scene.end - scene.start));
+      if (!scene) return;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const isMoo = scene.speaker === "moo";
+      const speakerName = isMoo ? "牛のモーちゃん" : "狩野みるく";
+      const speakerColor = isMoo ? "#0284c7" : "#ff2e7e";
+      const speakerEmoji = isMoo ? "🐮 " : "🌸 ";
 
-      // --- ① 背景写真の描画（Ken Burns ズーム＆パン） ---
-      const bgImg = imageCache[scene.bgImageSrc];
-      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        ctx.save();
-        let scale = 1.0;
-        let transY = 0;
-        if (scene.zoomType === "in") {
-          scale = 1.0 + sceneProgress * 0.12;
-        } else {
-          scale = 1.08;
-          transY = Math.sin(sceneProgress * Math.PI) * 15;
-        }
-
-        ctx.translate(canvas.width / 2, canvas.height / 2 + transY);
-        ctx.scale(scale, scale);
-        ctx.translate(-canvas.width / 2, -canvas.height / 2);
-
-        const hRatio = canvas.width / bgImg.naturalWidth;
-        const vRatio = canvas.height / bgImg.naturalHeight;
-        const ratio = Math.max(hRatio, vRatio);
-        const centerShiftX = (canvas.width - bgImg.naturalWidth * ratio) / 2;
-        const centerShiftY = (canvas.height - bgImg.naturalHeight * ratio) / 2;
-
-        ctx.drawImage(bgImg, 0, 0, bgImg.naturalWidth, bgImg.naturalHeight,
-                      centerShiftX, centerShiftY, bgImg.naturalWidth * ratio, bgImg.naturalHeight * ratio);
-        ctx.restore();
-      } else {
-        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, "#1e3a8a");
-        grad.addColorStop(1, "#0f172a");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      // 上下のグラデーションシャドウ
-      const topGrad = ctx.createLinearGradient(0, 0, 0, 260);
-      topGrad.addColorStop(0, "rgba(0,0,0,0.8)");
-      topGrad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = topGrad;
-      ctx.fillRect(0, 0, canvas.width, 260);
-
-      const bottomGrad = ctx.createLinearGradient(0, canvas.height - 460, 0, canvas.height);
-      bottomGrad.addColorStop(0, "rgba(0,0,0,0)");
-      bottomGrad.addColorStop(1, "rgba(0,0,0,0.9)");
-      ctx.fillStyle = bottomGrad;
-      ctx.fillRect(0, canvas.height - 460, canvas.width, 460);
-
-      const isMilkSpeaking = scene.speaker === "milk";
-      const isMooSpeaking = scene.speaker === "moo";
-
-      // --- ② 左側：牛のモーちゃん描画（話すときはジャンプ＆口パク） ---
-      const mooImg = imageCache[currentData.characters.moo.avatarSrc];
-      if (mooImg && mooImg.complete && mooImg.naturalWidth > 0) {
-        ctx.save();
-        let mooBounceY = 0;
-        let mooScale = 1.0;
-
-        if (isMooSpeaking) {
-          // モーちゃんが元気に上下バウンス！
-          mooBounceY = -Math.abs(Math.sin(t * 12)) * 20;
-          mooScale = 1.04;
-        } else {
-          // 話していない時は優しくうなずき
-          mooBounceY = Math.sin(t * 4) * 5;
-        }
-
-        const mooW = 340;
-        const mooH = 410;
-        const mooX = 10;
-        const mooY = canvas.height - mooH - 140 + mooBounceY;
-
-        ctx.translate(mooX + mooW/2, mooY + mooH/2);
-        ctx.scale(mooScale, mooScale);
-        ctx.drawImage(mooImg, -mooW/2, -mooH/2, mooW, mooH);
-
-        // モーちゃんの口パク（発話中に口を大きく開閉）
-        if (isMooSpeaking && Math.abs(Math.sin(t * 14)) > 0.3) {
-          ctx.beginPath();
-          ctx.ellipse(0, 26, 18, 12, 0, 0, Math.PI * 2);
-          ctx.fillStyle = "#991b1b";
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(0, 29, 12, 6, 0, 0, Math.PI * 2);
-          ctx.fillStyle = "#f43f5e";
-          ctx.fill();
-        }
-
-        ctx.restore();
-      }
-
-      // --- ③ 右側：狩野みるく描画（話すときはジャンプ＆口パク） ---
-      const milkImg = imageCache[currentData.characters.milk.avatarSrc];
-      if (milkImg && milkImg.complete && milkImg.naturalWidth > 0) {
-        ctx.save();
-        let milkBounceY = 0;
-        let milkScale = 1.0;
-
-        if (isMilkSpeaking) {
-          // みるくが元気に上下バウンス！
-          milkBounceY = -Math.abs(Math.sin(t * 12)) * 18;
-          milkScale = 1.03;
-        } else {
-          // 話していない時は優しくうなずき
-          milkBounceY = Math.sin(t * 4) * 4;
-        }
-
-        const milkW = 440;
-        const milkH = 640;
-        const milkX = canvas.width - milkW + 20;
-        const milkY = canvas.height - milkH - 60 + milkBounceY;
-
-        ctx.translate(milkX + milkW/2, milkY + milkH/2);
-        ctx.scale(milkScale, milkScale);
-        ctx.drawImage(milkImg, -milkW/2, -milkH/2, milkW, milkH);
-
-        // みるくの口パク
-        if (isMilkSpeaking && Math.abs(Math.sin(t * 14)) > 0.3) {
-          ctx.beginPath();
-          ctx.ellipse(26, -135, 6, 8, 0, 0, Math.PI * 2);
-          ctx.fillStyle = "#e11d48";
-          ctx.fill();
-        }
-
-        ctx.restore();
-      }
-
-      // --- ④ 上部：インパクト大・フックタイトルテロップ ---
+      // --- ① 上部：フックタイトル（視線誘導バウンド帯） ---
       ctx.save();
-      ctx.textAlign = "center";
+      const titleW = overlayCanvas.width - 60;
+      const titleH = 68;
+      const titleX = 30;
+      const titleY = 60;
 
-      ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
       ctx.beginPath();
-      ctx.roundRect(40, 50, canvas.width - 80, 76, 16);
+      ctx.roundRect(titleX, titleY, titleW, titleH, 14);
       ctx.fill();
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = isMooSpeaking ? "#38bdf8" : "#ffb800";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fbbf24";
       ctx.stroke();
 
-      ctx.font = "900 34px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = isMooSpeaking ? "#38bdf8" : "#ffb800";
-      ctx.fillText(scene.hookTitle, canvas.width / 2, 102);
+      ctx.font = "900 24px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#fbbf24";
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+      ctx.shadowBlur = 6;
+      ctx.fillText(scene.hookTitle, overlayCanvas.width / 2, titleY + 44);
       ctx.restore();
 
-      // --- ⑤ 下部：話者連動字幕テロップ（みるく＝ピンク、モーちゃん＝水色） ---
+      // --- ② 下部：字幕テロップ座布団（みるく=ピンク / モーちゃん=水色） ---
       ctx.save();
-      const boxW = canvas.width - 50;
-      const boxH = 136;
+      const boxW = overlayCanvas.width - 50;
+      const boxH = 135;
       const boxX = 25;
-      const boxY = canvas.height - 210;
+      const boxY = overlayCanvas.height - 180;
 
-      const borderColor = isMooSpeaking ? "#0284c7" : "#ff2e7e";
-      const speakerName = isMooSpeaking ? "牛のモーちゃん" : "狩野みるく";
-      const speakerEmoji = isMooSpeaking ? "🐮 " : "🌸 ";
-
-      // 字幕ボックス
       ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
       ctx.beginPath();
       ctx.roundRect(boxX, boxY, boxW, boxH, 18);
       ctx.fill();
       ctx.lineWidth = 4;
-      ctx.strokeStyle = borderColor;
+      ctx.strokeStyle = speakerColor;
       ctx.stroke();
 
       // 話者名バッジ
-      ctx.fillStyle = borderColor;
+      ctx.fillStyle = speakerColor;
       ctx.beginPath();
-      ctx.roundRect(boxX + 16, boxY - 18, 170, 32, 8);
+      ctx.roundRect(boxX + 16, boxY - 18, 170, 34, 10);
       ctx.fill();
 
-      ctx.font = "900 16px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 16px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#fff";
       ctx.textAlign = "center";
-      ctx.fillText(speakerEmoji + speakerName, boxX + 101, boxY + 4);
+      ctx.fillText(speakerEmoji + speakerName, boxX + 101, boxY + 5);
 
       // 字幕本文
-      ctx.font = "800 24px 'Noto Sans JP', sans-serif";
+      ctx.font = "800 23px 'Noto Sans JP', sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "left";
       wrapText(ctx, scene.subtitle, boxX + 22, boxY + 48, boxW - 44, 34);
 
       ctx.restore();
 
-      // --- ⑥ 右上：公式ロゴ透かし ---
+      // --- ③ 右上：公式ロゴ透かし ---
       ctx.save();
       ctx.font = "800 16px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
       ctx.textAlign = "right";
-      ctx.fillText("🌸 那須ミッドシティホテル × ご縁ガール", canvas.width - 30, 42);
+      ctx.fillText("🌸 那須ミッドシティホテル × ご縁ガール", overlayCanvas.width - 25, 40);
       ctx.restore();
     }
 
-    // Canvas内テキスト自動折り返し関数
     function wrapText(context, text, x, y, maxWidth, lineHeight) {
       const words = text.split('');
       let line = '';
@@ -968,116 +951,22 @@
     }
 
     // ==========================================
-    // 5. アニメーションループ ＆ 音声掛け合い再生
+    // 5. 動画ダウンロード ＆ テロップ合成エクスポート
     // ==========================================
-    let currentSpeechUtterance = null;
-
-    function playSceneVoice(scene) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-
-      const utter = new SpeechSynthesisUtterance(scene.speechText);
-      utter.lang = 'ja-JP';
-
-      // 狩野みるく(女子高生)と牛のモーちゃん(牛マスコット)で声色を変えて掛け合い！
-      if (scene.speaker === 'moo') {
-        utter.pitch = 0.82; // モーちゃん：少し低めで元気なコミカル牛マスコット声
-        utter.rate = 1.12;
-      } else {
-        utter.pitch = 1.38; // 狩野みるく：高めで明るいアニメ女子声
-        utter.rate = 1.18;
-      }
-
-      currentSpeechUtterance = utter;
-      window.speechSynthesis.speak(utter);
+    function downloadCurrentVideo() {
+      const a = document.createElement("a");
+      a.href = currentData.src;
+      a.download = `ご縁ガール_${currentData.title}_${Date.now()}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      alert(`🎉 『${currentData.title}』の動画ファイル（MP4）をダウンロードフォルダに保存しました！`);
     }
 
-    let lastSceneId = -1;
-
-    function animate(timestamp) {
-      if (!lastTimestamp) lastTimestamp = timestamp;
-      const delta = (timestamp - lastTimestamp) / 1000;
-      lastTimestamp = timestamp;
-
-      if (isPlaying) {
-        currentTime += delta;
-
-        if (currentTime >= TOTAL_DURATION) {
-          currentTime = TOTAL_DURATION;
-          isPlaying = false;
-          updatePlayButtonUI();
-          if (window.speechSynthesis) window.speechSynthesis.cancel();
-        }
-
-        // シーン切り替え検知で音声をトリガー
-        if (currentData) {
-          const currentScene = currentData.scenes.find(s => currentTime >= s.start && currentTime < s.end);
-          if (currentScene && currentScene.id !== lastSceneId) {
-            lastSceneId = currentScene.id;
-            playSceneVoice(currentScene);
-          }
-        }
-
-        updateTimerDisplay();
-        updateTimelineActive();
-      }
-
-      drawFrame(currentTime);
-
-      if (isPlaying || currentTime < TOTAL_DURATION) {
-        animationFrameId = requestAnimationFrame(animate);
-      }
-    }
-
-    function togglePlay() {
-      isPlaying = !isPlaying;
-      if (isPlaying) {
-        if (currentTime >= TOTAL_DURATION) {
-          currentTime = 0;
-          lastSceneId = -1;
-        }
-        lastTimestamp = performance.now();
-        animationFrameId = requestAnimationFrame(animate);
-      } else {
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
-      }
-      updatePlayButtonUI();
-    }
-
-    function restartVideo() {
-      currentTime = 0;
-      lastSceneId = -1;
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
-      seekTo(0);
-      if (!isPlaying) {
-        togglePlay();
-      }
-    }
-
-    function updatePlayButtonUI() {
-      const icon = document.getElementById("play-icon");
-      const text = document.getElementById("play-text");
-      if (isPlaying) {
-        icon.textContent = "⏸";
-        text.textContent = "一時停止";
-      } else {
-        icon.textContent = "▶";
-        text.textContent = "動画を再生";
-      }
-    }
-
-    // ==========================================
-    // 6. 動画書き出し（MediaRecorder録画＆保存）
-    // ==========================================
     let mediaRecorder = null;
     let recordedChunks = [];
 
     function startExport() {
-      if (!currentData) {
-        alert("先に那須ミッドシティホテルのデータを読み込んでください。");
-        return;
-      }
-
       const progressEl = document.getElementById("export-progress");
       const exportBtn = document.getElementById("btn-export-video");
       const secEl = document.getElementById("export-seconds");
@@ -1085,13 +974,26 @@
       progressEl.style.display = "block";
       exportBtn.disabled = true;
 
-      // 最初から再生開始
-      currentTime = 0;
-      lastSceneId = -1;
-      seekTo(0);
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = 720;
+      exportCanvas.height = 1280;
+      const expCtx = exportCanvas.getContext("2d");
 
-      const stream = canvas.captureStream(30); // 30fps
-      recordedChunks = [];
+      mainVideo.currentTime = 0;
+      mainVideo.play();
+
+      const stream = exportCanvas.captureStream(30);
+
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const sourceNode = audioCtx.createMediaElementSource(mainVideo);
+        const destNode = audioCtx.createMediaStreamDestination();
+        sourceNode.connect(destNode);
+        sourceNode.connect(audioCtx.destination);
+        destNode.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+      } catch (e) {
+        console.log("Audio capture fallback", e);
+      }
 
       try {
         mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
@@ -1099,10 +1001,9 @@
         mediaRecorder = new MediaRecorder(stream);
       }
 
+      recordedChunks = [];
       mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) {
-          recordedChunks.push(e.data);
-        }
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
       };
 
       mediaRecorder.onstop = () => {
@@ -1110,34 +1011,37 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ご縁ガール_那須ミッドシティホテル_ショート動画_${Date.now()}.webm`;
+        a.download = `ご縁ガール_${currentData.title}_テロップ合成_${Date.now()}.webm`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
 
         progressEl.style.display = "none";
         exportBtn.disabled = false;
-        alert("🎉 動画のレンダリングが完了しました！\n動画ファイル（WebM/MP4）をダウンロードフォルダに保存しました。");
+        alert("🎉 テロップ合成動画のレンダリングが完了しました！\n動画を保存しました。");
       };
 
       mediaRecorder.start();
-      isPlaying = true;
-      updatePlayButtonUI();
-      lastTimestamp = performance.now();
-      animationFrameId = requestAnimationFrame(animate);
 
-      // カウントダウンタイマー
-      let remain = 30;
+      function renderExportLoop() {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          expCtx.drawImage(mainVideo, 0, 0, exportCanvas.width, exportCanvas.height);
+          expCtx.drawImage(overlayCanvas, 0, 0);
+          requestAnimationFrame(renderExportLoop);
+        }
+      }
+      renderExportLoop();
+
+      let remain = currentData.duration;
       secEl.textContent = remain;
       const countTimer = setInterval(() => {
         remain--;
         if (secEl) secEl.textContent = remain;
-        if (remain <= 0) {
+        if (remain <= 0 || mainVideo.ended) {
           clearInterval(countTimer);
           if (mediaRecorder && mediaRecorder.state === "recording") {
             mediaRecorder.stop();
-            isPlaying = false;
-            updatePlayButtonUI();
+            mainVideo.pause();
           }
         }
       }, 1000);
@@ -1301,10 +1205,10 @@
       }
     }
 
-    // 起動時に那須ミッドシティホテルのプリセットを自動読込
+    // 起動時に那須ミッドシティホテルの神クオリティ動画プリセットを自動読込
     window.addEventListener("DOMContentLoaded", () => {
       updateOpenAiStatusUI();
-      loadNasuMidcityPreset();
+      switchVideoPreset('v1');
     });
   </script>
 </body>
