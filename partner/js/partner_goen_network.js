@@ -12,6 +12,8 @@ function renderPartnerGoenNetworkTab() {
   const currentShopId = (typeof partnerStore !== 'undefined' && partnerStore.currentShopId) ? partnerStore.currentShopId : (currentShop.info?.id || 'C001');
   const spotUrl = 'https://goengirl.com/spot/?ref=' + encodeURIComponent(currentShopId);
 
+  const audienceText = (shopName.includes('ホテル') || shopName.includes('旅館')) ? '当ホテルの宿泊客の皆様' : '当店のお客様やフォロワーの皆様';
+
   const mailSubject = `【ご縁ガール】${shopName}の公式SNSで貴店をご紹介させていただけませんか？（制作費・掲載費は無料／事前確認あり）`;
   const mailBody = `◯◯ 様
 
@@ -22,7 +24,7 @@ ${shopName}と申します。
 自店だけを宣伝するSNSから、地域みんなで紹介し合うSNSへ。
 弊社では現在、地域の企業・店舗同士で魅力を紹介し合う「ご縁ガールプロジェクト」に参加しており、自社の公式SNS（Instagramリール、TikTok、YouTube等）でショート動画を発信しております。
 
-この度、日頃からお世話になっている近隣の素敵な店舗様として、ぜひ弊社の公式SNSにて貴店の魅力を地域のお客様や当店のフォロワー・お客様へご紹介させていただきたく、ご連絡いたしました。
+この度、日頃からお世話になっている近隣の素敵な店舗様として、ぜひ弊社の公式SNSにて貴店の魅力を地域のお客様や${audienceText}へご紹介させていただきたく、ご連絡いたしました。
 
 貴店にご負担いただく費用は一切ございません。その理由も含め、1分ほどでお読みいただける内容にまとめました。
 
@@ -74,6 +76,9 @@ Q. 断ったらどうなりますか？
 --------------------------------------------------
 【ご紹介元】
 ${shopName}
+担当：◯◯
+TEL：◯◯-◯◯◯◯-◯◯◯◯
+公式HP：https://...
 
 【プロジェクト企画・制作運営】
 ご縁ガール 運営事務局（ティーズデリー 代表 菊地孝史）
@@ -196,7 +201,7 @@ Mail: goengirl.ipc@gmail.com`;
 }
 
 function copyNetworkInvitationUrl() {
-  const spotUrl = 'https://goengirl.com/spot/';
+  const spotUrl = document.getElementById('network-invite-url')?.value || 'https://goengirl.com/spot/';
   navigator.clipboard?.writeText(spotUrl)
     .then(() => alert('✅ 添付URL（https://goengirl.com/spot/）をコピーしました！'))
     .catch(() => {
