@@ -1075,6 +1075,60 @@
           </div>
         </div>
 
+        <!-- 🗓️ 面談予約の空き枠・スケジュール管理パネル（1面談1時間：空いてる／空いてないの入力） -->
+        <div class="card" style="margin-bottom: 24px; border: 2px solid #0284c7; box-shadow: 0 4px 14px rgba(2,132,199,0.12); border-radius: 10px;">
+          <div class="card-header" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 16px 20px; border-bottom: 1.5px solid #bae6fd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title" style="color: #0369a1; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+                <span>⏱️</span> 1面談1時間：受付可能スケジュール設定（空き・空いてないの入力）
+              </h3>
+              <p class="card-subtitle" style="color: #0284c7; font-size: 12px; margin-top: 4px;">
+                日付と1時間枠をクリックするだけで「🟢 空き（予約可能）」と「🔴 空いてない（予約不可・NG）」を切り替えられます。LPのカレンダー予約へ即座に反映されます。
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm" style="background: #10b981; color: #fff; font-weight: 700; border: none; padding: 6px 14px; cursor: pointer;" onclick="setAllSlotsForSelectedDate(true)">
+                ✨ 選択日を全枠「空き」にする
+              </button>
+              <button type="button" class="btn btn-sm" style="background: #ef4444; color: #fff; font-weight: 700; border: none; padding: 6px 14px; cursor: pointer;" onclick="setAllSlotsForSelectedDate(false)">
+                🚫 選択日を全枠「空いてない（不可）」にする
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px;" onclick="resetAllAvailabilityToDefault()" title="初期状態（平日全枠空き）にリセット">
+                🔄 初期設定に戻す
+              </button>
+            </div>
+          </div>
+          <div style="padding: 18px 20px;">
+            <!-- 日付選択カルーセル / タブ -->
+            <div style="margin-bottom: 16px;">
+              <label style="font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 8px; display: block;">
+                ① スケジュールを設定する日付を選択:
+              </label>
+              <div id="admin-availability-date-tabs" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px;">
+                <!-- JSで翌日から14日分を生成 -->
+              </div>
+            </div>
+
+            <!-- 1時間ごとの空き枠トグルグリッド -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: flex; align-items: center; gap: 6px;">
+                  <span>② 1時間ごとの空き状況（クリックで切り替え）:</span>
+                  <span id="admin-selected-date-display" style="color: #0284c7; font-weight: 800;"></span>
+                </label>
+                <div style="font-size: 11.5px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 12px; height: 12px; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 3px;"></span> 🟢 空き（LPから予約可能）</span>
+                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 12px; height: 12px; background: #fef2f2; border: 1.5px solid #ef4444; border-radius: 3px;"></span> 🔴 空いてない（予約受付停止）</span>
+                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 12px; height: 12px; background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 3px;"></span> 🔵 予約済み（確定面談あり）</span>
+                </div>
+              </div>
+              <div id="admin-availability-slots-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;">
+                <!-- JSで1時間枠をカード描画 -->
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- 面談一覧テーブル -->
         <div class="card">
           <div class="card-header">
@@ -1848,15 +1902,15 @@
               <input type="date" id="adm-m-date" required style="width: 100%; font-size: 13px; padding: 6px;">
             </div>
             <div class="form-group">
-              <label for="adm-m-time">時間帯 <span style="color:red;">*</span></label>
+              <label for="adm-m-time">時間帯（1面談1時間） <span style="color:red;">*</span></label>
               <select id="adm-m-time" required style="width: 100%; font-size: 13px; padding: 6px;">
-                <option value="10:00 - 10:45">10:00 - 10:45</option>
-                <option value="11:00 - 11:45">11:00 - 11:45</option>
-                <option value="13:00 - 13:45">13:00 - 13:45</option>
-                <option value="14:00 - 14:45" selected>14:00 - 14:45</option>
-                <option value="15:00 - 15:45">15:00 - 15:45</option>
-                <option value="16:00 - 16:45">16:00 - 16:45</option>
-                <option value="17:00 - 17:45">17:00 - 17:45</option>
+                <option value="10:00 - 11:00">10:00 - 11:00</option>
+                <option value="11:00 - 12:00">11:00 - 12:00</option>
+                <option value="13:00 - 14:00">13:00 - 14:00</option>
+                <option value="14:00 - 15:00" selected>14:00 - 15:00</option>
+                <option value="15:00 - 16:00">15:00 - 16:00</option>
+                <option value="16:00 - 17:00">16:00 - 17:00</option>
+                <option value="17:00 - 18:00">17:00 - 18:00</option>
               </select>
             </div>
           </div>

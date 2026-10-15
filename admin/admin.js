@@ -3624,8 +3624,41 @@ window.syncPartnerStoreOrders = syncPartnerStoreOrders;
 // 12. オンライン面談スケジュール管理 ＆ Google Meet管理台帳
 // ==========================================================================
 const MEETINGS_STORAGE_KEY = "goen_girl_meetings_v1";
+const MEETING_AVAILABILITY_KEY = "goen_girl_meeting_availability_v1";
 
-const DEFAULT_MEETINGS_DATA = [];
+// 1面談1時間（標準7枠）
+const MEETING_DEFAULT_SLOTS = [
+  "10:00 - 11:00",
+  "11:00 - 12:00",
+  "13:00 - 14:00",
+  "14:00 - 15:00",
+  "15:00 - 16:00",
+  "16:00 - 17:00",
+  "17:00 - 18:00"
+];
+
+let adminSelectedAvailabilityDate = "";
+
+function getMeetingAvailability() {
+  try {
+    const raw = localStorage.getItem(MEETING_AVAILABILITY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") return parsed;
+    }
+  } catch (e) {
+    console.warn("Error loading meeting availability:", e);
+  }
+  return { blockedSlots: {} }; // key: `${date}_${slot}`: true
+}
+
+function saveMeetingAvailability(data) {
+  try {
+    localStorage.setItem(MEETING_AVAILABILITY_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.error("Failed to save meeting availability:", e);
+  }
+}
 
 function getMeetingsDb() {
   try {
@@ -3662,7 +3695,196 @@ function saveMeetingsDb(data) {
   }
 }
 
+// 🗓️ スケジュール空き枠管理の描画
+function renderMeetingAvailabilityManager() {
+  const dateTabsContainer = document.getElementById("admin-availability-date-tabs");
+  const slotsGridContainer = document.getElementById("admin-availability-slots-grid");
+  const dateDisplay = document.getElementById("admin-selected-date-display");
+  if (!dateTabsContainer || !slotsGridContainer) return;
+
+  const days = ["日", "月", "火", "水", "木", "金", "土"];
+  const now = new Date();
+
+  // 明日の日付を初期値に設定
+  if (!adminSelectedAvailabilityDate) {
+    const d = new Date(now);
+    d.setDate(now.getDate() + 1);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    adminSelectedAvailabilityDate = `${yyyy}-${mm}-${dd}`;
+  }
+
+  // 14日分の日付タブを生成
+  dateTabsContainer.innerHTML = "";
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() + i);
+
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const dayName = days[d.getDay()];
+    const dateStr = `${yyyy}-${mm}-${dd}`;
+    const isSelected = (dateStr === adminSelectedAvailabilityDate);
+
+    const isSunday = d.getDay() === 0;
+    const isSaturday = d.getDay() === 6;
+    const color = isSunday ? "#de350b" : (isSaturday ? "#0052cc" : "#1e293b");
+
+    const tabBtn = document.createElement("button");
+    tabBtn.type = "button";
+    tabBtn.style = `
+      flex: 0 0 auto;
+      border: 2px solid ${isSelected ? "#0284c7" : "#cbd5e1"};
+      background: ${isSelected ? "#e0f2fe" : "#fff"};
+      padding: 8px 12px;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      min-width: 68px;
+      box-sizing: border-box;
+      transition: all 0.2s;
+    `;
+    tabBtn.innerHTML = `
+      <div style="font-size: 11px; color: #64748b;">${mm}/${dd}</div>
+      <div style="font-size: 13px; font-weight: 800; color: ${color};">(${dayName})</div>
+    `;
+
+    tabBtn.onclick = () => {
+      adminSelectedAvailabilityDate = dateStr;
+      renderMeetingAvailabilityManager();
+    };
+
+    dateTabsContainer.appendChild(tabBtn);
+  }
+
+  // 選択日表示
+  if (dateDisplay) {
+    const parts = adminSelectedAvailabilityDate.split("-");
+    if (parts.length === 3) {
+      const dObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      const dayName = days[dObj.getDay()];
+      dateDisplay.textContent = `【${parts[0]}年${parts[1]}月${parts[2]}日 (${dayName})】`;
+    }
+  }
+
+  // スロットの描画
+  const availability = getMeetingAvailability();
+  const meetings = getMeetingsDb();
+
+  slotsGridContainer.innerHTML = MEETING_DEFAULT_SLOTS.map(slot => {
+    const slotKey = `${adminSelectedAvailabilityDate}_${slot}`;
+    const isBlocked = !!(availability.blockedSlots && availability.blockedSlots[slotKey]);
+
+    // すでに予約が入っているか判定（未実施・待ちステータスのもの）
+    const existingMeeting = meetings.find(m => m.date === adminSelectedAvailabilityDate && m.time === slot && !m.status.includes("削除"));
+
+    if (existingMeeting) {
+      return `
+        <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <strong style="font-size: 13px; color: #1e40af;">⏱️ ${escapeHtml(slot)}</strong>
+              <span style="font-size: 11px; font-weight: 800; background: #3b82f6; color: #fff; padding: 2px 6px; border-radius: 4px;">🔵 予約済み</span>
+            </div>
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b; margin-top: 4px;">${escapeHtml(existingMeeting.company)} 様</div>
+            <small style="color: #64748b; font-size: 11px;">担当: ${escapeHtml(existingMeeting.contactName)}</small>
+          </div>
+          <div style="font-size: 10.5px; color: #2563eb; background: #dbeafe; padding: 4px 6px; border-radius: 4px;">
+            ※面談予約が確定しています
+          </div>
+        </div>
+      `;
+    }
+
+    if (isBlocked) {
+      // 空いてない（予約不可）
+      return `
+        <div style="background: #fef2f2; border: 2px solid #ef4444; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <strong style="font-size: 13px; color: #991b1b;">⏱️ ${escapeHtml(slot)}</strong>
+              <span style="font-size: 11px; font-weight: 800; background: #ef4444; color: #fff; padding: 2px 6px; border-radius: 4px;">🔴 空いてない (不可)</span>
+            </div>
+            <div style="font-size: 11.5px; color: #7f1d1d; margin-top: 4px;">
+              ※LPからの予約受付を停止しています
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm" style="background: #fff; color: #059669; border: 1.5px solid #10b981; font-weight: 700; font-size: 11.5px; padding: 6px; border-radius: 6px; cursor: pointer;" onclick="toggleSlotAvailability('${adminSelectedAvailabilityDate}', '${slot}')">
+            🟢 「空き」に切り替える
+          </button>
+        </div>
+      `;
+    }
+
+    // 空き（予約可能）
+    return `
+      <div style="background: #ecfdf5; border: 2px solid #10b981; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <strong style="font-size: 13px; color: #065f46;">⏱️ ${escapeHtml(slot)}</strong>
+            <span style="font-size: 11px; font-weight: 800; background: #10b981; color: #fff; padding: 2px 6px; border-radius: 4px;">🟢 空き (予約可能)</span>
+          </div>
+          <div style="font-size: 11.5px; color: #047857; margin-top: 4px;">
+            ※LPカレンダーから予約受付中
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" style="background: #fff; color: #dc2626; border: 1.5px solid #ef4444; font-weight: 700; font-size: 11.5px; padding: 6px; border-radius: 6px; cursor: pointer;" onclick="toggleSlotAvailability('${adminSelectedAvailabilityDate}', '${slot}')">
+          🔴 「空いてない (不可)」にする
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+// 枠ごとの空き・空いてないのトグル
+function toggleSlotAvailability(date, slot) {
+  const availability = getMeetingAvailability();
+  if (!availability.blockedSlots) availability.blockedSlots = {};
+  const slotKey = `${date}_${slot}`;
+
+  if (availability.blockedSlots[slotKey]) {
+    delete availability.blockedSlots[slotKey];
+  } else {
+    availability.blockedSlots[slotKey] = true;
+  }
+
+  saveMeetingAvailability(availability);
+  renderMeetingAvailabilityManager();
+}
+
+// 選択日を一括設定（すべて空き / すべて不可）
+function setAllSlotsForSelectedDate(isAvailable) {
+  if (!adminSelectedAvailabilityDate) return;
+  const availability = getMeetingAvailability();
+  if (!availability.blockedSlots) availability.blockedSlots = {};
+
+  MEETING_DEFAULT_SLOTS.forEach(slot => {
+    const slotKey = `${adminSelectedAvailabilityDate}_${slot}`;
+    if (isAvailable) {
+      delete availability.blockedSlots[slotKey];
+    } else {
+      availability.blockedSlots[slotKey] = true;
+    }
+  });
+
+  saveMeetingAvailability(availability);
+  renderMeetingAvailabilityManager();
+  alert(`✅ ${adminSelectedAvailabilityDate} の全枠を「${isAvailable ? '🟢 空き（受付可能）' : '🔴 空いてない（予約不可）'}」に更新しました。`);
+}
+
+// 初期設定（全解除）
+function resetAllAvailabilityToDefault() {
+  if (confirm("面談スケジュールの空き状況設定を初期状態（すべて空き）に戻しますか？\n※既存の確定面談予約は保持されます。")) {
+    saveMeetingAvailability({ blockedSlots: {} });
+    renderMeetingAvailabilityManager();
+    alert("空き状況を初期設定（すべて空き）に戻しました。");
+  }
+}
+
 function renderMeetingsAll() {
+  renderMeetingAvailabilityManager();
   const meetings = getMeetingsDb();
   const filterStatus = document.getElementById("select-filter-meeting-status")?.value || "ALL";
 
@@ -3771,7 +3993,7 @@ ${m.contactName} 様
 ご予約いただきました日時のご案内を申し上げます。
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-■ オンライン面談日時: ${m.date} ${m.time} (所要約45分)
+■ オンライン面談日時: ${m.date} ${m.time} (所要1時間)
 ■ 参加形式: Google Meet (オンラインビデオ通話)
 ■ 参加用URL: ${m.meetUrl}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

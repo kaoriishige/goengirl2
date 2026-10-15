@@ -1964,7 +1964,7 @@
           <div id="booking-step-1">
             <h4 style="font-size: 14px; font-weight: 700; color: #172b4d; margin: 0 0 12px 0; display: flex; align-items: center; gap: 6px;">
               <span style="background: #0052cc; color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px;">1</span>
-              ご希望の日程・時間帯を選択してください（所要約45分）
+              ご希望の日程・時間帯を選択してください（1面談1時間）
             </h4>
 
             <!-- 日付カルーセル -->
@@ -1974,8 +1974,14 @@
             </div>
 
             <!-- 時間帯グリッド -->
-            <label style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 6px;">時間帯（空き枠）:</label>
-            <div id="booking-time-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label style="font-size: 12px; font-weight: 700; color: #475569; margin: 0;">時間帯（1面談1時間 / 空き状況）:</label>
+              <div style="font-size: 11px; color: #64748b; display: flex; gap: 8px;">
+                <span style="display: inline-flex; align-items: center; gap: 3px;"><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span> 空き（予約可）</span>
+                <span style="display: inline-flex; align-items: center; gap: 3px;"><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#94a3b8;"></span> 不可/満席</span>
+              </div>
+            </div>
+            <div id="booking-time-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 20px;">
               <!-- Generated dynamically by JS -->
             </div>
 
@@ -2003,7 +2009,7 @@
               <span style="font-size: 20px;">🗓️</span>
               <div>
                 <div style="font-size: 11px; color: #4338ca; font-weight: 700;">ご予約日時:</div>
-                <div style="font-size: 14px; font-weight: 800; color: #312e81;" id="selected-datetime-label">2026年9月23日(水) 14:00 - 14:45</div>
+                <div style="font-size: 14px; font-weight: 800; color: #312e81;" id="selected-datetime-label">未選択</div>
               </div>
             </div>
 
@@ -2067,7 +2073,7 @@
             <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left;">
               <div style="font-size: 12px; color: #64748b; margin-bottom: 4px;">ご予約日時:</div>
               <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 12px;" id="confirmed-datetime-display">
-                2026年9月23日(水) 14:00 - 14:45
+                -
               </div>
 
               <div style="font-size: 12px; font-weight: 700; color: #0052cc; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
@@ -2197,56 +2203,121 @@
         container.innerHTML = "";
 
         const slots = [
-          "10:00 - 10:45",
-          "11:00 - 11:45",
-          "13:00 - 13:45",
-          "14:00 - 14:45",
-          "15:00 - 15:45",
-          "16:00 - 16:45",
-          "17:00 - 17:45"
+          "10:00 - 11:00",
+          "11:00 - 12:00",
+          "13:00 - 14:00",
+          "14:00 - 15:00",
+          "15:00 - 16:00",
+          "16:00 - 17:00",
+          "17:00 - 18:00"
         ];
 
+        let availabilityData = { blockedSlots: {} };
+        try {
+          const raw = localStorage.getItem("goen_girl_meeting_availability_v1");
+          if (raw) availabilityData = JSON.parse(raw);
+        } catch(e) {}
+
+        let existingMeetings = [];
+        try {
+          const rawM = localStorage.getItem("goen_girl_meetings_v1");
+          if (rawM) existingMeetings = JSON.parse(rawM);
+        } catch(e) {}
+
+        const nextBtn = document.getElementById("btn-to-step-2");
+        if (nextBtn) {
+          nextBtn.disabled = true;
+          nextBtn.style.opacity = "0.5";
+        }
+        selectedBookingTime = "";
+
+        let availableCount = 0;
+
         slots.forEach(slot => {
+          const slotKey = `${selectedBookingDate}_${slot}`;
+          const isBlocked = !!(availabilityData.blockedSlots && availabilityData.blockedSlots[slotKey]);
+          const isBooked = existingMeetings.some(m => m.date === selectedBookingDate && m.time === slot && m.status !== "キャンセル");
+          const isAvailable = !isBlocked && !isBooked;
+
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.style = `
-            border: 1px solid #cbd5e1;
-            background: #fff;
-            padding: 10px 8px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 700;
-            color: #1e293b;
-            cursor: pointer;
-            text-align: center;
-            transition: all 0.2s;
-          `;
-          btn.textContent = slot;
 
-          btn.onclick = () => {
-            document.querySelectorAll("#booking-time-grid button").forEach(b => {
-              b.style.borderColor = "#cbd5e1";
-              b.style.background = "#fff";
-              b.style.color = "#1e293b";
-            });
-            btn.style.borderColor = "#0052cc";
-            btn.style.background = "#0052cc";
-            btn.style.color = "#fff";
-            selectedBookingTime = slot;
+          if (isAvailable) {
+            availableCount++;
+            btn.style = `
+              border: 1px solid #cbd5e1;
+              background: #fff;
+              padding: 10px 8px;
+              border-radius: 8px;
+              cursor: pointer;
+              text-align: center;
+              transition: all 0.2s;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+            `;
+            btn.innerHTML = `
+              <span style="font-size: 12px; font-weight: 700; color: #1e293b;">${slot}</span>
+              <span style="font-size: 10px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 6px; border-radius: 4px;">◯ 予約可</span>
+            `;
 
-            const nextBtn = document.getElementById("btn-to-step-2");
-            nextBtn.disabled = false;
-            nextBtn.style.opacity = "1";
+            btn.onclick = () => {
+              document.querySelectorAll("#booking-time-grid button").forEach(b => {
+                if (!b.disabled) {
+                  b.style.borderColor = "#cbd5e1";
+                  b.style.background = "#fff";
+                  const t = b.querySelector("span:first-child");
+                  if (t) t.style.color = "#1e293b";
+                }
+              });
+              btn.style.borderColor = "#0052cc";
+              btn.style.background = "#0052cc";
+              const titleSpan = btn.querySelector("span:first-child");
+              if (titleSpan) titleSpan.style.color = "#fff";
+              selectedBookingTime = slot;
 
-            // 日時ラベル更新
-            const dtLabel = document.getElementById("selected-datetime-label");
-            if (dtLabel) {
-              dtLabel.textContent = `${selectedBookingDate} ${selectedBookingTime}`;
-            }
-          };
+              if (nextBtn) {
+                nextBtn.disabled = false;
+                nextBtn.style.opacity = "1";
+              }
+
+              const dtLabel = document.getElementById("selected-datetime-label");
+              if (dtLabel) {
+                dtLabel.textContent = `${selectedBookingDate} ${selectedBookingTime} (1時間)`;
+              }
+            };
+          } else {
+            const reason = isBooked ? "✕ 満席" : "✕ 不可";
+            btn.disabled = true;
+            btn.style = `
+              border: 1px dashed #e2e8f0;
+              background: #f8fafc;
+              padding: 10px 8px;
+              border-radius: 8px;
+              cursor: not-allowed;
+              text-align: center;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              opacity: 0.65;
+            `;
+            btn.innerHTML = `
+              <span style="font-size: 12px; font-weight: 600; color: #94a3b8; text-decoration: line-through;">${slot}</span>
+              <span style="font-size: 10px; font-weight: 700; color: #64748b; background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">${reason}</span>
+            `;
+          }
 
           container.appendChild(btn);
         });
+
+        if (availableCount === 0) {
+          const noSlot = document.createElement("div");
+          noSlot.style = "grid-column: 1 / -1; padding: 16px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; color: #be123c; font-size: 12px; font-weight: 600; text-align: center;";
+          noSlot.innerHTML = "申し訳ありません。この日はすべての時間枠が満席または受付停止（空きなし）となっております。他の日程をお選びください。";
+          container.appendChild(noSlot);
+        }
       }
 
       // Meet URL自動生成 (abc-defg-hij 形式)
@@ -2296,7 +2367,7 @@
         }
 
         // 完了画面の更新
-        document.getElementById("confirmed-datetime-display").textContent = `${selectedBookingDate} ${selectedBookingTime}`;
+        document.getElementById("confirmed-datetime-display").textContent = `${selectedBookingDate} ${selectedBookingTime} (1時間)`;
         document.getElementById("confirmed-meet-url").value = meetUrl;
         document.getElementById("confirmed-email-display").textContent = email;
 
