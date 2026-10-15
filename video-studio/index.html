@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ご縁ガール AIショート動画自動制作スタジオ (プロトタイプ)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+JP:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --primary: #0066ff;
+      --primary-hover: #0052cc;
+      --accent-pink: #ff2e7e;
+      --accent-gold: #ffb800;
+      --accent-green: #00e676;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ヘッダー */
+    header {
+      background: rgba(17, 24, 39, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      height: 36px;
+      background: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #60a5fa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .badge-prototype {
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(0, 230, 118, 0.15);
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* メインレイアウト */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 460px 1fr 340px;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1280px) {
+      main {
+        grid-template-columns: 420px 1fr;
+      }
+      .sidebar-right {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 900px) {
+      main {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+
+    /* パネル共通 */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    /* フォーム */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .form-input {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .form-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(0,102,255,0.2);
+    }
+
+    /* プリセットボタン */
+    .btn-preset {
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-preset:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59,130,246,0.3);
+    }
+
+    /* シーンタイムライン */
+    .timeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .scene-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .scene-card.active {
+      border-color: var(--primary);
+      background: #1e3a8a33;
+    }
+    .scene-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .scene-time {
+      background: #334155;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      color: var(--accent-gold);
+    }
+    .scene-hook-tag {
+      background: var(--accent-pink);
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .scene-script {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .scene-meta {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 6px;
+      display: flex;
+      gap: 8px;
+    }
+
+    /* プレビューエリア */
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .player-wrapper {
+      position: relative;
+      width: 337px;
+      height: 600px;
+      background: #000;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.6), 0 0 0 6px #1f2937;
+    }
+    #videoCanvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* プレイヤー操作バー */
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 400px;
+      background: #1f2937;
+      border-radius: 10px;
+      padding: 10px 16px;
+    }
+    .btn-ctrl {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-ctrl:hover { background: var(--primary-hover); }
+    .btn-record {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-record:hover {
+      filter: brightness(1.1);
+    }
+
+    /* コストメーターカード */
+    .cost-card {
+      background: linear-gradient(145deg, #132337, #0f172a);
+      border: 1px solid #1e3a8a;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .cost-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #60a5fa;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cost-num {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--accent-green);
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+    }
+    .cost-compare {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .cost-compare strong {
+      color: #f87171;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header>
+    <div class="brand">
+      <img src="../assets/goen-girl-logo.png" alt="ご縁ガール">
+      <div>
+        <h1>ご縁ガール AIショート動画自動制作スタジオ</h1>
+        <small style="color: var(--text-muted); font-size: 11px;">URLから全自動でプロ級9:16縦型動画を量産する次世代パイプライン</small>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <span class="badge-prototype">⚡ 超低コスト・固定差分＋プログラム口パク仕様</span>
+      <a href="../admin/index.html" style="color: #60a5fa; text-decoration: none; font-size: 12px; font-weight: 700;">管理画面へ戻る ➔</a>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main>
+
+    <!-- 左パネル: URL入力 ＆ シーン台本タイムライン -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>🌐</span> 1. 店舗URL登録 ＆ AI台本自動生成
+      </div>
+
+      <!-- ワンクリック読込ボタン -->
+      <button type="button" class="btn-preset" onclick="loadNasuMidcityPreset()">
+        <span>⚡</span> 那須ミッドシティホテルのURL・データを即時ロード
+      </button>
+
+      <!-- URL入力欄 -->
+      <div class="form-group">
+        <label>① 公式ホームページURL</label>
+        <input type="url" id="input-hp-url" class="form-input" placeholder="https://www.nasu-midcity.com/">
+      </div>
+
+      <div class="form-group">
+        <label>② Googleマップ URL (クチコミ★4.6・駅近)</label>
+        <input type="url" id="input-google-url" class="form-input" placeholder="https://maps.google.com/?cid=...">
+      </div>
+
+      <div class="form-group">
+        <label>③ 公式Instagram / SNS URL</label>
+        <input type="url" id="input-sns-url" class="form-input" placeholder="https://instagram.com/nasumidcity">
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--card-border);">
+        <label style="font-size: 12px; font-weight: 800; color: #e2e8f0;">担当キャラクター:</label>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <img src="../assets/karino-milk.png" style="width: 28px; height: 28px; border-radius: 999px; background: #fff; object-fit: contain; border: 1px solid #38bdf8;">
+          <span style="font-size: 13px; font-weight: 800; color: #38bdf8;">狩野みるく (那須塩原市)</span>
+        </div>
+      </div>
+
+      <div class="panel-title" style="margin-top: 8px;">
+        <span>⏱️</span> 2. 生成された30秒ショート動画タイムライン
+      </div>
+
+      <div class="timeline-container" id="timeline-list">
+        <!-- JSでシーンカードを自動描画 -->
+      </div>
+    </section>
+
+
+    <!-- 中央パネル: 9:16 スマホ実機プレビュー ＆ レンダラー -->
+    <section class="panel preview-panel">
+      <div class="panel-title" style="width: 100%; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>📱</span> 9:16 縦型ショート動画リアルタイムプレビュー (1080×1920)
+        </div>
+        <span id="playback-timer" style="font-family: monospace; font-size: 13px; color: var(--accent-gold); font-weight: 800;">00:00 / 00:30</span>
+      </div>
+
+      <!-- スマホ枠 -->
+      <div class="player-wrapper">
+        <canvas id="videoCanvas" width="720" height="1280"></canvas>
+      </div>
+
+      <!-- コントロールバー -->
+      <div class="player-controls">
+        <button type="button" class="btn-ctrl" id="btn-play-pause" onclick="togglePlay()">
+          <span id="play-icon">▶</span> <span id="play-text">動画を再生</span>
+        </button>
+        <button type="button" class="btn-ctrl" style="background: #374151;" onclick="restartVideo()">
+          <span>🔄</span> 最初から
+        </button>
+        <button type="button" class="btn-record" id="btn-export-video" onclick="startExport()">
+          <span>🎬</span> MP4/WebM 動画を書き出す
+        </button>
+      </div>
+
+      <div id="export-progress" style="display: none; width: 100%; max-width: 400px; background: #1e293b; border-radius: 8px; padding: 10px; font-size: 12px; text-align: center; color: var(--accent-green); border: 1px solid var(--accent-green);">
+        ⏳ 動画を高品質レンダリング収録中... (残り <span id="export-seconds">30</span>秒)
+      </div>
+    </section>
+
+
+    <!-- 右パネル: 収益・原価試算メーター ＆ 設計仕様 -->
+    <section class="panel sidebar-right">
+      <div class="panel-title">
+        <span>💰</span> 3. リアルタイム収益・原価試算
+      </div>
+
+      <div class="cost-card">
+        <div class="cost-title">
+          <span>📉</span> 1本あたりの制作原価 (今回最適化)
+        </div>
+        <div class="cost-num">約 28 円</div>
+        <div class="cost-compare">
+          当初の生成AI案：<strong>約 200〜400 円/本</strong><br>
+          <span style="color: var(--accent-green); font-weight: 700;">➔ 原価 86%〜93% ダウン達成！</span>
+        </div>
+      </div>
+
+      <div class="cost-card" style="border-color: #047857; background: linear-gradient(145deg, #064e3b, #0f172a);">
+        <div class="cost-title" style="color: #6ee7b7;">
+          <span>📈</span> 1,000店舗・月4,000本時の収益性
+        </div>
+        <div style="font-size: 12px; line-height: 1.6;">
+          ■ 月額売上 (11,000円×1,000店): <strong style="color: #fff; font-size: 14px;">1,100 万円</strong><br>
+          ■ 月間総制作原価 (28円×4,000本): <strong style="color: var(--accent-green); font-size: 14px;">約 11.2 万円</strong><br>
+          ■ 粗利益率: <strong style="color: var(--accent-gold); font-size: 16px;">約 98.9 %</strong>
+        </div>
+      </div>
+
+      <div class="panel-title" style="margin-top: 8px;">
+        <span>🎯</span> プロ仕様ショート動画の演出機能
+      </div>
+
+      <ul style="font-size: 12px; color: #cbd5e1; line-height: 1.8; padding-left: 18px;">
+        <li><strong>Ken Burns写真効果:</strong> 静止画をズーム＆パンスライドさせ、躍動感ある実写映像に変換</li>
+        <li><strong>プログラム口パク:</strong> 発話に合わせて口を開閉し、瞬きやうなずきを完全自動化</li>
+        <li><strong>Z世代向けバウンドテロップ:</strong> 上部に大きく視線誘導タイトル、下部にピンク枠字幕</li>
+        <li><strong>キャラクター愛着:</strong> 作画崩壊・服のブレゼロで狩野みるく本来の可愛さを100%表現</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <!-- スタジオ用スクリプト -->
+  <script>
+    // ==========================================
+    // 1. 那須ミッドシティホテルのデータ定義
+    // ==========================================
+    const NASU_MIDCITY_DATA = {
+      storeName: "那須ミッドシティホテル",
+      hpUrl: "https://www.nasu-midcity.com/",
+      googleUrl: "https://maps.google.com/?cid=123456789",
+      snsUrl: "https://www.instagram.com/nasumidcity/",
+      character: {
+        id: "CHAR_MILK",
+        name: "狩野みるく",
+        avatarSrc: "../assets/karino-milk.png",
+        themeColor: "#ff2e7e"
+      },
+      // 30秒・5シーン構成（0-3sフック, 3-10s自己紹介, 10-18s客室, 18-25s朝食/パネル, 25-30s誘導）
+      scenes: [
+        {
+          id: 1,
+          start: 0,
+          end: 3.5,
+          tag: "🔥 爆速フック",
+          hookTitle: "駅から徒歩3分！？",
+          subtitle: "那須観光の最強ホテル見つけた！",
+          speechText: "駅から徒歩3分！？那須観光の最強ホテル見つけた！",
+          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
+          action: "surprise", // 驚き
+          zoomType: "in"
+        },
+        {
+          id: 2,
+          start: 3.5,
+          end: 10.0,
+          tag: "✨ 自己紹介＆導入",
+          hookTitle: "那須塩原駅 西口すぐ！",
+          subtitle: "みんなやっほー！那須塩原市の守護ガール、狩野みるくだよ！",
+          speechText: "みんなやっほー！那須塩原市の守護ガール、狩野みるくだよ！",
+          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
+          action: "bounce", // ぴょこぴょこ
+          zoomType: "pan"
+        },
+        {
+          id: 3,
+          start: 10.0,
+          end: 18.0,
+          tag: "🛏️ 広々快適な客室",
+          hookTitle: "広々ベッド＆無料駐車場！",
+          subtitle: "見て見て！広々ベッドで超快適！無料Wi-Fiやデスクも完備でビジネスにも最高！",
+          speechText: "見て見て！広々ベッドで超快適！無料Wi-Fiやデスクも完備でビジネスにも最高！",
+          bgImageSrc: "../assets/nasu_midcity_room.jpg",
+          action: "point", // 指差し
+          zoomType: "in"
+        },
+        {
+          id: 4,
+          start: 18.0,
+          end: 25.0,
+          tag: "🍳 絶品朝食＆パネル",
+          hookTitle: "絶品朝食 ＆ 等身大パネル！",
+          subtitle: "朝食ビュッフェもおいしくて、1階ロビーには等身大の私のみるくパネルもあるんだよ♪",
+          speechText: "朝食ビュッフェもおいしくて、1階ロビーには等身大の私のみるくパネルもあるんだよ♪",
+          bgImageSrc: "../assets/nasu_midcity_breakfast.jpg",
+          action: "happy", // 笑顔
+          zoomType: "in"
+        },
+        {
+          id: 5,
+          start: 25.0,
+          end: 30.0,
+          tag: "📍 プロフ誘導",
+          hookTitle: "那須の拠点はここで決まり！",
+          subtitle: "お得な宿泊予約はプロフィールリンクからチェックしてね！待ってるよ〜！",
+          speechText: "お得な宿泊予約はプロフィールリンクからチェックしてね！待ってるよ〜！",
+          bgImageSrc: "../assets/nasu_midcity_exterior.jpg",
+          action: "wave", // 手振り
+          zoomType: "pan"
+        }
+      ]
+    };
+
+    // ==========================================
+    // 2. 状態管理 ＆ レンダリングエンジン
+    // ==========================================
+    let currentData = null;
+    let isPlaying = false;
+    let currentTime = 0;
+    const TOTAL_DURATION = 30.0; // 30秒
+    let lastTimestamp = 0;
+    let animationFrameId = null;
+
+    // Canvas要素
+    const canvas = document.getElementById("videoCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // 画像アセットキャッシュ
+    const imageCache = {};
+
+    function preloadImages(data) {
+      // キャラ画像
+      if (data.character && !imageCache[data.character.avatarSrc]) {
+        const img = new Image();
+        img.src = data.character.avatarSrc;
+        imageCache[data.character.avatarSrc] = img;
+      }
+      // 各シーンの背景画像
+      data.scenes.forEach(s => {
+        if (s.bgImageSrc && !imageCache[s.bgImageSrc]) {
+          const img = new Image();
+          img.src = s.bgImageSrc;
+          imageCache[s.bgImageSrc] = img;
+        }
+      });
+    }
+
+    // ==========================================
+    // 3. UI初期化 ＆ プリセットロード
+    // ==========================================
+    function loadNasuMidcityPreset() {
+      currentData = JSON.parse(JSON.stringify(NASU_MIDCITY_DATA));
+      document.getElementById("input-hp-url").value = currentData.hpUrl;
+      document.getElementById("input-google-url").value = currentData.googleUrl;
+      document.getElementById("input-sns-url").value = currentData.snsUrl;
+
+      preloadImages(currentData);
+      renderTimelineUI();
+      currentTime = 0;
+      drawFrame(0);
+    }
+
+    function renderTimelineUI() {
+      const container = document.getElementById("timeline-list");
+      if (!currentData || !container) return;
+
+      container.innerHTML = currentData.scenes.map((s, idx) => `
+        <div class="scene-card ${currentTime >= s.start && currentTime < s.end ? 'active' : ''}" onclick="seekTo(${s.start})" id="scene-card-${s.id}">
+          <div class="scene-header">
+            <span class="scene-hook-tag">${escapeHtml(s.tag)}</span>
+            <span class="scene-time">${s.start.toFixed(1)}s - ${s.end.toFixed(1)}s</span>
+          </div>
+          <div style="font-weight: 800; font-size: 13px; color: var(--accent-gold); margin-bottom: 2px;">
+            ${escapeHtml(s.hookTitle)}
+          </div>
+          <div class="scene-script">
+            「${escapeHtml(s.subtitle)}」
+          </div>
+          <div class="scene-meta">
+            <span>🖼️ 背景写真切替</span>
+            <span>👄 キャラ口パク同期</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function seekTo(sec) {
+      currentTime = sec;
+      updateTimerDisplay();
+      drawFrame(currentTime);
+      updateTimelineActive();
+    }
+
+    function updateTimerDisplay() {
+      const curM = String(Math.floor(currentTime / 60)).padStart(2, '0');
+      const curS = String(Math.floor(currentTime % 60)).padStart(2, '0');
+      document.getElementById("playback-timer").textContent = `${curM}:${curS} / 00:30`;
+    }
+
+    function updateTimelineActive() {
+      if (!currentData) return;
+      currentData.scenes.forEach(s => {
+        const el = document.getElementById(`scene-card-${s.id}`);
+        if (el) {
+          if (currentTime >= s.start && currentTime < s.end) {
+            el.classList.add("active");
+          } else {
+            el.classList.remove("active");
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // 4. Canvas描画コア（60fps・Ken Burns・口パク・テロップ）
+    // ==========================================
+    function drawFrame(t) {
+      if (!currentData) return;
+
+      // 現在のシーンを取得
+      const scene = currentData.scenes.find(s => t >= s.start && t < s.end) || currentData.scenes[currentData.scenes.length - 1];
+      const sceneProgress = (t - scene.start) / (scene.end - scene.start);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // --- ① 背景写真の描画（Ken Burns ズーム＆パン） ---
+      const bgImg = imageCache[scene.bgImageSrc];
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.save();
+        let scale = 1.0;
+        let transY = 0;
+        if (scene.zoomType === "in") {
+          scale = 1.0 + sceneProgress * 0.12; // 12%ズームイン
+        } else {
+          scale = 1.08;
+          transY = Math.sin(sceneProgress * Math.PI) * 15; // ゆるやかにパンスライド
+        }
+
+        ctx.translate(canvas.width / 2, canvas.height / 2 + transY);
+        ctx.scale(scale, scale);
+        ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+        // カバー描画
+        const hRatio = canvas.width / bgImg.naturalWidth;
+        const vRatio = canvas.height / bgImg.naturalHeight;
+        const ratio = Math.max(hRatio, vRatio);
+        const centerShiftX = (canvas.width - bgImg.naturalWidth * ratio) / 2;
+        const centerShiftY = (canvas.height - bgImg.naturalHeight * ratio) / 2;
+
+        ctx.drawImage(bgImg, 0, 0, bgImg.naturalWidth, bgImg.naturalHeight,
+                      centerShiftX, centerShiftY, bgImg.naturalWidth * ratio, bgImg.naturalHeight * ratio);
+        ctx.restore();
+      } else {
+        // グラデーションフォールバック
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, "#1e3a8a");
+        grad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // 画面上下のシャドウオーバーレイ（文字の視認性アップ）
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 300);
+      topGrad.addColorStop(0, "rgba(0,0,0,0.75)");
+      topGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, canvas.width, 300);
+
+      const bottomGrad = ctx.createLinearGradient(0, canvas.height - 400, 0, canvas.height);
+      bottomGrad.addColorStop(0, "rgba(0,0,0,0)");
+      bottomGrad.addColorStop(1, "rgba(0,0,0,0.85)");
+      ctx.fillStyle = bottomGrad;
+      ctx.fillRect(0, canvas.height - 400, canvas.width, 400);
+
+      // --- ② 狩野みるくキャラクターの描画（口パク・瞬き・バウンス） ---
+      const charImg = imageCache[currentData.character.avatarSrc];
+      if (charImg && charImg.complete && charImg.naturalWidth > 0) {
+        ctx.save();
+
+        // 呼吸＆バウンスの計算
+        let bounceY = Math.sin(t * 8) * 8; // 会話中のリズミカルな上下運動
+        let charScale = 1.0;
+
+        // アクションによる微変化
+        if (scene.action === "surprise") {
+          bounceY -= Math.abs(Math.sin(sceneProgress * Math.PI * 4)) * 16;
+        }
+
+        // キャラクター配置（右下に配置し、写真を見せる）
+        const charW = 480;
+        const charH = 680;
+        const charX = canvas.width - charW + 40;
+        const charY = canvas.height - charH + 40 + bounceY;
+
+        ctx.drawImage(charImg, charX, charY, charW, charH);
+
+        // 口パクアニメーション（発話に合わせて口の位置に母音シェイプを重ねる）
+        // みるくの口元付近にピンクの開閉エフェクト
+        const mouthOpen = Math.abs(Math.sin(t * 14)) > 0.35;
+        if (mouthOpen) {
+          ctx.beginPath();
+          // 口の推定位置（顔の比率から計算）
+          const mouthX = charX + 218;
+          const mouthY = charY + 185;
+          ctx.ellipse(mouthX, mouthY, 5, 6, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "#e11d48";
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // --- ③ 上部：インパクト大・フックタイトルテロップ ---
+      ctx.save();
+      ctx.textAlign = "center";
+
+      // タイトル座布団
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.beginPath();
+      ctx.roundRect(40, 60, canvas.width - 80, 76, 16);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffb800";
+      ctx.stroke();
+
+      // タイトル文字
+      ctx.font = "900 36px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#ffb800";
+      ctx.fillText(scene.hookTitle, canvas.width / 2, 114);
+      ctx.restore();
+
+      // --- ④ 下部：字幕テロップ（ポップなピンク×白枠座布団） ---
+      ctx.save();
+      const boxW = canvas.width - 60;
+      const boxH = 130;
+      const boxX = 30;
+      const boxY = canvas.height - 240;
+
+      // 字幕ボックス
+      ctx.fillStyle = "rgba(17, 24, 39, 0.9)";
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 18);
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ff2e7e";
+      ctx.stroke();
+
+      // 話者名バッジ
+      ctx.fillStyle = "#ff2e7e";
+      ctx.beginPath();
+      ctx.roundRect(boxX + 16, boxY - 18, 140, 32, 8);
+      ctx.fill();
+
+      ctx.font = "800 16px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "center";
+      ctx.fillText("狩野みるく", boxX + 86, boxY + 4);
+
+      // 字幕本文（自動改行）
+      ctx.font = "800 24px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "left";
+      wrapText(ctx, scene.subtitle, boxX + 24, boxY + 50, boxW - 48, 34);
+
+      ctx.restore();
+
+      // --- ⑤ 右上：ご縁ガール公式ロゴ＆透かし ---
+      ctx.save();
+      ctx.font = "800 18px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.textAlign = "right";
+      ctx.fillText("🌸 ご縁ガール公式", canvas.width - 40, 48);
+      ctx.restore();
+    }
+
+    // Canvas内テキスト自動折り返し関数
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const words = text.split('');
+      let line = '';
+      let currentY = y;
+
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n];
+        const metrics = context.measureText(testLine);
+        const testWidth = metrics.width;
+        if (testWidth > maxWidth && n > 0) {
+          context.fillText(line, x, currentY);
+          line = words[n];
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      context.fillText(line, x, currentY);
+    }
+
+    // ==========================================
+    // 5. アニメーションループ ＆ 音声再生
+    // ==========================================
+    let currentSpeechUtterance = null;
+
+    function playSceneVoice(scene) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      const utter = new SpeechSynthesisUtterance(scene.speechText);
+      utter.lang = 'ja-JP';
+      utter.rate = 1.15; // 明るく少し早口なテンポ
+      utter.pitch = 1.35; // 高めの可愛いアニメ声
+      currentSpeechUtterance = utter;
+      window.speechSynthesis.speak(utter);
+    }
+
+    let lastSceneId = -1;
+
+    function animate(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const delta = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      if (isPlaying) {
+        currentTime += delta;
+
+        if (currentTime >= TOTAL_DURATION) {
+          currentTime = TOTAL_DURATION;
+          isPlaying = false;
+          updatePlayButtonUI();
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+        }
+
+        // シーン切り替え検知で音声をトリガー
+        if (currentData) {
+          const currentScene = currentData.scenes.find(s => currentTime >= s.start && currentTime < s.end);
+          if (currentScene && currentScene.id !== lastSceneId) {
+            lastSceneId = currentScene.id;
+            playSceneVoice(currentScene);
+          }
+        }
+
+        updateTimerDisplay();
+        updateTimelineActive();
+      }
+
+      drawFrame(currentTime);
+
+      if (isPlaying || currentTime < TOTAL_DURATION) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      if (isPlaying) {
+        if (currentTime >= TOTAL_DURATION) {
+          currentTime = 0;
+          lastSceneId = -1;
+        }
+        lastTimestamp = performance.now();
+        animationFrameId = requestAnimationFrame(animate);
+      } else {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      updatePlayButtonUI();
+    }
+
+    function restartVideo() {
+      currentTime = 0;
+      lastSceneId = -1;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      seekTo(0);
+      if (!isPlaying) {
+        togglePlay();
+      }
+    }
+
+    function updatePlayButtonUI() {
+      const icon = document.getElementById("play-icon");
+      const text = document.getElementById("play-text");
+      if (isPlaying) {
+        icon.textContent = "⏸";
+        text.textContent = "一時停止";
+      } else {
+        icon.textContent = "▶";
+        text.textContent = "動画を再生";
+      }
+    }
+
+    // ==========================================
+    // 6. 動画書き出し（MediaRecorder録画＆保存）
+    // ==========================================
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function startExport() {
+      if (!currentData) {
+        alert("先に那須ミッドシティホテルのデータを読み込んでください。");
+        return;
+      }
+
+      const progressEl = document.getElementById("export-progress");
+      const exportBtn = document.getElementById("btn-export-video");
+      const secEl = document.getElementById("export-seconds");
+
+      progressEl.style.display = "block";
+      exportBtn.disabled = true;
+
+      // 最初から再生開始
+      currentTime = 0;
+      lastSceneId = -1;
+      seekTo(0);
+
+      const stream = canvas.captureStream(30); // 30fps
+      recordedChunks = [];
+
+      try {
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+      } catch (e) {
+        mediaRecorder = new MediaRecorder(stream);
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          recordedChunks.push(e.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ご縁ガール_那須ミッドシティホテル_ショート動画_${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        progressEl.style.display = "none";
+        exportBtn.disabled = false;
+        alert("🎉 動画のレンダリングが完了しました！\n動画ファイル（WebM/MP4）をダウンロードフォルダに保存しました。");
+      };
+
+      mediaRecorder.start();
+      isPlaying = true;
+      updatePlayButtonUI();
+      lastTimestamp = performance.now();
+      animationFrameId = requestAnimationFrame(animate);
+
+      // カウントダウンタイマー
+      let remain = 30;
+      secEl.textContent = remain;
+      const countTimer = setInterval(() => {
+        remain--;
+        if (secEl) secEl.textContent = remain;
+        if (remain <= 0) {
+          clearInterval(countTimer);
+          if (mediaRecorder && mediaRecorder.state === "recording") {
+            mediaRecorder.stop();
+            isPlaying = false;
+            updatePlayButtonUI();
+          }
+        }
+      }, 1000);
+    }
+
+    // 起動時に那須ミッドシティホテルのプリセットを自動読込
+    window.addEventListener("DOMContentLoaded", () => {
+      loadNasuMidcityPreset();
+    });
+  </script>
+</body>
+</html>

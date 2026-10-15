@@ -48,6 +48,7 @@ function renderVideoProductionTab() {
 
       <div style="display: flex; align-items: center; gap: 10px;">
         <!-- 店舗絞り込み -->
+        <a href="../video-studio/index.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background: linear-gradient(135deg, #ff2e7e, #e11d48); color: #fff; font-weight: 800; font-size: 12px; height: 36px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-radius: 6px; padding: 0 14px; box-shadow: 0 2px 8px rgba(225,29,72,0.35);"><span>⚡</span> AIショート動画制作スタジオを開く (那須ホテル実機) ↗</a>
         <select id="select-video-filter-store" class="form-select" style="background: #fff; color: #0747a6; font-weight: 700; font-size: 12px; height: 36px;" onchange="handleVideoFilterStoreChange(this.value)">
           <option value="ALL" ${currentVideoFilterStore === "ALL" ? "selected" : ""}>🏢 全店舗表示</option>
           ${(() => {
