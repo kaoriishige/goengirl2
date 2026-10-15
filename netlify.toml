@@ -73,6 +73,11 @@
   to = "/touch/"
   status = 301
 
+[[redirects]]
+  from = "/video-studio"
+  to = "/video-studio/"
+  status = 301
+
 
 [[headers]]
   for = "/*"
