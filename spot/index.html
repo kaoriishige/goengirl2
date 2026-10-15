@@ -239,16 +239,6 @@
           <source id="invite-reference-video-source" src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
           お使いのブラウザでは動画を再生できません。
         </video>
-        
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 8px;">
-          <p style="margin: 0; font-size: 12.5px; color: #5e6c84;">
-            ※貴施設の素材（写真・こだわり）をもとに、上記のような30〜60秒の縦型ショート動画を制作・配信します。
-          </p>
-          <p class="learn-more" style="margin: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-            <a href="review.html" target="_blank" style="color: #16a34a; font-weight: 700; text-decoration: underline;">🎬 完成動画の確認・承認画面を見る ↗</a>
-            <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer">ご縁ガールについて詳しく見る ↗</a>
-          </p>
-        </div>
       </section>
       <form class="card" onsubmit="submitInvitationRegistration(event)">
         <h2 class="card-title"><span>🏢</span> 施設の基本情報</h2>
@@ -442,8 +432,23 @@
         <div class="form-group"><label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label><input id="reg-contact-email" type="email" class="form-input" required></div>
         <div class="form-group"><label class="form-label">電話番号（任意）</label><input id="reg-contact-phone" type="tel" class="form-input"></div>
 
+        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; margin-top: 20px; margin-bottom: 4px;">
+          <label style="font-size: 13.5px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #1e293b; font-weight: 700; line-height: 1.6;">
+            <input id="reg-confirm" type="checkbox" required checked style="margin-top: 3px; transform: scale(1.3); accent-color: #0284c7;">
+            <span>
+              入力内容は自社の公式情報（各種URLおよび登録内容）であり、ご縁ガールプロジェクトに参加するすべての提携企業・店舗が貴社の紹介動画を制作し、公式SNS等で配信することを許可・承諾します。<br>
+              <strong style="color: #0284c7; font-weight: 700; display: block; margin-top: 4px;">※トラブル防止のため、動画配信前に必ず事前に貴社へ確認用動画が届きます。貴社が内容を確認し、ご了承（承認）した後にのみ配信されます（完全無料・勝手な公開はありません）。</strong>
+            </span>
+          </label>
+        </div>
+        <div class="btn-group" style="margin-top: 20px;">
+          <button type="submit" class="btn btn-primary" id="btn-submit-registration" style="padding: 14px 28px; font-size: 16px; font-weight: 800; width: 100%; justify-content: center; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.3);">
+            <span>🚀 公式URLで使用許諾・登録する（動画制作へ進む）</span>
+          </button>
+        </div>
+
         <!-- 💡 参加企業・店舗として通常導入したい場合のLP案内 ＆ パネル来店メカニズム -->
-        <section style="background: linear-gradient(135deg, #fffafb 0%, #fff0f3 100%); border: 2px solid #f3b1bd; border-radius: 14px; padding: 24px 22px; margin: 26px 0; box-shadow: 0 6px 20px rgba(176,27,76,0.09);">
+        <section style="background: linear-gradient(135deg, #fffafb 0%, #fff0f3 100%); border: 2px solid #f3b1bd; border-radius: 14px; padding: 24px 22px; margin: 30px 0 10px 0; box-shadow: 0 6px 20px rgba(176,27,76,0.09);">
           
           <!-- ヘッダー：疑問を惹きつけるアイキャッチ -->
           <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
@@ -526,21 +531,6 @@
             </p>
           </div>
         </section>
-
-        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; margin-top: 20px; margin-bottom: 4px;">
-          <label style="font-size: 13.5px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #1e293b; font-weight: 700; line-height: 1.6;">
-            <input id="reg-confirm" type="checkbox" required checked style="margin-top: 3px; transform: scale(1.3); accent-color: #0284c7;">
-            <span>
-              入力内容は自社の公式情報（各種URLおよび登録内容）であり、ご縁ガールプロジェクトに参加するすべての提携企業・店舗が貴社の紹介動画を制作し、公式SNS等で配信することを許可・承諾します。<br>
-              <strong style="color: #0284c7; font-weight: 700; display: block; margin-top: 4px;">※トラブル防止のため、動画配信前に必ず事前に貴社へ確認用動画が届きます。貴社が内容を確認し、ご了承（承認）した後にのみ配信されます（完全無料・勝手な公開はありません）。</strong>
-            </span>
-          </label>
-        </div>
-        <div class="btn-group" style="margin-top: 20px;">
-          <button type="submit" class="btn btn-primary" id="btn-submit-registration" style="padding: 14px 28px; font-size: 16px; font-weight: 800; width: 100%; justify-content: center; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.3);">
-            <span>🚀 公式URLで使用許諾・登録する（動画制作へ進む）</span>
-          </button>
-        </div>
       </form>
       <!-- 運営窓口ご案内・お問い合わせ入力カード -->
       <section class="operator-card" style="background: #ffffff; border: 1.5px solid #0052cc; border-radius: 10px; padding: 18px 20px;">
