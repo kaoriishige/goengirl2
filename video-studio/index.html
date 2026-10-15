@@ -1042,12 +1042,6 @@
     }
 
     async function generateScriptWithOpenAI() {
-      const apiKey = getOpenAiKey();
-      if (!apiKey) {
-        configureOpenAiKey();
-        if (!getOpenAiKey()) return;
-      }
-
       const hpUrl = document.getElementById("input-hp-url").value || "https://www.nasu-midcity.com/";
       const googleUrl = document.getElementById("input-google-url").value || "https://maps.google.com/?cid=123456789";
       const snsUrl = document.getElementById("input-sns-url").value || "https://instagram.com/nasumidcity";
@@ -1058,7 +1052,38 @@
         btn.innerHTML = "<span>⏳</span> 台本生成中...";
       }
 
-      const promptText = `
+      let parsed = null;
+
+      // 1. まず Netlify Function（サーバーサイド安全プロキシ）を試行
+      try {
+        const netlifyRes = await fetch("/.netlify/functions/generate-script", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hpUrl, googleUrl, snsUrl })
+        });
+        if (netlifyRes.ok) {
+          const resData = await netlifyRes.json();
+          if (resData.scenes && Array.isArray(resData.scenes)) {
+            parsed = resData;
+          }
+        }
+      } catch (e) {
+        console.log("Netlify Function not available, trying direct API call...");
+      }
+
+      // 2. Netlify Function が使えない場合（ローカル直接起動など）、localStorageのキーで直接呼出
+      if (!parsed) {
+        let apiKey = getOpenAiKey();
+        if (!apiKey) {
+          configureOpenAiKey();
+          apiKey = getOpenAiKey();
+          if (!apiKey) {
+            if (btn) { btn.disabled = false; btn.innerHTML = "<span>🤖</span> OpenAIで台本生成"; }
+            return;
+          }
+        }
+
+        const promptText = `
 あなたはSNSショート動画（TikTok, YouTube Shorts, Instagram Reels）で大ヒットを連発するプロの放送作家です。
 以下の店舗情報をもとに、キャラクター「狩野みるく（那須塩原市守護ガール、元気で親しみやすい）」が1人で店舗を紹介する、30秒（5シーン）のショート動画台本をJSON形式で作成してください。
 
@@ -1088,73 +1113,64 @@
       "bgImageSrc": "../assets/nasu_midcity_exterior.jpg",
       "action": "surprise",
       "zoomType": "in"
-    },
-    ...計5シーン
+    }
   ]
 }
 `;
 
-      try {
-        const response = await fetch("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + getOpenAiKey()
-          },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            messages: [{ role: "user", content: promptText }],
-            temperature: 0.7,
-            response_format: { type: "json_object" }
-          })
-        });
-
-        const resData = await response.json();
-        if (resData.error) {
-          throw new Error(resData.error.message || "OpenAI API Error");
-        }
-
-        const content = resData.choices[0].message.content;
-        const parsed = JSON.parse(content);
-
-        if (parsed.scenes && Array.isArray(parsed.scenes)) {
-          // 画像パスのフォールバック補正
-          const bgImgs = [
-            "../assets/nasu_midcity_exterior.jpg",
-            "../assets/nasu_midcity_exterior.jpg",
-            "../assets/nasu_midcity_room.jpg",
-            "../assets/nasu_midcity_breakfast.jpg",
-            "../assets/nasu_midcity_exterior.jpg"
-          ];
-          parsed.scenes.forEach((s, i) => {
-            if (!s.bgImageSrc) s.bgImageSrc = bgImgs[i % bgImgs.length];
-            s.speechText = s.subtitle;
+        try {
+          const directRes = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + apiKey
+            },
+            body: JSON.stringify({
+              model: "gpt-4o-mini",
+              messages: [{ role: "user", content: promptText }],
+              temperature: 0.7,
+              response_format: { type: "json_object" }
+            })
           });
 
-          currentData.scenes = parsed.scenes;
-          preloadImages(currentData);
-          renderTimelineUI();
-          currentTime = 0;
-          drawFrame(0);
-          alert("🎉 OpenAI (GPT-4o mini) による30秒ショート動画台本が自動生成されました！\nタイムラインとプレビューに反映されました。");
+          const resData = await directRes.json();
+          if (resData.error) throw new Error(resData.error.message || "OpenAI API Error");
+          parsed = JSON.parse(resData.choices[0].message.content);
+        } catch (err) {
+          console.error("Direct OpenAI Error:", err);
+          alert("⚠️ OpenAI API呼出中にエラーが発生しました:\n" + err.message + "\n\n※プリセットの台本でプレビューを続行できます。");
         }
-      } catch (err) {
-        console.error("OpenAI Error:", err);
-        alert("⚠️ OpenAI API呼出中にエラーが発生しました:\n" + err.message + "\n\n※プリセットの台本でプレビューを続行できます。");
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = "<span>🤖</span> OpenAIで台本生成";
-        }
+      }
+
+      if (parsed && parsed.scenes && Array.isArray(parsed.scenes)) {
+        const bgImgs = [
+          "../assets/nasu_midcity_exterior.jpg",
+          "../assets/nasu_midcity_exterior.jpg",
+          "../assets/nasu_midcity_room.jpg",
+          "../assets/nasu_midcity_breakfast.jpg",
+          "../assets/nasu_midcity_exterior.jpg"
+        ];
+        parsed.scenes.forEach((s, i) => {
+          if (!s.bgImageSrc) s.bgImageSrc = bgImgs[i % bgImgs.length];
+          s.speechText = s.subtitle;
+        });
+
+        currentData.scenes = parsed.scenes;
+        preloadImages(currentData);
+        renderTimelineUI();
+        currentTime = 0;
+        drawFrame(0);
+        alert("🎉 OpenAI (GPT-4o mini) による30秒ショート動画台本が自動生成されました！\nタイムラインとプレビューに反映されました。");
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = "<span>🤖</span> OpenAIで台本生成";
       }
     }
 
     // 起動時に那須ミッドシティホテルのプリセットを自動読込
     window.addEventListener("DOMContentLoaded", () => {
-      // .env記載のAPIキーをlocalStorage初期値に設定（利便性のため）
-      if (!localStorage.getItem("OPENAI_API_KEY")) {
-        localStorage.setItem("OPENAI_API_KEY", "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");
-      }
       updateOpenAiStatusUI();
       loadNasuMidcityPreset();
     });
