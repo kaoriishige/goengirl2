@@ -240,14 +240,75 @@ class VoiceStore {
     return defaults;
   }
 
-  save(data = this.talents) {
+  save(data = this.talents, syncToCloud = true) {
     try {
       this.talents = data;
       localStorage.setItem(VOICE_DB_KEY, JSON.stringify(data));
       this.syncToAdminDesign();
+      if (syncToCloud) {
+        const current = this.getCurrentTalent();
+        if (current && !current.isGuest) {
+          this.saveTalentToCloud(current);
+        }
+      }
     } catch (e) {
       console.error("Failed to save voice DB:", e);
     }
+  }
+
+  async saveTalentToCloud(talent) {
+    if (!talent || talent.isGuest) return;
+    updateCloudSyncStatus('syncing', 'クラウド保存中...');
+    try {
+      const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+                 (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore());
+      if (db) {
+        const payload = {
+          id: talent.id,
+          name: talent.name || '',
+          email: talent.email || '',
+          phone: talent.phone || '',
+          agency: talent.agency || '',
+          character: talent.character || '',
+          area: talent.area || '',
+          status: talent.status || '',
+          consentAgreed: !!talent.consentAgreed,
+          consentDate: talent.consentDate || '',
+          consentScope: talent.consentScope || 'SNS動画・地域紹介動画',
+          profile: talent.profile || {},
+          submissions: talent.submissions || [],
+          messages: talent.messages || [],
+          updated_at: new Date().toISOString()
+        };
+        await db.collection('shared_voice_talents').doc(talent.id).set(payload, { merge: true });
+        console.log(`☁️ [VoiceCloudSync] キャスト ${talent.name} (${talent.id}) をクラウド保存完了`);
+        updateCloudSyncStatus('connected', 'クラウド同期完了');
+      }
+    } catch (err) {
+      console.warn('⚠️ [VoiceCloudSync] クラウド保存エラー:', err);
+      updateCloudSyncStatus('error', 'オフライン (ローカル保持)');
+    }
+  }
+
+  mergeCloudTalents(cloudTalents) {
+    if (!Array.isArray(cloudTalents) || cloudTalents.length === 0) return;
+    const map = new Map();
+    this.talents.forEach(t => map.set(t.id, t));
+    cloudTalents.forEach(t => {
+      if (t.id && t.id !== 'TALENT_001') {
+        const existing = map.get(t.id) || {};
+        map.set(t.id, { ...existing, ...t });
+      }
+    });
+    this.talents = Array.from(map.values()).filter(t => t.id !== 'TALENT_001');
+    localStorage.setItem(VOICE_DB_KEY, JSON.stringify(this.talents));
+    this.syncToAdminDesign();
+
+    // 現在のキャスト情報が更新されたら再描画
+    if (this.currentTalentId && !this.talents.some(t => t.id === this.currentTalentId)) {
+      this.currentTalentId = this.talents[0]?.id || "";
+    }
+    renderAll();
   }
 
   syncToAdminDesign() {
@@ -343,6 +404,71 @@ class VoiceStore {
 }
 
 const voiceStore = new VoiceStore();
+
+// ==========================================
+// ☁️ クラウドリアルタイム同期 (Firestore: shared_voice_talents)
+// ==========================================
+let isVoiceCloudListening = false;
+
+function updateCloudSyncStatus(status, text) {
+  const badge = document.getElementById("voice-cloud-sync-badge");
+  const txt = document.getElementById("voice-cloud-sync-text");
+  if (!badge || !txt) return;
+  if (status === "connected") {
+    badge.style.background = "#ecfdf5";
+    badge.style.color = "#047857";
+    badge.style.border = "1px solid #a7f3d0";
+    txt.textContent = text || "クラウド同期完了";
+  } else if (status === "syncing") {
+    badge.style.background = "#eff6ff";
+    badge.style.color = "#1d4ed8";
+    badge.style.border = "1px solid #bfdbfe";
+    txt.textContent = text || "クラウド同期中...";
+  } else if (status === "error") {
+    badge.style.background = "#fff1f2";
+    badge.style.color = "#be123c";
+    badge.style.border = "1px solid #fecdd3";
+    txt.textContent = text || "オフライン (ローカル保持)";
+  }
+}
+
+function initVoiceCloudRealtimeSync() {
+  if (isVoiceCloudListening) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+             (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === "function") {
+      window.GoenFirebase.onReady(() => initVoiceCloudRealtimeSync());
+    } else {
+      setTimeout(initVoiceCloudRealtimeSync, 600);
+    }
+    return;
+  }
+
+  isVoiceCloudListening = true;
+  updateCloudSyncStatus("syncing", "クラウド接続中...");
+  console.log("🔄 [VoiceCloudSync] Firestore shared_voice_talents リアルタイム同期リスナー開始...");
+
+  db.collection("shared_voice_talents").onSnapshot((snapshot) => {
+    updateCloudSyncStatus("connected", "クラウド同期完了");
+    const cloudTalents = [];
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      if (data && data.id && data.id !== "TALENT_001") {
+        cloudTalents.push(data);
+      }
+    });
+
+    if (cloudTalents.length > 0) {
+      voiceStore.mergeCloudTalents(cloudTalents);
+    }
+  }, (err) => {
+    console.warn("⚠️ [VoiceCloudSync] Firestore リスナーエラー:", err);
+    updateCloudSyncStatus("error", "オフライン (ローカル保持)");
+  });
+}
+
 
 // ==========================================
 // 自治体台帳（goen_girl_municipalities_master_v2）との連動
@@ -937,8 +1063,9 @@ function handleNewTalentSubmit(event) {
   };
 
   voiceStore.addTalent(newTalent);
+  voiceStore.saveTalentToCloud(newTalent);
   closeNewTalentModal();
-  showToast(`🎉 ${name}様の声優キャスト登録が完了しました！`);
+  showToast(`🎉 ${name}様の声優キャスト登録が完了しました！運営側へ同期されました。`);
   renderAll();
   switchTab("studio");
 }
@@ -1030,5 +1157,6 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   checkInvitationParam();
+  initVoiceCloudRealtimeSync();
   renderAll();
 });

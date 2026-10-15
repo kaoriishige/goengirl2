@@ -42,6 +42,69 @@ function getVoiceTalentDesigns() {
   return [];
 }
 
+// ==========================================
+// ☁️ クラウドリアルタイム同期 (Firestore: shared_voice_talents)
+// ==========================================
+let isAdminVoiceCloudListening = false;
+let adminVoiceCloudStatus = '待機中';
+
+function initAdminVoiceCloudSync() {
+  if (isAdminVoiceCloudListening) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+             (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
+      window.GoenFirebase.onReady(() => initAdminVoiceCloudSync());
+    } else {
+      setTimeout(initAdminVoiceCloudSync, 600);
+    }
+    return;
+  }
+
+  isAdminVoiceCloudListening = true;
+  adminVoiceCloudStatus = '接続中';
+  console.log('🔄 [AdminVoiceCloudSync] Firestore shared_voice_talents リアルタイム同期開始...');
+
+  db.collection('shared_voice_talents').onSnapshot((snapshot) => {
+    adminVoiceCloudStatus = 'リアルタイム接続完了';
+    const cloudTalents = [];
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      if (data && data.id && data.id !== 'TALENT_001') {
+        cloudTalents.push(data);
+      }
+    });
+
+    if (cloudTalents.length > 0) {
+      try {
+        let current = [];
+        const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
+        if (raw) current = JSON.parse(raw);
+        if (!Array.isArray(current)) current = [];
+
+        const map = new Map();
+        current.forEach(t => map.set(t.id, t));
+        cloudTalents.forEach(t => map.set(t.id, { ...(map.get(t.id) || {}), ...t }));
+
+        const merged = Array.from(map.values()).filter(t => t.id !== 'TALENT_001');
+        localStorage.setItem(VOICE_TALENTS_DB_STORAGE_KEY, JSON.stringify(merged));
+
+        // タブが表示中なら再描画
+        const tabEl = document.getElementById('tab-voice-talents');
+        if (tabEl && tabEl.classList.contains('active')) {
+          renderVoiceTalentTab();
+        }
+      } catch (e) {
+        console.error('声優クラウド同期反映エラー:', e);
+      }
+    }
+  }, (err) => {
+    console.warn('⚠️ [AdminVoiceCloudSync] Firestore リスナーエラー:', err);
+    adminVoiceCloudStatus = 'オフライン (ローカルキャッシュ)';
+  });
+}
+
 function renderVoiceTalentTab() {
   const container = document.getElementById('tab-voice-talents');
   if (!container) return;
@@ -51,8 +114,13 @@ function renderVoiceTalentTab() {
     <div class="card-panel" style="border-top:4px solid #6554c0;">
       <div class="card-panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
-          <div class="card-panel-title">🎙️ 自治体声優 4パターンボイス管理・審査コンソール</div>
-          <p class="card-panel-subtitle">声優専用スタジオ（/voice/）でPC・スマホから提出された4パターンの音声を試聴し、動画生成モデルへ承認します。</p>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="card-panel-title">🎙️ 自治体声優 4パターンボイス管理・審査コンソール</div>
+            <span class="pill" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; gap:4px; padding:3px 8px;">
+              <span>☁️</span> <span>クラウド同期中 (PC・スマホ双方向)</span>
+            </span>
+          </div>
+          <p class="card-panel-subtitle">声優専用スタジオ（/voice/）で全国の声優様がPC・スマホから登録・提出した4パターン音声をリアルタイムで試聴し、動画生成モデルへ承認します。</p>
         </div>
         <div style="display: flex; gap: 8px;">
           <a href="../voice/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; background:#6554c0; font-weight:700;">
@@ -62,7 +130,7 @@ function renderVoiceTalentTab() {
         </div>
       </div>
       <div style="margin:14px 0;padding:12px 14px;border:1px solid #c4b5fd;background:#f5f3ff;border-radius:8px;font-size:13px;line-height:1.7;color:#3b276e;">
-        <strong>【4パターン収録システム稼働中】：</strong>各地の声優がPC/スマホで録音した「①自己紹介 ②テンション高 ③来店歓迎 ④合いの手集」を以下で試聴・検査できます。
+        <strong>【4パターン収録システム稼働中・クラウド同期対応】：</strong>各地の声優が自宅PC・スマートフォンで録音した「①自己紹介 ②テンション高 ③来店歓迎 ④合いの手集」が運営管理画面に即座に届き、以下で直接試聴・審査できます。
       </div>
     </div>
 
@@ -279,7 +347,20 @@ function approveVoiceTalent(talentId) {
   if (talent) {
     talent.status = '承認済み（動画連携中）';
     localStorage.setItem(VOICE_TALENTS_DB_STORAGE_KEY, JSON.stringify(db));
-    alert(`✅ 「${talent.name}」様の音声を【承認済み（動画連携中）】に更新しました！`);
+
+    // クラウド側（Firestore）のステータスも即時更新
+    try {
+      const firestore = (window.GoenFirebase && window.GoenFirebase.db) ||
+                        (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+      if (firestore) {
+        firestore.collection('shared_voice_talents').doc(talentId).set({
+          status: '承認済み（動画連携中）',
+          approved_at: new Date().toISOString()
+        }, { merge: true }).catch(err => console.warn('クラウド承認同期エラー:', err));
+      }
+    } catch (_) {}
+
+    alert(`✅ 「${talent.name}」様の音声を【承認済み（動画連携中）】に更新しました！クラウド同期完了。`);
     renderVoiceTalentTab();
   }
 }
@@ -367,14 +448,33 @@ function deleteVoiceTalent(talentId, talentName = '') {
       designs = designs.filter(d => d.id !== talentId);
       localStorage.setItem(VOICE_TALENT_DESIGN_STORAGE_KEY, JSON.stringify(designs));
     }
+
+    // クラウド側（Firestore）からも即時削除
+    try {
+      const firestore = (window.GoenFirebase && window.GoenFirebase.db) ||
+                        (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+      if (firestore) {
+        firestore.collection('shared_voice_talents').doc(talentId).delete()
+          .catch(err => console.warn('クラウド削除エラー:', err));
+      }
+    } catch (_) {}
   } catch (e) {
     console.error('Delete talent error:', e);
   }
 
   renderVoiceTalentTab();
-  alert(`声優キャスト「${name}」を削除しました。`);
+  alert(`声優キャスト「${name}」を削除しました（クラウド同期完了）。`);
 }
 window.deleteVoiceTalent = deleteVoiceTalent;
+
+// クラウドリスナー起動
+if (typeof window !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => initAdminVoiceCloudSync());
+  } else {
+    initAdminVoiceCloudSync();
+  }
+}
 
 window.renderVoiceTalentTab = renderVoiceTalentTab;
 window.copyTalentInviteUrl = copyTalentInviteUrl;

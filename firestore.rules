@@ -146,6 +146,11 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // 自治体声優 リアルタイム同期 (声優ポータル/運営管理PC双方向完全同期)
+    match /shared_voice_talents/{talentId} {
+      allow read, write: if true;
+    }
+
     // =================================================================
     // 5. 月間動画プロジェクト (video_projects, monthly_content_plans)
     // =================================================================
