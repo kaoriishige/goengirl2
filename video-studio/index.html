@@ -464,20 +464,23 @@
 
       <!-- 神クオリティ動画 バリエーション選択タブ -->
       <div class="video-tab-group">
-        <button type="button" class="btn-video-tab active" id="tab-v1" onclick="switchVideoPreset('v1')">
+        <button type="button" class="btn-video-tab active" id="tab-ai_new" onclick="switchVideoPreset('ai_new')">
+          ⚡ AI完全制作 新作 (43s)
+        </button>
+        <button type="button" class="btn-video-tab" id="tab-v1" onclick="switchVideoPreset('v1')">
           🌟 駅西口〜到着 (30s)
         </button>
         <button type="button" class="btn-video-tab" id="tab-v2" onclick="switchVideoPreset('v2')">
-          🎡 ハイランドパーク (40s)
+          🎡 遊園地観光 (40s)
         </button>
         <button type="button" class="btn-video-tab" id="tab-v3" onclick="switchVideoPreset('v3')">
-          🌄 恋人の聖地展望台 (63s)
+          🌄 展望台編 (63s)
         </button>
       </div>
 
       <!-- スマホ枠 -->
       <div class="player-wrapper">
-        <video id="mainVideo" src="../assets/nasu-midcity-demo-03-web.mp4" playsinline preload="auto" loop></video>
+        <video id="mainVideo" src="../assets/nasu_midcity_ai_production_new.mp4" playsinline preload="auto" loop></video>
         <canvas id="overlayCanvas" width="720" height="1280"></canvas>
       </div>
 
@@ -560,6 +563,20 @@
     // (Google Flow / Kling AI 生成による最高峰クオリティ実演動画)
     // ==========================================
     const VIDEO_PRESETS = {
+      ai_new: {
+        id: "ai_new",
+        title: "AI完全生成！那須ミッドシティホテル掛け合い新作ショート",
+        duration: 43,
+        src: "../assets/nasu_midcity_ai_production_new.mp4",
+        badge: "⚡ AI完全制作 新作動画 (OpenAI TTS×実写合成)",
+        scenes: [
+          { id: 1, start: 0, end: 9.0, speaker: "milk", tag: "🏨 駅西口徒歩3分", hookTitle: "那須塩原駅 西口徒歩3分！", subtitle: "那須塩原駅西口から徒歩3分の那須ミッドシティホテルをご案内！" },
+          { id: 2, start: 9.0, end: 18.0, speaker: "moo", tag: "🛏️ 広々清潔客室", hookTitle: "広々清潔！全室Wi-Fi完備", subtitle: "ベッドもふかふかで出張にも旅行にも超快適だモー！" },
+          { id: 3, start: 18.0, end: 27.0, speaker: "milk", tag: "🍳 朝食バイキング", hookTitle: "絶品！地元野菜の朝食バイキング", subtitle: "レストラン『オールヴォワール』の朝食ビュッフェが大人気！" },
+          { id: 4, start: 27.0, end: 35.0, speaker: "moo", tag: "🚗 駐車場無料", hookTitle: "普通車駐車場無料！観光の拠点に", subtitle: "普通車の駐車場は完全無料！ロビーには等身大のみるくもいるモー！" },
+          { id: 5, start: 35.0, end: 43.0, speaker: "milk", tag: "🌸 公式予約誘導", hookTitle: "公式サイトからの予約がお得！", subtitle: "那須の旅やお仕事の拠点ならここで決まり！公式サイトから予約してね！" }
+        ]
+      },
       v1: {
         id: "v1",
         title: "那須塩原駅西口〜ホテル到着・ひと休み編",
@@ -1205,10 +1222,10 @@
       }
     }
 
-    // 起動時に那須ミッドシティホテルの神クオリティ動画プリセットを自動読込
+    // 起動時にAI完全新作生成動画プリセットを自動読込
     window.addEventListener("DOMContentLoaded", () => {
       updateOpenAiStatusUI();
-      switchVideoPreset('v1');
+      switchVideoPreset('ai_new');
     });
   </script>
 </body>
