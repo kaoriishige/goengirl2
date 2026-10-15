@@ -3889,29 +3889,41 @@ function generateAdminGoogleMeetUrl() {
   return `https://meet.google.com/${r(3)}-${r(4)}-${r(3)}`;
 }
 
-// 🎯 第1希望または第2希望で面談を確定する
+// 🎯 第1希望または第2希望で面談・訪問を確定する
 function confirmMeetingWithChoice(meetingId, choiceNumber) {
   const db = getMeetingsDb();
   const m = db.find(x => x.id === meetingId);
   if (!m) return;
 
+  const isVisit = m.meetingType === "visit";
   const choice = (choiceNumber === 1) ? (m.preferred1 || { date: m.date, time: m.time }) : (m.preferred2 || { date: m.date, time: m.time });
   if (!choice || !choice.date) {
     alert("該当の希望日時データが見つかりませんでした。");
     return;
   }
 
-  if (!confirm(`【${m.company}】様の面談を\n第${choiceNumber}希望：${choice.date} ${choice.time} で確定し、Google Meet URLを発行しますか？`)) {
+  const typeName = isVisit ? "現地訪問相談（貴店へ訪問）" : "オンライン面談（Google Meet）";
+  const confirmMsg = isVisit
+    ? `【${m.company}】様の【現地訪問相談】を\n第${choiceNumber}希望：${choice.date} ${choice.time}\n訪問先：${m.address || "貴店所在地"}\nで確定しますか？`
+    : `【${m.company}】様の【オンライン面談】を\n第${choiceNumber}希望：${choice.date} ${choice.time} で確定し、Google Meet URLを発行しますか？`;
+
+  if (!confirm(confirmMsg)) {
     return;
   }
 
-  // Meet URLを新規発行（未発行の場合）
-  if (!m.meetUrl) {
-    m.meetUrl = generateAdminGoogleMeetUrl();
+  if (isVisit) {
+    m.meetUrl = m.address ? `現地訪問先: ${m.address}` : "現地ご訪問（貴店所在地）";
+    m.status = "確定（訪問待ち）";
+  } else {
+    // Meet URLを新規発行（未発行の場合）
+    if (!m.meetUrl || !m.meetUrl.startsWith("http")) {
+      m.meetUrl = generateAdminGoogleMeetUrl();
+    }
+    m.status = "確定（面談待ち）";
   }
+
   m.date = choice.date;
   m.time = choice.time;
-  m.status = "確定（面談待ち）";
   m.confirmedChoice = choiceNumber;
 
   saveMeetingsDb(db);
@@ -3929,7 +3941,7 @@ function renderMeetingsAll() {
 
   // KPI集計
   const pendingRequests = meetings.filter(m => m.status.includes("仮予約") || m.status.includes("調整中")).length;
-  const pendingCount = meetings.filter(m => m.status.includes("面談待ち") || m.status.includes("確定")).length;
+  const pendingCount = meetings.filter(m => m.status.includes("待ち") || m.status.includes("確定")).length;
   const convertedCount = meetings.filter(m => m.status.includes("契約移行") || m.status.includes("成約")).length;
   const totalCount = meetings.length;
 
@@ -3952,17 +3964,24 @@ function renderMeetingsAll() {
   });
 
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:32px; color:#888;">該当する面談データはありません。「＋ 面談を手動登録」から登録してください。</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:32px; color:#888;">該当する面談・訪問予約データはありません。「＋ 面談・訪問を手動登録」から登録してください。</td></tr>';
     return;
   }
 
   tbody.innerHTML = filtered.map(m => {
     const isPendingRequest = m.status.includes("仮予約") || m.status.includes("調整中");
+    const isVisit = m.meetingType === "visit";
+
+    const typeBadge = isVisit
+      ? '<span style="display:inline-block; font-size:11px; font-weight:800; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:12px; margin-bottom:4px;">🚗 現地訪問相談</span>'
+      : '<span style="display:inline-block; font-size:11px; font-weight:800; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 8px; border-radius:12px; margin-bottom:4px;">💻 オンライン面談</span>';
+
     let statusBadge = "";
     if (isPendingRequest) {
       statusBadge = '<span style="display:inline-block; font-size:11px; font-weight:700; color:#b45309; background:#fef3c7; border:1px solid #fde68a; padding:3px 8px; border-radius:12px;">⏳ 日程調整中（仮予約）</span>';
-    } else if (m.status.includes("面談待ち") || m.status.includes("確定")) {
-      statusBadge = '<span class="status-pill status-pending" style="font-size:11px;">🟢 確定（面談待ち）</span>';
+    } else if (m.status.includes("待ち") || m.status.includes("確定")) {
+      const waitLabel = isVisit ? "🚗 確定（訪問待ち）" : "🟢 確定（面談待ち）";
+      statusBadge = `<span class="status-pill status-pending" style="font-size:11px;">${waitLabel}</span>`;
     } else if (m.status.includes("完了")) {
       statusBadge = '<span class="status-pill status-active" style="font-size:11px;">✔ ' + escapeHtml(m.status) + '</span>';
     } else {
@@ -3973,6 +3992,7 @@ function renderMeetingsAll() {
     let dateCellHtml = "";
     if (isPendingRequest && m.preferred1) {
       dateCellHtml = `
+        <div style="margin-bottom:4px;">${typeBadge}</div>
         <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 8px; font-size:12px;">
           <div style="color:#0052cc; font-weight:700;">【第1希望】</div>
           <div style="font-weight:700; color:#0f172a;">${escapeHtml(m.preferred1.date)} ${escapeHtml(m.preferred1.time)}</div>
@@ -3984,15 +4004,30 @@ function renderMeetingsAll() {
     } else {
       const choiceText = m.confirmedChoice ? `<span style="font-size:10px; color:#059669; font-weight:700; background:#ecfdf5; padding:1px 5px; border-radius:4px; margin-left:4px;">(第${m.confirmedChoice}希望で確定)</span>` : "";
       dateCellHtml = `
+        <div style="margin-bottom:4px;">${typeBadge}</div>
         <div style="font-weight:700; color:#172b4d;">${escapeHtml(m.date)} ${choiceText}</div>
         <div style="font-weight:800; color:#0052cc; font-size:13px; margin-top:2px;">${escapeHtml(m.time)} (1時間)</div>
         <small style="color:#6b778c;">申込: ${escapeHtml(m.createdAt || "-")}</small>
       `;
     }
 
-    // Meetセル
+    // Meet / 訪問先セル
     let meetCellHtml = "";
-    if (m.meetUrl) {
+    if (isVisit) {
+      const addressDisplay = m.address || "貴店所在地（未登録）";
+      const mapLink = m.address ? `
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.address)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="font-size:11px; padding:3px 8px; text-decoration:none; display:inline-flex; align-items:center; gap:4px; width:fit-content; margin-top:4px;">
+          <span>🗺️</span> Googleマップ ↗
+        </a>
+      ` : "";
+      meetCellHtml = `
+        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:6px 8px; font-size:11px; line-height:1.4;">
+          <div style="font-weight:700; color:#065f46; margin-bottom:2px;">🚗 現地ご訪問</div>
+          <div style="color:#1e293b; word-break:break-all;">📍 ${escapeHtml(addressDisplay)}</div>
+          ${mapLink}
+        </div>
+      `;
+    } else if (m.meetUrl && m.meetUrl.startsWith("http")) {
       meetCellHtml = `
         <div style="display:flex; flex-direction:column; gap:4px;">
           <a href="${m.meetUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#047857; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; font-weight:700;">
@@ -4014,10 +4049,10 @@ function renderMeetingsAll() {
     if (isPendingRequest) {
       actionCellHtml = `
         <div style="display:flex; flex-direction:column; gap:4px;">
-          <button class="btn btn-sm" style="background:#059669; color:#fff; font-weight:700; font-size:11px; padding:6px; border-radius:6px; cursor:pointer;" onclick="confirmMeetingWithChoice('${m.id}', 1)" title="第1希望の日時で面談を確定する">
+          <button class="btn btn-sm" style="background:#059669; color:#fff; font-weight:700; font-size:11px; padding:6px; border-radius:6px; cursor:pointer;" onclick="confirmMeetingWithChoice('${m.id}', 1)" title="第1希望の日時で確定する">
             🟢 第1希望で確定
           </button>
-          <button class="btn btn-sm" style="background:#0284c7; color:#fff; font-weight:700; font-size:11px; padding:6px; border-radius:6px; cursor:pointer;" onclick="confirmMeetingWithChoice('${m.id}', 2)" title="第2希望の日時で面談を確定する">
+          <button class="btn btn-sm" style="background:#0284c7; color:#fff; font-weight:700; font-size:11px; padding:6px; border-radius:6px; cursor:pointer;" onclick="confirmMeetingWithChoice('${m.id}', 2)" title="第2希望の日時で確定する">
             🔵 第2希望で確定
           </button>
           <button class="btn btn-sm" style="background:#fee2e2; color:#b91c1c; font-size:11px; border:1px solid #fecaca;" onclick="deleteMeeting('${m.id}')" title="この仮予約を削除">
@@ -4037,7 +4072,7 @@ function renderMeetingsAll() {
           <button class="btn btn-sm" style="background:#f1f5f9; color:#475569; font-size:11px;" onclick="advanceMeetingStatus('${m.id}')">
             ステータス切替
           </button>
-          <button class="btn btn-sm" style="background:#fee2e2; color:#b91c1c; font-size:11px; border:1px solid #fecaca;" onclick="deleteMeeting('${m.id}')" title="この面談を削除">
+          <button class="btn btn-sm" style="background:#fee2e2; color:#b91c1c; font-size:11px; border:1px solid #fecaca;" onclick="deleteMeeting('${m.id}')" title="この予約を削除">
             🗑️ 削除
           </button>
         </div>
@@ -4073,9 +4108,48 @@ function copyMeetingReminder(meetingId, isJustConfirmed = false) {
   const m = db.find(x => x.id === meetingId);
   if (!m) return;
 
-  const titlePrefix = isJustConfirmed ? "【面談確定】" : "【日程ご案内】";
+  const isVisit = m.meetingType === "visit";
+  let text = "";
 
-  const text = `${m.company}
+  if (isVisit) {
+    // 訪問相談用メール文面
+    text = `${m.company}
+${m.contactName} 様
+
+いつも大変お世話になっております。
+企業・店舗の魅力をカタチにするキャラクターIP「ご縁ガール」プロジェクト
+運営事務局（ティーズデリー）代表の菊地です。
+
+この度は、現地訪問相談（対面でのお打ち合わせ）にお申し込みいただき、誠にありがとうございます。
+ご希望いただきました日程を確認し、以下の日時でご訪問を確定いたしましたのでご案内申し上げます。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+■ 訪問打ち合わせ日時: ${m.date} ${m.time} (所要1時間)
+■ 形式: 現地ご訪問（対面お打ち合わせ）
+■ 訪問先: 貴店・貴社（${m.address || "ご指定の所在地"}）
+■ ご対応者: 代表　菊地 孝史
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+当日は私（代表・菊地）が直接貴店へお伺いいたします。
+等身大パネルの実物仕様や、地域コラボグッズ・ショート動画を活用した集客事例などを持参の上、
+貴店の魅力を発信する最適なプランについて詳しくご相談・ご提案させていただきます。
+（※訪問対応エリア：栃木県内、福島県南〜郡山市まで）
+
+何か日時のご都合や事前にご質問などがございましたら、本メールまたはお電話（090-1056-8611）までお気軽にご連絡ください。
+当日お会いできますことを心より楽しみにしております。
+
+どうぞよろしくお願い申し上げます。
+
+--------------------------------------------------
+ご縁ガール運営事務局 (ティーズデリー)
+代表　菊地 孝史
+TEL: 090-1056-8611
+Mail: goengirl.ipc@gmail.com
+URL: https://goengirl.com/lp/
+--------------------------------------------------`;
+  } else {
+    // オンライン面談用メール文面
+    text = `${m.company}
 ${m.contactName} 様
 
 いつも大変お世話になっております。
@@ -4106,10 +4180,15 @@ TEL: 090-1056-8611
 Mail: goengirl.ipc@gmail.com
 URL: https://goengirl.com/lp/
 --------------------------------------------------`;
+  }
 
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() => {
-      alert(`🎉 【${m.company}様宛て】の面談確定案内メール文面をコピーしました！\n\n■ 確定日時: ${m.date} ${m.time}\n■ Meet URL: ${m.meetUrl}\n\nメールソフトに貼り付けてそのまま送信していただけます。`);
+      if (isVisit) {
+        alert(`🎉 【${m.company}様宛て】の現地訪問確定案内メール文面をコピーしました！\n\n■ 訪問日時: ${m.date} ${m.time}\n■ 訪問先: ${m.address || "貴店所在地"}\n\nメールソフトに貼り付けてそのまま送信していただけます。`);
+      } else {
+        alert(`🎉 【${m.company}様宛て】のオンライン面談確定案内メール文面をコピーしました！\n\n■ 確定日時: ${m.date} ${m.time}\n■ Meet URL: ${m.meetUrl}\n\nメールソフトに貼り付けてそのまま送信していただけます。`);
+      }
     });
   } else {
     prompt("下記をコピーしてメール送信してください:", text);
@@ -4231,6 +4310,8 @@ function clearAllMeetings() {
 function submitAdminMeeting(e) {
   e.preventDefault();
 
+  const meetingType = document.querySelector('input[name="adm_m_type"]:checked')?.value || "online";
+  const isVisit = meetingType === "visit";
   const date = document.getElementById("adm-m-date").value;
   const time = document.getElementById("adm-m-time").value;
   const company = document.getElementById("adm-m-company").value.trim();
@@ -4240,23 +4321,29 @@ function submitAdminMeeting(e) {
   const address = document.getElementById("adm-m-address").value.trim();
   const topic = document.getElementById("adm-m-topic").value.trim();
 
-  // Meet URL生成
-  const letters = "abcdefghijklmnopqrstuvwxyz";
-  const r = (len) => Array.from({length: len}, () => letters[Math.floor(Math.random() * letters.length)]).join("");
-  const meetUrl = `https://meet.google.com/${r(3)}-${r(4)}-${r(3)}`;
+  let meetUrl = "";
+  if (isVisit) {
+    meetUrl = address ? `現地訪問先: ${address}` : "現地ご訪問（貴店所在地）";
+  } else {
+    // Meet URL生成
+    const letters = "abcdefghijklmnopqrstuvwxyz";
+    const r = (len) => Array.from({length: len}, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+    meetUrl = `https://meet.google.com/${r(3)}-${r(4)}-${r(3)}`;
+  }
 
   const newMeeting = {
     id: "MTG-" + Date.now(),
+    meetingType, // "online" または "visit"
     company,
     contactName,
     email,
     phone,
     address,
-    topic: topic || "ご縁ガール導入相談（オンライン打ち合わせ）",
+    topic: topic || (isVisit ? "ご縁ガール現地訪問相談（対面お打ち合わせ）" : "ご縁ガール導入相談（オンライン打ち合わせ）"),
     date,
     time,
     meetUrl,
-    status: "確定（面談待ち）",
+    status: isVisit ? "確定（訪問待ち）" : "確定（面談待ち）",
     createdAt: new Date().toLocaleString("ja-JP")
   };
 
@@ -4267,7 +4354,11 @@ function submitAdminMeeting(e) {
   closeAdminAddMeetingModal();
   renderMeetingsAll();
 
-  alert(`✅ 【${company}】様とのオンライン面談を登録しました！\n発行されたGoogle Meet URL:\n${meetUrl}`);
+  if (isVisit) {
+    alert(`✅ 【${company}】様との現地訪問相談を登録しました！\n日時: ${date} ${time}\n訪問先: ${address || "未入力"}`);
+  } else {
+    alert(`✅ 【${company}】様とのオンライン面談を登録しました！\n日時: ${date} ${time}\n発行されたGoogle Meet URL:\n${meetUrl}`);
+  }
 }
 
 // グローバル公開

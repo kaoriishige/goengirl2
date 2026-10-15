@@ -1129,15 +1129,16 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">📹 オンライン面談・仮予約リクエスト管理台帳</h3>
-              <p class="card-subtitle">第1希望・第2希望の承認、Google Meet発行、確定案内メール送信、正式契約への移行</p>
+              <h3 class="card-title">📹 面談 ＆ 🚗 現地訪問相談・仮予約リクエスト管理台帳</h3>
+              <p class="card-subtitle">第1希望・第2希望の承認、Google Meet発行 / 現地訪問確定、案内メール送信、正式契約への移行</p>
             </div>
             <div style="display: flex; gap: 8px;">
               <select id="select-filter-meeting-status" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;" onchange="renderMeetingsAll()">
                 <option value="ALL">すべてのステータス</option>
                 <option value="日程調整中（仮予約）">⏳ 日程調整中（仮予約のみ）</option>
-                <option value="確定（面談待ち）">🟢 確定（面談待ち）</option>
-                <option value="面談完了">✔ 面談完了</option>
+                <option value="確定（面談待ち）">🟢 確定（オンライン面談待ち）</option>
+                <option value="確定（訪問待ち）">🚗 確定（現地訪問待ち）</option>
+                <option value="面談完了">✔ 面談・訪問完了</option>
                 <option value="正式契約移行済">🤝 正式契約へ移行済</option>
               </select>
             </div>
@@ -1146,11 +1147,11 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>面談日時 / 時間</th>
+                  <th>形式 / 希望日時</th>
                   <th>提携希望店舗 / 所在地</th>
                   <th>ご担当者 / 連絡先</th>
                   <th>ご相談内容</th>
-                  <th>Google Meet 参加URL</th>
+                  <th>Meet参加URL / 現地訪問先</th>
                   <th>ステータス</th>
                   <th>実務操作</th>
                 </tr>
@@ -1884,18 +1885,34 @@
     </div>
   </div>
 
-  <!-- Modal: 面談の手動追加 -->
+  <!-- Modal: 面談・訪問の手動追加 -->
   <div class="modal-backdrop" id="modal-add-meeting" onclick="if(event.target === this) closeAdminAddMeetingModal()">
     <div class="modal-card" style="max-width: 540px;">
       <div class="modal-header">
-        <h2 class="modal-title">📅 オンライン面談の新規登録（Meet自動発行）</h2>
+        <h2 class="modal-title">📅 面談・訪問相談の新規登録</h2>
         <button class="modal-close" onclick="closeAdminAddMeetingModal()">&times;</button>
       </div>
       <form id="form-admin-add-meeting" onsubmit="submitAdminMeeting(event)">
         <div class="modal-body">
+          <!-- 形式選択 -->
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label style="font-weight: 700; display: block; margin-bottom: 6px;">形式 <span style="color:red;">*</span></label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <label style="display: flex; align-items: center; gap: 8px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; cursor: pointer; background: #eff6ff; font-size: 13px;">
+                <input type="radio" name="adm_m_type" value="online" checked style="accent-color: #0052cc;">
+                <span>💻 オンライン面談</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; cursor: pointer; background: #f0fdf4; font-size: 13px;">
+                <input type="radio" name="adm_m_type" value="visit" style="accent-color: #059669;">
+                <span>🚗 現地訪問相談</span>
+              </label>
+            </div>
+            <small style="color: #64748b; display: block; margin-top: 4px; font-size: 11px;">※現地訪問可能エリア：栃木県内、福島県南〜郡山市まで（その他応相談）</small>
+          </div>
+
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group">
-              <label for="adm-m-date">面談日 <span style="color:red;">*</span></label>
+              <label for="adm-m-date">面談・訪問日 <span style="color:red;">*</span></label>
               <input type="date" id="adm-m-date" required style="width: 100%; font-size: 13px; padding: 6px;">
             </div>
             <div class="form-group">
@@ -1936,7 +1953,7 @@
 
           <div class="form-group">
             <label for="adm-m-address">所在地（都道府県・市町村）</label>
-            <input type="text" id="adm-m-address" placeholder="例: 栃木県那須郡那須町湯本" style="width: 100%; font-size: 13px; padding: 6px;">
+            <input type="text" id="adm-m-address" placeholder="例: 栃木県那須塩原市三島3丁目124-26（訪問先となります）" style="width: 100%; font-size: 13px; padding: 6px;">
           </div>
 
           <div class="form-group">
@@ -1944,13 +1961,13 @@
             <input type="text" id="adm-m-topic" placeholder="例: 等身大パネル導入相談、月4本PR動画配信について" style="width: 100%; font-size: 13px; padding: 6px;">
           </div>
 
-          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px; font-size: 11px; color: #166534;">
-            💡 登録と同時に、専用のGoogle Meet URL（https://meet.google.com/xxx-yyyy-zzz）が自動生成されます。
+          <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 11px; color: #334155;">
+            💡 オンライン面談の場合はGoogle Meet URLが自動発行されます。現地訪問相談の場合は訪問先住所が登録されます。
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="closeAdminAddMeetingModal()">キャンセル</button>
-          <button type="submit" class="btn btn-primary">面談を登録・Meet発行</button>
+          <button type="submit" class="btn btn-primary">登録を確定する</button>
         </div>
       </form>
     </div>
