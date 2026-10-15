@@ -363,6 +363,25 @@ function handleFormalApplySubmit(event) {
     console.error("Failed to save to partner DB:", e);
   }
 
+  // 3.1 クラウド（Firestore）へ即時保存（運営側管理画面へリアルタイム送信）
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+               (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+    if (db) {
+      db.collection("shared_applications").doc(newShopId).set({
+        ...newShopData,
+        applicationId: newShopId,
+        quoteSummary: quote,
+        submittedAt: new Date().toISOString(),
+        status: "新規申込（未入金）"
+      }, { merge: true }).then(() => {
+        console.log("☁️ [ApplyCloudSync] 本申し込みデータをクラウド保存完了:", newShopId);
+      }).catch(err => {
+        console.warn("本申し込みクラウド同期エラー:", err);
+      });
+    }
+  } catch (_) {}
+
   // 4. 自動ログインセッションをセット（直後に管理画面へそのまま入れる）
   try {
     sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify({

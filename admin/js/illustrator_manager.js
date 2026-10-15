@@ -36,9 +36,23 @@ function getAdminIllustrators() {
   }
 }
 
-function saveAdminIllustrators(list) {
+function saveAdminIllustrators(list, syncToCloud = true) {
   try {
     localStorage.setItem(ADMIN_ILLUSTRATOR_STORAGE_KEYS.ILLUSTRATORS, JSON.stringify(list));
+    if (syncToCloud && Array.isArray(list)) {
+      const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+                 (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+      if (db) {
+        list.forEach(item => {
+          if (item && item.id) {
+            db.collection("shared_illustrators").doc(item.id).set({
+              ...item,
+              updated_at: new Date().toISOString()
+            }, { merge: true }).catch(() => {});
+          }
+        });
+      }
+    }
   } catch (e) {
     console.error('Illustrators DB save error:', e);
   }
@@ -54,11 +68,108 @@ function getAdminSubmissions() {
   }
 }
 
-function saveAdminSubmissions(list) {
+function saveAdminSubmissions(list, syncToCloud = true) {
   try {
     localStorage.setItem(ADMIN_ILLUSTRATOR_STORAGE_KEYS.SUBMISSIONS, JSON.stringify(list));
+    if (syncToCloud && Array.isArray(list)) {
+      const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+                 (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+      if (db) {
+        list.forEach(item => {
+          if (item && item.id) {
+            db.collection("shared_illustrator_submissions").doc(item.id).set({
+              ...item,
+              updated_at: new Date().toISOString()
+            }, { merge: true }).catch(() => {});
+          }
+        });
+      }
+    }
   } catch (e) {
     console.error('Submissions DB save error:', e);
+  }
+}
+
+// ==========================================
+// ☁️ クラウドリアルタイム同期 (Firestore: shared_illustrators, shared_illustrator_submissions)
+// ==========================================
+let isAdminIllustCloudListening = false;
+
+function initAdminIllustratorCloudSync() {
+  if (isAdminIllustCloudListening) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+             (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === "function") {
+      window.GoenFirebase.onReady(() => initAdminIllustratorCloudSync());
+    } else {
+      setTimeout(initAdminIllustratorCloudSync, 600);
+    }
+    return;
+  }
+
+  isAdminIllustCloudListening = true;
+  console.log("🔄 [AdminIllustCloudSync] Firestore shared_illustrators/submissions リアルタイム同期開始...");
+
+  db.collection("shared_illustrators").onSnapshot((snapshot) => {
+    const cloudList = [];
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      if (data && data.id) cloudList.push(data);
+    });
+
+    if (cloudList.length > 0) {
+      try {
+        const current = getAdminIllustrators();
+        const map = new Map();
+        current.forEach(item => map.set(item.id, item));
+        cloudList.forEach(item => map.set(item.id, { ...(map.get(item.id) || {}), ...item }));
+        const merged = Array.from(map.values());
+        localStorage.setItem(ADMIN_ILLUSTRATOR_STORAGE_KEYS.ILLUSTRATORS, JSON.stringify(merged));
+
+        const tab = document.getElementById('tab-illustrators');
+        if (tab && tab.classList.contains('active')) {
+          renderAdminIllustratorTab();
+        }
+      } catch (e) {
+        console.error('イラストレーター同期エラー:', e);
+      }
+    }
+  }, (err) => console.warn('AdminIllustCloudSync illust error:', err));
+
+  db.collection("shared_illustrator_submissions").onSnapshot((snapshot) => {
+    const cloudSubs = [];
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      if (data && data.id) cloudSubs.push(data);
+    });
+
+    if (cloudSubs.length > 0) {
+      try {
+        const current = getAdminSubmissions();
+        const map = new Map();
+        current.forEach(item => map.set(item.id, item));
+        cloudSubs.forEach(item => map.set(item.id, { ...(map.get(item.id) || {}), ...item }));
+        const merged = Array.from(map.values());
+        localStorage.setItem(ADMIN_ILLUSTRATOR_STORAGE_KEYS.SUBMISSIONS, JSON.stringify(merged));
+
+        const tab = document.getElementById('tab-illustrators');
+        if (tab && tab.classList.contains('active')) {
+          renderAdminIllustratorTab();
+        }
+      } catch (e) {
+        console.error('納品データ同期エラー:', e);
+      }
+    }
+  }, (err) => console.warn('AdminIllustCloudSync sub error:', err));
+}
+
+if (typeof window !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => initAdminIllustratorCloudSync());
+  } else {
+    initAdminIllustratorCloudSync();
   }
 }
 

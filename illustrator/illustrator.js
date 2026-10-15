@@ -35,9 +35,12 @@ function getIllustrators() {
   }
 }
 
-function saveIllustrators(list) {
+function saveIllustrators(list, syncToCloud = true) {
   try {
     localStorage.setItem(STORAGE_KEYS.ILLUSTRATORS, JSON.stringify(list));
+    if (syncToCloud && Array.isArray(list)) {
+      list.forEach(item => saveIllustratorToCloud(item));
+    }
   } catch (e) {
     console.error('イラストレーターDB保存エラー:', e);
   }
@@ -53,12 +56,139 @@ function getSubmissions() {
   }
 }
 
-function saveSubmissions(list) {
+function saveSubmissions(list, syncToCloud = true) {
   try {
     localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(list));
+    if (syncToCloud && Array.isArray(list)) {
+      list.forEach(item => saveSubmissionToCloud(item));
+    }
   } catch (e) {
     console.error('イラスト納品DB保存エラー:', e);
   }
+}
+
+// ==========================================
+// ☁️ クラウドリアルタイム同期 (Firestore: shared_illustrators, shared_illustrator_submissions)
+// ==========================================
+let isIllustCloudListening = false;
+
+function updateIllustCloudSyncStatus(status, text) {
+  const badge = document.getElementById("illust-cloud-sync-badge");
+  const txt = document.getElementById("illust-cloud-sync-text");
+  if (!badge || !txt) return;
+  if (status === "connected") {
+    badge.style.background = "#ecfdf5";
+    badge.style.color = "#047857";
+    badge.style.border = "1px solid #a7f3d0";
+    txt.textContent = text || "クラウド同期完了";
+  } else if (status === "syncing") {
+    badge.style.background = "#eff6ff";
+    badge.style.color = "#1d4ed8";
+    badge.style.border = "1px solid #bfdbfe";
+    txt.textContent = text || "クラウド同期中...";
+  } else if (status === "error") {
+    badge.style.background = "#fff1f2";
+    badge.style.color = "#be123c";
+    badge.style.border = "1px solid #fecdd3";
+    txt.textContent = text || "オフライン (ローカル保持)";
+  }
+}
+
+async function saveIllustratorToCloud(illustrator) {
+  if (!illustrator || !illustrator.id) return;
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+               (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+    if (db) {
+      await db.collection("shared_illustrators").doc(illustrator.id).set({
+        ...illustrator,
+        updated_at: new Date().toISOString()
+      }, { merge: true });
+      updateIllustCloudSyncStatus("connected", "クラウド同期完了");
+    }
+  } catch (err) {
+    console.warn("Illustrator cloud save error:", err);
+  }
+}
+
+async function saveSubmissionToCloud(sub) {
+  if (!sub || !sub.id) return;
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+               (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+    if (db) {
+      await db.collection("shared_illustrator_submissions").doc(sub.id).set({
+        ...sub,
+        updated_at: new Date().toISOString()
+      }, { merge: true });
+      updateIllustCloudSyncStatus("connected", "クラウド同期完了");
+    }
+  } catch (err) {
+    console.warn("Submission cloud save error:", err);
+  }
+}
+
+function initIllustratorCloudSync() {
+  if (isIllustCloudListening) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+             (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === "function") {
+      window.GoenFirebase.onReady(() => initIllustratorCloudSync());
+    } else {
+      setTimeout(initIllustratorCloudSync, 600);
+    }
+    return;
+  }
+
+  isIllustCloudListening = true;
+  updateIllustCloudSyncStatus("syncing", "クラウド接続中...");
+
+  db.collection("shared_illustrators").onSnapshot((snapshot) => {
+    updateIllustCloudSyncStatus("connected", "クラウド同期完了");
+    const cloudList = [];
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      if (data && data.id) cloudList.push(data);
+    });
+
+    if (cloudList.length > 0) {
+      const current = getIllustrators();
+      const map = new Map();
+      current.forEach(item => map.set(item.id, item));
+      cloudList.forEach(item => map.set(item.id, { ...(map.get(item.id) || {}), ...item }));
+      const merged = Array.from(map.values());
+      localStorage.setItem(STORAGE_KEYS.ILLUSTRATORS, JSON.stringify(merged));
+      if (typeof renderIllustratorSelect === "function") renderIllustratorSelect();
+      if (typeof renderProfileForm === "function") renderProfileForm();
+    }
+  }, (err) => {
+    console.warn("Illustrator Firestore listener error:", err);
+    updateIllustCloudSyncStatus("error", "オフライン (ローカル保持)");
+  });
+
+  db.collection("shared_illustrator_submissions").onSnapshot((snapshot) => {
+    updateIllustCloudSyncStatus("connected", "クラウド同期完了");
+    const cloudSubs = [];
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      if (data && data.id) cloudSubs.push(data);
+    });
+
+    if (cloudSubs.length > 0) {
+      const current = getSubmissions();
+      const map = new Map();
+      current.forEach(item => map.set(item.id, item));
+      cloudSubs.forEach(item => map.set(item.id, { ...(map.get(item.id) || {}), ...item }));
+      const merged = Array.from(map.values());
+      localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(merged));
+      if (typeof renderGallery === "function") renderGallery();
+      if (typeof renderThreads === "function") renderThreads();
+    }
+  }, (err) => {
+    console.warn("Submissions Firestore listener error:", err);
+  });
 }
 
 function getCurrentIllustrator() {
@@ -74,6 +204,7 @@ function getCurrentIllustrator() {
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', () => {
+  initIllustratorCloudSync();
   setupNavigation();
   setupDropZone();
   loadCharactersFromMunicipalityMaster();

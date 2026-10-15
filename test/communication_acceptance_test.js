@@ -73,6 +73,36 @@ async function runTests() {
   const testPostUrl1 = `https://instagram.com/p/test_pub_${runId}_01`;
   const testPostUrl2 = `https://instagram.com/p/test_pub_${runId}_02`;
 
+  // テスト用フィクスチャ（SPOT_01, SPOT_02）を確実に準備
+  const { db } = require('../server/db.js');
+  const ensureSpot = (spotId, name, email) => {
+    const existing = db.prepare('SELECT spot_id FROM spots_public WHERE spot_id = ?').get(spotId);
+    if (!existing) {
+      db.prepare(`
+        INSERT INTO spots_public (
+          spot_id, name, name_kana, pref_code, city_code, region_id, address, lat, lng,
+          category, official_url, experience, category_type, is_video_ready, is_test_data, created_at, updated_at
+        ) VALUES (?, ?, ?, '09', '09213', 'nasushiobara', 'テスト住所', 36.9, 139.9, 'グルメ', 'https://example.com', '体験', 'COOPERATIVE_SPOT', 1, 1, ?, ?)
+      `).run(spotId, name, name, new Date().toISOString(), new Date().toISOString());
+      db.prepare(`
+        INSERT OR REPLACE INTO spots_private (spot_id, contact_person_name, contact_email, updated_at)
+        VALUES (?, '担当者', ?, ?)
+      `).run(spotId, email, new Date().toISOString());
+    }
+  };
+  ensureSpot('SPOT_01', 'テスト施設01', 'spot01@example.com');
+  ensureSpot('SPOT_02', 'テスト施設02', 'spot02@example.com');
+  ensureSpot('SPOT_03', 'テスト施設03', 'spot03@example.com');
+
+  // SPOT_02 のLINE設定を担保
+  db.prepare(`
+    INSERT OR REPLACE INTO contact_preferences (
+      spot_id, email_enabled, line_enabled, line_user_id,
+      permission_request_enabled, selection_notice_enabled, publication_notice_enabled,
+      sales_information_enabled, preferred_channel, updated_at
+    ) VALUES ('SPOT_02', 1, 1, 'U_LINE_BELLFLEUR_99', 1, 1, 1, 0, 'LINE', ?)
+  `).run(new Date().toISOString());
+
   // -------------------------------------------------------------------------
   // T1. 同じ動画の選定通知を二重送信できない
   // -------------------------------------------------------------------------

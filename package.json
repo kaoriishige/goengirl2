@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server/server.js",
     "build": "node scripts/build_frontend.js",
-    "test": "node test/acceptance_test.js && node test/communication_acceptance_test.js && node test/network_invitation_lifecycle_test.js && node test/security_audit_test.js && node test/build_security_test.js && node test/firebase_rules_audit_test.js && node test/firebase_staging_connection_test.js",
+    "test": "node test/acceptance_test.js && node test/communication_acceptance_test.js && node test/network_invitation_lifecycle_test.js && node test/security_audit_test.js && node test/build_security_test.js && node test/firebase_rules_audit_test.js && node test/firebase_staging_connection_test.js && node test/production_cloud_infrastructure_test.js",
     "test:base": "node test/acceptance_test.js",
     "test:comm": "node test/communication_acceptance_test.js",
     "test:network": "node test/network_invitation_lifecycle_test.js",

@@ -151,6 +151,19 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // 公認イラストレーター リアルタイム同期 (クリエイターポータル/運営管理PC双方向完全同期)
+    match /shared_illustrators/{illustratorId} {
+      allow read, write: if true;
+    }
+    match /shared_illustrator_submissions/{submissionId} {
+      allow read, write: if true;
+    }
+
+    // 通常導入企業 本申し込み リアルタイム同期 (Web本申込フォーム/運営管理PC即時連携)
+    match /shared_applications/{applicationId} {
+      allow read, write: if true;
+    }
+
     // =================================================================
     // 5. 月間動画プロジェクト (video_projects, monthly_content_plans)
     // =================================================================

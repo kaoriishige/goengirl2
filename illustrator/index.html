@@ -72,7 +72,10 @@
           <h1 class="page-title" id="page-title">📤 イラスト納品・提出</h1>
           <p class="page-desc" id="page-desc">企業・店舗コラボ衣装や等身大パネル、グッズ用イラストの納品受付</p>
         </div>
-        <div class="topbar-actions">
+        <div class="topbar-actions" style="display: flex; align-items: center; gap: 10px;">
+          <span id="illust-cloud-sync-badge" class="pill" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;">
+            <span style="font-size: 13px;">☁️</span> <span id="illust-cloud-sync-text">クラウド同期待機中</span>
+          </span>
           <select id="select-active-illustrator" class="form-select" title="切り替え">
             <!-- Filled dynamically -->
           </select>
@@ -479,6 +482,13 @@
     </div>
   </div>
 
-  <script src="illustrator.js?v=20261001_v1"></script>
+  <!-- Firebase Web SDK (Compat版 CDN) ＆ クラウド同期設定 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="../js/firebase_config.js?v=20261013_realtime_cloud_sync_v1"></script>
+
+  <script src="illustrator.js?v=20261016_cloud_sync_v1"></script>
 </body>
 </html>

@@ -1,4 +1,82 @@
 
+// ==========================================
+// ☁️ 新規本申し込み（shared_applications）リアルタイム同期
+// ==========================================
+let isAdminApplicationCloudListening = false;
+function initAdminApplicationCloudSync() {
+  if (isAdminApplicationCloudListening) return;
+  const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+             (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+
+  if (!db) {
+    if (window.GoenFirebase && typeof window.GoenFirebase.onReady === "function") {
+      window.GoenFirebase.onReady(() => initAdminApplicationCloudSync());
+    } else {
+      setTimeout(initAdminApplicationCloudSync, 600);
+    }
+    return;
+  }
+
+  isAdminApplicationCloudListening = true;
+  console.log("🔄 [AdminApplicationCloudSync] Firestore shared_applications リアルタイム同期開始...");
+
+  db.collection("shared_applications").onSnapshot((snapshot) => {
+    let hasNew = false;
+    if (typeof store === "undefined" || !store.data || !Array.isArray(store.data.companies)) return;
+
+    snapshot.forEach(doc => {
+      const app = doc.data();
+      if (!app || !app.info || !app.info.id) return;
+
+      const compId = app.info.id;
+      const compInfo = app.info;
+      const existingIdx = store.data.companies.findIndex(c => c.id === compId);
+
+      const companyRecord = {
+        id: compId,
+        name: compInfo.name || compInfo.companyName,
+        industry: compInfo.industry || "一般",
+        representative: compInfo.representative || compInfo.contactName || "",
+        phone: compInfo.phone || "",
+        email: compInfo.email || "",
+        address: compInfo.address || "",
+        character: compInfo.character || "狩野みるく",
+        characterImg: compInfo.characterImg || "../assets/karino-milk.png",
+        panelType: compInfo.costume || "等身大パネル",
+        plan: compInfo.plan || "PR動画月4本プラン",
+        status: compInfo.status || "契約中",
+        contractDate: compInfo.contractDate || new Date().toISOString().split("T")[0],
+        registeredAt: app.submittedAt || new Date().toISOString()
+      };
+
+      if (existingIdx === -1) {
+        store.data.companies.unshift(companyRecord);
+        hasNew = true;
+        console.log("🔔 [AdminApplicationCloudSync] 新規本申し込み企業を受信:", compInfo.name);
+      } else {
+        Object.assign(store.data.companies[existingIdx], companyRecord);
+      }
+
+      syncCompanyToPartnerDb(companyRecord);
+    });
+
+    if (hasNew) {
+      store.save();
+      if (typeof renderCompanies === "function") renderCompanies();
+    }
+  }, (err) => {
+    console.warn("shared_applications リスナーエラー:", err);
+  });
+}
+
+if (typeof window !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => initAdminApplicationCloudSync());
+  } else {
+    initAdminApplicationCloudSync();
+  }
+}
+
 // 企業登録・編集時に提携店舗マイページ（goen_girl_partner_db）へキャラクター情報を完全自動同期
 function syncCompanyToPartnerDb(company) {
   if (!company || !company.id) return;
