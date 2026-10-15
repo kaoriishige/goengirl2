@@ -1,30 +1,31 @@
 /**
  * js/firebase_config.js
  * 
- * ご縁ガール Firebase 検証環境 (goengirl-staging) 設定＆初期化モジュール
+ * ご縁ガール Firebase 本番環境 (goengirl-95ce6) 設定＆初期化モジュール
  * 
- * プロジェクト: goengirl-staging
- * Googleアカウント: goengirl.ipc@gmail.com
- * 料金プラン: Spark（無料）
+ * プロジェクト: goengirl (goengirl-95ce6)
+ * ドメイン: goengirl.com
+ * 料金プラン: Blaze（従量制）
  */
 
 (function (window) {
   'use strict';
 
-  // ユーザー登録済みのFirebase Webアプリ接続情報 (goengirl-staging)
+  // ユーザー登録済みのFirebase Webアプリ接続情報 (goengirl-95ce6 本番環境)
   const firebaseConfig = {
-    apiKey: "AIzaSyAuxzGp_zZmvG2X0TH4n52XA8l8wI-ZJ7I",
-    authDomain: "goengirl-staging.firebaseapp.com",
-    projectId: "goengirl-staging",
-    storageBucket: "goengirl-staging.firebasestorage.app",
-    messagingSenderId: "631926649020",
-    appId: "1:631926649020:web:64f5194118033a7cdae0b9"
+    apiKey: "AIzaSyDEgtFVzUglY_pf6iLVAUH7Qj6Y7dgAigE",
+    authDomain: "goengirl-95ce6.firebaseapp.com",
+    projectId: "goengirl-95ce6",
+    storageBucket: "goengirl-95ce6.firebasestorage.app",
+    messagingSenderId: "141281374991",
+    appId: "1:141281374991:web:11fd07ebf2801a908b047a",
+    measurementId: "G-WZR9QXDD8Z"
   };
 
-  // 物理遮断ガード: 本番候補・旧プロジェクトへの接続は絶対に許容しない
+  // 物理遮断ガード: 過去の検証・旧プロジェクトへの接続は絶対に許容しない
   const FORBIDDEN_PROJECT_ID = ['goen', 'girl', '9d272'].join('-');
   if (firebaseConfig.projectId === FORBIDDEN_PROJECT_ID || firebaseConfig.authDomain.includes(FORBIDDEN_PROJECT_ID)) {
-    throw new Error('【致命的エラー】本番プロジェクトへの接続は厳格に禁止されています');
+    throw new Error('【致命的エラー】旧プロジェクトへの接続は厳格に禁止されています');
   }
 
   const GoenFirebase = {
@@ -142,13 +143,13 @@
         document.body.appendChild(banner);
       }
 
-      if (this.mode === 'staging') {
+      if (this.mode === 'staging' || this.mode === 'production') {
         banner.style.background = '#e6f7ff';
         banner.style.color = '#0050b3';
         banner.style.borderBottom = '2px solid #1890ff';
         banner.innerHTML = `
-          <span>🚀 <strong>【クラウド自動同期稼働中】</strong> PCとスマホがリアルタイムに双方向で完全同期しています (Firestore: <code>goengirl-staging</code>)</span>
-          <span style="font-size: 11px; background: #0050b3; color: #fff; padding: 2px 8px; border-radius: 4px;">常時接続中</span>
+          <span>🚀 <strong>【クラウド自動同期稼働中】</strong> PCとスマホがリアルタイムに双方向で完全同期しています (Firestore: <code>goengirl-95ce6</code>)</span>
+          <span style="font-size: 11px; background: #0050b3; color: #fff; padding: 2px 8px; border-radius: 4px;">本番 Blaze稼働中</span>
         `;
       } else {
         banner.style.background = '#fffbe6';
@@ -156,7 +157,7 @@
         banner.style.borderBottom = '2px solid #ffe58f';
         banner.innerHTML = `
           <span>🛡️ <strong>【ローカルEmulatorモード】</strong> Auth: 9099, Firestore: 8080 (127.0.0.1)</span>
-          <button style="background: #fa8c16; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('staging')">実クラウド goengirl-staging に切替</button>
+          <button style="background: #fa8c16; color: #fff; border: none; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer;" onclick="window.GoenFirebase.setMode('staging')">本番クラウド goengirl-95ce6 に切替</button>
         `;
       }
     },
