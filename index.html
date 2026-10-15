@@ -1825,9 +1825,10 @@
       <section id="form" class="form-section section" aria-labelledby="form-heading">
         <div class="form-intro">
           <p class="eyebrow">CONTACT &amp; APPLICATION</p>
-          <h2 id="form-heading">オンライン相談・<br>お申し込み</h2>
+          <h2 id="form-heading">オンライン・訪問相談・<br>お申し込み</h2>
           <p>
-            オンライン面談（Google Meet）ですぐに打ち合わせするか、または今すぐ正式にお申し込みいただけます。<br>
+            オンライン面談（Google Meet）や現地への訪問打ち合わせ、または今すぐ正式にお申し込みいただけます。<br>
+            ※訪問可能エリア：栃木県内、福島県南〜郡山市まで（その他地域は応相談）<br>
             2営業日以内に担当（代表・菊地）よりご連絡いたします。
           </p>
           <img src="assets/karino-milk.png" alt="那須塩原市のキャラクター、狩野みるく" loading="lazy">
@@ -1859,6 +1860,10 @@
                 <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; font-weight: normal;">
                   <input type="radio" name="apply_type" value="オンライン面談希望" checked id="apply-mode-meeting" style="width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; flex-shrink: 0 !important; cursor: pointer; accent-color: #0052cc;">
                   <span><strong>オンライン打ち合わせ希望</strong>（Google Meetで詳細を聞きたい）</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; font-weight: normal;">
+                  <input type="radio" name="apply_type" value="訪問打ち合わせ希望" id="apply-mode-visit" style="width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; flex-shrink: 0 !important; cursor: pointer; accent-color: #0052cc;">
+                  <span><strong>訪問打ち合わせ希望</strong>（訪問範囲: 栃木県内、福島県南〜郡山市まで / その他は応相談）</span>
                 </label>
                 <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; font-weight: normal;">
                   <input type="radio" name="apply_type" value="正式申し込み希望" id="apply-mode-formal" style="width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; flex-shrink: 0 !important; cursor: pointer; accent-color: #0052cc;">
@@ -1905,7 +1910,7 @@
               </div>
             </div>
 
-            <label for="message">ご縁ガールでやりたいこと・ご希望の打ち合わせ日時など<textarea id="message" name="message" rows="4" placeholder="例: ○月○日午後のオンライン面談を希望、店頭に等身大パネルを置きたい、就労支援施設との連携グッズを作りたい、など"></textarea></label>
+            <label for="message">ご縁ガールでやりたいこと・ご希望の打ち合わせ日時など<textarea id="message" name="message" rows="4" placeholder="例: ○月○日午後のオンライン面談・訪問打ち合わせを希望、店頭に等身大パネルを置きたい、就労支援施設との連携グッズを作りたい、など"></textarea></label>
             
             <!-- お申込み前の重要事項（契約条件）の確認ボックス（すぐに正式申し込み時のみ表示） -->
             <div id="contract-terms-box" data-terms-url="contract-terms.html?from=lp" data-privacy-url="privacy.html?from=lp" style="display: none; background: #fdfaf8; border: 1px solid #e06a3b; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 13px;">
