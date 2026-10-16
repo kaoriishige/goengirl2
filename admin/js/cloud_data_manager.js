@@ -10,6 +10,7 @@
  *  - shared_voice_talents (自治体声優登録・音声)
  *  - shared_illustrators / shared_illustrator_submissions (公認絵師・納品)
  *  - members (一般会員・ファン回遊データ)
+ *  - sales & revenue (参加企業数、パネル、グッズ、動画制作、無料/480円/980円会員売上)
  */
 
 (function (window) {
@@ -24,7 +25,7 @@
       submissions: [],
       members: []
     },
-    activeFilter: 'all', // all | applications | spots | voice | illustrators | members
+    activeFilter: 'all', // all | sales | applications | spots | voice | illustrators | members
     searchQuery: '',
     isListening: false,
 
@@ -32,6 +33,7 @@
       console.log('🌐 [CloudDataManager] クラウド全データ統括マネージャー初期化...');
       this.attachEvents();
       this.initFirebaseListeners();
+      this.updateViews();
     },
 
     attachEvents() {
@@ -61,9 +63,8 @@
       const refreshBtn = document.getElementById('btn-refresh-cloud-data');
       if (refreshBtn) {
         refreshBtn.addEventListener('click', () => {
-          this.renderSummary();
-          this.renderTable();
-          alert('最新のクラウド同期データを再描画しました。');
+          this.updateViews();
+          alert('最新のクラウド同期および売上データを再集計・描画しました。');
         });
       }
     },
@@ -92,7 +93,7 @@
         const badge = document.getElementById('cloud-master-sync-badge');
         if (badge) {
           badge.innerHTML = online 
-            ? '<span style="color:#10b981;">●</span> Firebase 本番リアルタイム接続中 (goengirl-95ce6)' 
+            ? '<span style="color:#10b981;">●</span> Firebase 本番リアルタイム接続中 (goengirl-95ce6 / Blaze)' 
             : '<span style="color:#f59e0b;">●</span> 接続待機中...';
         }
       };
@@ -158,18 +159,109 @@
       }, err => console.warn('members sync err:', err.message));
     },
 
+    /**
+     * 売上・収益リアルタイム集計（B2B企業売上 ＆ B2C会員売上）
+     */
+    calculateSales() {
+      const companies = (typeof store !== 'undefined' && store.data && Array.isArray(store.data.companies)) 
+        ? store.data.companies 
+        : [];
+
+      const companyCount = companies.length;
+      let panelSales = 0;
+      let goodsSales = 0;
+      let videoSales = 0;
+
+      companies.forEach(c => {
+        // 等身大パネル売上（税込165,000円）
+        const pFeeTax = c.panelFeeTax !== undefined ? c.panelFeeTax : (c.panelFee !== undefined ? Math.round(c.panelFee * 1.1) : 165000);
+        panelSales += pFeeTax;
+
+        // グッズ売上（税込55,000円）
+        if (c.goodsEnabled !== false) {
+          const gFeeTax = c.goodsAmountTax !== undefined ? c.goodsAmountTax : 55000;
+          goodsSales += gFeeTax;
+        }
+
+        // 動画制作売上（一括110,000円または月11,000円×12=132,000円）
+        if (c.snsEnabled !== false) {
+          if (c.snsBillingType === '一括清算') {
+            videoSales += 110000;
+          } else {
+            const mTax = c.monthlyFeeTax !== undefined ? c.monthlyFeeTax : 11000;
+            videoSales += mTax * 12;
+          }
+        }
+      });
+
+      const b2bTotalSales = panelSales + goodsSales + videoSales;
+
+      // ファン・会員集計
+      let freeMembers = 0;
+      let supporterMembers = 0; // 月額480円
+      let cocreationMembers = 0; // 月額980円
+
+      const membersList = this.data.members.length > 0 
+        ? this.data.members 
+        : ((typeof store !== 'undefined' && store.data && Array.isArray(store.data.members)) ? store.data.members : []);
+
+      membersList.forEach(m => {
+        const plan = (m.membership_plan || m.plan || 'free').toLowerCase();
+        if (plan.includes('cocreation') || plan.includes('980') || plan.includes('共創') || plan.includes('vip')) {
+          cocreationMembers++;
+        } else if (plan.includes('supporter') || plan.includes('480') || plan.includes('応援')) {
+          supporterMembers++;
+        } else {
+          freeMembers++;
+        }
+      });
+
+      const supporterMonthlySales = supporterMembers * 480;
+      const supporterAnnualSales = supporterMonthlySales * 12;
+
+      const cocreationMonthlySales = cocreationMembers * 980;
+      const cocreationAnnualSales = cocreationMonthlySales * 12;
+
+      const b2cMonthlyTotal = supporterMonthlySales + cocreationMonthlySales;
+      const b2cAnnualTotal = supporterAnnualSales + cocreationAnnualSales;
+
+      const grandTotalSales = b2bTotalSales + b2cAnnualTotal;
+
+      return {
+        companyCount,
+        panelSales,
+        goodsSales,
+        videoSales,
+        b2bTotalSales,
+        freeMembers,
+        supporterMembers,
+        supporterMonthlySales,
+        supporterAnnualSales,
+        cocreationMembers,
+        cocreationMonthlySales,
+        cocreationAnnualSales,
+        b2cMonthlyTotal,
+        b2cAnnualTotal,
+        grandTotalSales,
+        companies,
+        membersList
+      };
+    },
+
     updateViews() {
       this.renderSummary();
       this.renderTable();
     },
 
     renderSummary() {
+      const sales = this.calculateSales();
+
       const appCount = this.data.applications.length;
       const spotCount = this.data.networkSpots.length;
       const voiceCount = this.data.voiceTalents.length;
       const illCount = this.data.illustrators.length;
       const subCount = this.data.submissions.length;
-      const memCount = this.data.members.length;
+      const memCount = sales.membersList.length;
       const totalCount = appCount + spotCount + voiceCount + illCount + subCount + memCount;
 
       const setTxt = (id, val) => {
@@ -177,16 +269,54 @@
         if (el) el.textContent = val;
       };
 
+      // 基本件数サマリー
       setTxt('cloud-kpi-total', totalCount.toLocaleString() + ' 件');
       setTxt('cloud-kpi-apps', appCount.toLocaleString() + ' 社');
       setTxt('cloud-kpi-spots', spotCount.toLocaleString() + ' 施設');
       setTxt('cloud-kpi-voice', voiceCount.toLocaleString() + ' 名');
       setTxt('cloud-kpi-illustrators', `${illCount} 名 (${subCount}作)`);
       setTxt('cloud-kpi-members', memCount.toLocaleString() + ' 名');
+
+      // 💰 売上サマリー描画
+      setTxt('sales-kpi-companies', sales.companyCount.toLocaleString() + ' 店舗');
+      setTxt('sales-kpi-panel', '¥' + sales.panelSales.toLocaleString());
+      setTxt('sales-kpi-goods', '¥' + sales.goodsSales.toLocaleString());
+      setTxt('sales-kpi-video', '¥' + sales.videoSales.toLocaleString());
+      setTxt('sales-kpi-b2b-total', '¥' + sales.b2bTotalSales.toLocaleString());
+
+      setTxt('sales-kpi-free-members', sales.freeMembers.toLocaleString() + ' 名');
+      setTxt('sales-kpi-supporter-members', sales.supporterMembers.toLocaleString() + ' 名');
+      setTxt('sales-kpi-supporter-sales', '¥' + sales.supporterMonthlySales.toLocaleString() + '/月');
+      setTxt('sales-kpi-cocreation-members', sales.cocreationMembers.toLocaleString() + ' 名');
+      setTxt('sales-kpi-cocreation-sales', '¥' + sales.cocreationMonthlySales.toLocaleString() + '/月');
+      setTxt('sales-kpi-b2c-monthly-total', '¥' + sales.b2cMonthlyTotal.toLocaleString() + '/月');
+
+      setTxt('sales-kpi-grand-total', '¥' + sales.grandTotalSales.toLocaleString());
     },
 
     getFlattenedItems() {
       const items = [];
+      const sales = this.calculateSales();
+
+      // 💰 売上データ（企業ごと）
+      sales.companies.forEach(c => {
+        const pFeeTax = c.panelFeeTax !== undefined ? c.panelFeeTax : 165000;
+        const gFeeTax = c.goodsEnabled !== false ? (c.goodsAmountTax !== undefined ? c.goodsAmountTax : 55000) : 0;
+        const vFeeTax = c.snsEnabled !== false ? (c.snsBillingType === '一括清算' ? 110000 : (c.monthlyFeeTax ? c.monthlyFeeTax * 12 : 132000)) : 0;
+        const total = pFeeTax + gFeeTax + vFeeTax;
+
+        items.push({
+          category: 'sales',
+          categoryLabel: '💰 企業売上データ',
+          id: c.id || 'COMP_' + (c.name || '').slice(0, 3),
+          title: `${c.name}（売上: ¥${total.toLocaleString()}）`,
+          subInfo: `パネル: ¥${pFeeTax.toLocaleString()} / グッズ: ¥${gFeeTax.toLocaleString()} / 動画制作: ¥${vFeeTax.toLocaleString()}`,
+          status: '契約中 / 課金稼働',
+          timestamp: c.contractDate || c.registeredAt || '-',
+          details: `代表: ${c.representative || '-'} / 所在地: ${c.address || '-'} / 導入ガール: ${c.character || '狩野みるく'} / プラン: ${c.plan || '標準'}`,
+          jumpTab: 'sales'
+        });
+      });
 
       // 導入企業本申込み
       this.data.applications.forEach(a => {
@@ -267,16 +397,24 @@
       });
 
       // 一般会員・ファン
-      this.data.members.forEach(m => {
+      sales.membersList.forEach(m => {
+        const plan = (m.membership_plan || m.plan || 'free').toLowerCase();
+        let planLabel = '無料会員 (¥0)';
+        if (plan.includes('cocreation') || plan.includes('980') || plan.includes('共創')) {
+          planLabel = '共創会員 (月額¥980)';
+        } else if (plan.includes('supporter') || plan.includes('480') || plan.includes('応援')) {
+          planLabel = '応援会員 (月額¥480)';
+        }
+
         items.push({
           category: 'members',
           categoryLabel: '👥 一般会員・ファン',
-          id: m.docId || m.uid || 'MEM_' + (m.created_at || '').slice(-6),
-          title: m.nickname || '（ニックネーム未設定）',
-          subInfo: `推し: ${m.oshi_girl || '狩野みるく'} / プラン: ${m.membership_plan || 'フリー'}`,
-          status: 'アクティブ',
-          timestamp: m.created_at || m.updated_at || '-',
-          details: `メール: ${m.email || '-'} / 登録日時: ${m.created_at || '-'}`,
+          id: m.docId || m.uid || m.id || 'MEM_' + (m.created_at || '').slice(-6),
+          title: `${m.nickname || '（ニックネーム未設定）'} [${planLabel}]`,
+          subInfo: `推し: ${m.oshi_girl || '狩野みるく'} / 課金プラン: ${planLabel}`,
+          status: 'アクティブ会員',
+          timestamp: m.created_at || m.updated_at || m.registeredAt || '-',
+          details: `メール: ${m.email || '-'} / 登録日時: ${m.created_at || m.registeredAt || '-'}`,
           jumpTab: 'analytics'
         });
       });
@@ -322,7 +460,7 @@
             <td colspan="6" style="text-align: center; padding: 48px 16px; color: #8993a4;">
               <div style="font-size: 32px; margin-bottom: 8px;">📭</div>
               <strong style="font-size: 14px; color: #42526e;">該当するクラウドデータはありません</strong>
-              <p style="margin: 4px 0 0; font-size: 12px;">外部ポータル（声優・絵師・店舗・本申込）から送信されると、ここに即座にリアルタイム表示されます。</p>
+              <p style="margin: 4px 0 0; font-size: 12px;">外部ポータル（声優・絵師・店舗・本申込・会員）から送信されると、ここに即座にリアルタイム表示されます。</p>
             </td>
           </tr>
         `;
@@ -332,6 +470,7 @@
       tbody.innerHTML = items.map(it => {
         let badgeColor = '#0052cc';
         let badgeBg = '#deebff';
+        if (it.category === 'sales') { badgeColor = '#b45309'; badgeBg = '#fef3c7'; }
         if (it.category === 'applications') { badgeColor = '#de350b'; badgeBg = '#ffebe6'; }
         if (it.category === 'spots') { badgeColor = '#00875a'; badgeBg = '#e3fcef'; }
         if (it.category === 'voice') { badgeColor = '#6554c0'; badgeBg = '#eae6ff'; }
@@ -428,7 +567,7 @@
         return;
       }
 
-      const headers = ['カテゴリー', 'ID', '名称/タイトル', 'ステータス', '登録更新日時', '概要', '詳細'];
+      const headers = ['カテゴリー', 'ID', '名称/タイトル', 'ステータス', '登録更新日時', '概要・売上内訳', '詳細情報'];
       const rows = items.map(it => [
         it.categoryLabel,
         it.id,
@@ -449,7 +588,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `goengirl_cloud_master_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `goengirl_cloud_master_with_sales_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

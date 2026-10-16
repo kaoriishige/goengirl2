@@ -362,7 +362,101 @@
           </div>
         </div>
 
-        <!-- KPIサマリーカード（6分割） -->
+        <!-- 💰 リアルタイム総合売上高 特大ハイライトバナー -->
+        <div style="background: linear-gradient(135deg, #1e1b4b, #312e81); border: 2px solid #818cf8; border-radius: 12px; padding: 18px 24px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(49,46,129,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <div style="font-size: 12px; font-weight: 800; color: #a5b4fc; letter-spacing: 0.05em; text-transform: uppercase;">
+              💎 ご縁ガール 全体総合売上高（B2B企業導入 ＋ B2C会員サブスク年間換算）
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;">
+              <span id="sales-kpi-grand-total" style="font-size: 32px; font-weight: 900; color: #38bdf8; letter-spacing: -0.02em;">¥0</span>
+              <span style="font-size: 13px; color: #c7d2fe; font-weight: 700;">(税込)</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <div style="background: rgba(255,255,255,0.08); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);">
+              <div style="font-size: 11px; color: #cbd5e1;">B2B 企業・店舗売上計</div>
+              <strong id="sales-kpi-b2b-total" style="font-size: 16px; color: #facc15;">¥0</strong>
+            </div>
+            <div style="background: rgba(255,255,255,0.08); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);">
+              <div style="font-size: 11px; color: #cbd5e1;">B2C ファン会員月間売上</div>
+              <strong id="sales-kpi-b2c-monthly-total" style="font-size: 16px; color: #4ade80;">¥0/月</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🏢 B2B 企業・店舗 売上統計セクション -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">🏢</span>
+              <strong style="font-size: 15px; color: #0f172a; font-weight: 800;">参加企業・提携店舗 売上統計（B2B）</strong>
+              <span style="background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">公式パートナー</span>
+            </div>
+            <button class="btn btn-sm btn-secondary" onclick="document.querySelector('.nav-item[data-tab=sales]')?.click()" style="font-size: 11.5px; font-weight: 700; color: #0052cc;">
+              売上詳細台帳を開く →
+            </button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
+              <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">参加企業・店舗数</div>
+              <div id="sales-kpi-companies" style="font-size: 20px; font-weight: 900; color: #0284c7; margin-top: 4px;">0 店舗</div>
+              <small style="color: #94a3b8; font-size: 10.5px;">公式契約店舗総数</small>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
+              <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">🪧 等身大パネル売上</div>
+              <div id="sales-kpi-panel" style="font-size: 20px; font-weight: 900; color: #0f172a; margin-top: 4px;">¥0</div>
+              <small style="color: #94a3b8; font-size: 10.5px;">税込¥165,000 / 店舗</small>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
+              <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">🛍️ グッズ売上</div>
+              <div id="sales-kpi-goods" style="font-size: 20px; font-weight: 900; color: #0f172a; margin-top: 4px;">¥0</div>
+              <small style="color: #94a3b8; font-size: 10.5px;">税込¥55,000 / 店舗</small>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
+              <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">🎬 PR動画制作売上</div>
+              <div id="sales-kpi-video" style="font-size: 20px; font-weight: 900; color: #0f172a; margin-top: 4px;">¥0</div>
+              <small style="color: #94a3b8; font-size: 10.5px;">年額一括または月1.1万/月</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- 👥 B2C ファン・一般会員数 ＆ サブスク売上統計セクション -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">👥</span>
+              <strong style="font-size: 15px; color: #0f172a; font-weight: 800;">一般会員・ファン会員数 ＆ サブスク売上統計（B2C）</strong>
+              <span style="background: #fdf2f8; color: #be185d; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">定期課金会員</span>
+            </div>
+            <button class="btn btn-sm btn-secondary" onclick="document.querySelector('.nav-item[data-tab=analytics]')?.click()" style="font-size: 11.5px; font-weight: 700; color: #be185d;">
+              会員回遊分析を開く →
+            </button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
+              <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">無料会員数</div>
+              <div id="sales-kpi-free-members" style="font-size: 20px; font-weight: 900; color: #64748b; margin-top: 4px;">0 名</div>
+              <small style="color: #94a3b8; font-size: 10.5px;">基本プラン（0円）</small>
+            </div>
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px;">
+              <div style="font-size: 11.5px; color: #166534; font-weight: 700;">🌸 応援会員数 (月額480円)</div>
+              <div id="sales-kpi-supporter-members" style="font-size: 20px; font-weight: 900; color: #15803d; margin-top: 4px;">0 名</div>
+              <div style="margin-top: 2px; font-size: 12px; font-weight: 800; color: #166534;">
+                売上: <span id="sales-kpi-supporter-sales">¥0/月</span>
+              </div>
+            </div>
+            <div style="background: #fdf4ff; border: 1px solid #f0abfc; border-radius: 8px; padding: 12px 14px;">
+              <div style="font-size: 11.5px; color: #86198f; font-weight: 700;">👑 共創会員数 (月額980円)</div>
+              <div id="sales-kpi-cocreation-members" style="font-size: 20px; font-weight: 900; color: #a21caf; margin-top: 4px;">0 名</div>
+              <div style="margin-top: 2px; font-size: 12px; font-weight: 800; color: #86198f;">
+                売上: <span id="sales-kpi-cocreation-sales">¥0/月</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPIサマリーカード（クラウド件数内訳） -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px;">
           <div class="card" style="padding: 14px; border-left: 4px solid #0052cc; margin: 0;">
             <div style="font-size: 11px; color: #6b778c; font-weight: 700;">全クラウドデータ総数</div>
@@ -395,6 +489,7 @@
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
               <button class="btn btn-sm cloud-filter-btn active" data-filter="all" style="font-weight: 700; border-radius: 6px;">すべて (ALL)</button>
+              <button class="btn btn-sm cloud-filter-btn" data-filter="sales" style="font-weight: 800; border-radius: 6px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a;">💰 企業売上明細</button>
               <button class="btn btn-sm cloud-filter-btn" data-filter="applications" style="font-weight: 700; border-radius: 6px;">🏢 企業本申込</button>
               <button class="btn btn-sm cloud-filter-btn" data-filter="spots" style="font-weight: 700; border-radius: 6px;">🏪 近隣店舗・紹介先</button>
               <button class="btn btn-sm cloud-filter-btn" data-filter="voice" style="font-weight: 700; border-radius: 6px;">🎙️ 自治体声優</button>
@@ -402,7 +497,7 @@
               <button class="btn btn-sm cloud-filter-btn" data-filter="members" style="font-weight: 700; border-radius: 6px;">👥 会員・ファン</button>
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <input type="text" id="cloud-data-search" placeholder="🔍 企業名・施設名・声優名・IDで検索..." style="padding: 7px 14px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; width: 280px; outline: none;">
+              <input type="text" id="cloud-data-search" placeholder="🔍 企業名・施設名・声優名・売上・IDで検索..." style="padding: 7px 14px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; width: 280px; outline: none;">
               <span id="cloud-data-filtered-count" style="font-size: 12px; color: #6b778c; font-weight: 700; white-space: nowrap;">0 件 表示中</span>
             </div>
           </div>
