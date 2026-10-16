@@ -701,8 +701,9 @@ body {
   }
 
   /* テーブルを横スクロール可能に */
-  .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%; }
+  .table-wrapper, .data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%; }
   table { min-width: 600px; }
+  #cloud-data-search { width: 100% !important; max-width: 100% !important; }
 
   /* KPIグリッドを2カラムに */
   .kpi-grid {

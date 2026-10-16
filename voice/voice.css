@@ -752,12 +752,251 @@ body {
   to { transform: translateY(0); opacity: 1; }
 }
 
-/* スマートフォン対応 */
+/* ==========================================================================
+   スマートフォン・モバイル完全最適化 (max-width: 900px)
+   声優さんが片手スマホでスムーズに4パターン録音・提出できる専用レイアウト
+   ========================================================================== */
 @media (max-width: 900px) {
-  .app-layout { flex-direction: column; }
-  .sidebar { width: 100%; height: auto; position: static; }
-  .topbar { padding: 12px 16px; }
-  .tab-pane { padding: 16px; }
-  .slot-controls-bar { flex-direction: column; align-items: stretch; }
-  .slot-player-area { min-width: 100%; }
+  /* 1. 全体レイアウト */
+  .app-layout {
+    flex-direction: column;
+    min-width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* 2. サイドバーを上部コンパクトヘッダー＆横スクロールタブに変換 */
+  .sidebar {
+    width: 100% !important;
+    height: auto !important;
+    position: relative !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border) !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    background: #ffffff;
+  }
+
+  .sidebar-header {
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+
+  .brand-title {
+    font-size: 14px;
+  }
+
+  .talent-badge-card {
+    margin: 8px 16px 10px;
+    padding: 10px 12px;
+  }
+
+  .talent-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .talent-name {
+    font-size: 13px;
+  }
+
+  /* ナビゲーションを横スクロール可能なピルメニューに変換 */
+  .sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px 16px 12px;
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-btn {
+    width: auto !important;
+    white-space: nowrap;
+    padding: 8px 14px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #f1f5f9;
+  }
+
+  .nav-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .nav-btn.active::before {
+    display: none;
+  }
+
+  .nav-badge {
+    margin-left: 4px;
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+
+  /* フッターはスマホ上部では非表示 */
+  .sidebar-footer {
+    display: none;
+  }
+
+  /* 3. トップバーのスマホ最適化（はみ出し防止） */
+  .topbar {
+    padding: 14px 16px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    position: static !important;
+  }
+
+  .topbar-title-group h1 {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .topbar-title-group p {
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  #select-active-talent {
+    width: 100% !important;
+    min-width: unset !important;
+    font-size: 13px;
+  }
+
+  .topbar-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* 4. メインコンテンツとタブペインの余白 */
+  .main-content {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .tab-pane {
+    padding: 14px 14px 40px !important;
+  }
+
+  /* ヒーローバナー */
+  .hero-banner {
+    padding: 16px 18px !important;
+    border-radius: 12px;
+  }
+
+  .hero-banner h2 {
+    font-size: 15px;
+  }
+
+  .hero-banner p {
+    font-size: 12px;
+  }
+
+  /* 進捗ステップチップ */
+  .progress-summary-card {
+    padding: 12px 14px;
+  }
+
+  .progress-steps-list {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .step-chip {
+    justify-content: center;
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+
+  /* 5. 録音スロットカードのスマホ最適化 */
+  .recording-slot-card {
+    padding: 16px 14px !important;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+
+  .slot-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .slot-script-box {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  .slot-script-box textarea {
+    font-size: 14px;
+  }
+
+  /* 録音操作バー（押しやすさを最大化） */
+  .slot-controls-bar {
+    padding: 14px 12px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .slot-record-btn {
+    width: 100% !important;
+    height: 48px;
+    font-size: 14px;
+    justify-content: center;
+  }
+
+  .slot-player-area {
+    width: 100% !important;
+    min-width: unset !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .slot-player-area audio {
+    width: 100% !important;
+  }
+
+  /* 一括提出エリア */
+  .final-submit-card {
+    padding: 20px 16px !important;
+    border-radius: 12px;
+  }
+
+  .final-submit-card .btn-lg {
+    width: 100% !important;
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+
+  /* モーダル */
+  .modal-card {
+    width: 95% !important;
+    margin: 10px auto;
+    max-height: 85vh;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
 }
