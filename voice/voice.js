@@ -804,6 +804,22 @@ function renderAll() {
   renderProfileForm();
 }
 
+// テキストエリアを文章量に合わせて自動伸縮（スクロールバー完全排除）
+function autoResizeTextarea(textarea) {
+  if (!textarea) return;
+  textarea.style.height = "auto";
+  textarea.style.height = (textarea.scrollHeight) + "px";
+}
+
+function resizeAllScriptTextareas() {
+  requestAnimationFrame(() => {
+    document.querySelectorAll(".slot-script-box textarea").forEach(autoResizeTextarea);
+  });
+}
+
+// 画面幅変更・回転時にも自動追従
+window.addEventListener("resize", resizeAllScriptTextareas);
+
 function render4RecordingSlots() {
   const container = document.getElementById("recording-slots-container");
   if (!container) return;
@@ -824,7 +840,6 @@ function render4RecordingSlots() {
             <span style="font-size:15px; color:#1e293b;">${s.title}</span>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <span class="slot-direction-pill">${escapeHtml(s.direction)}</span>
             <span class="pill ${isRecorded ? 'pill-success' : 'pill-warning'}" id="status-badge-${s.id}">
               ${isRecorded ? '✔ 録音完了' : '未録音'}
             </span>
@@ -836,7 +851,11 @@ function render4RecordingSlots() {
         </div>
 
         <div class="slot-script-box">
-          <textarea id="script-text-${s.id}" rows="2">${escapeHtml(s.script)}</textarea>
+          <div class="slot-script-header">
+            <span>📖 読み上げセリフ原稿（スクロールなしで全文表示）</span>
+            <small style="font-size:10.5px; color:#92400e; font-weight:600;">※アレンジも可能です</small>
+          </div>
+          <textarea id="script-text-${s.id}" oninput="autoResizeTextarea(this)">${escapeHtml(s.script)}</textarea>
         </div>
 
         <div class="slot-controls-bar">
@@ -864,6 +883,7 @@ function render4RecordingSlots() {
   }).join("");
 
   checkFinalSubmitEligibility();
+  resizeAllScriptTextareas();
 }
 
 function renderSubmissionsList() {

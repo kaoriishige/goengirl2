@@ -451,31 +451,46 @@ body {
   line-height: 1.5;
 }
 
-/* セリフ原稿ボックス */
+/* セリフ原稿ボックス（スクロールなしで全文が自然に読める台本風スタイル） */
 .slot-script-box {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  background: #fffdf5;
+  border: 1.5px solid #fde68a;
   border-radius: var(--radius-sm);
-  padding: 16px 20px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #0f172a;
-  line-height: 1.8;
+  padding: 14px 18px;
   margin-bottom: 16px;
   position: relative;
+  box-shadow: 0 1px 3px rgba(245, 158, 11, 0.06);
+}
+
+.slot-script-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #b45309;
 }
 
 .slot-script-box textarea {
   width: 100%;
   border: none;
   background: transparent;
-  font-family: inherit;
-  font-size: 15px;
+  font-family: 'Zen Kaku Gothic New', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
   font-weight: 700;
   color: #0f172a;
-  line-height: 1.8;
-  resize: vertical;
+  line-height: 1.75;
+  resize: none;
   outline: none;
+  overflow: hidden; /* スクロールバー完全排除 */
+  display: block;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  field-sizing: content; /* モダンブラウザ用ネイティブ自動伸長 */
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* 録音操作バー */
@@ -942,12 +957,25 @@ body {
   }
 
   .slot-script-box {
-    padding: 12px 14px;
-    font-size: 14px;
+    padding: 14px 14px !important;
+    background: #fffdf7 !important;
+    border: 1.5px solid #fcd34d !important;
+    border-radius: 10px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .slot-script-header {
+    font-size: 11px !important;
+    margin-bottom: 6px !important;
   }
 
   .slot-script-box textarea {
-    font-size: 14px;
+    font-size: 15.5px !important;
+    line-height: 1.75 !important;
+    overflow: hidden !important; /* スマホでの内部スクロールを絶対禁止 */
+    resize: none !important;
+    height: auto;
+    field-sizing: content;
   }
 
   /* 録音操作バー（押しやすさを最大化） */
