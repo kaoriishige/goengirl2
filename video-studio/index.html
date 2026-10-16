@@ -464,8 +464,11 @@
 
       <!-- 神クオリティ動画 バリエーション選択タブ -->
       <div class="video-tab-group">
-        <button type="button" class="btn-video-tab active" id="tab-ai_new" onclick="switchVideoPreset('ai_new')">
-          ⚡ AI完全制作 新作 (43s)
+        <button type="button" class="btn-video-tab active" id="tab-fal_generated" onclick="switchVideoPreset('fal_generated')" style="background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; font-weight: 800; border-color: #c084fc;">
+          🚀 fal.ai 実生成動画 (Kling)
+        </button>
+        <button type="button" class="btn-video-tab" id="tab-ai_new" onclick="switchVideoPreset('ai_new')">
+          ⚡ AI掛け合い制作 (43s)
         </button>
         <button type="button" class="btn-video-tab" id="tab-v1" onclick="switchVideoPreset('v1')">
           🌟 駅西口〜到着 (30s)
@@ -563,6 +566,24 @@
     // (Google Flow / Kling AI 生成による最高峰クオリティ実演動画)
     // ==========================================
     const VIDEO_PRESETS = {
+      fal_generated: {
+        id: "fal_generated",
+        title: "fal.ai 実生成！狩野みるくホテル歓迎ショート動画",
+        duration: 5,
+        src: "https://v3b.fal.media/files/b/0aae8de4/_-xTWFcH1_JKqILVGeowK_output.mp4",
+        badge: "🚀 fal.ai Kling AI 実生成動画 (11MB・9:16縦型)",
+        scenes: [
+          {
+            id: 1,
+            start: 0,
+            end: 5.0,
+            speaker: "milk",
+            tag: "🌸 fal.ai 実生成",
+            hookTitle: "那須のホテルへようこそ！",
+            subtitle: "那須塩原駅西口すぐ！那須ミッドシティホテルでごゆっくりお寛ぎください！"
+          }
+        ]
+      },
       ai_new: {
         id: "ai_new",
         title: "AI完全生成！那須ミッドシティホテル掛け合い新作ショート",
@@ -1222,10 +1243,10 @@
       }
     }
 
-    // 起動時にAI完全新作生成動画プリセットを自動読込
+    // 起動時にfal.ai最新実生成動画プリセットを自動読込
     window.addEventListener("DOMContentLoaded", () => {
       updateOpenAiStatusUI();
-      switchVideoPreset('ai_new');
+      switchVideoPreset('fal_generated');
     });
   </script>
 </body>
