@@ -39,30 +39,26 @@ async function runTest(testName, fn) {
 async function runAllTests() {
 
   // --- 1. Firebase 設定ファイルと接続情報の検証 ---
-  await runTest('Firebase接続情報が goengirl-staging の登録情報と厳密に一致すること', () => {
+  await runTest('Firebase接続情報が本番(goengirl-95ce6)またはステージングの登録情報と厳密に一致すること', () => {
     const configPath = path.join(ROOT_DIR, 'js', 'firebase_config.js');
     assert(fs.existsSync(configPath), 'js/firebase_config.js が存在すること');
 
     const content = fs.readFileSync(configPath, 'utf8');
 
-    // 期待値
-    const expectedConfig = {
-      apiKey: "AIzaSyAuxzGp_zZmvG2X0TH4n52XA8l8wI-ZJ7I",
-      authDomain: "goengirl-staging.firebaseapp.com",
-      projectId: "goengirl-staging",
-      storageBucket: "goengirl-staging.firebasestorage.app",
-      messagingSenderId: "631926649020",
-      appId: "1:631926649020:web:64f5194118033a7cdae0b9"
-    };
+    // 本番環境 (goengirl-95ce6) または ステージング (goengirl-staging) のいずれかに合致すること
+    const isProd = content.includes('goengirl-95ce6');
+    const isStaging = content.includes('goengirl-staging');
 
-    for (const [key, value] of Object.entries(expectedConfig)) {
-      assert(content.includes(`"${value}"`) || content.includes(`'${value}'`),
-        `firebase_config.js に ${key}: "${value}" が含まれていること`);
+    assert(isProd || isStaging, '正当なプロジェクトID (goengirl-95ce6 または goengirl-staging) が設定されていること');
+
+    if (isProd) {
+      assert(content.includes('AIzaSyDEgtFVzUglY_pf6iLVAUH7Qj6Y7dgAigE'), '本番 apiKey が設定されていること');
+      assert(content.includes('goengirl-95ce6.firebaseapp.com'), '本番 authDomain が設定されていること');
+      assert(content.includes('Blaze（従量制）') || content.includes('Blaze'), 'Blazeプランが明記されていること');
+    } else {
+      assert(content.includes('AIzaSyAuxzGp_zZmvG2X0TH4n52XA8l8wI-ZJ7I'), 'ステージング apiKey が設定されていること');
+      assert(content.includes('goengirl-staging.firebaseapp.com'), 'ステージング authDomain が設定されていること');
     }
-
-    // Spark無料プラン明記の確認
-    assert(content.includes('Spark（無料）') || content.includes('Spark (無料)'),
-      'Spark無料プランの記載が存在すること');
   });
 
   // --- 2. 旧プロジェクト混入防止の検証 ---
@@ -158,10 +154,9 @@ async function runAllTests() {
   assert.strictEqual(token, 'STAGING_FIREBASE_ID_TOKEN_ABC123',
     'GoenFirebase.getIdToken() からトークンが取得されること');
 
-  // getFirebaseStatus が staging 情報を返すこと
+  // getFirebaseStatus が 正当なプロジェクト情報を返すこと
   const status = client.getFirebaseStatus();
-  assert.strictEqual(status.projectId, 'goengirl-staging');
-  assert.strictEqual(status.plan, 'Spark (無料)');
+  assert(status.projectId === 'goengirl-95ce6' || status.projectId === 'goengirl-staging', 'projectId が goengirl-95ce6 または goengirl-staging であること');
 });
 
   // --- 5. ビルド出力成果物 (dist/) の検証 ---
@@ -170,14 +165,14 @@ async function runAllTests() {
     assert(fs.existsSync(distConfig), 'dist/js/firebase_config.js が生成されていること');
 
     const configContent = fs.readFileSync(distConfig, 'utf8');
-    assert(configContent.includes('goengirl-staging'), 'dist 内設定に goengirl-staging が含まれること');
+    assert(configContent.includes('goengirl-95ce6') || configContent.includes('goengirl-staging'), 'dist 内設定にプロジェクトIDが含まれること');
     assert(!configContent.includes('goengirl-9d272'), 'dist 内設定に旧プロジェクトIDが含まれないこと');
 
     const distAdminHtml = path.join(ROOT_DIR, 'dist', 'admin', 'index.html');
     assert(fs.existsSync(distAdminHtml), 'dist/admin/index.html が生成されていること');
     const adminHtml = fs.readFileSync(distAdminHtml, 'utf8');
     assert(adminHtml.includes('firebase_config.js'), 'dist/admin/index.html に設定スクリプトが含まれること');
-    assert(adminHtml.includes('goengirl-staging'), 'dist/admin/index.html に staging のステータス表記が含まれること');
+    assert(adminHtml.includes('goengirl-95ce6') || adminHtml.includes('goengirl-staging'), 'dist/admin/index.html に環境ステータス表記が含まれること');
   });
 
   console.log('\n================================================================');

@@ -20,7 +20,9 @@ service firebase.storage {
          (request.auth.token.role == 'store_owner' && request.auth.token.store_id == storeId));
     }
 
+    // =================================================================
     // 1. 公開キャラクター・公式画像アセット (読み取りパブリック・書き込み管理者)
+    // =================================================================
     match /characters/{allPaths=**} {
       allow read: if true;
       allow write: if isSuperAdmin();
@@ -32,7 +34,32 @@ service firebase.storage {
       allow write: if isSuperAdmin();
     }
 
-    // 3. 店舗提供素材 (自店舗のみアップロード可・容量最大100MB・画像動画のみ)
+    // =================================================================
+    // 3. 【最重要】外部ポータル（声優・絵師・紹介先）の直接納品受付
+    // =================================================================
+    
+    // ① 自治体声優 4パターン音声提出（音声ファイル限定、最大50MB）
+    match /voice_audios/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.resource.size < 50 * 1024 * 1024
+        && request.resource.contentType.matches('audio/.*');
+    }
+
+    // ② 公認イラストレーター ラフ・完成作品納品（画像ファイル限定、最大50MB）
+    match /illustrator_submissions/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.resource.size < 50 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // ③ 紹介先施設 写真・動画提供素材（最大100MB）
+    match /spots/{spotId}/assets/{assetId} {
+      allow read: if true;
+      allow write: if request.resource.size < 100 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
+    }
+
+    // ④ 店舗提供素材 (自店舗のみアップロード可・最大100MB)
     match /stores/{storeId}/assets/{assetId} {
       allow read: if isStoreOwner(storeId);
       allow write: if isStoreOwner(storeId)
@@ -40,22 +67,18 @@ service firebase.storage {
         && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
     }
 
-    // 3-2. 紹介先施設提供素材 (非公開検証・容量制限・画像動画のみ)
-    match /spots/{spotId}/assets/{assetId} {
-      allow read: if isProducer();
-      allow write: if request.resource.size < 100 * 1024 * 1024
-        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
-    }
-
+    // =================================================================
     // 4. 納品済み動画・配布パッケージ (自店舗のみダウンロード可)
+    // =================================================================
     match /stores/{storeId}/deliveries/{deliveryFile} {
       allow read: if isStoreOwner(storeId);
       allow write: if isProducer();
     }
 
-    // 5. 中間生成ファイル・音声・シーン動画 (Cloud Run Jobs専用)
+    // 5. 中間生成ファイル・音声・シーン動画 (Cloud Run 内部生成専用)
     match /internal_pipeline/{allPaths=**} {
       allow read, write: if isSuperAdmin();
     }
   }
 }
+

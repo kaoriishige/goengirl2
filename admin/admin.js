@@ -634,10 +634,15 @@ function switchAdminTab(tabId) {
     meetings: "オンライン面談スケジュール ＆ Google Meet管理台帳",
     illustrators: "イラストレーター管理（登録・担当地域・納品修正・報酬振込先）",
     "municipality-characters": "全国自治体キャラクター台帳 ＆ 企業・店舗衣装制作",
+    "cloud-all-data": "🌐 クラウド全データ統括管理（Firebase Realtime Master）",
     "workflow-pipeline": "通常導入 全自動パイプライン管理（新11ステップ）",
     "ai-costume-studio": "AI衣装デザイン提案スタジオ"
   };
   document.getElementById("page-title").textContent = titleMap[tabId] || "管理コンソール";
+  if (tabId === "cloud-all-data" && window.CloudDataManager) {
+    window.CloudDataManager.renderSummary();
+    window.CloudDataManager.renderTable();
+  }
   if (tabId === "analytics") renderAnalytics();
   if (tabId === "dashboard") { renderKPIs(); renderDashboard(); }
   if (tabId === "companies") renderCompanies();

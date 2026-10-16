@@ -1,0 +1,489 @@
+/**
+ * admin/js/cloud_data_manager.js
+ * 
+ * ご縁ガール クラウド全データ統括管理（Firebase Realtime Master Explorer）
+ * 
+ * 接続先: goengirl-95ce6 (Blaze本番環境)
+ * 対象コレクション:
+ *  - shared_applications (導入企業本申し込み)
+ *  - shared_network_spots (近隣店舗・紹介先施設)
+ *  - shared_voice_talents (自治体声優登録・音声)
+ *  - shared_illustrators / shared_illustrator_submissions (公認絵師・納品)
+ *  - members (一般会員・ファン回遊データ)
+ */
+
+(function (window) {
+  'use strict';
+
+  const CloudDataManager = {
+    data: {
+      applications: [],
+      networkSpots: [],
+      voiceTalents: [],
+      illustrators: [],
+      submissions: [],
+      members: []
+    },
+    activeFilter: 'all', // all | applications | spots | voice | illustrators | members
+    searchQuery: '',
+    isListening: false,
+
+    init() {
+      console.log('🌐 [CloudDataManager] クラウド全データ統括マネージャー初期化...');
+      this.attachEvents();
+      this.initFirebaseListeners();
+    },
+
+    attachEvents() {
+      const searchInput = document.getElementById('cloud-data-search');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          this.searchQuery = e.target.value.trim().toLowerCase();
+          this.renderTable();
+        });
+      }
+
+      const filterButtons = document.querySelectorAll('.cloud-filter-btn');
+      filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          this.activeFilter = btn.dataset.filter || 'all';
+          this.renderTable();
+        });
+      });
+
+      const exportBtn = document.getElementById('btn-export-cloud-csv');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', () => this.exportCurrentDataToCsv());
+      }
+
+      const refreshBtn = document.getElementById('btn-refresh-cloud-data');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+          this.renderSummary();
+          this.renderTable();
+          alert('最新のクラウド同期データを再描画しました。');
+        });
+      }
+    },
+
+    getDb() {
+      if (window.GoenFirebase && window.GoenFirebase.db) return window.GoenFirebase.db;
+      if (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function') return firebase.firestore();
+      return null;
+    },
+
+    initFirebaseListeners() {
+      const db = this.getDb();
+      if (!db) {
+        if (window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
+          window.GoenFirebase.onReady(() => this.initFirebaseListeners());
+        } else {
+          setTimeout(() => this.initFirebaseListeners(), 800);
+        }
+        return;
+      }
+
+      if (this.isListening) return;
+      this.isListening = true;
+
+      const setCloudBadge = (online) => {
+        const badge = document.getElementById('cloud-master-sync-badge');
+        if (badge) {
+          badge.innerHTML = online 
+            ? '<span style="color:#10b981;">●</span> Firebase 本番リアルタイム接続中 (goengirl-95ce6)' 
+            : '<span style="color:#f59e0b;">●</span> 接続待機中...';
+        }
+      };
+      setCloudBadge(true);
+
+      // 1. 導入企業 本申し込み
+      db.collection('shared_applications').onSnapshot((snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          list.push({ docId: doc.id, ...doc.data() });
+        });
+        this.data.applications = list;
+        this.updateViews();
+      }, err => console.warn('applications sync err:', err.message));
+
+      // 2. 近隣店舗・紹介先施設
+      db.collection('shared_network_spots').onSnapshot((snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          list.push({ docId: doc.id, ...doc.data() });
+        });
+        this.data.networkSpots = list;
+        this.updateViews();
+      }, err => console.warn('spots sync err:', err.message));
+
+      // 3. 自治体声優
+      db.collection('shared_voice_talents').onSnapshot((snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          list.push({ docId: doc.id, ...doc.data() });
+        });
+        this.data.voiceTalents = list;
+        this.updateViews();
+      }, err => console.warn('voice sync err:', err.message));
+
+      // 4. イラストレーター & 納品
+      db.collection('shared_illustrators').onSnapshot((snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          list.push({ docId: doc.id, ...doc.data() });
+        });
+        this.data.illustrators = list;
+        this.updateViews();
+      }, err => console.warn('illustrators sync err:', err.message));
+
+      db.collection('shared_illustrator_submissions').onSnapshot((snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          list.push({ docId: doc.id, ...doc.data() });
+        });
+        this.data.submissions = list;
+        this.updateViews();
+      }, err => console.warn('submissions sync err:', err.message));
+
+      // 5. 会員・ファン
+      db.collection('members').onSnapshot((snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          list.push({ docId: doc.id, ...doc.data() });
+        });
+        this.data.members = list;
+        this.updateViews();
+      }, err => console.warn('members sync err:', err.message));
+    },
+
+    updateViews() {
+      this.renderSummary();
+      this.renderTable();
+    },
+
+    renderSummary() {
+      const appCount = this.data.applications.length;
+      const spotCount = this.data.networkSpots.length;
+      const voiceCount = this.data.voiceTalents.length;
+      const illCount = this.data.illustrators.length;
+      const subCount = this.data.submissions.length;
+      const memCount = this.data.members.length;
+      const totalCount = appCount + spotCount + voiceCount + illCount + subCount + memCount;
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt('cloud-kpi-total', totalCount.toLocaleString() + ' 件');
+      setTxt('cloud-kpi-apps', appCount.toLocaleString() + ' 社');
+      setTxt('cloud-kpi-spots', spotCount.toLocaleString() + ' 施設');
+      setTxt('cloud-kpi-voice', voiceCount.toLocaleString() + ' 名');
+      setTxt('cloud-kpi-illustrators', `${illCount} 名 (${subCount}作)`);
+      setTxt('cloud-kpi-members', memCount.toLocaleString() + ' 名');
+    },
+
+    getFlattenedItems() {
+      const items = [];
+
+      // 導入企業本申込み
+      this.data.applications.forEach(a => {
+        const info = a.info || {};
+        items.push({
+          category: 'applications',
+          categoryLabel: '🏢 導入企業本申込',
+          id: a.docId || info.id || 'APP_' + (a.submittedAt || '').slice(-6),
+          title: info.name || info.companyName || '（未入力企業）',
+          subInfo: `代表: ${info.representative || info.contactName || '-'} / プラン: ${info.plan || '-'}`,
+          status: info.status || '本申込み受付',
+          timestamp: a.submittedAt || a.createdAt || '-',
+          details: `電話: ${info.phone || '-'} / 〒: ${info.address || '-'} / メール: ${info.email || '-'} / 希望キャラ: ${info.character || '-'}`,
+          jumpTab: 'companies'
+        });
+      });
+
+      // 近隣店舗・紹介先施設
+      this.data.networkSpots.forEach(s => {
+        items.push({
+          category: 'spots',
+          categoryLabel: '🏪 近隣店舗・紹介先',
+          id: s.docId || s.spot_id || 'SPOT_' + (s.updated_at || '').slice(-6),
+          title: s.name || '（未登録施設）',
+          subInfo: `地域: ${s.region_id || s.pref_code || '那須塩原'} / カテゴリ: ${s.category || '体験'}`,
+          status: s.is_video_ready ? '動画制作許可済' : (s.network_status || '承諾受付中'),
+          timestamp: s.updated_at || s.created_at || '-',
+          details: `住所: ${s.address || '-'} / 担当: ${s.contact_person_name || '-'} (${s.contact_phone || '-'})`,
+          jumpTab: 'goen-network'
+        });
+      });
+
+      // 自治体声優
+      this.data.voiceTalents.forEach(v => {
+        const audios = v.audios || {};
+        const recordedCount = Object.keys(audios).filter(k => audios[k] && audios[k].url).length;
+        items.push({
+          category: 'voice',
+          categoryLabel: '🎙️ 自治体声優',
+          id: v.docId || v.talentId || 'TALENT_' + (v.submittedAt || '').slice(-6),
+          title: v.name || '（未登録声優）',
+          subInfo: `希望自治体: ${v.prefecture || ''} ${v.municipality || '栃木県那須塩原市'} / 収録数: ${recordedCount}/4 音声`,
+          status: v.status || (recordedCount >= 4 ? '審査待ち' : '録音進行中'),
+          timestamp: v.submittedAt || v.updatedAt || '-',
+          details: `メール: ${v.email || '-'} / 年代: ${v.ageGroup || '-'} / AI学習同意: ${v.aiTermsAgreed ? '同意済' : '未同意'}`,
+          jumpTab: 'voice-talents'
+        });
+      });
+
+      // イラストレーター
+      this.data.illustrators.forEach(i => {
+        items.push({
+          category: 'illustrators',
+          categoryLabel: '🎨 公認イラストレーター',
+          id: i.docId || i.id || 'ILL_' + (i.registeredAt || '').slice(-6),
+          title: i.penName || i.name || '（クリエイター）',
+          subInfo: `担当地域: ${i.region || '那須エリア'} / スタイル: ${i.style || 'アニメ調'}`,
+          status: i.status || '公認登録済',
+          timestamp: i.registeredAt || i.updatedAt || '-',
+          details: `SNS: ${i.portfolio || i.twitter || '-'} / 口座: ${i.bankInfo ? '登録済' : '未登録'}`,
+          jumpTab: 'illustrators'
+        });
+      });
+
+      // イラスト納品物
+      this.data.submissions.forEach(sub => {
+        items.push({
+          category: 'illustrators',
+          categoryLabel: '🎨 イラスト納品作品',
+          id: sub.docId || sub.submissionId || 'SUB_' + (sub.submittedAt || '').slice(-6),
+          title: sub.title || `納品: ${sub.characterName || '狩野みるく'} (${sub.costumeName || '専用衣装'})`,
+          subInfo: `絵師ID: ${sub.illustratorId || '-'} / フェーズ: ${sub.stage || 'ラフ'}`,
+          status: sub.status || '検収中',
+          timestamp: sub.submittedAt || '-',
+          details: `納品形式: ${sub.fileType || '画像'} / 差戻しコメント: ${sub.feedbackComment || 'なし'}`,
+          jumpTab: 'illustrators'
+        });
+      });
+
+      // 一般会員・ファン
+      this.data.members.forEach(m => {
+        items.push({
+          category: 'members',
+          categoryLabel: '👥 一般会員・ファン',
+          id: m.docId || m.uid || 'MEM_' + (m.created_at || '').slice(-6),
+          title: m.nickname || '（ニックネーム未設定）',
+          subInfo: `推し: ${m.oshi_girl || '狩野みるく'} / プラン: ${m.membership_plan || 'フリー'}`,
+          status: 'アクティブ',
+          timestamp: m.created_at || m.updated_at || '-',
+          details: `メール: ${m.email || '-'} / 登録日時: ${m.created_at || '-'}`,
+          jumpTab: 'analytics'
+        });
+      });
+
+      // 最新日時順にソート
+      items.sort((a, b) => {
+        const timeA = new Date(a.timestamp).getTime() || 0;
+        const timeB = new Date(b.timestamp).getTime() || 0;
+        return timeB - timeA;
+      });
+
+      return items;
+    },
+
+    renderTable() {
+      const tbody = document.getElementById('cloud-data-tbody');
+      if (!tbody) return;
+
+      let items = this.getFlattenedItems();
+
+      // フィルター適用
+      if (this.activeFilter !== 'all') {
+        items = items.filter(it => it.category === this.activeFilter);
+      }
+
+      // 検索クエリ適用
+      if (this.searchQuery) {
+        items = items.filter(it => {
+          return it.title.toLowerCase().includes(this.searchQuery) ||
+                 it.id.toLowerCase().includes(this.searchQuery) ||
+                 it.subInfo.toLowerCase().includes(this.searchQuery) ||
+                 it.details.toLowerCase().includes(this.searchQuery) ||
+                 it.status.toLowerCase().includes(this.searchQuery);
+        });
+      }
+
+      const countEl = document.getElementById('cloud-data-filtered-count');
+      if (countEl) countEl.textContent = `${items.length} 件 表示中`;
+
+      if (items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 48px 16px; color: #8993a4;">
+              <div style="font-size: 32px; margin-bottom: 8px;">📭</div>
+              <strong style="font-size: 14px; color: #42526e;">該当するクラウドデータはありません</strong>
+              <p style="margin: 4px 0 0; font-size: 12px;">外部ポータル（声優・絵師・店舗・本申込）から送信されると、ここに即座にリアルタイム表示されます。</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = items.map(it => {
+        let badgeColor = '#0052cc';
+        let badgeBg = '#deebff';
+        if (it.category === 'applications') { badgeColor = '#de350b'; badgeBg = '#ffebe6'; }
+        if (it.category === 'spots') { badgeColor = '#00875a'; badgeBg = '#e3fcef'; }
+        if (it.category === 'voice') { badgeColor = '#6554c0'; badgeBg = '#eae6ff'; }
+        if (it.category === 'illustrators') { badgeColor = '#eb2f96'; badgeBg = '#fff0f6'; }
+        if (it.category === 'members') { badgeColor = '#0284c7'; badgeBg = '#e0f2fe'; }
+
+        return `
+          <tr style="border-bottom: 1px solid #ebecf0; transition: background 0.15s;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 12px 14px; white-space: nowrap;">
+              <span style="background: ${badgeBg}; color: ${badgeColor}; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px;">
+                ${escapeHtml(it.categoryLabel)}
+              </span>
+            </td>
+            <td style="padding: 12px 14px;">
+              <strong style="font-size: 14px; color: #172b4d; display: block;">${escapeHtml(it.title)}</strong>
+              <small style="color: #6b778c; font-size: 12px;">${escapeHtml(it.subInfo)}</small>
+            </td>
+            <td style="padding: 12px 14px; font-family: monospace; font-size: 11.5px; color: #505f79;">
+              ${escapeHtml(it.id)}
+            </td>
+            <td style="padding: 12px 14px; font-size: 12px; color: #6b778c; white-space: nowrap;">
+              ${formatTimestamp(it.timestamp)}
+            </td>
+            <td style="padding: 12px 14px;">
+              <span style="background: #f4f5f7; border: 1px solid #dfe1e6; color: #344563; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">
+                ${escapeHtml(it.status)}
+              </span>
+            </td>
+            <td style="padding: 12px 14px; text-align: right; white-space: nowrap;">
+              <button class="btn btn-sm btn-secondary" onclick="window.CloudDataManager.showDetailModal('${encodeURIComponent(JSON.stringify(it))}')" style="font-size: 11.5px; padding: 4px 10px; margin-right: 4px;">
+                詳細 🔍
+              </button>
+              ${it.jumpTab ? `
+                <button class="btn btn-sm btn-primary" onclick="document.querySelector('.nav-item[data-tab=${it.jumpTab}]')?.click()" style="font-size: 11.5px; padding: 4px 10px;">
+                  管理へ →
+                </button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    },
+
+    showDetailModal(encodedJson) {
+      try {
+        const item = JSON.parse(decodeURIComponent(encodedJson));
+        let modal = document.getElementById('cloud-data-detail-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'cloud-data-detail-modal';
+          modal.className = 'modal';
+          document.body.appendChild(modal);
+        }
+
+        modal.innerHTML = `
+          <div class="modal-backdrop" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active')"></div>
+          <div class="modal-dialog" style="max-width: 600px; padding: 24px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <h3 style="margin:0; font-size:18px; color:#172b4d;">📄 クラウド同期レコード詳細</h3>
+              <button style="background:none; border:none; font-size:20px; cursor:pointer;" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active')">✕</button>
+            </div>
+            <div style="background:#f4f5f7; padding:14px; border-radius:8px; margin-bottom:16px;">
+              <div style="font-size:12px; color:#6b778c; margin-bottom:4px;">カテゴリー</div>
+              <strong style="font-size:15px; color:#0052cc;">${escapeHtml(item.categoryLabel)}</strong>
+            </div>
+            <table style="width:100%; font-size:13px; border-collapse:collapse; margin-bottom:20px;">
+              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; width:30%; color:#505f79;">レコード名/タイトル</th><td style="padding:8px 0; font-weight:700;">${escapeHtml(item.title)}</td></tr>
+              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">クラウド ドキュメントID</th><td style="padding:8px 0; font-family:monospace;">${escapeHtml(item.id)}</td></tr>
+              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">登録・更新日時</th><td style="padding:8px 0;">${escapeHtml(item.timestamp)}</td></tr>
+              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">進行ステータス</th><td style="padding:8px 0;"><span style="background:#e3fcef; color:#00875a; font-weight:800; padding:2px 8px; border-radius:4px;">${escapeHtml(item.status)}</span></td></tr>
+              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">概要・属性</th><td style="padding:8px 0;">${escapeHtml(item.subInfo)}</td></tr>
+              <tr><th style="text-align:left; padding:8px 0; color:#505f79;">詳細データ</th><td style="padding:8px 0; line-height:1.6;">${escapeHtml(item.details)}</td></tr>
+            </table>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+              <button class="btn btn-secondary" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active')">閉じる</button>
+              ${item.jumpTab ? `
+                <button class="btn btn-primary" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active'); document.querySelector('.nav-item[data-tab=${item.jumpTab}]')?.click();">
+                  個別管理画面を開く →
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        modal.classList.add('active');
+      } catch (e) {
+        console.error('showDetailModal error:', e);
+      }
+    },
+
+    exportCurrentDataToCsv() {
+      const items = this.getFlattenedItems();
+      if (items.length === 0) {
+        alert('エクスポート対象のデータがありません。');
+        return;
+      }
+
+      const headers = ['カテゴリー', 'ID', '名称/タイトル', 'ステータス', '登録更新日時', '概要', '詳細'];
+      const rows = items.map(it => [
+        it.categoryLabel,
+        it.id,
+        it.title,
+        it.status,
+        it.timestamp,
+        it.subInfo,
+        it.details
+      ]);
+
+      let csvContent = '\uFEFF'; // UTF-8 BOM
+      csvContent += headers.map(h => `"${(h || '').replace(/"/g, '""')}"`).join(',') + '\r\n';
+      rows.forEach(r => {
+        csvContent += r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',') + '\r\n';
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `goengirl_cloud_master_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function formatTimestamp(ts) {
+    if (!ts || ts === '-') return '-';
+    try {
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return ts;
+      return `${d.getFullYear()}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+    } catch (_) {
+      return ts;
+    }
+  }
+
+  window.CloudDataManager = CloudDataManager;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => CloudDataManager.init());
+  } else {
+    CloudDataManager.init();
+  }
+
+})(typeof window !== 'undefined' ? window : global);

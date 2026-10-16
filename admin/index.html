@@ -28,6 +28,10 @@
       <button class="nav-item active" data-tab="dashboard">
         <span class="nav-icon">📊</span> ダッシュボード
       </button>
+      <button class="nav-item" data-tab="cloud-all-data" style="background: linear-gradient(135deg, rgba(7, 71, 166, 0.25), rgba(0, 82, 204, 0.25)); border-left: 4px solid #38bdf8; font-weight: 800; color: #fff; margin: 4px 0;">
+        <span class="nav-icon">🌐</span> クラウド全データ統括管理
+        <span class="nav-badge" style="background:#0284c7; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:auto;">LIVE</span>
+      </button>
 
       <!-- ⚡ 一番目立つAIショート動画制作スタジオ直接リンク -->
       <a class="nav-item" href="../video-studio/index.html" target="_blank" style="color: #fff !important; font-weight: 800; background: linear-gradient(135deg, #ff2e7e, #e11d48); border-left: 4px solid #fff; margin: 6px 8px; border-radius: 8px; padding: 10px 12px; box-shadow: 0 4px 12px rgba(255,46,126,0.4); text-decoration: none; display: flex; align-items: center; gap: 8px;">
@@ -324,6 +328,102 @@
               </thead>
               <tbody id="table-dashboard-companies">
                 <!-- Rendered dynamically by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 🌐 CLOUD ALL DATA MASTER TAB -->
+      <section class="tab-pane" id="tab-cloud-all-data">
+        <!-- 上部ヘッダーバナー -->
+        <div style="background: linear-gradient(135deg, #0747a6, #0052cc); color: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(0,82,204,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 32px;">🌐</span>
+              <div>
+                <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #fff;">ご縁ガール クラウド全データ統括管理</h2>
+                <div id="cloud-master-sync-badge" style="font-size: 12px; color: #b3d4ff; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                  <span style="color:#10b981;">●</span> Firebase 本番リアルタイム接続中 (goengirl-95ce6 / Blazeプラン)
+                </div>
+              </div>
+            </div>
+            <p style="margin: 8px 0 0; font-size: 13px; color: #e6f0ff; line-height: 1.5;">
+              外部一般ポータル（導入企業本申込、近隣店舗・紹介先、自治体声優、公認イラストレーター、一般会員）から送信された全データが、ここに完全リアルタイムで集約・同期されます。
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button id="btn-refresh-cloud-data" class="btn btn-secondary btn-sm" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 700; padding: 8px 14px;">
+              🔄 最新再取得
+            </button>
+            <button id="btn-export-cloud-csv" class="btn btn-primary btn-sm" style="background: #10b981; border: none; color: #fff; font-weight: 800; padding: 8px 16px; box-shadow: 0 2px 8px rgba(16,185,129,0.4);">
+              📥 全データ CSV出力
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIサマリーカード（6分割） -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px;">
+          <div class="card" style="padding: 14px; border-left: 4px solid #0052cc; margin: 0;">
+            <div style="font-size: 11px; color: #6b778c; font-weight: 700;">全クラウドデータ総数</div>
+            <div id="cloud-kpi-total" style="font-size: 22px; font-weight: 800; color: #0052cc; margin-top: 4px;">0 件</div>
+          </div>
+          <div class="card" style="padding: 14px; border-left: 4px solid #de350b; margin: 0;">
+            <div style="font-size: 11px; color: #6b778c; font-weight: 700;">🏢 導入企業 本申込み</div>
+            <div id="cloud-kpi-apps" style="font-size: 22px; font-weight: 800; color: #de350b; margin-top: 4px;">0 社</div>
+          </div>
+          <div class="card" style="padding: 14px; border-left: 4px solid #00875a; margin: 0;">
+            <div style="font-size: 11px; color: #6b778c; font-weight: 700;">🏪 近隣店舗・紹介先</div>
+            <div id="cloud-kpi-spots" style="font-size: 22px; font-weight: 800; color: #00875a; margin-top: 4px;">0 施設</div>
+          </div>
+          <div class="card" style="padding: 14px; border-left: 4px solid #6554c0; margin: 0;">
+            <div style="font-size: 11px; color: #6b778c; font-weight: 700;">🎙️ 自治体声優 登録</div>
+            <div id="cloud-kpi-voice" style="font-size: 22px; font-weight: 800; color: #6554c0; margin-top: 4px;">0 名</div>
+          </div>
+          <div class="card" style="padding: 14px; border-left: 4px solid #eb2f96; margin: 0;">
+            <div style="font-size: 11px; color: #6b778c; font-weight: 700;">🎨 イラストレーター / 納品</div>
+            <div id="cloud-kpi-illustrators" style="font-size: 22px; font-weight: 800; color: #eb2f96; margin-top: 4px;">0 名 (0作)</div>
+          </div>
+          <div class="card" style="padding: 14px; border-left: 4px solid #0284c7; margin: 0;">
+            <div style="font-size: 11px; color: #6b778c; font-weight: 700;">👥 一般会員・ファン</div>
+            <div id="cloud-kpi-members" style="font-size: 22px; font-weight: 800; color: #0284c7; margin-top: 4px;">0 名</div>
+          </div>
+        </div>
+
+        <!-- フィルタータブ ＆ 検索バー -->
+        <div class="card" style="margin-bottom: 20px; padding: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button class="btn btn-sm cloud-filter-btn active" data-filter="all" style="font-weight: 700; border-radius: 6px;">すべて (ALL)</button>
+              <button class="btn btn-sm cloud-filter-btn" data-filter="applications" style="font-weight: 700; border-radius: 6px;">🏢 企業本申込</button>
+              <button class="btn btn-sm cloud-filter-btn" data-filter="spots" style="font-weight: 700; border-radius: 6px;">🏪 近隣店舗・紹介先</button>
+              <button class="btn btn-sm cloud-filter-btn" data-filter="voice" style="font-weight: 700; border-radius: 6px;">🎙️ 自治体声優</button>
+              <button class="btn btn-sm cloud-filter-btn" data-filter="illustrators" style="font-weight: 700; border-radius: 6px;">🎨 イラストレーター</button>
+              <button class="btn btn-sm cloud-filter-btn" data-filter="members" style="font-weight: 700; border-radius: 6px;">👥 会員・ファン</button>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="text" id="cloud-data-search" placeholder="🔍 企業名・施設名・声優名・IDで検索..." style="padding: 7px 14px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; width: 280px; outline: none;">
+              <span id="cloud-data-filtered-count" style="font-size: 12px; color: #6b778c; font-weight: 700; white-space: nowrap;">0 件 表示中</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- メインデータテーブル -->
+        <div class="card" style="padding: 0; overflow: hidden; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+          <div class="data-table-wrap">
+            <table class="data-table" style="width: 100%; border-collapse: collapse;">
+              <thead style="background: #f4f5f7; border-bottom: 2px solid #ebecf0;">
+                <tr>
+                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">カテゴリー</th>
+                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">名称 / 概要</th>
+                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">クラウド ID</th>
+                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">登録・更新日時</th>
+                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">ステータス</th>
+                  <th style="padding: 12px 14px; text-align: right; font-size: 12px; color: #505f79;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="cloud-data-tbody">
+                <!-- 動的描画 -->
               </tbody>
             </table>
           </div>
@@ -2066,6 +2166,7 @@
   <script src="js/municipality_character_manager.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="js/ai_costume_studio.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="js/pipeline_15steps_manager.js?v=20261013_realtime_cloud_sync_v1"></script>
+  <script src="js/cloud_data_manager.js?v=20261016"></script>
   <script src="admin.js?v=20261013_realtime_cloud_sync_v1"></script>
 
   
