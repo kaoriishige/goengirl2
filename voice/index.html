@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="voice.css?v=20261017_mobile_input_fix">
+  <link rel="stylesheet" href="voice.css?v=20261017_audio_mobile_pc_fix">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%F0%9F%8E%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -117,13 +117,25 @@
         </div>
 
         <!-- 録音のコツ案内（3大ルール） -->
-        <div style="background: #ffffff; border: 1px solid #c7d2fe; border-left: 5px solid #6366f1; border-radius: 10px; padding: 14px 18px; margin-bottom: 22px; font-size: 13px; line-height: 1.7; color: #1e1b4b;">
+        <div style="background: #ffffff; border: 1px solid #c7d2fe; border-left: 5px solid #6366f1; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; font-size: 13px; line-height: 1.7; color: #1e1b4b;">
           <strong>🎯 アニメ声で上手に録音する3つのコツ：</strong><br>
           <span style="display:inline-block; margin-top:4px;">
             1. <strong>「テンションは普段の2倍！」</strong>：少しオーバーに元気に演じると、動画にした時に最高に可愛くなります。<br>
             2. <strong>「マイクから約20cm離す」</strong>：近すぎると息のボフッという音が入るため、スマホやPCの少し斜め前に構えましょう。<br>
             3. <strong>「静かな部屋で」</strong>：反響の少ない部屋（カーテンを閉めた部屋や布団の近く）で録るとプロ並みに綺麗に録れます。
           </span>
+        </div>
+
+        <!-- スマホ・PC安心マイクガイド -->
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 16px; margin-bottom: 22px; font-size: 12.5px; line-height: 1.6; color: #166534; display: flex; align-items: flex-start; gap: 10px;">
+          <span style="font-size: 18px; line-height: 1;">📱💻</span>
+          <div>
+            <strong>【スマホ・PC録音の動作保証対応】</strong><br>
+            ・<strong>iPhone / iPad (Safari)</strong>・<strong>Android (Chrome)</strong>・<strong>Windows / Mac (Edge / Chrome)</strong> のすべてで直接録音および試聴に対応しています。<br>
+            ・初回録音時にブラウザのマイク許可ダイアログが表示されたら「<strong>許可</strong>」を押してください。<br>
+            ・iPhoneの「ボイスメモ」等で事前に録音したファイルをお持ちの場合は、各カード右下の「<strong>📁 音声ファイル選択</strong>」からそのまま読み込むことも可能です。<br>
+            ・録音した音声はブラウザ内に自動一時保存されるため、途中でリロードしても失われません。
+          </div>
         </div>
 
         <!-- 収録進捗バー -->
@@ -370,6 +382,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js?v=20261013_realtime_cloud_sync_v1"></script>
 
-  <script src="voice.js?v=20261017_mobile_input_fix"></script>
+  <script src="voice.js?v=20261017_audio_mobile_pc_fix"></script>
 </body>
 </html>

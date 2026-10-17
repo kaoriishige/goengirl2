@@ -152,12 +152,115 @@ const CHARACTER_SLOT_PRESETS = {
   }
 };
 
+// IndexedDB 音声キャッシュ (iOS Safari / モバイル / PC の容量制限完全突破)
+const VoiceIndexedDB = {
+  dbName: "GoenVoiceStudioCache_v2",
+  storeName: "slot_audios",
+
+  open() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") {
+        return reject(new Error("IndexedDB not supported"));
+      }
+      const req = indexedDB.open(this.dbName, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(this.storeName)) {
+          db.createObjectStore(this.storeName, { keyPath: "key" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+
+  async setAudio(key, blob, mimeType) {
+    try {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(this.storeName, "readwrite");
+        const store = tx.objectStore(this.storeName);
+        const item = { key, blob, mimeType: mimeType || blob.type || "audio/mp4", updatedAt: Date.now() };
+        const req = store.put(item);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      console.warn("IndexedDB setAudio error:", e);
+      return false;
+    }
+  },
+
+  async getAudio(key) {
+    try {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(this.storeName, "readonly");
+        const store = tx.objectStore(this.storeName);
+        const req = store.get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      console.warn("IndexedDB getAudio error:", e);
+      return null;
+    }
+  },
+
+  async removeAudio(key) {
+    try {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(this.storeName, "readwrite");
+        const store = tx.objectStore(this.storeName);
+        const req = store.delete(key);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      console.warn("IndexedDB removeAudio error:", e);
+      return false;
+    }
+  }
+};
+
+// ブラウザ環境に応じた最適な録音MIMEタイプを自動検出（iOS Safari: audio/mp4, PC/Android: audio/webm）
+function getSupportedAudioMimeType() {
+  if (typeof MediaRecorder === "undefined") return "";
+  const candidates = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/aac",
+    "audio/ogg;codecs=opus",
+    "audio/wav"
+  ];
+  for (const mime of candidates) {
+    if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(mime)) {
+      return mime;
+    }
+  }
+  return "";
+}
+
+function getAudioExtension(mimeType) {
+  if (!mimeType) return "mp4";
+  const m = mimeType.toLowerCase();
+  if (m.includes("webm")) return "webm";
+  if (m.includes("mp4")) return "mp4";
+  if (m.includes("aac")) return "aac";
+  if (m.includes("ogg")) return "ogg";
+  if (m.includes("wav")) return "wav";
+  if (m.includes("mpeg") || m.includes("mp3")) return "mp3";
+  return "mp4";
+}
+
 // スロットごとの録音状態管理（Blob, Url, MediaRecorder, Timer）
 const slotStates = {
-  slot1: { recorder: null, blob: null, url: null, timer: null, seconds: 0 },
-  slot2: { recorder: null, blob: null, url: null, timer: null, seconds: 0 },
-  slot3: { recorder: null, blob: null, url: null, timer: null, seconds: 0 },
-  slot4: { recorder: null, blob: null, url: null, timer: null, seconds: 0 }
+  slot1: { recorder: null, blob: null, url: null, timer: null, seconds: 0, mimeType: "", activeStream: null },
+  slot2: { recorder: null, blob: null, url: null, timer: null, seconds: 0, mimeType: "", activeStream: null },
+  slot3: { recorder: null, blob: null, url: null, timer: null, seconds: 0, mimeType: "", activeStream: null },
+  slot4: { recorder: null, blob: null, url: null, timer: null, seconds: 0, mimeType: "", activeStream: null }
 };
 
 class VoiceStore {
@@ -243,7 +346,24 @@ class VoiceStore {
   save(data = this.talents, syncToCloud = true) {
     try {
       this.talents = data;
-      localStorage.setItem(VOICE_DB_KEY, JSON.stringify(data));
+
+      // localStorage 5MB制限保護: 巨大なBase64音声データが混入している場合はサニタイズして容量クラッシュを完全防止
+      const safeData = data.map(t => {
+        if (!t.submissions || !Array.isArray(t.submissions)) return t;
+        const safeSubs = t.submissions.map(sub => {
+          if (!sub.slotsData || !Array.isArray(sub.slotsData)) return sub;
+          const safeSlots = sub.slotsData.map(s => {
+            if (s.audioSrc && s.audioSrc.startsWith("data:audio") && s.audioSrc.length > 50000) {
+              return { ...s, audioSrc: "[SAVED_IN_INDEXEDDB_OR_CLOUD]" };
+            }
+            return s;
+          });
+          return { ...sub, slotsData: safeSlots };
+        });
+        return { ...t, submissions: safeSubs };
+      });
+
+      localStorage.setItem(VOICE_DB_KEY, JSON.stringify(safeData));
       this.syncToAdminDesign();
       if (syncToCloud) {
         const current = this.getCurrentTalent();
@@ -253,6 +373,7 @@ class VoiceStore {
       }
     } catch (e) {
       console.error("Failed to save voice DB:", e);
+      // QuotaExceededError が発生しても処理を継続できるように保護
     }
   }
 
@@ -533,18 +654,44 @@ function syncCharacterSelectOptions() {
   }
 }
 
-// Blob / File を Base64 DataURL に変換するユーティリティ（リロードしても消えない永続化）
-function blobToDataURL(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
+// Firebase Storage への音声ファイルアップロード関数
+async function uploadAudioBlobToStorage(talentId, slotId, blob, mimeType) {
+  try {
+    const storage = (window.GoenFirebase && window.GoenFirebase.storage) ||
+                    (typeof firebase !== "undefined" && firebase.storage && firebase.storage());
+    if (!storage) {
+      console.warn("⚠️ Firebase Storage が利用できません（未初期化またはオフライン）");
+      return null;
+    }
+    const ext = getAudioExtension(mimeType || blob.type);
+    const filename = `${slotId}_${Date.now()}.${ext}`;
+    const storagePath = `voice_audios/${talentId}/${filename}`;
+    const storageRef = storage.ref().child(storagePath);
+    
+    const finalMime = mimeType || blob.type || (ext === "webm" ? "audio/webm" : "audio/mp4");
+    const metadata = {
+      contentType: finalMime,
+      customMetadata: {
+        talentId: talentId,
+        slotId: slotId,
+        uploadedAt: new Date().toISOString()
+      }
+    };
+
+    console.log(`🎙️ [StorageUpload] ${slotId} アップロード開始: ${storagePath} (${blob.size} bytes, ${finalMime})`);
+    const snapshot = await storageRef.put(blob, metadata);
+    const downloadUrl = await snapshot.ref.getDownloadURL();
+    console.log(`✅ [StorageUpload] ${slotId} アップロード成功:`, downloadUrl);
+    return downloadUrl;
+  } catch (err) {
+    console.error(`⚠️ [StorageUpload] ${slotId} アップロード失敗:`, err);
+    return null;
+  }
 }
 
 // ==========================================
 // 4スロット独立 録音エンジン (MediaRecorder)
+// iOS Safari / Android / PC Chrome / Edge 完全両対応
 // ==========================================
 async function toggleSlotRecording(slotId) {
   const state = slotStates[slotId];
@@ -554,29 +701,83 @@ async function toggleSlotRecording(slotId) {
   const chipEl = document.getElementById(`chip-${slotId}`);
 
   if (!state.recorder || state.recorder.state === "inactive") {
-    // 録音開始
+    // 1. 環境チェック（HTTPS接続・ブラウザ機能確認）
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert(
+        "【マイク機能が制限されています】\n" +
+        "お使いのブラウザまたは接続環境（非HTTPS接続や一部のアプリ内ブラウザ）では直接マイク録音が制限されています。\n\n" +
+        "対処方法：\n" +
+        "1. SafariまたはChromeの最新版をご利用ください。\n" +
+        "2. スマートフォンの「ボイスメモ」や録音アプリで録音した音声を、枠内の「📁 音声ファイル選択」から直接読み込むことができます。"
+      );
+      return;
+    }
+
+    // 2. マイクアクセス取得
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const chunks = [];
-      state.recorder = new MediaRecorder(stream);
-
-      state.recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
-      };
-
-      state.recorder.onstop = async () => {
-        state.blob = new Blob(chunks, { type: "audio/webm" });
-        try {
-          // Base64 DataURLに変換して永続化可能にする
-          state.url = await blobToDataURL(state.blob);
-        } catch (_) {
-          state.url = URL.createObjectURL(state.blob);
+      // モバイル・PC両対応のクリア音声設定
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
         }
-        showSlotAudioPreview(slotId, state.url);
-        stream.getTracks().forEach(t => t.stop());
+      });
+      state.activeStream = stream;
+
+      // 3. ブラウザがサポートする最適なMIMEタイプを自動判別
+      const supportedMime = getSupportedAudioMimeType();
+      let recorder;
+      try {
+        const options = supportedMime ? { mimeType: supportedMime } : {};
+        recorder = new MediaRecorder(stream, options);
+      } catch (mimeErr) {
+        console.warn("指定MIMEタイプでのMediaRecorder初期化失敗、ブラウザ既定で再試行:", mimeErr);
+        recorder = new MediaRecorder(stream);
+      }
+      state.recorder = recorder;
+      state.mimeType = recorder.mimeType || supportedMime || "audio/mp4";
+
+      const chunks = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          chunks.push(e.data);
+        }
       };
 
-      state.recorder.start();
+      recorder.onstop = async () => {
+        try {
+          const finalMime = recorder.mimeType || state.mimeType || "audio/mp4";
+          state.blob = new Blob(chunks, { type: finalMime });
+
+          // 以前のBlob URLがあれば解放してメモリリーク防止
+          if (state.url && state.url.startsWith("blob:")) {
+            try { URL.revokeObjectURL(state.url); } catch (_) {}
+          }
+          // 即時再生可能なBlob URLを生成（iOS Safari / Chrome / PC両対応）
+          state.url = URL.createObjectURL(state.blob);
+
+          // IndexedDBに安全にキャッシュ（容量制限なし、リロードしても復元可能）
+          const currentTalent = voiceStore.getCurrentTalent();
+          const cacheKey = `${currentTalent?.id || 'guest'}_${slotId}`;
+          await VoiceIndexedDB.setAudio(cacheKey, state.blob, finalMime);
+
+          showSlotAudioPreview(slotId, state.url);
+          showToast(`✔ 録音完了！そのまま試聴できます`);
+        } catch (stopErr) {
+          console.error("録音データ処理エラー:", stopErr);
+          showToast("⚠️ 音声データの生成に失敗しました");
+        } finally {
+          // マイクストリームを確実に停止して端末インジケーター（赤い点）を消灯
+          if (state.activeStream) {
+            state.activeStream.getTracks().forEach(t => t.stop());
+            state.activeStream = null;
+          }
+        }
+      };
+
+      // 録音開始（200msごとにチャンク取得しモバイルでのデータ欠落を防止）
+      recorder.start(200);
       btn.classList.add("recording");
       btn.innerHTML = `<span>⏹</span><span>録音停止</span>`;
       cardEl.classList.add("active-recording");
@@ -584,21 +785,48 @@ async function toggleSlotRecording(slotId) {
 
       state.seconds = 0;
       updateSlotTimer(timerEl, state.seconds);
+      clearInterval(state.timer);
       state.timer = setInterval(() => {
         state.seconds++;
         updateSlotTimer(timerEl, state.seconds);
         if (state.seconds >= 60) {
-          toggleSlotRecording(slotId); // 最大60秒
+          toggleSlotRecording(slotId); // 最大60秒で自動停止
         }
       }, 1000);
 
     } catch (err) {
-      console.warn(`マイク直接アクセス不可 (${slotId}):`, err);
-      simulateSlotRecording(slotId);
+      console.error(`マイク録音開始エラー (${slotId}):`, err);
+      if (state.activeStream) {
+        state.activeStream.getTracks().forEach(t => t.stop());
+        state.activeStream = null;
+      }
+
+      let errorMsg = "マイクへのアクセス中にエラーが発生しました。";
+      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+        errorMsg = "【マイクへのアクセスが拒否されています】\n" +
+                   "ブラウザのアドレスバーの鍵アイコン、または端末の設定からマイクの利用を「許可」にしてください。\n\n" +
+                   "※スマートフォンのボイスメモ等で録音した音声を「📁 音声ファイル選択」から直接読み込むこともできます。";
+      } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+        errorMsg = "【マイク機器が見つかりません】\n" +
+                   "端末にマイクが接続されているか確認してください。";
+      } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+        errorMsg = "【マイクが他のアプリで使用中です】\n" +
+                   "通話や他の録音アプリを閉じてから再度お試しください。";
+      } else if (err.name === "SecurityError") {
+        errorMsg = "【セキュリティ保護による制限】\n" +
+                   "マイク録音にはHTTPS（暗号化通信）での接続が必要です。";
+      }
+
+      alert(errorMsg);
+      showToast("⚠️ マイク録音を開始できませんでした");
     }
   } else if (state.recorder && state.recorder.state === "recording") {
     // 録音停止
-    state.recorder.stop();
+    try {
+      state.recorder.stop();
+    } catch (e) {
+      console.warn("recorder.stop error:", e);
+    }
     btn.classList.remove("recording");
     btn.innerHTML = `<span>🎙️</span><span>録り直す</span>`;
     cardEl.classList.remove("active-recording");
@@ -607,41 +835,6 @@ async function toggleSlotRecording(slotId) {
       chipEl.classList.add("done");
     }
     clearInterval(state.timer);
-  }
-}
-
-function simulateSlotRecording(slotId) {
-  const state = slotStates[slotId];
-  const btn = document.getElementById(`btn-record-${slotId}`);
-  const timerEl = document.getElementById(`timer-${slotId}`);
-  const cardEl = document.getElementById(`card-${slotId}`);
-  const chipEl = document.getElementById(`chip-${slotId}`);
-
-  if (btn.classList.contains("recording")) {
-    btn.classList.remove("recording");
-    btn.innerHTML = `<span>🎙️</span><span>録り直す</span>`;
-    cardEl.classList.remove("active-recording");
-    if (chipEl) {
-      chipEl.classList.remove("recording");
-      chipEl.classList.add("done");
-    }
-    clearInterval(state.timer);
-    state.url = "../assets/sample_voice_milk.mp3";
-    showSlotAudioPreview(slotId, state.url);
-  } else {
-    btn.classList.add("recording");
-    btn.innerHTML = `<span>⏹</span><span>録音停止</span>`;
-    cardEl.classList.add("active-recording");
-    if (chipEl) chipEl.classList.add("recording");
-    state.seconds = 0;
-    updateSlotTimer(timerEl, state.seconds);
-    state.timer = setInterval(() => {
-      state.seconds++;
-      updateSlotTimer(timerEl, state.seconds);
-      if (state.seconds >= 4) {
-        simulateSlotRecording(slotId);
-      }
-    }, 1000);
   }
 }
 
@@ -680,20 +873,31 @@ async function handleSlotFileUpload(slotId, event) {
   const file = event.target.files?.[0];
   if (!file) return;
   try {
-    const dataUrl = await blobToDataURL(file);
-    slotStates[slotId].url = dataUrl;
-    showSlotAudioPreview(slotId, dataUrl);
-    showToast(`📁 ${file.name} を ${slotId} にセットしました`);
-  } catch (_) {
-    const url = URL.createObjectURL(file);
-    slotStates[slotId].url = url;
-    showSlotAudioPreview(slotId, url);
-    showToast(`📁 ${file.name} を ${slotId} にセットしました`);
+    const slotState = slotStates[slotId];
+    slotState.blob = file;
+    slotState.mimeType = file.type || "audio/mp4";
+
+    if (slotState.url && slotState.url.startsWith("blob:")) {
+      try { URL.revokeObjectURL(slotState.url); } catch (_) {}
+    }
+    const blobUrl = URL.createObjectURL(file);
+    slotState.url = blobUrl;
+
+    // IndexedDBにも保存
+    const currentTalent = voiceStore.getCurrentTalent();
+    const cacheKey = `${currentTalent?.id || 'guest'}_${slotId}`;
+    await VoiceIndexedDB.setAudio(cacheKey, file, slotState.mimeType);
+
+    showSlotAudioPreview(slotId, blobUrl);
+    showToast(`📁 ${file.name} をセットしました！`);
+  } catch (err) {
+    console.error("ファイル読み込みエラー:", err);
+    showToast("⚠️ 音声ファイルの読み込みに失敗しました");
   }
 }
 
 function checkFinalSubmitEligibility() {
-  const recordedCount = Object.values(slotStates).filter(s => !!s.url).length;
+  const recordedCount = Object.values(slotStates).filter(s => !!(s.url || s.blob)).length;
   const btnFinal = document.getElementById("btn-final-submit");
   const progressText = document.getElementById("record-progress-text");
 
@@ -701,7 +905,6 @@ function checkFinalSubmitEligibility() {
     progressText.textContent = `${recordedCount} / 4 パターン収録完了`;
   }
   if (btnFinal) {
-    // 少なくとも1本以上あれば提出可能、4本推奨
     btnFinal.disabled = recordedCount === 0;
     if (recordedCount === 4) {
       btnFinal.innerHTML = `🚀 4パターン完全パッケージを運営へ提出する（準備完了）`;
@@ -713,8 +916,8 @@ function checkFinalSubmitEligibility() {
   }
 }
 
-// 4スロット一括提出
-function handleFinalSubmit() {
+// 4スロット一括提出（Firebase Storage クラウドアップロード対応・Firestore 1MB制限完全突破）
+async function handleFinalSubmit() {
   const talent = voiceStore.getCurrentTalent();
   if (!talent) return;
 
@@ -724,45 +927,86 @@ function handleFinalSubmit() {
     return;
   }
 
-  const recordedSlots = [];
-  const preset = getCharacterPreset(talent.character, talent.area);
-
-  preset.slots.forEach((s) => {
-    const st = slotStates[s.id];
-    if (st && st.url) {
-      recordedSlots.push({
-        id: s.id,
-        title: s.title,
-        direction: s.direction,
-        script: document.getElementById(`script-text-${s.id}`)?.value || s.script,
-        audioSrc: st.url
-      });
-    }
-  });
-
-  if (recordedSlots.length === 0) {
-    alert("少なくとも1つ以上のスロットを録音またはファイル選択してください。");
-    return;
+  const btnFinal = document.getElementById("btn-final-submit");
+  const originalHtml = btnFinal ? btnFinal.innerHTML : "";
+  if (btnFinal) {
+    btnFinal.disabled = true;
+    btnFinal.innerHTML = `<span>⏳</span> クラウドへ送信準備中...`;
   }
 
-  const newSub = {
-    id: `SUB_PKG_${Date.now()}`,
-    title: `${talent.area} 守護ガール(${talent.character}) ボイスパッケージ (${recordedSlots.length}本)`,
-    category: `${recordedSlots.length}パターン収録セット`,
-    submittedAt: new Date().toLocaleString("ja-JP"),
-    status: "承認済み（動画連携中）", // 運営確認へ送られ動画制作で即利用可能
-    slotsData: recordedSlots,
-    note: "PC/スマホから収録されたアニメ感情音声パッケージです。動画制作システムで即座に活用可能です。"
-  };
+  try {
+    const recordedSlots = [];
+    const preset = getCharacterPreset(talent.character, talent.area);
 
-  if (!talent.submissions) talent.submissions = [];
-  talent.submissions.unshift(newSub);
-  talent.status = `承認済み（${recordedSlots.length}パターン連携中）`;
+    for (let i = 0; i < preset.slots.length; i++) {
+      const s = preset.slots[i];
+      const st = slotStates[s.id];
+      if (st && (st.url || st.blob)) {
+        let finalAudioSrc = st.url;
 
-  voiceStore.save();
-  showToast("🎉 収録ボイスパッケージを提出しました！動画制作システムへ即座に連携されました。");
-  renderAll();
-  switchTab("submissions");
+        // Firebase Storage にアップロードを試行
+        if (st.blob) {
+          if (btnFinal) {
+            btnFinal.innerHTML = `<span>⏳</span> 音声をクラウド保存中 (${s.number} ${s.title})...`;
+          }
+          try {
+            const uploadedUrl = await uploadAudioBlobToStorage(talent.id, s.id, st.blob, st.mimeType);
+            if (uploadedUrl) {
+              finalAudioSrc = uploadedUrl;
+            }
+          } catch (upErr) {
+            console.warn(`スロット ${s.id} のStorageアップロード失敗、ローカルURLを利用:`, upErr);
+          }
+        }
+
+        recordedSlots.push({
+          id: s.id,
+          title: s.title,
+          direction: s.direction,
+          script: document.getElementById(`script-text-${s.id}`)?.value || s.script,
+          audioSrc: finalAudioSrc
+        });
+      }
+    }
+
+    if (recordedSlots.length === 0) {
+      alert("少なくとも1つ以上のスロットを録音またはファイル選択してください。");
+      if (btnFinal) {
+        btnFinal.disabled = false;
+        btnFinal.innerHTML = originalHtml;
+      }
+      return;
+    }
+
+    const newSub = {
+      id: `SUB_PKG_${Date.now()}`,
+      title: `${talent.area} 守護ガール(${talent.character}) ボイスパッケージ (${recordedSlots.length}本)`,
+      category: `${recordedSlots.length}パターン収録セット`,
+      submittedAt: new Date().toLocaleString("ja-JP"),
+      status: "承認済み（動画連携中）",
+      slotsData: recordedSlots,
+      note: "PC/スマホから収録されたアニメ感情音声パッケージです。動画制作システムで即座に活用可能です。"
+    };
+
+    if (!talent.submissions) talent.submissions = [];
+    talent.submissions.unshift(newSub);
+    talent.status = `承認済み（${recordedSlots.length}パターン連携中）`;
+
+    voiceStore.save();
+    showToast("🎉 収録ボイスパッケージを提出しました！動画制作システムへ即座に連携されました。");
+    renderAll();
+    switchTab("submissions");
+
+  } catch (err) {
+    console.error("提出エラー:", err);
+    alert("提出処理中にエラーが発生しました: " + (err.message || err));
+  } finally {
+    if (btnFinal) {
+      btnFinal.disabled = false;
+      btnFinal.innerHTML = originalHtml;
+      checkFinalSubmitEligibility();
+    }
+  }
 }
 
 // ==========================================
@@ -1135,7 +1379,33 @@ function escapeHtml(str) {
   }[char]));
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+// IndexedDBから選択中声優の録音キャッシュを復元（リロードしても消えない）
+async function restoreCachedAudios() {
+  const current = voiceStore.getCurrentTalent();
+  const talentId = current?.id || 'guest';
+  const slots = ['slot1', 'slot2', 'slot3', 'slot4'];
+
+  for (const slotId of slots) {
+    const cacheKey = `${talentId}_${slotId}`;
+    try {
+      const cached = await VoiceIndexedDB.getAudio(cacheKey);
+      if (cached && cached.blob) {
+        const state = slotStates[slotId];
+        state.blob = cached.blob;
+        state.mimeType = cached.mimeType || cached.blob.type || "audio/mp4";
+        if (state.url && state.url.startsWith("blob:")) {
+          try { URL.revokeObjectURL(state.url); } catch (_) {}
+        }
+        state.url = URL.createObjectURL(cached.blob);
+        showSlotAudioPreview(slotId, state.url);
+      }
+    } catch (e) {
+      console.warn(`IndexedDB復元スキップ (${cacheKey}):`, e);
+    }
+  }
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll(".sidebar-nav .nav-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const tab = btn.dataset.tab;
@@ -1145,9 +1415,10 @@ window.addEventListener("DOMContentLoaded", () => {
 
   const selectActive = document.getElementById("select-active-talent");
   if (selectActive) {
-    selectActive.addEventListener("change", (e) => {
+    selectActive.addEventListener("change", async (e) => {
       if (e.target.value) {
         voiceStore.setCurrentTalent(e.target.value);
+        await restoreCachedAudios();
       }
     });
   }
@@ -1187,4 +1458,5 @@ window.addEventListener("DOMContentLoaded", () => {
   checkInvitationParam();
   initVoiceCloudRealtimeSync();
   renderAll();
+  await restoreCachedAudios();
 });

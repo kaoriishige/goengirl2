@@ -407,7 +407,7 @@ function openTalentAudioModal(talentId) {
                 <strong style="color:#6554c0; font-size:13px;">${voiceTalentEscape(s.title)}</strong>
                 <small style="color:#64748b;">${voiceTalentEscape(s.direction || '')}</small>
               </div>
-              <audio controls src="${s.audioSrc}" style="width:100%; height:38px; margin-bottom:6px;"></audio>
+              <audio controls preload="metadata" src="${s.audioSrc}" style="width:100%; height:38px; margin-bottom:6px;"></audio>
               <div style="font-size:12px; color:#334155; line-height:1.6; background:#fff; padding:6px 10px; border-radius:4px; margin-bottom:8px;">
                 ${voiceTalentEscape(s.script || '（セリフなし）')}
               </div>
