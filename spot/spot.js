@@ -799,7 +799,53 @@ window.handlePreferredCharacterChange = handlePreferredCharacterChange;
 window.handleSceneSlotFile = handleSceneSlotFile;
 window.removeSceneSlotFile = removeSceneSlotFile;
 
-// ユーザーが手動で編集したことを検知
+// URL文字列から安全にURL部分のみを抽出するヘルパー（スマホのGoogleマップやSNSの共有テキスト貼り付けに対応）
+function extractCleanUrl(str) {
+  if (!str) return '';
+  const trimmed = String(str).trim();
+  // http:// または https:// で始まるURLパターンを抽出
+  const match = trimmed.match(/https?:\/\/[^\s"'<>]+/i);
+  if (match) {
+    // 末尾の記号（日本語の句読点や括弧など）をトリム
+    return match[0].replace(/[)\]}、。）」』]+$/, '');
+  }
+  return trimmed;
+}
+
+function bindSmartUrlInput(inputEl) {
+  if (!inputEl || inputEl.dataset.smartUrlBound) return;
+  inputEl.dataset.smartUrlBound = 'true';
+
+  const clean = () => {
+    const original = inputEl.value;
+    const cleaned = extractCleanUrl(original);
+    if (cleaned && cleaned !== original) {
+      inputEl.value = cleaned;
+    }
+  };
+
+  inputEl.addEventListener('paste', () => {
+    setTimeout(clean, 20);
+  });
+  inputEl.addEventListener('blur', clean);
+  inputEl.addEventListener('change', clean);
+}
+
+function setupSmartUrlInputs() {
+  const selectors = [
+    '#received-invite-url',
+    '#reg-google-maps-url',
+    '#reg-instagram-url',
+    '#reg-official-url',
+    '#reg-x-url',
+    '#reg-tiktok-url',
+    '#reg-youtube-url',
+    '.other-sns-url-input'
+  ];
+  document.querySelectorAll(selectors.join(',')).forEach(bindSmartUrlInput);
+}
+
+// ユーザーが手動で編集したことを検知 & スマートURL入力の初期化
 document.addEventListener('DOMContentLoaded', () => {
   const expEl = document.getElementById('reg-experience');
   if (expEl) {
@@ -807,6 +853,7 @@ document.addEventListener('DOMContentLoaded', () => {
       isExperienceManuallyEdited = true;
     });
   }
+  setupSmartUrlInputs();
 });
 
 // ==========================================
@@ -829,17 +876,25 @@ async function submitInvitationRegistration(event) {
   const address = document.getElementById('reg-address').value.trim();
   const category = document.getElementById('reg-category').value.trim();
   let experience = document.getElementById('reg-experience')?.value.trim() || '';
-  const official_url = document.getElementById('reg-official-url')?.value.trim() || '';
-  const google_maps_url = document.getElementById('reg-google-maps-url')?.value.trim() || '';
-  const instagram_url = document.getElementById('reg-instagram-url')?.value.trim() || '';
-  const x_url = document.getElementById('reg-x-url')?.value.trim() || '';
-  const tiktok_url = document.getElementById('reg-tiktok-url')?.value.trim() || '';
-  const youtube_url = document.getElementById('reg-youtube-url')?.value.trim() || '';
+  const official_url = extractCleanUrl(document.getElementById('reg-official-url')?.value);
+  const google_maps_url = extractCleanUrl(document.getElementById('reg-google-maps-url')?.value);
+  const instagram_url = extractCleanUrl(document.getElementById('reg-instagram-url')?.value);
+  const x_url = extractCleanUrl(document.getElementById('reg-x-url')?.value);
+  const tiktok_url = extractCleanUrl(document.getElementById('reg-tiktok-url')?.value);
+  const youtube_url = extractCleanUrl(document.getElementById('reg-youtube-url')?.value);
+
+  // 反映
+  if (document.getElementById('reg-official-url')) document.getElementById('reg-official-url').value = official_url;
+  if (document.getElementById('reg-google-maps-url')) document.getElementById('reg-google-maps-url').value = google_maps_url;
+  if (document.getElementById('reg-instagram-url')) document.getElementById('reg-instagram-url').value = instagram_url;
+  if (document.getElementById('reg-x-url')) document.getElementById('reg-x-url').value = x_url;
+  if (document.getElementById('reg-tiktok-url')) document.getElementById('reg-tiktok-url').value = tiktok_url;
+  if (document.getElementById('reg-youtube-url')) document.getElementById('reg-youtube-url').value = youtube_url;
   
   // 複数入力可能なその他SNS・リンクの取得
   const otherUrlInputs = document.querySelectorAll('.other-sns-url-input');
   const other_sns_urls = Array.from(otherUrlInputs)
-    .map(input => input.value.trim())
+    .map(input => extractCleanUrl(input.value))
     .filter(Boolean);
   const sns_other_url = [x_url, tiktok_url, youtube_url, ...other_sns_urls].filter(Boolean).join(' , ');
 
@@ -1581,6 +1636,8 @@ function addOtherSnsUrlInput() {
     <button type="button" class="btn btn-secondary btn-sm" onclick="this.parentElement.remove()" style="padding: 6px 10px; color: #de350b;">✕ 削除</button>
   `;
   container.appendChild(wrapper);
+  const newInput = wrapper.querySelector('.other-sns-url-input');
+  if (newInput) bindSmartUrlInput(newInput);
 }
 
 // 運営事務局へのお問い合わせ送信処理

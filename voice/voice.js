@@ -811,6 +811,13 @@ function autoResizeTextarea(textarea) {
   textarea.style.height = (textarea.scrollHeight) + "px";
 }
 
+function handleScriptInput(slotId, textarea) {
+  autoResizeTextarea(textarea);
+  if (slotStates[slotId]) {
+    slotStates[slotId].customScript = textarea.value;
+  }
+}
+
 function resizeAllScriptTextareas() {
   requestAnimationFrame(() => {
     document.querySelectorAll(".slot-script-box textarea").forEach(autoResizeTextarea);
@@ -831,6 +838,7 @@ function render4RecordingSlots() {
   container.innerHTML = preset.slots.map(s => {
     const st = slotStates[s.id];
     const isRecorded = !!st.url;
+    const currentScript = (st && st.customScript !== undefined) ? st.customScript : s.script;
 
     return `
       <div class="recording-slot-card ${isRecorded ? 'recorded' : ''}" id="card-${s.id}">
@@ -855,7 +863,7 @@ function render4RecordingSlots() {
             <span>📖 読み上げセリフ原稿（スクロールなしで全文表示）</span>
             <small style="font-size:10.5px; color:#92400e; font-weight:600;">※アレンジも可能です</small>
           </div>
-          <textarea id="script-text-${s.id}" oninput="autoResizeTextarea(this)">${escapeHtml(s.script)}</textarea>
+          <textarea id="script-text-${s.id}" oninput="handleScriptInput('${s.id}', this)">${escapeHtml(currentScript)}</textarea>
         </div>
 
         <div class="slot-controls-bar">
