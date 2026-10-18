@@ -123,7 +123,25 @@ function saveLocalSpotRegistrations(spots) {
 }
 
 /**
- * ☁️ クラウド共有マスター（Firestore shared_network_spots/master）への全自動保存
+ * ☁️ クラウド共有マスター（Firestore shared_network_spots）への個別ドキュメント保存
+ */
+async function saveSpotToCloud(spot) {
+  if (!spot || !spot.spot_id) return;
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+    if (!db) return;
+    const cleanSpot = { ...spot };
+    await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
+    console.log(`☁️ [CloudSync] Firestore shared_network_spots/${cleanSpot.spot_id} へ個別保存完了`);
+  } catch (err) {
+    console.warn('⚠️ [CloudSync] Firestore個別保存スキップ/オフライン:', err.message);
+  }
+}
+window.saveSpotToCloud = saveSpotToCloud;
+
+/**
+ * ☁️ クラウド共有マスターへの全自動保存（個別ドキュメント＋masterマージ）
  */
 async function saveSpotRegistrationsToCloud(spots) {
   if (!Array.isArray(spots)) return;
@@ -132,12 +150,27 @@ async function saveSpotRegistrationsToCloud(spots) {
                (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
     if (!db) return;
     isSavingToCloud = true;
-    // 0件時も含めてドキュメントを完全に上書きし、削除データが残存しないようにする
+
+    // 個別ドキュメント保存（上書き事故を完全に防止）
+    for (const s of spots) {
+      if (s && s.spot_id) {
+        await saveSpotToCloud(s);
+      }
+    }
+
+    // master ドキュメントも更新（写真Base64を除外した軽量版で1MB制限を回避）
+    const lightSpots = spots.map(s => {
+      if (!s) return s;
+      const { assets, ...rest } = s;
+      const lightAssets = Array.isArray(assets) ? assets.map(a => ({ asset_id: a.asset_id, original_name: a.original_name, caption: a.caption })) : [];
+      return { ...rest, assets: lightAssets };
+    });
+
     await db.collection('shared_network_spots').doc('master').set({
-      spots: spots,
+      spots: lightSpots,
       updated_at: new Date().toISOString(),
       updated_by: 'goen_network_manager'
-    });
+    }, { merge: true });
     console.log('☁️ [CloudSync] Firestore shared_network_spots/master へ保存完了 (' + spots.length + ' 件)');
   } catch (err) {
     console.warn('⚠️ [CloudSync] Firestore保存スキップ/オフライン:', err.message);
@@ -148,8 +181,63 @@ async function saveSpotRegistrationsToCloud(spots) {
 window.saveSpotRegistrationsToCloud = saveSpotRegistrationsToCloud;
 
 /**
+ * 🔄 クラウド（Firestore）から最新データを直接フェッチして画面に即時反映
+ */
+async function fetchSpotsFromCloud() {
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+    if (!db) return [];
+    console.log('🔄 [CloudSync] Firestore shared_network_spots 全ドキュメント直接取得中...');
+    const snapshot = await db.collection('shared_network_spots').get();
+    const cloudSpots = [];
+    snapshot.forEach(doc => {
+      const d = doc.data();
+      if (doc.id === 'master') {
+        if (Array.isArray(d.spots)) {
+          cloudSpots.push(...d.spots);
+        }
+      } else if (d && d.spot_id) {
+        cloudSpots.push(d);
+      }
+    });
+
+    if (cloudSpots.length > 0) {
+      // 重複排除＆マージ
+      const local = getLocalSpotRegistrations();
+      const map = new Map();
+      local.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
+      cloudSpots.forEach(s => { 
+        if (s && s.spot_id && !isObsoleteDemoSpot(s)) {
+          map.set(s.spot_id, { ...(map.get(s.spot_id) || {}), ...s });
+        }
+      });
+      const merged = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));
+      localStorage.setItem('goen_spot_initialized_v1', 'true');
+      localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(merged));
+      if (typeof renderLocalRegisteredSpotsSection === 'function') {
+        renderLocalRegisteredSpotsSection();
+      }
+      if (typeof loadGoenSpotsFromApi === 'function') {
+        loadGoenSpotsFromApi();
+      }
+      const spotKpi = document.getElementById('kpi-spot-registration-count');
+      const spotBadge = document.getElementById('badge-spot-registrations');
+      if (spotKpi) spotKpi.textContent = `${merged.length} 件`;
+      if (spotBadge) spotBadge.textContent = merged.length.toString();
+      console.log(`✅ [CloudSync] クラウドから全 ${merged.length} 件を反映完了`);
+      return merged;
+    }
+  } catch (err) {
+    console.warn('⚠️ [CloudSync] クラウド取得エラー:', err.message);
+  }
+  return [];
+}
+window.fetchSpotsFromCloud = fetchSpotsFromCloud;
+
+/**
  * 🔄 クラウド共有マスターからのリアルタイム受信リスナー（onSnapshot）
- * PCで登録・変更されたデータが、スマホ側で何もしなくても即座に画面へ反映されます
+ * スマホで登録されたデータが、PC側で何もしなくても即座に画面へ反映されます
  */
 let isListeningToCloud = false;
 function initCloudRealtimeSync() {
@@ -165,27 +253,41 @@ function initCloudRealtimeSync() {
     return;
   }
   isListeningToCloud = true;
-  console.log('🔄 [CloudSync] Firestore shared_network_spots/master リアルタイム同期リスナー接続中...');
+  console.log('🔄 [CloudSync] Firestore shared_network_spots 全体リアルタイム同期リスナー接続中...');
 
-  db.collection('shared_network_spots').doc('master').onSnapshot((doc) => {
-    if (!doc.exists) {
-      console.log('🌱 [CloudSync] Firestore masterドキュメント初回作成: ローカルデータをシード');
-      const current = getLocalSpotRegistrations();
-      saveSpotRegistrationsToCloud(current);
-      return;
-    }
-    if (isSavingToCloud) {
-      return;
-    }
-    const data = doc.data();
-    if (data && Array.isArray(data.spots)) {
-      const incoming = data.spots.filter(s => !isObsoleteDemoSpot(s));
+  // コレクション全体のリアルタイム監視（個別ドキュメント追加・変更・削除を完全検知）
+  db.collection('shared_network_spots').onSnapshot((snapshot) => {
+    if (isSavingToCloud) return;
+    if (!snapshot || snapshot.empty) return;
+    const cloudSpots = [];
+    snapshot.forEach(doc => {
+      const d = doc.data();
+      if (doc.id === 'master') {
+        if (Array.isArray(d.spots)) {
+          cloudSpots.push(...d.spots);
+        }
+      } else if (d && d.spot_id) {
+        cloudSpots.push(d);
+      }
+    });
+
+    if (cloudSpots.length > 0) {
+      const local = getLocalSpotRegistrations();
+      const map = new Map();
+      local.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
+      cloudSpots.forEach(s => { 
+        if (s && s.spot_id && !isObsoleteDemoSpot(s)) {
+          map.set(s.spot_id, { ...(map.get(s.spot_id) || {}), ...s });
+        }
+      });
+      const merged = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));
+      const incomingStr = JSON.stringify(merged);
       const localRaw = localStorage.getItem('goen_spot_registrations_v1');
-      const incomingStr = JSON.stringify(incoming);
 
       if (incomingStr !== localRaw) {
-        console.log('⚡ [CloudSync] クラウドから最新データを受信！自動反映します (' + incoming.length + ' 件)');
+        console.log('⚡ [CloudSync] クラウドから新着・更新データを受信！自動反映します (' + merged.length + ' 件)');
         try {
+          localStorage.setItem('goen_spot_initialized_v1', 'true');
           localStorage.setItem('goen_spot_registrations_v1', incomingStr);
         } catch (_) {}
         if (typeof renderLocalRegisteredSpotsSection === 'function') {
@@ -196,8 +298,8 @@ function initCloudRealtimeSync() {
         }
         const spotKpi = document.getElementById('kpi-spot-registration-count');
         const spotBadge = document.getElementById('badge-spot-registrations');
-        if (spotKpi) spotKpi.textContent = `${incoming.length} 件`;
-        if (spotBadge) spotBadge.textContent = incoming.length.toString();
+        if (spotKpi) spotKpi.textContent = `${merged.length} 件`;
+        if (spotBadge) spotBadge.textContent = merged.length.toString();
       }
     }
   }, (err) => {
@@ -205,6 +307,7 @@ function initCloudRealtimeSync() {
   });
 }
 window.initCloudRealtimeSync = initCloudRealtimeSync;
+
 
 /**
  * サーバー正本（data/network_spots.json）との完全一致同期
@@ -214,6 +317,13 @@ async function syncGoenSpotsFromMasterServer(force = false) {
   if (hasSyncedSpotsFromServer && !force) return;
   hasSyncedSpotsFromServer = true;
   try {
+    // 既存のローカル・クラウドデータを保護（破壊防止）
+    const existing = getLocalSpotRegistrations();
+    if (!force && existing.length > 0) {
+      console.log('ℹ️ [Sync] 既存データが存在するため、静的マスターファイルでの上書きをスキップします');
+      return;
+    }
+
     // 複数の相対/絶対パスで堅牢にフェッチを試行
     const candidatePaths = [
       '../data/network_spots.json',
@@ -236,26 +346,22 @@ async function syncGoenSpotsFromMasterServer(force = false) {
     }
 
     if (Array.isArray(serverSpots)) {
-      // ユーザーが意図的に0件リセットしている場合はサーバーからの強制復元をスキップ
-      const isInitialized = localStorage.getItem('goen_spot_initialized_v1');
-      const localRaw = localStorage.getItem('goen_spot_registrations_v1');
-      if (isInitialized && localRaw === '[]' && !force) {
-        console.log('ℹ️ [Sync] 意図的に0件リセットされているため、サーバー正本からの自動復活をスキップします');
-        return;
-      }
-
-      // サーバー正本をベースに同期（削除済みID・不要なデモ店舗を完全排除）
-      const deletedIds = getDeletedSpotIds();
-      const validServerSpots = serverSpots.filter(s => !isObsoleteDemoSpot(s) && !deletedIds.includes(s.spot_id));
+      // 既存データとマージ（スマホからの登録データを絶対に消さない）
+      const map = new Map();
+      existing.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
+      serverSpots.forEach(s => {
+        if (s && s.spot_id && !isObsoleteDemoSpot(s)) {
+          if (!map.has(s.spot_id)) {
+            map.set(s.spot_id, s);
+          }
+        }
+      });
+      const validServerSpots = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));
       
-      // ローカルストレージの登録データも同期
-      saveLocalSpotRegistrations(validServerSpots);
-
-      // 他の古いゴミストレージキーからも旧デモデータをパージ
+      // ローカルストレージを安全に更新
       try {
-        localStorage.removeItem('goen_spot_portal_db_v1');
-        localStorage.removeItem('participant_spot_profiles');
-        localStorage.removeItem('goen_spots_cache');
+        localStorage.setItem('goen_spot_initialized_v1', 'true');
+        localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(validServerSpots));
       } catch (_) {}
 
       if (typeof renderLocalRegisteredSpotsSection === 'function') {
@@ -281,8 +387,13 @@ window.syncGoenSpotsFromMasterServer = syncGoenSpotsFromMasterServer;
  */
 function forceFullSyncWithPcMaster() {
   try {
-    // 1. 近隣店舗マスターをPC正本（サクセス研究社）に完全同期
-    saveLocalSpotRegistrations(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS)));
+    // 1. 近隣店舗マスターをPC正本（サクセス研究社）に安全同期
+    const current = getLocalSpotRegistrations();
+    if (current.length === 0) {
+      saveLocalSpotRegistrations(JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS)));
+    } else {
+      fetchSpotsFromCloud();
+    }
 
     // 2. 売上・提携企業マスター（AdminStore）を那須ミッドシティホテル（PC正式値）に完全リセット
     if (typeof AdminStore !== 'undefined' && typeof DEFAULT_DATA !== 'undefined') {
@@ -319,7 +430,7 @@ function forceFullSyncWithPcMaster() {
       renderCompaniesTable();
     }
 
-    alert('🎉 PCとの完全同期が完了しました！\n\n・近隣店舗: サクセス研究社 (全1件 / 承認済)\n・提携企業: 那須ミッドシティホテル (受注売上329,000円 / 月額11,000円)\n\nPCと全く同一のデータになりました。');
+    alert('🎉 PCとの完全同期が完了しました！\nクラウド最新データとマージ反映されました。');
   } catch (err) {
     alert('同期処理でエラーが発生しました: ' + err.message);
   }
@@ -328,8 +439,8 @@ window.forceFullSyncWithPcMaster = forceFullSyncWithPcMaster;
 
 if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
   setTimeout(() => { 
-    syncGoenSpotsFromMasterServer(); 
     initCloudRealtimeSync();
+    fetchSpotsFromCloud();
   }, 50);
 }
 
@@ -369,8 +480,8 @@ function renderGoenNetworkTab() {
         <button class="btn btn-primary btn-sm" style="background:#10b981; color:#fff; font-weight:800; border:none; box-shadow: 0 2px 6px rgba(16,185,129,0.3);" onclick="forceFullSyncWithPcMaster()" title="スマホの古いキャッシュを完全消去し、PCと同一のデータに完全同期">
           📲 PCと完全同期
         </button>
-        <button class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700;" onclick="syncGoenSpotsFromMasterServer(true)">
-          🔄 サーバー最新取得
+        <button class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700;" onclick="fetchSpotsFromCloud()" title="クラウド(Firestore)からスマホ・別端末の最新登録データを即時取得">
+          🔄 クラウド最新取得
         </button>
         <button class="btn btn-secondary btn-sm" style="background:#fff; color:#0747a6; font-weight:700;" onclick="openSystemSettingsModal()">
           ⚙️ 運営者・担当者設定
@@ -535,7 +646,7 @@ function renderGoenNetworkTab() {
           <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700; background: #0052cc; border-color: #0052cc;">
             ＋ 紹介先ご案内・登録フォームを開く ↗
           </a>
-          <button class="btn btn-secondary btn-sm" onclick="syncGoenSpotsFromMasterServer(true)">🔄 最新状態に更新</button>
+          <button class="btn btn-secondary btn-sm" onclick="fetchSpotsFromCloud()" title="クラウドから最新データを直接取得">🔄 クラウド最新取得</button>
           <button class="btn btn-secondary btn-sm" style="color: #de350b; font-size: 11px;" onclick="clearAllGoenNetworkData()" title="全紹介先登録データをクリア">🗑️ 全データ初期化 (0件)</button>
         </div>
       </div>
@@ -580,7 +691,7 @@ function renderGoenNetworkTab() {
             <option value="UNREADY">制作不可 (未許可・素材待ち)</option>
           </select>
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="syncGoenSpotsFromMasterServer(true)">最新状態に更新</button>
+        <button class="btn btn-secondary btn-sm" onclick="fetchSpotsFromCloud()">🔄 クラウド最新取得</button>
       </div>
     </div>
 
@@ -623,6 +734,7 @@ function renderGoenNetworkTab() {
   renderLocalRegisteredSpotsSection();
   loadGoenSpotsFromApi();
   loadNetworkOperations();
+  fetchSpotsFromCloud(); // タブ表示時にクラウド最新データを即座に取得して反映
 }
 
 async function loadNetworkOperations() {
@@ -1922,7 +2034,7 @@ function renderLocalRegisteredSpotsSection() {
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
             <button class="btn btn-primary btn-sm" onclick="forceFullSyncWithPcMaster()" style="font-weight: 800; background: #10b981; color: #fff; border: none; box-shadow: 0 1px 4px rgba(16,185,129,0.3);">📲 PCと同期</button>
             <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
-            <button class="btn btn-secondary btn-sm" onclick="syncGoenSpotsFromMasterServer(true)">🔄 更新</button>
+            <button class="btn btn-secondary btn-sm" onclick="fetchSpotsFromCloud()">🔄 クラウド最新取得</button>
             <button class="btn btn-danger btn-sm" onclick="clearAllGoenNetworkData()" style="font-size: 11px; padding: 2px 8px;">🗑️ データを全件削除</button>
           </div>
         </div>
@@ -2019,9 +2131,10 @@ function renderLocalRegisteredSpotsSection() {
         <p style="font-size: 12px; color: #5e6c84; margin: 4px 0 14px;">
           紹介先ご案内フォーム（../spot/）から登録するか、「＋ 新規施設を登録」ボタンから追加すると即座にここに表示されます。
         </p>
-        <div style="display: flex; gap: 8px; justify-content: center;">
+        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+          <button class="btn btn-primary btn-sm" style="font-weight: 700; background: #0052cc; color: #fff; border: none;" onclick="fetchSpotsFromCloud()">🔄 クラウドから再取得する</button>
           <button class="btn btn-warning btn-sm" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;" onclick="openNewSpotModal()">＋ 新規施設を登録</button>
-          <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700;">🌐 紹介先URL入力フォームを開く ↗</a>
+          <a href="../spot/" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none; font-weight:700;">🌐 紹介先URL入力フォームを開く ↗</a>
         </div>
       </div>
     `;
@@ -2691,6 +2804,11 @@ async function handleNewSpotSubmit(e) {
   const spots = getLocalSpotRegistrations();
   spots.unshift(newSpot);
   saveLocalSpotRegistrations(spots);
+  try {
+    await saveSpotToCloud(newSpot);
+  } catch (err) {
+    console.warn('クラウド保存警告:', err);
+  }
 
   // ドリルダウン初期化して新着一覧を表示
   currentDrillPref = null;
@@ -2702,6 +2820,7 @@ async function handleNewSpotSubmit(e) {
   if (typeof loadGoenSpotsFromApi === 'function') {
     loadGoenSpotsFromApi();
   }
+
 
   alert(`✅ 紹介先「${name}」を正常に登録しました！\n登録一覧の最上部に即時反映されました。`);
 }

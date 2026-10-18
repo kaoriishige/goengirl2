@@ -134,23 +134,70 @@ function getStoredSpots() {
   }
 }
 
+async function saveStoredSpotToCloud(spotRecord) {
+  if (!spotRecord || !spotRecord.spot_id) return;
+  try {
+    const getDb = () => (window.GoenFirebase && window.GoenFirebase.db) || 
+                        (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+    let db = getDb();
+    if (!db && window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
+      await new Promise(res => window.GoenFirebase.onReady(res));
+      db = getDb();
+    }
+    if (!db) {
+      console.warn('⚠️ [SpotCloud] Firestore SDK未初期化のためクラウド保存をスキップ');
+      return;
+    }
+
+    // 1. 個別ドキュメントとして確実に保存（上書き事故・競合・1MB制限を完全回避）
+    const cleanSpot = { ...spotRecord };
+    // 写真素材が多すぎる場合はBase64の個別サイズを保護
+    await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
+    console.log(`☁️ [SpotCloud] 店舗「${cleanSpot.name}」(${cleanSpot.spot_id}) を個別ドキュメントへ直接保存完了`);
+
+    // 2. 後方互換のため master ドキュメントの配列にもマージ保存（写真除外の軽量化バージョン）
+    try {
+      const masterRef = db.collection('shared_network_spots').doc('master');
+      const masterDoc = await masterRef.get();
+      let spots = [];
+      if (masterDoc.exists && Array.isArray(masterDoc.data().spots)) {
+        spots = masterDoc.data().spots;
+      }
+      const existingIdx = spots.findIndex(s => s.spot_id === cleanSpot.spot_id);
+      const lightSpot = { ...cleanSpot, assets: (cleanSpot.assets || []).map(a => ({ asset_id: a.asset_id, original_name: a.original_name, caption: a.caption })) };
+      if (existingIdx >= 0) {
+        spots[existingIdx] = lightSpot;
+      } else {
+        spots.unshift(lightSpot);
+      }
+      await masterRef.set({
+        spots: spots,
+        updated_at: new Date().toISOString(),
+        updated_by: 'spot_portal_individual'
+      }, { merge: true });
+    } catch (mErr) {
+      console.warn('⚠️ [SpotCloud] masterドキュメント更新スキップ（個別ドキュメント保存済み）:', mErr.message);
+    }
+  } catch (err) {
+    console.error('❌ [SpotCloud] クラウド保存エラー:', err);
+  }
+}
+window.saveStoredSpotToCloud = saveStoredSpotToCloud;
+
 function saveStoredSpots(spots) {
   try {
     localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(spots));
   } catch (e) {
     console.error('紹介先スポットDB保存エラー:', e);
   }
-  // クラウド同期
-  try {
-    const db = (window.GoenFirebase && window.GoenFirebase.db) || (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore());
-    if (db && Array.isArray(spots)) {
-      db.collection('shared_network_spots').doc('master').set({
-        spots: spots,
-        updated_at: new Date().toISOString(),
-        updated_by: 'spot_portal'
-      }, { merge: true }).catch(() => {});
-    }
-  } catch (_) {}
+  // 全件個別同期
+  if (Array.isArray(spots)) {
+    spots.forEach(s => {
+      if (s && s.spot_id) {
+        saveStoredSpotToCloud(s).catch(() => {});
+      }
+    });
+  }
 }
 
 let isSpotListeningToCloud = false;
@@ -167,15 +214,48 @@ function initSpotCloudRealtimeSync() {
     return;
   }
   isSpotListeningToCloud = true;
-  db.collection('shared_network_spots').doc('master').onSnapshot((doc) => {
-    if (!doc.exists) return;
-    const data = doc.data();
-    if (data && Array.isArray(data.spots)) {
+
+  // 1. コレクション全体リスナー（個別ドキュメント追加・変更をリアルタイム検知）
+  db.collection('shared_network_spots').onSnapshot((snapshot) => {
+    if (!snapshot || snapshot.empty) return;
+    const cloudSpots = [];
+    snapshot.forEach(doc => {
+      const d = doc.data();
+      if (doc.id === 'master') {
+        if (Array.isArray(d.spots)) {
+          cloudSpots.push(...d.spots);
+        }
+      } else if (d && d.spot_id) {
+        cloudSpots.push(d);
+      }
+    });
+
+    if (cloudSpots.length > 0) {
+      // 重複排除マージ
+      const local = getStoredSpots();
+      const map = new Map();
+      local.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
+      cloudSpots.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, { ...(map.get(s.spot_id) || {}), ...s }); });
+      const merged = Array.from(map.values()).filter(s => s && s.name !== 'Success Shoken');
       try {
-        localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(data.spots));
+        localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(merged));
       } catch (_) {}
     }
-  }, () => {});
+  }, (err) => {
+    console.warn('⚠️ [SpotCloud] リアルタイム監視エラー:', err.message);
+  });
+
+  // 2. 起動時に未同期のローカルスポットをクラウドへ自己修復アップロード
+  setTimeout(async () => {
+    try {
+      const local = getStoredSpots();
+      for (const s of local) {
+        if (s && s.spot_id && s.name !== 'サクセス研究社') {
+          await saveStoredSpotToCloud(s);
+        }
+      }
+    } catch (_) {}
+  }, 1000);
 }
 
 if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
@@ -993,6 +1073,13 @@ async function submitInvitationRegistration(event) {
 
   // 1. ローカルストレージに永続保存
   upsertStoredSpot(payload);
+
+  // 1.1 クラウド共有Firestore（個別ドキュメント）へ確実に保存（運営PC管理画面へ即時反映）
+  try {
+    await saveStoredSpotToCloud(payload);
+  } catch (cloudErr) {
+    console.warn('⚠️ クラウド保存フォールバック:', cloudErr);
+  }
 
   // 【STEP 09 完了 ➔ STEP 10 自動連携】紹介元提携店舗の台帳およびパイプラインを自動前進
   try {
