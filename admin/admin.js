@@ -4552,7 +4552,7 @@ function renderCompanySpotSubtab() {
   spots.forEach(s => {
     const priv = s.private_info || {};
     const assets = s.assets || [];
-    const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
+    const reviewUrl = `../spot/review.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
     const isApproved = s.category_type === 'COOPERATIVE_SPOT';
 
     let thumbsHtml = '';
@@ -4591,8 +4591,8 @@ function renderCompanySpotSubtab() {
           </div>
         </div>
         <div style="border-top: 1px solid #f1f5f9; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-          <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; color: #0052cc; text-decoration: none; font-weight: 700;">
-            ⚙️ マイページ ↗
+          <a href="${reviewUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11px; color: #15803d; text-decoration: none; font-weight: 700;">
+            🎬 動画確認 ↗
           </a>
           <button class="btn btn-danger btn-sm" style="font-size: 11px;" onclick="if(window.deleteLocalSpotRegistration){window.deleteLocalSpotRegistration('${s.spot_id}'); renderCompanySpotSubtab();}">
             削除

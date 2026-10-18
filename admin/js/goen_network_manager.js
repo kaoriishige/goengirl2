@@ -2426,7 +2426,6 @@ function renderLocalRegisteredSpotsSection() {
   const dateStr = new Date(s.registered_at || s.created_at || Date.now()).toLocaleString('ja-JP', {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
   });
-  const mypageUrl = `../spot/mypage.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
   const reviewUrl = `../spot/review.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
   const stopUrl = `../spot/stop.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
   const isApproved = s.category_type === 'COOPERATIVE_SPOT';
@@ -2457,9 +2456,6 @@ function renderLocalRegisteredSpotsSection() {
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <a href="${reviewUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 800; color: #15803d; border-color: #86efac; background: #f0fdf4; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
             <span>🎬</span> <span>完成動画の確認画面を開く ↗</span>
-          </a>
-          <a href="${mypageUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #0052cc; border-color: #cce0ff; background: #f4f8ff; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
-            <span>⚙️</span> <span>登録内容の変更（マイページ） ↗</span>
           </a>
           <a href="${stopUrl}" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #e11d48; border-color: #fca5a5; background: #fff5f5; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
             <span>🛑</span> <span>紹介動画の掲載停止 ↗</span>
@@ -2931,11 +2927,10 @@ function sendEmailToSpot(spotId, emailType) {
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `【登録内容の変更・掲載取り消しについて】\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `登録内容の変更や動画掲載の取り消し・停止は、いつでも以下の専用ページからワンクリックで行っていただけます（電話連絡等は一切不要です）：\n\n` +
-      `▼ 登録内容の変更（マイページ）：\n` +
-      `https://goengirl.com/spot/mypage.html?spot_id=${encodeURIComponent(spot.spot_id || '')}\n\n` +
-      `▼ 掲載停止・取り消し申請（ワンクリック停止）：\n` +
-      `https://goengirl.com/spot/stop.html?spot_id=${encodeURIComponent(spot.spot_id || '')}\n\n` +
+      `・登録内容の変更・写真やPR情報の追加：本メールへそのままご返信くだされば事務局にて更新いたします（管理画面へのログインやパスワード等は一切不要です）。\n` +
+      `・紹介動画の掲載停止・取り消し：いつでも以下の専用ページからワンクリックで行っていただけます。\n\n` +
+      `▼ 掲載停止・取り消し専用URL（ワンクリック停止）：\n` +
+      `https://goengirl.com/spot/stop.html?token=${encodeURIComponent(spot.management_token || spot.spot_id || '')}\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
       `運営担当：菊地 孝史\n` +

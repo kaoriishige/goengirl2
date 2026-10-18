@@ -9,8 +9,7 @@ const SPOT_STORAGE_KEY = 'goen_spot_registrations_v1';
 const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const TEST_INVITATION_TOKEN = 'GOEN_TEST_INVITATION_2026';
-const isManagementPage = /\/spot\/mypage\.html$/i.test(window.location.pathname);
+const isManagementPage = false;
 
 // 運営窓口情報（最新公式設定）
 const OPERATOR_INFO = {
@@ -492,11 +491,11 @@ async function lookupSpotByContact() {
     if (statusEl) {
       statusEl.style.background = '#e3fcef';
       statusEl.style.color = '#006644';
-      statusEl.textContent = `✅ 「${matched.name}」様の登録情報が見つかりました。マイページを読み込んでいます...`;
+      statusEl.textContent = `✅ 「${matched.name}」様の登録情報が見つかりました。完成動画確認画面へ移動します...`;
     }
     const token = matched.management_token || matched.spot_id;
     setTimeout(() => {
-      window.location.href = `mypage.html?token=${encodeURIComponent(token)}`;
+      window.location.href = `review.html?token=${encodeURIComponent(token)}`;
     }, 500);
   } else {
     if (statusEl) {
@@ -1137,12 +1136,8 @@ async function submitInvitationRegistration(event) {
     }
   }
 
-  // マイページURL生成
-  const mypageUrl = `${window.location.origin}${window.location.pathname.replace(/index\.html$/i, '')}mypage.html?token=${encodeURIComponent(managementToken)}&registered=1`;
-  latestCreatedManagementUrl = mypageUrl;
-
   // 完了モーダルの表示（ユーザーに「登録されたこと」を明示）
-  showRegistrationCompleteModal(payload, mypageUrl);
+  showRegistrationCompleteModal(payload);
 
   if (submitBtn) {
     submitBtn.innerHTML = '<span>✅ 登録完了！</span>';
@@ -1150,7 +1145,7 @@ async function submitInvitationRegistration(event) {
   }
 }
 
-function showRegistrationCompleteModal(spotData, mypageUrl) {
+function showRegistrationCompleteModal(spotData) {
   const modal = document.getElementById('modal-registration-complete');
   if (!modal) {
     alert(`🌸「${spotData.name}」様の公式URLおよび掲載承諾を受付いたしました！\n\n入力いただいた公式情報をもとに、AIと制作システムが30〜60秒の魅力的な紹介ショート動画を完全無料で制作いたします。\n\n動画の制作進捗や完成プレビューは、ご登録メールアドレス（${spotData.contact_email}）へ直接お届けします。`);
@@ -1180,15 +1175,8 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
   const emailEl = document.getElementById('modal-complete-spot-email');
   if (emailEl) emailEl.textContent = spotData.contact_email || '未設定';
 
-  // マイページURLおよび掲載停止URLの設定
-  const stopUrl = mypageUrl.replace(/mypage\.html/i, 'stop.html');
-
-  const mypageInput = document.getElementById('modal-complete-mypage-url');
-  if (mypageInput) mypageInput.value = mypageUrl;
-
-  const mypageBtn = document.getElementById('modal-complete-mypage-btn');
-  if (mypageBtn) mypageBtn.href = mypageUrl;
-
+  // 掲載停止URLの設定
+  const stopUrl = `stop.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}`;
   const stopBtn = document.getElementById('modal-complete-stop-btn');
   if (stopBtn) stopBtn.href = stopUrl;
 
@@ -1208,15 +1196,15 @@ function showRegistrationCompleteModal(spotData, mypageUrl) {
       `・ご連絡先Email: ${spotData.contact_email}\n` +
       `${spotData.contact_phone ? `・お電話番号: ${spotData.contact_phone}\n` : ''}\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `【登録内容の確認・変更】\n` +
+      `【登録内容の変更について】\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `登録情報の修正や追加は、以下の専用マイページからいつでも行えます。\n` +
-      `${mypageUrl}\n\n` +
+      `面倒な管理画面へのログインやURL・パスワードの保管は一切不要です。\n` +
+      `登録情報の修正や追加のご要望がございましたら、本メールへそのままご返信いただくだけで迅速に対応いたします。\n\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `【掲載の停止・取り消し】\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `今後の動画制作や配信を停止したい場合は、以下の専用URLよりワンクリックで即時停止いただけます。\n` +
-      `${stopUrl}\n\n` +
+      `今後の動画制作や配信を停止したい場合は、以下の専用URLよりワンクリックで即時停止いただけます（電話連絡不要）。\n` +
+      `https://goengirl.com/spot/${stopUrl}\n\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `【今後のご連絡について】\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
@@ -1242,25 +1230,6 @@ function closeRegistrationCompleteModal() {
   }
   // フォームを送信済み状態に
   window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function copyMyPageUrlFromModal() {
-  const input = document.getElementById('modal-complete-mypage-url');
-  if (!input) return;
-  input.select();
-  navigator.clipboard.writeText(input.value).then(() => {
-    alert('📋 マイページ専用URLをコピーしました！\nブラウザのブックマーク等に保存してご利用ください。');
-  }).catch(() => {
-    alert('URLを手動でコピーしてください: ' + input.value);
-  });
-}
-
-function proceedToMyPageFromModal() {
-  if (latestCreatedManagementUrl) {
-    window.location.assign(latestCreatedManagementUrl);
-  } else {
-    window.location.assign('mypage.html');
-  }
 }
 
 // ==========================================
@@ -1380,7 +1349,7 @@ async function uploadSingleFile(file, listId = 'uploaded-files-list') {
     return;
   }
 
-  // 2. マイページ（mypage.html）の場合: 即時ローカルストレージおよびAPIに保存
+  // 2. 即時更新の場合: 即時ローカルストレージおよびAPIに保存
   itemEl.innerHTML = `
     <span style="display:flex; gap:10px; align-items:center;">
       <img src="${base64DataUrl}" alt="${escapeHtml(file.name)}" style="width:76px; height:58px; object-fit:cover; border-radius:5px; border:1px solid var(--border, #dfe1e6);">
@@ -1792,5 +1761,3 @@ window.deletePendingAsset = deletePendingAsset;
 window.deleteSavedSpotAsset = deleteSavedSpotAsset;
 window.saveSpotProfile = saveSpotProfile;
 window.toggleSpotPublication = toggleSpotPublication;
-window.copyMyPageUrlFromModal = copyMyPageUrlFromModal;
-window.proceedToMyPageFromModal = proceedToMyPageFromModal;

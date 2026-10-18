@@ -419,10 +419,7 @@
             <div id="spot-edit-status-msg" style="display: none; margin-top: 10px; font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 6px;"></div>
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; flex-wrap: wrap; gap: 8px;">
-            <a id="link-external-mypage" href="mypage.html" target="_blank" style="color: #0052cc; text-decoration: underline; font-weight: 600;">
-              ⚙️ 専用マイページで詳細設定を開く ↗
-            </a>
+          <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 10px; font-size: 12px;">
             <a id="link-external-stop" href="stop.html" target="_blank" style="color: #dc2626; text-decoration: underline; font-weight: 600;">
               🛑 停止専用画面を開く ↗
             </a>
@@ -569,13 +566,9 @@
       setVal('edit-spot-email', currentSpot.contact_email || currentSpot.private_info?.contact_email);
       setVal('edit-spot-phone', currentSpot.contact_phone || currentSpot.private_info?.contact_phone);
 
-      // 外部リンク（マイページ / 停止）のURL設定
-      const mypageLink = document.getElementById('link-external-mypage');
+      // 外部リンク（停止専用）のURL設定
       const stopLink = document.getElementById('link-external-stop');
       const effectiveToken = token || currentSpot.management_token || currentSpot.spot_id || '';
-      if (mypageLink && effectiveToken) {
-        mypageLink.href = `mypage.html?token=${encodeURIComponent(effectiveToken)}`;
-      }
       if (stopLink && effectiveToken) {
         stopLink.href = `stop.html?token=${encodeURIComponent(effectiveToken)}`;
       }
