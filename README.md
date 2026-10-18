@@ -107,3 +107,34 @@ node test/communication_acceptance_test.js
 - **機能フラグによる送信遮断**: `EMAIL_LIVE_SEND=false`, `LINE_LIVE_SEND=false` により、実在施設への実送信を物理的に遮断。
 - **紹介協力と有料案内の完全分離**: 有料参加を断った施設でも、紹介協力に関する選定・公開通知は継続可能。
 - **テナント完全分離**: 他店舗の素材、未公開動画、連絡先、契約情報を閲覧・改ざんできないアーキテクチャ。
+
+---
+
+## 7. Unsplash / Pexels ランダム背景画像機能 ＆ Netlifyデプロイ手順
+
+### 概要
+Unsplash（またはPexels）の公式APIを活用し、高画質な背景画像をランダムに取得してCSSの `background-image` にクロスフェード適用します。
+APIアクセスキーをフロントエンドのJavaScriptに直接書き込まず、**Netlify Functions (`netlify/functions/random-background.js`)** を中継することで安全に秘匿しています。
+
+- **動作確認デモページ**: `http://localhost:8089/background-demo.html` （Netlify本番では `https://{site}/background-demo`）
+- **エンドポイント**: `/api/random-background?query=japan,nature&orientation=landscape`
+- **フロントエンドモジュール**: [`js/random_background.js`](file:///c:/Users/user/Desktop/%E3%81%94%E7%B8%81%E3%82%AC%E3%83%BC%E3%83%AB/js/random_background.js)
+
+### 環境変数名
+| 環境変数名 | 説明 | 必須度 |
+|---|---|---|
+| `UNSPLASH_ACCESS_KEY` | Unsplash Developerでアプリ作成時に発行される「Access Key」 | 推奨 (第一優先) |
+| `PEXELS_API_KEY` | Pexels APIキー（Unsplash未設定時またはエラー時の代替） | 任意 |
+
+※ APIキー未設定時でも、厳選された高画質日本風景写真（Kyoto, Mt. Fuji等）が自動フォールバック表示されるため、エラーで画面が崩れることはありません。
+
+### Netlify 本番環境での設定手順
+1. [Netlify 管理画面](https://app.netlify.com/) にログインし、該当のサイトを選択します。
+2. 左メニューの **Site configuration**（サイト設定）をクリックします。
+3. **Environment variables**（環境変数）を選択し、**Add a variable**（変数を追加）をクリックします。
+4. 以下の通り入力して保存します：
+   - **Key**: `UNSPLASH_ACCESS_KEY`
+   - **Value**: 発行されたUnsplashのAccess Key（例: `abc123xyz...`）
+   - **Scope**: `All scopes`（FunctionsおよびBuildで利用可能）
+5. サイトを再デプロイ（Trigger deploy）すると、本番環境でもNetlify Functions経由でセキュアにUnsplash写真が自動取得されます。
+

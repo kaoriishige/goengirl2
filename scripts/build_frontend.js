@@ -30,7 +30,8 @@ const ROOT_FILES = [
   'privacy.html',
   'contract-terms.html',
   'proposal-sheet.html',
-  'sync.html'
+  'sync.html',
+  'background-demo.html'
 ];
 
 for (const file of ROOT_FILES) {

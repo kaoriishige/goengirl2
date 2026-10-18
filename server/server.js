@@ -181,6 +181,115 @@ const server = http.createServer(async (req, res) => {
 
   try {
     // =========================================================================
+    // 0. ランダム背景画像 API (Unsplash / Pexels セキュアプロキシ)
+    // =========================================================================
+    if (pathname === '/api/random-background' && method === 'GET') {
+      const query = parsedUrl.query.query || 'japan,nature,temple,travel';
+      const orientation = parsedUrl.query.orientation || 'landscape';
+      const unsplashKey = process.env.UNSPLASH_ACCESS_KEY || process.env.VITE_UNSPLASH_ACCESS_KEY;
+      const pexelsKey = process.env.PEXELS_API_KEY;
+
+      if (unsplashKey) {
+        try {
+          const unsplashUrl = `https://api.unsplash.com/photos/random?query=${encodeURIComponent(query)}&orientation=${encodeURIComponent(orientation)}`;
+          const uResp = await fetch(unsplashUrl, {
+            headers: {
+              'Authorization': `Client-ID ${unsplashKey}`,
+              'Accept-Version': 'v1'
+            }
+          });
+          if (uResp.ok) {
+            const data = await uResp.json();
+            return sendJson(res, 200, {
+              success: true,
+              provider: 'unsplash',
+              id: data.id,
+              url: data.urls.regular,
+              full_url: data.urls.full,
+              thumb: data.urls.thumb,
+              description: data.description || data.alt_description || 'Unsplash Photo',
+              photographer: data.user.name,
+              photographer_url: `${data.user.links.html}?utm_source=goengirl&utm_medium=referral`,
+              unsplash_url: `${data.links.html}?utm_source=goengirl&utm_medium=referral`,
+              color: data.color || '#090d16'
+            });
+          }
+        } catch (e) {
+          console.warn('Unsplash local proxy error:', e.message);
+        }
+      }
+
+      if (pexelsKey) {
+        try {
+          const pexelsUrl = `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&orientation=${encodeURIComponent(orientation)}&per_page=15&page=${Math.floor(Math.random() * 5) + 1}`;
+          const pResp = await fetch(pexelsUrl, {
+            headers: { 'Authorization': pexelsKey }
+          });
+          if (pResp.ok) {
+            const data = await pResp.json();
+            if (data.photos && data.photos.length > 0) {
+              const photo = data.photos[Math.floor(Math.random() * data.photos.length)];
+              return sendJson(res, 200, {
+                success: true,
+                provider: 'pexels',
+                id: photo.id,
+                url: photo.src.large2x || photo.src.large,
+                full_url: photo.src.original,
+                thumb: photo.src.small,
+                description: photo.alt || 'Pexels Photo',
+                photographer: photo.photographer,
+                photographer_url: photo.photographer_url,
+                color: photo.avg_color || '#090d16'
+              });
+            }
+          }
+        } catch (e) {
+          console.warn('Pexels local proxy error:', e.message);
+        }
+      }
+
+      // フォールバック
+      const fallbacks = [
+        {
+          url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1920&q=80",
+          photographer: "Sora Sagano",
+          photographer_url: "https://unsplash.com/@sorasagano",
+          description: "Autumn foliage in Kyoto, Japan"
+        },
+        {
+          url: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1920&q=80",
+          photographer: "Manuel Cosentino",
+          photographer_url: "https://unsplash.com/@manuelcosentino",
+          description: "Mount Fuji with cherry blossoms, Japan"
+        },
+        {
+          url: "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=1920&q=80",
+          photographer: "Clay Banks",
+          photographer_url: "https://unsplash.com/@claybanks",
+          description: "Shibuya crossing neon lights, Tokyo, Japan"
+        },
+        {
+          url: "https://images.unsplash.com/photo-1528164344705-475426879c0d?auto=format&fit=crop&w=1920&q=80",
+          photographer: "Su San Lee",
+          photographer_url: "https://unsplash.com/@susan_lee",
+          description: "Traditional Japanese garden and temple"
+        }
+      ];
+      const fb = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+      return sendJson(res, 200, {
+        success: true,
+        provider: 'curated_fallback',
+        message: 'APIキー未設定またはエラーのため厳選サンプルを返却しました',
+        url: fb.url,
+        full_url: fb.url,
+        description: fb.description,
+        photographer: fb.photographer,
+        photographer_url: fb.photographer_url,
+        color: '#090d16'
+      });
+    }
+
+    // =========================================================================
     // 1. 認証 API
     // =========================================================================
     if (pathname === '/api/auth/login' && method === 'POST') {
