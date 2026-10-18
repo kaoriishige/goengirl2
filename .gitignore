@@ -38,6 +38,8 @@ $RECYCLE.BIN/
 
 # Logs & temporary files
 *.log
+deliverables/
+scratch/
 logs/
 temp/
 tmp/

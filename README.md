@@ -13,8 +13,18 @@
 - `/spot/` (`spot/index.html`): 紹介先施設専用確認・素材登録ページ（推測困難トークン・期限・個別/共通許可対応）
 - `/voice/` (`voice/index.html`): 声優・ボイスクリエイター専用ポータル（マイク録音スタジオ、公式セリフ集、AI音声利用同意、報酬口座管理）
 - `/illustrator/` (`illustrator/index.html`): イラストレーター専用ポータル（作品納品・提出、運営修正やりとり、振込先管理）
+- `/video-studio/` (`video-studio/index.html`): AIショート動画自動制作スタジオ (プロトタイプUI)
 - `/portal/`: 公式情報ポータル（巡礼ガイド・キャラ図鑑・グッズ）
 - `/member/`: 会員向けマイページ（チェックイン・ポイント等）
+
+### 🎬 AIショート動画自動制作スタジオ (全国1,000店舗・月4,000本対応)
+- `video_studio/`: Python（OpenAI / Pillow / FFmpeg）による全自動ショート動画制作パイプライン
+  - ① AI台本生成 ＆ 冒頭2秒フック最適化 (`gpt-4o-mini` / `gpt-4o`)
+  - ② SNS最適化データ生成（キャプション・ハッシュタグ・店舗タグ）
+  - ③ 背景収集 ＆ 9:16画像合成 ＆ セーフゾーンテロップ適正配置 (Pillow)
+  - ④ 10秒動画化 (Ken Burns) ＆ 音声ミックス (OpenAI TTS) ＆ 4動画一括結合 (FFmpeg 計40秒)
+  - ⑤ 完全納品パッケージ化 (`01_完成動画.mp4`, `02_SNS投稿文.txt`, `03_サムネイル画像.jpg`, `04_台本テキスト.txt`, `ZIP`)
+- `run_studio.py`: 手動テスト用 Streamlit Web GUI コンソール (`python run_studio.py` で起動)
 
 ### バックエンド（検証用APIサーバー: Port 8090）
 - Node.js 組み込み標準モジュール（`node:sqlite`, `node:http`, `node:crypto`）によるACIDトランザクション・セキュリティ基盤
