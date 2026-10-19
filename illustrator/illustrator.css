@@ -745,7 +745,8 @@ body {
   backdrop-filter: blur(4px);
 }
 
-.modal-backdrop.open {
+.modal-backdrop.open,
+.modal-backdrop.show {
   display: flex;
 }
 

@@ -160,8 +160,12 @@ function initIllustratorCloudSync() {
       cloudList.forEach(item => map.set(item.id, { ...(map.get(item.id) || {}), ...item }));
       const merged = Array.from(map.values());
       localStorage.setItem(STORAGE_KEYS.ILLUSTRATORS, JSON.stringify(merged));
-      if (typeof renderIllustratorSelect === "function") renderIllustratorSelect();
-      if (typeof renderProfileForm === "function") renderProfileForm();
+      refreshIllustratorSelector();
+      const curr = getCurrentIllustrator();
+      if (curr) {
+        updateSidebarCreatorInfo(curr);
+        loadProfileToForm(curr);
+      }
     }
   }, (err) => {
     console.warn("Illustrator Firestore listener error:", err);
@@ -322,14 +326,18 @@ function updateSidebarCreatorInfo(creator) {
   const areaEl = document.getElementById('display-creator-area');
   const avatarEl = document.getElementById('creator-avatar-preview');
 
+  const unregBanner = document.getElementById('submit-unregistered-banner');
+
   if (creator) {
     nameEl.textContent = creator.name || '名称未設定';
     areaEl.textContent = `担当: ${creator.assignedRegions || '全国・共通'}`;
     avatarEl.textContent = (creator.name || '🎨').charAt(0);
+    if (unregBanner) unregBanner.style.display = 'none';
   } else {
     nameEl.textContent = '未登録クリエイター';
     areaEl.textContent = '担当エリア: 未設定';
     avatarEl.textContent = '🎨';
+    if (unregBanner) unregBanner.style.display = 'flex';
   }
 
   updateBadges();
@@ -697,12 +705,12 @@ window.seedSampleCostumeTask = seedSampleCostumeTask;
 // 新規クリエイター登録モーダル
 function openNewIllustratorModal() {
   const modal = document.getElementById('modal-new-illustrator');
-  if (modal) modal.classList.add('show');
+  if (modal) modal.classList.add('show', 'open');
 }
 
 function closeNewIllustratorModal() {
   const modal = document.getElementById('modal-new-illustrator');
-  if (modal) modal.classList.remove('show');
+  if (modal) modal.classList.remove('show', 'open');
 }
 
 function handleNewIllustratorSubmit(event) {
@@ -793,6 +801,7 @@ function handleProfileSave(event) {
     // まだクリエイターが存在しない場合は新規作成
     current = {
       id: 'ill_' + Date.now(),
+      status: 'active',
       registeredAt: new Date().toISOString()
     };
     list.push(current);
@@ -1291,7 +1300,8 @@ function renderThreadsList() {
     container.innerHTML = `
       <div class="empty-state">
         <span class="empty-icon">🎨</span>
-        <p>クリエイター情報が未登録です。<br>右上の「＋ 新規クリエイター登録」から作成してください。</p>
+        <p>クリエイター情報が未登録です。<br>右上のボタンまたは下記より新規作成してください。</p>
+        <button class="btn btn-primary btn-sm" style="margin-top: 10px;" onclick="openNewIllustratorModal()">＋ 新規クリエイター登録</button>
       </div>
     `;
     clearChatPane();
@@ -1547,7 +1557,8 @@ function renderGallery() {
     container.innerHTML = `
       <div class="empty-state" style="grid-column: 1 / -1;">
         <span class="empty-icon">🖼️</span>
-        <p>クリエイター情報が未登録です。</p>
+        <p>クリエイター情報が未登録です。<br>右上のボタンまたは下記より新規作成してください。</p>
+        <button class="btn btn-primary btn-sm" style="margin-top: 10px;" onclick="openNewIllustratorModal()">＋ 新規クリエイター登録</button>
       </div>
     `;
     return;
@@ -1619,12 +1630,12 @@ function openImagePreviewModal(title, imageUrl) {
 
   titleEl.textContent = title || '作品プレビュー';
   imgEl.src = imageUrl;
-  modal.classList.add('show');
+  modal.classList.add('show', 'open');
 }
 
 function closeImagePreviewModal() {
   const modal = document.getElementById('modal-image-preview');
-  if (modal) modal.classList.remove('show');
+  if (modal) modal.classList.remove('show', 'open');
 }
 
 // ユーティリティ

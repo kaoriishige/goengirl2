@@ -115,6 +115,11 @@
             <span class="pill pill-primary">高解像度 PNG / JPG / PSD</span>
           </div>
 
+          <div id="submit-unregistered-banner" style="display: none; background: #fff1f2; border: 1.5px solid #fecdd3; border-radius: 8px; padding: 12px 18px; margin: 16px 20px 0; color: #be123c; font-size: 13px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <span>⚠️ <strong>クリエイター情報が未登録です。</strong> イラストを納品・提出するには、まず新規クリエイター登録を行ってください。</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openNewIllustratorModal()">＋ 新規クリエイター登録</button>
+          </div>
+
           <form id="form-submit-illustration" onsubmit="handleIllustrationSubmit(event)">
             <!-- 制作・担当区分（親／子）の選択 -->
             <div style="background: linear-gradient(135deg, #fdf4ff 0%, #f5f3ff 100%); border: 1.5px solid #d8b4fe; border-radius: 12px; padding: 16px 20px; margin-bottom: 22px;">
