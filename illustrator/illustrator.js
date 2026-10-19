@@ -10,6 +10,7 @@ const STORAGE_KEYS = {
   ILLUSTRATORS: 'goen_illustrators_db_v1',
   SUBMISSIONS: 'goen_illustrator_submissions_v1',
   ACTIVE_ID: 'goen_illustrator_active_id_v1',
+  AUTH_TOKEN: 'goen_illustrator_auth_token_v1',
   PARTNER_DB: 'goen_girl_partner_db',
   COMPANIES_SHARED: 'goen_girl_companies_shared',
   TASKS: 'goen_costume_order_tasks'
@@ -20,6 +21,34 @@ let currentIllustratorId = null;
 let currentSelectedImageBase64 = null;
 let currentSelectedImageName = '';
 let activeSubmissionId = null;
+let isCreatorAuthenticated = false;
+let isAdminPreviewMode = false;
+
+// トークン生成ヘルパー（20文字の安全なランダム文字列）
+function generateCreatorToken() {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let token = 'tok_';
+  for (let i = 0; i < 20; i++) {
+    token += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return token;
+}
+
+// 既存クリエイターにトークンがない場合は自動付与
+function ensureCreatorTokens(list) {
+  if (!Array.isArray(list)) return [];
+  let modified = false;
+  list.forEach(c => {
+    if (!c.token) {
+      c.token = generateCreatorToken();
+      modified = true;
+    }
+  });
+  if (modified) {
+    saveIllustrators(list);
+  }
+  return list;
+}
 
 // ==========================================
 // 1. データアクセスヘルパー
@@ -204,10 +233,156 @@ function getCurrentIllustrator() {
 }
 
 // ==========================================
+// 1.5 招待トークン認証＆アクセス制御
+// ==========================================
+
+function checkCreatorAuthentication() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const tokenParam = (urlParams.get('token') || urlParams.get('key') || '').trim();
+  const adminParam = urlParams.get('admin') || urlParams.get('admin_preview');
+
+  // 管理者モード判定
+  if (adminParam === '1' || adminParam === 'true' || localStorage.getItem('goen_girl_admin_session')) {
+    isAdminPreviewMode = true;
+  }
+
+  let list = getIllustrators();
+  list = ensureCreatorTokens(list);
+
+  // 1. URLクエリのトークン照合
+  if (tokenParam) {
+    const matched = list.find(c => c.token === tokenParam);
+    if (matched) {
+      currentIllustratorId = matched.id;
+      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, matched.token);
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, matched.id);
+      isCreatorAuthenticated = true;
+      try {
+        const cleanUrl = window.location.pathname + (isAdminPreviewMode ? '?admin=true' : '');
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch (_) {}
+    } else {
+      alert('⚠️ 指定された招待トークンが無効または見つかりません。');
+    }
+  }
+
+  // 2. ローカル保存トークンでの自動再開
+  if (!isCreatorAuthenticated) {
+    const savedToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    if (savedToken) {
+      const matched = list.find(c => c.token === savedToken);
+      if (matched) {
+        currentIllustratorId = matched.id;
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, matched.id);
+        isCreatorAuthenticated = true;
+      }
+    }
+  }
+
+  // 3. 管理者プレビューモード
+  if (!isCreatorAuthenticated && isAdminPreviewMode) {
+    isCreatorAuthenticated = true;
+    if (!currentIllustratorId && list.length > 0) {
+      currentIllustratorId = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID) || list[0].id;
+    }
+  }
+
+  // 4. クリエイター未登録（完全初期状態）
+  if (list.length === 0) {
+    isCreatorAuthenticated = true;
+  }
+
+  updateAuthGateDisplay();
+}
+
+function updateAuthGateDisplay() {
+  const gateEl = document.getElementById('view-auth-gate');
+  const appLayoutEl = document.getElementById('portal-app-layout');
+  const badgeAdmin = document.getElementById('badge-admin-mode');
+  const btnLogout = document.getElementById('btn-creator-logout');
+  const btnNewModal = document.getElementById('btn-open-new-creator-modal');
+
+  if (isCreatorAuthenticated) {
+    if (gateEl) gateEl.style.display = 'none';
+    if (appLayoutEl) appLayoutEl.style.display = 'flex';
+    if (btnLogout) btnLogout.style.display = 'inline-block';
+
+    if (isAdminPreviewMode) {
+      if (badgeAdmin) badgeAdmin.style.display = 'inline-flex';
+      if (btnNewModal) btnNewModal.style.display = 'inline-block';
+    } else {
+      if (badgeAdmin) badgeAdmin.style.display = 'none';
+      if (btnNewModal) btnNewModal.style.display = 'none';
+    }
+  } else {
+    if (gateEl) gateEl.style.display = 'flex';
+    if (appLayoutEl) appLayoutEl.style.display = 'none';
+    if (btnLogout) btnLogout.style.display = 'none';
+  }
+}
+
+function handleDirectTokenSubmit(event) {
+  event.preventDefault();
+  const input = document.getElementById('input-gate-token');
+  const token = (input ? input.value : '').trim();
+  if (!token) return;
+
+  let list = getIllustrators();
+  list = ensureCreatorTokens(list);
+  const matched = list.find(c => c.token === token);
+
+  if (matched) {
+    currentIllustratorId = matched.id;
+    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, matched.token);
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, matched.id);
+    isCreatorAuthenticated = true;
+    updateAuthGateDisplay();
+    refreshIllustratorSelector();
+    const curr = getCurrentIllustrator();
+    updateSidebarCreatorInfo(curr);
+    if (curr) loadProfileToForm(curr);
+    renderThreadsList();
+    renderGallery();
+    alert(`🔑 「${matched.name}」として認証・ログインしました！`);
+  } else {
+    alert('❌ 指定された招待トークンが見つかりません。\n運営事務局より配布された正しい招待リンクまたはトークンをご確認ください。');
+  }
+}
+
+function handleCreatorLogout() {
+  if (!confirm('ポータルからログアウトしますか？\n（再度アクセスするには専用招待リンクまたはトークンが必要です）')) {
+    return;
+  }
+  localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+  localStorage.removeItem(STORAGE_KEYS.ACTIVE_ID);
+  currentIllustratorId = null;
+  isCreatorAuthenticated = false;
+  isAdminPreviewMode = false;
+  updateAuthGateDisplay();
+}
+
+function copyMyCreatorPortalUrl() {
+  const current = getCurrentIllustrator();
+  if (!current || !current.token) {
+    alert('クリエイター情報が未登録です。');
+    return;
+  }
+  const fullUrl = `${window.location.origin}${window.location.pathname}?token=${current.token}`;
+  navigator.clipboard.writeText(fullUrl).then(() => {
+    alert(`🔑 あなた専用のポータル招待URLをコピーしました！\n\n${fullUrl}\n\nこのURLをブックマークに保存しておけば、次回から自動ログインできます。`);
+  });
+}
+
+window.handleDirectTokenSubmit = handleDirectTokenSubmit;
+window.handleCreatorLogout = handleCreatorLogout;
+window.copyMyCreatorPortalUrl = copyMyCreatorPortalUrl;
+
+// ==========================================
 // 2. 初期化
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', () => {
+  checkCreatorAuthentication();
   initIllustratorCloudSync();
   setupNavigation();
   setupDropZone();
@@ -225,7 +400,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderThreadsList();
     renderGallery();
   } else {
-    // 登録がない場合は未登録状態
     updateSidebarCreatorInfo(null);
     renderThreadsList();
     renderGallery();
@@ -300,15 +474,30 @@ function refreshIllustratorSelector() {
     return;
   }
 
-  list.forEach(item => {
+  // 運営者モードなら全クリエイターを表示して切り替え可能
+  if (isAdminPreviewMode) {
+    list.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = `${item.name} (${item.assignedRegions || 'エリア未指定'})`;
+      if (item.id === currentIllustratorId) {
+        opt.selected = true;
+      }
+      select.appendChild(opt);
+    });
+    select.disabled = false;
+    select.style.cursor = 'pointer';
+  } else {
+    // クリエイター本人の場合は自アカウントのみ表示（他アカウントへの切り替え不可）
+    const curr = getCurrentIllustrator();
     const opt = document.createElement('option');
-    opt.value = item.id;
-    opt.textContent = `${item.name} (${item.assignedRegions || 'エリア未指定'})`;
-    if (item.id === currentIllustratorId) {
-      opt.selected = true;
-    }
+    opt.value = curr ? curr.id : '';
+    opt.textContent = curr ? `👤 ${curr.name} (ログイン中)` : '未選択';
+    opt.selected = true;
     select.appendChild(opt);
-  });
+    select.disabled = true;
+    select.style.cursor = 'default';
+  }
 
   select.onchange = (e) => {
     currentIllustratorId = e.target.value;
@@ -726,6 +915,7 @@ function handleNewIllustratorSubmit(event) {
 
   const newCreator = {
     id: 'ill_' + Date.now(),
+    token: generateCreatorToken(),
     name: name,
     realName: '',
     email: email,
@@ -753,6 +943,9 @@ function handleNewIllustratorSubmit(event) {
 
   currentIllustratorId = newCreator.id;
   localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, currentIllustratorId);
+  localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, newCreator.token);
+  isCreatorAuthenticated = true;
+  updateAuthGateDisplay();
 
   closeNewIllustratorModal();
   document.getElementById('form-new-illustrator').reset();
@@ -760,7 +953,7 @@ function handleNewIllustratorSubmit(event) {
   refreshIllustratorSelector();
   updateSidebarCreatorInfo(newCreator);
   loadProfileToForm(newCreator);
-  alert(`クリエイター「${name}」を作成しました！プロフィールおよび振込先口座情報を登録してください。`);
+  alert(`クリエイター「${name}」を作成しました！専用招待URLが発行されました。\nプロフィールおよび振込先口座情報を登録してください。`);
   switchTab('profile');
 }
 
@@ -770,6 +963,18 @@ function handleNewIllustratorSubmit(event) {
 
 function loadProfileToForm(creator) {
   if (!creator) return;
+
+  // 専用招待URLの表示
+  const displayUrlEl = document.getElementById('my-portal-url-display');
+  if (displayUrlEl) {
+    if (!creator.token) {
+      creator.token = generateCreatorToken();
+      const list = getIllustrators();
+      const idx = list.findIndex(c => c.id === creator.id);
+      if (idx >= 0) { list[idx] = creator; saveIllustrators(list); }
+    }
+    displayUrlEl.value = `${window.location.origin}${window.location.pathname}?token=${creator.token}`;
+  }
 
   document.getElementById('prof-name').value = creator.name || '';
   document.getElementById('prof-realname').value = creator.realName || '';
@@ -801,12 +1006,18 @@ function handleProfileSave(event) {
     // まだクリエイターが存在しない場合は新規作成
     current = {
       id: 'ill_' + Date.now(),
+      token: generateCreatorToken(),
       status: 'active',
       registeredAt: new Date().toISOString()
     };
     list.push(current);
     currentIllustratorId = current.id;
     localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, currentIllustratorId);
+    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, current.token);
+    isCreatorAuthenticated = true;
+    updateAuthGateDisplay();
+  } else if (!current.token) {
+    current.token = generateCreatorToken();
   }
 
   current.name = document.getElementById('prof-name').value.trim();

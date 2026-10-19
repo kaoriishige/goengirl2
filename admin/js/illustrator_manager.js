@@ -261,8 +261,8 @@ function renderIllustratorsTab() {
       </div>
 
       <div style="display: flex; gap: 8px;">
-        <a href="../illustrator/" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration: none; color: #eb2f96; font-weight: 700; border-color: #eb2f96;">
-          🎨 イラストレーター専用ポータルを開く ↗
+        <a href="../illustrator/?admin=true" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration: none; color: #eb2f96; font-weight: 700; border-color: #eb2f96;">
+          🎨 イラストレーター専用ポータルを開く（運営モード） ↗
         </a>
         <button class="btn btn-primary btn-sm" onclick="openAdminAddIllustratorModal()">
           ＋ 新規イラストレーター登録
@@ -508,10 +508,10 @@ function renderAdminIllustratorsView(container) {
           ` : ''}
         </div>
 
-        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-          <div style="font-size: 11px; color: #64748b;">
-            💳 振込先: <span style="font-weight: 600; color: #0f172a;">${escapeHtml(bankSummary)}</span>
-          </div>
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <button class="btn btn-primary btn-sm" style="font-size: 11px; background: #7c3aed; border-color: #7c3aed;" onclick="copyAdminCreatorInviteUrl('${ill.id}')">
+            🔑 専用招待URLをコピー
+          </button>
           <div style="display: flex; gap: 6px;">
             <button class="btn btn-secondary btn-sm" onclick="openAdminEditIllustratorModal('${ill.id}')">編集</button>
             <button class="btn btn-danger btn-sm" onclick="deleteAdminIllustrator('${ill.id}')">削除</button>
@@ -527,6 +527,34 @@ function renderAdminIllustratorsView(container) {
     </div>
   `;
 }
+
+// クリエイター専用招待URLの生成・コピー
+function copyAdminCreatorInviteUrl(illustratorId) {
+  const illustrators = getAdminIllustrators();
+  const ill = illustrators.find(item => item.id === illustratorId);
+  if (!ill) return;
+
+  if (!ill.token) {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let token = 'tok_';
+    for (let i = 0; i < 20; i++) {
+      token += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    ill.token = token;
+    saveAdminIllustrators(illustrators);
+  }
+
+  const baseUrl = window.location.href.split('/admin')[0] + '/illustrator/';
+  const inviteUrl = `${baseUrl}?token=${ill.token}`;
+
+  navigator.clipboard.writeText(inviteUrl).then(() => {
+    alert(`🔑 【${ill.name}】様の専用招待URLをコピーしました！\n\n${inviteUrl}\n\nこのリンクをクリエイターへ共有してください（パスワード不要で即座に本人認証されます）。`);
+  }).catch(() => {
+    prompt('以下の専用招待URLをコピーしてクリエイターに送付してください:', inviteUrl);
+  });
+}
+
+window.copyAdminCreatorInviteUrl = copyAdminCreatorInviteUrl;
 
 // ==========================================
 // 5. サブタブ3: 支払い振込先・口座管理台帳
