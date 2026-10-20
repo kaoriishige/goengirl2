@@ -91,8 +91,18 @@ class PartnerStore {
           return;
         }
       }
-      // 2. セッション未設定時のみURLパラメータを確認
+      // 2. トークンパラメータを確認
       const params = new URLSearchParams(window.location.search);
+      const token = params.get("token");
+      if (token) {
+        for (const id in this.data) {
+          if (this.data[id]?.info?.token === token) {
+            this.currentShopId = id;
+            return;
+          }
+        }
+      }
+      // 3. セッション未設定時のみURLパラメータを確認
       const urlShopId = params.get("shopId");
       if (urlShopId && this.data[urlShopId]) {
         this.currentShopId = urlShopId;
@@ -229,34 +239,266 @@ class PartnerStore {
 const partnerStore = new PartnerStore();
 
 const SESSION_AUTH_KEY = "goen_girl_partner_session";
+const PARTNER_TOKEN_KEY = "goen_partner_auth_token_v1";
+let isPartnerAdminMode = false;
 
 // ==========================================================================
-// ログイン認証ガード（未ログイン時はログイン画面へ強制リダイレクト）
+// 提携店舗専用招待トークン管理＆認証システム
 // ==========================================================================
-function checkAuthGuard() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    // デバッグ・開発用のバイパスオプション
-    if (params.get("bypass_auth") === "true") return true;
 
-    const sessionRaw = sessionStorage.getItem(SESSION_AUTH_KEY);
-    if (!sessionRaw) {
-      // 未ログイン状態：ログイン画面へリダイレクト
-      const currentTarget = window.location.pathname + window.location.search;
-      window.location.replace(`login.html?redirect=${encodeURIComponent(currentTarget)}`);
+function generatePartnerToken(shopId) {
+  const cleanId = (shopId || "shop").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const rand = Math.random().toString(36).substring(2, 9);
+  const time = Date.now().toString(36);
+  return `tok_shop_${cleanId}_${rand}${time}`;
+}
+
+function ensurePartnerTokens() {
+  let modified = false;
+  const db = partnerStore.data;
+  if (!db || typeof db !== "object") return;
+  for (const shopId in db) {
+    const shop = db[shopId];
+    if (shop && shop.info) {
+      if (!shop.info.token) {
+        shop.info.token = generatePartnerToken(shopId);
+        modified = true;
+      }
+    }
+  }
+  if (modified) {
+    partnerStore.save(db);
+  }
+}
+
+function checkPartnerAuthentication() {
+  ensurePartnerTokens();
+  const params = new URLSearchParams(window.location.search);
+  const adminParam = params.get("admin");
+  const tokenParam = params.get("token");
+  const bypassParam = params.get("bypass_auth");
+  const shopIdParam = params.get("shopId");
+
+  // 1. 運営者プレビューモード
+  if (adminParam === "true" || bypassParam === "true") {
+    isPartnerAdminMode = true;
+    sessionStorage.setItem("goen_partner_admin_mode", "true");
+    if (shopIdParam && partnerStore.data[shopIdParam]) {
+      partnerStore.setCurrentShop(shopIdParam);
+    }
+    updatePartnerAuthGateDisplay(true);
+    return true;
+  }
+
+  // 2. URLトークン指定での直接ログイン
+  if (tokenParam) {
+    let matchedShopId = null;
+    for (const id in partnerStore.data) {
+      if (partnerStore.data[id]?.info?.token === tokenParam) {
+        matchedShopId = id;
+        break;
+      }
+    }
+    if (matchedShopId) {
+      const shop = partnerStore.data[matchedShopId];
+      sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify({
+        shopId: matchedShopId,
+        shopName: shop.info?.name || matchedShopId,
+        token: tokenParam,
+        loginAt: new Date().toISOString()
+      }));
+      localStorage.setItem(PARTNER_TOKEN_KEY, tokenParam);
+      partnerStore.setCurrentShop(matchedShopId);
+
+      // URLからトークンを履歴から綺麗に消去
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("token");
+        window.history.replaceState({}, document.title, url.toString());
+      } catch (_) {}
+
+      updatePartnerAuthGateDisplay(true);
+      return true;
+    } else {
+      updatePartnerAuthGateDisplay(false, "指定された招待トークンが無効または見つかりません。最新のURLをご確認ください。");
       return false;
     }
-  } catch (e) {
-    console.warn("Auth check error:", e);
   }
-  return true;
+
+  // 3. 既存セッションまたはローカルストレージの保存トークン確認
+  const sessionRaw = sessionStorage.getItem(SESSION_AUTH_KEY);
+  if (sessionRaw) {
+    try {
+      const sess = JSON.parse(sessionRaw);
+      if (sess.shopId && partnerStore.data[sess.shopId]) {
+        partnerStore.setCurrentShop(sess.shopId);
+        updatePartnerAuthGateDisplay(true);
+        return true;
+      }
+    } catch (_) {}
+  }
+
+  const storedToken = localStorage.getItem(PARTNER_TOKEN_KEY);
+  if (storedToken) {
+    let matchedShopId = null;
+    for (const id in partnerStore.data) {
+      if (partnerStore.data[id]?.info?.token === storedToken) {
+        matchedShopId = id;
+        break;
+      }
+    }
+    if (matchedShopId) {
+      const shop = partnerStore.data[matchedShopId];
+      sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify({
+        shopId: matchedShopId,
+        shopName: shop.info?.name || matchedShopId,
+        token: storedToken,
+        loginAt: new Date().toISOString()
+      }));
+      partnerStore.setCurrentShop(matchedShopId);
+      updatePartnerAuthGateDisplay(true);
+      return true;
+    }
+  }
+
+  // 4. 未認証状態：認証ゲート画面を表示
+  updatePartnerAuthGateDisplay(false);
+  return false;
 }
+
+function updatePartnerAuthGateDisplay(isAuthenticated, errorMessage) {
+  const gate = document.getElementById("view-auth-gate");
+  const sidebar = document.getElementById("sidebar");
+  const mainWrapper = document.querySelector(".main-wrapper");
+  const backdrop = document.getElementById("sidebar-backdrop");
+  const adminBadge = document.getElementById("badge-admin-partner-mode");
+  const shopSelect = document.getElementById("select-active-partner-shop");
+
+  if (isAuthenticated) {
+    if (gate) gate.style.display = "none";
+    if (sidebar) sidebar.style.display = "";
+    if (mainWrapper) mainWrapper.style.display = "";
+    document.body.classList.remove("auth-locked");
+
+    if (isPartnerAdminMode) {
+      if (adminBadge) adminBadge.style.display = "inline-flex";
+      if (shopSelect) {
+        shopSelect.style.display = "inline-block";
+        populatePartnerAdminShopSelect();
+      }
+    } else {
+      if (adminBadge) adminBadge.style.display = "none";
+      if (shopSelect) shopSelect.style.display = "none";
+    }
+    updateMyPartnerPortalUrlCard();
+  } else {
+    if (gate) gate.style.display = "flex";
+    if (sidebar) sidebar.style.display = "none";
+    if (mainWrapper) mainWrapper.style.display = "none";
+    if (backdrop) backdrop.classList.remove("active");
+    document.body.classList.add("auth-locked");
+
+    const alert = document.getElementById("partner-gate-error");
+    if (alert) {
+      if (errorMessage) {
+        alert.textContent = errorMessage;
+        alert.style.display = "block";
+      } else {
+        alert.style.display = "none";
+      }
+    }
+  }
+}
+
+function populatePartnerAdminShopSelect() {
+  const select = document.getElementById("select-active-partner-shop");
+  if (!select) return;
+  const shops = Object.keys(partnerStore.data);
+  select.innerHTML = shops.map(id => {
+    const shop = partnerStore.data[id];
+    const name = shop.info?.name || id;
+    const isSelected = id === partnerStore.currentShopId ? "selected" : "";
+    return `<option value="${id}" ${isSelected}>🏢 ${escapeHtmlPartner(name)} (${id})</option>`;
+  }).join("");
+}
+
+function handlePartnerShopSwitch(shopId) {
+  if (partnerStore.data[shopId]) {
+    partnerStore.setCurrentShop(shopId);
+    setupShopSelect();
+    renderAll();
+    updateMyPartnerPortalUrlCard();
+  }
+}
+
+function handlePartnerLogout() {
+  if (confirm("提携店舗管理ポータルからログアウトしますか？\n（再度アクセスするには専用招待URLが必要です）")) {
+    sessionStorage.removeItem(SESSION_AUTH_KEY);
+    sessionStorage.removeItem("goen_partner_admin_mode");
+    localStorage.removeItem(PARTNER_TOKEN_KEY);
+    window.location.href = window.location.pathname;
+  }
+}
+
+function handleDirectPartnerTokenSubmit(e) {
+  if (e) e.preventDefault();
+  const input = document.getElementById("input-partner-gate-token");
+  if (!input) return;
+  const token = input.value.trim();
+  if (!token) return;
+  window.location.href = `${window.location.pathname}?token=${encodeURIComponent(token)}`;
+}
+
+function copyMyPartnerPortalUrl() {
+  const currentShop = partnerStore.getCurrentShop();
+  if (!currentShop) return;
+  ensurePartnerTokens();
+  const token = currentShop.info?.token;
+  if (!token) return;
+
+  const origin = window.location.origin;
+  const path = window.location.pathname.replace(/\/index\.html$/, '/') || '/partner/';
+  const url = `${origin}${path}?token=${token}`;
+  
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      alert(`🔑 【${currentShop.info?.name || '貴店'} 専用】\n管理画面URLをコピーしました！\n\nブラウザのブックマーク（お気に入り）に登録してお使いください。`);
+    }).catch(() => {
+      prompt("以下の専用URLをコピーしてブックマークしてください：", url);
+    });
+  } else {
+    prompt("以下の専用URLをコピーしてブックマークしてください：", url);
+  }
+}
+
+function updateMyPartnerPortalUrlCard() {
+  const currentShop = partnerStore.getCurrentShop();
+  const input = document.getElementById("input-my-partner-portal-url");
+  if (currentShop && input) {
+    const token = currentShop.info?.token;
+    const origin = window.location.origin;
+    const path = window.location.pathname.replace(/\/index\.html$/, '/') || '/partner/';
+    input.value = `${origin}${path}?token=${token || ''}`;
+  }
+}
+
+function escapeHtmlPartner(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  })[m]);
+}
+
+// グローバル公開
+window.handlePartnerLogout = handlePartnerLogout;
+window.handleDirectPartnerTokenSubmit = handleDirectPartnerTokenSubmit;
+window.copyMyPartnerPortalUrl = copyMyPartnerPortalUrl;
+window.handlePartnerShopSwitch = handlePartnerShopSwitch;
 
 // ==========================================================================
 // イベントリスナー初期化
 // ==========================================================================
 document.addEventListener("DOMContentLoaded", () => {
-  if (!checkAuthGuard()) return;
+  if (!checkPartnerAuthentication()) return;
 
   setupNavigation();
   setupShopSelect();
@@ -700,6 +942,7 @@ function renderAll() {
   if (window.renderPartnerMonthlyVideoSection) {
     renderPartnerMonthlyVideoSection();
   }
+  updateMyPartnerPortalUrlCard();
 }
 
 // 1. ダッシュボード

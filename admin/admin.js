@@ -1688,6 +1688,7 @@ function renderCompanies() {
           <small style="color: #6b778c;">更新: ${c.nextRenewal}</small>
         </td>
         <td style="white-space: nowrap;">
+          <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}')" title="店舗専用招待URLをコピー" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">🔑 招待URL</button>
           <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">編集</button>
           <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">削除</button>
         </td>
@@ -1695,6 +1696,53 @@ function renderCompanies() {
     `;
   }).join("");
 }
+
+function copyPartnerInviteUrl(companyId) {
+  let partnerDb = {};
+  try {
+    const raw = localStorage.getItem("goen_girl_partner_db");
+    if (raw) partnerDb = JSON.parse(raw);
+  } catch (_) {}
+
+  let shop = partnerDb[companyId];
+  if (!shop) {
+    const company = store.data.companies.find(item => item.id === companyId);
+    shop = {
+      info: {
+        id: companyId,
+        name: company?.name || companyId,
+        representative: company?.representative || "",
+        character: company?.character || "",
+        characterImg: company?.characterImg || "",
+        status: company?.status || "契約中"
+      }
+    };
+    partnerDb[companyId] = shop;
+  }
+  if (!shop.info) shop.info = { id: companyId };
+  if (!shop.info.token) {
+    const cleanId = companyId.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const rand = Math.random().toString(36).substring(2, 9);
+    const time = Date.now().toString(36);
+    shop.info.token = `tok_shop_${cleanId}_${rand}${time}`;
+    localStorage.setItem("goen_girl_partner_db", JSON.stringify(partnerDb));
+  }
+
+  const origin = window.location.origin;
+  const path = window.location.pathname.replace(/\/admin\/(index\.html)?$/, '') || '';
+  const url = `${origin}${path}/partner/?token=${shop.info.token}`;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      alert(`【${shop.info.name || companyId} 様専用】\n提携店舗専用招待URLをコピーしました！\n\n${url}\n\n※このURLを店舗様へお送りください。パスワード入力不要で管理ポータルに直通します。`);
+    }).catch(() => {
+      prompt("以下の店舗専用招待URLをコピーしてください：", url);
+    });
+  } else {
+    prompt("以下の店舗専用招待URLをコピーしてください：", url);
+  }
+}
+window.copyPartnerInviteUrl = copyPartnerInviteUrl;
 
 function editCompany(id) {
   const c = store.data.companies.find(item => item.id === id);
