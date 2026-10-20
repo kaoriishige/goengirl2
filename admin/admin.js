@@ -2824,7 +2824,8 @@ function renderAdminPartnerRequests() {
         <td>
           ${typeBadge}
           <div style="font-weight:600; margin-top:2px;">${escapeHtml(req.themeTitle || "")}</div>
-          <small style="color:#6b778c; display:block; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(req.desc || "")}</small>
+          <small style="color:#6b778c; display:block; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(req.desc || "")}</small>
+          ${req.video_wish ? `<div style="margin-top: 4px; background: #fefce8; border: 1px solid #fef08a; padding: 4px 8px; border-radius: 4px; font-size: 11px; color: #854d0e; font-weight: 600; line-height: 1.4;">💡 希望: ${escapeHtml(req.video_wish)}</div>` : ''}
         </td>
         <td>
           <span style="font-size:12px; font-weight:700; color:#0284c7;">📷 写真提供済</span>

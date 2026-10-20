@@ -720,6 +720,7 @@ function setupForms() {
       const hpUrl = document.getElementById("req-hp-url")?.value.trim() || "";
       const googleUrl = document.getElementById("req-google-url")?.value.trim() || "";
       const snsUrl = document.getElementById("req-sns-url")?.value.trim() || "";
+      const videoWish = document.getElementById("req-video-wish")?.value.trim() || "";
       const statusEl = document.getElementById("video-request-submit-status");
 
       if (!hpUrl && !googleUrl && !snsUrl) {
@@ -744,8 +745,9 @@ function setupForms() {
         hp_url: hpUrl,
         google_url: googleUrl,
         sns_url: snsUrl,
+        video_wish: videoWish,
         theme: requestTheme,
-        description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}`,
+        description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}${videoWish ? `\n【動画内容のご希望】: ${videoWish}` : ''}`,
         status: "制作受付済み（運営進行中）",
         created_at: new Date().toISOString()
       };
@@ -765,7 +767,8 @@ function setupForms() {
           hp_url: hpUrl,
           google_url: googleUrl,
           sns_url: snsUrl,
-          description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}`,
+          video_wish: videoWish,
+          description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}${videoWish ? `\n【動画内容のご希望】: ${videoWish}` : ''}`,
           status: "依頼受付済み",
           created_at: new Date().toISOString()
         });
@@ -774,7 +777,8 @@ function setupForms() {
       const summaryList = [
         hpUrl ? `・公式HP: ${hpUrl}` : null,
         googleUrl ? `・Googleページ: ${googleUrl}` : null,
-        snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null
+        snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null,
+        videoWish ? `・動画内容のご希望:\n  ${videoWish}` : null
       ].filter(Boolean).join("\n");
 
       // 【自店舗を紹介先企業・店舗リストへ完全自動登録】
