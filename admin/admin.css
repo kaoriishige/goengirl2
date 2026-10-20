@@ -420,6 +420,8 @@ body {
   display: none;
   place-items: center;
   z-index: 1000;
+}
+
 .modal-backdrop.open,
 .modal-backdrop.active {
   display: grid !important;

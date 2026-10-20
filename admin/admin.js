@@ -1306,43 +1306,66 @@ function setupEventListeners() {
   }
 
   // Open New Company Modal (Reset to completely empty)
-  if (btnNewCompany) {
-    btnNewCompany.addEventListener("click", () => {
-      formCompany.reset();
-      document.getElementById("company-edit-id").value = "";
-      if (latInput) latInput.value = "";
-      if (lngInput) lngInput.value = "";
-      if (gpsHint) gpsHint.textContent = "";
-      if (charInput) charInput.value = "";
-      setPanelImage("", "");
-      if (panelFileInput) panelFileInput.value = "";
+  function openNewCompanyModal() {
+    const modalEl = document.getElementById("modal-company");
+    const formEl = document.getElementById("form-company");
+    if (!modalEl) {
+      console.error("modal-company not found");
+      return;
+    }
+    if (formEl) formEl.reset();
+    const editIdEl = document.getElementById("company-edit-id");
+    if (editIdEl) editIdEl.value = "";
+    if (latInput) latInput.value = "";
+    if (lngInput) lngInput.value = "";
+    if (gpsHint) gpsHint.textContent = "";
+    if (charInput) charInput.value = "";
+    setPanelImage("", "");
+    if (panelFileInput) panelFileInput.value = "";
 
-      // Reset options
-      if (goodsCheckbox) goodsCheckbox.checked = false;
-      if (goodsDetails) goodsDetails.style.display = "none";
-      hydrateGoodsOrder();
-      if (goodsAmountInput) goodsAmountInput.value = 0;
-      if (goodsPackageInput) goodsPackageInput.value = "単品・複数選択（卸値・税込）";
-      if (snsCheckbox) snsCheckbox.checked = true;
-      if (snsDetails) snsDetails.style.display = "block";
-      const monthlyRadio = document.getElementById("sns-type-monthly");
-      if (monthlyRadio) monthlyRadio.checked = true;
-      if (snsMonthlyMethodBox) snsMonthlyMethodBox.style.display = "block";
+    // Reset options
+    if (goodsCheckbox) goodsCheckbox.checked = false;
+    if (goodsDetails) goodsDetails.style.display = "none";
+    try { hydrateGoodsOrder(); } catch(_) {}
+    if (goodsAmountInput) goodsAmountInput.value = 0;
+    if (goodsPackageInput) goodsPackageInput.value = "単品・複数選択（卸値・税込）";
+    if (snsCheckbox) snsCheckbox.checked = true;
+    if (snsDetails) snsDetails.style.display = "block";
+    const monthlyRadio = document.getElementById("sns-type-monthly");
+    if (monthlyRadio) monthlyRadio.checked = true;
+    if (snsMonthlyMethodBox) snsMonthlyMethodBox.style.display = "block";
 
-      const startDateInput = document.getElementById("form-company-start-date");
-      if (startDateInput) startDateInput.value = new Date().toISOString().split("T")[0];
+    const startDateInput = document.getElementById("form-company-start-date");
+    if (startDateInput) startDateInput.value = new Date().toISOString().split("T")[0];
 
-      // Update real-time summary
-      updateModalBillingSummary();
+    // Update real-time summary
+    try { updateModalBillingSummary(); } catch(_) {}
 
-      document.getElementById("modal-company-title").textContent = "新規提携企業・店舗の登録";
-      modalCompany.classList.add("open");
-    });
+    const titleEl = document.getElementById("modal-company-title");
+    if (titleEl) titleEl.textContent = "新規提携企業・店舗の登録";
+
+    modalEl.classList.add("open", "active");
+    modalEl.style.display = "grid";
+    modalEl.style.zIndex = "999999";
   }
 
-  const closeModal = () => modalCompany.classList.remove("open");
-  if (modalCompanyClose) modalCompanyClose.addEventListener("click", closeModal);
-  if (modalCompanyCancel) modalCompanyCancel.addEventListener("click", closeModal);
+  function closeCompanyModal() {
+    const modalEl = document.getElementById("modal-company");
+    if (modalEl) {
+      modalEl.classList.remove("open", "active");
+      modalEl.style.display = "none";
+    }
+  }
+
+  window.openNewCompanyModal = openNewCompanyModal;
+  window.closeCompanyModal = closeCompanyModal;
+
+  if (btnNewCompany) {
+    btnNewCompany.addEventListener("click", openNewCompanyModal);
+  }
+
+  if (modalCompanyClose) modalCompanyClose.addEventListener("click", closeCompanyModal);
+  if (modalCompanyCancel) modalCompanyCancel.addEventListener("click", closeCompanyModal);
 
   // Form Submit Handler
   if (formCompany) {
@@ -2004,7 +2027,12 @@ function editCompany(id) {
   if (panelFeeInput) panelFeeInput.dispatchEvent(new Event("input"));
 
   document.getElementById("modal-company-title").textContent = `提携情報・契約編集: ${c.name}`;
-  document.getElementById("modal-company").classList.add("open");
+  const modalCompanyEl = document.getElementById("modal-company");
+  if (modalCompanyEl) {
+    modalCompanyEl.classList.add("open", "active");
+    modalCompanyEl.style.display = "grid";
+    modalCompanyEl.style.zIndex = "999999";
+  }
 }
 
 function deleteCompany(id) {
@@ -2567,8 +2595,10 @@ function togglePostVisibility(postId) {
 }
 
 function escapeHtml(str) {
-  if (!str) return "";
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  if (str === null || str === undefined) return "";
+  return String(str).replace(/[&<>'"]/g, 
+    tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+  );
 }
 
 window.renderAdminHiroba = renderAdminHiroba;

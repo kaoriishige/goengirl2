@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>ご縁ガール 運営管理コンソール</title>
-  <link rel="stylesheet" href="admin.css?v=20261020_modal_fix_v1">
+  <link rel="stylesheet" href="admin.css?v=20261020_modal_fix_v3">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -512,7 +512,7 @@
                 <option value="審査中">審査中</option>
                 <option value="解約">解約</option>
               </select>
-              <button id="btn-new-company" class="btn btn-primary">＋ 新規提携先を登録</button>
+              <button id="btn-new-company" class="btn btn-primary" onclick="if(typeof openNewCompanyModal === 'function') openNewCompanyModal();">＋ 新規提携先を登録</button>
             </div>
           </div>
           <div class="data-table-wrap">
@@ -1693,7 +1693,7 @@
   </div>
 
   <!-- Modal: Create / Edit Company -->
-  <div class="modal-backdrop" id="modal-company">
+  <div class="modal-backdrop" id="modal-company" onclick="if(event.target === this && typeof closeCompanyModal === 'function') closeCompanyModal();">
     <div class="modal-card">
       <div class="modal-header">
         <h2 class="modal-title" id="modal-company-title">新規提携企業・店舗の登録</h2>
@@ -2200,7 +2200,7 @@
   <script src="js/ai_costume_studio.js?v=20261020_deleted_3chars_v3"></script>
   <script src="js/pipeline_15steps_manager.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="js/cloud_data_manager.js?v=20261016"></script>
-  <script src="admin.js?v=20261020_modal_fix_v1"></script>
+  <script src="admin.js?v=20261020_modal_fix_v3"></script>
 
   
   <!-- ======================================================== -->
