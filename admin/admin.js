@@ -2250,7 +2250,7 @@ function adjustStock(id) {
 }
 
 function escapeHtml(str) {
-  if (!str) return "";
+  if (str === null || str === undefined) return "";
   return String(str).replace(/[&<>'"]/g, 
     tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
   );
@@ -2594,12 +2594,7 @@ function togglePostVisibility(postId) {
   }
 }
 
-function escapeHtml(str) {
-  if (str === null || str === undefined) return "";
-  return String(str).replace(/[&<>'"]/g, 
-    tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
-  );
-}
+
 
 window.renderAdminHiroba = renderAdminHiroba;
 window.hidePostFromAdmin = hidePostFromAdmin;

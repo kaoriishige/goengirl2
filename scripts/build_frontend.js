@@ -9,6 +9,18 @@ const path = require('node:path');
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
+const { execSync } = require('node:child_process');
+
+console.log('================================================================');
+console.log('🛡️  ビルド前 システム整合性・回帰（リグレッション）自動検証中...');
+console.log('================================================================');
+try {
+  execSync(`node "${path.join(ROOT_DIR, 'test', 'frontend_integrity_check.js')}"`, { stdio: 'inherit' });
+} catch (err) {
+  console.error('\n❌ 【ビルド中断】整合性検査でエラーが検知されました。修正が完了するまでビルド・公開はブロックされます。');
+  process.exit(1);
+}
+
 console.log('================================================================');
 console.log('🏗️  ご縁ガール 静的フロントエンド公開ビルド開始');
 console.log('================================================================\n');
