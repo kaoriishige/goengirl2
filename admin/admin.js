@@ -205,7 +205,171 @@ const DEFAULT_DATA = {
       condition: "良好"
     }
   ],
-  goods: [],
+  goods: [
+    // 1. 木製グッズ
+    {
+      id: "wood-key-small",
+      name: "木製キーホルダー 小",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "木製グッズ",
+      size: "3 × 60 × 50",
+      wholesalePrice: 400,
+      retailPrice: 700,
+      stock: 250,
+      shippedTotal: 120,
+      note: ""
+    },
+    {
+      id: "wood-key-large",
+      name: "木製キーホルダー 大",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "木製グッズ",
+      size: "3 × 80 × 50",
+      wholesalePrice: 500,
+      retailPrice: 800,
+      stock: 200,
+      shippedTotal: 90,
+      note: ""
+    },
+    {
+      id: "wood-stand-small",
+      name: "木製スタンド 小",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "木製グッズ",
+      size: "3 × 70 × 50",
+      wholesalePrice: 700,
+      retailPrice: 1000,
+      stock: 180,
+      shippedTotal: 60,
+      note: ""
+    },
+    {
+      id: "wood-stand-large",
+      name: "木製スタンド 大",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "木製グッズ",
+      size: "3 × 120 × 70",
+      wholesalePrice: 1000,
+      retailPrice: 1300,
+      stock: 150,
+      shippedTotal: 45,
+      note: ""
+    },
+
+    // 2. 縁起物
+    {
+      id: "wood-ema-badge",
+      name: "木製絵馬バッジ",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "縁起物",
+      size: "3 × 60 × 45",
+      wholesalePrice: 450,
+      retailPrice: 600,
+      stock: 300,
+      shippedTotal: 150,
+      note: ""
+    },
+    {
+      id: "acrylic-amulet",
+      name: "アクリル御守り(寺社仏閣限定)",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "縁起物",
+      size: "3 × 70 × 45",
+      wholesalePrice: 500,
+      retailPrice: 800,
+      stock: 220,
+      shippedTotal: 110,
+      note: "祈祷料含"
+    },
+    {
+      id: "wood-ema-large",
+      name: "木製絵馬",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "縁起物",
+      size: "5 × 120 × 90",
+      wholesalePrice: 850,
+      retailPrice: 1000,
+      stock: 140,
+      shippedTotal: 70,
+      note: ""
+    },
+
+    // 3. アクリル製
+    {
+      id: "acrylic-key-small",
+      name: "アクキー 小",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "アクリル製",
+      size: "3 × 60 × 50",
+      wholesalePrice: 400,
+      retailPrice: 700,
+      stock: 350,
+      shippedTotal: 210,
+      note: "寺社仏閣は800円祈願料含"
+    },
+    {
+      id: "acrylic-key-large",
+      name: "アクキー 大",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "アクリル製",
+      size: "3 × 80 × 50",
+      wholesalePrice: 500,
+      retailPrice: 800,
+      stock: 280,
+      shippedTotal: 180,
+      note: ""
+    },
+    {
+      id: "acrylic-stand-small",
+      name: "アクスタ 小",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "アクリル製",
+      size: "3 × 70 × 50",
+      wholesalePrice: 700,
+      retailPrice: 1000,
+      stock: 260,
+      shippedTotal: 130,
+      note: ""
+    },
+    {
+      id: "acrylic-stand-large",
+      name: "アクスタ 大",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "アクリル製",
+      size: "3 × 120 × 70",
+      wholesalePrice: 1000,
+      retailPrice: 1300,
+      stock: 190,
+      shippedTotal: 95,
+      note: ""
+    },
+
+    // 4. ご縁印
+    {
+      id: "goen-in-washi",
+      name: "ご縁印 和紙",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "ご縁印",
+      size: "-",
+      wholesalePrice: 200,
+      retailPrice: 500,
+      stock: 500,
+      shippedTotal: 300,
+      note: ""
+    },
+    {
+      id: "skeleton",
+      name: "スケルトン",
+      character: "那須乃つつじ / 狩野みるく / 大俵ちか",
+      category: "ご縁印",
+      size: "-",
+      wholesalePrice: 250,
+      retailPrice: 600,
+      stock: 400,
+      shippedTotal: 250,
+      note: ""
+    }
+  ],
   payments: [
     {
       id: "INV-PANEL-001",
@@ -415,6 +579,10 @@ class AdminStore {
           parsed.payments = (parsed.payments || []).filter(p => p && !["C002", "C003", "C004"].includes(p.companyId) && !p.id?.startsWith("INV-DEMO") && !p.id?.startsWith("SUB-DEMO"));
           if (parsed.payments.length === 0) {
             parsed.payments = JSON.parse(JSON.stringify(DEFAULT_DATA.payments));
+          }
+
+          if (!parsed.goods || parsed.goods.length === 0) {
+            parsed.goods = JSON.parse(JSON.stringify(DEFAULT_DATA.goods));
           }
 
           this.save(parsed);
@@ -1993,24 +2161,45 @@ function renderGoods() {
   const goodsTableBody = document.getElementById("table-goods-body");
   if (!goodsTableBody) return;
 
-  if (store.data.goods.length === 0) {
-    goodsTableBody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 40px; color: #888;">公式グッズ登録データはありません。</td></tr>`;
-    return;
+  if (!store.data.goods || store.data.goods.length === 0) {
+    store.data.goods = JSON.parse(JSON.stringify(DEFAULT_DATA.goods));
+    store.save();
   }
 
+  // カテゴリ別カラー
+  const categoryBadgeStyles = {
+    "木製グッズ": "background: #fef3c7; color: #92400e; border: 1px solid #fde68a;",
+    "縁起物": "background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;",
+    "アクリル製": "background: #e0f2fe; color: #075985; border: 1px solid #bae6fd;",
+    "ご縁印": "background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff;"
+  };
+
   goodsTableBody.innerHTML = store.data.goods.map(g => {
+    const badgeStyle = categoryBadgeStyles[g.category] || "background: #f3f4f6; color: #374151;";
+    const noteHtml = g.note ? `<div style="font-size: 11px; color: #b45309; font-weight: 700; margin-top: 2px;">※ ${escapeHtml(g.note)}</div>` : '';
+    const sizeDisplay = g.size && g.size !== "-" ? `${escapeHtml(g.size)}` : '<span style="color:#9ca3af;">-</span>';
+
     return `
       <tr>
-        <td><strong>${g.id}</strong></td>
-        <td><strong>${escapeHtml(g.name)}</strong></td>
-        <td><span style="color: #b8860b; font-weight: 600;">${escapeHtml(g.character)}</span></td>
-        <td>${escapeHtml(g.category)}</td>
-        <td>¥${g.wholesalePrice.toLocaleString()}</td>
-        <td>¥${g.retailPrice.toLocaleString()}</td>
-        <td><strong style="color: ${g.stock < 150 ? '#de350b' : '#006644'};">${g.stock} 個</strong></td>
-        <td><strong>${g.shippedTotal} 個</strong></td>
         <td>
-          <button class="btn btn-secondary btn-sm" onclick="adjustStock('${g.id}')">在庫調整</button>
+          <span class="badge" style="${badgeStyle} font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 700;">
+            ${escapeHtml(g.category)}
+          </span>
+        </td>
+        <td>
+          <strong style="color: #0f172a; font-size: 13.5px;">${escapeHtml(g.name)}</strong>
+          ${noteHtml}
+        </td>
+        <td><code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; color: #475569;">${sizeDisplay}</code></td>
+        <td><strong style="color: #047857; font-size: 13.5px;">${g.wholesalePrice.toLocaleString()} 円</strong></td>
+        <td><strong style="color: #1e40af; font-size: 13.5px;">${g.retailPrice.toLocaleString()} 円</strong></td>
+        <td>
+          <strong style="color: ${g.stock < 150 ? '#dc2626' : '#15803d'}; font-size: 13.5px;">${g.stock.toLocaleString()} 個</strong>
+          ${g.stock < 150 ? '<span style="font-size: 10px; color: #dc2626; display: block; font-weight: 700;">要発注</span>' : ''}
+        </td>
+        <td><strong style="color: #475569; font-size: 13.5px;">${g.shippedTotal.toLocaleString()} 個</strong></td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick="adjustStock('${g.id}')" style="font-size: 11.5px; padding: 4px 10px;">在庫調整</button>
         </td>
       </tr>
     `;
