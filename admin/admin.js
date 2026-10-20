@@ -794,8 +794,8 @@ function switchAdminTab(tabId) {
     analytics: "会員・ファン回遊KPI分析（要件20）",
     reservations: "対象グッズ 現地受取予約管理（要件11）",
     hiroba: "ご縁ひろば・通報モデレーション管理",
-    "partner-portal": "提携企業・店舗パートナー連携（動画納品＆問合せ管理）",
-    "video-production": "全国1,000店舗対応 動画制作統合管理システム (月4,000本)",
+    "partner-portal": "🤝 店舗連携・動画制作・納品管理（サポート ＆ 制作パイプライン）",
+    "video-production": "🤝 店舗連携・動画制作・納品管理（サポート ＆ 制作パイプライン）",
     "voice-talents": "声優・音声登録管理（実装前の運用設計）",
     "goen-network": "🤝 近隣店舗の新規登録・動画許可（ご縁ネットワーク管理・紹介先台帳）",
     "supply-chain": "全国サプライチェーン＆就労支援マスター管理",
@@ -821,8 +821,10 @@ function switchAdminTab(tabId) {
   if (tabId === "goods") renderGoods();
   if (tabId === "reservations") renderReservations();
   if (tabId === "hiroba") renderAdminHiroba();
-  if (tabId === "partner-portal") renderAdminPartnerPortal();
-  if (tabId === "video-production" && window.renderVideoProductionTab) renderVideoProductionTab();
+  if (tabId === "partner-portal" || tabId === "video-production") {
+    renderAdminPartnerPortal();
+    if (window.renderVideoProductionTab) renderVideoProductionTab();
+  }
   if (tabId === "voice-talents" && window.renderVoiceTalentTab) renderVoiceTalentTab();
   if (tabId === "goen-network") {
     if (typeof window.renderGoenNetworkTab === "function") {
