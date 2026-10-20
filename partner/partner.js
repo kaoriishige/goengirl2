@@ -26,10 +26,10 @@ const DEFAULT_ANNOUNCEMENTS = [
   },
   {
     id: "ANN_002",
-    title: "🪧 店頭チェックイン用 卓上POPの増刷受付中",
+    title: "🪧 等身大パネル設置・稼働中",
     date: "2026.09.01",
     borderColor: "var(--gold, #d97706)",
-    content: "フロントやレジ横に設置できる「ご縁ガール チェックイン案内POP」のデータ配布および現物追加発送を承っております。「店頭POP」タブよりご活用ください。"
+    content: "貴店専用の等身大パネルの設置・稼働を開始いたしました。ファンや観光客のご来店・周遊動線としてご活用ください。"
   }
 ];
 
@@ -564,13 +564,11 @@ function switchTab(tabId) {
     "partner-spots-list": "③ 紹介企業・提携先一覧（動画選択）",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 設置店まるわかりスタートガイド",
-    tieup: "🤝 地域のご縁をつなぐ動画（近隣紹介管理）",
-    delivery: "🎬 納品動画・テキスト受取",
+    delivery: "🎬 過去の納品動画・テキスト受取",
     "photo-tips": "🌐 URL自動生成の仕組み＆動画制作フロー",
     request: "① 自店の動画制作（依頼＆受け取り）",
     inquiry: "💬 運営事務局への問い合わせ",
-    reservations: "🎫 グッズ現地受取予約管理",
-    "pop-download": "🖨️ 店頭POP・販促ツールDL"
+    reservations: "🎫 グッズ現地受取予約管理"
   };
   const titleEl = document.getElementById("current-page-title");
   if (titleEl) {
@@ -766,11 +764,7 @@ function setupForms() {
         snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null
       ].filter(Boolean).join("\n");
 
-      if (window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === 'function') {
-        window.videoStore.generateAutoMonthlyPipeline(partnerStore.currentShopId, shop.info?.name || "自店");
-      }
-
-            // 【自店舗を紹介先企業・店舗リストへ完全自動登録】
+      // 【自店舗を紹介先企業・店舗リストへ完全自動登録】
       syncSelfUrlToNetworkListing(partnerStore.currentShopId, shop.info?.name || "自店", hpUrl, googleUrl, snsUrl);
 
       // 【STEP 08完了 ➔ STEP 09 自動前進】自社URL登録完了により専用紹介URL発行ステップへ
@@ -792,13 +786,12 @@ function setupForms() {
         console.error("パイプラインSTEP 09前進エラー:", pipeErr);
       }
 
-      alert(`✅ 自店動画の制作リクエスト（自社URL登録）を受け付けました！\n\n【登録URL】\n${summaryList}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【全自動パイプライン連携】\n・【STEP 08：自社URL登録】が完了しました！
-・【紹介先企業リストへの自動掲載】自店のURLが全国の紹介先リストへ自動登録されました！他店舗からの推薦動画の対象として掲載されます。\n・【STEP 09：紹介企業・店舗の専用URL発行】へ自動前進しました。\n・近隣のおすすめ店舗へ送る専用URLを発行しましたので、「② 近隣店舗の新規登録・動画許可」タブもご確認ください。\n\n🚀 AIエンジンが入力URLの情報をもとに、今月の動画4本を自動生成しました！画面下にてプレビューいただけます。`);
+      alert(`✅ 自店動画の制作リクエスト（自社URL登録）を受け付けました！\n\n【登録URL】\n${summaryList}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【全自動パイプライン連携】\n・【STEP 08：自社URL登録】が完了しました！\n・【紹介先企業リストへの自動掲載】自店のURLが全国の紹介先リストへ自動登録されました！他店舗からの推薦動画の対象として掲載されます。\n・【STEP 09：紹介企業・店舗の専用URL発行】へ自動前進しました。\n・近隣のおすすめ店舗へ送る専用URLを発行しましたので、「② 近隣店舗の新規登録・動画許可」タブもご確認ください。\n\n🎬 運営事務局にてURLの情報を確認し、PRショート動画の制作を進めます。完成・納品次第、管理ポータルにお届けいたします。`);
 
       if (statusEl) {
         statusEl.style.display = "block";
         statusEl.style.color = "var(--success)";
-        statusEl.textContent = "✔ 依頼完了：URLをもとにAIが動画4本を自動生成しました。画面下をご確認ください。";
+        statusEl.textContent = "✔ 依頼完了：URLを受け付けました。運営事務局にて動画制作を開始いたします。";
       }
 
       if (typeof renderPartnerMonthlyVideoSection === "function") {

@@ -67,6 +67,13 @@ class VideoProductionStore {
         const parsed = JSON.parse(raw);
         if (parsed) {
           if (!parsed.requests) parsed.requests = [];
+          if (Array.isArray(parsed.projects)) {
+            const beforeCount = parsed.projects.length;
+            parsed.projects = parsed.projects.filter(p => !p.is_demo_delivery && p.delivery_type !== "PREVIEW_DEMO" && !String(p.title || "").includes("朝食ビュッフェ"));
+            if (parsed.projects.length !== beforeCount) {
+              localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
+            }
+          }
           return parsed;
         }
       }

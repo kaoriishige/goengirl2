@@ -74,23 +74,12 @@ function renderPartnerMonthlyVideoSection() {
   const currentMonthStr = `${currentYear}-${String(currentMonthNum).padStart(2, "0")}`; // "2026-10"
   const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
 
-  // 3. プロジェクトデータの取得と月度の整合（古い9月度があれば10月度に更新）
-  let projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
-  if (projects.length === 0 || projects.some(p => p.month !== currentMonthStr)) {
-    if (window.videoStore) {
-      if (projects.length > 0) {
-        projects.forEach(p => {
-          p.month = currentMonthStr;
-          p.character_name = charName;
-          if (p.project_id && p.project_id.includes("PROJ_202609_")) {
-            p.project_id = p.project_id.replace("PROJ_202609_", `PROJ_${currentYear}${String(currentMonthNum).padStart(2, "0")}_`);
-          }
-        });
-        window.videoStore.save(window.videoStore.data);
-      } else {
-        projects = window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
-      }
-    }
+  // 3. プロジェクトデータの取得（本番用：架空デモ例題を排除し、正式納品された動画のみ取得）
+  let rawProjects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+  let projects = rawProjects.filter(p => !p.is_demo_delivery && p.delivery_type !== "PREVIEW_DEMO");
+  if (projects.length !== rawProjects.length && window.videoStore) {
+    window.videoStore.data.projects = (window.videoStore.data.projects || []).filter(p => !p.is_demo_delivery && p.delivery_type !== "PREVIEW_DEMO");
+    window.videoStore.save(window.videoStore.data);
   }
 
   const requests = window.videoStore ? window.videoStore.getRequests(storeId) : [];
@@ -167,27 +156,41 @@ function renderPartnerMonthlyVideoSection() {
 
 <!-- 今月の動画4本 カードグリッド -->
     <div style="margin-bottom: 30px;">
-      ${projects.length > 0 ? "" : '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px 20px; margin-bottom:18px; font-size:13px; color:#64748b; text-align:center;">現在、動画を制作・準備中です。</div>'}
-      
-      <!-- 一括承認ヘッダー -->
-      <div style="background: linear-gradient(135deg, #f0fdf4, #e6fffa); border: 1.5px solid #86efac; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-        <div>
-          <h3 style="font-size: 18px; font-weight: 800; color: #065f46; margin: 0 0 6px; display: flex; align-items: center; gap: 8px;">
-            <span>🎬</span> ${targetMonthLabel} 配信動画（全4本）
+      ${projects.length === 0 ? `
+        <!-- 未納品・制作準備中の本番用ステータス案内 -->
+        <div style="background: #ffffff; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 40px 24px; text-align: center; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
+          <div style="font-size: 48px; margin-bottom: 14px;">🎬</div>
+          <h3 style="font-size: 18px; font-weight: 800; color: #1e293b; margin: 0 0 10px;">
+            ${targetMonthLabel} のPR動画は現在、制作準備中です
           </h3>
-          <p style="font-size: 13px; color: #047857; margin: 0; line-height: 1.5;">
-            動画をご確認いただき、緑色の<strong>「ワンタップ承認」</strong>ボタンを押してください。承認後、動画ダウンロードやSNS投稿文のコピーが即座に可能です。
+          <p style="font-size: 13.5px; color: #64748b; max-width: 620px; margin: 0 auto 20px; line-height: 1.7;">
+            上の<strong>「【①-1 依頼】自店のURLを入れて動画制作を依頼する」</strong>より公式HP・Google・SNSのURLをお送りください。<br>
+            運営事務局と専属キャラクターチームにて素材を確認し、縦型PRショート動画（月4本）を順次制作・納品いたします。
           </p>
+          <div style="display: inline-flex; align-items: center; gap: 8px; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 8px; padding: 12px 20px; font-size: 13px; color: #0369a1; font-weight: 700;">
+            <span>ℹ️</span> 運営事務局から動画が納品されると、ここに完成プレビューとお届け投稿文が表示され、ワンタップ承認・受取が可能になります。
+          </div>
         </div>
-        <div>
-          <button type="button" class="btn" style="padding: 12px 20px; font-size: 14px; font-weight: 800; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); display: inline-flex; align-items: center; gap: 6px;" onclick="approveAllVideosFromPartner()">
-            <span>✅</span> 今月4本の動画を一括ワンタップ承認
-          </button>
+      ` : `
+        <!-- 一括承認ヘッダー -->
+        <div style="background: linear-gradient(135deg, #f0fdf4, #e6fffa); border: 1.5px solid #86efac; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h3 style="font-size: 18px; font-weight: 800; color: #065f46; margin: 0 0 6px; display: flex; align-items: center; gap: 8px;">
+              <span>🎬</span> ${targetMonthLabel} 配信動画（全${projects.length}本）
+            </h3>
+            <p style="font-size: 13px; color: #047857; margin: 0; line-height: 1.5;">
+              動画をご確認いただき、緑色の<strong>「ワンタップ承認」</strong>ボタンを押してください。承認後、動画ダウンロードやSNS投稿文のコピーが即座に可能です。
+            </p>
+          </div>
+          <div>
+            <button type="button" class="btn" style="padding: 12px 20px; font-size: 14px; font-weight: 800; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); display: inline-flex; align-items: center; gap: 6px;" onclick="approveAllVideosFromPartner()">
+              <span>✅</span> 納品動画を一括ワンタップ承認
+            </button>
+          </div>
         </div>
-      </div>
 
-      <!-- 4本動画カードグリッド -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+        <!-- 4本動画カードグリッド -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
         ${projects.map((p, idx) => {
           const isDelivered = p.status === "納品済み";
           const isApproved = p.status === "承認済み";
@@ -340,6 +343,7 @@ function renderPartnerMonthlyVideoSection() {
           `;
         }).join("")}
       </div>
+      `}
     </div>
   `;
 }
@@ -628,14 +632,11 @@ function handlePartnerVideoRequestSubmit(event, storeId, storeName) {
     snsUrl ? `・SNS:\n  ${snsUrl.split('\n').filter(Boolean).map(u => u.trim()).join('\n  ')}` : null
   ].filter(Boolean).join("\n");
 
-  if (window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === 'function') {
-    window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
-  }
   updateVideoWorkflowPipeline(storeId, storeName, 10, {
     videoOrderedAt: new Date().toISOString(),
     statusText: "月次動画スロット発注完了"
   });
-  alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🤝 【紹介先企業・店舗リストへの自動登録】\n入力された自店URLは、自店PR動画の制作素材として反映されただけでなく、全国の参加企業・店舗が閲覧・選定できる『紹介先企業・店舗リスト』にも完全自動で掲載されました！他店舗からの推薦動画の対象として相互PRが始まります。\n\n🚀 AIエンジンがURLの情報を解析し、今月分の企画立案・台本作成・確認用SAMPLE動画を全自動で生成しました！\n画面下の「今月の動画4本」にてプレビューをご確認いただけます。`);
+  alert(`✅ 自店動画の制作リクエストを受け付けました！\n\n【登録URL】\n${summaryList}\n\n🤝 【紹介先企業・店舗リストへの自動登録】\n入力された自店URLは、自店PR動画の制作素材として反映されただけでなく、全国の参加企業・店舗が閲覧・選定できる『紹介先企業・店舗リスト』にも完全自動で掲載されました！他店舗からの推薦動画の対象として相互PRが始まります。\n\n🎬 運営事務局にてURLの情報を確認し、PRショート動画の制作を進めます。完成・納品次第、管理ポータルにプレビューとお届け投稿文が届きます。`);
   renderPartnerMonthlyVideoSection();
 }
 
@@ -680,11 +681,9 @@ function renderMonthlyQuotaMeter() {
   const currentMonthNum = now.getMonth() + 1;
   const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
 
-  // プロジェクト（制作スロット4本）
-  let projects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
-  if (projects.length === 0 && window.videoStore && typeof window.videoStore.generateAutoMonthlyPipeline === 'function') {
-    projects = window.videoStore.generateAutoMonthlyPipeline(storeId, storeName);
-  }
+  // プロジェクト（制作スロット4本：本番用）
+  let rawProjects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
+  let projects = rawProjects.filter(p => !p.is_demo_delivery && p.delivery_type !== "PREVIEW_DEMO");
 
   // スロット1〜4の割り当て判定（自店4本もOK、組み合わせ自由設計）
   const slots = [1, 2, 3, 4].map(slotNo => {

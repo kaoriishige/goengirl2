@@ -80,14 +80,7 @@
         <span>ダッシュボード</span>
       </button>
 
-      <div class="nav-section-label">企画・紹介先アシスタント</div>
-      <button class="nav-btn" data-tab="industry-proposal" id="nav-btn-industry-proposal" style="background: rgba(99, 102, 241, 0.08); font-weight: 700; color: #4338ca;">
-        <span class="nav-icon">💡</span>
-        <span>業種別 企画＆紹介先提案</span>
-        <span class="nav-badge" style="background: #4f46e5; color: #fff;">AI提案</span>
-      </button>
-
-      <div class="nav-section-label">提携店舗の基本操作（3ステップ）</div>
+      <div class="nav-section-label">提携店舗の基本操作</div>
       <button class="nav-btn" data-tab="request">
         <span class="nav-icon" style="font-weight: 800; color: #0284c7;">①</span>
         <span>自店の動画を依頼 ＆ 確認・納品</span>
@@ -105,7 +98,7 @@
       </button>
       
 
-      <div class="nav-section-label">その他の機能</div>
+      <div class="nav-section-label">その他の機能・サポート</div>
       <button class="nav-btn" data-tab="delivery">
         <span class="nav-icon">🎬</span>
         <span>過去の納品動画・投稿文</span>
@@ -118,24 +111,15 @@
         <span class="nav-icon">🌐</span>
         <span>URL自動生成の仕組み</span>
       </button>
-      <button class="nav-btn" data-tab="tieup">
-        <span class="nav-icon">🤝</span>
-        <span>旧・近隣紹介記録</span>
-        <span class="nav-badge" id="badge-neighbor-count">3件</span>
-      </button>
       <button class="nav-btn" data-tab="inquiry">
         <span class="nav-icon">💬</span>
         <span>運営への問い合わせ</span>
-        <span class="nav-badge" id="badge-inquiry-count">1件</span>
+        <span class="nav-badge" id="badge-inquiry-count">サポート</span>
       </button>
       <button class="nav-btn" data-tab="reservations">
         <span class="nav-icon">🎫</span>
         <span>グッズ現地受取予約</span>
-        <span class="nav-badge" id="badge-res-count">2件</span>
-      </button>
-      <button class="nav-btn" data-tab="pop-download">
-        <span class="nav-icon">🖨️</span>
-        <span>店頭POP・販促ツール</span>
+        <span class="nav-badge" id="badge-res-count">0件</span>
       </button>
 
       <div class="nav-section-label">公式リンク</div>
@@ -524,116 +508,6 @@
       </section>
 
       <!-- ===================================================================
-           TAB 3: 「ご縁をつなぐ動画」実践ガイド＆近隣紹介管理シート
-           =================================================================== -->
-      <section class="tab-pane" id="tab-tieup">
-        
-        <!-- コンセプト図解 -->
-        <div class="concept-hero-box">
-          <h3>🤝 月4本を「自店と地域のご縁をつなぐ動画」にする</h3>
-          <p style="font-size: 13px; color: #7c2d12; line-height: 1.6;">
-            ご縁ガールの本質は「人と人、店舗と地域のご縁をつなぐ」こと。単なる自店の宣伝動画で終わらせず、<br>
-            <strong>「自店に行きたい理由（1〜2本）」＋「地域に行きたい理由・近隣の魅力（2〜3本）」</strong>をセットで発信することで、<br>
-            地域全体を巻き込んだ相互送客・相互フォロワーへのSNS拡散（Instagram共同投稿等）を実現します。
-          </p>
-
-          <div class="concept-ratio-grid">
-            <div class="ratio-box self">
-              <div class="ratio-header">
-                <span class="ratio-tag self">自店体験動画</span>
-                <span class="ratio-count">月 1〜2本</span>
-              </div>
-              <h4 style="font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">自店に行きたい理由を伝える</h4>
-              <p style="font-size: 12px; color: #64748b;">
-                看板メニューのシズル感、こだわりの客室、店舗限定の等身大パネルやアクスタなど、自店ならではの体験魅力を直球でアピールします。
-              </p>
-            </div>
-
-            <div class="ratio-box">
-              <div class="ratio-header">
-                <span class="ratio-tag neighbor">近隣・地域紹介動画</span>
-                <span class="ratio-count">月 2〜3本</span>
-              </div>
-              <h4 style="font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">地域に行きたい理由と「回り方」を伝える</h4>
-              <p style="font-size: 12px; color: #64748b;">
-                <strong>登場するのは「貴店の守護ガール」です！</strong><br>
-                例：ホテルの狩野みるくが近くの飲食店を紹介すれば、「このホテルに泊まって、あのお店でランチする」というリアルな旅行ルートが完成します。
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5つのステップ＆声かけテンプレート -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title"><span class="icon">📜</span> 近隣店舗への「声かけ」はとても簡単です！</h3>
-          </div>
-          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
-            紹介先店舗さまに<strong>掲載料やご縁ガールの導入を求めることは一切ありません</strong>。純粋に「うちのお客様に、ぜひ貴店もおすすめしたい」と伝えるだけなので、店舗同士の温かい関係づくりになります。
-          </p>
-
-          <div style="background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
-            <div style="font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px;">
-              💬 店頭での声かけトーク例（そのまま使えます）
-            </div>
-            <div class="template-box">「いつもお世話になっております！実は当店で『ご縁ガール』という地域振興プロジェクトに参加しておりまして、SNSのショート動画で、当店に来てくださるお客様に『近くの本当に美味しいお店・おすすめスポット』を紹介する企画をやっているんです。
-ぜひ、○○さんのお料理の魅力をお客様にお伝えしたいのですが、写真とお店の名前を動画で紹介させていただいてもよろしいでしょうか？（掲載料などは一切かかりません！）」</div>
-            <button class="btn-copy" onclick="copyTextFromElement(this.previousElementSibling, this)">📋 トーク例をコピー</button>
-          </div>
-
-          <div style="background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-top: 14px;">
-            <div style="font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px;">
-              📱 Instagram DM・メール用の声かけ文面例
-            </div>
-            <div class="template-box">○○さま
-突然のメッセージ失礼いたします。近隣の【自店名】の○○と申します。
-いつも素敵なご活動・お料理を拝見しております！
-
-現在、当店では地域を訪れるお客様に向けて、近隣の素晴らしいお店・名所をご紹介する地域周遊PR動画を制作・配信しております。
-ぜひ当店のSNS動画にて、○○さまのお店のこだわりや魅力を地域のおすすめとしてご紹介させていただきたくご連絡いたしました。
-
-※当企画は地域連携の応援企画のため、掲載料や費用は一切かかりません。
-もしよろしければ、お写真やメニュー情報を拝借し、完成した動画をご案内させていただければ幸いです。何卒よろしくお願いいたします！</div>
-            <button class="btn-copy" onclick="copyTextFromElement(this.previousElementSibling, this)">📋 DM用文面をコピー</button>
-          </div>
-        </div>
-
-        <!-- 近隣紹介・ご縁つなぎ管理シート -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title"><span class="icon">📋</span> 近隣紹介・ご縁つなぎ管理シート</h3>
-              <p class="card-subtitle">紹介先店舗ごとの声かけ・承諾状況、素材、共同投稿（Collabs）やシェアの状況を記録・管理します。</p>
-            </div>
-            <button class="btn btn-primary btn-sm" onclick="openAddNeighborModal()">＋ 新しい紹介先を追加</button>
-          </div>
-
-          <div class="data-table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>紹介先店舗・スポット名</th>
-                  <th>ジャンル・おすすめ理由</th>
-                  <th>紹介の承諾・素材利用</th>
-                  <th>連携URL（HP/Google/SNS）</th>
-                  <th>動画制作ステータス</th>
-                  <th>共同投稿・シェア連携</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="table-neighbor-body">
-                <!-- JavaScriptで動的描画 -->
-              </tbody>
-            </table>
-          </div>
-          <p style="font-size: 11px; color: var(--text-muted);">
-            ※ 月2〜3本すべてを毎回新しい店舗にする必要はありません。一度紹介したお店の「季節の限定メニュー」や「別のおすすめ体験」で再紹介することで、関係をさらに深められます。
-          </p>
-        </div>
-
-      </section>
-
-      <!-- ===================================================================
            TAB 4: 納品動画・テキスト受取
            =================================================================== -->
       <section class="tab-pane" id="tab-delivery">
@@ -735,12 +609,6 @@
         </div>
       </section>
 
-      <!-- ===================================================================
-           TAB: 業種別・紹介先＆動画制作企画 AI提案
-           =================================================================== -->
-      <section class="tab-pane" id="tab-industry-proposal">
-        <!-- Rendered by js/industry_proposal_engine.js -->
-      </section>
 
       <!-- ===================================================================
            TAB: ① 自店の動画制作（依頼 ＆ 受取・納品）
@@ -953,42 +821,7 @@
         </div>
       </section>
 
-      <!-- ===================================================================
-           TAB 9: 店頭POP・販促ツール
-           =================================================================== -->
-      <section class="tab-pane" id="tab-pop-download">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title"><span class="icon">🖨️</span> 店頭POP・販促ツール ダウンロード</h2>
-              <p class="card-subtitle">レジ横や客室、フロントで使える公式POPデザインデータです。印刷してご利用いただけます。</p>
-            </div>
-          </div>
 
-          <div class="grid-3">
-            <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 18px; text-align: center;">
-              <div style="font-size: 38px; margin-bottom: 8px;">🪧</div>
-              <h4 style="font-size: 14px; font-weight: 700; color: var(--text-main);">卓上チェックイン案内POP (A5/A6)</h4>
-              <p style="font-size: 12px; color: var(--text-muted); margin: 6px 0 14px;">レジ横やテーブルに置いてファンのチェックインを促す三角POP台紙</p>
-              <button class="btn btn-secondary btn-sm" onclick="alert('卓上案内POPのPDFダウンロードを開始します（モック）')">📄 PDFをダウンロード</button>
-            </div>
-
-            <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 18px; text-align: center;">
-              <div style="font-size: 38px; margin-bottom: 8px;">🏷️</div>
-              <h4 style="font-size: 14px; font-weight: 700; color: var(--text-main);">公式設置店ステッカー (円形/四角)</h4>
-              <p style="font-size: 12px; color: var(--text-muted); margin: 6px 0 14px;">店舗入口ドアやガラス面に貼れる「ご縁ガール公認スポット」表示</p>
-              <button class="btn btn-secondary btn-sm" onclick="alert('公式ステッカー印刷データのダウンロードを開始します（モック）')">📄 印刷データをDL</button>
-            </div>
-
-            <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 18px; text-align: center;">
-              <div style="font-size: 38px; margin-bottom: 8px;">🛍️</div>
-              <h4 style="font-size: 14px; font-weight: 700; color: var(--text-main);">限定グッズ受取カウンター表示POP</h4>
-              <p style="font-size: 12px; color: var(--text-muted); margin: 6px 0 14px;">受取予約したファンが迷わずスタッフに声をかけられる卓上サイン</p>
-              <button class="btn btn-secondary btn-sm" onclick="alert('受取カウンターPOPのダウンロードを開始します（モック）')">📄 PDFをダウンロード</button>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <!-- 今月の動画4本 (進行・承認・成果) TAB (5〜10分で完了するゼロ負担設計) -->
       <!-- tab-monthly-videos は tab-request へ統合されました -->
@@ -1137,7 +970,6 @@
   <script src="js/partner_monthly_video.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="js/partner_goen_network.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="js/partner_self_network_listing.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="js/industry_proposal_engine.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="js/partner_spots_list.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="partner.js?v=20261013_realtime_cloud_sync_v1"></script>
 </body>
