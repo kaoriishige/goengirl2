@@ -127,7 +127,7 @@ Mail: goengirl.ipc@gmail.com`;
       <div class="card-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px;">
         <h2 class="card-title" style="font-size: 19px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
           <span>🤝</span>
-          <span>② 近隣店舗の新規登録・動画許可</span>
+          <span>② 紹介先企業・店舗へのご案内・登録</span>
         </h2>
         <div style="background: #eff6ff; border: 2px solid #3b82f6; border-radius: 8px; padding: 14px 18px; margin-top: 14px; font-size: 14px; color: #1e3a8a; line-height: 1.7;">
           <div style="font-weight: 800; color: #1d4ed8; margin-bottom: 6px; font-size: 14.5px;">

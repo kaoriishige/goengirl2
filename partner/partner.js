@@ -493,6 +493,7 @@ window.handlePartnerLogout = handlePartnerLogout;
 window.handleDirectPartnerTokenSubmit = handleDirectPartnerTokenSubmit;
 window.copyMyPartnerPortalUrl = copyMyPartnerPortalUrl;
 window.handlePartnerShopSwitch = handlePartnerShopSwitch;
+window.switchTab = switchTab;
 
 // ==========================================================================
 // イベントリスナー初期化
@@ -516,7 +517,19 @@ function setupNavigation() {
     });
   });
 
-  if (window.location.hash) {
+  // URLパラメータ（?tab=xxx）およびハッシュ（#xxx）による初期タブ遷移サポート
+  const urlParams = new URLSearchParams(window.location.search);
+  let paramTab = urlParams.get("tab");
+  if (paramTab) {
+    if (paramTab === "network" || paramTab === "goen-network" || paramTab === "invite") {
+      paramTab = "partner-goen-network";
+    } else if (paramTab === "spots" || paramTab === "list") {
+      paramTab = "partner-spots-list";
+    }
+  }
+  if (paramTab && document.getElementById(`tab-${paramTab}`)) {
+    switchTab(paramTab);
+  } else if (window.location.hash) {
     const hashTab = window.location.hash.replace("#", "");
     if (document.getElementById(`tab-${hashTab}`)) {
       switchTab(hashTab);
@@ -559,13 +572,13 @@ function switchTab(tabId) {
   // タイトル更新
   const titles = {
     dashboard: "📊 ダッシュボード",
-    "monthly-videos": "① 自店の動画制作（依頼＆受取）",
-    "partner-goen-network": "② 近隣店舗の新規登録・動画許可",
+    request: "① 自店の動画を依頼・確認・納品",
+    "monthly-videos": "① 自店の動画を依頼・確認・納品",
+    "partner-goen-network": "② 紹介先企業・店舗へのご案内・登録",
     "partner-spots-list": "③ 紹介企業・提携先一覧（動画選択）",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
-    guide: "📖 設置店まるわかりスタートガイド",
+    guide: "📖 はじめてガイド",
     "photo-tips": "🌐 URL自動生成の仕組み＆動画制作フロー",
-    request: "① 自店の動画を依頼・確認・納品",
     inquiry: "💬 運営事務局への問い合わせ",
     reservations: "🎫 グッズ現地受取予約管理"
   };
@@ -786,7 +799,7 @@ function setupForms() {
         console.error("パイプラインSTEP 09前進エラー:", pipeErr);
       }
 
-      alert(`✅ 自店動画の制作リクエスト（自社URL登録）を受け付けました！\n\n【登録URL】\n${summaryList}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【全自動パイプライン連携】\n・【STEP 08：自社URL登録】が完了しました！\n・【紹介先企業リストへの自動掲載】自店のURLが全国の紹介先リストへ自動登録されました！他店舗からの推薦動画の対象として掲載されます。\n・【STEP 09：紹介企業・店舗の専用URL発行】へ自動前進しました。\n・近隣のおすすめ店舗へ送る専用URLを発行しましたので、「② 近隣店舗の新規登録・動画許可」タブもご確認ください。\n\n🎬 運営事務局にてURLの情報を確認し、PRショート動画の制作を進めます。完成・納品次第、管理ポータルにお届けいたします。`);
+      alert(`✅ 自店動画の制作リクエスト（自社URL登録）を受け付けました！\n\n【登録URL】\n${summaryList}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【全自動パイプライン連携】\n・【STEP 08：自社URL登録】が完了しました！\n・【紹介先企業リストへの自動掲載】自店のURLが全国の紹介先リストへ自動登録されました！他店舗からの推薦動画の対象として掲載されます。\n・【STEP 09：紹介企業・店舗の専用URL発行】へ自動前進しました。\n・近隣のおすすめ店舗へ送る専用URLを発行しましたので、「② 紹介先企業・店舗へのご案内・登録」タブもご確認ください。\n\n🎬 運営事務局にてURLの情報を確認し、PRショート動画の制作を進めます。完成・納品次第、管理ポータルにお届けいたします。`);
 
       if (statusEl) {
         statusEl.style.display = "block";
