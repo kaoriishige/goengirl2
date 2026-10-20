@@ -385,29 +385,116 @@ function showError(title, message) {
   }
 }
 
+// 参加企業・店舗（紹介元）の情報を多重ソースから安全に特定
+function getRecommenderInfo() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const refParam = urlParams.get('ref') || urlParams.get('shop') || urlParams.get('company') || urlParams.get('source') || '';
+  const refShopId = refParam || sessionStorage.getItem('goen_spot_ref_shop_id') || '';
+
+  let name = '';
+  let id = refShopId || 'C001';
+
+  // 1. partner_db から検索
+  try {
+    const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
+    if (refShopId && pDb[refShopId]) {
+      name = pDb[refShopId].info?.name || '';
+    }
+    if (!name && typeof pDb === 'object') {
+      const match = Object.values(pDb).find(s => s.info?.id === refShopId || s.info?.name === refShopId);
+      if (match && match.info?.name) name = match.info.name;
+    }
+  } catch (_) {}
+
+  // 2. companies_v1 (管理画面登録の提携企業・店舗マスター) から検索
+  if (!name) {
+    try {
+      const companies = JSON.parse(localStorage.getItem('goen_girl_companies_v1') || '[]');
+      if (Array.isArray(companies) && companies.length > 0) {
+        if (refShopId) {
+          const match = companies.find(c => c.id === refShopId || c.name === refShopId);
+          if (match && match.name) name = match.name;
+        }
+        if (!name) {
+          name = companies[0].name;
+          id = companies[0].id || id;
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 3. companies_shared から検索
+  if (!name) {
+    try {
+      const shared = JSON.parse(localStorage.getItem('goen_girl_companies_shared') || '[]');
+      if (Array.isArray(shared) && shared.length > 0) {
+        if (refShopId) {
+          const match = shared.find(c => c.id === refShopId || c.name === refShopId);
+          if (match && match.name) name = match.name;
+        }
+        if (!name) {
+          name = shared[0].name;
+          id = shared[0].id || id;
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 4. refShopId 自体が店名の場合 (例: ?source=那須ミッドシティホテル)
+  if (!name && refShopId && !refShopId.startsWith('C0') && !refShopId.startsWith('FAC_')) {
+    name = refShopId;
+  }
+
+  // 5. デフォルトフォールバック
+  if (!name && (refShopId === 'C001' || !refShopId)) {
+    name = '那須ミッドシティホテル';
+  }
+
+  return { id, name: name || '那須ミッドシティホテル' };
+}
+
+// 画面各所（バッジ、ヘッダー、レター、無料バナー）に参加企業名を反映
+function applyRecommenderToDom(recommenderName) {
+  const targetName = recommenderName || '近隣の提携企業・店舗様';
+
+  // 1. バッジ欄「🤝 近隣企業・店舗様からのご紹介（動画制作・掲載の承諾）」に参加企業名を明記
+  const badgeEl = document.getElementById('invite-header-badge');
+  if (badgeEl) {
+    badgeEl.innerHTML = `🤝 <strong>【${escapeHtml(targetName)}】</strong>様からのご紹介（動画制作・掲載の承諾）`;
+  }
+
+  // 2. ヘッダー説明文
+  const sourceMsg = document.getElementById('invite-source-message');
+  if (sourceMsg) {
+    sourceMsg.innerHTML = `近隣の参加提携企業<strong>【${escapeHtml(targetName)}】様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
+  }
+
+  // 3. 無料安心バナー
+  const bannerDescEl = document.getElementById('banner-recommender-desc');
+  if (bannerDescEl) {
+    bannerDescEl.innerHTML = `ご縁ガールに参加している提携企業<strong>【${escapeHtml(targetName)}】様</strong>の月間PR枠を活用して制作・配信されるため、<strong>登録料・制作費・掲載料等のご請求は一切ありません。</strong>`;
+  }
+
+  // 4. 紹介元レター
+  const letterFromEl = document.getElementById('invitation-letter-from');
+  if (letterFromEl) {
+    letterFromEl.innerHTML = `ご縁ガールプロジェクト参加企業<strong>【${escapeHtml(targetName)}】様</strong>からのご案内`;
+  }
+  const letterLeadEl = document.getElementById('invitation-letter-lead');
+  if (letterLeadEl) {
+    letterLeadEl.innerHTML = `私たち<strong>【${escapeHtml(targetName)}】</strong>は、貴社の魅力を弊社のお客様にもぜひ知っていただきたいと考え、ご縁ガールプロジェクトを通じてご連絡しました。`;
+  }
+}
+
 function showInvitationView() {
   const loading = document.getElementById('loading-view');
   const invite = document.getElementById('invite-view');
   if (loading) loading.style.display = 'none';
   if (invite) invite.style.display = 'block';
 
-  const sourceMsg = document.getElementById('invite-source-message');
-  if (sourceMsg) {
-    let recommenderName = "近隣の提携企業・店舗様";
-    const refShopId = sessionStorage.getItem('goen_spot_ref_shop_id');
-    if (refShopId) {
-      try {
-        const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
-        const rShop = pDb[refShopId] || Object.values(pDb).find(s => s.info?.id === refShopId || s.info?.name === refShopId);
-        if (rShop && rShop.info?.name) {
-          recommenderName = rShop.info.name;
-        } else if (refShopId === 'C001') {
-          recommenderName = '那須ミッドシティホテル';
-        }
-      } catch (e) {}
-    }
-    sourceMsg.innerHTML = `<strong>【${escapeHtml(recommenderName)}】</strong>様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
-  }
+  const recommender = getRecommenderInfo();
+  applyRecommenderToDom(recommender.name);
+
   setupRegistrationDropzone();
 }
 
@@ -709,7 +796,7 @@ async function verifyInvitation() {
         document.getElementById('loading-view').style.display = 'none';
         document.getElementById('invite-view').style.display = 'block';
         const inv = res.data.invitation;
-        document.getElementById('invite-source-message').innerHTML = `<strong>${inv.source_store_name} 様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
+        applyRecommenderToDom(inv.source_store_name);
 
         // 依頼元の店舗情報やURLパラメータから動画とキャラクターを自動連動
         let targetChar = paramChar || 'milk';
@@ -747,7 +834,8 @@ function startDirectRegistration() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   if (sourceMsg) {
-    sourceMsg.textContent = '地域紹介・公式SNSショート動画配信のご案内（直接受付）';
+    const recommender = getRecommenderInfo();
+    applyRecommenderToDom(recommender.name);
   }
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -1049,6 +1137,8 @@ async function submitInvitationRegistration(event) {
     spot_id: spotId,
     management_token: managementToken,
     invite_token: currentInviteToken || '',
+    source_company_id: getRecommenderInfo().id,
+    source_store_name: getRecommenderInfo().name,
     name,
     address,
     category,

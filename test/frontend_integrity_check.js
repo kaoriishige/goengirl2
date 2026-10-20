@@ -29,6 +29,7 @@ console.log('【1】CSS構文・波括弧（{}）の閉じ忘れチェック');
 const cssFiles = [
   'admin/admin.css',
   'partner/partner.css',
+  'spot/spot.css',
   'css/style.css',
   'member/css/member.css'
 ];
@@ -85,6 +86,7 @@ const jsFiles = [
   'admin/js/voice_talent_manager.js',
   'admin/js/video_manager.js',
   'partner/partner.js',
+  'spot/spot.js',
   'member/js/member.js'
 ];
 
@@ -104,7 +106,7 @@ jsFiles.forEach(file => {
 // 3. 共通関数の重複定義・意図しない上書きチェック
 // -------------------------------------------------------------
 console.log('\n【3】関数の重複定義・上書きチェック');
-const criticalFiles = ['admin/admin.js', 'partner/partner.js'];
+const criticalFiles = ['admin/admin.js', 'partner/partner.js', 'spot/spot.js'];
 criticalFiles.forEach(file => {
   const filePath = path.resolve(__dirname, '..', file);
   if (!fs.existsSync(filePath)) return;
@@ -176,6 +178,52 @@ if (fs.existsSync(adminHtmlPath) && fs.existsSync(adminJsPath)) {
       reportPass(`[${item.name}]: 起動ボタン ↔ モーダル (id="${item.modalId}") ↔ JSハンドラー (${item.handler}) 全連携正常`);
     }
   });
+
+  // -------------------------------------------------------------
+  // 5. 新規提携先登録モーダルの未入力案内・エラー誘導整合性チェック
+  // -------------------------------------------------------------
+  console.log('\n【5】新規提携先登録モーダル 未入力案内・エラー誘導UIの整合性チェック');
+  const requiredCompanyErrorElements = [
+    'company-form-error-banner',
+    'company-form-error-list',
+    'err-form-company-name',
+    'err-form-company-industry',
+    'err-form-company-rep',
+    'err-form-company-phone',
+    'err-form-company-email',
+    'err-form-company-address',
+    'err-form-company-character',
+    'err-form-company-panel-location',
+    'err-form-company-panel',
+    'err-form-company-panel-fee'
+  ];
+
+  let missingElements = [];
+  requiredCompanyErrorElements.forEach(id => {
+    if (!html.includes(`id="${id}"`)) {
+      missingElements.push(id);
+    }
+  });
+
+  if (missingElements.length > 0) {
+    reportFail(`admin/index.html に以下のエラー誘導要素が見つかりません: ${missingElements.join(', ')}`);
+  } else {
+    reportPass(`admin/index.html: エラーバナー・各必須項目エラー要素 (全${requiredCompanyErrorElements.length}個) 正常配置`);
+  }
+
+  const requiredValidationFns = ['validateCompanyForm', 'clearCompanyFormErrors', 'scrollToFieldAndFocus'];
+  let missingFns = [];
+  requiredValidationFns.forEach(fn => {
+    if (!js.includes(fn)) {
+      missingFns.push(fn);
+    }
+  });
+
+  if (missingFns.length > 0) {
+    reportFail(`admin/admin.js に以下の入力検証・誘導関数が見つかりません: ${missingFns.join(', ')}`);
+  } else {
+    reportPass(`admin/admin.js: 入力検証・エラー誘導・リアルタイム解除関数 (${requiredValidationFns.join(', ')}) 正常実装`);
+  }
 }
 
 console.log('\n================================================================');

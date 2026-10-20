@@ -1699,9 +1699,18 @@
         <h2 class="modal-title" id="modal-company-title">新規提携企業・店舗の登録</h2>
         <button class="modal-close" id="modal-company-close">&times;</button>
       </div>
-      <form id="form-company">
+      <form id="form-company" novalidate>
         <input type="hidden" id="company-edit-id">
-        <div class="modal-body">
+        <div class="modal-body" id="modal-company-body">
+
+          <!-- ⚠️ 未入力項目の動的エラー案内バナー（未記入時に自動展開・誘導） -->
+          <div id="company-form-error-banner" style="display: none; background: #fef2f2; border: 2px solid #ef4444; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; color: #991b1b; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);">
+            <div style="font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: #b91c1c;">
+              <span style="font-size: 18px;">⚠️</span> <span id="company-form-error-title">入力されていない必須項目があります</span>
+            </div>
+            <p style="margin: 0 0 6px; font-size: 12.5px; line-height: 1.5;">以下の項目が未入力です。赤枠で表示された入力欄をご確認の上、ご記入ください：</p>
+            <ul id="company-form-error-list" style="margin: 0; padding-left: 20px; font-size: 12.5px; font-weight: 700; line-height: 1.6; color: #dc2626;"></ul>
+          </div>
 
           <!-- Section 1: 基本情報 -->
           <div class="form-section">
@@ -1711,12 +1720,13 @@
             </div>
             <div class="form-group">
               <label for="form-company-name">企業・店舗名 <span style="color:red;">*</span></label>
-              <input type="text" id="form-company-name" required placeholder="例: 株式会社〇〇 / 道の駅〇〇">
+              <input type="text" id="form-company-name" placeholder="例: 株式会社〇〇 / 道の駅〇〇">
+              <small class="company-field-error" id="err-form-company-name" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
               <div class="form-group">
                 <label for="form-company-industry">業種 <span style="color:red;">*</span></label>
-                <select id="form-company-industry" required>
+                <select id="form-company-industry">
                   <option value="">-- 業種を選択 --</option>
                   <option>寺社・宗教法人</option>
                   <option>ホテル・旅館</option>
@@ -1726,28 +1736,33 @@
                   <option>自治体・DMO / 小売</option>
                   <option>その他</option>
                 </select>
+                <small class="company-field-error" id="err-form-company-industry" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               </div>
               <div class="form-group">
                 <label for="form-company-rep">ご担当者名 / 代表者 <span style="color:red;">*</span></label>
-                <input type="text" id="form-company-rep" required placeholder="例: 那須 健一">
+                <input type="text" id="form-company-rep" placeholder="例: 那須 健一">
+                <small class="company-field-error" id="err-form-company-rep" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               </div>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
               <div class="form-group">
                 <label for="form-company-phone">電話番号 <span style="color:red;">*</span></label>
-                <input type="tel" id="form-company-phone" required placeholder="0287-00-0000">
+                <input type="tel" id="form-company-phone" placeholder="0287-00-0000">
+                <small class="company-field-error" id="err-form-company-phone" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               </div>
               <div class="form-group">
                 <label for="form-company-email">メールアドレス <span style="color:red;">*</span></label>
-                <input type="email" id="form-company-email" required placeholder="info@example.com">
+                <input type="email" id="form-company-email" placeholder="info@example.com">
+                <small class="company-field-error" id="err-form-company-email" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               </div>
             </div>
             <div class="form-group">
               <label for="form-company-address">所在地（住所） <span style="color:red;">*</span> <span style="font-size: 11px; color: #b8860b; font-weight: normal;">※住所入力後、「GPS自動取得」をクリック</span></label>
               <div style="display: flex; gap: 8px;">
-                <input type="text" id="form-company-address" required placeholder="例: 栃木県那須郡那須町湯本182" style="flex: 1;">
+                <input type="text" id="form-company-address" placeholder="例: 栃木県那須郡那須町湯本182" style="flex: 1;">
                 <button type="button" id="btn-fetch-gps" class="btn btn-secondary" style="white-space: nowrap; padding: 0 14px; font-size: 13px;">📍 GPS自動取得</button>
               </div>
+              <small class="company-field-error" id="err-form-company-address" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               <div id="gps-status-hint" style="font-size: 12px; margin-top: 4px; color: #666;"></div>
             </div>
           </div>
@@ -1763,11 +1778,13 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label for="form-company-character">導入キャラクター名 <span style="color:red;">*</span></label>
-                <input type="text" id="form-company-character" required placeholder="例: 那須乃つつじ、オリジナルキャラクター名など手入力">
+                <input type="text" id="form-company-character" placeholder="例: 那須乃つつじ、オリジナルキャラクター名など手入力">
+                <small class="company-field-error" id="err-form-company-character" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label for="form-company-panel-location">店内・敷地内の設置場所詳細 <span style="color:red;">*</span></label>
-                <input type="text" id="form-company-panel-location" required placeholder="例: 店頭エントランス正面 / レジ横特設ブース / 境内拝殿前">
+                <input type="text" id="form-company-panel-location" placeholder="例: 店頭エントランス正面 / レジ横特設ブース / 境内拝殿前">
+                <small class="company-field-error" id="err-form-company-panel-location" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               </div>
             </div>
 
@@ -1775,12 +1792,13 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #fff8f5; border: 1px solid #fed7aa; padding: 14px; border-radius: 8px; margin-bottom: 12px;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label for="form-company-panel">パネル形態・仕様 <span style="color:red;">*</span></label>
-                <select id="form-company-panel" required style="font-weight: 600; color: #172b4d;">
+                <select id="form-company-panel" style="font-weight: 600; color: #172b4d;">
                   <option value="等身大パネル">等身大パネル（税別 ¥150,000）</option>
                   <option value="SDパネル">SDパネル（税別 ¥110,000）</option>
                   <option value="無料・特別設置">無料・特別設置（税別 ¥0）</option>
                   <option value="カスタム金額">カスタム金額（手動入力）</option>
                 </select>
+                <small class="company-field-error" id="err-form-company-panel" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
                 <small style="display:block; margin-top:4px; color:#666;">仕様選択で右の金額が自動連動します。</small>
               </div>
 
@@ -1792,10 +1810,11 @@
                 <div style="display: flex; gap: 6px; align-items: center;">
                   <div style="position: relative; flex: 1;">
                     <span style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #64748b; font-weight: 700; pointer-events: none;">¥</span>
-                    <input type="number" id="form-company-panel-fee" value="150000" min="0" step="1000" required placeholder="0" style="padding-left: 24px; background: #fff; font-weight: 700; color: #172b4d; font-size: 15px; width: 100%;">
+                    <input type="number" id="form-company-panel-fee" value="150000" min="0" step="1000" placeholder="0" style="padding-left: 24px; background: #fff; font-weight: 700; color: #172b4d; font-size: 15px; width: 100%;">
                   </div>
                   <button type="button" id="btn-set-panel-free" class="btn btn-sm" style="white-space: nowrap; font-size: 11px; padding: 7px 10px; background: #e6f4ea; color: #137333; border: 1px solid #ceead6; border-radius: 4px; font-weight: 700; cursor: pointer;">0円(無料)</button>
                 </div>
+                <small class="company-field-error" id="err-form-company-panel-fee" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
                 <div style="display: flex; gap: 4px; margin-top: 5px; align-items: center; flex-wrap: wrap;">
                   <small style="color:#666; font-size: 11px;">金額ボタン:</small>
                   <button type="button" class="btn-quick-panel-fee" data-fee="150000" data-panel="等身大パネル" style="font-size: 10px; padding: 2px 7px; background: #fff; border: 1px solid #cbd5e1; border-radius: 3px; cursor: pointer;">15万(等身大)</button>
@@ -1899,6 +1918,7 @@
                   <label class="goods-order-item"><input type="checkbox" class="goods-item-check" data-goods-id="skeleton"><span>スケルトン<br><small>卸値 ¥250（税込）</small></span><input type="number" class="goods-item-quantity" data-goods-id="skeleton" min="1" value="1" disabled aria-label="スケルトンの数量"></label>
                 </div>
                 <div id="goods-order-summary" style="margin-top:8px; font-size:12px; color:#475569;">商品を選択してください。</div>
+                <small class="company-field-error" id="err-form-company-goods" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 6px;"></small>
               </div>
               <div style="margin-top: 10px; padding: 10px; border: 1px solid #93c5fd; border-radius: 6px; background: #eff6ff; color: #1d4ed8; font-size: 12px; line-height: 1.6;">
                 <strong>🧾 パネル・グッズのお支払い</strong><br>
@@ -2038,7 +2058,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="modal-company-cancel">キャンセル</button>
-          <button type="submit" class="btn btn-primary" style="padding: 10px 24px; font-size: 14px;">提携・契約を登録する</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-company" style="padding: 10px 24px; font-size: 14px;">提携・契約を登録する</button>
         </div>
       </form>
     </div>

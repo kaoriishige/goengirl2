@@ -3030,14 +3030,32 @@ function initAdminGoenSenderSelect() {
   if (!select) return;
 
   let optionsHtml = '<option value="official">ご縁ガール 運営事務局（公式案内）</option>';
+  const addedIds = new Set();
 
+  // 1. 本部登録済みの提携企業・店舗マスター (companies_v1)
+  try {
+    const companies = JSON.parse(localStorage.getItem('goen_girl_companies_v1') || '[]');
+    if (Array.isArray(companies)) {
+      companies.forEach(c => {
+        if (c.id && c.name && !addedIds.has(c.id)) {
+          addedIds.add(c.id);
+          optionsHtml += `<option value="${escapeHtml(c.id)}">提携参加店: ${escapeHtml(c.name)} (${escapeHtml(c.id)})</option>`;
+        }
+      });
+    }
+  } catch (_) {}
+
+  // 2. 店舗ポータル登録DB (partner_db)
   try {
     const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
     if (pDb && typeof pDb === 'object') {
       Object.keys(pDb).forEach(shopId => {
-        const item = pDb[shopId];
-        const sName = item?.info?.name || shopId;
-        optionsHtml += `<option value="${escapeHtml(shopId)}">提携推薦: ${escapeHtml(sName)} (${escapeHtml(shopId)})</option>`;
+        if (!addedIds.has(shopId)) {
+          addedIds.add(shopId);
+          const item = pDb[shopId];
+          const sName = item?.info?.name || shopId;
+          optionsHtml += `<option value="${escapeHtml(shopId)}">提携参加店: ${escapeHtml(sName)} (${escapeHtml(shopId)})</option>`;
+        }
       });
     }
   } catch (_) {}
@@ -3054,14 +3072,27 @@ function updateAdminGoenTemplates() {
   let spotUrl = 'https://goengirl.com/spot/';
 
   if (senderVal !== 'official') {
+    // 1. partner_db から検索
     try {
       const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
       const shop = pDb[senderVal];
-      if (shop && shop.info) {
-        senderName = shop.info.name || senderVal;
+      if (shop && shop.info?.name) {
+        senderName = shop.info.name;
         spotUrl = `https://goengirl.com/spot/?ref=${encodeURIComponent(senderVal)}`;
       }
     } catch (_) {}
+
+    // 2. companies_v1 から検索
+    if (senderName === 'ご縁ガール 運営事務局') {
+      try {
+        const companies = JSON.parse(localStorage.getItem('goen_girl_companies_v1') || '[]');
+        const c = Array.isArray(companies) && companies.find(item => item.id === senderVal || item.name === senderVal);
+        if (c && c.name) {
+          senderName = c.name;
+          spotUrl = `https://goengirl.com/spot/?ref=${encodeURIComponent(c.id || senderVal)}`;
+        }
+      } catch (_) {}
+    }
   }
 
   // URLリンクの更新

@@ -1314,6 +1314,7 @@ function setupEventListeners() {
       return;
     }
     if (formEl) formEl.reset();
+    clearCompanyFormErrors();
     const editIdEl = document.getElementById("company-edit-id");
     if (editIdEl) editIdEl.value = "";
     if (latInput) latInput.value = "";
@@ -1367,34 +1368,245 @@ function setupEventListeners() {
   if (modalCompanyClose) modalCompanyClose.addEventListener("click", closeCompanyModal);
   if (modalCompanyCancel) modalCompanyCancel.addEventListener("click", closeCompanyModal);
 
+  // --- 企業・店舗登録フォームの未入力チェック＆エラー誘導 ---
+  function clearCompanyFormErrors() {
+    const banner = document.getElementById("company-form-error-banner");
+    const errorList = document.getElementById("company-form-error-list");
+    if (banner) banner.style.display = "none";
+    if (errorList) errorList.innerHTML = "";
+
+    const errorSmalls = document.querySelectorAll("#form-company .company-field-error");
+    errorSmalls.forEach(el => {
+      el.textContent = "";
+      el.style.display = "none";
+    });
+
+    const errorFields = document.querySelectorAll("#form-company input, #form-company select, #form-company textarea");
+    errorFields.forEach(el => {
+      el.style.borderColor = "";
+      el.style.backgroundColor = "";
+      el.style.boxShadow = "";
+    });
+  }
+  window.clearCompanyFormErrors = clearCompanyFormErrors;
+
+  function setCompanyFieldError(el, errEl, message) {
+    if (el) {
+      el.style.borderColor = "#ef4444";
+      el.style.backgroundColor = "#fef2f2";
+      el.style.boxShadow = "0 0 0 3px rgba(239, 68, 68, 0.2)";
+    }
+    if (errEl) {
+      errEl.textContent = message;
+      errEl.style.display = "block";
+    }
+  }
+
+  function clearSingleCompanyFieldError(el, errEl) {
+    if (el) {
+      el.style.borderColor = "";
+      el.style.backgroundColor = "";
+      el.style.boxShadow = "";
+    }
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.style.display = "none";
+    }
+    const remainingErrors = Array.from(document.querySelectorAll("#form-company .company-field-error")).filter(s => s.style.display === "block" && s.textContent.trim() !== "");
+    if (remainingErrors.length === 0) {
+      const banner = document.getElementById("company-form-error-banner");
+      if (banner) banner.style.display = "none";
+    }
+  }
+
+  function scrollToFieldAndFocus(fieldId) {
+    const modalBody = document.getElementById("modal-company-body");
+    const target = document.getElementById(fieldId);
+    if (!target) return;
+
+    if (modalBody) {
+      const bodyRect = modalBody.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const relativeTop = targetRect.top - bodyRect.top + modalBody.scrollTop - 40;
+      modalBody.scrollTo({ top: Math.max(0, relativeTop), behavior: "smooth" });
+    } else {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    setTimeout(() => {
+      try {
+        if (target.focus) target.focus();
+      } catch (_) {}
+    }, 200);
+  }
+
+  function attachCompanyInputListeners() {
+    const fields = [
+      { id: "form-company-name", errId: "err-form-company-name" },
+      { id: "form-company-industry", errId: "err-form-company-industry" },
+      { id: "form-company-rep", errId: "err-form-company-rep" },
+      { id: "form-company-phone", errId: "err-form-company-phone" },
+      { id: "form-company-email", errId: "err-form-company-email" },
+      { id: "form-company-address", errId: "err-form-company-address" },
+      { id: "form-company-character", errId: "err-form-company-character" },
+      { id: "form-company-panel-location", errId: "err-form-company-panel-location" },
+      { id: "form-company-panel", errId: "err-form-company-panel" },
+      { id: "form-company-panel-fee", errId: "err-form-company-panel-fee" }
+    ];
+
+    fields.forEach(({ id, errId }) => {
+      const el = document.getElementById(id);
+      const errEl = document.getElementById(errId);
+      if (el) {
+        const handler = () => {
+          if (el.value.trim() !== "") {
+            clearSingleCompanyFieldError(el, errEl);
+          }
+        };
+        el.addEventListener("input", handler);
+        el.addEventListener("change", handler);
+      }
+    });
+  }
+  attachCompanyInputListeners();
+
+  function validateCompanyForm() {
+    clearCompanyFormErrors();
+    const errors = [];
+
+    const nameEl = document.getElementById("form-company-name");
+    const nameVal = nameEl ? nameEl.value.trim() : "";
+    if (!nameVal) {
+      errors.push({ id: "form-company-name", label: "企業・店舗名", msg: "企業・店舗名を入力してください。" });
+    }
+
+    const indEl = document.getElementById("form-company-industry");
+    const indVal = indEl ? indEl.value.trim() : "";
+    if (!indVal) {
+      errors.push({ id: "form-company-industry", label: "業種", msg: "業種を選択してください。" });
+    }
+
+    const repEl = document.getElementById("form-company-rep");
+    const repVal = repEl ? repEl.value.trim() : "";
+    if (!repVal) {
+      errors.push({ id: "form-company-rep", label: "ご担当者名 / 代表者", msg: "ご担当者名 / 代表者を入力してください。" });
+    }
+
+    const phoneEl = document.getElementById("form-company-phone");
+    const phoneVal = phoneEl ? phoneEl.value.trim() : "";
+    if (!phoneVal) {
+      errors.push({ id: "form-company-phone", label: "電話番号", msg: "電話番号を入力してください。" });
+    }
+
+    const emailEl = document.getElementById("form-company-email");
+    const emailVal = emailEl ? emailEl.value.trim() : "";
+    if (!emailVal) {
+      errors.push({ id: "form-company-email", label: "メールアドレス", msg: "メールアドレスを入力してください。" });
+    }
+
+    const addrEl = document.getElementById("form-company-address");
+    const addrVal = addrEl ? addrEl.value.trim() : "";
+    if (!addrVal) {
+      errors.push({ id: "form-company-address", label: "所在地（住所）", msg: "所在地（住所）を入力してください。" });
+    }
+
+    const charEl = document.getElementById("form-company-character");
+    const charVal = charEl ? charEl.value.trim() : "";
+    if (!charVal) {
+      errors.push({ id: "form-company-character", label: "導入キャラクター名", msg: "導入キャラクター名を手入力してください。" });
+    }
+
+    const locEl = document.getElementById("form-company-panel-location");
+    const locVal = locEl ? locEl.value.trim() : "";
+    if (!locVal) {
+      errors.push({ id: "form-company-panel-location", label: "店内・敷地内の設置場所詳細", msg: "店内・敷地内の設置場所詳細（例: 店頭エントランス正面、レジ横等）を入力してください。" });
+    }
+
+    const panelEl = document.getElementById("form-company-panel");
+    const panelVal = panelEl ? panelEl.value.trim() : "";
+    if (!panelVal) {
+      errors.push({ id: "form-company-panel", label: "パネル形態・仕様", msg: "パネル形態・仕様を選択してください。" });
+    }
+
+    const feeEl = document.getElementById("form-company-panel-fee");
+    const feeVal = feeEl ? feeEl.value.trim() : "";
+    if (feeVal === "" || isNaN(parseInt(feeVal, 10)) || parseInt(feeVal, 10) < 0) {
+      errors.push({ id: "form-company-panel-fee", label: "初期パネル導入費", msg: "初期パネル導入費（税別）を正しく入力してください（0円以上）。" });
+    }
+
+    const goodsEnabled = document.getElementById("form-company-goods-enabled")?.checked;
+    if (goodsEnabled) {
+      const goodsPkg = document.getElementById("form-company-goods-package")?.value;
+      const isCustom = goodsPkg === "カスタム発注（別途見積）";
+      const selections = getSelectedGoodsOrder();
+      if (!isCustom && selections.length === 0) {
+        errors.push({
+          id: "goods-order-items",
+          errId: "err-form-company-goods",
+          label: "グッズ発注商品",
+          msg: "発注するグッズを1点以上選択してください。"
+        });
+      } else if (isCustom) {
+        const amt = parseInt(document.getElementById("form-company-goods-amount")?.value, 10) || 0;
+        if (amt <= 0) {
+          errors.push({
+            id: "form-company-goods-amount",
+            errId: "err-form-company-goods",
+            label: "グッズ仕入れ発注金額",
+            msg: "グッズ仕入れ発注金額（税込）を入力してください。"
+          });
+        }
+      }
+    }
+
+    if (errors.length > 0) {
+      const banner = document.getElementById("company-form-error-banner");
+      const listEl = document.getElementById("company-form-error-list");
+      if (listEl) listEl.innerHTML = "";
+
+      errors.forEach((err) => {
+        const fieldEl = document.getElementById(err.id);
+        const errSmall = document.getElementById(err.errId || ("err-" + err.id));
+        setCompanyFieldError(fieldEl, errSmall, err.msg);
+
+        if (listEl) {
+          const li = document.createElement("li");
+          li.style.marginBottom = "6px";
+          li.innerHTML = `<a href="javascript:void(0)" style="color: #b91c1c; text-decoration: underline; font-weight: 700; cursor: pointer;">👉 【${err.label}】: ${err.msg}</a>`;
+          li.querySelector("a").addEventListener("click", () => {
+            scrollToFieldAndFocus(err.id);
+          });
+          listEl.appendChild(li);
+        }
+      });
+
+      if (banner) {
+        banner.style.display = "block";
+      }
+
+      // 最初の未入力項目へスムーズスクロールしてフォーカス誘導
+      scrollToFieldAndFocus(errors[0].id);
+
+      return false;
+    }
+
+    return true;
+  }
+
   // Form Submit Handler
   if (formCompany) {
     formCompany.addEventListener("submit", (e) => {
       e.preventDefault();
+
+      // 包括的バリデーション（未入力項目の表示・誘導）
+      if (!validateCompanyForm()) {
+        return;
+      }
+
       const editId = document.getElementById("company-edit-id").value;
-
-      // 1. Validate Character Name (すべて手入力)
       const charName = charInput.value.trim();
-      if (!charName) {
-        alert("導入キャラクター名を手入力してください。");
-        charInput.focus();
-        return;
-      }
-
-      // 2. Validate Panel Requirements (すべて入力必須)
       const panelTypeVal = document.getElementById("form-company-panel").value.trim();
-      if (!panelTypeVal) {
-        alert("パネル形態・仕様を選択してください。");
-        document.getElementById("form-company-panel").focus();
-        return;
-      }
-
       const panelLocationVal = document.getElementById("form-company-panel-location").value.trim();
-      if (!panelLocationVal) {
-        alert("店内・敷地内の設置場所詳細（例: レジ横特設ブース、エントランス等）を入力してください。");
-        document.getElementById("form-company-panel-location").focus();
-        return;
-      }
 
       let latVal = parseFloat(document.getElementById("form-company-lat").value);
       let lngVal = parseFloat(document.getElementById("form-company-lng").value);
@@ -1411,7 +1623,7 @@ function setupEventListeners() {
         }
       }
 
-      // 3. Validate / Fallback Panel Image
+      // Validate / Fallback Panel Image
       let charImg = panelImgDataInput.value;
       if (!charImg) {
         // 画像未選択時はキャラクターに応じた公式立ち絵画像を自動補完
@@ -1432,10 +1644,6 @@ function setupEventListeners() {
       const goodsPackage = goodsEnabled ? document.getElementById("form-company-goods-package").value : "発注なし";
       const goodsSelections = goodsEnabled ? getSelectedGoodsOrder() : [];
       const isCustomGoodsOrder = goodsPackage === "カスタム発注（別途見積）";
-      if (goodsEnabled && !isCustomGoodsOrder && goodsSelections.length === 0) {
-        alert("発注するグッズを1点以上選択してください。");
-        return;
-      }
       // 添付単価表の卸値は税込。登録額・請求額には税込合計をそのまま使う。
       const goodsAmountTax = goodsEnabled
         ? (isCustomGoodsOrder ? (parseInt(document.getElementById("form-company-goods-amount").value, 10) || 0) : getGoodsOrderTotalInclTax(goodsSelections))
@@ -1941,6 +2149,7 @@ function copyPartnerInviteUrl(companyId) {
 window.copyPartnerInviteUrl = copyPartnerInviteUrl;
 
 function editCompany(id) {
+  if (typeof clearCompanyFormErrors === "function") clearCompanyFormErrors();
   const c = store.data.companies.find(item => item.id === id);
   if (!c) return;
 
