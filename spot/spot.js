@@ -293,60 +293,68 @@ function readFileAsDataUrl(file) {
 // 2. 初期化
 // ==========================================
 
+const TEST_INVITATION_TOKEN = 'demo-invite-token';
+
 document.addEventListener('DOMContentLoaded', async () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  currentToken = urlParams.get('token') || '';
-  currentInviteToken = urlParams.get('invite') || '';
-  const refShopId = urlParams.get('ref') || urlParams.get('shop') || '';
-  if (refShopId) {
-    sessionStorage.setItem('goen_spot_ref_shop_id', refShopId);
-  }
-  isDemoInvitation = urlParams.get('demo') === '1' || currentInviteToken === TEST_INVITATION_TOKEN;
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    currentToken = urlParams.get('token') || '';
+    currentInviteToken = urlParams.get('invite') || '';
+    const refShopId = urlParams.get('ref') || urlParams.get('shop') || '';
+    if (refShopId) {
+      sessionStorage.setItem('goen_spot_ref_shop_id', refShopId);
+    }
+    isDemoInvitation = urlParams.get('demo') === '1' || currentInviteToken === TEST_INVITATION_TOKEN;
 
-  // 運営窓口情報のテキスト反映
-  applyOperatorInfoToDom();
+    // 運営窓口情報のテキスト反映
+    applyOperatorInfoToDom();
 
-  if (currentInviteToken) {
-    if (isDemoInvitation) {
-      showInvitationView();
+    if (currentInviteToken) {
+      if (isDemoInvitation) {
+        showInvitationView();
+        return;
+      }
+      await verifyInvitation();
       return;
     }
-    await verifyInvitation();
-    return;
-  }
 
-  if (isManagementPage) {
-    // 登録直後のウェルカムバナー判定
-    if (urlParams.get('registered') === '1') {
-      const banner = document.getElementById('welcome-registration-banner');
-      if (banner) banner.style.display = 'block';
-    }
+    if (isManagementPage) {
+      // 登録直後のウェルカムバナー判定
+      if (urlParams.get('registered') === '1') {
+        const banner = document.getElementById('welcome-registration-banner');
+        if (banner) banner.style.display = 'block';
+      }
 
-    if (currentToken) {
-      await verifyToken();
-    } else {
-      // トークンなしでmypageを開いた場合、直近の登録データがあれば開く
-      const spots = getStoredSpots();
-      if (spots.length > 0) {
-        currentToken = spots[0].management_token || spots[0].spot_id;
+      if (currentToken) {
         await verifyToken();
       } else {
-        showEmptyManagement();
+        // トークンなしでmypageを開いた場合、直近の登録データがあれば開く
+        const spots = getStoredSpots();
+        if (spots.length > 0) {
+          currentToken = spots[0].management_token || spots[0].spot_id;
+          await verifyToken();
+        } else {
+          showEmptyManagement();
+        }
       }
+      setupDropzone();
+      return;
     }
+
+    // index.html（ご案内・登録ページ）
+    if (!currentToken) {
+      showInvitationView();
+      setupRegistrationDropzone();
+      return;
+    }
+
+    await verifyToken();
     setupDropzone();
-    return;
-  }
-
-  // index.html（ご案内・登録ページ）
-  if (!currentToken) {
+  } catch (err) {
+    console.error('初期化エラー:', err);
+    // 万が一の例外発生時でも「ご確認用URLを検証中...」のまま固まらないよう必ず登録ビューを表示
     showInvitationView();
-    setupRegistrationDropzone();
-    return;
   }
-
-  await verifyToken();
-  setupDropzone();
 });
 
 function applyOperatorInfoToDom() {
@@ -385,7 +393,20 @@ function showInvitationView() {
 
   const sourceMsg = document.getElementById('invite-source-message');
   if (sourceMsg) {
-    sourceMsg.innerHTML = '近隣の提携企業・店舗様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。';
+    let recommenderName = "近隣の提携企業・店舗様";
+    const refShopId = sessionStorage.getItem('goen_spot_ref_shop_id');
+    if (refShopId) {
+      try {
+        const pDb = JSON.parse(localStorage.getItem('goen_girl_partner_db') || '{}');
+        const rShop = pDb[refShopId] || Object.values(pDb).find(s => s.info?.id === refShopId || s.info?.name === refShopId);
+        if (rShop && rShop.info?.name) {
+          recommenderName = rShop.info.name;
+        } else if (refShopId === 'C001') {
+          recommenderName = '那須ミッドシティホテル';
+        }
+      } catch (e) {}
+    }
+    sourceMsg.innerHTML = `<strong>【${escapeHtml(recommenderName)}】</strong>様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
   }
   setupRegistrationDropzone();
 }
