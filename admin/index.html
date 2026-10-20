@@ -25,11 +25,8 @@
 
     <nav class="sidebar-nav">
       <div class="nav-section-title">MAIN</div>
-      <button class="nav-item active" data-tab="dashboard">
-        <span class="nav-icon">📊</span> ダッシュボード
-      </button>
-      <button class="nav-item" data-tab="cloud-all-data" style="background: linear-gradient(135deg, rgba(7, 71, 166, 0.25), rgba(0, 82, 204, 0.25)); border-left: 4px solid #38bdf8; font-weight: 800; color: #fff; margin: 4px 0;">
-        <span class="nav-icon">🌐</span> クラウド全データ統括管理
+      <button class="nav-item active" data-tab="dashboard" style="background: linear-gradient(135deg, rgba(7, 71, 166, 0.25), rgba(0, 82, 204, 0.25)); border-left: 4px solid #38bdf8; font-weight: 800; color: #fff;">
+        <span class="nav-icon">📊</span> クラウド統括ダッシュボード
         <span class="nav-badge" style="background:#0284c7; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:auto;">LIVE</span>
       </button>
 
@@ -172,197 +169,78 @@
     </header>
 
     <main class="content">
-      <!-- 1. DASHBOARD TAB -->
+      <!-- 1. DASHBOARD TAB（クラウド統括ダッシュボード） -->
       <section class="tab-pane active" id="tab-dashboard">
 
-        <!-- 🎬 AIショート動画自動制作スタジオ 特大クイックバナー -->
-        <div style="background: linear-gradient(135deg, #1e1b4b, #312e81); border: 2px solid #6366f1; color: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 16px rgba(99,102,241,0.25);">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 28px;">🎬</span>
-            <div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <strong style="font-size: 16px; font-weight: 800; color: #fff;">新世代 AIショート動画自動制作スタジオ</strong>
-                <span style="background: #ff2e7e; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">那須ミッドシティホテル実機</span>
-              </div>
-              <p style="margin: 4px 0 0; font-size: 12px; color: #c7d2fe; line-height: 1.5;">
-                公式HP・Googleマップ・SNSのURLから、狩野みるくの口パク＆動くテロップの30秒ショート動画（縦型9:16）を自動制作・書き出しできます。
-              </p>
-            </div>
-          </div>
-          <div>
-            <a href="../video-studio/index.html" target="_blank" class="btn btn-primary" style="background: linear-gradient(135deg, #ff2e7e, #e11d48); border: none; font-weight: 800; font-size: 13px; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(255,46,126,0.4);">
-              <span>⚡</span> 今すぐ動画スタジオを開く ↗
-            </a>
-          </div>
-        </div>
-
-        <!-- 📲 PC・スマホ データ完全同期クイックバナー -->
-        <div style="background: linear-gradient(135deg, #059669, #10b981); color: #fff; border-radius: 10px; padding: 12px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 4px 12px rgba(16,185,129,0.25);">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 20px;">📲</span>
-            <div>
-              <strong style="font-size: 14px; display: block;">PC ＆ スマホ データ完全同期システム</strong>
-              <span style="font-size: 11.5px; opacity: 0.95;">スマホ端末の古いキャッシュを即座にクリアし、PC正式値（那須ミッドシティホテル売上329,000円 / 近隣店舗: サクセス研究社 1件）に100%完全一致させます</span>
-            </div>
-          </div>
-          <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn btn-sm" onclick="forceFullSyncWithPcMaster()" style="background: #ffffff; color: #047857; font-weight: 800; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-              ⚡ 今すぐPCと完全同期
-            </button>
-            <a href="../sync.html" class="btn btn-sm" style="background: rgba(255,255,255,0.25); color: #fff; font-weight: 700; border: 1px solid rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 6px; text-decoration: none;">
-              QRコード同期 ↗
-            </a>
-          </div>
-        </div>
-
-        <!-- 🌸 紹介先企業・店舗 管理クイックバー（登録内容変更・停止・完成動画確認） -->
-        <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 24px;">🌸</span>
-            <div>
-              <strong style="color: #0747a6; font-size: 14px; display: block;">紹介先企業・店舗の管理（変更・停止・動画確認）</strong>
-              <span style="font-size: 12px; color: #64748b;">紹介先店舗が登録した情報の変更、紹介動画の配信停止、完成動画のプレビュー承認はこちらから行えます。</span>
-            </div>
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-
-            <a href="../spot/stop.html" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #e11d48; border-color: #cbd5e1; background: #fff; text-decoration: none; padding: 6px 12px;">
-              <span>🛑</span> 掲載停止・取り消し ↗
-            </a>
-            <a href="../spot/review.html" target="_blank" class="btn btn-primary btn-sm" style="font-size: 12px; font-weight: 800; background: #16a34a; border-color: #16a34a; color: #fff; text-decoration: none; padding: 6px 14px;">
-              <span>🎬</span> 完成動画の確認・承認 ↗
-            </a>
-          </div>
-        </div>
-
-        <!-- 外部サービス接続ステータスカード（要件定義：外部サービス未設定機能の明示） -->
-        <div style="background: #fffdf5; border: 1px solid #ffe399; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div style="font-weight: 800; font-size: 13px; color: #b8860b; display: flex; align-items: center; gap: 6px;">
-              <span>⚠️</span> 外部サービス接続・運用ステータス（システム監査）
-            </div>
-            <span style="font-size: 11px; background: #fff; border: 1px solid #ffe399; color: #b8860b; padding: 2px 8px; border-radius: 999px; font-weight: 700;">テスト・準備中モード</span>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; font-size: 12px; margin-top: 4px;">
-            <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;">
-              <div style="font-weight: 700; color: #333;">💳 クレジットカード決済 (Stripe)</div>
-              <div style="color: #de350b; font-size: 11px;">【未接続】テスト課金シミュレーション中</div>
-              <div style="color: #777; font-size: 10px;">※ 運営による確認完了まで本番課金は開始されません</div>
-            </div>
-            <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;">
-              <div style="font-weight: 700; color: #333;">👁️ 外部AI画像認識 (Vision API)</div>
-              <div style="color: #b8860b; font-size: 11px;">【未接続】GPS距離判定＋カメラ枠照合モード</div>
-              <div style="color: #777; font-size: 10px;">※ 嘘の特徴一致率ダミー表記は排除されています</div>
-            </div>
-            <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;" id="admin-firebase-status-box">
-              <div style="font-weight: 700; color: #333;">🔥 Firebase 検証環境 (goengirl-staging)</div>
-              <div style="color: #00875a; font-size: 11px; font-weight: 700;" id="admin-firebase-status-text">【設定完了】Spark無料プラン / Webアプリ登録済</div>
-              <div style="color: #555; font-size: 10px;">ID: goengirl-staging | SDK Compat 連携準備完了</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- KPI Cards -->
-        <div class="kpi-grid">
-          <div class="kpi-card green">
-            <div class="kpi-title">提携・契約企業店舗数</div>
-            <div class="kpi-value" id="kpi-company-count">0 社</div>
-            <div class="kpi-meta"><span id="kpi-company-sub">全提携申請 0 件</span></div>
-          </div>
-          <div class="kpi-card gold">
-            <div class="kpi-title">設置パネル総数</div>
-            <div class="kpi-value" id="kpi-panel-count">0 台</div>
-            <div class="kpi-meta" id="kpi-panel-sub">稼働中パネル 0 台</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-title">累計受注売上高</div>
-            <div class="kpi-value" id="kpi-total-revenue">¥0</div>
-            <div class="kpi-meta" id="kpi-monthly-mrr">月額サブスク収益: ¥0/月</div>
-          </div>
-          <div class="kpi-card purple">
-            <div class="kpi-title">サブスク年間継続率</div>
-            <div class="kpi-value" id="kpi-renewal-rate">0%</div>
-            <div class="kpi-meta" id="kpi-renewal-sub">提携企業数 0 件</div>
-          
-          <div class="kpi-card" style="border-left: 4px solid #0052cc; cursor: pointer; background: #fafcff;" onclick="switchAdminTab('goen-network')">
-            <div class="kpi-title" style="color: #0043a8;">📩 紹介先店舗 案内登録数</div>
-            <div class="kpi-value" id="kpi-spot-registration-count" style="color: #0052cc;">0 件</div>
-            <div class="kpi-meta"><span style="color: #0052cc; font-weight: 700;">写真・見どころ提供施設 ↗</span></div>
-          </div>
-        </div>
-        </div>
-
-        <!-- Monthly Sales Trend Chart (CSS Grid Visual) -->
-        <div class="card-panel">
-          <div class="card-panel-header">
-            <div class="card-panel-title">📊 2026年度 月別売上推移（初期導入費 + 月額PR配信）</div>
-            <span style="font-size: 12px; color: var(--admin-text-muted);">単位: 千円（棒グラフにホバーで金額表示）</span>
-          </div>
-          <div class="chart-container" id="sales-chart-container">
-            <!-- Rendered dynamically by JS -->
-          </div>
-        </div>
-
-        <!-- Quick Summary Table -->
-        <div class="card-panel">
-          <div class="card-panel-header">
-            <div class="card-panel-title">直近の提携企業・店舗一覧</div>
-            <button class="btn btn-primary btn-sm" onclick="document.querySelector('.nav-item[data-tab=companies]').click()">全件を見る →</button>
-          </div>
-          <div class="data-table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>企業・店舗名 / 所在地</th>
-                  <th>ステータス</th>
-                  <th>業種</th>
-                  <th>導入ガール</th>
-                  <th>プラン種別</th>
-                  <th>契約日 / 更新日</th>
-                </tr>
-              </thead>
-              <tbody id="table-dashboard-companies">
-                <!-- Rendered dynamically by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 🌐 CLOUD ALL DATA MASTER TAB -->
-      <section class="tab-pane" id="tab-cloud-all-data">
-        <!-- 上部ヘッダーバナー -->
-        <div style="background: linear-gradient(135deg, #0747a6, #0052cc); color: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(0,82,204,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+        <!-- 🌐 上部ヘッダーバナー（リアルタイム接続・同期ツールバー） -->
+        <div style="background: linear-gradient(135deg, #0747a6, #0052cc); color: #fff; border-radius: 12px; padding: 18px 24px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(0,82,204,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
           <div>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-size: 32px;">🌐</span>
+              <span style="font-size: 28px;">📊</span>
               <div>
-                <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #fff;">ご縁ガール クラウド全データ統括管理</h2>
-                <div id="cloud-master-sync-badge" style="font-size: 12px; color: #b3d4ff; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                <h2 style="margin: 0; font-size: 19px; font-weight: 800; color: #fff;">ご縁ガール クラウド統括ダッシュボード</h2>
+                <div id="cloud-master-sync-badge" style="font-size: 12px; color: #b3d4ff; margin-top: 3px; display: flex; align-items: center; gap: 6px;">
                   <span style="color:#10b981;">●</span> Firebase 本番リアルタイム接続中 (goengirl-95ce6 / Blazeプラン)
                 </div>
               </div>
             </div>
-            <p style="margin: 8px 0 0; font-size: 13px; color: #e6f0ff; line-height: 1.5;">
-              外部一般ポータル（導入企業本申込、近隣店舗・紹介先、自治体声優、公認イラストレーター、一般会員）から送信された全データが、ここに完全リアルタイムで集約・同期されます。
+            <p style="margin: 6px 0 0; font-size: 12.5px; color: #e6f0ff; line-height: 1.5;">
+              外部一般ポータル（導入企業本申込、近隣店舗・紹介先、自治体声優、公認イラストレーター、一般会員）の最新データと売上高がここに完全リアルタイム集約されます。
             </p>
           </div>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button id="btn-clean-cloud-data" class="btn btn-secondary btn-sm" onclick="window.CloudDataManager && window.CloudDataManager.cleanOrphanAndDuplicateRecords ? window.CloudDataManager.cleanOrphanAndDuplicateRecords() : alert('読み込み中')" style="background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.6); color: #fecaca; font-weight: 700; padding: 8px 14px;">
-              🧹 未登録・重複データを一括整理
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-sm" onclick="forceFullSyncWithPcMaster()" style="background: #ffffff; color: #0747a6; font-weight: 800; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+              ⚡ PC・スマホ完全同期
             </button>
-            <button id="btn-refresh-cloud-data" class="btn btn-secondary btn-sm" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 700; padding: 8px 14px;">
+            <button id="btn-clean-cloud-data" class="btn btn-secondary btn-sm" onclick="window.CloudDataManager && window.CloudDataManager.cleanOrphanAndDuplicateRecords ? window.CloudDataManager.cleanOrphanAndDuplicateRecords() : alert('読み込み中')" style="background: rgba(239,68,68,0.25); border: 1px solid rgba(239,68,68,0.6); color: #fecaca; font-weight: 700; padding: 7px 12px;">
+              🧹 未登録・重複を一括整理
+            </button>
+            <button id="btn-refresh-cloud-data" class="btn btn-secondary btn-sm" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 700; padding: 7px 12px;">
               🔄 最新再取得
             </button>
-            <button id="btn-export-cloud-csv" class="btn btn-primary btn-sm" style="background: #10b981; border: none; color: #fff; font-weight: 800; padding: 8px 16px; box-shadow: 0 2px 8px rgba(16,185,129,0.4);">
+            <button id="btn-export-cloud-csv" class="btn btn-primary btn-sm" style="background: #10b981; border: none; color: #fff; font-weight: 800; padding: 7px 14px; box-shadow: 0 2px 8px rgba(16,185,129,0.4);">
               📥 全データ CSV出力
             </button>
           </div>
         </div>
 
+        <!-- 🎬 AIショート動画自動制作スタジオ ＆ 🌸 紹介先管理クイックバー（2カラム横並び） -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 18px;">
+          <!-- 🎬 AIスタジオバナー -->
+          <div style="background: linear-gradient(135deg, #1e1b4b, #312e81); border: 2px solid #6366f1; color: #fff; border-radius: 12px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 4px 14px rgba(99,102,241,0.2);">
+            <div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <strong style="font-size: 15px; font-weight: 800; color: #fff;">🎬 AIショート動画自動制作スタジオ</strong>
+                <span style="background: #ff2e7e; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px;">実機稼働</span>
+              </div>
+              <p style="margin: 4px 0 0; font-size: 11.5px; color: #c7d2fe; line-height: 1.4;">
+                30秒ショート動画（縦型9:16）を自動制作・書き出しできます。
+              </p>
+            </div>
+            <a href="../video-studio/index.html" target="_blank" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #ff2e7e, #e11d48); border: none; font-weight: 800; font-size: 12px; padding: 8px 14px; border-radius: 6px; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 8px rgba(255,46,126,0.35);">
+              今すぐ開く ↗
+            </a>
+          </div>
+
+          <!-- 🌸 紹介先企業・店舗の管理クイックバー -->
+          <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+            <div>
+              <strong style="color: #0747a6; font-size: 14px; display: block;">🌸 紹介先企業・店舗の受付管理</strong>
+              <span style="font-size: 11.5px; color: #64748b;">紹介先店舗の登録情報変更・配信停止・完成動画承認。</span>
+            </div>
+            <div style="display: flex; gap: 6px; white-space: nowrap;">
+              <a href="../spot/stop.html" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11.5px; font-weight: 700; color: #e11d48; border-color: #cbd5e1; background: #fff; text-decoration: none; padding: 6px 10px;">
+                🛑 停止
+              </a>
+              <a href="../spot/review.html" target="_blank" class="btn btn-primary btn-sm" style="font-size: 11.5px; font-weight: 800; background: #16a34a; border-color: #16a34a; color: #fff; text-decoration: none; padding: 6px 12px;">
+                🎬 承認 ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
         <!-- 💰 リアルタイム総合売上高 特大ハイライトバナー -->
-        <div style="background: linear-gradient(135deg, #1e1b4b, #312e81); border: 2px solid #818cf8; border-radius: 12px; padding: 18px 24px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(49,46,129,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+        <div style="background: linear-gradient(135deg, #1e1b4b, #312e81); border: 2px solid #818cf8; border-radius: 12px; padding: 18px 24px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(49,46,129,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
           <div>
             <div style="font-size: 12px; font-weight: 800; color: #a5b4fc; letter-spacing: 0.05em; text-transform: uppercase;">
               💎 ご縁ガール 全体総合売上高（B2B企業導入 ＋ B2C会員サブスク年間換算）
@@ -385,11 +263,11 @@
         </div>
 
         <!-- 🏢 B2B 企業・店舗 売上統計セクション -->
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 20px;">🏢</span>
-              <strong style="font-size: 15px; color: #0f172a; font-weight: 800;">参加企業・提携店舗 売上統計（B2B）</strong>
+              <span style="font-size: 18px;">🏢</span>
+              <strong style="font-size: 14.5px; color: #0f172a; font-weight: 800;">参加企業・提携店舗 売上統計（B2B）</strong>
               <span style="background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">公式パートナー</span>
             </div>
             <button class="btn btn-sm btn-secondary" onclick="document.querySelector('.nav-item[data-tab=sales]')?.click()" style="font-size: 11.5px; font-weight: 700; color: #0052cc;">
@@ -421,11 +299,11 @@
         </div>
 
         <!-- 👥 B2C ファン・一般会員数 ＆ サブスク売上統計セクション -->
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 20px;">👥</span>
-              <strong style="font-size: 15px; color: #0f172a; font-weight: 800;">一般会員・ファン会員数 ＆ サブスク売上統計（B2C）</strong>
+              <span style="font-size: 18px;">👥</span>
+              <strong style="font-size: 14.5px; color: #0f172a; font-weight: 800;">一般会員・ファン会員数 ＆ サブスク売上統計（B2C）</strong>
               <span style="background: #fdf2f8; color: #be185d; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">定期課金会員</span>
             </div>
             <button class="btn btn-sm btn-secondary" onclick="document.querySelector('.nav-item[data-tab=analytics]')?.click()" style="font-size: 11.5px; font-weight: 700; color: #be185d;">
@@ -455,7 +333,7 @@
           </div>
         </div>
 
-        <!-- KPIサマリーカード（クラウド件数内訳） -->
+        <!-- KPIサマリーカード（クラウド件数内訳 6大指標） -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px;">
           <div class="card" style="padding: 14px; border-left: 4px solid #0052cc; margin: 0;">
             <div style="font-size: 11px; color: #6b778c; font-weight: 700;">全クラウドデータ総数</div>
@@ -483,45 +361,101 @@
           </div>
         </div>
 
-        <!-- フィルタータブ ＆ 検索バー -->
-        <div class="card" style="margin-bottom: 20px; padding: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button class="btn btn-sm cloud-filter-btn active" data-filter="all" style="font-weight: 700; border-radius: 6px;">すべて (ALL)</button>
-              <button class="btn btn-sm cloud-filter-btn" data-filter="sales" style="font-weight: 800; border-radius: 6px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a;">💰 企業売上明細</button>
-              <button class="btn btn-sm cloud-filter-btn" data-filter="applications" style="font-weight: 700; border-radius: 6px;">🏢 企業本申込</button>
-              <button class="btn btn-sm cloud-filter-btn" data-filter="spots" style="font-weight: 700; border-radius: 6px;">🏪 近隣店舗・紹介先</button>
-              <button class="btn btn-sm cloud-filter-btn" data-filter="voice" style="font-weight: 700; border-radius: 6px;">🎙️ 自治体声優</button>
-              <button class="btn btn-sm cloud-filter-btn" data-filter="illustrators" style="font-weight: 700; border-radius: 6px;">🎨 イラストレーター</button>
-              <button class="btn btn-sm cloud-filter-btn" data-filter="members" style="font-weight: 700; border-radius: 6px;">👥 会員・ファン</button>
+        <!-- 外部サービス接続 ＆ 月別売上推移グラフ（2分割レイアウト） -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px;">
+          <!-- 外部サービス接続ステータスカード -->
+          <div style="background: #fffdf5; border: 1px solid #ffe399; border-radius: 10px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-weight: 800; font-size: 13px; color: #b8860b; display: flex; align-items: center; gap: 6px;">
+                <span>⚠️</span> 外部サービス接続・運用ステータス（システム監査）
+              </div>
+              <span style="font-size: 11px; background: #fff; border: 1px solid #ffe399; color: #b8860b; padding: 2px 8px; border-radius: 999px; font-weight: 700;">テスト・準備中モード</span>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <input type="text" id="cloud-data-search" placeholder="🔍 企業名・施設名・声優名・売上・IDで検索..." style="padding: 7px 14px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; width: 280px; outline: none;">
-              <span id="cloud-data-filtered-count" style="font-size: 12px; color: #6b778c; font-weight: 700; white-space: nowrap;">0 件 表示中</span>
+            <div style="display: grid; grid-template-columns: 1fr; gap: 8px; font-size: 12px; margin-top: 4px;">
+              <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;">
+                <div style="font-weight: 700; color: #333;">💳 クレジットカード決済 (Stripe)</div>
+                <div style="color: #de350b; font-size: 11px;">【未接続】テスト課金シミュレーション中</div>
+              </div>
+              <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;">
+                <div style="font-weight: 700; color: #333;">👁️ 外部AI画像認識 (Vision API)</div>
+                <div style="color: #b8860b; font-size: 11px;">【未接続】GPS距離判定＋カメラ枠照合モード</div>
+              </div>
+              <div style="background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #eee;" id="admin-firebase-status-box">
+                <div style="font-weight: 700; color: #333;">🔥 Firebase 本番DB (goengirl-95ce6)</div>
+                <div style="color: #00875a; font-size: 11px; font-weight: 700;" id="admin-firebase-status-text">【稼働中】Blazeプラン / Firestore リアルタイム同期中</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Sales Trend Chart -->
+          <div class="card-panel" style="margin: 0;">
+            <div class="card-panel-header">
+              <div class="card-panel-title">📊 2026年度 月別売上推移（初期導入費 + 月額PR配信）</div>
+              <span style="font-size: 11.5px; color: var(--admin-text-muted);">単位: 千円</span>
+            </div>
+            <div class="chart-container" id="sales-chart-container">
+              <!-- Rendered dynamically by JS -->
             </div>
           </div>
         </div>
 
-        <!-- メインデータテーブル -->
-        <div class="card" style="padding: 0; overflow: hidden; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
-          <div class="data-table-wrap">
-            <table class="data-table" style="width: 100%; border-collapse: collapse;">
-              <thead style="background: #f4f5f7; border-bottom: 2px solid #ebecf0;">
-                <tr>
-                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">カテゴリー</th>
-                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">名称 / 概要</th>
-                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">クラウド ID</th>
-                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">登録・更新日時</th>
-                  <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">ステータス</th>
-                  <th style="padding: 12px 14px; text-align: right; font-size: 12px; color: #505f79;">操作</th>
-                </tr>
-              </thead>
-              <tbody id="cloud-data-tbody">
-                <!-- 動的描画 -->
-              </tbody>
-            </table>
+        <!-- 🌐 クラウド全データ リアルタイム台帳セクション -->
+        <div style="margin-bottom: 20px;">
+          <!-- フィルタータブ ＆ 検索バー -->
+          <div class="card" style="margin-bottom: 12px; padding: 14px 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button class="btn btn-sm cloud-filter-btn active" data-filter="all" style="font-weight: 700; border-radius: 6px;">すべて (ALL)</button>
+                <button class="btn btn-sm cloud-filter-btn" data-filter="sales" style="font-weight: 800; border-radius: 6px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a;">💰 企業売上明細</button>
+                <button class="btn btn-sm cloud-filter-btn" data-filter="applications" style="font-weight: 700; border-radius: 6px;">🏢 企業本申込</button>
+                <button class="btn btn-sm cloud-filter-btn" data-filter="spots" style="font-weight: 700; border-radius: 6px;">🏪 近隣店舗・紹介先</button>
+                <button class="btn btn-sm cloud-filter-btn" data-filter="voice" style="font-weight: 700; border-radius: 6px;">🎙️ 自治体声優</button>
+                <button class="btn btn-sm cloud-filter-btn" data-filter="illustrators" style="font-weight: 700; border-radius: 6px;">🎨 イラストレーター</button>
+                <button class="btn btn-sm cloud-filter-btn" data-filter="members" style="font-weight: 700; border-radius: 6px;">👥 会員・ファン</button>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <input type="text" id="cloud-data-search" placeholder="🔍 企業名・施設名・声優名・売上・IDで検索..." style="padding: 7px 14px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; width: 280px; outline: none;">
+                <span id="cloud-data-filtered-count" style="font-size: 12px; color: #6b778c; font-weight: 700; white-space: nowrap;">0 件 表示中</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- メインデータテーブル -->
+          <div class="card" style="padding: 0; overflow: hidden; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+            <div class="data-table-wrap">
+              <table class="data-table" style="width: 100%; border-collapse: collapse;">
+                <thead style="background: #f4f5f7; border-bottom: 2px solid #ebecf0;">
+                  <tr>
+                    <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">カテゴリー</th>
+                    <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">名称 / 概要</th>
+                    <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">クラウド ID</th>
+                    <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">登録・更新日時</th>
+                    <th style="padding: 12px 14px; text-align: left; font-size: 12px; color: #505f79;">ステータス</th>
+                    <th style="padding: 12px 14px; text-align: right; font-size: 12px; color: #505f79;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="cloud-data-tbody">
+                  <!-- 動的描画 -->
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
+
+        <!-- 既存のKPI Cards（admin.js 互換性用の hidden コンテナ） -->
+        <div style="display: none;">
+          <div id="kpi-company-count">0 社</div>
+          <div id="kpi-company-sub"></div>
+          <div id="kpi-panel-count">0 台</div>
+          <div id="kpi-panel-sub"></div>
+          <div id="kpi-total-revenue">¥0</div>
+          <div id="kpi-monthly-mrr"></div>
+          <div id="kpi-renewal-rate">0%</div>
+          <div id="kpi-renewal-sub"></div>
+          <div id="kpi-spot-registration-count">0 件</div>
+          <table><tbody id="table-dashboard-companies"></tbody></table>
+        </div>
+
       </section>
 
       <!-- 2. COMPANIES TAB -->
