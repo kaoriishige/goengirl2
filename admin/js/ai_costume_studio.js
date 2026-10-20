@@ -286,8 +286,16 @@ const INDUSTRY_DESIGN_RULES = {
  */
 function generateAICostumeProposals(input) {
   const allChars = getAllParentCharacters();
-  const charId = input.characterId || "CHAR_MILK";
-  const char = allChars[charId] || allChars.CHAR_MILK || GOEN_CHAR_IDENTITIES.CHAR_MILK;
+  let char = input.character;
+  if (!char) {
+    const charId = input.characterId || "CHAR_MILK";
+    char = allChars[charId] || allChars.CHAR_MILK || GOEN_CHAR_IDENTITIES.CHAR_MILK;
+  }
+  // カスタムキャラ用 fixedPrompt の安全な補完
+  if (!char.fixedPrompt) {
+    const featStr = char.features?.hair || char.features?.face || "";
+    char.fixedPrompt = `masterpiece, 1girl, solo, ${char.name}, ${featStr}, identical facial features and hairstyle strictly preserved, exact same hair and face`;
+  }
   
   const industryKey = input.industryKey || "hotel";
   const rules = INDUSTRY_DESIGN_RULES[industryKey] || INDUSTRY_DESIGN_RULES.general;
@@ -385,29 +393,101 @@ function renderAICostumeStudio(containerId = "tab-ai-costume-studio") {
           <span>⚙️</span> 親（基本体）＆ 店舗特徴入力
         </h3>
 
-        <!-- ① 親（基本体）キャラクター選択 -->
-        <div style="margin-bottom: 14px;">
-          <label style="font-weight: 800; font-size: 13px; color: #172b4d; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-            <span>👑 1. 親（基本体）キャラクター <span style="color:#de350b;">*</span></span>
-            <span style="font-size: 10px; background: #e3fcef; color: #006644; padding: 1px 6px; border-radius: 4px;">顔・髪型固定</span>
-          </label>
-          <select id="costume-char-select" style="width: 100%; padding: 8px 12px; border: 2px solid #6554c0; border-radius: 6px; font-size: 13px; font-weight: 700; background: #fafbfc;" onchange="updateStudioCharPreview(this.value)">
-            ${charKeys.map(k => {
-              const c = allChars[k];
-              return `<option value="${c.id}">${c.pref || ''} ${c.region}: ${c.name} (${c.nameEn || ''})</option>`;
-            }).join('')}
-          </select>
+        <!-- ① 親（基本体）キャラクター選択＆自由入力設定 -->
+        <div style="margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <label style="font-weight: 800; font-size: 13px; color: #172b4d;">
+              👑 1. 親（基本体）キャラクター <span style="color:#de350b;">*</span>
+            </label>
+            <div style="display: flex; gap: 4px;">
+              <button type="button" class="btn btn-sm" id="btn-mode-preset" onclick="switchCharMode('preset')" style="font-size: 10.5px; padding: 2px 8px; border-radius: 4px; font-weight: 700; background: #6554c0; color: #fff; border: 1px solid #6554c0;">
+                選んで設定
+              </button>
+              <button type="button" class="btn btn-sm" id="btn-mode-custom" onclick="switchCharMode('custom')" style="font-size: 10.5px; padding: 2px 8px; border-radius: 4px; font-weight: 700; background: #f4f5f7; color: #42526e; border: 1px solid #dfe1e6;">
+                ✏️ 自由入力・画像追加
+              </button>
+            </div>
+          </div>
+
+          <!-- プリセット選択プルダウン -->
+          <div id="costume-char-select-wrap" style="margin-bottom: 10px;">
+            <select id="costume-char-select" style="width: 100%; padding: 8px 12px; border: 2px solid #6554c0; border-radius: 6px; font-size: 13px; font-weight: 700; background: #fafbfc;" onchange="handleStudioCharSelect(this.value)">
+              <optgroup label="✨ 公式プリセットキャラクター">
+                ${charKeys.map(k => {
+                  const c = allChars[k];
+                  return `<option value="${c.id}">${c.pref || ''} ${c.region}: ${c.name} (${c.nameEn || ''})</option>`;
+                }).join('')}
+              </optgroup>
+              <option value="__CUSTOM__">✏️ 【自由入力】新規・オリジナルキャラクターを直接入力</option>
+            </select>
+          </div>
+
+          <!-- 親キャラクター詳細・自由編集フィールド（名前・地域・特徴・画像を自由調整） -->
+          <div id="costume-char-custom-fields" style="background: #fdfbf7; border: 1px solid #e9dfc4; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+            <div style="font-size: 11px; font-weight: 800; color: #8f6b00; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+              <span>📝 親キャラクター情報の直接入力・調整</span>
+              <span style="font-size: 10px; color: #006644; background: #e3fcef; padding: 1px 6px; border-radius: 4px;">自由編集可能</span>
+            </div>
+
+            <!-- 名前と地域 -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+              <div>
+                <label style="font-size: 11px; font-weight: 700; color: #42526e; display: block; margin-bottom: 2px;">キャラクター名 <span style="color:#de350b;">*</span></label>
+                <input type="text" id="studio-char-name-input" value="狩野みるく" placeholder="例: 狩野みるく" style="width: 100%; padding: 6px 8px; border: 1px solid #c1c7d0; border-radius: 4px; font-size: 12px; font-weight: 700; box-sizing: border-box;" oninput="syncCustomCharData()">
+              </div>
+              <div>
+                <label style="font-size: 11px; font-weight: 700; color: #42526e; display: block; margin-bottom: 2px;">地域・所属 <span style="color:#de350b;">*</span></label>
+                <input type="text" id="studio-char-region-input" value="那須塩原市" placeholder="例: 那須塩原市" style="width: 100%; padding: 6px 8px; border: 1px solid #c1c7d0; border-radius: 4px; font-size: 12px; box-sizing: border-box;" oninput="syncCustomCharData()">
+              </div>
+            </div>
+
+            <!-- 顔・髪型の特徴（AIプロンプト固定用） -->
+            <div style="margin-bottom: 8px;">
+              <label style="font-size: 11px; font-weight: 700; color: #42526e; display: block; margin-bottom: 2px;">顔・髪型・容姿の特徴（固定アイデンティティ）</label>
+              <input type="text" id="studio-char-features-input" value="丸顔 / 金髪ハーフアップ（ピンクリボン） / 碧眼" placeholder="例: 黒髪ストレートロング、ツツジの髪飾り、藤紫色の瞳" style="width: 100%; padding: 6px 8px; border: 1px solid #c1c7d0; border-radius: 4px; font-size: 11.5px; box-sizing: border-box;" oninput="syncCustomCharData()">
+            </div>
+
+            <!-- 画像設定（ファイルアップロード / 画像URL / クイック選択） -->
+            <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #dcd2f5;">
+              <label style="font-size: 11px; font-weight: 700; color: #42526e; display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                <span>🖼️ キャラクター画像の設定</span>
+                <span id="char-image-status" style="font-size: 10px; color: #6554c0;">PCから選択 または URL</span>
+              </label>
+              
+              <!-- ファイルアップロード用隠しinputとボタン -->
+              <input type="file" id="studio-char-file-input" accept="image/*" style="display:none;" onchange="handleCharImageUpload(event)">
+              <div style="display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-sm btn-secondary" style="font-size: 11px; padding: 4px 10px; font-weight: 700; background: #6554c0; color: #fff; border: none; border-radius: 4px; display: flex; align-items: center; gap: 4px;" onclick="document.getElementById('studio-char-file-input').click()">
+                  <span>📁</span> 画像ファイルを選択
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" style="font-size: 11px; padding: 4px 8px; font-weight: 600;" onclick="clearCustomCharImage()">
+                  クリア
+                </button>
+              </div>
+
+              <!-- URL入力欄 -->
+              <div style="position: relative;">
+                <input type="text" id="studio-char-image-url" value="../assets/karino-milk.png" placeholder="画像URLまたはファイルパス (../assets/...)" style="width: 100%; padding: 5px 8px; border: 1px solid #c1c7d0; border-radius: 4px; font-size: 11px; box-sizing: border-box;" oninput="handleCharImageUrlInput(this.value)">
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- 親（基本体）の固定仕様カード（顔・髪型・プロフィール完全継承） -->
+        <!-- 親（基本体）の現在プレビューカード（顔・髪型・画像表示） -->
         <div id="costume-char-card" style="background: linear-gradient(135deg, #f8f6fc 0%, #f0ecfa 100%); border: 1px solid #dcd2f5; border-radius: 8px; padding: 12px; margin-bottom: 18px; display: flex; gap: 12px; align-items: center;">
-          <img id="studio-char-thumb" src="../assets/karino-milk.png" alt="狩野みるく" style="width: 64px; height: 80px; border-radius: 6px; object-fit: cover; border: 2px solid #6554c0; background: #fff;">
+          <div style="position: relative; width: 68px; height: 84px; flex-shrink: 0;">
+            <img id="studio-char-thumb" src="../assets/karino-milk.png" alt="親キャラクター" style="width: 100%; height: 100%; border-radius: 6px; object-fit: cover; border: 2px solid #6554c0; background: #fff;">
+            <button type="button" title="画像を変更" onclick="document.getElementById('studio-char-file-input').click()" style="position: absolute; bottom: -4px; right: -4px; background: #403294; color: #fff; border: 2px solid #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center;">📷</button>
+          </div>
           <div style="font-size: 11.5px; color: #42526e; line-height: 1.45; flex: 1; min-width: 0;">
-            <strong id="studio-char-name" style="font-size: 14px; color: #403294; display: block;">狩野みるく</strong>
-            <span id="studio-char-catch" style="color: #6b778c; font-size: 10.5px; display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">生乳生産本州一！元気と湯けむりを届けるみるくちゃん</span>
-            <div id="studio-char-features" style="color: #172b4d; font-weight: 600; margin-top: 3px;">丸顔 / 金髪ハーフアップ / 碧眼</div>
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <strong id="studio-char-name" style="font-size: 14px; color: #403294;">狩野みるく</strong>
+              <span id="studio-char-region-badge" style="font-size: 10px; background: #ede8fa; color: #403294; padding: 1px 6px; border-radius: 4px; font-weight: 700;">那須塩原市</span>
+            </div>
+            <span id="studio-char-catch" style="color: #6b778c; font-size: 10.5px; display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; margin-top: 2px;">生乳生産本州一！元気と湯けむりを届けるみるくちゃん</span>
+            <div id="studio-char-features" style="color: #172b4d; font-weight: 600; margin-top: 3px; font-size: 11px;">丸顔 / 金髪ハーフアップ / 碧眼</div>
             <span style="display: inline-block; margin-top: 4px; color: #006644; background: #e3fcef; padding: 1px 6px; border-radius: 3px; font-weight: 800; font-size: 10px;">
-              🔒 名前・顔・髪型は100%固定
+              🔒 名前・顔・髪型・画像を固定して衣装のみAI提案
             </span>
           </div>
         </div>
@@ -514,27 +594,222 @@ function renderAICostumeStudio(containerId = "tab-ai-costume-studio") {
 }
 
 /**
- * キャラクター選択変更時のプレビュー更新
+ * 親キャラクター選択モード切替（プリセット / 自由入力）
+ */
+function switchCharMode(mode) {
+  const btnPreset = document.getElementById('btn-mode-preset');
+  const btnCustom = document.getElementById('btn-mode-custom');
+  const selectEl = document.getElementById('costume-char-select');
+
+  if (mode === 'custom') {
+    if (btnPreset) {
+      btnPreset.style.background = '#f4f5f7';
+      btnPreset.style.color = '#42526e';
+      btnPreset.style.border = '1px solid #dfe1e6';
+    }
+    if (btnCustom) {
+      btnCustom.style.background = '#6554c0';
+      btnCustom.style.color = '#fff';
+      btnCustom.style.border = '1px solid #6554c0';
+    }
+    if (selectEl) {
+      selectEl.value = '__CUSTOM__';
+    }
+    // フォーカス
+    const nameInput = document.getElementById('studio-char-name-input');
+    if (nameInput) {
+      if (nameInput.value === '狩野みるく' || nameInput.value === '') {
+        nameInput.value = '';
+        nameInput.placeholder = '例: 那須 陽葵 (オリジナルキャラ名)';
+      }
+      nameInput.focus();
+    }
+    const regInput = document.getElementById('studio-char-region-input');
+    if (regInput && (regInput.value === '那須塩原市' || regInput.value === '')) {
+      regInput.value = '';
+      regInput.placeholder = '例: 那須塩原市 / 仙台市 / 自社企画';
+    }
+    syncCustomCharData();
+  } else {
+    if (btnPreset) {
+      btnPreset.style.background = '#6554c0';
+      btnPreset.style.color = '#fff';
+      btnPreset.style.border = '1px solid #6554c0';
+    }
+    if (btnCustom) {
+      btnCustom.style.background = '#f4f5f7';
+      btnCustom.style.color = '#42526e';
+      btnCustom.style.border = '1px solid #dfe1e6';
+    }
+    if (selectEl && selectEl.value === '__CUSTOM__') {
+      selectEl.value = 'CHAR_MILK';
+    }
+    if (selectEl) {
+      handleStudioCharSelect(selectEl.value);
+    }
+  }
+}
+
+/**
+ * プリセットプルダウン選択時の処理
+ */
+function handleStudioCharSelect(val) {
+  if (val === '__CUSTOM__') {
+    switchCharMode('custom');
+    return;
+  }
+  const allChars = getAllParentCharacters();
+  const char = allChars[val] || allChars.CHAR_MILK || GOEN_CHAR_IDENTITIES.CHAR_MILK;
+
+  // 入力フォームへ値を反映
+  const nameInput = document.getElementById('studio-char-name-input');
+  const regInput = document.getElementById('studio-char-region-input');
+  const featInput = document.getElementById('studio-char-features-input');
+  const urlInput = document.getElementById('studio-char-image-url');
+
+  if (nameInput) nameInput.value = char.name;
+  if (regInput) regInput.value = char.region;
+  if (featInput) featInput.value = `${char.features?.hair || ''} / ${char.features?.face || ''}`.trim() || '公式固有ヘアスタイル・表情';
+  if (urlInput) urlInput.value = char.image;
+
+  // モードボタンスタイル更新
+  const btnPreset = document.getElementById('btn-mode-preset');
+  const btnCustom = document.getElementById('btn-mode-custom');
+  if (btnPreset) {
+    btnPreset.style.background = '#6554c0';
+    btnPreset.style.color = '#fff';
+    btnPreset.style.border = '1px solid #6554c0';
+  }
+  if (btnCustom) {
+    btnCustom.style.background = '#f4f5f7';
+    btnCustom.style.color = '#42526e';
+    btnCustom.style.border = '1px solid #dfe1e6';
+  }
+
+  syncCustomCharData();
+}
+
+/**
+ * カスタム入力フィールドの変更をプレビューカードに同期
+ */
+function syncCustomCharData() {
+  const nameVal = document.getElementById('studio-char-name-input')?.value.trim() || '新規キャラクター';
+  const regVal = document.getElementById('studio-char-region-input')?.value.trim() || '新規地域';
+  const featVal = document.getElementById('studio-char-features-input')?.value.trim() || '固有の顔立ち・髪型';
+  const imgUrlVal = document.getElementById('studio-char-image-url')?.value.trim() || '../assets/karino-milk.png';
+
+  const nameEl = document.getElementById('studio-char-name');
+  const regBadge = document.getElementById('studio-char-region-badge');
+  const featEl = document.getElementById('studio-char-features');
+  const catchEl = document.getElementById('studio-char-catch');
+  const thumbEl = document.getElementById('studio-char-thumb');
+
+  if (nameEl) nameEl.textContent = nameVal;
+  if (regBadge) regBadge.textContent = regVal;
+  if (featEl) featEl.textContent = featVal;
+  if (catchEl) catchEl.textContent = `${regVal}を守護するアンバサダーガール「${nameVal}」`;
+  if (thumbEl) thumbEl.src = imgUrlVal;
+}
+
+/**
+ * キャラクター画像ファイルのアップロード処理（PCから選択）
+ */
+function handleCharImageUpload(event) {
+  const file = event.target?.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    const urlInput = document.getElementById('studio-char-image-url');
+    const thumbEl = document.getElementById('studio-char-thumb');
+    const statusEl = document.getElementById('char-image-status');
+
+    if (urlInput) urlInput.value = dataUrl;
+    if (thumbEl) thumbEl.src = dataUrl;
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:#00875a; font-weight:800;">✅ 画像を読み込みました (${file.name})</span>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+/**
+ * 画像URL直接入力処理
+ */
+function handleCharImageUrlInput(val) {
+  const thumbEl = document.getElementById('studio-char-thumb');
+  const statusEl = document.getElementById('char-image-status');
+  if (thumbEl && val) {
+    thumbEl.src = val;
+  }
+  if (statusEl) {
+    statusEl.textContent = 'URLから画像を設定中';
+  }
+}
+
+/**
+ * 画像クリア
+ */
+function clearCustomCharImage() {
+  const urlInput = document.getElementById('studio-char-image-url');
+  const fileInput = document.getElementById('studio-char-file-input');
+  const thumbEl = document.getElementById('studio-char-thumb');
+  const statusEl = document.getElementById('char-image-status');
+
+  if (urlInput) urlInput.value = '../assets/karino-milk.png';
+  if (fileInput) fileInput.value = '';
+  if (thumbEl) thumbEl.src = '../assets/karino-milk.png';
+  if (statusEl) statusEl.textContent = '初期画像にリセットしました';
+}
+
+/**
+ * 現在アクティブな親キャラクターオブジェクトを生成・取得
+ */
+function getActiveStudioCharacter() {
+  const selectVal = document.getElementById('costume-char-select')?.value || 'CHAR_MILK';
+  const nameVal = document.getElementById('studio-char-name-input')?.value.trim() || '狩野みるく';
+  const regVal = document.getElementById('studio-char-region-input')?.value.trim() || '那須塩原市';
+  const featVal = document.getElementById('studio-char-features-input')?.value.trim() || '丸顔 / 金髪ハーフアップ / 碧眼';
+  const imgUrl = document.getElementById('studio-char-image-url')?.value.trim() || '../assets/karino-milk.png';
+
+  const allChars = getAllParentCharacters();
+  const baseChar = (selectVal !== '__CUSTOM__' && allChars[selectVal]) ? allChars[selectVal] : null;
+
+  return {
+    id: selectVal === '__CUSTOM__' ? `CUSTOM_${Date.now()}` : selectVal,
+    name: nameVal,
+    region: regVal,
+    pref: baseChar?.pref || regVal,
+    nameEn: baseChar?.nameEn || nameVal,
+    image: imgUrl,
+    cv: baseChar?.cv || '選定中',
+    features: {
+      face: featVal,
+      hair: featVal,
+      height: baseChar?.features?.height || '158cm',
+      charm: '親キャラクター固有の笑顔'
+    },
+    profile: {
+      catchphrase: `${regVal}公式守護ガール ${nameVal}`,
+      specialty: regVal
+    },
+    fixedPrompt: `masterpiece, 1girl, solo, ${nameVal}, ${featVal}, identical facial features and hairstyle strictly preserved, exact same hair and face`
+  };
+}
+
+/**
+ * 旧関数との後方互換
  */
 function updateStudioCharPreview(charId) {
-  const allChars = getAllParentCharacters();
-  const char = allChars[charId] || allChars.CHAR_MILK || GOEN_CHAR_IDENTITIES.CHAR_MILK;
-  const thumbEl = document.getElementById('studio-char-thumb');
-  const nameEl = document.getElementById('studio-char-name');
-  const catchEl = document.getElementById('studio-char-catch');
-  const featEl = document.getElementById('studio-char-features');
-
-  if (thumbEl) thumbEl.src = char.image;
-  if (nameEl) nameEl.textContent = `${char.name}（${char.region}）`;
-  if (catchEl) catchEl.textContent = char.profile?.catchphrase || `${char.region}公式守護ガール`;
-  if (featEl) featEl.textContent = `${(char.features?.hair || '').split('、')[0]} / ${(char.features?.face || '').split('、')[0]}`;
+  handleStudioCharSelect(charId);
 }
 
 /**
  * AI生成の実行
  */
 function executeAICostumeGeneration() {
-  const charId = document.getElementById('costume-char-select')?.value || 'CHAR_MILK';
+  const activeChar = getActiveStudioCharacter();
   const shopName = document.getElementById('costume-shop-name')?.value.trim() || '提携企業・店舗';
   const industryKey = document.getElementById('costume-industry-select')?.value || 'hotel';
   const themeColor = document.getElementById('costume-theme-color')?.value || '#1a365d';
@@ -542,7 +817,8 @@ function executeAICostumeGeneration() {
   const costumeImageWish = document.getElementById('costume-image-wish')?.value.trim() || '';
 
   const result = generateAICostumeProposals({
-    characterId: charId,
+    character: activeChar,
+    characterId: activeChar.id,
     shopName,
     industryKey,
     themeColor,
@@ -858,10 +1134,10 @@ function confirmCostumeDecision(shopName, costumeTitle, charName, charId, munId,
           industry: currentActiveCostumeResult?.industry || "提携店舗",
           industryKey: currentActiveCostumeResult?.industryKey || "general",
           contact: "ご担当者様",
-          region: targetMun ? targetMun.region : "栃木県",
+          region: targetMun ? targetMun.region : (currentActiveCostumeResult?.character?.region || "新規地域"),
           character: charName,
-          charId: charId || "CHAR_MILK",
-          charImg: targetMun?.image || "../assets/karino-milk.png",
+          charId: charId || currentActiveCostumeResult?.character?.id || "CUSTOM",
+          charImg: targetMun?.image || currentActiveCostumeResult?.character?.image || "../assets/karino-milk.png",
           currentStep: 4, // STEP 04 作画依頼中
           costumeDecided: true,
           costumeTitle: costumeTitle,
@@ -943,3 +1219,10 @@ window.confirmCostumeDecision = confirmCostumeDecision;
 window.printActiveCostumeProposal = printActiveCostumeProposal;
 window.generateAICostumeProposals = generateAICostumeProposals;
 window.getAllParentCharacters = getAllParentCharacters;
+window.switchCharMode = switchCharMode;
+window.handleStudioCharSelect = handleStudioCharSelect;
+window.syncCustomCharData = syncCustomCharData;
+window.handleCharImageUpload = handleCharImageUpload;
+window.handleCharImageUrlInput = handleCharImageUrlInput;
+window.clearCustomCharImage = clearCustomCharImage;
+window.getActiveStudioCharacter = getActiveStudioCharacter;
