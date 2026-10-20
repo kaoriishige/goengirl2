@@ -1476,18 +1476,25 @@
       <form id="form-supplier">
         <input type="hidden" id="supplier-edit-id">
         <div class="modal-body">
+          <!-- 配送フロー案内バナー -->
+          <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; font-size: 11.5px; color: #166534; line-height: 1.5;">
+            <strong>📦 登録業者の配送フロー区分：</strong><br>
+            ・<strong>【🪧 パネル製作会社】</strong>：完成後、参加企業・店舗へ<strong>【直接直送（郵送・宅配便）】</strong>します。<br>
+            ・<strong>【🛍️ グッズ制作会社】</strong>：工場から<strong>【就労支援施設へ送付】</strong>し、施設で個別包装・検品後、参加店舗へ郵送します。
+          </div>
+
           <div class="form-group">
             <label for="supplier-name">業者・工場名 <span style="color:red;">*</span></label>
-            <input type="text" id="supplier-name" required placeholder="例: 株式会社大日本サイン印刷 工場" style="width: 100%; font-size: 13px; padding: 6px;">
+            <input type="text" id="supplier-name" required placeholder="例: 株式会社大日本サイン印刷 工場、株式会社東京アクリル工房" style="width: 100%; font-size: 13px; padding: 6px;">
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group">
-              <label for="supplier-category">製造カテゴリ <span style="color:red;">*</span></label>
-              <select id="supplier-category" required style="width: 100%; font-size: 13px; padding: 6px;">
-                <option value="パネル印刷（等身大/SD）">パネル印刷（等身大/SD）</option>
-                <option value="グッズ製造（アクリル/缶バッジ）">グッズ製造（アクリル/缶バッジ）</option>
-                <option value="印刷物（御朱印/絵馬/POP）">印刷物（御朱印/絵馬/POP）</option>
-                <option value="包装資材（OPP袋/台紙）">包装資材（OPP袋/台紙）</option>
+              <label for="supplier-category">製造カテゴリ ＆ 配送ルート <span style="color:red;">*</span></label>
+              <select id="supplier-category" required style="width: 100%; font-size: 12.5px; padding: 6px;">
+                <option value="パネル印刷（等身大/SD）">🪧 パネル製作（完成後、店舗へ直接郵送）</option>
+                <option value="グッズ製造（アクリル/缶バッジ）">🛍️ グッズ制作（就労支援へ送付 ➔ 包装後店舗へ郵送）</option>
+                <option value="印刷物（御朱印/絵馬/POP）">📜 印刷物（ご縁印/絵馬 ➔ 就労支援でセット後店舗へ）</option>
+                <option value="包装資材（OPP袋/台紙）">📦 包装資材（就労支援施設へ直接納品）</option>
               </select>
             </div>
             <div class="form-group">
@@ -1501,7 +1508,7 @@
           </div>
           <div class="form-group">
             <label for="supplier-note">備考・特記事項（同梱指示ルール等）</label>
-            <input type="text" id="supplier-note" placeholder="例: 就労支援施設宛て納品時に店舗送り状同梱必須" style="width: 100%; font-size: 13px; padding: 6px;">
+            <input type="text" id="supplier-note" placeholder="例: 就労支援施設宛て納品時に店舗送り状同梱必須、等身大パネル直送時ヤマト便利用" style="width: 100%; font-size: 13px; padding: 6px;">
           </div>
         </div>
         <div class="modal-footer">
