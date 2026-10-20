@@ -60,8 +60,8 @@
       <button class="nav-item" data-tab="panels">
         <span class="nav-icon">🪧</span> パネル設置情報
       </button>
-      <button class="nav-item" data-tab="goods">
-        <span class="nav-icon">🛍️</span> グッズ情報・在庫
+      <button class="nav-item" data-tab="goods" style="background: rgba(16, 185, 129, 0.1); border-left: 3px solid #10b981; font-weight: 700;">
+        <span class="nav-icon">🛍️</span> グッズ在庫 ＆ 就労支援サプライチェーン
       </button>
       <button class="nav-item" data-tab="analytics">
         <span class="nav-icon">👥</span> 会員・ファン分析 (要件20)
@@ -79,9 +79,6 @@
         <span class="nav-icon">🎙️</span> 声優・音声登録管理（設計）
       </button>
 
-      <button class="nav-item" data-tab="supply-chain">
-        <span class="nav-icon">🏭</span> サプライチェーン・就労支援
-      </button>
       <button class="nav-item" data-tab="meetings">
         <span class="nav-icon">📅</span> オンライン面談スケジュール
       </button>
@@ -628,12 +625,38 @@
         </div>
       </section>
 
-      <!-- 6. GOODS TAB -->
+      <!-- 6. GOODS ＆ SUPPLY CHAIN TAB（グッズ在庫＆就労支援サプライチェーン統合タブ） -->
       <section class="tab-pane" id="tab-goods">
-        <div class="card-panel">
+        <!-- 概要バナー -->
+        <div style="background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; border-radius: 12px; padding: 18px 24px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; box-shadow: 0 2px 10px rgba(6,95,70,0.06);">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 24px;">🛍️</span>
+              <h2 style="font-size: 18px; font-weight: 800; color: #065f46; margin: 0;">
+                公式キャラクターグッズ在庫 ＆ 就労支援サプライチェーン統合管理
+              </h2>
+            </div>
+            <p style="font-size: 12px; color: #047857; margin: 6px 0 0; line-height: 1.6;">
+              公式グッズ13品目の本部在庫・単価マスター管理から、就労支援施設での個別包装・検品、提携店舗への配送進捗までを一元管理します。
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal()" style="font-weight: 700;">
+              ＋ 発注業者を登録
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="openAddFacilityModal()" style="font-weight: 700; background: #047857; border-color: #047857;">
+              ＋ 就労支援施設を登録
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. 公式キャラクターグッズ 在庫・卸売管理テーブル（13品目） -->
+        <div class="card-panel" style="margin-bottom: 24px;">
           <div class="card-panel-header">
-            <div class="card-panel-title">公式キャラクターグッズ 在庫・卸売管理</div>
-            <span style="font-size: 13px; color: var(--admin-text-muted);">取扱店での販売状況・在庫数</span>
+            <div>
+              <div class="card-panel-title">🛍️ 公式キャラクターグッズ 在庫・価格マスター（全13品目）</div>
+              <span style="font-size: 12px; color: var(--admin-text-muted);">木製グッズ、縁起物、アクリル製、ご縁印のサイズ・卸値・定価・本部在庫数</span>
+            </div>
           </div>
           <div class="data-table-wrap">
             <table class="data-table">
@@ -651,6 +674,147 @@
               </thead>
               <tbody id="table-goods-body">
                 <!-- Rendered by admin.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. 店舗ごとのパネル＆グッズ自動発注・配送追跡 -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📦 店舗ごとのパネル＆グッズ自動発注・配送追跡ボード</h3>
+              <p class="card-subtitle">契約店舗ごとのパネル直送進捗および就労支援施設でのグッズ個別包装・配送状況</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-primary btn-sm" onclick="exportSupplyChainEdiCsv()" style="background:#047857; border-color:#047857; font-weight:700;">🖨️ 印刷工場 EDI入稿データ一括出力（CSV）</button>
+              <button class="btn btn-primary btn-sm" onclick="syncPartnerStoreOrders()" style="font-weight:700;">📥 提携店舗の発注を自動同期</button>
+              <button class="btn btn-secondary btn-sm" onclick="renderSupplyChainTracking()">🔄 更新</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>提携店舗名 / 所在地</th>
+                  <th>担当 就労支援施設</th>
+                  <th>🪧 パネル製作・配送状況</th>
+                  <th>🛍️ グッズ製造・包装・配送状況</th>
+                  <th>発注指示書</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-supply-chain-tracking">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. 都道府県・市町村別 就労支援施設マスター管理 -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🤝 地域別 提携就労支援施設マスター（福祉連携・包装拠点）</h3>
+              <p class="card-subtitle">全国の市町村ごとにグッズの個別包装・検品・店舗出荷を担当する福祉作業所</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <select id="filter-facility-pref" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;" onchange="renderFacilityMaster()">
+                <option value="ALL">すべての都道府県（全国）</option>
+                <option value="北海道">北海道</option>
+                <option value="青森県">青森県</option>
+                <option value="岩手県">岩手県</option>
+                <option value="宮城県">宮城県</option>
+                <option value="秋田県">秋田県</option>
+                <option value="山形県">山形県</option>
+                <option value="福島県">福島県</option>
+                <option value="茨城県">茨城県</option>
+                <option value="栃木県">栃木県</option>
+                <option value="群馬県">群馬県</option>
+                <option value="埼玉県">埼玉県</option>
+                <option value="千葉県">千葉県</option>
+                <option value="東京都">東京都</option>
+                <option value="神奈川県">神奈川県</option>
+                <option value="新潟県">新潟県</option>
+                <option value="富山県">富山県</option>
+                <option value="石川県">石川県</option>
+                <option value="福井県">福井県</option>
+                <option value="山梨県">山梨県</option>
+                <option value="長野県">長野県</option>
+                <option value="岐阜県">岐阜県</option>
+                <option value="静岡県">静岡県</option>
+                <option value="愛知県">愛知県</option>
+                <option value="三重県">三重県</option>
+                <option value="滋賀県">滋賀県</option>
+                <option value="京都府">京都府</option>
+                <option value="大阪府">大阪府</option>
+                <option value="兵庫県">兵庫県</option>
+                <option value="奈良県">奈良県</option>
+                <option value="和歌山県">和歌山県</option>
+                <option value="鳥取県">鳥取県</option>
+                <option value="島根県">島根県</option>
+                <option value="岡山県">岡山県</option>
+                <option value="広島県">広島県</option>
+                <option value="山口県">山口県</option>
+                <option value="徳島県">徳島県</option>
+                <option value="香川県">香川県</option>
+                <option value="愛媛県">愛媛県</option>
+                <option value="高知県">高知県</option>
+                <option value="福岡県">福岡県</option>
+                <option value="佐賀県">佐賀県</option>
+                <option value="長崎県">長崎県</option>
+                <option value="熊本県">熊本県</option>
+                <option value="大分県">大分県</option>
+                <option value="宮崎県">宮崎県</option>
+                <option value="鹿児島県">鹿児島県</option>
+                <option value="沖縄県">沖縄県</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="openAddFacilityModal()">＋ 施設を追加</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>地域（都道府県 / 市区町村）</th>
+                  <th>就労支援施設・事業所名</th>
+                  <th>事業種別</th>
+                  <th>所在地・連絡先</th>
+                  <th>受入可能グッズ</th>
+                  <th>月間キャパ</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-facility-master-body">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. 提携製造業者マスター（パネル印刷・グッズ工場） -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🏭 提携製造業者マスター（パネル印刷・グッズ工場）</h3>
+              <p class="card-subtitle">システムから直接自動発注データを受信し、店舗直送または就労支援施設へ納品する提携工場</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal()">＋ 発注業者を追加</button>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>業者・工場名</th>
+                  <th>製造カテゴリ</th>
+                  <th>担当地域 / 品目仕様</th>
+                  <th>自動発注先（メール / 連携先）</th>
+                  <th>標準納期</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-supplier-master-body">
+                <!-- Rendered by JS -->
               </tbody>
             </table>
           </div>
@@ -1002,169 +1166,9 @@
         </div>
       </section>
 
-      <!-- 11. サプライチェーン＆就労支援マスター管理タブ -->
-      <section class="tab-pane" id="tab-supply-chain">
-        <!-- 概要バナー -->
-        <div style="background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; border-radius: 10px; padding: 18px 22px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-          <div>
-            <h2 style="font-size: 17px; font-weight: 800; color: #065f46; display: flex; align-items: center; gap: 8px;">
-              <span>🏭</span> 全国自動サプライチェーン ＆ 都道府県・市町村別 就労支援マスター
-            </h2>
-            <p style="font-size: 12px; color: #047857; margin-top: 4px; line-height: 1.6;">
-              店舗の所在地（市町村）に応じて地域の就労支援施設が自動アサインされます。<br>
-              <strong>【グッズ工場 → 就労支援施設へバルク納品】</strong>の際、<strong>【店舗宛て印字済み送り状＆納品書】を同梱</strong>することで、施設の事務負担ゼロで店舗配送まで自動完結します。
-            </p>
-          </div>
-          <div style="display: flex; gap: 10px;">
-            <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal()">
-              ＋ 発注業者を登録
-            </button>
-            <button class="btn btn-primary btn-sm" onclick="openAddFacilityModal()">
-              ＋ 就労支援施設を登録
-            </button>
-          </div>
-        </div>
-
-        <!-- 1. 店舗発注・配送ステータス追跡ボード -->
-        <div class="card" style="margin-bottom: 24px;">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">📦 店舗ごとのパネル＆グッズ自動発注・配送追跡</h3>
-              <p class="card-subtitle">契約店舗ごとのパネル直送進捗および就労支援施設でのグッズ個別包装・配送状況</p>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn btn-primary btn-sm" onclick="exportSupplyChainEdiCsv()" style="background:#047857; border-color:#047857; font-weight:700;">🖨️ 印刷工場 EDI入稿データ一括出力（CSV）</button>
-              <button class="btn btn-primary btn-sm" onclick="syncPartnerStoreOrders()" style="font-weight:700;">📥 提携店舗の発注を自動同期</button>
-              <button class="btn btn-secondary btn-sm" onclick="renderSupplyChainTracking()">🔄 更新</button>
-            </div>
-          </div>
-          <div class="table-container">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>提携店舗名 / 所在地</th>
-                  <th>担当 就労支援施設</th>
-                  <th>🪧 パネル製作・配送状況</th>
-                  <th>🛍️ グッズ製造・包装・配送状況</th>
-                  <th>発注指示書</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="table-supply-chain-tracking">
-                <!-- Rendered by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 2. 都道府県・市町村別 就労支援施設マスター管理 -->
-        <div class="card" style="margin-bottom: 24px;">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">🤝 地域別 提携就労支援施設マスター（福祉連携・包装拠点）</h3>
-              <p class="card-subtitle">全国の市町村ごとにグッズの個別包装・検品・店舗出荷を担当する福祉作業所</p>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <select id="filter-facility-pref" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;" onchange="renderFacilityMaster()">
-                <option value="ALL">すべての都道府県（全国）</option>
-                <option value="北海道">北海道</option>
-                <option value="青森県">青森県</option>
-                <option value="岩手県">岩手県</option>
-                <option value="宮城県">宮城県</option>
-                <option value="秋田県">秋田県</option>
-                <option value="山形県">山形県</option>
-                <option value="福島県">福島県</option>
-                <option value="茨城県">茨城県</option>
-                <option value="栃木県">栃木県</option>
-                <option value="群馬県">群馬県</option>
-                <option value="埼玉県">埼玉県</option>
-                <option value="千葉県">千葉県</option>
-                <option value="東京都">東京都</option>
-                <option value="神奈川県">神奈川県</option>
-                <option value="新潟県">新潟県</option>
-                <option value="富山県">富山県</option>
-                <option value="石川県">石川県</option>
-                <option value="福井県">福井県</option>
-                <option value="山梨県">山梨県</option>
-                <option value="長野県">長野県</option>
-                <option value="岐阜県">岐阜県</option>
-                <option value="静岡県">静岡県</option>
-                <option value="愛知県">愛知県</option>
-                <option value="三重県">三重県</option>
-                <option value="滋賀県">滋賀県</option>
-                <option value="京都府">京都府</option>
-                <option value="大阪府">大阪府</option>
-                <option value="兵庫県">兵庫県</option>
-                <option value="奈良県">奈良県</option>
-                <option value="和歌山県">和歌山県</option>
-                <option value="鳥取県">鳥取県</option>
-                <option value="島根県">島根県</option>
-                <option value="岡山県">岡山県</option>
-                <option value="広島県">広島県</option>
-                <option value="山口県">山口県</option>
-                <option value="徳島県">徳島県</option>
-                <option value="香川県">香川県</option>
-                <option value="愛媛県">愛媛県</option>
-                <option value="高知県">高知県</option>
-                <option value="福岡県">福岡県</option>
-                <option value="佐賀県">佐賀県</option>
-                <option value="長崎県">長崎県</option>
-                <option value="熊本県">熊本県</option>
-                <option value="大分県">大分県</option>
-                <option value="宮崎県">宮崎県</option>
-                <option value="鹿児島県">鹿児島県</option>
-                <option value="沖縄県">沖縄県</option>
-              </select>
-              <button class="btn btn-primary btn-sm" onclick="openAddFacilityModal()">＋ 施設を追加</button>
-            </div>
-          </div>
-          <div class="table-container">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>地域（都道府県 / 市区町村）</th>
-                  <th>就労支援施設・事業所名</th>
-                  <th>事業種別</th>
-                  <th>所在地・連絡先</th>
-                  <th>受入可能グッズ</th>
-                  <th>月間キャパ</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="table-facility-master-body">
-                <!-- Rendered by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 3. 発注業者マスター（パネル印刷工場・グッズ製造工場） -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">🏭 提携製造業者マスター（パネル印刷・グッズ工場）</h3>
-              <p class="card-subtitle">システムから直接自動発注データを受信し、店舗直送または就労支援施設へ納品する提携工場</p>
-            </div>
-            <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal()">＋ 発注業者を追加</button>
-          </div>
-          <div class="table-container">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>業者・工場名</th>
-                  <th>製造カテゴリ</th>
-                  <th>担当地域 / 品目仕様</th>
-                  <th>自動発注先（メール / 連携先）</th>
-                  <th>標準納期</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="table-supplier-master-body">
-                <!-- Rendered by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <!-- 旧 11. サプライチェーン＆就労支援マスター管理タブ（tab-goods に統合済み） -->
+      <section class="tab-pane" id="tab-supply-chain" style="display:none !important;" aria-hidden="true">
+        <!-- 統合先: tab-goods -->
       </section>
 
       <!-- 12. オンライン面談スケジュール管理タブ -->
