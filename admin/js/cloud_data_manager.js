@@ -109,10 +109,11 @@
         this.updateViews();
       }, err => console.warn('applications sync err:', err.message));
 
-      // 2. 近隣店舗・紹介先施設
+      // 2. 近隣店舗・紹介先施設（masterメタデータドキュメントは施設ではないため除外）
       db.collection('shared_network_spots').onSnapshot((snap) => {
         const list = [];
         snap.forEach(doc => {
+          if (doc.id === 'master') return; // メタデータドキュメントを除外
           list.push({ docId: doc.id, ...doc.data() });
         });
         this.data.networkSpots = list;
@@ -336,6 +337,7 @@
 
       // 近隣店舗・紹介先施設
       this.data.networkSpots.forEach(s => {
+        if (!s || s.docId === 'master' || s.spot_id === 'master' || (!s.name && !s.spot_id)) return;
         items.push({
           category: 'spots',
           categoryLabel: '🏪 近隣店舗・紹介先',
@@ -504,14 +506,190 @@
                 詳細 🔍
               </button>
               ${it.jumpTab ? `
-                <button class="btn btn-sm btn-primary" onclick="document.querySelector('.nav-item[data-tab=${it.jumpTab}]')?.click()" style="font-size: 11.5px; padding: 4px 10px;">
+                <button class="btn btn-sm btn-primary" onclick="document.querySelector('.nav-item[data-tab=${it.jumpTab}]')?.click()" style="font-size: 11.5px; padding: 4px 10px; margin-right: 4px;">
                   管理へ →
+                </button>
+              ` : ''}
+              ${it.category !== 'sales' ? `
+                <button class="btn btn-sm btn-danger" onclick="window.CloudDataManager.deleteCloudRecord('${it.category}', '${escapeHtml(it.id)}', '${escapeHtml(it.title)}')" style="font-size: 11.5px; padding: 4px 10px; background: #dc2626; color: #fff; border: none; border-radius: 4px; cursor: pointer;" title="Firestoreおよびローカルから完全削除">
+                  削除 🗑️
                 </button>
               ` : ''}
             </td>
           </tr>
         `;
       }).join('');
+    },
+
+    /**
+     * クラウド上の不要ドキュメントおよびローカルキャッシュを完全に削除
+     */
+    async deleteCloudRecord(category, docId, title = '') {
+      const displayName = title || docId;
+      if (!confirm(`⚠️ クラウドデータ【${displayName}】（ID: ${docId}）をFirestoreおよび端末から完全に削除しますか？\n\n※この操作は取り消せません。クラウドデータベースから完全に消去されます。`)) {
+        return;
+      }
+
+      const db = this.getDb();
+      let collectionName = '';
+      if (category === 'applications') collectionName = 'shared_applications';
+      else if (category === 'spots') collectionName = 'shared_network_spots';
+      else if (category === 'voice') collectionName = 'shared_voice_talents';
+      else if (category === 'illustrators') collectionName = 'shared_illustrators';
+      else if (category === 'members') collectionName = 'members';
+
+      let firestoreDeleted = false;
+      try {
+        if (db && collectionName) {
+          await db.collection(collectionName).doc(docId).delete();
+          firestoreDeleted = true;
+          console.log(`[CloudDataManager] Firestore ${collectionName}/${docId} を完全削除しました`);
+        }
+      } catch (err) {
+        console.warn(`[CloudDataManager] Firestore削除警告:`, err.message);
+      }
+
+      // カテゴリごとのローカルストレージ連動クリーンアップ
+      if (category === 'spots') {
+        try {
+          const raw = localStorage.getItem('goen_spot_registrations_v1');
+          if (raw) {
+            let spots = JSON.parse(raw);
+            spots = spots.filter(s => s.spot_id !== docId && s.docId !== docId);
+            localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+          }
+          if (typeof recordDeletedSpotId === 'function') {
+            recordDeletedSpotId(docId);
+          }
+          // masterドキュメント内の配列からも除外して更新
+          if (typeof saveSpotRegistrationsToCloud === 'function') {
+            const rawCurrent = localStorage.getItem('goen_spot_registrations_v1');
+            const curSpots = rawCurrent ? JSON.parse(rawCurrent) : [];
+            await saveSpotRegistrationsToCloud(curSpots);
+          }
+          // ご縁ネットワーク一覧再描画
+          if (typeof renderLocalRegisteredSpotsSection === 'function') {
+            renderLocalRegisteredSpotsSection();
+          }
+        } catch (_) {}
+      } else if (category === 'applications') {
+        try {
+          if (typeof store !== 'undefined' && store.data && Array.isArray(store.data.applications)) {
+            store.data.applications = store.data.applications.filter(a => (a.docId || a.id) !== docId);
+            store.save();
+          }
+        } catch (_) {}
+      }
+
+      // 内部データからも除外
+      if (category === 'spots') {
+        this.data.networkSpots = this.data.networkSpots.filter(s => (s.docId || s.spot_id) !== docId);
+      } else if (category === 'applications') {
+        this.data.applications = this.data.applications.filter(a => (a.docId || a.id) !== docId);
+      } else if (category === 'voice') {
+        this.data.voiceTalents = this.data.voiceTalents.filter(v => (v.docId || v.talentId) !== docId);
+      } else if (category === 'illustrators') {
+        this.data.illustrators = this.data.illustrators.filter(i => (i.docId || i.id) !== docId);
+        this.data.submissions = this.data.submissions.filter(s => (s.docId || s.submissionId) !== docId);
+      } else if (category === 'members') {
+        this.data.members = this.data.members.filter(m => (m.docId || m.uid || m.id) !== docId);
+      }
+
+      this.updateViews();
+      alert(`✅ 【${displayName}】をクラウドおよび端末から完全に削除しました！`);
+    },
+
+    /**
+     * 重複しているサクセス研究社や不要なmasterドキュメント等を一括クリーンアップ
+     */
+    async cleanOrphanAndDuplicateRecords() {
+      if (!confirm("🧹 クラウド上の未登録ドキュメント（master）や、同一店舗の古い重複テストデータを一括整理・クリーンアップしますか？\n\n※最新の正式レコード1件を残し、過去の重複分を整理します。")) {
+        return;
+      }
+      const db = this.getDb();
+      if (!db) {
+        alert("Firestoreデータベースに接続されていません。");
+        return;
+      }
+
+      let deletedCount = 0;
+
+      // 1. master ドキュメントの削除
+      try {
+        await db.collection('shared_network_spots').doc('master').delete();
+        deletedCount++;
+        console.log("🧹 [CleanUp] shared_network_spots/master をクリーンアップ");
+      } catch (e) {
+        console.warn("master削除スキップ:", e);
+      }
+
+      // 2. shared_network_spots 内の重複（同一名）整理
+      try {
+        const snap = await db.collection('shared_network_spots').get();
+        const seenNames = new Map();
+        const toDeleteDocs = [];
+
+        snap.forEach(doc => {
+          if (doc.id === 'master') {
+            toDeleteDocs.push(doc.id);
+            return;
+          }
+          const d = doc.data();
+          const name = (d.name || '').trim();
+          if (!name) {
+            toDeleteDocs.push(doc.id); // 名無しのゴミデータを削除
+            return;
+          }
+
+          if (seenNames.has(name)) {
+            // 既に存在する場合は作成・更新日時を比較
+            const existing = seenNames.get(name);
+            const timeExisting = new Date(existing.data.updated_at || existing.data.created_at || 0).getTime();
+            const timeCurrent = new Date(d.updated_at || d.created_at || 0).getTime();
+
+            if (timeCurrent > timeExisting) {
+              // 新しい方を残し、古い方を削除
+              toDeleteDocs.push(existing.id);
+              seenNames.set(name, { id: doc.id, data: d });
+            } else {
+              // 古い方を削除
+              toDeleteDocs.push(doc.id);
+            }
+          } else {
+            seenNames.set(name, { id: doc.id, data: d });
+          }
+        });
+
+        for (const docId of toDeleteDocs) {
+          await db.collection('shared_network_spots').doc(docId).delete();
+          deletedCount++;
+          console.log(`🧹 [CleanUp] 重複スポット shared_network_spots/${docId} 削除完了`);
+        }
+      } catch (err) {
+        console.error("重複整理エラー:", err);
+      }
+
+      // ローカルストレージ側も重複排除
+      try {
+        const raw = localStorage.getItem('goen_spot_registrations_v1');
+        if (raw) {
+          const list = JSON.parse(raw);
+          const uniqueList = [];
+          const seen = new Set();
+          // 最新順
+          for (const item of list) {
+            const name = (item.name || '').trim();
+            if (name && !seen.has(name)) {
+              seen.add(name);
+              uniqueList.push(item);
+            }
+          }
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(uniqueList));
+        }
+      } catch (_) {}
+
+      this.updateViews();
+      alert(`✅ クリーンアップが完了しました！\n計 ${deletedCount} 件の重複・不要ドキュメントをFirestoreクラウドから完全消去しました。`);
     },
 
     showDetailModal(encodedJson) {

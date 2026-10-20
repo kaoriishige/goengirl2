@@ -1560,7 +1560,18 @@ async function handleDeleteSpot(spotId, spotName = '') {
   spots = spots.filter(s => s.spot_id !== spotId);
   saveLocalSpotRegistrations(spots);
 
-  // 4. Firestore クラウド共有マスター（shared_network_spots/master）も即時上書き保存
+  // 4. Firestore 個別ドキュメント (shared_network_spots/{spotId}) を完全削除
+  try {
+    const db = window.firebaseDb || (window.firebase && window.firebase.firestore ? window.firebase.firestore() : null);
+    if (db) {
+      await db.collection('shared_network_spots').doc(spotId).delete();
+      console.log(`☁️ [CloudSync] Firestore shared_network_spots/${spotId} 個別ドキュメント削除完了`);
+    }
+  } catch (cloudDelErr) {
+    console.warn('Firestore 個別ドキュメント削除エラー:', cloudDelErr);
+  }
+
+  // 5. Firestore クラウド共有マスター（shared_network_spots/master）も即時上書き保存
   await saveSpotRegistrationsToCloud(spots);
 
   if (currentDrillSpotId === spotId) {
