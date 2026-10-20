@@ -15,12 +15,13 @@ SNS_SYSTEM_PROMPT = """あなたはSNS（Instagram Reels / TikTok / YouTube Shor
 店舗紹介ショート動画とセットで投稿するための、以下の最適化データをJSON形式で出力してください：
 
 1. 【キャプション (caption)】:
-   - 冒頭1行目に目を引くインパクトのあるフック一文。
+   - 冒頭1行目に目を引くインパクトのあるフック一文（SNSアルゴリズムおよび視聴者の離脱防止に最適化）。
    - 店舗の魅力・所在地・おすすめポイントを箇条書きを交えて分かりやすく記載。
    - 来店・保存・いいねを促すコールトゥアクション（「保存して旅行の参考にしてね！」「気になる人はプロフィールのリンクへ！」等）。
    - 絵文字を適度に使用し親しみやすく。
 
 2. 【ハッシュタグ (hashtags)】:
+   - 自店舗または紹介先店舗のハッシュタグ（※他店・近隣紹介動画の場合は、ハッシュタグに必ず「#紹介先店舗名」を含めること）。
    - 地域名ハッシュタグ（例: #那須塩原 #那須観光 #栃木県）
    - ジャンル・業種ハッシュタグ（例: #那須ホテル #那須グルメ #カフェ巡り）
    - トレンド・発見系ハッシュタグ（例: #女子旅 #週末旅行 #ご縁ガール #ショート動画）
@@ -42,22 +43,28 @@ def generate_sns_metadata(
     features: str = "駅西口徒歩3分、客室Wi-Fi完備、地元野菜の朝食バイキング",
     official_account: str = "",
     character_id: str = "karino-milk",
+    target_spot_name: Optional[str] = None,
     model: str = "gpt-4o-mini",
     api_key: Optional[str] = None
 ) -> Dict[str, Any]:
     """
     OpenAI APIによりInstagram/TikTok/YouTube Shorts向けの最適化データを生成する。
+    他店・近隣紹介動画（target_spot_name指定時）の場合はハッシュタグに紹介先店舗名を必ず含める。
     """
     char_info = CHARACTERS.get(character_id, CHARACTERS["karino-milk"])
     key = api_key or OPENAI_API_KEY
 
-    user_prompt = f"""以下の店舗情報と紹介キャラクターをもとに、SNS投稿用の最適化メタデータを生成してください。
+    intro_instruction = ""
+    if target_spot_name:
+        intro_instruction = f"- 紹介先店舗・スポット名: {target_spot_name}（※紹介動画のため、ハッシュタグに必ず「#{target_spot_name.replace(' ', '')}」を含めてください）\n"
+
+    user_prompt = f"""以下の店舗情報と紹介キャラクターをもとに、SNS AIと人に選ばれる最適化メタデータを生成してください。
 
 - 店舗名: {shop_name}
 - エリア: {location}
 - 業種: {category}
 - 特徴: {features}
-- 店舗公式アカウント: {official_account or '@' + shop_name.replace(' ', '_').lower()}
+{intro_instruction}- 店舗公式アカウント: {official_account or '@' + shop_name.replace(' ', '_').lower()}
 - レポーターキャラクター: {char_info['name']}
 """
 
@@ -74,12 +81,35 @@ def generate_sns_metadata(
                 temperature=0.7,
             )
             content = response.choices[0].message.content
-            return json.loads(content)
+            parsed = json.loads(content)
+            # 紹介店舗タグが漏れていた場合の確実な補完
+            if target_spot_name:
+                t_tag = f"#{target_spot_name.replace(' ', '')}"
+                if t_tag not in parsed.get("hashtags", []):
+                    parsed.setdefault("hashtags", []).insert(0, t_tag)
+            return parsed
         except Exception as e:
             logger.warning(f"OpenAI API呼び出しエラー。フォールバックSNSデータを生成します: {e}")
 
     # フォールバック
     account_tag = official_account or f"@{shop_name.replace(' ', '_').lower()}"
+    fallback_hashtags = [
+        f"#{shop_name.replace(' ', '')}",
+        "#那須塩原",
+        "#那須観光",
+        "#栃木旅行",
+        "#ご縁ガール",
+        "#おすすめスポット",
+        "#週末旅行",
+        "#国内旅行",
+        "#ショート動画",
+        "#Reels"
+    ]
+    if target_spot_name:
+        t_tag = f"#{target_spot_name.replace(' ', '')}"
+        if t_tag not in fallback_hashtags:
+            fallback_hashtags.insert(0, t_tag)
+
     return {
         "youtube_title": f"【衝撃】{location}の隠れ名所！{shop_name}が最高すぎた…！",
         "caption": (
@@ -94,18 +124,7 @@ def generate_sns_metadata(
             f"詳細・ご予約は公式アカウントまたはプロフィールリンクからどうぞ！\n"
             f"📍 {location} / {shop_name}"
         ),
-        "hashtags": [
-            f"#{shop_name.replace(' ', '')}",
-            "#那須塩原",
-            "#那須観光",
-            "#栃木旅行",
-            "#ご縁ガール",
-            "#おすすめスポット",
-            "#週末旅行",
-            "#国内旅行",
-            "#ショート動画",
-            "#Reels"
-        ],
+        "hashtags": fallback_hashtags,
         "mention_tags": [
             account_tag,
             "@goengirl_official"

@@ -1534,6 +1534,16 @@ function renderDeliveries() {
       ? `<span class="delivery-type-badge self">🏢 自店体験動画 (第${idx+1}弾)</span>`
       : `<span class="delivery-type-badge neighbor">🤝 近隣紹介動画 (${escapeHtml(item.targetShop || "地域連携")})</span>`;
 
+    // 紹介動画の場合はハッシュタグに紹介先店舗名を必ず含める
+    let tags = item.hashtags || "";
+    let introShopTag = "";
+    if (!isSelf && item.targetShop) {
+      introShopTag = '#' + item.targetShop.replace(/[\s・\(\)]+/g, '');
+      if (!tags.includes(introShopTag)) {
+        tags = introShopTag + ' ' + tags;
+      }
+    }
+
     const collabNotice = !isSelf && item.targetSns
       ? `<div class="delivery-collab-notice">
            <span>📱 共同投稿（Collabs）推奨タグ: <strong>${escapeHtml(item.targetSns)}</strong></span>
@@ -1577,7 +1587,9 @@ function renderDeliveries() {
             <!-- キャプション・投稿文 -->
             <div class="delivery-field">
               <div class="delivery-field-header">
-                <span class="delivery-field-label">📝 キャプション（投稿本文）</span>
+                <span class="delivery-field-label" style="display: flex; align-items: center; gap: 4px;">
+                  <span>🤖</span><span>SNS AI ＆ 👥 人に選ばれるキャプション（投稿本文）</span>
+                </span>
                 <button class="btn-copy" onclick="copyTextFromElement(this.parentElement.nextElementSibling, this)">📋 コピー</button>
               </div>
               <div class="delivery-field-text">${escapeHtml(item.caption)}</div>
@@ -1586,10 +1598,13 @@ function renderDeliveries() {
             <!-- ハッシュタグ -->
             <div class="delivery-field">
               <div class="delivery-field-header">
-                <span class="delivery-field-label">🏷️ 推奨ハッシュタグ一括</span>
+                <span class="delivery-field-label" style="display: flex; align-items: center; gap: 4px;">
+                  <span>🏷️</span><span>最適化ハッシュタグ一括</span>
+                  ${introShopTag ? `<span style="font-size: 10px; color: #0284c7; background: #e0f2fe; padding: 1px 6px; border-radius: 4px; font-weight: 700;">${escapeHtml(introShopTag)} 収録済</span>` : ''}
+                </span>
                 <button class="btn-copy" onclick="copyTextFromElement(this.parentElement.nextElementSibling, this)">📋 コピー</button>
               </div>
-              <div class="delivery-field-tags">${escapeHtml(item.hashtags)}</div>
+              <div class="delivery-field-tags">${escapeHtml(tags)}</div>
             </div>
 
             ${collabNotice}

@@ -2818,16 +2818,39 @@ document.addEventListener("DOMContentLoaded", () => {
   // 新規動画納品フォーム
   const formDeliv = document.getElementById("form-admin-partner-delivery");
   if (formDeliv) {
+    // 紹介先店舗名が入力されたらハッシュタグ欄に自動追記するサジェスト連動
+    const neighborInput = document.getElementById("deliv-neighbor-name");
+    const hashtagsInput = document.getElementById("deliv-hashtags");
+    if (neighborInput && hashtagsInput) {
+      neighborInput.addEventListener("blur", () => {
+        const name = neighborInput.value.trim();
+        if (name) {
+          const tag = '#' + name.replace(/[\s・\(\)]+/g, '');
+          if (!hashtagsInput.value.includes(tag)) {
+            hashtagsInput.value = (tag + ' ' + hashtagsInput.value).trim();
+          }
+        }
+      });
+    }
+
     formDeliv.addEventListener("submit", (e) => {
       e.preventDefault();
       const targetShopId = document.getElementById("deliv-target-shop").value;
       const vType = document.getElementById("deliv-video-type").value;
-      const neighborName = document.getElementById("deliv-neighbor-name").value;
-      const neighborSns = document.getElementById("deliv-neighbor-sns").value;
-      const title = document.getElementById("deliv-title").value;
-      const caption = document.getElementById("deliv-caption").value;
-      const hashtags = document.getElementById("deliv-hashtags").value;
+      const neighborName = document.getElementById("deliv-neighbor-name").value.trim();
+      const neighborSns = document.getElementById("deliv-neighbor-sns").value.trim();
+      const title = document.getElementById("deliv-title").value.trim();
+      const caption = document.getElementById("deliv-caption").value.trim();
+      let hashtags = document.getElementById("deliv-hashtags").value.trim();
       const videoSrc = document.getElementById("deliv-videosrc").value;
+
+      // 紹介動画の場合はハッシュタグに紹介店舗名を必ず含める
+      if (vType === "neighbor" && neighborName) {
+        const neighborTag = '#' + neighborName.replace(/[\s・\(\)]+/g, '');
+        if (!hashtags.includes(neighborTag)) {
+          hashtags = (neighborTag + ' ' + hashtags).trim();
+        }
+      }
 
       const db = getPartnerDb();
       if (db && db[targetShopId]) {
@@ -2852,7 +2875,7 @@ document.addEventListener("DOMContentLoaded", () => {
         closeAdminDeliveryModal();
         formDeliv.reset();
         renderAdminDeliveries();
-        alert(`✅ 【${db[targetShopId].info?.name}】へ新しい動画を納品登録しました！\n店舗側の管理画面「納品動画受取」に即座に反映されました。`);
+        alert(`✅ 【${db[targetShopId].info?.name}】へ新しい動画を納品登録しました！\nSNS AI＆人に選ばれるキャプション、およびハッシュタグ（${vType === "neighbor" && neighborName ? '紹介店舗タグ【#' + neighborName + '】収録' : '最適化済'}）が店舗側管理画面に即座に反映されました。`);
       }
     });
   }

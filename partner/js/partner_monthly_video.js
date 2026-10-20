@@ -300,21 +300,53 @@ function renderPartnerMonthlyVideoSection() {
                   </div>
                 `}
                 
+                <!-- 冒頭3秒フック＆台本要約 -->
                 <div style="background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 11px; color: #92400e; line-height: 1.5;">
-                  <strong>冒頭3秒の惹きつけ:</strong><br>
+                  <strong>⚡ 冒頭3秒の惹きつけ（視聴維持フック）:</strong><br>
                   ${escapeHtml(p.hook_3sec || "")}
                 </div>
 
-                <p style="font-size: 11.5px; color: #64748b; line-height: 1.6; margin: 0 0 10px;">
-                  ${escapeHtml(p.script_summary || "")}
-                </p>
-
                 ${p.target_spot ? `
-                  <div style="font-size: 11px; color: #0369a1; background: #e0f2fe; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px;">
-                    📍 紹介先: <strong>${escapeHtml(p.target_spot)}</strong> (掲載許諾済・素材提供済)
+                  <div style="font-size: 11.5px; color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 7px 10px; border-radius: 6px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
+                    <div>📍 紹介先店舗: <strong>${escapeHtml(p.target_spot)}</strong></div>
+                    <span style="font-size: 10.5px; background: #0284c7; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700;">🤝 ハッシュタグに紹介店舗名を自動挿入済</span>
                   </div>
                 ` : ""}
-              </div>
+
+                <!-- ★★★ 納品される「SNS AI ＆ 人に選ばれるキャプション・ハッシュタグ」プレビュー ★★★ -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="font-weight: 800; color: #0f172a; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                      <span>🤖</span><span>SNS AI ＆ 👥 人に選ばれるキャプション</span>
+                    </span>
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; border-radius: 4px;" onclick="copyPartnerCaption('${p.project_id}')">
+                      📋 一括コピー
+                    </button>
+                  </div>
+                  <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; max-height: 110px; overflow-y: auto; font-size: 11.5px; color: #334155; line-height: 1.6; white-space: pre-wrap; margin-bottom: 8px;">${escapeHtml(p.caption || "✨ 店舗の魅力を最大限に引き出す最適化キャプションが納品されます。")}</div>
+
+                  <!-- ハッシュタグ -->
+                  <div style="margin-top: 6px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                      <span style="font-size: 11px; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 4px;">
+                        <span>🏷️</span><span>最適化ハッシュタグ</span>
+                        ${p.target_spot ? `<span style="font-size: 10px; color: #0284c7; background: #e0f2fe; padding: 1px 6px; border-radius: 4px; font-weight: 700;">#${escapeHtml(p.target_spot.replace(/\s+/g, ''))} 収録</span>` : ''}
+                      </span>
+                    </div>
+                    <div style="background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; font-size: 11px; color: #0284c7; font-weight: 600; line-height: 1.5; word-break: break-all;">
+                      ${(() => {
+                        let tags = p.hashtags || "";
+                        if (p.target_spot) {
+                          const targetTag = '#' + p.target_spot.replace(/[\s・\(\)]+/g, '');
+                          if (!tags.includes(targetTag)) {
+                            tags = targetTag + ' ' + tags;
+                          }
+                        }
+                        return escapeHtml(tags || "#ご縁ガール #地域活性化");
+                      })()}
+                    </div>
+                  </div>
+                </div>
 
               <!-- カードアクションフッター -->
               <div style="padding: 10px 16px; background: #fafafa; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px;">
@@ -477,18 +509,31 @@ function openSnsReportModal(projectId) {
   renderPartnerMonthlyVideoSection();
 }
 
-// キャプションコピー
+// キャプション＆ハッシュタグコピー（SNS AI ＆ 人に選ばれる最適化テキスト・紹介動画は紹介店舗タグ入り）
 function copyPartnerCaption(projectId) {
   const p = window.videoStore ? window.videoStore.getProjectById(projectId) : null;
   if (!p) return;
 
-  const fullText = `${p.caption}\n\n${p.hashtags}`;
+  let tags = p.hashtags || "";
+  let introShopTag = "";
+  if (p.target_spot) {
+    introShopTag = '#' + p.target_spot.replace(/[\s・\(\)]+/g, '');
+    if (!tags.includes(introShopTag)) {
+      tags = introShopTag + ' ' + tags;
+    }
+  }
+
+  const fullText = `${p.caption || ""}\n\n${tags}`;
+  const noticeMsg = p.target_spot 
+    ? `✅ 【SNS AI ＆ 人に選ばれるキャプション＆ハッシュタグ】をコピーしました！\n🤝 紹介店舗ハッシュタグ「${introShopTag}」が含まれています。InstagramリールやTikTok等の投稿画面にそのまま貼り付けてください。`
+    : "✅ 【SNS AI ＆ 人に選ばれるキャプション＆ハッシュタグ】をコピーしました！\nInstagramリールやTikTok等の投稿画面にそのまま貼り付けてください。";
+
   if (navigator.clipboard) {
     navigator.clipboard.writeText(fullText).then(() => {
-      alert("✅ 投稿用本文・ハッシュタグをクリップボードにコピーしました！\nInstagramリールやTikTokの投稿画面にそのまま貼り付けてください。");
+      alert(noticeMsg);
     });
   } else {
-    alert("コピー完了:\n" + fullText);
+    alert(noticeMsg + "\n\n" + fullText);
   }
 }
 
