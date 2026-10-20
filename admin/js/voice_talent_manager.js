@@ -123,8 +123,8 @@ function renderVoiceTalentTab() {
           <p class="card-panel-subtitle">声優専用スタジオ（/voice/）で全国の声優様がPC・スマホから登録・提出した4パターン音声をリアルタイムで試聴し、動画生成モデルへ承認します。</p>
         </div>
         <div style="display: flex; gap: 8px;">
-          <a href="../voice/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; background:#6554c0; font-weight:700;">
-            🎙️ 声優専用スタジオを開く ↗
+          <a href="../voice/?admin=true" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; background:#6554c0; font-weight:700;">
+            🎙️ 声優専用スタジオを開く（運営モード） ↗
           </a>
           <button class="btn btn-secondary btn-sm" onclick="renderVoiceTalentTab()">🔄 最新データに更新</button>
         </div>
@@ -308,8 +308,15 @@ function addVoiceTalentDesign(event) {
   } catch (_) {}
 
   const newId = `TALENT_${Date.now()}`;
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let token = 'tok_voice_';
+  for (let i = 0; i < 20; i++) {
+    token += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+
   db.unshift({
     id: newId,
+    token: token,
     name,
     area,
     character,
@@ -328,9 +335,30 @@ function addVoiceTalentDesign(event) {
 }
 
 function copyTalentInviteUrl(talentId) {
-  const url = `${window.location.origin}/voice/?invite=${talentId}`;
+  let db = [];
+  try {
+    const raw = localStorage.getItem(VOICE_TALENTS_DB_STORAGE_KEY);
+    if (raw) db = JSON.parse(raw);
+  } catch (_) {}
+
+  const talent = db.find(t => t.id === talentId);
+  if (!talent) return;
+
+  if (!talent.token) {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let token = 'tok_voice_';
+    for (let i = 0; i < 20; i++) {
+      token += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    talent.token = token;
+    localStorage.setItem(VOICE_TALENTS_DB_STORAGE_KEY, JSON.stringify(db));
+  }
+
+  const baseUrl = window.location.href.split('/admin')[0] + '/voice/';
+  const url = `${baseUrl}?token=${talent.token}`;
+
   navigator.clipboard.writeText(url).then(() => {
-    alert(`📋 声優専用招待URLをコピーしました！\n\n${url}\n\nこのURLを声優様（LINEやメール）へお送りください。PCでもスマホでも開いて録音できます。`);
+    alert(`🔑 【${talent.name}】様（${talent.character}役）の声優専用招待URLをコピーしました！\n\n${url}\n\nこのリンクを声優様へ共有してください。パスワード不要で即座に本人認証され、スタジオが開きます。`);
   }).catch(() => {
     prompt('以下のURLを声優様へお送りください:', url);
   });

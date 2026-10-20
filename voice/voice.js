@@ -7,6 +7,180 @@
 const VOICE_DB_KEY = "goen_girl_voice_talents_db";
 const VOICE_ADMIN_DESIGN_KEY = "goen_voice_talent_design_v1";
 const VOICE_SESSION_KEY = "goen_voice_session";
+const VOICE_TOKEN_KEY = "goen_voice_auth_token_v1";
+
+let isVoiceAuthenticated = false;
+let isAdminVoicePreviewMode = false;
+
+// トークン生成ヘルパー（20文字の安全なランダム文字列）
+function generateVoiceToken() {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let token = 'tok_voice_';
+  for (let i = 0; i < 20; i++) {
+    token += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return token;
+}
+
+// 既存キャストにトークンがない場合は自動付与
+function ensureVoiceTokens(talents) {
+  if (!Array.isArray(talents)) return [];
+  let modified = false;
+  talents.forEach(t => {
+    if (!t.token) {
+      t.token = generateVoiceToken();
+      modified = true;
+    }
+  });
+  if (modified && typeof voiceStore !== "undefined") {
+    voiceStore.save(talents, false);
+  }
+  return talents;
+}
+
+// 認証チェック＆アクセス制御
+function checkVoiceAuthentication() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const tokenParam = (urlParams.get('token') || urlParams.get('key') || '').trim();
+  const inviteParam = (urlParams.get('invite') || urlParams.get('talentId') || '').trim();
+  const adminParam = urlParams.get('admin') || urlParams.get('admin_preview');
+
+  if (adminParam === '1' || adminParam === 'true' || localStorage.getItem('goen_girl_admin_session')) {
+    isAdminVoicePreviewMode = true;
+  }
+
+  ensureVoiceTokens(voiceStore.talents);
+
+  // 1. URLクエリのトークン照合
+  if (tokenParam) {
+    const matched = voiceStore.talents.find(t => t.token === tokenParam);
+    if (matched) {
+      voiceStore.currentTalentId = matched.id;
+      localStorage.setItem(VOICE_TOKEN_KEY, matched.token);
+      sessionStorage.setItem(VOICE_SESSION_KEY, matched.id);
+      isVoiceAuthenticated = true;
+      try {
+        const cleanUrl = window.location.pathname + (isAdminVoicePreviewMode ? '?admin=true' : '');
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch (_) {}
+    } else {
+      alert('⚠️ 指定された招待トークンが無効または見つかりません。');
+    }
+  } else if (inviteParam) {
+    // 後方互換: IDによるinviteパラメータ
+    const matched = voiceStore.talents.find(t => t.id === inviteParam || t.token === inviteParam);
+    if (matched) {
+      voiceStore.currentTalentId = matched.id;
+      localStorage.setItem(VOICE_TOKEN_KEY, matched.token || "");
+      sessionStorage.setItem(VOICE_SESSION_KEY, matched.id);
+      isVoiceAuthenticated = true;
+    }
+  }
+
+  // 2. ローカル保存トークンでの自動再開
+  if (!isVoiceAuthenticated) {
+    const savedToken = localStorage.getItem(VOICE_TOKEN_KEY);
+    if (savedToken) {
+      const matched = voiceStore.talents.find(t => t.token === savedToken);
+      if (matched) {
+        voiceStore.currentTalentId = matched.id;
+        sessionStorage.setItem(VOICE_SESSION_KEY, matched.id);
+        isVoiceAuthenticated = true;
+      }
+    }
+  }
+
+  // 3. 管理者プレビューモード
+  if (!isVoiceAuthenticated && isAdminVoicePreviewMode) {
+    isVoiceAuthenticated = true;
+    if (!voiceStore.currentTalentId && voiceStore.talents.length > 0) {
+      voiceStore.currentTalentId = voiceStore.talents[0].id;
+    }
+  }
+
+  // 4. キャストが0人の場合（完全初期状態）
+  if (voiceStore.talents.length === 0) {
+    isVoiceAuthenticated = true;
+  }
+
+  updateVoiceAuthGateDisplay();
+}
+
+function updateVoiceAuthGateDisplay() {
+  const gateEl = document.getElementById('view-auth-gate');
+  const appLayoutEl = document.getElementById('voice-app-layout');
+  const badgeAdmin = document.getElementById('badge-admin-voice-mode');
+  const btnLogout = document.getElementById('btn-voice-logout');
+  const btnNewModal = document.getElementById('btn-open-new-talent-modal');
+
+  if (isVoiceAuthenticated) {
+    if (gateEl) gateEl.style.display = 'none';
+    if (appLayoutEl) appLayoutEl.style.display = 'flex';
+    if (btnLogout) btnLogout.style.display = 'inline-block';
+
+    if (isAdminVoicePreviewMode) {
+      if (badgeAdmin) badgeAdmin.style.display = 'inline-flex';
+      if (btnNewModal) btnNewModal.style.display = 'inline-block';
+    } else {
+      if (badgeAdmin) badgeAdmin.style.display = 'none';
+      if (btnNewModal) btnNewModal.style.display = 'none';
+    }
+  } else {
+    if (gateEl) gateEl.style.display = 'flex';
+    if (appLayoutEl) appLayoutEl.style.display = 'none';
+    if (btnLogout) btnLogout.style.display = 'none';
+  }
+}
+
+function handleDirectVoiceTokenSubmit(event) {
+  event.preventDefault();
+  const input = document.getElementById('input-voice-gate-token');
+  const token = (input ? input.value : '').trim();
+  if (!token) return;
+
+  ensureVoiceTokens(voiceStore.talents);
+  const matched = voiceStore.talents.find(t => t.token === token || t.id === token);
+
+  if (matched) {
+    voiceStore.currentTalentId = matched.id;
+    localStorage.setItem(VOICE_TOKEN_KEY, matched.token);
+    sessionStorage.setItem(VOICE_SESSION_KEY, matched.id);
+    isVoiceAuthenticated = true;
+    updateVoiceAuthGateDisplay();
+    renderAll();
+    alert(`🔑 「${matched.name}」様として認証・ログインしました！`);
+  } else {
+    alert('❌ 指定された招待トークンが見つかりません。\n運営事務局より配布された正しい招待リンクまたはトークンをご確認ください。');
+  }
+}
+
+function handleVoiceLogout() {
+  if (!confirm('収録スタジオからログアウトしますか？\n（再度アクセスするには専用招待リンクまたはトークンが必要です）')) {
+    return;
+  }
+  localStorage.removeItem(VOICE_TOKEN_KEY);
+  sessionStorage.removeItem(VOICE_SESSION_KEY);
+  voiceStore.currentTalentId = "";
+  isVoiceAuthenticated = false;
+  isAdminVoicePreviewMode = false;
+  updateVoiceAuthGateDisplay();
+}
+
+function copyMyVoicePortalUrl() {
+  const current = voiceStore.getCurrentTalent();
+  if (!current || !current.token) {
+    alert('声優キャスト情報が未登録です。');
+    return;
+  }
+  const fullUrl = `${window.location.origin}${window.location.pathname}?token=${current.token}`;
+  navigator.clipboard.writeText(fullUrl).then(() => {
+    alert(`🔑 あなた専用のスタジオ招待URLをコピーしました！\n\n${fullUrl}\n\nこのURLをブックマークに保存しておけば、次回から自動ログインできます。`);
+  });
+}
+
+window.handleDirectVoiceTokenSubmit = handleDirectVoiceTokenSubmit;
+window.handleVoiceLogout = handleVoiceLogout;
+window.copyMyVoicePortalUrl = copyMyVoicePortalUrl;
 
 // キャラクター別 4パターン録音プリセット（アニメ演技ディレクション付き）
 function getCharacterPreset(characterName, areaName) {
@@ -1030,9 +1204,17 @@ function renderAll() {
   // トップバーセレクタ
   const selectEl = document.getElementById("select-active-talent");
   if (selectEl) {
-    selectEl.innerHTML = voiceStore.talents.map(t => 
-      `<option value="${t.id}" ${t.id === current.id ? "selected" : ""}>🎙️ ${t.name} (${t.character})</option>`
-    ).join("");
+    if (isAdminVoicePreviewMode) {
+      selectEl.innerHTML = voiceStore.talents.map(t => 
+        `<option value="${t.id}" ${t.id === current.id ? "selected" : ""}>🎙️ ${t.name} (${t.character})</option>`
+      ).join("");
+      selectEl.disabled = false;
+      selectEl.style.cursor = "pointer";
+    } else {
+      selectEl.innerHTML = `<option value="${current.id}" selected>🎙️ ${current.name} (ログイン中)</option>`;
+      selectEl.disabled = true;
+      selectEl.style.cursor = "default";
+    }
   }
 
   // 1. 4つの録音スロットを描画
@@ -1216,6 +1398,16 @@ function renderProfileForm() {
   const talent = voiceStore.getCurrentTalent();
   if (!talent) return;
 
+  // 専用招待URLの表示
+  const displayUrlEl = document.getElementById('my-voice-portal-url-display');
+  if (displayUrlEl) {
+    if (!talent.token) {
+      talent.token = generateVoiceToken();
+      voiceStore.save();
+    }
+    displayUrlEl.value = `${window.location.origin}${window.location.pathname}?token=${talent.token}`;
+  }
+
   const prof = talent.profile || {};
   setVal("prof-name", talent.name);
   setVal("prof-email", talent.email);
@@ -1301,8 +1493,10 @@ function handleNewTalentSubmit(event) {
   }
 
   const newId = `TALENT_${Date.now()}`;
+  const newToken = generateVoiceToken();
   const newTalent = {
     id: newId,
+    token: newToken,
     name,
     email,
     phone,
@@ -1336,8 +1530,11 @@ function handleNewTalentSubmit(event) {
 
   voiceStore.addTalent(newTalent);
   voiceStore.saveTalentToCloud(newTalent);
+  localStorage.setItem(VOICE_TOKEN_KEY, newTalent.token);
+  isVoiceAuthenticated = true;
+  updateVoiceAuthGateDisplay();
   closeNewTalentModal();
-  showToast(`🎉 ${name}様の声優キャスト登録が完了しました！運営側へ同期されました。`);
+  showToast(`🎉 ${name}様の声優キャスト登録が完了しました！専用招待URLが発行されました。`);
   renderAll();
   switchTab("studio");
 }
@@ -1406,6 +1603,7 @@ async function restoreCachedAudios() {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
+  checkVoiceAuthentication();
   document.querySelectorAll(".sidebar-nav .nav-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const tab = btn.dataset.tab;
