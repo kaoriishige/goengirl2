@@ -3710,12 +3710,16 @@ function openPoModal(orderId) {
     </div>
   `;
 
-  modal.classList.add("active");
+  modal.classList.add("open", "active");
+  modal.style.display = "grid";
 }
 
 function closePoModal() {
   const modal = document.getElementById("modal-view-po");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("open", "active");
+    modal.style.display = "none";
+  }
 }
 
 // 5. 就労支援施設 登録・編集モーダル
@@ -3723,7 +3727,10 @@ function openAddFacilityModal(id) {
   const modal = document.getElementById("modal-facility");
   const form = document.getElementById("form-facility");
   const title = document.getElementById("modal-facility-title");
-  if (!modal || !form) return;
+  if (!modal || !form) {
+    console.error("modal-facility not found");
+    return;
+  }
 
   form.reset();
   document.getElementById("facility-edit-id").value = "";
@@ -3745,15 +3752,19 @@ function openAddFacilityModal(id) {
       document.getElementById("facility-goods").value = fac.goods || "";
     }
   } else {
-    title.textContent = "就労支援施設の新規登録";
+    title.textContent = "🤝 提携就労支援施設の新規登録";
   }
 
-  modal.classList.add("active");
+  modal.classList.add("open", "active");
+  modal.style.display = "grid";
 }
 
 function closeFacilityModal() {
   const modal = document.getElementById("modal-facility");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("open", "active");
+    modal.style.display = "none";
+  }
 }
 
 function deleteFacility(id) {
@@ -3768,20 +3779,35 @@ function editFacility(id) {
   openAddFacilityModal(id);
 }
 
-// 6. 発注業者 登録・編集モーダル
-function openAddSupplierModal(id) {
+// 6. 発注業者 登録・編集モーダル（パネル会社 / グッズ会社の直接指定に対応）
+function openAddSupplierModal(idOrType) {
   const modal = document.getElementById("modal-supplier");
   const form = document.getElementById("form-supplier");
   const title = document.getElementById("modal-supplier-title");
-  if (!modal || !form) return;
+  if (!modal || !form) {
+    console.error("modal-supplier not found");
+    return;
+  }
 
   form.reset();
   document.getElementById("supplier-edit-id").value = "";
 
-  if (id) {
+  if (idOrType === "panel") {
+    title.innerHTML = "🪧 提携パネル製作会社の新規登録（※完成後、参加店舗へ直接郵送）";
+    const catSelect = document.getElementById("supplier-category");
+    if (catSelect) catSelect.value = "パネル印刷（等身大/SD）";
+    const noteEl = document.getElementById("supplier-note");
+    if (noteEl) noteEl.value = "完成後、参加企業・店舗へヤマト便/佐川急便にて直送";
+  } else if (idOrType === "goods") {
+    title.innerHTML = "🛍️ 提携グッズ制作会社の新規登録（※就労支援施設へ送付 ➔ 包装後店舗へ郵送）";
+    const catSelect = document.getElementById("supplier-category");
+    if (catSelect) catSelect.value = "グッズ製造（アクリル/缶バッジ）";
+    const noteEl = document.getElementById("supplier-note");
+    if (noteEl) noteEl.value = "工場から就労支援施設へバルク納品（店舗送り状同梱）";
+  } else if (idOrType && idOrType !== "panel" && idOrType !== "goods") {
     title.textContent = "発注業者の編集";
     const db = getSupplyChainDb();
-    const sup = db.suppliers.find(s => s.id === id);
+    const sup = db.suppliers.find(s => s.id === idOrType);
     if (sup) {
       document.getElementById("supplier-edit-id").value = sup.id;
       document.getElementById("supplier-name").value = sup.name;
@@ -3791,15 +3817,19 @@ function openAddSupplierModal(id) {
       document.getElementById("supplier-note").value = sup.note || "";
     }
   } else {
-    title.textContent = "提携発注業者の新規登録";
+    title.textContent = "🏭 提携製造業者（パネル製作・グッズ工場）の新規登録";
   }
 
-  modal.classList.add("active");
+  modal.classList.add("open", "active");
+  modal.style.display = "grid";
 }
 
 function closeSupplierModal() {
   const modal = document.getElementById("modal-supplier");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("open", "active");
+    modal.style.display = "none";
+  }
 }
 
 function deleteSupplier(id) {

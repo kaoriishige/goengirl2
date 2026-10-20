@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>ご縁ガール 運営管理コンソール</title>
-  <link rel="stylesheet" href="admin.css?v=20261016_mobile_v9">
+  <link rel="stylesheet" href="admin.css?v=20261020_modal_fix_v1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -640,12 +640,15 @@
               公式グッズ13品目の本部在庫・単価マスター管理から、就労支援施設での個別包装・検品、提携店舗への配送進捗までを一元管理します。
             </p>
           </div>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal()" style="font-weight: 700;">
-              ＋ 発注業者を登録
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" onclick="openAddSupplierModal('panel')" style="font-weight: 800; background: #0284c7; border-color: #0284c7;">
+              🪧 ＋ パネル製作会社を登録
             </button>
-            <button class="btn btn-primary btn-sm" onclick="openAddFacilityModal()" style="font-weight: 700; background: #047857; border-color: #047857;">
-              ＋ 就労支援施設を登録
+            <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal('goods')" style="font-weight: 800; color: #047857; border-color: #047857; background: #fff;">
+              🛍️ ＋ グッズ制作会社を登録
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="openAddFacilityModal()" style="font-weight: 800; background: #047857; border-color: #047857;">
+              🤝 ＋ 就労支援施設を登録
             </button>
           </div>
         </div>
@@ -799,7 +802,10 @@
               <h3 class="card-title">🏭 提携製造業者マスター（パネル印刷・グッズ工場）</h3>
               <p class="card-subtitle">システムから直接自動発注データを受信し、店舗直送または就労支援施設へ納品する提携工場</p>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal()">＋ 発注業者を追加</button>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-primary btn-sm" onclick="openAddSupplierModal('panel')" style="background: #0284c7; border-color: #0284c7; font-weight: 700;">🪧 ＋ パネル製作会社を追加</button>
+              <button class="btn btn-secondary btn-sm" onclick="openAddSupplierModal('goods')" style="font-weight: 700; color: #047857; border-color: #047857;">🛍️ ＋ グッズ制作会社を追加</button>
+            </div>
           </div>
           <div class="table-container">
             <table class="data-table">
@@ -2194,7 +2200,7 @@
   <script src="js/ai_costume_studio.js?v=20261020_deleted_3chars_v3"></script>
   <script src="js/pipeline_15steps_manager.js?v=20261013_realtime_cloud_sync_v1"></script>
   <script src="js/cloud_data_manager.js?v=20261016"></script>
-  <script src="admin.js?v=20261013_realtime_cloud_sync_v1"></script>
+  <script src="admin.js?v=20261020_modal_fix_v1"></script>
 
   
   <!-- ======================================================== -->
