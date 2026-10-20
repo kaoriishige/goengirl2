@@ -83,7 +83,7 @@
       <div class="nav-section-label">提携店舗の基本操作</div>
       <button class="nav-btn" data-tab="request">
         <span class="nav-icon" style="font-weight: 800; color: #0284c7;">①</span>
-        <span>自店の動画を依頼 ＆ 確認・納品</span>
+        <span>自店の動画を依頼・確認・納品</span>
         <span class="nav-badge" id="badge-delivery-count" style="background: #0284c7; color: #fff;">今月4本</span>
       </button>
       <button class="nav-btn" data-tab="partner-goen-network" id="nav-btn-partner-goen-network">
@@ -99,10 +99,6 @@
       
 
       <div class="nav-section-label">その他の機能・サポート</div>
-      <button class="nav-btn" data-tab="delivery">
-        <span class="nav-icon">🎬</span>
-        <span>過去の納品動画・投稿文</span>
-      </button>
       <button class="nav-btn" data-tab="guide">
         <span class="nav-icon">📖</span>
         <span>はじめてガイド</span>
@@ -507,26 +503,6 @@
         </div>
       </section>
 
-      <!-- ===================================================================
-           TAB 4: 納品動画・テキスト受取
-           =================================================================== -->
-      <section class="tab-pane" id="tab-delivery">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title"><span class="icon">🎬</span> 納品ショート動画・投稿テキスト受取</h2>
-              <p class="card-subtitle">運営事務局が制作した完成動画です。タイトル・キャプション・ハッシュタグをワンクリックでコピーして自社SNSへ投稿できます。</p>
-            </div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted);" id="delivery-month-label">
-              2026年9月度 納品分（全4本）
-            </div>
-          </div>
-
-          <div class="video-delivery-grid" id="video-delivery-container">
-            <!-- JavaScriptで動的描画 -->
-          </div>
-        </div>
-      </section>
 
       <!-- ===================================================================
            TAB 5: 画像提供＆発信内容の注意点（ノウハウ）
@@ -707,6 +683,25 @@
           <div style="padding: 20px;">
             <div id="partner-monthly-video-container">
               <!-- partner_monthly_video.js によって自動描画されます -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 【①-3 過去の納品動画・投稿文】 -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header" style="background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-bottom: 1px solid #cbd5e1;">
+            <div>
+              <div style="font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 2px;">【①-3 アーカイブ】</div>
+              <h2 class="card-title" style="color: #1e293b; font-size: 18px;"><span class="icon">📁</span> 過去の納品ショート動画・投稿文一覧</h2>
+              <p class="card-subtitle" style="color: #64748b;">これまで納品・承認された完成動画です。いつでも動画ダウンロードやSNS投稿文のコピーが可能です。</p>
+            </div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted);" id="delivery-month-label">
+              過去の納品動画一覧
+            </div>
+          </div>
+          <div style="padding: 20px;">
+            <div class="video-delivery-grid" id="video-delivery-container">
+              <!-- JavaScriptで動的描画 -->
             </div>
           </div>
         </div>

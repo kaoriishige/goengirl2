@@ -564,9 +564,8 @@ function switchTab(tabId) {
     "partner-spots-list": "③ 紹介企業・提携先一覧（動画選択）",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 設置店まるわかりスタートガイド",
-    delivery: "🎬 過去の納品動画・テキスト受取",
     "photo-tips": "🌐 URL自動生成の仕組み＆動画制作フロー",
-    request: "① 自店の動画制作（依頼＆受け取り）",
+    request: "① 自店の動画を依頼・確認・納品",
     inquiry: "💬 運営事務局への問い合わせ",
     reservations: "🎫 グッズ現地受取予約管理"
   };
@@ -580,6 +579,7 @@ function switchTab(tabId) {
   }
   if ((tabId === "request" || tabId === "monthly-videos") && window.renderPartnerMonthlyVideoSection) {
     renderPartnerMonthlyVideoSection();
+    renderDeliveries();
   }
   if (tabId === "partner-goen-network" && window.renderPartnerGoenNetworkTab) {
     renderPartnerGoenNetworkTab();
