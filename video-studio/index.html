@@ -478,12 +478,17 @@
         <a href="javascript:void(0)" onclick="configureOpenAiKey()" style="color: #60a5fa; text-decoration: underline;">APIキー設定</a>
       </div>
 
-      <!-- 担当キャラクター設定（自由な画像取り込み ＆ キャラ名設定） -->
-      <div style="padding-top: 10px; border-top: 1px solid var(--card-border); margin-top: 8px; display: flex; flex-direction: column; gap: 8px;">
+      <!-- 担当キャラクター設定（1人ソロ / 2人掛け合い 選択可能） -->
+      <div style="padding-top: 10px; border-top: 1px solid var(--card-border); margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
+        
+        <!-- 人数モード ＆ 動画尺の選択 -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
           <div class="form-group" style="margin-bottom: 0;">
-            <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">キャラクター名（自由設定）:</label>
-            <input type="text" id="input-character-name" class="form-input" value="PRキャラクター" placeholder="例: かりのみるく、店舗マスコット、店長">
+            <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">キャラクター構成:</label>
+            <select id="select-character-mode" class="form-input" style="padding: 5px 8px; font-size: 12px; font-weight: 700; color: #38bdf8;" onchange="onCharacterModeChange(this.value)">
+              <option value="single">👤 1人（ソロ解説モード）</option>
+              <option value="duo" selected>👥 2人（掛け合い・対話モード）</option>
+            </select>
           </div>
           <div class="form-group" style="margin-bottom: 0;">
             <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">動画の長さ（30秒〜50秒）:</label>
@@ -495,25 +500,46 @@
           </div>
         </div>
 
-        <!-- キャラクター画像ファイル取り込みUI（PNG/JPG対応） -->
-        <div class="form-group" style="margin-bottom: 0;">
-          <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">🖼️ 担当キャラクター画像を取り込む (イラスト・写真を自由設定):</label>
-          <div style="display: flex; align-items: center; gap: 12px; background: #1e293b; border: 1px dashed #475569; border-radius: 8px; padding: 10px 14px;">
-            <img id="preview-character-avatar" src="../assets/karino-milk.png" style="width: 48px; height: 48px; border-radius: 999px; object-fit: contain; background: #fff; border: 2px solid #38bdf8; flex-shrink: 0;" alt="キャラクター">
-            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
-              <div style="display: flex; gap: 6px; align-items: center;">
-                <input type="file" id="input-character-image-file" accept="image/*" onchange="onCharacterImageUpload(event)" style="display: none;">
-                <button type="button" class="btn-preset" style="padding: 6px 12px; font-size: 12px;" onclick="document.getElementById('input-character-image-file').click()">
-                  📁 キャラクター画像ファイルを選択・取り込む
-                </button>
-                <button type="button" class="btn-preset" style="background: #475569; padding: 6px 10px; font-size: 11px;" onclick="resetCharacterImage()">
-                  クリア
-                </button>
-              </div>
-              <span id="char-image-filename-badge" style="font-size: 10.5px; color: #94a3b8;">PNG/JPGのキャラクターイラストや写真を自由に取り込めます</span>
+        <!-- キャラクターA（メイン） -->
+        <div style="background: #1e293b; border: 1px solid #3b82f6; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11.5px; font-weight: 800; color: #60a5fa;">👤 キャラクターA（メイン案内役）</span>
+            <input type="text" id="input-character-name" class="form-input" value="案内役" style="padding: 3px 8px; font-size: 11.5px; width: 140px;" placeholder="例: かりのみるく">
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <img id="preview-character-avatar" src="../assets/karino-milk.png" style="width: 40px; height: 40px; border-radius: 999px; object-fit: contain; background: #fff; border: 2px solid #3b82f6; flex-shrink: 0;" alt="キャラクターA">
+            <div style="flex: 1; display: flex; gap: 6px; align-items: center;">
+              <input type="file" id="input-character-image-file" accept="image/*" onchange="onCharacterImageUpload(event, 'A')" style="display: none;">
+              <button type="button" class="btn-preset" style="padding: 5px 10px; font-size: 11px; flex: 1;" onclick="document.getElementById('input-character-image-file').click()">
+                📁 画像Aを取り込む
+              </button>
+              <button type="button" class="btn-preset" style="background: #475569; padding: 5px 8px; font-size: 11px;" onclick="resetCharacterImage('A')">
+                クリア
+              </button>
             </div>
           </div>
         </div>
+
+        <!-- キャラクターB（相方・2人モード時に表示） -->
+        <div id="character-b-container" style="background: #1e293b; border: 1px solid #f97316; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11.5px; font-weight: 800; color: #fb923c;">👥 キャラクターB（相方・質問＆リアクション役）</span>
+            <input type="text" id="input-character-name-b" class="form-input" value="相方マスコット" style="padding: 3px 8px; font-size: 11.5px; width: 140px;" placeholder="例: モーちゃん、店長">
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <img id="preview-character-avatar-b" src="../assets/moo-chan.svg" style="width: 40px; height: 40px; border-radius: 999px; object-fit: contain; background: #fff; border: 2px solid #f97316; flex-shrink: 0;" alt="キャラクターB">
+            <div style="flex: 1; display: flex; gap: 6px; align-items: center;">
+              <input type="file" id="input-character-image-file-b" accept="image/*" onchange="onCharacterImageUpload(event, 'B')" style="display: none;">
+              <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #ea580c, #f97316); padding: 5px 10px; font-size: 11px; flex: 1;" onclick="document.getElementById('input-character-image-file-b').click()">
+                📁 画像Bを取り込む
+              </button>
+              <button type="button" class="btn-preset" style="background: #475569; padding: 5px 8px; font-size: 11px;" onclick="resetCharacterImage('B')">
+                クリア
+              </button>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       <div class="panel-title" style="margin-top: 10px;">
@@ -669,7 +695,7 @@
             id: 1,
             start: 0,
             end: 10.0,
-            speaker: "char",
+            speaker: "A",
             tag: "🔥 冒頭フック",
             hookTitle: "駅チカ徒歩3分！最強ホテル見つけた！",
             subtitle: "駅から歩いてすぐ！出張にも観光にも最高のロケーションだよ！"
@@ -678,16 +704,16 @@
             id: 2,
             start: 10.0,
             end: 20.0,
-            speaker: "char",
+            speaker: "B",
             tag: "🛏️ 広々清潔客室",
-            hookTitle: "全室Wi-Fi完備！広々快適ベッド",
-            subtitle: "客室は清潔でベッドもふかふか！のんびり快適に寛げちゃうの！"
+            hookTitle: "客室も広々でベッドふかふか！？",
+            subtitle: "お部屋は清潔感抜群！Wi-Fi完備でテレワークも観光の疲れも癒やせる〜！"
           },
           {
             id: 3,
             start: 20.0,
             end: 30.0,
-            speaker: "char",
+            speaker: "A",
             tag: "🍳 朝食バイキング",
             hookTitle: "絶品！地元野菜の朝食バイキング",
             subtitle: "自慢の和洋ビュッフェ！地元野菜と焼きたてパンが最高に美味しい！"
@@ -696,10 +722,10 @@
             id: 4,
             start: 30.0,
             end: 40.0,
-            speaker: "char",
+            speaker: "B",
             tag: "✨ 予約・行動誘導",
-            hookTitle: "観光・ビジネスの拠点に最適！",
-            subtitle: "駐車場も無料完備！詳しくはプロフィールリンクからチェックしてね！"
+            hookTitle: "駐車場も無料！今すぐ予約しなきゃ！",
+            subtitle: "観光・ビジネスの拠点に最適！詳しくはプロフのリンクからチェック！"
           }
         ]
       },
@@ -714,7 +740,7 @@
             id: 1,
             start: 0,
             end: 8.0,
-            speaker: "char",
+            speaker: "A",
             tag: "🌸 癒やしの空間",
             hookTitle: "お花に囲まれた隠れ家カフェ！",
             subtitle: "高原の心地よい風を感じながら、癒やしのティータイムを過ごそ！"
@@ -723,16 +749,16 @@
             id: 2,
             start: 8.0,
             end: 18.0,
-            speaker: "char",
+            speaker: "B",
             tag: "🌿 ガーデンテラス",
-            hookTitle: "四季折々の花が咲くテラス席！",
-            subtitle: "テラス席は開放感抜群！どこを撮ってもSNS映え間違いなし！"
+            hookTitle: "わぁ！テラス席がSNS映えすぎる！",
+            subtitle: "緑と四季折々のお花がいっぱい！どこを撮っても可愛くて大人気だよ！"
           },
           {
             id: 3,
             start: 18.0,
             end: 27.0,
-            speaker: "char",
+            speaker: "A",
             tag: "🍰 限定スイーツ",
             hookTitle: "絶品！エディブルフラワータルト",
             subtitle: "食べられるお花を飾った看板タルト！可愛くて美味しすぎる〜！"
@@ -741,9 +767,9 @@
             id: 4,
             start: 27.0,
             end: 35.0,
-            speaker: "char",
+            speaker: "B",
             tag: "📍 アクセス案内",
-            hookTitle: "ドライブの休憩にぜひ立ち寄ってね！",
+            hookTitle: "今週末のドライブはここに決まり！",
             subtitle: "詳しい道順やメニューはマップリンクからチェックしてね！"
           }
         ]
@@ -759,7 +785,7 @@
             id: 1,
             start: 0,
             end: 10.0,
-            speaker: "char",
+            speaker: "A",
             tag: "🔥 肉汁ジュワッ",
             hookTitle: "地元で話題沸騰！衝撃の絶品グルメ！",
             subtitle: "お腹が空いたらここ一択！地元民が愛する名物料理をご紹介！"
@@ -768,16 +794,16 @@
             id: 2,
             start: 10.0,
             end: 22.0,
-            speaker: "char",
+            speaker: "B",
             tag: "🥩 特選ステーキ",
-            hookTitle: "厳選黒毛和牛！極上ステーキ！",
+            hookTitle: "じゅわ〜！厳選黒毛和牛ステーキ！",
             subtitle: "熱々の鉄板で焼き上げる和牛ステーキ！口に入れた瞬間とろけちゃう！"
           },
           {
             id: 3,
             start: 22.0,
             end: 34.0,
-            speaker: "char",
+            speaker: "A",
             tag: "🥟 パリパリ餃子",
             hookTitle: "黄金の羽根つき特製餃子！",
             subtitle: "パリッと香ばしい特製餃子！地元産コシヒカリご飯はおかわり自由！"
@@ -786,9 +812,9 @@
             id: 4,
             start: 34.0,
             end: 45.0,
-            speaker: "char",
+            speaker: "B",
             tag: "🍻 ご来店お待ちしてます",
-            hookTitle: "今夜のディナーはここで決まり！",
+            hookTitle: "みんなでお腹いっぱい食べに行こう！",
             subtitle: "宴会やご家族連れも大歓迎！席の予約はリンクからどうぞ！"
           }
         ]
@@ -804,7 +830,7 @@
             id: 1,
             start: 0,
             end: 10.0,
-            speaker: "char",
+            speaker: "A",
             tag: "♨️ とろとろ美肌の湯",
             hookTitle: "日頃の疲れを癒やす極上の湯宿！",
             subtitle: "源泉掛け流しの天然温泉！湯上がりのお肌がつるつるになるよ！"
@@ -813,16 +839,16 @@
             id: 2,
             start: 10.0,
             end: 23.0,
-            speaker: "char",
+            speaker: "B",
             tag: "🌲 絶景露天風呂",
-            hookTitle: "大自然を望む開放的露天風呂！",
-            subtitle: "四季折々の日本庭園を眺めながら、心ゆくまでゆったり湯浴み！"
+            hookTitle: "見て！日本庭園が広がる露天風呂！",
+            subtitle: "大自然を眺めながらゆったり温泉…これは最高の贅沢だね〜！"
           },
           {
             id: 3,
             start: 23.0,
             end: 37.0,
-            speaker: "char",
+            speaker: "A",
             tag: "🐟 旬の郷土会席",
             hookTitle: "天然鮎の塩焼きと贅沢会席！",
             subtitle: "夕食は清流の天然鮎と地元野菜の贅沢料理！美味しさに感動！"
@@ -831,9 +857,9 @@
             id: 4,
             start: 37.0,
             end: 50.0,
-            speaker: "char",
+            speaker: "B",
             tag: "👘 心温まるおもてなし",
-            hookTitle: "日常を忘れる特別な休日をあなたに！",
+            hookTitle: "今すぐ癒やされに行きた〜い！",
             subtitle: "宿泊プランの空き状況はプロフィールの公式サイトからチェック！"
           }
         ]
@@ -939,12 +965,21 @@
       const container = document.getElementById("timeline-list");
       if (!currentData || !container) return;
 
-      const charName = document.getElementById("input-character-name")?.value || "PRキャラクター";
+      const charAName = document.getElementById("input-character-name")?.value || "案内役";
+      const charBName = document.getElementById("input-character-name-b")?.value || "相方キャラクター";
 
       container.innerHTML = currentData.scenes.map((s) => {
-        const speakerBadge = `<span style="background: linear-gradient(135deg, #0284c7, #2563eb); color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px; display:inline-flex; align-items:center; gap:4px;">
-          <img src="${uploadedCharacterImageUrl}" style="width:14px; height:14px; border-radius:999px; object-fit:contain; background:#fff;">
-          ${escapeHtml(charName)}
+        const isSpeakerB = (s.speaker === "B" || s.speaker === "b");
+        const speakerName = isSpeakerB ? charBName : charAName;
+        const speakerImg = isSpeakerB ? uploadedCharacterImageUrlB : uploadedCharacterImageUrl;
+        const badgeBg = isSpeakerB
+          ? "linear-gradient(135deg, #ea580c, #f97316)"
+          : "linear-gradient(135deg, #0284c7, #2563eb)";
+        const speakerRoleBadge = isSpeakerB ? "👥 相方" : "👤 案内";
+
+        const speakerBadge = `<span style="background: ${badgeBg}; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px; display:inline-flex; align-items:center; gap:4px;">
+          <img src="${speakerImg}" style="width:14px; height:14px; border-radius:999px; object-fit:contain; background:#fff;">
+          ${escapeHtml(speakerName)} (${speakerRoleBadge})
         </span>`;
 
         return `
@@ -987,7 +1022,7 @@
     }
 
     // ==========================================
-    // 4. プロ級テロップ・オーバーレイ描画
+    // 4. プロ級テロップ・オーバーレイ描画（2人掛け合い対応）
     // ==========================================
     function drawOverlay(t) {
       ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
@@ -996,9 +1031,12 @@
       const scene = currentData.scenes.find(s => t >= s.start && t < s.end) || currentData.scenes[currentData.scenes.length - 1];
       if (!scene) return;
 
-      const charName = document.getElementById("input-character-name")?.value || "PRキャラクター";
+      const isSpeakerB = (scene.speaker === "B" || scene.speaker === "b");
+      const charAName = document.getElementById("input-character-name")?.value || "案内役";
+      const charBName = document.getElementById("input-character-name-b")?.value || "相方キャラクター";
+      const currentSpeakerName = isSpeakerB ? charBName : charAName;
+      const speakerColor = isSpeakerB ? "#ea580c" : "#2563eb";
       const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
-      const speakerColor = "#2563eb";
 
       // --- ① 上部：フックタイトル（視線誘導バウンド帯） ---
       ctx.save();
@@ -1023,7 +1061,7 @@
       ctx.fillText(scene.hookTitle, overlayCanvas.width / 2, titleY + 44);
       ctx.restore();
 
-      // --- ② 下部：字幕テロップ座布団 ---
+      // --- ② 下部：字幕テロップ座布団（話者ごとに色・名前が変化） ---
       ctx.save();
       const boxW = overlayCanvas.width - 50;
       const boxH = 135;
@@ -1038,16 +1076,16 @@
       ctx.strokeStyle = speakerColor;
       ctx.stroke();
 
-      // 話者名バッジ
+      // 話者名バッジ（A=青、B=オレンジ）
       ctx.fillStyle = speakerColor;
       ctx.beginPath();
-      ctx.roundRect(boxX + 16, boxY - 18, 180, 34, 10);
+      ctx.roundRect(boxX + 16, boxY - 18, 190, 34, 10);
       ctx.fill();
 
       ctx.font = "800 15px 'Noto Sans JP', sans-serif";
       ctx.fillStyle = "#fff";
       ctx.textAlign = "center";
-      ctx.fillText("✨ " + charName, boxX + 106, boxY + 5);
+      ctx.fillText((isSpeakerB ? "👥 " : "👤 ") + currentSpeakerName, boxX + 111, boxY + 5);
 
       // 字幕本文
       ctx.font = "800 23px 'Noto Sans JP', sans-serif";
@@ -1238,6 +1276,7 @@
       } catch (e) {
         console.error("Delivery error:", e);
         alert("✅ 納品完了として記録しました！");
+      }
     }
 
     // ==========================================
@@ -1283,8 +1322,18 @@
     };
 
     let uploadedCharacterImageUrl = "../assets/karino-milk.png";
+    let uploadedCharacterImageUrlB = "../assets/moo-chan.svg";
 
-    function onCharacterImageUpload(event) {
+    function onCharacterModeChange(mode) {
+      const containerB = document.getElementById("character-b-container");
+      if (containerB) {
+        containerB.style.display = (mode === "single") ? "none" : "flex";
+      }
+      renderTimelineUI();
+      drawOverlay(mainVideo?.currentTime || 0);
+    }
+
+    function onCharacterImageUpload(event, type) {
       const file = event.target.files?.[0];
       if (!file) return;
 
@@ -1295,12 +1344,14 @@
 
       const reader = new FileReader();
       reader.onload = (e) => {
-        uploadedCharacterImageUrl = e.target.result;
-        const avatarEl = document.getElementById("preview-character-avatar");
-        if (avatarEl) avatarEl.src = uploadedCharacterImageUrl;
-        const badgeEl = document.getElementById("char-image-filename-badge");
-        if (badgeEl) {
-          badgeEl.innerHTML = `✅ <strong style="color:#38bdf8;">${file.name}</strong> を取り込みました！`;
+        if (type === "B") {
+          uploadedCharacterImageUrlB = e.target.result;
+          const avatarElB = document.getElementById("preview-character-avatar-b");
+          if (avatarElB) avatarElB.src = uploadedCharacterImageUrlB;
+        } else {
+          uploadedCharacterImageUrl = e.target.result;
+          const avatarEl = document.getElementById("preview-character-avatar");
+          if (avatarEl) avatarEl.src = uploadedCharacterImageUrl;
         }
         renderTimelineUI();
         drawOverlay(mainVideo?.currentTime || 0);
@@ -1308,15 +1359,19 @@
       reader.readAsDataURL(file);
     }
 
-    function resetCharacterImage() {
-      uploadedCharacterImageUrl = "../assets/karino-milk.png";
-      const avatarEl = document.getElementById("preview-character-avatar");
-      if (avatarEl) avatarEl.src = uploadedCharacterImageUrl;
-      const fileInput = document.getElementById("input-character-image-file");
-      if (fileInput) fileInput.value = "";
-      const badgeEl = document.getElementById("char-image-filename-badge");
-      if (badgeEl) {
-        badgeEl.textContent = "PNG/JPGのキャラクターイラストや写真を自由に取り込めます";
+    function resetCharacterImage(type) {
+      if (type === "B") {
+        uploadedCharacterImageUrlB = "../assets/moo-chan.svg";
+        const avatarElB = document.getElementById("preview-character-avatar-b");
+        if (avatarElB) avatarElB.src = uploadedCharacterImageUrlB;
+        const fileInputB = document.getElementById("input-character-image-file-b");
+        if (fileInputB) fileInputB.value = "";
+      } else {
+        uploadedCharacterImageUrl = "../assets/karino-milk.png";
+        const avatarEl = document.getElementById("preview-character-avatar");
+        if (avatarEl) avatarEl.src = uploadedCharacterImageUrl;
+        const fileInput = document.getElementById("input-character-image-file");
+        if (fileInput) fileInput.value = "";
       }
       renderTimelineUI();
       drawOverlay(mainVideo?.currentTime || 0);
@@ -1346,7 +1401,7 @@
     }
 
     // ==========================================
-    // 7. OpenAI (GPT-4o mini) 連携自動台本生成（あらゆる業種対応）
+    // 7. OpenAI (GPT-4o mini) 連携自動台本生成（1人ソロ / 2人掛け合い 両対応）
     // ==========================================
     function getOpenAiKey() {
       return localStorage.getItem("OPENAI_API_KEY") || "";
@@ -1382,14 +1437,16 @@
       const googleUrl = document.getElementById("input-google-url").value || "";
       const snsUrl = document.getElementById("input-sns-url").value || "";
       const features = document.getElementById("input-shop-features").value || "";
-      const charName = document.getElementById("input-character-name")?.value || "PRキャラクター";
 
+      const charMode = document.getElementById("select-character-mode")?.value || "duo";
+      const charAName = document.getElementById("input-character-name")?.value || "案内役";
+      const charBName = document.getElementById("input-character-name-b")?.value || "相方キャラクター";
       const durationSec = parseInt(document.getElementById("select-video-duration")?.value || "40", 10);
 
       const btn = event?.currentTarget;
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = "<span>⏳</span> AIが台本を考案中...";
+        btn.innerHTML = "<span>⏳</span> AIが掛け合い台本を考案中...";
       }
 
       let parsed = null;
@@ -1399,7 +1456,18 @@
         const netlifyRes = await fetch("/.netlify/functions/generate-script", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ industryType, shopName, hpUrl, googleUrl, snsUrl, features, character: charName, duration: durationSec })
+          body: JSON.stringify({
+            industryType,
+            shopName,
+            hpUrl,
+            googleUrl,
+            snsUrl,
+            features,
+            character: charAName,
+            characterB: charBName,
+            mode: charMode,
+            duration: durationSec
+          })
         });
         if (netlifyRes.ok) {
           const resData = await netlifyRes.json();
@@ -1423,9 +1491,21 @@
           }
         }
 
+        const isDuo = (charMode === "duo");
+        const promptInstruction = isDuo
+          ? `地域PRキャラクター「${charAName}（メイン案内役・明るく親しみやすい）」と、相方「${charBName}（質問役・リアクション・ツッコミ・元気）」の【2人によるテンポの良い掛け合い・対話形式】で、合計【${durationSec}秒】（30秒〜50秒の最適尺・全4〜5シーン）のショート動画台本をJSON形式で作成してください。
+【2人掛け合いのルール】
+・シーンごとに speaker を "A" (${charAName}) または "B" (${charBName}) に交互に指定し、テンポ良く掛け合いを行わせてください。
+・シーン1: 【爆速フック】Aが強烈なフックを投げかけ、Bがリアクション
+・シーン2: 【お店の魅力】Bが気になるポイントを質問し、Aが答える
+・シーン3: 【自慢の看板メニュー/体験】Aが絶賛し、Bがワクワクして突っ込む
+・シーン4: 【付加価値・アクセス】Bがお得情報や利用しやすさに驚く
+・シーン5: 【行動誘導】AとBで「詳しくはプロフのリンクをチェックしてね！」と締める`
+          : `地域PRキャラクター「${charAName}（明るく元気で親しみやすい）」が店舗を紹介する、合計【${durationSec}秒】（30秒〜50秒の最適尺・全4〜5シーン）のショート動画台本をJSON形式で作成してください。全シーン speaker は "A" としてください。`;
+
         const promptText = `
 あなたはSNSショート動画（TikTok, YouTube Shorts, Instagram Reels）で大ヒットを連発するプロの映像作家・脚本家です。
-以下の店舗情報をもとに、地域PRキャラクター「${charName}（明るく元気で親しみやすい）」が店舗を紹介する、合計【${durationSec}秒】（30秒〜50秒の最適尺・全4〜5シーン）のショート動画台本をJSON形式で作成してください。
+以下の店舗情報をもとに、${promptInstruction}
 
 【対象店舗情報】
 ・店舗/施設名: ${shopName}
@@ -1436,24 +1516,26 @@
 ・お店の強み・看板商品・特徴: ${features}
 ・目標総再生時間: 約${durationSec}秒 (30秒〜50秒)
 
-【構成要件（合計 ${durationSec}秒）】
-1. シーン1 (冒頭0〜3.5秒): 【爆速フック】視聴者を絶対にスクロールさせない強烈な一言・疑問形（例: ここ知ってる！？、衝撃の美味しさ！など）
-2. シーン2: 【導入＆店内の雰囲気】${charName}の元気な挨拶とワクワクするお店の紹介
-3. シーン3: 【自慢の看板メニュー・体験・空間】一番のおすすめポイントの具体的な魅力
-4. シーン4: 【訪れたくなる付加価値】アクセス、特典、スタッフのこだわりなど
-5. シーン5 (ラスト〜${durationSec}秒): 【行動誘導】「詳しくはプロフィールリンク/マップからチェックしてね！」というCTA
-
 必ず以下のJSON形式のみを出力してください（Markdownコードブロックは不要、純粋なJSONのみ）:
 {
   "scenes": [
     {
       "id": 1,
       "start": 0,
-      "end": 3.5,
+      "end": ${(durationSec * 0.25).toFixed(1)},
+      "speaker": "A",
       "tag": "🔥 爆速フック",
       "hookTitle": "画面上部に出す短いタイトル(10〜15文字)",
-      "subtitle": "${charName}が話すセリフ(20〜35文字)",
-      "speaker": "milk"
+      "subtitle": "話すセリフ(20〜35文字)"
+    },
+    {
+      "id": 2,
+      "start": ${(durationSec * 0.25).toFixed(1)},
+      "end": ${(durationSec * 0.5).toFixed(1)},
+      "speaker": "${isDuo ? 'B' : 'A'}",
+      "tag": "✨ 魅力紹介",
+      "hookTitle": "画面上部に出す短いタイトル(10〜15文字)",
+      "subtitle": "話すセリフ(20〜35文字)"
     }
   ]
 }
@@ -1493,13 +1575,13 @@
         currentData = {
           id: "custom_" + Date.now(),
           title: `${shopName} AI生成ショート動画`,
-          duration: parsed.scenes[parsed.scenes.length - 1].end || 30,
+          duration: parsed.scenes[parsed.scenes.length - 1].end || durationSec,
           src: currentData.src, // プレビュー用動画は現在のものを維持
-          badge: `🤖 AI自動生成台本: ${shopName} (${industryType})`,
+          badge: `🤖 AI自動生成台本: ${shopName} (${industryType}・${charMode === 'duo' ? '2人掛け合い' : '1人ソロ'})`,
           scenes: parsed.scenes
         };
         renderTimelineUI();
-        alert(`🎉 【${shopName}】のAI台本が全${parsed.scenes.length}シーン完成しました！\n左下のタイムラインに即時反映されました。`);
+        alert(`🎉 【${shopName}】のAI${charMode === 'duo' ? '掛け合い' : ''}台本が全${parsed.scenes.length}シーン完成しました！\n左下のタイムラインに即時反映されました。`);
       }
 
       if (btn) {
