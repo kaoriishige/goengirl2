@@ -408,42 +408,83 @@
         <span>🌐</span> 1. 店舗URL登録 ＆ AI台本自動生成
       </div>
 
-      <!-- ボタン群 -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        <button type="button" class="btn-preset" onclick="loadNasuMidcityPreset()">
-          <span>⚡</span> 那須ホテル即時ロード
-        </button>
-        <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #059669, #10b981);" onclick="generateScriptWithOpenAI()">
-          <span>🤖</span> OpenAIで台本生成
+      <!-- 業種・店舗プリセット選択 -->
+      <div class="form-group">
+        <label>⚡ ワンクリック業種プリセット読み込み:</label>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+          <button type="button" class="btn-preset" onclick="loadIndustryPreset('hotel')" style="padding: 6px 4px; font-size: 11px;">
+            🏨 ホテル
+          </button>
+          <button type="button" class="btn-preset" onclick="loadIndustryPreset('cafe')" style="background: linear-gradient(135deg, #d97706, #f59e0b); padding: 6px 4px; font-size: 11px;">
+            ☕ カフェ
+          </button>
+          <button type="button" class="btn-preset" onclick="loadIndustryPreset('food')" style="background: linear-gradient(135deg, #dc2626, #ef4444); padding: 6px 4px; font-size: 11px;">
+            🍜 飲食店
+          </button>
+          <button type="button" class="btn-preset" onclick="loadIndustryPreset('onsen')" style="background: linear-gradient(135deg, #7c3aed, #8b5cf6); padding: 6px 4px; font-size: 11px;">
+            ♨️ 温泉・観光
+          </button>
+        </div>
+      </div>
+
+      <!-- 店舗情報入力欄（あらゆる業種対応） -->
+      <div style="display: grid; grid-template-columns: 140px 1fr; gap: 8px;">
+        <div class="form-group">
+          <label>業種カテゴリ</label>
+          <select id="input-industry-type" class="form-input" onchange="onIndustryChange(this.value)">
+            <option value="hotel">🏨 ホテル・宿</option>
+            <option value="cafe">☕ カフェ・スイーツ</option>
+            <option value="food">🍜 飲食店・居酒屋</option>
+            <option value="onsen">♨️ 温泉旅館・スパ</option>
+            <option value="spot">🎡 観光・レジャー</option>
+            <option value="shop">🛍️ 特産品・お土産</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>店舗・施設名</label>
+          <input type="text" id="input-shop-name" class="form-input" value="那須ミッドシティホテル" placeholder="例: 那須高原 フラワーカフェ">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>① 公式ホームページURL</label>
+        <input type="url" id="input-hp-url" class="form-input" value="https://www.nasu-midcity.com/" placeholder="https://...">
+      </div>
+
+      <div class="form-group">
+        <label>② Googleマップ URL または 所在地</label>
+        <input type="text" id="input-google-url" class="form-input" value="https://www.google.co.jp/maps/place/那須ミッドシティホテル" placeholder="GoogleマップURL または 住所">
+      </div>
+
+      <div class="form-group">
+        <label>③ 公式SNS URL (Instagram / TikTok / X)</label>
+        <input type="url" id="input-sns-url" class="form-input" value="https://twitter.com/nasu_midcity" placeholder="https://instagram.com/...">
+      </div>
+
+      <div class="form-group">
+        <label>💡 おすすめの強み・看板メニュー・特徴</label>
+        <input type="text" id="input-shop-features" class="form-input" value="駅チカ徒歩3分、地元野菜の朝食バイキング、広々快適ベッド、無料駐車場" placeholder="例: ふわふわパンケーキ、絶景露天風呂、自家製ジェラート">
+      </div>
+
+      <!-- AI台本生成アクションボタン -->
+      <div style="margin-top: 4px;">
+        <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #059669, #10b981); width: 100%; padding: 11px; font-size: 13.5px;" onclick="generateScriptWithOpenAI()">
+          <span>🤖</span> この店舗の情報をAIに読み込ませて台本を自動生成
         </button>
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8;">
+
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8; margin-top: 2px;">
         <span>API状態: <strong id="openai-status-text" style="color: #34d399;">🟢 OpenAI API 接続可能</strong></span>
         <a href="javascript:void(0)" onclick="configureOpenAiKey()" style="color: #60a5fa; text-decoration: underline;">APIキー設定</a>
       </div>
 
-      <!-- URL入力欄 -->
-      <div class="form-group">
-        <label>① 公式ホームページURL</label>
-        <input type="url" id="input-hp-url" class="form-input" value="https://www.nasu-midcity.com/">
-      </div>
-
-      <div class="form-group">
-        <label>② Googleマップ URL (那須ミッドシティホテル)</label>
-        <input type="url" id="input-google-url" class="form-input" value="https://www.google.co.jp/maps/place/那須ミッドシティホテル">
-      </div>
-
-      <div class="form-group">
-        <label>③ 公式SNS URL (公式X: @nasu_midcity)</label>
-        <input type="url" id="input-sns-url" class="form-input" value="https://twitter.com/nasu_midcity">
-      </div>
-
-      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--card-border);">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--card-border); margin-top: 6px;">
         <label style="font-size: 12px; font-weight: 800; color: #e2e8f0;">担当キャラクター:</label>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <img src="../assets/karino-milk.png" style="width: 28px; height: 28px; border-radius: 999px; background: #fff; object-fit: contain; border: 1px solid #38bdf8;">
-          <span style="font-size: 13px; font-weight: 800; color: #38bdf8;">狩野みるく (那須塩原市)</span>
-        </div>
+        <select id="select-character-talent" class="form-input" style="padding: 4px 8px; font-size: 12px; width: auto;" onchange="onChangeCharacterTalent(this.value)">
+          <option value="milk">🌸 狩野みるく (那須塩原市)</option>
+          <option value="chika">🌻 大田原チカ (大田原市)</option>
+          <option value="tsutsuji">🌺 那須乃つつじ (那須町)</option>
+        </select>
       </div>
 
       <div class="panel-title" style="margin-top: 8px;">
@@ -1089,7 +1130,79 @@
     }
 
     // ==========================================
-    // 7. OpenAI (GPT-4o mini) 連携自動台本生成
+    // 業種別プリセットデータ定義 ＆ フォーム反映
+    // ==========================================
+    const INDUSTRY_PRESETS = {
+      hotel: {
+        type: "hotel",
+        shopName: "那須ミッドシティホテル",
+        hpUrl: "https://www.nasu-midcity.com/",
+        googleUrl: "https://www.google.co.jp/maps/place/那須ミッドシティホテル",
+        snsUrl: "https://twitter.com/nasu_midcity",
+        features: "駅チカ徒歩3分、地元野菜の朝食バイキング、広々快適ベッド、無料駐車場完備",
+        character: "milk",
+        charName: "狩野みるく (那須塩原市)"
+      },
+      cafe: {
+        type: "cafe",
+        shopName: "那須高原 フラワーカフェ",
+        hpUrl: "https://nasu-flower-cafe.example.com/",
+        googleUrl: "https://www.google.co.jp/maps/place/那須高原フラワーカフェ",
+        snsUrl: "https://instagram.com/nasu_flower_cafe",
+        features: "季節のエディブルフラワータルト、高原の風が心地よいガーデンテラス席、ハーブティー",
+        character: "milk",
+        charName: "狩野みるく (那須塩原市)"
+      },
+      food: {
+        type: "food",
+        shopName: "那須和牛＆宇都宮餃子 ご縁亭",
+        hpUrl: "https://goen-tei.example.com/",
+        googleUrl: "https://www.google.co.jp/maps/place/ご縁亭",
+        snsUrl: "https://tiktok.com/@goen_tei_official",
+        features: "肉汁あふれる特製黒毛和牛ステーキ、パリパリ羽根つき餃子、地元産米のご飯おかわり自由",
+        character: "chika",
+        charName: "大田原チカ (大田原市)"
+      },
+      onsen: {
+        type: "onsen",
+        shopName: "大田原 源泉かけ流し 湯宿の館",
+        hpUrl: "https://ohtawara-onsen-inn.example.com/",
+        googleUrl: "https://www.google.co.jp/maps/place/大田原温泉",
+        snsUrl: "https://instagram.com/ohtawara_onsen",
+        features: "美肌効果抜群のとろとろ天然温泉、那珂川の天然鮎塩焼き、静かな日本庭園を望む和室",
+        character: "tsutsuji",
+        charName: "那須乃つつじ (那須町)"
+      }
+    };
+
+    function loadIndustryPreset(key) {
+      const p = INDUSTRY_PRESETS[key];
+      if (!p) return;
+      document.getElementById("input-industry-type").value = p.type;
+      document.getElementById("input-shop-name").value = p.shopName;
+      document.getElementById("input-hp-url").value = p.hpUrl;
+      document.getElementById("input-google-url").value = p.googleUrl;
+      document.getElementById("input-sns-url").value = p.snsUrl;
+      document.getElementById("input-shop-features").value = p.features;
+      document.getElementById("select-character-talent").value = p.character;
+    }
+
+    function onIndustryChange(val) {
+      const featInput = document.getElementById("input-shop-features");
+      if (val === "cafe") featInput.placeholder = "例: こだわり自家焙煎珈琲、焼きたてワッフル、開放的なテラス席";
+      else if (val === "food") featInput.placeholder = "例: 秘伝タレの絶品ラーメン、朝獲れ鮮魚の海鮮丼、肉汁ハンバーグ";
+      else if (val === "onsen") featInput.placeholder = "例: 源泉掛け流し露天風呂、貸切風呂、旬の味覚会席料理";
+      else if (val === "spot") featInput.placeholder = "例: 動物ふれあい体験、絶景ジップライン、美術館、陶芸体験";
+      else if (val === "shop") featInput.placeholder = "例: 朝採れ新鮮野菜、名物チーズ、限定ご当地スイーツ";
+      else featInput.placeholder = "例: 駅から徒歩3分、無料Wi-Fi、地元野菜の朝食バイキング";
+    }
+
+    function onChangeCharacterTalent(val) {
+      console.log("Selected talent:", val);
+    }
+
+    // ==========================================
+    // 7. OpenAI (GPT-4o mini) 連携自動台本生成（あらゆる業種対応）
     // ==========================================
     function getOpenAiKey() {
       return localStorage.getItem("OPENAI_API_KEY") || "";
@@ -1097,7 +1210,7 @@
 
     function configureOpenAiKey() {
       const current = getOpenAiKey();
-      const key = prompt("OpenAI APIキーを入力してください:\n(すでに.env/Netlifyに設定されているキーが利用可能です)", current);
+      const key = prompt("OpenAI APIキーを入力してください:\n(設定するとGPT-4o miniで店舗URLから自動台本生成が動きます)", current);
       if (key !== null) {
         localStorage.setItem("OPENAI_API_KEY", key.trim());
         updateOpenAiStatusUI();
@@ -1119,14 +1232,19 @@
     }
 
     async function generateScriptWithOpenAI() {
-      const hpUrl = document.getElementById("input-hp-url").value || "https://www.nasu-midcity.com/";
-      const googleUrl = document.getElementById("input-google-url").value || "https://maps.google.com/?cid=123456789";
-      const snsUrl = document.getElementById("input-sns-url").value || "https://instagram.com/nasumidcity";
+      const industryType = document.getElementById("input-industry-type").value;
+      const shopName = document.getElementById("input-shop-name").value || "店舗名";
+      const hpUrl = document.getElementById("input-hp-url").value || "";
+      const googleUrl = document.getElementById("input-google-url").value || "";
+      const snsUrl = document.getElementById("input-sns-url").value || "";
+      const features = document.getElementById("input-shop-features").value || "";
+      const charVal = document.getElementById("select-character-talent").value;
+      const charName = charVal === "chika" ? "大田原チカ" : (charVal === "tsutsuji" ? "那須乃つつじ" : "狩野みるく");
 
       const btn = event?.currentTarget;
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = "<span>⏳</span> 台本生成中...";
+        btn.innerHTML = "<span>⏳</span> AIが台本を考案中...";
       }
 
       let parsed = null;
@@ -1136,7 +1254,7 @@
         const netlifyRes = await fetch("/.netlify/functions/generate-script", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ hpUrl, googleUrl, snsUrl })
+          body: JSON.stringify({ industryType, shopName, hpUrl, googleUrl, snsUrl, features, character: charName })
         });
         if (netlifyRes.ok) {
           const resData = await netlifyRes.json();
@@ -1155,27 +1273,29 @@
           configureOpenAiKey();
           apiKey = getOpenAiKey();
           if (!apiKey) {
-            if (btn) { btn.disabled = false; btn.innerHTML = "<span>🤖</span> OpenAIで台本生成"; }
+            if (btn) { btn.disabled = false; btn.innerHTML = "<span>🤖</span> この店舗の情報をAIに読み込ませて台本を自動生成"; }
             return;
           }
         }
 
         const promptText = `
 あなたはSNSショート動画（TikTok, YouTube Shorts, Instagram Reels）で大ヒットを連発するプロの放送作家です。
-以下の店舗情報をもとに、キャラクター「狩野みるく（那須塩原市守護ガール、元気で親しみやすい）」が1人で店舗を紹介する、30秒（5シーン）のショート動画台本をJSON形式で作成してください。
+以下の店舗情報をもとに、地域PRキャラクター「${charName}（明るく元気で親しみやすい）」が1人で店舗を紹介する、30秒（全4〜5シーン）のショート動画台本をJSON形式で作成してください。
 
-【対象店舗】
-・店舗名: 那須ミッドシティホテル
+【対象店舗情報】
+・店舗/施設名: ${shopName}
+・業種カテゴリ: ${industryType}
 ・公式HP: ${hpUrl}
-・Googleマップ: ${googleUrl} (駅から徒歩3分、クチコミ★4.6、無料駐車場、広々客室)
+・マップ/所在地: ${googleUrl}
 ・SNS: ${snsUrl}
+・お店の強み・看板商品・特徴: ${features}
 
 【構成要件】
-1. シーン1 (0〜3.5秒): 【爆速フック】視聴者を逃さない衝撃の一言・疑問形（例: 駅から徒歩3分！？那須観光の最強ホテル見つけた！）
-2. シーン2 (3.5〜10秒): 【自己紹介＆導入】狩野みるくの元気な挨拶とワクワクする導入
-3. シーン3 (10〜18秒): 【客室・設備の魅力】広々ベッド、清潔なデスク、無料Wi-Fi、駐車場完備など
-4. シーン4 (18〜25秒): 【朝食＆パネル】美味しい朝食ビュッフェやロビーの等身大パネル
-5. シーン5 (25〜30秒): 【行動誘導】プロフィールリンクからお得に予約してね！という締め
+1. シーン1 (0〜3.5秒): 【爆速フック】視聴者を絶対にスクロールさせない強烈な一言・疑問形（例: ここ知ってる！？、衝撃の美味しさ！など）
+2. シーン2 (3.5〜10秒): 【導入＆店内の雰囲気】${charName}の元気な挨拶とワクワクするお店の紹介
+3. シーン3 (10〜18秒): 【自慢の看板メニュー・体験・空間】一番のおすすめポイントの具体的な魅力
+4. シーン4 (18〜25秒): 【訪れたくなる付加価値】アクセス、特典、スタッフのこだわりなど
+5. シーン5 (25〜30秒): 【行動誘導】「詳しくはプロフィールリンク/マップからチェックしてね！」というCTA
 
 必ず以下のJSON形式のみを出力してください（Markdownコードブロックは不要、純粋なJSONのみ）:
 {
@@ -1186,63 +1306,59 @@
       "end": 3.5,
       "tag": "🔥 爆速フック",
       "hookTitle": "画面上部に出す短いタイトル(10〜15文字)",
-      "subtitle": "みるくが話すセリフ(20〜30文字)",
-      "bgImageSrc": "../assets/nasu_midcity_exterior.jpg",
-      "action": "surprise",
-      "zoomType": "in"
+      "subtitle": "${charName}が話すセリフ(20〜30文字)",
+      "speaker": "milk"
     }
   ]
 }
 `;
 
         try {
-          const directRes = await fetch("https://api.openai.com/v1/chat/completions", {
+          const res = await fetch("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "Authorization": "Bearer " + apiKey
+              "Authorization": `Bearer ${apiKey}`
             },
             body: JSON.stringify({
               model: "gpt-4o-mini",
               messages: [{ role: "user", content: promptText }],
-              temperature: 0.7,
-              response_format: { type: "json_object" }
+              temperature: 0.7
             })
           });
 
-          const resData = await directRes.json();
-          if (resData.error) throw new Error(resData.error.message || "OpenAI API Error");
-          parsed = JSON.parse(resData.choices[0].message.content);
+          if (!res.ok) {
+            throw new Error(`OpenAI API エラー: HTTP ${res.status}`);
+          }
+
+          const rawData = await res.json();
+          let content = rawData.choices[0]?.message?.content || "";
+          content = content.replace(/```json/g, "").replace(/```/g, "").trim();
+          parsed = JSON.parse(content);
         } catch (err) {
-          console.error("Direct OpenAI Error:", err);
-          alert("⚠️ OpenAI API呼出中にエラーが発生しました:\n" + err.message + "\n\n※プリセットの台本でプレビューを続行できます。");
+          console.error("OpenAI direct call failed:", err);
+          alert("OpenAI 台本生成エラー: " + err.message);
+          if (btn) { btn.disabled = false; btn.innerHTML = "<span>🤖</span> この店舗の情報をAIに読み込ませて台本を自動生成"; }
+          return;
         }
       }
 
       if (parsed && parsed.scenes && Array.isArray(parsed.scenes)) {
-        const bgImgs = [
-          "../assets/nasu_midcity_exterior.jpg",
-          "../assets/nasu_midcity_exterior.jpg",
-          "../assets/nasu_midcity_room.jpg",
-          "../assets/nasu_midcity_breakfast.jpg",
-          "../assets/nasu_midcity_exterior.jpg"
-        ];
-        parsed.scenes.forEach((s, i) => {
-          if (!s.bgImageSrc) s.bgImageSrc = bgImgs[i % bgImgs.length];
-          s.speechText = s.subtitle;
-        });
-
-        currentData.scenes = parsed.scenes;
-        preloadImages(currentData);
+        currentData = {
+          id: "custom_" + Date.now(),
+          title: `${shopName} AI生成ショート動画`,
+          duration: parsed.scenes[parsed.scenes.length - 1].end || 30,
+          src: currentData.src, // プレビュー用動画は現在のものを維持
+          badge: `🤖 AI自動生成台本: ${shopName} (${industryType})`,
+          scenes: parsed.scenes
+        };
         renderTimelineUI();
-        currentTime = 0;
-        drawFrame(0);
-        alert("🎉 OpenAI (GPT-4o mini) による30秒ショート動画台本が自動生成されました！\nタイムラインとプレビューに反映されました。");
+        alert(`🎉 【${shopName}】のAI台本が全${parsed.scenes.length}シーン完成しました！\n左下のタイムラインに即時反映されました。`);
       }
 
       if (btn) {
         btn.disabled = false;
-        btn.innerHTML = "<span>🤖</span> OpenAIで台本生成";
+        btn.innerHTML = "<span>🤖</span> この店舗の情報をAIに読み込ませて台本を自動生成";
       }
     }
 
