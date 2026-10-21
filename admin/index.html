@@ -72,8 +72,8 @@
       <button class="nav-item" data-tab="hiroba">
         <span class="nav-icon">🌸</span> ご縁ひろば・通報管理
       </button>
-      <button class="nav-item" data-tab="partner-portal" style="background: rgba(0, 82, 204, 0.1); border-left: 3px solid #0052cc; font-weight: 700;">
-        <span class="nav-icon">🤝</span> 店舗連携・動画制作・納品管理
+      <button class="nav-item" data-tab="partner-portal" style="background: rgba(0, 82, 204, 0.12); border-left: 3px solid #0052cc; font-weight: 700;">
+        <span class="nav-icon">🎬</span> 店舗ショート動画（確認・再生・納品）
       </button>
       <button class="nav-item" data-tab="voice-talents" style="background: rgba(101, 84, 192, 0.10); border-left: 3px solid #6554c0; font-weight: 700;">
         <span class="nav-icon">🎙️</span> 声優・音声登録管理（設計）
@@ -1213,29 +1213,152 @@
         <div style="background: linear-gradient(135deg, #0052cc, #0747a6); color: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.25);">
           <div>
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-              <span style="font-size: 22px;">🤝</span>
-              <h2 style="margin: 0; font-size: 18px; font-weight: 800; color: #fff;">
-                提携店舗連携・動画制作・納品管理コンソール
+              <span style="font-size: 24px;">🎬</span>
+              <h2 style="margin: 0; font-size: 19px; font-weight: 800; color: #fff;">
+                店舗PRショート動画 確認・再生・納品スタジオ
               </h2>
-              <span style="font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px;">月4本動画 ＆ サポート窓口</span>
+              <span style="font-size: 11px; font-weight: 700; background: #10b981; color: #fff; padding: 3px 10px; border-radius: 12px;">中身の確認・再生・手動修正・ワンクリック納品</span>
             </div>
-            <p style="margin: 0; font-size: 12.5px; opacity: 0.95; line-height: 1.5; color: #e6f0ff;">
-              店舗からの質問・写真受付から、AI動画スタジオでの制作、タイトル・ハッシュタグを添えた納品までを1画面で完結管理します。
+            <p style="margin: 0; font-size: 13px; opacity: 0.95; line-height: 1.5; color: #e6f0ff;">
+              全自動生成されたショート動画は<strong>ブラックボックスではありません</strong>。下の画面で<strong>【実際の動画再生・みるくちゃんの台本セリフ・店舗提供写真・SNS投稿文】</strong>のすべてをその場で確認し、手直しや店舗へのワンクリック納品が行えます。
             </p>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <a href="../video-studio/index.html" target="_blank" class="btn btn-sm" style="background: linear-gradient(135deg, #ff2e7e, #e11d48); color: #fff; font-weight: 800; font-size: 12.5px; padding: 9px 16px; border: none; border-radius: 6px; box-shadow: 0 2px 8px rgba(225,29,72,0.4); text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-              <span>⚡</span> AI動画スタジオを開く ↗
-            </a>
             <button class="btn btn-sm" onclick="switchAdminTab('video-production')" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 700; padding: 9px 14px; border-radius: 6px; cursor: pointer;">
-              🚀 1,000店舗 制作パイプライン ↗
+              🚀 1,000店舗 制作進行パイプライン ↗
             </button>
             <a href="../partner/?admin=true" class="btn btn-sm" target="_blank" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 700; padding: 9px 14px; text-decoration: none; border-radius: 6px;">
-              🏢 店舗側ポータル確認 ↗
+              🏢 店舗側受け取り画面 ↗
             </a>
             <button class="btn btn-sm" onclick="openAdminAddDeliveryModal()" style="background: #10b981; color: #fff; font-weight: 800; font-size: 12.5px; padding: 9px 16px; border: none; border-radius: 6px; box-shadow: 0 2px 8px rgba(16,185,129,0.35); cursor: pointer;">
-              ＋ 新規動画を店舗へ納品
+              ＋ 手動で新規動画を納品
             </button>
+          </div>
+        </div>
+
+        <!-- 🎬 【最重要】ショート動画 リアルタイム確認・再生・台本・写真・納品コンソール -->
+        <div class="card" style="border: 2px solid #0052cc; background: #ffffff; box-shadow: 0 8px 24px rgba(0, 82, 204, 0.12); margin-bottom: 28px; padding: 0; overflow: hidden;">
+          <!-- コンソール ヘッダーバー -->
+          <div style="background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 20px;">📱</span>
+              <strong style="font-size: 15px; color: #f8fafc;">動画プレビュー ＆ 素材チェックコンソール</strong>
+              <span id="video-console-badge-status" style="background: #0284c7; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">● AI動画生成済み</span>
+            </div>
+            
+            <!-- 店舗切り替えセレクター -->
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <label for="video-preview-shop-select" style="font-size: 12.5px; font-weight: 700; color: #cbd5e1;">🏢 表示する店舗を選択:</label>
+              <select id="video-preview-shop-select" onchange="onSelectVideoPreviewShop(this.value)" style="background: #334155; color: #fff; font-size: 13px; font-weight: 700; padding: 6px 14px; border: 1px solid #475569; border-radius: 6px; cursor: pointer; min-width: 260px;">
+                <option value="C001">那須ミッドシティホテル（那須塩原市）</option>
+                <option value="C002">那須高原 フラワーカフェ（那須町）</option>
+                <option value="C003">大田原 温泉旅館（大田原市）</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- コンソール本体（2カラム：左にスマホ型動画プレイヤー、右に台本・写真・SNS文） -->
+          <div style="padding: 22px; display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start;">
+            
+            <!-- 左カラム：スマホ型9:16縦型動画プレイヤー -->
+            <div style="display: flex; flex-direction: column; align-items: center;">
+              <div style="width: 100%; max-width: 300px; background: #000; border: 9px solid #1e293b; border-radius: 32px; overflow: hidden; box-shadow: 0 14px 32px rgba(0,0,0,0.35); position: relative;">
+                <!-- スマホ上部ノッチ風デザイン -->
+                <div style="height: 16px; background: #1e293b; display: flex; justify-content: center; align-items: center;">
+                  <div style="width: 50px; height: 4px; background: #475569; border-radius: 2px;"></div>
+                </div>
+                
+                <!-- ビデオタグ -->
+                <video id="video-console-player" controls preload="metadata" style="width: 100%; height: 480px; object-fit: cover; background: #000; display: block;" src="../assets/nasu-midcity-demo-01-web.mp4" poster="../assets/nasu_midcity_exterior.jpg">
+                  お使いのブラウザは動画タグをサポートしていません。
+                </video>
+                
+                <!-- 下部ホームバー風 -->
+                <div style="height: 14px; background: #1e293b; display: flex; justify-content: center; align-items: center;">
+                  <div style="width: 80px; height: 3px; background: #64748b; border-radius: 2px;"></div>
+                </div>
+              </div>
+
+              <!-- 動画操作ボタン -->
+              <div style="margin-top: 14px; display: flex; gap: 8px; width: 100%; max-width: 300px;">
+                <a id="video-console-download-btn" href="../assets/nasu-midcity-demo-01-web.mp4" download="完成動画.mp4" class="btn btn-secondary btn-sm" style="flex: 1; text-align: center; text-decoration: none; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 0;">
+                  📥 MP4保存
+                </a>
+                <button class="btn btn-secondary btn-sm" onclick="alert('⚡ AI動画パイプラインを再実行します。\n（video_studio/main.py と連動して新しい台本・音声を生成します）')" style="flex: 1; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 0;">
+                  ⚡ AI再生成
+                </button>
+              </div>
+              <div style="margin-top: 8px; font-size: 11.5px; color: #64748b; text-align: center; font-weight: 600;">
+                画面比率: 9:16（1080×1920） ｜ 再生時間: 約40秒
+              </div>
+            </div>
+
+            <!-- 右カラム：台本・写真・SNS文・納品アクション -->
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              
+              <!-- セクション1：かりの みるくのセリフ（台本4シーン全文） -->
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 18px;">📝</span>
+                    <strong style="font-size: 13.5px; color: #0f172a;">キャラクターのセリフ（台本 全4シーン）</strong>
+                    <span id="video-console-voice-talent" style="background: #e0e7ff; color: #4338ca; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">VOICEVOX / かりの みるく</span>
+                  </div>
+                  <button class="btn btn-sm btn-secondary" onclick="openScriptEditModalPrompt()" style="font-size: 11px; padding: 3px 8px; cursor: pointer;">✏️ 台本を手直し</button>
+                </div>
+
+                <div id="video-console-script-container" style="display: flex; flex-direction: column; gap: 8px;">
+                  <!-- JSでレンダリング -->
+                </div>
+              </div>
+
+              <!-- セクション2：店舗から届いた提供写真（3〜5枚） -->
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 18px;">📷</span>
+                    <strong style="font-size: 13.5px; color: #0f172a;">動画に使用された店舗写真素材（店舗提供）</strong>
+                    <span id="video-console-photo-count" style="background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">4枚</span>
+                  </div>
+                  <span style="font-size: 11px; color: #64748b;">※クリックで写真を確認できます</span>
+                </div>
+
+                <div id="video-console-photos-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                  <!-- JSでレンダリング -->
+                </div>
+              </div>
+
+              <!-- セクション3：SNS投稿用キャプション & ハッシュタグ -->
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 18px;">📱</span>
+                    <strong style="font-size: 13.5px; color: #0f172a;">SNS投稿用テキスト ＆ ハッシュタグ</strong>
+                    <span style="font-size: 11px; color: #64748b;">Instagram / TikTok / YouTube Shorts用</span>
+                  </div>
+                  <button class="btn btn-sm btn-secondary" onclick="copyConsoleSnsText()" style="font-size: 11px; padding: 3px 8px; font-weight: 700; cursor: pointer;">
+                    📋 文章をコピー
+                  </button>
+                </div>
+                <textarea id="video-console-sns-caption" readonly style="width: 100%; height: 68px; font-size: 12px; line-height: 1.5; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; resize: none; font-family: inherit; box-sizing: border-box;"></textarea>
+              </div>
+
+              <!-- 納品アクションバー -->
+              <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <div>
+                  <div style="font-weight: 800; font-size: 13.5px; color: #1e40af;">🚀 店舗への納品ステータス</div>
+                  <div id="video-console-delivery-status" style="font-size: 12px; color: #2563eb; margin-top: 2px;">
+                    現在：<strong>【未納品（レビュー中）】</strong>（中身を確認して問題なければ納品ボタンを押してください）
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button id="video-console-deliver-btn" onclick="deliverCurrentConsoleVideo()" class="btn btn-primary" style="background: #10b981; border: none; font-weight: 800; font-size: 13px; padding: 9px 20px; border-radius: 6px; box-shadow: 0 2px 8px rgba(16,185,129,0.3); cursor: pointer;">
+                    ✅ この動画を店舗へ納品する
+                  </button>
+                </div>
+              </div>
+
+            </div>
           </div>
         </div>
 

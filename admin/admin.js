@@ -2924,8 +2924,293 @@ function populatePartnerShopSelects() {
   }
 }
 
+// ==========================================================================
+// 店舗ショート動画 プレビュー＆素材チェックコンソール
+// ==========================================================================
+const VIDEO_CONSOLE_DATA = {
+  C001: {
+    shopId: "C001",
+    shopName: "那須ミッドシティホテル",
+    city: "那須塩原市",
+    videoSrc: "../assets/nasu-midcity-demo-01-web.mp4",
+    poster: "../assets/nasu_midcity_exterior.jpg",
+    character: "かりの みるく（VOICEVOX / 声優）",
+    scripts: [
+      {
+        scene: 1,
+        title: "冒頭フック (0〜10秒)",
+        speech: "那須塩原でホテル選ぶなら、駅チカ最強のここ一択だよ！",
+        direction: "みるくちゃん元気な笑顔で登場 ＆ ホテル正面"
+      },
+      {
+        scene: 2,
+        title: "客室紹介 (10〜20秒)",
+        speech: "客室は広々ベッドで快適！お仕事でも観光でものんびり寛げちゃうの！",
+        direction: "清潔感あふれる客室写真パン ＆ アバター笑顔"
+      },
+      {
+        scene: 3,
+        title: "朝食バイキング (20〜30秒)",
+        speech: "自慢の和洋朝食バイキング！地元野菜と焼きたてパンが最高に美味しいんだから！",
+        direction: "彩り豊かな朝食バイキング写真 ＆ 歓声"
+      },
+      {
+        scene: 4,
+        title: "まとめ・CTA (30〜40秒)",
+        speech: "那須観光の拠点にぴったり！詳しくはプロフィールリンクをチェックしてね！",
+        direction: "ホテル外観 ＆ ご縁ガールロゴ・店舗QRコード"
+      }
+    ],
+    photos: [
+      { name: "ホテル外観", src: "../assets/nasu_midcity_exterior.jpg" },
+      { name: "客室ベッド", src: "../assets/nasu_midcity_room.jpg" },
+      { name: "朝食バイキング", src: "../assets/nasu_midcity_breakfast.jpg" },
+      { name: "開放的ロビー", src: "../assets/nasu_midcity_real_lobby.jpg" }
+    ],
+    snsText: "＼那須塩原駅徒歩3分！／ 那須ミッドシティホテル🏨✨\n広々快適なお部屋と、地元産野菜たっぷりの絶品朝食バイキングが大好評！那須観光やビジネスの拠点に最適です✨\n\n#那須ミッドシティホテル #那須塩原 #那須観光 #ご縁ガール #かりのみるく #ご縁ガールショート",
+    isDelivered: false
+  },
+  C002: {
+    shopId: "C002",
+    shopName: "那須高原 フラワーカフェ",
+    city: "那須町",
+    videoSrc: "../assets/karino-milk-sample-web.mp4",
+    poster: "../assets/karino-milk.png",
+    character: "かりの みるく（VOICEVOX / 声優）",
+    scripts: [
+      {
+        scene: 1,
+        title: "冒頭フック (0〜10秒)",
+        speech: "お花に囲まれて癒やしのティータイム、過ごしてみない？",
+        direction: "みるくちゃん微笑み ＆ カフェ外観"
+      },
+      {
+        scene: 2,
+        title: "店内・テラス (10〜20秒)",
+        speech: "店内は季節の生花がいっぱい！テラス席は高原の風が心地いいよ！",
+        direction: "緑豊かなテラス席写真"
+      },
+      {
+        scene: 3,
+        title: "限定スイーツ (20〜30秒)",
+        speech: "一番人気はエディブルフラワータルト！可愛くて食べるのがもったいない〜！",
+        direction: "彩りタルトのアップ写真"
+      },
+      {
+        scene: 4,
+        title: "まとめ・CTA (30〜40秒)",
+        speech: "那須ドライブの休憩にぜひ立ち寄ってね！マップはプロフィールから！",
+        direction: "店舗ロゴ ＆ QRコード表示"
+      }
+    ],
+    photos: [
+      { name: "テラス席", src: "../assets/karino-milk.png" },
+      { name: "フラワータルト", src: "../assets/karino-milk.png" },
+      { name: "ハーブティー", src: "../assets/karino-milk.png" },
+      { name: "ガーデン", src: "../assets/karino-milk.png" }
+    ],
+    snsText: "那須高原の隠れ家カフェ☕🌸 季節のお花と絶品スイーツで癒やしの休日を✨\n\n#那須高原カフェ #フラワーカフェ #那須スイーツ #ご縁ガール #かりのみるく",
+    isDelivered: false
+  },
+  C003: {
+    shopId: "C003",
+    shopName: "大田原 温泉旅館",
+    city: "大田原市",
+    videoSrc: "../assets/otawara-chika-sample-web.mp4",
+    poster: "../assets/otawara-chika.png",
+    character: "大田原 チカ（ご当地ナビゲーター）",
+    scripts: [
+      {
+        scene: 1,
+        title: "冒頭フック (0〜10秒)",
+        speech: "美肌の湯と鮎料理！心も体もぽっかぽかに整えよ！",
+        direction: "チカ登場・温泉湯気演出"
+      },
+      {
+        scene: 2,
+        title: "源泉掛け流し温泉 (10〜20秒)",
+        speech: "とろっとろの天然温泉！湯上がりのお肌がつるつるになるんだよ！",
+        direction: "露天風呂写真"
+      },
+      {
+        scene: 3,
+        title: "郷土会席料理 (20〜30秒)",
+        speech: "夕食は那珂川の天然鮎と地元黒毛和牛の贅沢会席！最高〜！",
+        direction: "豪華会席料理写真"
+      },
+      {
+        scene: 4,
+        title: "まとめ・CTA (30〜40秒)",
+        speech: "日常を忘れる極上のひとときを！予約はリンクからどうぞ！",
+        direction: "旅館外観 ＆ QRコード"
+      }
+    ],
+    photos: [
+      { name: "露天風呂", src: "../assets/otawara-chika.png" },
+      { name: "郷土会席", src: "../assets/otawara-chika.png" },
+      { name: "和室客室", src: "../assets/otawara-chika.png" },
+      { name: "日本庭園", src: "../assets/otawara-chika.png" }
+    ],
+    snsText: "源泉掛け流しと絶品会席を満喫♨️ 大田原の湯宿で最高の週末旅行を✨\n\n#大田原温泉 #天然温泉 #美肌の湯 #ご縁ガール #大田原チカ",
+    isDelivered: false
+  }
+};
+
+let currentVideoConsoleShopId = "C001";
+
+function renderPartnerVideoConsole(shopId) {
+  if (shopId) currentVideoConsoleShopId = shopId;
+  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId] || VIDEO_CONSOLE_DATA["C001"];
+
+  // 1. ビデオプレイヤー
+  const videoElem = document.getElementById("video-console-player");
+  const downloadBtn = document.getElementById("video-console-download-btn");
+  if (videoElem) {
+    videoElem.src = data.videoSrc;
+    videoElem.poster = data.poster;
+  }
+  if (downloadBtn) {
+    downloadBtn.href = data.videoSrc;
+    downloadBtn.download = `${data.shopName}_ショートPR動画.mp4`;
+  }
+
+  // 2. 声優バッジ
+  const voiceBadge = document.getElementById("video-console-voice-talent");
+  if (voiceBadge) voiceBadge.textContent = data.character;
+
+  // 3. 台本セリフ一覧（吹き出しデザイン）
+  const scriptContainer = document.getElementById("video-console-script-container");
+  if (scriptContainer) {
+    scriptContainer.innerHTML = data.scripts.map((s, idx) => `
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+          <span style="font-size: 11px; font-weight: 800; color: #2563eb; background: #eff6ff; padding: 2px 8px; border-radius: 4px;">
+            シーン${s.scene}: ${escapeHtml(s.title)}
+          </span>
+          <span style="font-size: 10.5px; color: #64748b;">演出: ${escapeHtml(s.direction)}</span>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: flex-start; margin-top: 4px;">
+          <span style="font-size: 15px; flex-shrink: 0;">🗣️</span>
+          <div style="font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.5; flex: 1;">
+            「${escapeHtml(s.speech)}」
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // 4. 写真素材プレビュー
+  const photoGrid = document.getElementById("video-console-photos-grid");
+  const photoCount = document.getElementById("video-console-photo-count");
+  if (photoCount) photoCount.textContent = `${data.photos.length}枚`;
+  if (photoGrid) {
+    photoGrid.innerHTML = data.photos.map(p => `
+      <div style="position: relative; border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1; background: #000; height: 75px; cursor: pointer; group" onclick="window.open('${p.src}', '_blank')">
+        <img src="${p.src}" alt="${escapeHtml(p.name)}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.9; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1.0)'">
+        <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.65); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          ${escapeHtml(p.name)}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // 5. SNS投稿文
+  const snsTextarea = document.getElementById("video-console-sns-caption");
+  if (snsTextarea) {
+    snsTextarea.value = data.snsText;
+  }
+
+  // 6. 納品ステータス
+  const statusElem = document.getElementById("video-console-delivery-status");
+  const deliverBtn = document.getElementById("video-console-deliver-btn");
+  if (statusElem && deliverBtn) {
+    if (data.isDelivered) {
+      statusElem.innerHTML = `<span style="color: #059669; font-weight: 800;">✅【納品完了】店舗ダッシュボードへ配信済み</span>`;
+      deliverBtn.textContent = "✔ 納品済み（再配信）";
+      deliverBtn.style.background = "#059669";
+    } else {
+      statusElem.innerHTML = `現在：<strong>【未納品（レビュー中）】</strong>（中身を確認して問題なければ納品ボタンを押してください）`;
+      deliverBtn.textContent = "✅ この動画を店舗へ納品する";
+      deliverBtn.style.background = "#10b981";
+    }
+  }
+}
+
+function onSelectVideoPreviewShop(shopId) {
+  renderPartnerVideoConsole(shopId);
+}
+
+function copyConsoleSnsText() {
+  const textarea = document.getElementById("video-console-sns-caption");
+  if (!textarea) return;
+  navigator.clipboard.writeText(textarea.value).then(() => {
+    alert("📋 SNS投稿テキストをクリップボードにコピーしました！\nInstagramやTikTokの投稿画面にそのまま貼り付けできます。");
+  }).catch(() => {
+    textarea.select();
+    document.execCommand("copy");
+    alert("📋 SNS投稿テキストをコピーしました！");
+  });
+}
+
+function openScriptEditModalPrompt() {
+  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId];
+  if (!data) return;
+  const currentFirstScene = data.scripts[0]?.speech || "";
+  const newSpeech = prompt(`【${data.shopName}】\n冒頭フック（シーン1）のセリフを手直ししてください:`, currentFirstScene);
+  if (newSpeech !== null && newSpeech.trim() !== "") {
+    data.scripts[0].speech = newSpeech.trim();
+    renderPartnerVideoConsole(currentVideoConsoleShopId);
+    alert("✅ セリフを更新しました！");
+  }
+}
+
+function deliverCurrentConsoleVideo() {
+  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId];
+  if (!data) return;
+
+  const confirmMsg = `🎬 【${data.shopName}】様へ動画を正式納品しますか？\n\n・タイトル: 自店PRショート動画\n・動画: ${data.videoSrc}\n・納品後、提携店舗のダッシュボードに即座に表示されます。`;
+  if (!confirm(confirmMsg)) return;
+
+  // パートナーDBへ追加
+  let db = getPartnerDb();
+  if (!db) db = {};
+  if (!db[data.shopId]) {
+    db[data.shopId] = {
+      info: { name: data.shopName },
+      deliveries: [],
+      inquiries: [],
+      neighbors: []
+    };
+  }
+  if (!Array.isArray(db[data.shopId].deliveries)) {
+    db[data.shopId].deliveries = [];
+  }
+
+  const todayStr = new Date().toISOString().substring(0, 10).replace(/-/g, "/");
+  const newDeliv = {
+    id: "DELIV_AUTO_" + Date.now(),
+    title: `${data.shopName} PRショート動画（かりの みるく）`,
+    type: "own",
+    videoSrc: data.videoSrc,
+    deliveryDate: todayStr,
+    caption: data.snsText,
+    hashtags: "#ご縁ガール #ショート動画",
+    posted: false
+  };
+
+  db[data.shopId].deliveries.unshift(newDeliv);
+  savePartnerDb(db);
+
+  data.isDelivered = true;
+  renderPartnerVideoConsole(currentVideoConsoleShopId);
+  renderAdminDeliveries();
+
+  alert(`🎉 【${data.shopName}】様への動画納品が完了しました！\n店舗側ポータル画面からすぐに動画再生・SNSダウンロードが行えます。`);
+}
+
 function renderAdminPartnerPortal() {
   populatePartnerShopSelects();
+  renderPartnerVideoConsole();
   renderAdminPartnerInquiries();
   renderAdminPartnerRequests();
   renderAdminDeliveries();
@@ -5146,6 +5431,12 @@ window.renderCompanySpotSubtab = renderCompanySpotSubtab;
 
 // パネル入稿デザイン 自動ジェネレーター＆発注スタジオの初期化
 if (typeof window !== "undefined") {
+  window.renderPartnerVideoConsole = renderPartnerVideoConsole;
+  window.onSelectVideoPreviewShop = onSelectVideoPreviewShop;
+  window.copyConsoleSnsText = copyConsoleSnsText;
+  window.openScriptEditModalPrompt = openScriptEditModalPrompt;
+  window.deliverCurrentConsoleVideo = deliverCurrentConsoleVideo;
+
   window.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => {
       if (typeof window.initPanelDesignStudio === "function") {
@@ -5154,3 +5445,4 @@ if (typeof window !== "undefined") {
     }, 300);
   });
 }
+
