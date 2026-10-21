@@ -225,6 +225,22 @@
       gap: 8px;
     }
 
+    .btn-theme-chip {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #cbd5e1;
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-theme-chip:hover {
+      background: #334155;
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
     /* プレビューエリア */
     .preview-panel {
       display: flex;
@@ -464,6 +480,26 @@
       <div class="form-group">
         <label>💡 おすすめの強み・看板メニュー・特徴</label>
         <input type="text" id="input-shop-features" class="form-input" value="駅チカ徒歩3分、地元野菜の朝食バイキング、広々快適ベッド、無料駐車場" placeholder="例: ふわふわパンケーキ、絶景露天風呂、自家製ジェラート">
+      </div>
+
+      <!-- こんな動画を作りたい入力項目（演出要望・テーマ・ターゲットなど） -->
+      <div class="form-group" style="background: rgba(30, 41, 59, 0.7); border: 1px solid #475569; border-radius: 8px; padding: 10px; margin-bottom: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <label style="font-size: 11.5px; font-weight: 800; color: #38bdf8; margin-bottom: 0;">
+            🎬 こんな動画を作りたい（演出の要望・切り口・雰囲気）:
+          </label>
+          <span style="font-size: 10px; color: #94a3b8;">自由入力 / ワンタップ指定</span>
+        </div>
+        <textarea id="input-video-theme" class="form-input" style="width: 100%; height: 58px; font-size: 11.5px; line-height: 1.5; resize: vertical; box-sizing: border-box;" placeholder="例: 若者向けにテンポ良く、2人がボケとツッコミを交えながら『駅チカ＆朝食がヤバい』と興奮気味に紹介するショート動画にしたい。出張や女子旅にもおすすめな切り口。">若者向けにテンポ良く、2人がボケとツッコミを交えながら「駅チカ＆朝食バイキングがヤバい！」と興奮気味に紹介するショート動画にしたい</textarea>
+        
+        <!-- クイック候補タグ（ワンタップで入力欄に反映） -->
+        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('🔥 テンポ重視！ツッコミとリアクションで笑える爆速掛け合い')">🔥 テンポ・爆速ツッコミ</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('🌸 女子旅＆デートにおすすめ！SNS映えと可愛さを前面に出した紹介')">🌸 女子旅・映えデート</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('🥩 シズル感重視！湯気や肉汁・焼きたての美味しさに大興奮するグルメレビュー')">🥩 シズル感・絶品グルメ</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('♨️ 疲れた大人へ！日常を忘れる極上の癒やしと贅沢ご褒美ステイ')">♨️ 癒やし・ご褒美ステイ</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('✨ 初心者必見！「ここだけは絶対行くべき！」穴場スポット深掘り')">✨ 穴場スポット深掘り</button>
+        </div>
       </div>
 
       <!-- AI台本生成アクションボタン -->
@@ -1290,7 +1326,8 @@
         googleUrl: "https://www.google.co.jp/maps/place/那須ミッドシティホテル",
         snsUrl: "https://twitter.com/nasu_midcity",
         features: "駅チカ徒歩3分、地元野菜の朝食バイキング、広々快適ベッド、無料駐車場完備",
-        charName: "ホテル広報キャラクター"
+        charName: "ホテル広報キャラクター",
+        videoTheme: "若者向けにテンポ良く、2人がボケとツッコミを交えながら『駅チカ＆朝食バイキングがヤバい！』と興奮気味に紹介するショート動画にしたい"
       },
       cafe: {
         type: "cafe",
@@ -1299,7 +1336,8 @@
         googleUrl: "https://www.google.co.jp/maps/place/那須高原フラワーカフェ",
         snsUrl: "https://instagram.com/nasu_flower_cafe",
         features: "季節のエディブルフラワータルト、高原の風が心地よいガーデンテラス席、ハーブティー",
-        charName: "カフェ案内スタッフ"
+        charName: "カフェ案内スタッフ",
+        videoTheme: "女子旅＆デートにおすすめ！可愛い限定タルトと緑あふれるテラス席の癒やし空間を、思わず行きたくなるよう可愛く紹介"
       },
       food: {
         type: "food",
@@ -1308,7 +1346,8 @@
         googleUrl: "https://www.google.co.jp/maps/place/ご縁亭",
         snsUrl: "https://tiktok.com/@goen_tei_official",
         features: "肉汁あふれる特製黒毛和牛ステーキ、パリパリ羽根つき餃子、地元産米のご飯おかわり自由",
-        charName: "看板グルメガール"
+        charName: "看板グルメガール",
+        videoTheme: "飯テロ注意！黒毛和牛ステーキの肉汁や羽根つき餃子のパリパリ感をシズル感たっぷりに大絶賛するグルメレビュー"
       },
       onsen: {
         type: "onsen",
@@ -1317,9 +1356,17 @@
         googleUrl: "https://www.google.co.jp/maps/place/大田原温泉",
         snsUrl: "https://instagram.com/ohtawara_onsen",
         features: "美肌効果抜群のとろとろ天然温泉、那珂川の天然鮎塩焼き、静かな日本庭園を望む和室",
-        charName: "湯宿ナビゲーター"
+        charName: "湯宿ナビゲーター",
+        videoTheme: "疲れた大人へのご褒美ステイ！美肌の源泉掛け流し温泉と絶景露天風呂、豪華な鮎料理で極上の癒やしを伝える"
       }
     };
+
+    function applyThemeChip(text) {
+      const textarea = document.getElementById("input-video-theme");
+      if (!textarea) return;
+      textarea.value = text;
+      textarea.focus();
+    }
 
     let uploadedCharacterImageUrl = "../assets/karino-milk.png";
     let uploadedCharacterImageUrlB = "../assets/moo-chan.svg";
@@ -1388,6 +1435,8 @@
       document.getElementById("input-shop-features").value = p.features;
       const charNameInput = document.getElementById("input-character-name");
       if (charNameInput && p.charName) charNameInput.value = p.charName;
+      const themeInput = document.getElementById("input-video-theme");
+      if (themeInput && p.videoTheme) themeInput.value = p.videoTheme;
     }
 
     function onIndustryChange(val) {
@@ -1442,6 +1491,7 @@
       const charAName = document.getElementById("input-character-name")?.value || "案内役";
       const charBName = document.getElementById("input-character-name-b")?.value || "相方キャラクター";
       const durationSec = parseInt(document.getElementById("select-video-duration")?.value || "40", 10);
+      const videoTheme = document.getElementById("input-video-theme")?.value.trim() || "";
 
       const btn = event?.currentTarget;
       if (btn) {
@@ -1463,6 +1513,7 @@
             googleUrl,
             snsUrl,
             features,
+            theme: videoTheme,
             character: charAName,
             characterB: charBName,
             mode: charMode,
@@ -1505,7 +1556,7 @@
 
         const promptText = `
 あなたはSNSショート動画（TikTok, YouTube Shorts, Instagram Reels）で大ヒットを連発するプロの映像作家・脚本家です。
-以下の店舗情報をもとに、${promptInstruction}
+以下の店舗情報および【演出テーマ・要望】をもとに、${promptInstruction}
 
 【対象店舗情報】
 ・店舗/施設名: ${shopName}
@@ -1515,6 +1566,9 @@
 ・SNS: ${snsUrl}
 ・お店の強み・看板商品・特徴: ${features}
 ・目標総再生時間: 約${durationSec}秒 (30秒〜50秒)
+
+【ユーザーが希望する動画の演出・テーマ・切り口（★最重要で反映してください★）】
+${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者の「行ってみたい！」という欲求を最大限刺激する構成"}
 
 必ず以下のJSON形式のみを出力してください（Markdownコードブロックは不要、純粋なJSONのみ）:
 {
