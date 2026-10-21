@@ -478,22 +478,41 @@
         <a href="javascript:void(0)" onclick="configureOpenAiKey()" style="color: #60a5fa; text-decoration: underline;">APIキー設定</a>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; border-top: 1px solid var(--card-border); margin-top: 6px;">
-        <div class="form-group" style="margin-bottom: 0;">
-          <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">担当キャラクター:</label>
-          <select id="select-character-talent" class="form-input" style="padding: 5px 8px; font-size: 12px;" onchange="onChangeCharacterTalent(this.value)">
-            <option value="milk">🌸 狩野みるく (那須塩原市)</option>
-            <option value="chika">🌻 大田原チカ (大田原市)</option>
-            <option value="tsutsuji">🌺 那須乃つつじ (那須町)</option>
-          </select>
+      <!-- 担当キャラクター設定（自由な画像取り込み ＆ キャラ名設定） -->
+      <div style="padding-top: 10px; border-top: 1px solid var(--card-border); margin-top: 8px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">キャラクター名（自由設定）:</label>
+            <input type="text" id="input-character-name" class="form-input" value="PRキャラクター" placeholder="例: かりのみるく、店舗マスコット、店長">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">動画の長さ（30秒〜50秒）:</label>
+            <select id="select-video-duration" class="form-input" style="padding: 5px 8px; font-size: 12px; color: #38bdf8; font-weight: 700;">
+              <option value="30">⏱️ 30秒（テンポ重視・爆速PR）</option>
+              <option value="40" selected>⏱️ 40秒（おすすめ標準・情報充実）</option>
+              <option value="50">⏱️ 50秒（じっくり紹介・魅力満載）</option>
+            </select>
+          </div>
         </div>
+
+        <!-- キャラクター画像ファイル取り込みUI（PNG/JPG対応） -->
         <div class="form-group" style="margin-bottom: 0;">
-          <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">動画の長さ（30秒〜50秒）:</label>
-          <select id="select-video-duration" class="form-input" style="padding: 5px 8px; font-size: 12px; color: #38bdf8; font-weight: 700;">
-            <option value="30">⏱️ 30秒（テンポ重視・爆速PR）</option>
-            <option value="40" selected>⏱️ 40秒（おすすめ標準・情報充実）</option>
-            <option value="50">⏱️ 50秒（じっくり紹介・魅力満載）</option>
-          </select>
+          <label style="font-size: 11.5px; font-weight: 800; color: #e2e8f0;">🖼️ 担当キャラクター画像を取り込む (イラスト・写真を自由設定):</label>
+          <div style="display: flex; align-items: center; gap: 12px; background: #1e293b; border: 1px dashed #475569; border-radius: 8px; padding: 10px 14px;">
+            <img id="preview-character-avatar" src="../assets/karino-milk.png" style="width: 48px; height: 48px; border-radius: 999px; object-fit: contain; background: #fff; border: 2px solid #38bdf8; flex-shrink: 0;" alt="キャラクター">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <input type="file" id="input-character-image-file" accept="image/*" onchange="onCharacterImageUpload(event)" style="display: none;">
+                <button type="button" class="btn-preset" style="padding: 6px 12px; font-size: 12px;" onclick="document.getElementById('input-character-image-file').click()">
+                  📁 キャラクター画像ファイルを選択・取り込む
+                </button>
+                <button type="button" class="btn-preset" style="background: #475569; padding: 6px 10px; font-size: 11px;" onclick="resetCharacterImage()">
+                  クリア
+                </button>
+              </div>
+              <span id="char-image-filename-badge" style="font-size: 10.5px; color: #94a3b8;">PNG/JPGのキャラクターイラストや写真を自由に取り込めます</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1150,8 +1169,7 @@
         googleUrl: "https://www.google.co.jp/maps/place/那須ミッドシティホテル",
         snsUrl: "https://twitter.com/nasu_midcity",
         features: "駅チカ徒歩3分、地元野菜の朝食バイキング、広々快適ベッド、無料駐車場完備",
-        character: "milk",
-        charName: "狩野みるく (那須塩原市)"
+        charName: "ホテル広報キャラクター"
       },
       cafe: {
         type: "cafe",
@@ -1160,8 +1178,7 @@
         googleUrl: "https://www.google.co.jp/maps/place/那須高原フラワーカフェ",
         snsUrl: "https://instagram.com/nasu_flower_cafe",
         features: "季節のエディブルフラワータルト、高原の風が心地よいガーデンテラス席、ハーブティー",
-        character: "milk",
-        charName: "狩野みるく (那須塩原市)"
+        charName: "カフェ案内スタッフ"
       },
       food: {
         type: "food",
@@ -1170,8 +1187,7 @@
         googleUrl: "https://www.google.co.jp/maps/place/ご縁亭",
         snsUrl: "https://tiktok.com/@goen_tei_official",
         features: "肉汁あふれる特製黒毛和牛ステーキ、パリパリ羽根つき餃子、地元産米のご飯おかわり自由",
-        character: "chika",
-        charName: "大田原チカ (大田原市)"
+        charName: "看板グルメガール"
       },
       onsen: {
         type: "onsen",
@@ -1180,10 +1196,49 @@
         googleUrl: "https://www.google.co.jp/maps/place/大田原温泉",
         snsUrl: "https://instagram.com/ohtawara_onsen",
         features: "美肌効果抜群のとろとろ天然温泉、那珂川の天然鮎塩焼き、静かな日本庭園を望む和室",
-        character: "tsutsuji",
-        charName: "那須乃つつじ (那須町)"
+        charName: "湯宿ナビゲーター"
       }
     };
+
+    let uploadedCharacterImageUrl = "../assets/karino-milk.png";
+
+    function onCharacterImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith("image/")) {
+        alert("画像ファイル（PNG、JPG、WEBPなど）を選択してください。");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        uploadedCharacterImageUrl = e.target.result;
+        const avatarEl = document.getElementById("preview-character-avatar");
+        if (avatarEl) avatarEl.src = uploadedCharacterImageUrl;
+        const badgeEl = document.getElementById("char-image-filename-badge");
+        if (badgeEl) {
+          badgeEl.innerHTML = `✅ <strong style="color:#38bdf8;">${file.name}</strong> を取り込みました！`;
+        }
+        renderTimelineUI();
+        drawOverlay(mainVideo?.currentTime || 0);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetCharacterImage() {
+      uploadedCharacterImageUrl = "../assets/karino-milk.png";
+      const avatarEl = document.getElementById("preview-character-avatar");
+      if (avatarEl) avatarEl.src = uploadedCharacterImageUrl;
+      const fileInput = document.getElementById("input-character-image-file");
+      if (fileInput) fileInput.value = "";
+      const badgeEl = document.getElementById("char-image-filename-badge");
+      if (badgeEl) {
+        badgeEl.textContent = "PNG/JPGのキャラクターイラストや写真を自由に取り込めます";
+      }
+      renderTimelineUI();
+      drawOverlay(mainVideo?.currentTime || 0);
+    }
 
     function loadIndustryPreset(key) {
       const p = INDUSTRY_PRESETS[key];
@@ -1194,7 +1249,8 @@
       document.getElementById("input-google-url").value = p.googleUrl;
       document.getElementById("input-sns-url").value = p.snsUrl;
       document.getElementById("input-shop-features").value = p.features;
-      document.getElementById("select-character-talent").value = p.character;
+      const charNameInput = document.getElementById("input-character-name");
+      if (charNameInput && p.charName) charNameInput.value = p.charName;
     }
 
     function onIndustryChange(val) {
@@ -1205,10 +1261,6 @@
       else if (val === "spot") featInput.placeholder = "例: 動物ふれあい体験、絶景ジップライン、美術館、陶芸体験";
       else if (val === "shop") featInput.placeholder = "例: 朝採れ新鮮野菜、名物チーズ、限定ご当地スイーツ";
       else featInput.placeholder = "例: 駅から徒歩3分、無料Wi-Fi、地元野菜の朝食バイキング";
-    }
-
-    function onChangeCharacterTalent(val) {
-      console.log("Selected talent:", val);
     }
 
     // ==========================================
@@ -1248,8 +1300,7 @@
       const googleUrl = document.getElementById("input-google-url").value || "";
       const snsUrl = document.getElementById("input-sns-url").value || "";
       const features = document.getElementById("input-shop-features").value || "";
-      const charVal = document.getElementById("select-character-talent").value;
-      const charName = charVal === "chika" ? "大田原チカ" : (charVal === "tsutsuji" ? "那須乃つつじ" : "狩野みるく");
+      const charName = document.getElementById("input-character-name")?.value || "PRキャラクター";
 
       const durationSec = parseInt(document.getElementById("select-video-duration")?.value || "40", 10);
 
