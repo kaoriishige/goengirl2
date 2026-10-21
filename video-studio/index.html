@@ -1546,37 +1546,27 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
     }
 
     // ==========================================
-    // 7. OpenAI (GPT-4o mini) 連携自動台本生成（1人ソロ / 2人掛け合い 両対応）
+    // 7. OpenAI (GPT-4o mini) 連携自動台本生成（サーバーサイド安全プロキシ＆1人/2人掛け合い対応）
     // ==========================================
-    const DEFAULT_OPENAI_API_KEY = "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";
-
     function getOpenAiKey() {
-      const stored = localStorage.getItem("OPENAI_API_KEY");
-      if (stored && stored.trim()) return stored.trim();
-      return DEFAULT_OPENAI_API_KEY;
+      return localStorage.getItem("OPENAI_API_KEY") || "";
     }
 
     function configureOpenAiKey() {
       const current = getOpenAiKey();
-      const key = prompt("OpenAI APIキーを入力してください:\n(未入力でもシステム標準APIキーが自動使用されます)", current);
+      const key = prompt("OpenAI APIキーを個別設定したい場合に入力してください:\n(Netlify環境変数設定済みの場合は未入力のままで自動利用できます)", current);
       if (key !== null) {
         localStorage.setItem("OPENAI_API_KEY", key.trim());
         updateOpenAiStatusUI();
-        alert("✅ OpenAI APIキーをブラウザに保存しました！");
+        alert("✅ OpenAI APIキー設定を更新しました！");
       }
     }
 
     function updateOpenAiStatusUI() {
       const statusText = document.getElementById("openai-status-text");
       if (!statusText) return;
-      const key = getOpenAiKey();
-      if (key) {
-        statusText.textContent = "🟢 OpenAI API 接続完了 (GPT-4o mini・利用可能)";
-        statusText.style.color = "#34d399";
-      } else {
-        statusText.textContent = "🟡 APIキー未入力（設定から入力可能）";
-        statusText.style.color = "#fbbf24";
-      }
+      statusText.textContent = "🟢 OpenAI API 接続可能 (サーバー安全連携済み)";
+      statusText.style.color = "#34d399";
     }
 
     async function generateScriptWithOpenAI() {
