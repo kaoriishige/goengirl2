@@ -38,12 +38,27 @@ exports.handler = async function(event, context) {
     const googleUrl = payload.googleUrl || "";
     const snsUrl = payload.snsUrl || "";
     const features = payload.features || "";
-    const charName = payload.character || "狩野みるく";
+    const charName = payload.character || "案内役";
+    const charNameB = payload.characterB || "相方キャラクター";
+    const mode = payload.mode || "duo";
     const duration = payload.duration || 40;
+    const theme = payload.theme || "";
+
+    const isDuo = (mode === "duo");
+    const promptInstruction = isDuo
+      ? `地域PRキャラクター「${charName}（メイン案内役・明るく親しみやすい）」と、相方「${charNameB}（質問役・リアクション・ツッコミ・元気）」の【2人によるテンポの良い掛け合い・対話形式】で、合計【${duration}秒】（30秒〜50秒の最適尺・全4〜5シーン）のショート動画台本をJSON形式で作成してください。
+【2人掛け合いのルール】
+・シーンごとに speaker を "A" (${charName}) または "B" (${charNameB}) に交互に指定し、テンポ良く掛け合いを行わせてください。
+・シーン1: 【爆速フック】Aが強烈なフックを投げかけ、Bがリアクション
+・シーン2: 【お店の魅力】Bが気になるポイントを質問し、Aが答える
+・シーン3: 【自慢の看板メニュー/体験】Aが絶賛し、Bがワクワクして突っ込む
+・シーン4: 【付加価値・アクセス】Bがお得情報や利用しやすさに驚く
+・シーン5: 【行動誘導】AとBで「詳しくはプロフのリンクをチェックしてね！」と締める`
+      : `地域PRキャラクター「${charName}（明るく元気で親しみやすい）」が店舗を紹介する、合計【${duration}秒】（30秒〜50秒の最適尺・全4〜5シーン）のショート動画台本をJSON形式で作成してください。全シーン speaker は "A" としてください。`;
 
     const promptText = `
 あなたはSNSショート動画（TikTok, YouTube Shorts, Instagram Reels）で大ヒットを連発するプロの映像作家・脚本家です。
-以下の店舗情報をもとに、地域PRキャラクター「${charName}（明るく元気で親しみやすい）」が店舗を紹介する、合計【${duration}秒】（30秒〜50秒の最適尺・全4〜5シーン）のショート動画台本をJSON形式で作成してください。
+以下の店舗情報および【演出テーマ・要望】をもとに、${promptInstruction}
 
 【対象店舗情報】
 ・店舗/施設名: ${shopName}
@@ -54,12 +69,8 @@ exports.handler = async function(event, context) {
 ・お店の強み・看板商品・特徴: ${features}
 ・目標総再生時間: 約${duration}秒 (30秒〜50秒)
 
-【構成要件（合計 ${duration}秒）】
-1. シーン1 (冒頭0〜3.5秒): 【爆速フック】視聴者を絶対にスクロールさせない強烈な一言・疑問形（例: ここ知ってる！？、衝撃の美味しさ！など）
-2. シーン2: 【導入＆店内の雰囲気】${charName}の元気な挨拶とワクワクするお店の紹介
-3. シーン3: 【自慢の看板メニュー・体験・空間】一番のおすすめポイントの具体的な魅力
-4. シーン4: 【訪れたくなる付加価値】アクセス、特典、スタッフのこだわりなど
-5. シーン5 (ラスト〜${duration}秒): 【行動誘導】「詳しくはプロフィールリンク/マップからチェックしてね！」というCTA
+【ユーザーが希望する動画の演出・テーマ・切り口（★最重要で反映してください★）】
+${theme ? theme : "店舗の魅力をテンポ良く伝え、視聴者の「行ってみたい！」という欲求を最大限刺激する構成"}
 
 必ず以下のJSON形式のみを出力してください（Markdownコードブロックは不要、純粋なJSONのみ）:
 {
@@ -67,13 +78,47 @@ exports.handler = async function(event, context) {
     {
       "id": 1,
       "start": 0,
-      "end": 3.5,
+      "end": ${(duration * 0.2).toFixed(1)},
+      "speaker": "A",
       "tag": "🔥 爆速フック",
-      "hookTitle": "画面上部に出す短いタイトル(10〜15文字)",
-      "subtitle": "みるくが話すセリフ(20〜30文字)",
-      "bgImageSrc": "../assets/nasu_midcity_exterior.jpg",
-      "action": "surprise",
-      "zoomType": "in"
+      "hookTitle": "画面上部タイトル(10〜15文字)",
+      "subtitle": "${charName}のセリフ(20〜35文字)"
+    },
+    {
+      "id": 2,
+      "start": ${(duration * 0.2).toFixed(1)},
+      "end": ${(duration * 0.4).toFixed(1)},
+      "speaker": "${isDuo ? 'B' : 'A'}",
+      "tag": "✨ 驚き・質問",
+      "hookTitle": "画面上部タイトル(10〜15文字)",
+      "subtitle": "${isDuo ? charNameB : charName}のセリフ(20〜35文字)"
+    },
+    {
+      "id": 3,
+      "start": ${(duration * 0.4).toFixed(1)},
+      "end": ${(duration * 0.65).toFixed(1)},
+      "speaker": "A",
+      "tag": "🍴 看板の魅力",
+      "hookTitle": "画面上部タイトル(10〜15文字)",
+      "subtitle": "${charName}のセリフ(20〜35文字)"
+    },
+    {
+      "id": 4,
+      "start": ${(duration * 0.65).toFixed(1)},
+      "end": ${(duration * 0.85).toFixed(1)},
+      "speaker": "${isDuo ? 'B' : 'A'}",
+      "tag": "💡 付加価値",
+      "hookTitle": "画面上部タイトル(10〜15文字)",
+      "subtitle": "${isDuo ? charNameB : charName}のセリフ(20〜35文字)"
+    },
+    {
+      "id": 5,
+      "start": ${(duration * 0.85).toFixed(1)},
+      "end": ${duration},
+      "speaker": "A",
+      "tag": "📍 アクション誘導",
+      "hookTitle": "画面上部タイトル(10〜15文字)",
+      "subtitle": "2人で行動誘導するセリフ(20〜35文字)"
     }
   ]
 }
