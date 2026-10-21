@@ -578,6 +578,25 @@
 
       </div>
 
+      <!-- 自作台本を直接入力して作る入力セクション -->
+      <div style="background: linear-gradient(135deg, #0f172a, #1e293b); border: 1px solid #38bdf8; border-radius: 8px; padding: 12px; margin-top: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label style="font-size: 12px; font-weight: 800; color: #38bdf8; margin-bottom: 0;">
+            ✏️ 自作台本を直接入れて動画を作る:
+          </label>
+          <button type="button" class="btn-preset" style="padding: 4px 10px; font-size: 11px; background: linear-gradient(135deg, #0284c7, #2563eb); font-weight: 800;" onclick="applyCustomScriptText()">
+            ▶ 台本を即時反映する
+          </button>
+        </div>
+        <div style="font-size: 10.5px; color: #94a3b8; margin-bottom: 6px; line-height: 1.4;">
+          各行に「A: セリフ」「B: セリフ」を入力すると、指定秒数に合わせてタイムライン＆動画テロップを即座に自動生成します。
+        </div>
+        <textarea id="input-custom-script-text" class="form-input" style="width: 100%; height: 95px; font-size: 11.5px; line-height: 1.6; resize: vertical; box-sizing: border-box; font-family: monospace; background: #0b1120;" placeholder="A: 駅チカ徒歩3分！最強のホテル見つけたよ！&#10;B: え、本当！？客室も広々でベッドふかふか！&#10;A: 朝食バイキングも地元野菜たっぷりで超美味しい！&#10;B: 駐車場も無料なんだね！今すぐ予約しなきゃ！">A: 駅チカ徒歩3分！最強のホテル見つけたよ！
+B: え、本当！？客室も広々でベッドふかふか〜！
+A: 朝食バイキングも地元野菜たっぷりで超美味しい！
+B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
+      </div>
+
       <div class="panel-title" style="margin-top: 10px;">
         <span>⏱️</span> 2. 生成されたショート動画タイムライン（30秒〜50秒）
       </div>
@@ -910,6 +929,13 @@
     const overlayCanvas = document.getElementById("overlayCanvas");
     const ctx = overlayCanvas.getContext("2d");
 
+    // ご縁ガール公式ロゴ（添付画像：右上表示用）
+    const studioLogoImg = new Image();
+    studioLogoImg.src = "../assets/goengirl-studio-logo.png";
+    studioLogoImg.onload = () => {
+      drawOverlay(mainVideo?.currentTime || 0);
+    };
+
     // ==========================================
     // 2. プリセット切り替え
     // ==========================================
@@ -1039,19 +1065,88 @@
             <div class="scene-header">
               <div style="display:flex; align-items:center; gap:6px;">
                 ${speakerBadge}
-                <span class="scene-hook-tag">${escapeHtml(s.tag)}</span>
+                <span class="scene-hook-tag">${escapeHtml(s.tag || `シーン ${index + 1}`)}</span>
               </div>
               <span class="scene-time">${s.start.toFixed(1)}s - ${s.end.toFixed(1)}s</span>
             </div>
-            <div style="font-weight: 800; font-size: 13px; color: var(--accent-gold); margin-bottom: 2px;">
-              ${escapeHtml(s.hookTitle)}
+            <div class="scene-script" contenteditable="true" onblur="onSceneScriptEdit(${s.id}, this.innerText)" title="クリックしてセリフを直接編集できます" style="cursor: text; border-radius: 4px; padding: 4px 6px; background: rgba(15, 23, 42, 0.4); border: 1px dashed rgba(255,255,255,0.15); margin-top: 4px;">
+              ${escapeHtml(s.subtitle)}
             </div>
-            <div class="scene-script">
-              「${escapeHtml(s.subtitle)}」
-            </div>
+            <div style="font-size: 10px; color: #64748b; margin-top: 3px; text-align: right;">✏️ クリックしてセリフを直接編集可能</div>
           </div>
         `;
       }).join("");
+    }
+
+    function onSceneScriptEdit(sceneId, newText) {
+      if (!currentData || !currentData.scenes) return;
+      const target = currentData.scenes.find(s => s.id === sceneId);
+      if (target) {
+        target.subtitle = newText.replace(/^[「『]/, '').replace(/[」』]$/, '').trim();
+        drawOverlay(mainVideo?.currentTime || 0);
+      }
+    }
+
+    function applyCustomScriptText() {
+      const textarea = document.getElementById("input-custom-script-text");
+      if (!textarea || !textarea.value.trim()) {
+        alert("台本テキストを入力してください。\n例:\nA: 駅チカ徒歩3分！最強ホテル見つけたよ！\nB: え、本当！？客室も広々でベッドふかふか！");
+        return;
+      }
+
+      const lines = textarea.value.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+      if (lines.length === 0) {
+        alert("有効な台本テキスト行がありません。");
+        return;
+      }
+
+      const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
+      const durationSec = parseInt(document.getElementById("select-video-duration")?.value || "40", 10);
+      const step = durationSec / lines.length;
+
+      const newScenes = lines.map((line, idx) => {
+        let speaker = (idx % 2 === 1) ? "B" : "A";
+        let text = line;
+
+        // "A: セリフ" や "B: セリフ"、"A：セリフ"、"相方: セリフ" などのプレフィックス判定
+        const match = line.match(/^([ABab]|案内|相方|キャラA|キャラB)[：:]\s*(.+)$/);
+        if (match) {
+          const prefix = match[1].toUpperCase();
+          if (prefix === "B" || prefix.includes("相方") || prefix.includes("B")) {
+            speaker = "B";
+          } else {
+            speaker = "A";
+          }
+          text = match[2];
+        }
+
+        const startT = idx * step;
+        const endT = (idx === lines.length - 1) ? durationSec : (idx + 1) * step;
+
+        return {
+          id: idx + 1,
+          start: Math.round(startT * 10) / 10,
+          end: Math.round(endT * 10) / 10,
+          speaker: speaker,
+          tag: `🎬 シーン ${idx + 1}`,
+          hookTitle: text.substring(0, 15),
+          subtitle: text
+        };
+      });
+
+      currentData = {
+        id: "custom_manual_" + Date.now(),
+        title: `${shopName} 自作台本ショート動画`,
+        duration: durationSec,
+        src: currentData.src,
+        badge: `✏️ 自作台本ショート動画: ${shopName} (全${newScenes.length}シーン / ${durationSec}秒)`,
+        scenes: newScenes
+      };
+
+      renderTimelineUI();
+      drawOverlay(0);
+      restartVideo();
+      alert(`🎉 自作台本（全${newScenes.length}シーン）を動画タイムラインに反映しました！\nプレビューでテロップと掛け合いが再生されます。`);
     }
 
     function updateTimelineActive(t) {
@@ -1074,7 +1169,8 @@
     }
 
     // ==========================================
-    // 4. プロ級テロップ・オーバーレイ描画（2人掛け合い対応）
+    // 4. プロ級テロップ・オーバーレイ描画
+    // （上部テロップなし、右上に公式ロゴ約半分配置、下部テロップはSNSセーフゾーン配置）
     // ==========================================
     function drawOverlay(t) {
       ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
@@ -1090,39 +1186,29 @@
       const charBName = document.getElementById("input-character-name-b")?.value || "相方キャラクター";
       const currentSpeakerName = isSpeakerB ? charBName : charAName;
       const speakerColor = isSpeakerB ? "#ea580c" : "#2563eb";
-      const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
 
-      // --- ① 上部：フックタイトル（視線誘導バウンド帯） ---
+      // --- ① 右上：ご縁ガール公式ロゴ（横サイズ約半分で設置・上部テロップは完全排除） ---
       ctx.save();
-      const titleW = overlayCanvas.width - 60;
-      const titleH = 68;
-      const titleX = 30;
-      const titleY = 60;
-
-      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-      ctx.beginPath();
-      ctx.roundRect(titleX, titleY, titleW, titleH, 14);
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#fbbf24";
-      ctx.stroke();
-
-      ctx.font = "900 24px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#fbbf24";
-      ctx.textAlign = "center";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
-      ctx.shadowBlur = 6;
-      ctx.fillText(scene.hookTitle, overlayCanvas.width / 2, titleY + 44);
+      if (studioLogoImg.complete && studioLogoImg.naturalWidth > 0) {
+        const logoW = Math.round(overlayCanvas.width * 0.48); // 345px（横幅720の約半分）
+        const logoH = Math.round(logoW * (studioLogoImg.naturalHeight / studioLogoImg.naturalWidth));
+        const logoX = overlayCanvas.width - logoW - 20; // 右端から20pxマージン
+        const logoY = 24; // 上端から24pxマージン
+        ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+        ctx.shadowBlur = 8;
+        ctx.drawImage(studioLogoImg, logoX, logoY, logoW, logoH);
+      }
       ctx.restore();
 
-      // --- ② 下部：字幕テロップ座布団（話者ごとに色・名前が変化） ---
+      // --- ② 字幕テロップ座布団（SNSセーフゾーン：TikTok/Reelsの下部UI被りを完全回避する上部引き上げ配置） ---
       ctx.save();
-      const boxW = overlayCanvas.width - 50;
-      const boxH = 135;
-      const boxX = 25;
-      const boxY = overlayCanvas.height - 180;
+      const boxW = overlayCanvas.width - 60; // 660px
+      const boxH = 145;
+      const boxX = 30;
+      // 下から約430pxの位置（y = 850px）に配置し、SNSのアカウント名やいいねボタンに隠れないセーフゾーンを確保
+      const boxY = overlayCanvas.height - 430;
 
-      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
       ctx.beginPath();
       ctx.roundRect(boxX, boxY, boxW, boxH, 18);
       ctx.fill();
@@ -1141,20 +1227,12 @@
       ctx.textAlign = "center";
       ctx.fillText((isSpeakerB ? "👥 " : "👤 ") + currentSpeakerName, boxX + 111, boxY + 5);
 
-      // 字幕本文
-      ctx.font = "800 23px 'Noto Sans JP', sans-serif";
+      // 字幕本文（視認性抜群のサイズ・くっきり表示）
+      ctx.font = "800 24px 'Noto Sans JP', sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "left";
-      wrapText(ctx, scene.subtitle, boxX + 22, boxY + 48, boxW - 44, 34);
+      wrapText(ctx, scene.subtitle, boxX + 22, boxY + 50, boxW - 44, 36);
 
-      ctx.restore();
-
-      // --- ③ 右上：公式ロゴ透かし ---
-      ctx.save();
-      ctx.font = "800 16px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.textAlign = "right";
-      ctx.fillText(`✨ ${shopName} × ご縁ガール`, overlayCanvas.width - 25, 40);
       ctx.restore();
     }
 
