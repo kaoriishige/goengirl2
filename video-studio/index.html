@@ -751,9 +751,9 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
             start: 0,
             end: 10.0,
             speaker: "A",
-            tag: "🔥 冒頭フック",
-            hookTitle: "駅チカ徒歩3分！最強ホテル見つけた！",
-            subtitle: "駅から歩いてすぐ！出張にも観光にも最高のロケーションだよ！"
+            tag: "🔥 注目フック",
+            hookTitle: "駅西口から徒歩3分！おすすめホテル！",
+            subtitle: "那須塩原駅西口から歩いてすぐ！観光にもビジネスにも超おすすめの那須ミッドシティホテルをご紹介！"
           },
           {
             id: 2,
@@ -761,8 +761,8 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
             end: 20.0,
             speaker: "B",
             tag: "🛏️ 広々清潔客室",
-            hookTitle: "客室も広々でベッドふかふか！？",
-            subtitle: "お部屋は清潔感抜群！Wi-Fi完備でテレワークも観光の疲れも癒やせる〜！"
+            hookTitle: "駅から徒歩3分で客室も快適！",
+            subtitle: "駅から徒歩3分で立地最高だね！お部屋も清潔でベッドが広々、旅の疲れをしっかり癒やせるよ！"
           },
           {
             id: 3,
@@ -770,8 +770,8 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
             end: 30.0,
             speaker: "A",
             tag: "🍳 朝食バイキング",
-            hookTitle: "絶品！地元野菜の朝食バイキング",
-            subtitle: "自慢の和洋ビュッフェ！地元野菜と焼きたてパンが最高に美味しい！"
+            hookTitle: "地元野菜の朝食バイキング！",
+            subtitle: "そして一番の自慢は地元野菜をふんだんに使った朝食バイキング！新鮮な旬の美味しさが楽しめるよ！"
           },
           {
             id: 4,
@@ -779,8 +779,8 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
             end: 40.0,
             speaker: "B",
             tag: "✨ 予約・行動誘導",
-            hookTitle: "駐車場も無料！今すぐ予約しなきゃ！",
-            subtitle: "観光・ビジネスの拠点に最適！詳しくはプロフのリンクからチェック！"
+            hookTitle: "無料駐車場も完備！今すぐ予約！",
+            subtitle: "無料駐車場も完備だから車での旅行にも安心だね！詳しくはプロフィールのリンクから今すぐチェック！"
           }
         ]
       },
@@ -1078,11 +1078,43 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
       }).join("");
     }
 
+    function adjustSceneTimingByTextLength(scenes, totalDuration) {
+      if (!scenes || scenes.length === 0) return scenes;
+      
+      // 各シーンのセリフの文字数をカウント（最低15文字相当の重みを確保）
+      const charCounts = scenes.map(s => Math.max(15, (s.subtitle || "").replace(/\s+/g, "").length));
+      const totalChars = charCounts.reduce((a, b) => a + b, 0);
+
+      let currentStart = 0;
+      return scenes.map((s, i) => {
+        const weight = charCounts[i] / totalChars;
+        let duration = totalDuration * weight;
+        duration = Math.max(3.5, duration); // 最低でも3.5秒は確保
+
+        let start = currentStart;
+        let end = (i === scenes.length - 1) ? totalDuration : Math.round((currentStart + duration) * 10) / 10;
+        if (end > totalDuration) end = totalDuration;
+        if (start >= end) start = Math.max(0, end - 3.5);
+
+        currentStart = end;
+
+        return {
+          ...s,
+          id: i + 1,
+          start: Math.round(start * 10) / 10,
+          end: Math.round(end * 10) / 10
+        };
+      });
+    }
+
     function onSceneScriptEdit(sceneId, newText) {
       if (!currentData || !currentData.scenes) return;
       const target = currentData.scenes.find(s => s.id === sceneId);
       if (target) {
         target.subtitle = newText.replace(/^[「『]/, '').replace(/[」』]$/, '').trim();
+        // セリフ修正に伴い、文字数に応じた秒数配分を自動再計算
+        currentData.scenes = adjustSceneTimingByTextLength(currentData.scenes, currentData.duration);
+        renderTimelineUI();
         drawOverlay(mainVideo?.currentTime || 0);
       }
     }
@@ -1102,9 +1134,8 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
 
       const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
       const durationSec = parseInt(document.getElementById("select-video-duration")?.value || "40", 10);
-      const step = durationSec / lines.length;
 
-      const newScenes = lines.map((line, idx) => {
+      let rawScenes = lines.map((line, idx) => {
         let speaker = (idx % 2 === 1) ? "B" : "A";
         let text = line;
 
@@ -1120,19 +1151,19 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
           text = match[2];
         }
 
-        const startT = idx * step;
-        const endT = (idx === lines.length - 1) ? durationSec : (idx + 1) * step;
-
         return {
           id: idx + 1,
-          start: Math.round(startT * 10) / 10,
-          end: Math.round(endT * 10) / 10,
+          start: 0,
+          end: 0,
           speaker: speaker,
           tag: `🎬 シーン ${idx + 1}`,
           hookTitle: text.substring(0, 15),
           subtitle: text
         };
       });
+
+      // セリフの文字数に応じて秒数を知的・最適に自動配分
+      const newScenes = adjustSceneTimingByTextLength(rawScenes, durationSec);
 
       currentData = {
         id: "custom_manual_" + Date.now(),
@@ -1146,7 +1177,7 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
       renderTimelineUI();
       drawOverlay(0);
       restartVideo();
-      alert(`🎉 自作台本（全${newScenes.length}シーン）を動画タイムラインに反映しました！\nプレビューでテロップと掛け合いが再生されます。`);
+      alert(`🎉 自作台本（全${newScenes.length}シーン）を反映しました！\nセリフの文字数に合わせて表示秒数が自動最適化されました。`);
     }
 
     function updateTimelineActive(t) {
@@ -1657,8 +1688,19 @@ B: 駐車場も無料なんだね！今すぐ予約しなきゃ！</textarea>
 ・お店の強み・看板商品・特徴: ${features}
 ・目標総再生時間: 約${durationSec}秒 (30秒〜50秒)
 
-【ユーザーが希望する動画の演出・テーマ・切り口（★最重要で反映してください★）】
+【ユーザーが希望する動画の演出・テーマ・切り口】
 ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者の「行ってみたい！」という欲求を最大限刺激する構成"}
+
+【★★★ 厳格に遵守すべき制作ルール ★★★】
+1. 【捏造・ハルシネーションの絶対禁止】:
+   入力された「お店の強み・看板商品・特徴（${features}）」に書かれていない具体的なメニュー（例: 「卵かけご飯」「勝手な創作スイーツ」など）を勝手に捏造することは絶対に禁止です！必ず提供された事実のみを魅力的に膨らませてください。
+2. 【セリフの文字数と秒数の完全一致（間延び防止）】:
+   ショート動画の発話速度は「1秒あたり約5〜6文字」です。
+   「〜ヤバすぎる！」「〜って本当？」のような15文字以下の短い一言で1シーンを終わらせることは厳禁です！映像に対して沈黙が続き間延びしてしまいます。
+   ・7〜8秒のシーン: 必ず【35文字〜45文字（しっかり2文で話す内容）】
+   ・10〜11秒のシーン: 必ず【45文字〜60文字（詳細な魅力とリアクション）】
+3. 【品格と親しみやすさの両立】:
+   「ヤバすぎる！」などの安っぽすぎるスラングは避け、明るくテンポが良く、かつ店舗の信頼感を高める生き生きとした言葉遣いにしてください。
 
 必ず以下のJSON形式のみを出力してください（Markdownコードブロックは不要、純粋なJSONのみ）:
 {
@@ -1666,20 +1708,18 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
     {
       "id": 1,
       "start": 0,
-      "end": ${(durationSec * 0.2).toFixed(1)},
+      "end": ${(durationSec * 0.18).toFixed(1)},
       "speaker": "A",
-      "tag": "🔥 爆速フック",
-      "hookTitle": "画面上部タイトル(10〜15文字)",
-      "subtitle": "${charAName}のセリフ(20〜35文字)"
+      "tag": "🔥 注目フック",
+      "subtitle": "駅西口から歩いてすぐ！観光にもビジネスにも超おすすめの${shopName}をご紹介！"
     },
     {
       "id": 2,
-      "start": ${(durationSec * 0.2).toFixed(1)},
+      "start": ${(durationSec * 0.18).toFixed(1)},
       "end": ${(durationSec * 0.4).toFixed(1)},
       "speaker": "${isDuo ? 'B' : 'A'}",
-      "tag": "✨ 驚き・質問",
-      "hookTitle": "画面上部タイトル(10〜15文字)",
-      "subtitle": "${isDuo ? charBName : charAName}のセリフ(20〜35文字)"
+      "tag": "✨ 魅力・アクセス",
+      "subtitle": "駅から徒歩3分で立地最高だね！お部屋も清潔でベッドが広々、旅の疲れをしっかり癒やせるよ！"
     },
     {
       "id": 3,
@@ -1687,8 +1727,7 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
       "end": ${(durationSec * 0.65).toFixed(1)},
       "speaker": "A",
       "tag": "🍴 看板の魅力",
-      "hookTitle": "画面上部タイトル(10〜15文字)",
-      "subtitle": "${charAName}のセリフ(20〜35文字)"
+      "subtitle": "そして一番の自慢は地元野菜をふんだんに使った朝食バイキング！新鮮な旬の美味しさが楽しめるよ！"
     },
     {
       "id": 4,
@@ -1696,8 +1735,7 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
       "end": ${(durationSec * 0.85).toFixed(1)},
       "speaker": "${isDuo ? 'B' : 'A'}",
       "tag": "💡 付加価値",
-      "hookTitle": "画面上部タイトル(10〜15文字)",
-      "subtitle": "${isDuo ? charBName : charAName}のセリフ(20〜35文字)"
+      "subtitle": "無料駐車場も完備だから車での旅行にも安心だね！至れり尽くせりで快適すぎる〜！"
     },
     {
       "id": 5,
@@ -1705,8 +1743,7 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
       "end": ${durationSec},
       "speaker": "A",
       "tag": "📍 アクション誘導",
-      "hookTitle": "画面上部タイトル(10〜15文字)",
-      "subtitle": "2人で行動誘導するセリフ(20〜35文字)"
+      "subtitle": "お出かけやご旅行の拠点にぴったり！詳しくはプロフィールのリンクから今すぐチェックしてね！"
     }
   ]
 }
@@ -1745,7 +1782,7 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
       if (parsed && parsed.scenes && Array.isArray(parsed.scenes)) {
         const isDuo = (charMode === "duo");
         // 2人モードの場合、各シーンの話者を必ずAとBで交互に掛け合うよう正規化
-        parsed.scenes = parsed.scenes.map((s, idx) => {
+        let normalizedScenes = parsed.scenes.map((s, idx) => {
           if (isDuo) {
             const sp = String(s.speaker || "").trim().toUpperCase();
             if (sp === "B" || sp.includes("B") || sp.includes("相方") || sp.includes("リアクション") || sp.includes("マスコット")) {
@@ -1761,17 +1798,21 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
           return s;
         });
 
+        // セリフの文字数に合わせて各シーンの表示秒数を自動最適配分（間延び・沈黙を完全防止）
+        normalizedScenes = adjustSceneTimingByTextLength(normalizedScenes, durationSec);
+
         currentData = {
           id: "custom_" + Date.now(),
           title: `${shopName} AI生成ショート動画`,
-          duration: parsed.scenes[parsed.scenes.length - 1].end || durationSec,
+          duration: durationSec,
           src: currentData.src, // プレビュー用動画は現在のものを維持
           badge: `🤖 AI自動生成台本: ${shopName} (${industryType}・${charMode === 'duo' ? '2人掛け合い' : '1人ソロ'})`,
-          scenes: parsed.scenes
+          scenes: normalizedScenes
         };
         renderTimelineUI();
         drawOverlay(0);
-        alert(`🎉 【${shopName}】のAI${charMode === 'duo' ? '2人掛け合い' : ''}台本が全${parsed.scenes.length}シーン完成しました！\n左下のタイムラインに即時反映されました。`);
+        restartVideo();
+        alert(`🎉 【${shopName}】のAI${charMode === 'duo' ? '2人掛け合い' : ''}台本が全${normalizedScenes.length}シーン完成しました！\nセリフの文字数と表示秒数が最適に同期されました。`);
       }
 
       if (btn) {
