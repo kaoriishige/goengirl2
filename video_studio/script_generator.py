@@ -1,203 +1,177 @@
 """
-① AI台本生成 ＆ 冒頭フック最適化モジュール (OpenAI API / gpt-4o-mini / gpt-4o)
+① AI台本 ＆ SNSテキスト生成モジュール (script_generator.py)
+OpenAI API (gpt-4o-mini) を用いたショート動画台本・フック・SNS投稿文の自動生成
 """
 
 import json
 import logging
 from typing import Dict, Any, Optional
 from openai import OpenAI
-from video_studio.config import OPENAI_API_KEY, CHARACTERS
+from video_studio.config import OPENAI_API_KEY, DEFAULT_CHARACTER
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """あなたは「ご縁ガール」の地域紹介SNSショート動画（Instagram Reels / TikTok / YouTube Shorts）専属のプロ放送作家・SNS動画ディレクターです。
+SYSTEM_PROMPT = """あなたはSNSショート動画（Instagram Reels / TikTok / YouTube Shorts）専門の超一流ショート動画放送作家です。
+キャラクター「かりの みるく」が企業・店舗を魅力的に紹介する40秒（10秒×4シーン）の縦型動画台本とSNS投稿用テキストを生成してください。
 
-【動画の全体仕様】
-- 全長40秒（10秒×4シーン）の縦型（9:16）動画。
-- 登場キャラクター（ご縁ガール）が店舗・施設を紹介する構成。
+【キャラクター設定】
+名前: かりの みるく（那須塩原の元気なご縁ガール）
+口調: 明るく元気で親しみやすい口調。「〜だよ！」「〜してみてね！」など語尾を軽快に。
 
 【最重要ルール】
-1. 【冒頭2秒フック (hook_title)】:
-   動画の最初の2秒間で視聴者のスクロールを完全に停止させる、強烈なフックテキスト（キャッチコピー）。
-   疑問形・意外性・損得勘定・知的好奇心を刺激する15文字前後のインパクトあるフレーズにしてください。
-   （例：「まだ知らないの？」「那須でここ行かないと損！」「衝撃のコスパ最強ホテル」等）
+1. hook_text（冒頭フック）:
+   冒頭2秒で視聴者の指を完全に止めさせる、強烈なキャッチコピー（15文字以内厳守）。
+   例：「まだ知らないの？」「那須でここ行かなきゃ損！」「衝撃の隠れ家スポット」等。
 
-2. 【4シーン構成（各10秒・計40秒）】:
-   - Scene 1 (0〜10秒): 冒頭フック＋店舗の強烈な第一印象（何のお店か・立地）
-   - Scene 2 (10〜20秒): こだわりの空間・絶品料理・独自サービスの深掘り
-   - Scene 3 (20〜30秒): 利用者のリアルな感動・おすすめの過ごし方
-   - Scene 4 (30〜40秒): 店舗の場所・予約情報・店舗への来店を促すコールトゥアクション（CTA）
+2. 4シーン構成（各10秒・計40秒）:
+   - Scene 1: 冒頭フック＋店舗の強烈な第一印象（何のお店か・立地）
+   - Scene 2: こだわりの絶品メニューや空間・独自サービスの深掘り
+   - Scene 3: 利用者のリアルな感動・おすすめの過ごし方
+   - Scene 4: 店舗の場所・予約情報・来店を促すコールトゥアクション（CTA）
 
-3. 【文字数厳守】:
-   - 各シーンのナレーション文字数は **必ず30文字〜40文字以内** （早口にならず10秒で自然に発話できる文字数）。
-   - キャラクターの一人称・語尾の口調を忠実に反映してください。
+3. ナレーション文字数の厳守:
+   - 各シーンのナレーションは「必ず30文字〜40文字以内」にしてください（10秒で自然に話せる文字数）。
 
-4. 【動画生成プロンプト (video_prompt)】:
-   - Gemini Omni / Kling AI / Veo などの画像・動画生成AIに直接渡すことのできる、カメラワーク（スローパン、ドリーイン等）や被写体のディテールを含むプロンプト（日本語または英語）。
+4. SNS投稿文（sns_caption）:
+   - 絵文字を交えた、スクロールしたくなるInstagram/TikTok用紹介文（150〜250文字程度）。
 
-必ず指定のJSONスキーマのみを出力してください（Markdownのコードブロックは不要、純粋なJSON）。
+5. ハッシュタグ（hashtags）:
+   - トレンド・地域・業界別の最適化ハッシュタグ配列（例: ["#那須グルメ", "#栃木カフェ", "#ご縁ガール", ...]）。
+
+6. 店舗公式タグ（shop_tag）:
+   - 店舗公式アカウント等のタグ指定用プレースホルダー（例: "@shop_account"）。
+
+必ず以下のJSONスキーマ形式のみで出力してください（Markdownのコードブロックは不要、純粋なJSON）。
 """
-
-JSON_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "hook_title": {
-            "type": "string",
-            "description": "動画冒頭2秒でスクロールを止める強烈なフックキャッチコピー（15文字前後）"
-        },
-        "hook_subtitle": {
-            "type": "string",
-            "description": "フックを補足する1行サブタイトル（20文字前後）"
-        },
-        "target_audience": {
-            "type": "string",
-            "description": "想定視聴者ターゲット層"
-        },
-        "scenes": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "scene_id": {"type": "integer"},
-                    "time_range": {"type": "string"},
-                    "tag": {"type": "string", "description": "シーン見出しタグ（例: 🏨 立地抜群）"},
-                    "telop_headline": {"type": "string", "description": "上部テロップ用大見出し（12文字以内）"},
-                    "narration": {"type": "string", "description": "キャラクターが話すナレーション（30〜40文字厳守）"},
-                    "video_prompt": {"type": "string", "description": "動画生成AI向けのカメラワーク指示付きプロンプト"}
-                },
-                "required": ["scene_id", "time_range", "tag", "telop_headline", "narration", "video_prompt"]
-            },
-            "minItems": 4,
-            "maxItems": 4
-        }
-    },
-    "required": ["hook_title", "hook_subtitle", "scenes"]
-}
-
 
 def generate_video_script(
     shop_name: str,
-    location: str = "栃木県那須塩原市",
-    category: str = "ホテル・宿泊",
-    features: str = "駅西口徒歩3分、広々快適客室、地元新鮮野菜の朝食バイキング、普通車駐車場無料",
-    character_id: str = "karino-milk",
-    model: str = "gpt-4o-mini",
+    description: str = "",
+    appeal_points: str = "",
+    url_or_image_path: str = "",
     api_key: Optional[str] = None
 ) -> Dict[str, Any]:
     """
-    OpenAI API (gpt-4o-mini / gpt-4o) を呼び出し、40秒（10秒×4シーン）の最適化台本を生成する。
+    OpenAI API (gpt-4o-mini) を使用して台本およびSNSテキストを生成する。
     """
-    char_info = CHARACTERS.get(character_id, CHARACTERS["karino-milk"])
     key = api_key or OPENAI_API_KEY
 
-    user_prompt = f"""以下の店舗情報とキャラクター設定に基づき、40秒（10秒×4シーン）のSNSショート動画台本をJSON形式で作成してください。
+    user_prompt = f"""
+【店舗情報】
+■ 店舗・施設名: {shop_name}
+■ 概要・業種: {description or '観光・グルメ・おもてなし施設'}
+■ アピールポイント: {appeal_points or 'こだわりの絶品体験と心地よい癒やしの空間'}
+■ 参考URL / 画像情報: {url_or_image_path or '店頭・内観・料理写真'}
 
-■ 店舗情報
-- 店舗名: {shop_name}
-- 所在地・エリア: {location}
-- 業種・ジャンル: {category}
-- 主な特徴・アピールポイント: {features}
-
-■ 紹介キャラクター設定
-- 名前: {char_info['name']}
-- 一人称: {char_info['first_person']}
-- キャラクター設定: {char_info['tagline']}
-
-■ 厳守条件
-1. 冒頭フック(hook_title)はスクロールを止める強烈な15文字前後のインパクト文字。
-2. シーンは必ず4つ（各10秒）。
-3. 各シーンのナレーションは **30〜40文字以内** を厳格に遵守。
+上記店舗の魅力を最大限に引き出すSNSショート動画台本を作成してください。
 """
 
     if key:
         try:
             client = OpenAI(api_key=key)
             response = client.chat.completions.create(
-                model=model,
+                model="gpt-4o-mini",
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt}
                 ],
-                response_format={"type": "json_object"},
                 temperature=0.7,
+                response_format={"type": "json_object"}
             )
-            content = response.choices[0].message.content
-            data = json.loads(content)
-            # シーンの正規化処理
-            if "scenes" in data and isinstance(data["scenes"], list):
-                norm_scenes = []
-                for idx, s in enumerate(data["scenes"][:4]):
-                    sid = s.get("scene_id") or s.get("id") or s.get("scene_number") or (idx + 1)
-                    trange = s.get("time_range") or f"00:{(idx)*10:02d} - 00:{(idx+1)*10:02d}"
-                    tag = s.get("tag") or f"シーン{idx+1}"
-                    headline = s.get("telop_headline") or s.get("headline") or s.get("title") or f"シーン{idx+1}"
-                    narration = s.get("narration") or s.get("script") or s.get("text") or ""
-                    prompt = s.get("video_prompt") or s.get("prompt") or ""
-                    norm_scenes.append({
-                        "scene_id": int(sid),
-                        "time_range": trange,
-                        "tag": tag,
-                        "telop_headline": headline,
-                        "narration": narration,
-                        "video_prompt": prompt
-                    })
-                data["scenes"] = norm_scenes
-                if len(data["scenes"]) == 4:
-                    return data
+            raw_content = response.choices[0].message.content
+            parsed = json.loads(raw_content)
+
+            # バリデーション & フォーマット整形
+            return normalize_script_output(parsed, shop_name)
         except Exception as e:
-            logger.warning(f"OpenAI API呼び出しエラー。フォールバック台本を生成します: {e}")
+            logger.warning(f"OpenAI API呼び出し失敗。フォールバック台本を生成します: {e}")
 
-    # フォールバック（APIキー未設定時またはエラー時も手動テストが100%動くモック台本）
-    return _generate_fallback_script(shop_name, location, category, features, char_info)
+    # APIキーなし、または例外発生時のフォールバック台本
+    return generate_fallback_script(shop_name, description, appeal_points)
 
 
-def _generate_fallback_script(
-    shop_name: str,
-    location: str,
-    category: str,
-    features: str,
-    char_info: Dict[str, Any]
-) -> Dict[str, Any]:
-    """オフラインまたはAPIキー未設定時の高品質テンプレート台本"""
-    char_name = char_info["name"]
-    first_person = char_info["first_person"]
+def normalize_script_output(data: Dict[str, Any], shop_name: str) -> Dict[str, Any]:
+    """出力JSONのスキーマを正規化"""
+    hook_text = data.get("hook_text") or data.get("hook_title") or f"{shop_name}知ってる？"
+    if len(hook_text) > 15:
+        hook_text = hook_text[:15]
+
+    scenes = data.get("scenes") or []
+    normalized_scenes = []
+    default_keywords = ["店舗外観・看板", "こだわりメニュー・サービス", "快適な店内空間", "アクセス・スタッフ"]
+
+    for i in range(4):
+        if i < len(scenes):
+            sc = scenes[i]
+            narration = sc.get("narration") or sc.get("text") or f"{shop_name}の魅力をお届けするよ！"
+            keyword = sc.get("background_keyword") or sc.get("keyword") or default_keywords[i]
+            telop = sc.get("telop_text") or sc.get("telop") or narration[:14]
+        else:
+            narration = f"{shop_name}で最高のご縁を楽しんでね！"
+            keyword = default_keywords[i]
+            telop = f"ようこそ{shop_name}へ！"
+
+        normalized_scenes.append({
+            "scene_number": i + 1,
+            "duration": 10.0,
+            "narration": narration,
+            "background_keyword": keyword,
+            "telop_text": telop
+        })
+
+    sns_caption = data.get("sns_caption") or f"那須の素敵なお店【{shop_name}】をご紹介✨\nこだわりの空間とグルメをぜひ体験してみてね！\n#ご縁ガール"
+    hashtags = data.get("hashtags") or ["#那須", "#栃木観光", f"#{shop_name}", "#ご縁ガール", "#ショート動画"]
+    shop_tag = data.get("shop_tag") or f"@{shop_name.replace(' ', '_')}"
 
     return {
-        "hook_title": f"まだ知らないの？{shop_name}の魅力！",
-        "hook_subtitle": f"{location}で大注目のスポットを{char_name}が全力紹介！",
-        "target_audience": "観光客・ファミリー・出張ビジネスマン",
+        "shop_name": shop_name,
+        "hook_text": hook_text,
+        "scenes": normalized_scenes,
+        "sns_caption": sns_caption,
+        "hashtags": hashtags,
+        "shop_tag": shop_tag
+    }
+
+
+def generate_fallback_script(shop_name: str, description: str, appeal_points: str) -> Dict[str, Any]:
+    """オフライン時・APIキー未設定時の高品質テンプレート台本"""
+    clean_desc = description or "地元で大人気のおすすめスポット"
+    clean_appeal = appeal_points or "こだわりの逸品と心安らぐ癒やしの空間"
+
+    return {
+        "shop_name": shop_name,
+        "hook_text": f"{shop_name}知ってる？",
         "scenes": [
             {
-                "scene_id": 1,
-                "time_range": "00:00 - 00:10",
-                "tag": "✨ 注目スポット",
-                "telop_headline": f"{shop_name}へようこそ！",
-                "narration": f"こんにちは！{first_person}が{shop_name}をご案内！駅から近くてアクセス抜群だよ！",
-                "video_prompt": f"Slow cinematic zoom into the entrance of {shop_name}, bright sunny morning, welcoming vibe, 4k ultra realistic vertical 9:16."
+                "scene_number": 1,
+                "duration": 10.0,
+                "narration": f"那須で話題の{shop_name}にやってきたよ！ここは絶対外せない注目スポットなの！",
+                "background_keyword": "店舗外観とウェルカム看板",
+                "telop_text": f"話題の{shop_name}！"
             },
             {
-                "scene_id": 2,
-                "time_range": "00:10 - 00:20",
-                "tag": "🏨 こだわり空間",
-                "telop_headline": "広々清潔で超快適！",
-                "narration": f"見て見て！広々した空間で心地よい時間！旅の疲れも一気に吹き飛んじゃうね！",
-                "video_prompt": f"Smooth horizontal pan across a beautifully decorated interior room, warm ambient lighting, cozy atmosphere, 9:16 vertical."
+                "scene_number": 2,
+                "duration": 10.0,
+                "narration": f"見てこのこだわり！{clean_appeal[:20]}がもうたまらない美味しさなんだよ！",
+                "background_keyword": "看板メニュー・サービス詳細",
+                "telop_text": "絶品のこだわり体験！"
             },
             {
-                "scene_id": 3,
-                "time_range": "00:20 - 00:30",
-                "tag": "🍴 絶品グルメ",
-                "telop_headline": "地元食材を贅沢に満喫！",
-                "narration": f"新鮮な地元食材を使ったメニューが大人気！一口食べれば笑顔になれるよ！",
-                "video_prompt": f"Close-up food beauty shot of freshly prepared local delicacies, steam rising, delicious presentation, shallow depth of field, 9:16."
+                "scene_number": 3,
+                "duration": 10.0,
+                "narration": f"心地よい空間でリラックスできて、訪れたみんなが大満足間違いなしの場所だよ！",
+                "background_keyword": "店内のくつろぎ空間",
+                "telop_text": "極上の癒やし空間！"
             },
             {
-                "scene_id": 4,
-                "time_range": "00:30 - 00:40",
-                "tag": "🚗 ご案内",
-                "telop_headline": "今すぐチェックしてみてね！",
-                "narration": f"駐車場完備で観光の拠点にぴったり！詳しくは公式ページからチェックしてね！",
-                "video_prompt": f"Wide shot of the building exterior with parking area, blue sky, golden sunset glow, high resolution, 9:16 vertical."
+                "scene_number": 4,
+                "duration": 10.0,
+                "narration": f"みんなもぜひ{shop_name}に足を運んでみてね！素敵なご縁が待ってるよ！",
+                "background_keyword": "店舗案内・笑顔のスタッフ",
+                "telop_text": "今すぐチェック！"
             }
-        ]
+        ],
+        "sns_caption": f"那須塩原の注目スポット【{shop_name}】をご紹介✨\n\n{clean_desc}\n{clean_appeal}\n\nぜひ遊びに行ってみてね！🌸",
+        "hashtags": ["#那須", "#那須観光", "#栃木グルメ", f"#{shop_name}", "#ご縁ガール", "#かりのみるく"],
+        "shop_tag": f"@{shop_name.replace(' ', '_')}"
     }

@@ -49,7 +49,10 @@ temp_edge_*/
 
 # Generated video outputs & large media binaries
 output/
+outputs/
 rendered/
+__pycache__/
+*.pyc
 *.mp4
 *.webm
 *.mov

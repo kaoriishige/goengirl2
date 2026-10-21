@@ -17,15 +17,77 @@
 - `/portal/`: 公式情報ポータル（巡礼ガイド・キャラ図鑑・グッズ）
 - `/member/`: 会員向けマイページ（チェックイン・ポイント等）
 
-### 🎬 AIショート動画自動制作スタジオ (全国1,000店舗・月4,000本対応)
-- `video_studio/`: Python（OpenAI / Pillow / FFmpeg）による全自動ショート動画制作パイプライン
-  - ① AI台本生成 ＆ 冒頭2秒フック最適化 (`gpt-4o-mini` / `gpt-4o`)
-  - ② SNS最適化データ生成（キャプション・ハッシュタグ・店舗タグ）
-  - ③ 背景収集 ＆ 9:16画像合成 ＆ セーフゾーンテロップ適正配置 (Pillow)
-  - ④ 10秒動画化 (Ken Burns) ＆ 音声ミックス (OpenAI TTS) ＆ 4動画一括結合 (FFmpeg 計40秒)
-  - ⑤ 完全納品パッケージ化 (`01_完成動画.mp4`, `02_SNS投稿文.txt`, `03_サムネイル画像.jpg`, `04_台本テキスト.txt`, `ZIP`)
-- `run_studio.py`: 手動テスト用 Streamlit Web GUI コンソール (`python run_studio.py` で起動)
+### 🎬 AIショート動画全自動生成パイプライン（Python/FFmpeg/VOICEVOX）
+企業・店舗情報を入力として受け取り、キャラクター（かりの みるく）が喋る9:16（1080x1920）のSNSショート動画（30〜50秒）と納品パッケージ一式を全自動生成するPythonシステムです。
 
+#### 主要モジュール構成
+1. `video_studio/script_generator.py`: OpenAI API (`gpt-4o-mini`) を用いた台本（冒頭2秒フック・4シーン計40秒・30〜40文字）およびSNS投稿文・ハッシュタグ・店舗タグ生成
+2. `video_studio/audio_generator.py`: VOICEVOX APIを用いたナレーション音声生成 ＆ 声優音声手動差し替え対応
+3. `video_studio/image_processor.py`: 背景画像の1080x1920縦型クロップ＆ゆっくりズーム（Ken Burns効果）動画化、セーフゾーン（Y: 400〜1500px）考慮の太丸ゴシック・黒フチ白文字テロップ生成、納品用サムネイル生成
+4. `video_studio/avatar_renderer.py`: キャラクター立ち絵からバストアップ自動切り抜き＆リップシンク動体化（LivePortrait/Hedra APIラッパー、未設定時は波形連動アニメーションFallback）
+5. `video_studio/video_composer.py`: FFmpegを用いた「背景＋動くキャラクター＋テロップ＋ナレーション＋BGM（15%自動アッテネート）」のマルチレイヤー結合
+6. `main.py` / `video_studio/main.py`: パイプライン一括実行＆クライアント納品フォルダ（`dist/YYYYMMDD_店舗名/`）自動生成
+
+---
+
+## 2. SNSショート動画パイプラインの環境構築＆実行手順
+
+### ① 必要ライブラリのインストール
+```bash
+pip install -r requirements.txt
+```
+
+### ② FFmpeg の準備
+本プロジェクトは `imageio-ffmpeg` により、**Windows / Mac / Linux のいずれでも自動的に適切な FFmpeg 実行バイナリが検出・使用されます**（追加の環境変数設定は不要です）。
+※独自にシステムインストールされた FFmpeg を使用したい場合は、PATH に追加するか環境変数 `FFMPEG_PATH` にフルパスを指定してください。
+
+### ③ VOICEVOX Engine の起動準備
+1. [VOICEVOX 公式サイト](https://voicevox.hiroshiba.jp/) より VOICEVOX エディタまたはエンジンをダウンロードして起動します。
+2. デフォルト設定でローカルAPIサーバー（`http://127.0.0.1:50021`）が自動起動します。
+3. `.env` の設定:
+   ```env
+   VOICEVOX_API_URL=http://127.0.0.1:50021
+   VOICEVOX_SPEAKER_ID=2  # かりの みるく推奨（四国めたん ノーマル等）
+   ```
+※VOICEVOX 未起動時でも、OpenAI TTS、edge-tts、または内蔵フォールバック音声によりパイプラインが止まらずに完走します。
+
+### ④ ワンコマンド実行方法
+```bash
+# 基本実行（店舗名のみ指定、サンプル背景・キャラ・台本で全自動生成）
+python main.py --shop-name "那須ミッドシティホテル"
+
+# 店舗写真・アピールポイントを指定して実行
+python main.py \
+  --shop-name "那須フラワーカフェ" \
+  --description "那須高原の雄大な自然に囲まれたハーブティー＆自家製パンのカフェ" \
+  --appeal-points "焼きたてクロワッサンと季節のハーブティーが絶品" \
+  --image "assets/nasu_midcity_real_lobby.jpg"
+```
+
+### ⑤ 将来的な「声優音声」への手動差し替え手順
+本パイプラインは、**後からプロの声優さんが収録した生音声（WAV/MP3）へワンタッチで差し替えできる設計**になっています。
+
+1. 通常通りパイプラインを実行、または手動で `outputs/temp/audio/` フォルダを開きます。
+2. 声優さんの録音音声を、以下のファイル名で同名上書き保存します：
+   - `outputs/temp/audio/scene_01.wav` （Scene 1 音声）
+   - `outputs/temp/audio/scene_02.wav` （Scene 2 音声）
+   - `outputs/temp/audio/scene_03.wav` （Scene 3 音声）
+   - `outputs/temp/audio/scene_04.wav` （Scene 4 音声）
+   ※ `.mp3` 形式でも同名配置で自動認識されます。
+3. 再度 `python main.py --shop-name "店舗名"` を実行します。
+4. システムが `[音声差し替え検知] 既存の音声ファイルを採用します: scene_01.wav` と表示し、**AI音声の再生成を行わずに声優さんの音声を優先して映像・テロップ・BGMと結合**します。
+
+### ⑥ クライアント納品パッケージ一式（`dist/YYYYMMDD_店舗名/`）
+パイプラインが完了すると、納品用フォルダが即座に生成されます：
+```text
+dist/20261021_那須ミッドシティホテル/
+├── 01_完成動画.mp4        # 1080x1920 縦型9:16、40秒の完成ショート動画
+├── 02_SNS投稿文.txt       # Instagram/TikTok用キャプション・最適化ハッシュタグ・店舗タグ
+├── 03_サムネイル画像.jpg  # 冒頭2秒のフックテロップ入りカバー画像
+└── 04_台本テキスト.txt    # 全4シーンのナレーション・演出指示台本
+```
+
+---
 ### バックエンド（検証用APIサーバー: Port 8090）
 - Node.js 組み込み標準モジュール（`node:sqlite`, `node:http`, `node:crypto`）によるACIDトランザクション・セキュリティ基盤
 - 暗号論的トークン認証（256-bit）、ロールベースアクセス制御（RBAC）、テナント完全分離
