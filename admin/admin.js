@@ -817,7 +817,10 @@ function switchAdminTab(tabId) {
   if (tabId === "companies") renderCompanies();
   if (tabId === "sales") renderSales();
   if (tabId === "payments") renderPayments();
-  if (tabId === "panels") renderPanels();
+  if (tabId === "panels") {
+    renderPanels();
+    if (typeof window.initPanelDesignStudio === "function") window.initPanelDesignStudio();
+  }
   if (tabId === "goods" || tabId === "supply-chain") {
     renderGoods();
     renderSupplyChainAll();
@@ -2372,7 +2375,7 @@ function renderPanels() {
   if (!panelTableBody) return;
 
   if (store.data.panels.length === 0) {
-    panelTableBody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 40px; color: #888;">設置パネルデータはありません。店舗を登録すると自動でパネルが登録されます。</td></tr>`;
+    panelTableBody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 40px; color: #888;">設置パネルデータはありません。店舗を登録すると自動でパネルが登録されます。</td></tr>`;
     return;
   }
 
@@ -2393,6 +2396,11 @@ function renderPanels() {
         <td><small style="color: #0052cc;">${(p.lat || 0).toFixed(4)}, ${(p.lng || 0).toFixed(4)}</small></td>
         <td><span class="status-pill ${p.status === '稼働中' ? 'status-active' : 'status-pending'}">${p.status}</span></td>
         <td>${p.condition}</td>
+        <td style="text-align: center;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="openPanelDesignStudio('${p.companyId}')" style="font-size: 11px; padding: 4px 10px; font-weight: 700; background: #0284c7; border-color: #0284c7; display: inline-flex; align-items: center; gap: 4px;">
+            <span>🎨</span> デザイン・発注
+          </button>
+        </td>
       </tr>
     `;
   }).join("");
@@ -5135,3 +5143,14 @@ function renderCompanySpotSubtab() {
   container.innerHTML = html;
 }
 window.renderCompanySpotSubtab = renderCompanySpotSubtab;
+
+// パネル入稿デザイン 自動ジェネレーター＆発注スタジオの初期化
+if (typeof window !== "undefined") {
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => {
+      if (typeof window.initPanelDesignStudio === "function") {
+        window.initPanelDesignStudio();
+      }
+    }, 300);
+  });
+}

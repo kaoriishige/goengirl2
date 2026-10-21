@@ -85,6 +85,8 @@ const jsFiles = [
   'admin/js/goen_network_manager.js',
   'admin/js/voice_talent_manager.js',
   'admin/js/video_manager.js',
+  'admin/js/goen_qr_engine.js',
+  'admin/js/panel_design_studio.js',
   'partner/partner.js',
   'spot/spot.js',
   'member/js/member.js'
@@ -223,6 +225,52 @@ if (fs.existsSync(adminHtmlPath) && fs.existsSync(adminJsPath)) {
     reportFail(`admin/admin.js に以下の入力検証・誘導関数が見つかりません: ${missingFns.join(', ')}`);
   } else {
     reportPass(`admin/admin.js: 入力検証・エラー誘導・リアルタイム解除関数 (${requiredValidationFns.join(', ')}) 正常実装`);
+  }
+
+  // -------------------------------------------------------------
+  // 6. パネル入稿デザイン 自動ジェネレーター＆発注スタジオ整合性チェック
+  // -------------------------------------------------------------
+  console.log('\n【6】パネル入稿デザイン 自動ジェネレーター＆発注スタジオ整合性チェック');
+  const requiredStudioElements = [
+    'panel-design-studio-card',
+    'studio-select-company',
+    'panel-preview-canvas',
+    'btn-studio-save-design',
+    'btn-studio-export-png',
+    'btn-studio-order-panel'
+  ];
+
+  let missingStudioElements = [];
+  requiredStudioElements.forEach(id => {
+    if (!html.includes(`id="${id}"`)) {
+      missingStudioElements.push(id);
+    }
+  });
+
+  if (missingStudioElements.length > 0) {
+    reportFail(`admin/index.html にパネルスタジオの以下の必須要素が見つかりません: ${missingStudioElements.join(', ')}`);
+  } else {
+    reportPass(`admin/index.html: パネルスタジオUI・Canvas・発注アクション要素 (全${requiredStudioElements.length}個) 正常配置`);
+  }
+
+  const panelStudioJsPath = path.resolve(__dirname, '..', 'admin/js/panel_design_studio.js');
+  if (fs.existsSync(panelStudioJsPath)) {
+    const studioJs = fs.readFileSync(panelStudioJsPath, 'utf8');
+    const requiredStudioFns = ['initPanelDesignStudio', 'drawPanel', 'exportHighResPanelPng', 'openPanelOrderModal', 'printPanelOrderSlip'];
+    let missingStudioFns = [];
+    requiredStudioFns.forEach(fn => {
+      if (!studioJs.includes(fn)) {
+        missingStudioFns.push(fn);
+      }
+    });
+
+    if (missingStudioFns.length > 0) {
+      reportFail(`admin/js/panel_design_studio.js に以下のスタジオ関数が見つかりません: ${missingStudioFns.join(', ')}`);
+    } else {
+      reportPass(`admin/js/panel_design_studio.js: 高解像度Canvas描画・QR合成・発注書伝票印刷 (${requiredStudioFns.join(', ')}) 正常実装`);
+    }
+  } else {
+    reportFail('admin/js/panel_design_studio.js が存在しません');
   }
 }
 
