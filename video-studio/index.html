@@ -535,22 +535,19 @@
         <span id="playback-timer" style="font-family: monospace; font-size: 13px; color: var(--accent-gold); font-weight: 800;">00:00 / 00:30</span>
       </div>
 
-      <!-- 神クオリティ動画 バリエーション選択タブ -->
+      <!-- 業種別ショート動画 プレビュー切り替えタブ（30秒〜50秒） -->
       <div class="video-tab-group">
-        <button type="button" class="btn-video-tab active" id="tab-fal_generated" onclick="switchVideoPreset('fal_generated')" style="background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; font-weight: 800; border-color: #c084fc;">
-          🚀 fal.ai 実生成動画 (Kling)
+        <button type="button" class="btn-video-tab active" id="tab-hotel" onclick="switchVideoPreset('hotel')">
+          🏨 ホテル・宿 (40s)
         </button>
-        <button type="button" class="btn-video-tab" id="tab-ai_new" onclick="switchVideoPreset('ai_new')">
-          ⚡ AI掛け合い制作 (43s)
+        <button type="button" class="btn-video-tab" id="tab-cafe" onclick="switchVideoPreset('cafe')">
+          ☕ カフェ・スイーツ (35s)
         </button>
-        <button type="button" class="btn-video-tab" id="tab-v1" onclick="switchVideoPreset('v1')">
-          🌟 駅西口〜到着 (30s)
+        <button type="button" class="btn-video-tab" id="tab-food" onclick="switchVideoPreset('food')">
+          🍜 飲食店・グルメ (45s)
         </button>
-        <button type="button" class="btn-video-tab" id="tab-v2" onclick="switchVideoPreset('v2')">
-          🎡 遊園地観光 (40s)
-        </button>
-        <button type="button" class="btn-video-tab" id="tab-v3" onclick="switchVideoPreset('v3')">
-          🌄 展望台編 (63s)
+        <button type="button" class="btn-video-tab" id="tab-onsen" onclick="switchVideoPreset('onsen')">
+          ♨️ 温泉旅館・観光 (50s)
         </button>
       </div>
 
@@ -635,190 +632,193 @@
   <!-- スタジオ用スクリプト -->
   <script>
     // ==========================================
-    // 1. 神クオリティ実写×キャラクターアニメーション 3大プリセット定義
-    // (Google Flow / Kling AI 生成による最高峰クオリティ実演動画)
+    // 1. 業種別ショート動画 プレビュープリセット（30秒〜50秒）
     // ==========================================
     const VIDEO_PRESETS = {
-      fal_generated: {
-        id: "fal_generated",
-        title: "fal.ai 実生成！狩野みるくホテル歓迎ショート動画",
-        duration: 5,
-        src: "https://v3b.fal.media/files/b/0aae8de4/_-xTWFcH1_JKqILVGeowK_output.mp4",
-        badge: "🚀 fal.ai Kling AI 実生成動画 (11MB・9:16縦型)",
-        scenes: [
-          {
-            id: 1,
-            start: 0,
-            end: 5.0,
-            speaker: "milk",
-            tag: "🌸 fal.ai 実生成",
-            hookTitle: "那須のホテルへようこそ！",
-            subtitle: "那須塩原駅西口すぐ！那須ミッドシティホテルでごゆっくりお寛ぎください！"
-          }
-        ]
-      },
-      ai_new: {
-        id: "ai_new",
-        title: "AI完全生成！那須ミッドシティホテル掛け合い新作ショート",
-        duration: 43,
-        src: "../assets/nasu_midcity_ai_production_new.mp4",
-        badge: "⚡ AI完全制作 新作動画 (OpenAI TTS×実写合成)",
-        scenes: [
-          { id: 1, start: 0, end: 9.0, speaker: "milk", tag: "🏨 駅西口徒歩3分", hookTitle: "那須塩原駅 西口徒歩3分！", subtitle: "那須塩原駅西口から徒歩3分の那須ミッドシティホテルをご案内！" },
-          { id: 2, start: 9.0, end: 18.0, speaker: "moo", tag: "🛏️ 広々清潔客室", hookTitle: "広々清潔！全室Wi-Fi完備", subtitle: "ベッドもふかふかで出張にも旅行にも超快適だモー！" },
-          { id: 3, start: 18.0, end: 27.0, speaker: "milk", tag: "🍳 朝食バイキング", hookTitle: "絶品！地元野菜の朝食バイキング", subtitle: "レストラン『オールヴォワール』の朝食ビュッフェが大人気！" },
-          { id: 4, start: 27.0, end: 35.0, speaker: "moo", tag: "🚗 駐車場無料", hookTitle: "普通車駐車場無料！観光の拠点に", subtitle: "普通車の駐車場は完全無料！ロビーには等身大のみるくもいるモー！" },
-          { id: 5, start: 35.0, end: 43.0, speaker: "milk", tag: "🌸 公式予約誘導", hookTitle: "公式サイトからの予約がお得！", subtitle: "那須の旅やお仕事の拠点ならここで決まり！公式サイトから予約してね！" }
-        ]
-      },
-      v1: {
-        id: "v1",
-        title: "那須塩原駅西口〜ホテル到着・ひと休み編",
-        duration: 30,
-        src: "../assets/nasu-midcity-demo-03-web.mp4",
-        badge: "🌟 30秒ショート最適版 (駅徒歩3分・ロビー)",
-        scenes: [
-          {
-            id: 1,
-            start: 0,
-            end: 6.0,
-            speaker: "milk",
-            tag: "🚆 駅前スタート",
-            hookTitle: "那須塩原駅 西口からお届け！",
-            subtitle: "那須塩原駅西口からスタート！那須ミッドシティホテルをご案内するよ！"
-          },
-          {
-            id: 2,
-            start: 6.0,
-            end: 14.0,
-            speaker: "moo",
-            tag: "🚶 徒歩約3分",
-            hookTitle: "ホテルまで徒歩約3分だモー！",
-            subtitle: "駅からまっすぐ歩いてすぐ到着！重い荷物があっても安心だモー！"
-          },
-          {
-            id: 3,
-            start: 14.0,
-            end: 22.0,
-            speaker: "milk",
-            tag: "🏨 ホテル到着",
-            hookTitle: "那須ミッドシティホテルに到着！",
-            subtitle: "外観もスタイリッシュ！観光にもビジネスにも最高のロケーション！"
-          },
-          {
-            id: 4,
-            start: 22.0,
-            end: 30.0,
-            speaker: "moo",
-            tag: "☕ ロビーでひと休み",
-            hookTitle: "ひと休みしてチェックインだモー！",
-            subtitle: "コーヒーを飲んでホッと一息！公式サイトから予約してほしいモー！"
-          }
-        ]
-      },
-      v2: {
-        id: "v2",
-        title: "那須ハイランドパーク観光〜ホテルロビー編",
+      hotel: {
+        id: "hotel",
+        title: "ホテル・宿泊施設 PRショート動画",
         duration: 40,
-        src: "../assets/nasu-midcity-demo-02-web.mp4",
-        badge: "🎡 40秒観光満喫版 (遊園地・アトラクション)",
+        src: "../assets/nasu-midcity-demo-01-web.mp4",
+        badge: "🏨 40秒ショート (客室・朝食・駅チカ快適ステイ)",
         scenes: [
           {
             id: 1,
             start: 0,
             end: 10.0,
-            speaker: "milk",
-            tag: "🎢 那須ハイランドパーク",
-            hookTitle: "大人気！那須ハイランドパーク！",
-            subtitle: "那須ハイランドパークにやってきたよ！アトラクションがいっぱい！"
+            speaker: "char",
+            tag: "🔥 冒頭フック",
+            hookTitle: "駅チカ徒歩3分！最強ホテル見つけた！",
+            subtitle: "駅から歩いてすぐ！出張にも観光にも最高のロケーションだよ！"
           },
           {
             id: 2,
             start: 10.0,
-            end: 22.0,
-            speaker: "moo",
-            tag: "🐮 アトラクション乗車",
-            hookTitle: "アトラクション楽しいモー！",
-            subtitle: "モーちゃんも乗っちゃうモー！風が気持ちよくて最高だモー！"
+            end: 20.0,
+            speaker: "char",
+            tag: "🛏️ 広々清潔客室",
+            hookTitle: "全室Wi-Fi完備！広々快適ベッド",
+            subtitle: "客室は清潔でベッドもふかふか！のんびり快適に寛げちゃうの！"
           },
           {
             id: 3,
-            start: 22.0,
-            end: 32.0,
-            speaker: "milk",
-            tag: "🏨 ホテルへ移動",
-            hookTitle: "遊んだ後はミッドシティホテルへ！",
-            subtitle: "いっぱい遊んだ後は、駅チカの那須ミッドシティホテルへ直行！"
+            start: 20.0,
+            end: 30.0,
+            speaker: "char",
+            tag: "🍳 朝食バイキング",
+            hookTitle: "絶品！地元野菜の朝食バイキング",
+            subtitle: "自慢の和洋ビュッフェ！地元野菜と焼きたてパンが最高に美味しい！"
           },
           {
             id: 4,
-            start: 32.0,
+            start: 30.0,
             end: 40.0,
-            speaker: "moo",
-            tag: "☕ ロビーで乾杯",
-            hookTitle: "快適ステイを楽しむモー！",
-            subtitle: "チェックインしてのんびりステイ！那須旅行はこれで決まりだモー！"
+            speaker: "char",
+            tag: "✨ 予約・行動誘導",
+            hookTitle: "観光・ビジネスの拠点に最適！",
+            subtitle: "駐車場も無料完備！詳しくはプロフィールリンクからチェックしてね！"
           }
         ]
       },
-      v3: {
-        id: "v3",
-        title: "那須高原展望台（恋人の聖地）〜ホテル全貌編",
-        duration: 63,
-        src: "../assets/karino-milk-sample-web.mp4",
-        badge: "🌄 63秒フルバージョン (展望台・ホテル・音声完全同期)",
+      cafe: {
+        id: "cafe",
+        title: "カフェ・スイーツ PRショート動画",
+        duration: 35,
+        src: "../assets/karino-milk-reference-web.mp4",
+        badge: "☕ 35秒ショート (テラス席・限定フラワータルト)",
         scenes: [
           {
             id: 1,
             start: 0,
             end: 8.0,
-            speaker: "milk",
-            tag: "🏨 ホテル前ご挨拶",
-            hookTitle: "那須ミッドシティホテルの狩野みるくです！",
-            subtitle: "こんにちは！那須ミッドシティホテルの狩野みるくです！"
+            speaker: "char",
+            tag: "🌸 癒やしの空間",
+            hookTitle: "お花に囲まれた隠れ家カフェ！",
+            subtitle: "高原の心地よい風を感じながら、癒やしのティータイムを過ごそ！"
           },
           {
             id: 2,
             start: 8.0,
             end: 18.0,
-            speaker: "moo",
-            tag: "🐮 モーちゃん登場",
-            hookTitle: "モーちゃんだモー！よろしくモー！",
-            subtitle: "モーちゃんだモー！どこへ遊びに行くにも超便利なホテルだモー！"
+            speaker: "char",
+            tag: "🌿 ガーデンテラス",
+            hookTitle: "四季折々の花が咲くテラス席！",
+            subtitle: "テラス席は開放感抜群！どこを撮ってもSNS映え間違いなし！"
           },
           {
             id: 3,
             start: 18.0,
-            end: 35.0,
-            speaker: "milk",
-            tag: "🌄 恋人の聖地・那須高原展望台",
-            hookTitle: "第100番目の恋人の聖地！",
-            subtitle: "那須高原展望台からは関東平野が一望！絶景スポットだよ！"
+            end: 27.0,
+            speaker: "char",
+            tag: "🍰 限定スイーツ",
+            hookTitle: "絶品！エディブルフラワータルト",
+            subtitle: "食べられるお花を飾った看板タルト！可愛くて美味しすぎる〜！"
           },
           {
             id: 4,
-            start: 35.0,
-            end: 50.0,
-            speaker: "milk",
-            tag: "🍳 朝食＆客室",
-            hookTitle: "快適客室＆美味しい朝食！",
-            subtitle: "ホテルに戻れば清潔な客室と、美味しい地元野菜の朝食が待ってるよ！"
+            start: 27.0,
+            end: 35.0,
+            speaker: "char",
+            tag: "📍 アクセス案内",
+            hookTitle: "ドライブの休憩にぜひ立ち寄ってね！",
+            subtitle: "詳しい道順やメニューはマップリンクからチェックしてね！"
+          }
+        ]
+      },
+      food: {
+        id: "food",
+        title: "飲食店・グルメ PRショート動画",
+        duration: 45,
+        src: "../assets/otawara-chika-sample-web.mp4",
+        badge: "🍜 45秒ショート (看板料理・特製ステーキ＆餃子)",
+        scenes: [
+          {
+            id: 1,
+            start: 0,
+            end: 10.0,
+            speaker: "char",
+            tag: "🔥 肉汁ジュワッ",
+            hookTitle: "地元で話題沸騰！衝撃の絶品グルメ！",
+            subtitle: "お腹が空いたらここ一択！地元民が愛する名物料理をご紹介！"
           },
           {
-            id: 5,
-            start: 50.0,
-            end: 63.0,
-            speaker: "moo",
-            tag: "✨ 公式予約特典",
-            hookTitle: "公式サイトから予約するんだモー！",
-            subtitle: "那須旅行の拠点に超おすすめ！みんなも遊びに来てほしいモー！"
+            id: 2,
+            start: 10.0,
+            end: 22.0,
+            speaker: "char",
+            tag: "🥩 特選ステーキ",
+            hookTitle: "厳選黒毛和牛！極上ステーキ！",
+            subtitle: "熱々の鉄板で焼き上げる和牛ステーキ！口に入れた瞬間とろけちゃう！"
+          },
+          {
+            id: 3,
+            start: 22.0,
+            end: 34.0,
+            speaker: "char",
+            tag: "🥟 パリパリ餃子",
+            hookTitle: "黄金の羽根つき特製餃子！",
+            subtitle: "パリッと香ばしい特製餃子！地元産コシヒカリご飯はおかわり自由！"
+          },
+          {
+            id: 4,
+            start: 34.0,
+            end: 45.0,
+            speaker: "char",
+            tag: "🍻 ご来店お待ちしてます",
+            hookTitle: "今夜のディナーはここで決まり！",
+            subtitle: "宴会やご家族連れも大歓迎！席の予約はリンクからどうぞ！"
+          }
+        ]
+      },
+      onsen: {
+        id: "onsen",
+        title: "温泉旅館・観光 PRショート動画",
+        duration: 50,
+        src: "../assets/nasuno-tsutsuji-sample-web.mp4",
+        badge: "♨️ 50秒ショート (源泉掛け流し・郷土会席料理)",
+        scenes: [
+          {
+            id: 1,
+            start: 0,
+            end: 10.0,
+            speaker: "char",
+            tag: "♨️ とろとろ美肌の湯",
+            hookTitle: "日頃の疲れを癒やす極上の湯宿！",
+            subtitle: "源泉掛け流しの天然温泉！湯上がりのお肌がつるつるになるよ！"
+          },
+          {
+            id: 2,
+            start: 10.0,
+            end: 23.0,
+            speaker: "char",
+            tag: "🌲 絶景露天風呂",
+            hookTitle: "大自然を望む開放的露天風呂！",
+            subtitle: "四季折々の日本庭園を眺めながら、心ゆくまでゆったり湯浴み！"
+          },
+          {
+            id: 3,
+            start: 23.0,
+            end: 37.0,
+            speaker: "char",
+            tag: "🐟 旬の郷土会席",
+            hookTitle: "天然鮎の塩焼きと贅沢会席！",
+            subtitle: "夕食は清流の天然鮎と地元野菜の贅沢料理！美味しさに感動！"
+          },
+          {
+            id: 4,
+            start: 37.0,
+            end: 50.0,
+            speaker: "char",
+            tag: "👘 心温まるおもてなし",
+            hookTitle: "日常を忘れる特別な休日をあなたに！",
+            subtitle: "宿泊プランの空き状況はプロフィールの公式サイトからチェック！"
           }
         ]
       }
     };
 
-    let currentPresetKey = 'v1';
-    let currentData = VIDEO_PRESETS.v1;
+    let currentPresetKey = 'hotel';
+    let currentData = VIDEO_PRESETS.hotel;
     let isOverlayTelopEnabled = true;
 
     const mainVideo = document.getElementById("mainVideo");
@@ -915,11 +915,13 @@
       const container = document.getElementById("timeline-list");
       if (!currentData || !container) return;
 
+      const charName = document.getElementById("input-character-name")?.value || "PRキャラクター";
+
       container.innerHTML = currentData.scenes.map((s) => {
-        const isMoo = s.speaker === "moo";
-        const speakerBadge = isMoo 
-          ? `<span style="background:#0284c7; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🐮 牛のモーちゃん</span>`
-          : `<span style="background:#ff2e7e; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">🌸 狩野みるく</span>`;
+        const speakerBadge = `<span style="background: linear-gradient(135deg, #0284c7, #2563eb); color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px; display:inline-flex; align-items:center; gap:4px;">
+          <img src="${uploadedCharacterImageUrl}" style="width:14px; height:14px; border-radius:999px; object-fit:contain; background:#fff;">
+          ${escapeHtml(charName)}
+        </span>`;
 
         return `
           <div class="scene-card" onclick="seekTo(${s.start})" id="scene-card-${s.id}">
@@ -970,10 +972,9 @@
       const scene = currentData.scenes.find(s => t >= s.start && t < s.end) || currentData.scenes[currentData.scenes.length - 1];
       if (!scene) return;
 
-      const isMoo = scene.speaker === "moo";
-      const speakerName = isMoo ? "牛のモーちゃん" : "狩野みるく";
-      const speakerColor = isMoo ? "#0284c7" : "#ff2e7e";
-      const speakerEmoji = isMoo ? "🐮 " : "🌸 ";
+      const charName = document.getElementById("input-character-name")?.value || "PRキャラクター";
+      const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
+      const speakerColor = "#2563eb";
 
       // --- ① 上部：フックタイトル（視線誘導バウンド帯） ---
       ctx.save();
@@ -998,7 +999,7 @@
       ctx.fillText(scene.hookTitle, overlayCanvas.width / 2, titleY + 44);
       ctx.restore();
 
-      // --- ② 下部：字幕テロップ座布団（みるく=ピンク / モーちゃん=水色） ---
+      // --- ② 下部：字幕テロップ座布団 ---
       ctx.save();
       const boxW = overlayCanvas.width - 50;
       const boxH = 135;
@@ -1016,13 +1017,13 @@
       // 話者名バッジ
       ctx.fillStyle = speakerColor;
       ctx.beginPath();
-      ctx.roundRect(boxX + 16, boxY - 18, 170, 34, 10);
+      ctx.roundRect(boxX + 16, boxY - 18, 180, 34, 10);
       ctx.fill();
 
-      ctx.font = "800 16px 'Noto Sans JP', sans-serif";
+      ctx.font = "800 15px 'Noto Sans JP', sans-serif";
       ctx.fillStyle = "#fff";
       ctx.textAlign = "center";
-      ctx.fillText(speakerEmoji + speakerName, boxX + 101, boxY + 5);
+      ctx.fillText("✨ " + charName, boxX + 106, boxY + 5);
 
       // 字幕本文
       ctx.font = "800 23px 'Noto Sans JP', sans-serif";
@@ -1037,7 +1038,7 @@
       ctx.font = "800 16px 'Noto Sans JP', sans-serif";
       ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
       ctx.textAlign = "right";
-      ctx.fillText("🌸 那須ミッドシティホテル × ご縁ガール", overlayCanvas.width - 25, 40);
+      ctx.fillText(`✨ ${shopName} × ご縁ガール`, overlayCanvas.width - 25, 40);
       ctx.restore();
     }
 
@@ -1426,10 +1427,10 @@
       }
     }
 
-    // 起動時にfal.ai最新実生成動画プリセットを自動読込
+    // 起動時にホテルPR動画プリセット（40秒）を自動読込
     window.addEventListener("DOMContentLoaded", () => {
       updateOpenAiStatusUI();
-      switchVideoPreset('fal_generated');
+      switchVideoPreset('hotel');
     });
   </script>
 </body>
