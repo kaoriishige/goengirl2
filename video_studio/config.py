@@ -29,6 +29,7 @@ for d in [OUTPUTS_DIR, TEMP_DIR, TEMP_AUDIO_DIR, TEMP_VIDEO_DIR, TEMP_IMAGES_DIR
 
 # APIキー設定
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 VOICEVOX_API_URL = os.getenv("VOICEVOX_API_URL", "http://127.0.0.1:50021")
 VOICEVOX_SPEAKER_ID = int(os.getenv("VOICEVOX_SPEAKER_ID", "2"))  # 2: 四国めたん ノーマル等
 LIVEPORTRAIT_API_KEY = os.getenv("LIVEPORTRAIT_API_KEY", "")
@@ -56,6 +57,9 @@ TOTAL_DURATION = 40.0  # 計40秒
 # SNS表示最適化セーフゾーン (Instagram Reels / TikTok / YouTube Shorts)
 # 上下UIに被らない安全表示領域: Y座標 400px 〜 1500px 内
 SAFE_ZONE = {
+    "top_margin": 260,       # 上部セーフマージン (px)
+    "bottom_margin": 460,    # 下部セーフマージン (px)
+    "horizontal_margin": 90, # 左右セーフマージン (px)
     "top_limit": 400,        # 上部UI回避限界 (px)
     "bottom_limit": 1500,    # 下部キャプション・UI回避限界 (px)
     "center_y": 950,         # テロップ中心推奨Y座標
@@ -79,6 +83,23 @@ def get_font_path() -> str:
         if os.path.exists(candidate):
             return candidate
     return ""
+
+def get_japanese_font_path(bold: bool = True) -> str:
+    """利用可能な日本語フォントパスを返す"""
+    if bold:
+        candidates = [
+            r"C:\Windows\Fonts\meiryob.ttc",
+            r"C:\Windows\Fonts\YuGothB.ttc",
+            r"C:\Windows\Fonts\meiryo.ttc",
+        ] + FONT_CANDIDATES
+    else:
+        candidates = FONT_CANDIDATES
+
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return "Arial"
+
 
 # 出力先ディレクトリ
 DELIVERABLES_DIR = BASE_DIR / "deliverables"

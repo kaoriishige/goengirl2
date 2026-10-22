@@ -173,3 +173,96 @@ def generate_all_scene_audios(
         )
         audio_paths.append(path)
     return audio_paths
+
+
+async def _generate_edge_tts_async(text: str, voice_name: str, output_path: str):
+    import edge_tts
+    communicate = edge_tts.Communicate(text, voice_name, rate="+5%", pitch="+2Hz")
+    await communicate.save(output_path)
+
+
+def generate_speech_audio(
+    text: str,
+    output_path: str,
+    character_id: str = "karino-milk",
+    prefer_openai: bool = True,
+    api_key: Optional[str] = None
+) -> str:
+    """
+    ナレーションテキストから音声ファイル (MP3/WAV) を生成する。
+    1. OpenAI TTS (tts-1)
+    2. edge-tts
+    3. フォールバック
+    """
+    from video_studio.config import CHARACTERS, FFMPEG_PATH
+    import asyncio
+    import subprocess
+    from openai import OpenAI
+
+    char_info = CHARACTERS.get(character_id, CHARACTERS["karino-milk"])
+    key = api_key or OPENAI_API_KEY
+
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+    if key and prefer_openai:
+        try:
+            client = OpenAI(api_key=key)
+            voice = char_info.get("openai_voice", "nova")
+            response = client.audio.speech.create(
+                model="tts-1",
+                voice=voice,
+                input=text,
+                speed=1.05
+            )
+            response.stream_to_file(output_path)
+            if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+                return output_path
+        except Exception as e:
+            logger.warning(f"OpenAI TTS失敗: {e}")
+
+    try:
+        voice = char_info.get("voice_name", "ja-JP-NanamiNeural")
+        asyncio.run(_generate_edge_tts_async(text, voice, output_path))
+        if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+            return output_path
+    except Exception as e:
+        logger.warning(f"edge-tts 生成エラー: {e}")
+
+    # フォールバック
+    cmd = [
+        FFMPEG_PATH, "-y",
+        "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+        "-t", "9.5",
+        "-c:a", "libmp3lame", "-b:a", "128k",
+        output_path
+    ]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    except Exception:
+        create_fallback_beep_wav(output_path, 9.5)
+    return output_path
+
+
+def generate_synthesized_bgm(output_path: str, duration: float = 40.0) -> str:
+    from video_studio.config import FFMPEG_PATH
+    import subprocess
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+    lavfi_filter = (
+        f"aevalsrc='0.08*sin(2*PI*261.63*t) + 0.06*sin(2*PI*329.63*t) + 0.05*sin(2*PI*392.00*t) "
+        f"+ 0.03*sin(2*PI*523.25*t)':s=44100:d={duration},"
+        f"afade=t=in:ss=0:d=1.5,afade=t=out:st={duration - 2.0}:d=2.0"
+    )
+
+    cmd = [
+        FFMPEG_PATH, "-y",
+        "-f", "lavfi", "-i", lavfi_filter,
+        "-c:a", "libmp3lame", "-b:a", "192k",
+        output_path
+    ]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    except Exception:
+        create_fallback_beep_wav(output_path, duration)
+    return output_path
+

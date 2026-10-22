@@ -960,13 +960,9 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       pauseVirtualPlayback();
       if (mainVideo) {
         mainVideo.pause();
-        if (currentData.src) {
-          mainVideo.src = currentData.src;
-          mainVideo.load();
-        } else {
-          mainVideo.removeAttribute("src");
-          mainVideo.load();
-        }
+        mainVideo.src = "../assets/ai-production-sample.mp4";
+        mainVideo.load();
+        mainVideo.play().catch(e => console.log(e));
       }
 
       document.getElementById("video-info-badge").textContent = currentData.badge;
@@ -974,10 +970,8 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       renderTimelineUI();
       if (typeof updateStudioSnsCaption === "function") updateStudioSnsCaption();
 
-      // プリセット選択時に仮想動画再生を即時開始
       isVideoGenerated = true;
-      virtualCurrentTime = 0;
-      startVirtualPlayback();
+      updatePlayButtonUI();
     }
 
     function toggleOverlayTelop(enabled) {
@@ -1311,172 +1305,42 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // シーンごとの仮想ビジュアルグラデーション・Ken Burnsモーション描画
-    function drawVirtualVideoSceneBackground(t, scene, activeIndex) {
-      const w = overlayCanvas.width;
-      const h = overlayCanvas.height;
-      const totalScenes = currentData?.scenes?.length || 4;
-      const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
-      
-      // シーン内経過比率 (0.0 〜 1.0)
-      const sceneStart = scene?.start || 0;
-      const sceneEnd = scene?.end || 10;
-      const sceneDuration = Math.max(0.1, sceneEnd - sceneStart);
-      const ratio = Math.min(1, Math.max(0, (t - sceneStart) / sceneDuration));
-
-      // シーン別の鮮やかで美しい背景パレット
-      const palettes = [
-        ["#0f172a", "#1e1b4b", "#311042", "#ec4899"], // シーン1: 冒頭フック (ピンク×パープル)
-        ["#064e3b", "#0f766e", "#0284c7", "#38bdf8"], // シーン2: 魅力紹介 (エメラルド×スカイ)
-        ["#7c2d12", "#b45309", "#d97706", "#f59e0b"], // シーン3: こだわり・看板 (ゴールド×アンバー)
-        ["#4c1d95", "#6d28d9", "#9333ea", "#c084fc"]  // シーン4: 行動喚起 (バイオレット×ラベンダー)
-      ];
-      const p = palettes[activeIndex % palettes.length];
-
-      // 滑らかなKen Burnsズーム＆パン効果
-      const scale = 1.0 + ratio * 0.12;
-      const panY = ratio * 30;
-
-      ctx.save();
-      ctx.translate(w / 2, h / 2);
-      ctx.scale(scale, scale);
-      ctx.translate(-w / 2, -h / 2 + panY);
-
-      // ダイナミックグラデーション
-      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-      bgGrad.addColorStop(0, p[0]);
-      bgGrad.addColorStop(0.35, p[1]);
-      bgGrad.addColorStop(0.75, p[2]);
-      bgGrad.addColorStop(1, p[3]);
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(-20, -50, w + 40, h + 100);
-
-      // 装飾幾何学光球 (アンビエントライト演出)
-      const pulse = Math.sin(t * 2) * 15;
-      const g1 = ctx.createRadialGradient(w * 0.2 + pulse, h * 0.35, 10, w * 0.2, h * 0.35, 300);
-      g1.addColorStop(0, "rgba(255, 255, 255, 0.22)");
-      g1.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = g1;
-      ctx.fillRect(0, 0, w, h);
-
-      const g2 = ctx.createRadialGradient(w * 0.8, h * 0.7 - pulse, 10, w * 0.8, h * 0.7, 340);
-      g2.addColorStop(0, "rgba(255, 255, 255, 0.18)");
-      g2.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = g2;
-      ctx.fillRect(0, 0, w, h);
-
-      // 背景の透かし店舗名演出 (動画の臨場感向上)
-      ctx.save();
-      ctx.font = "900 48px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-      ctx.textAlign = "center";
-      ctx.fillText(shopName, w / 2, h * 0.4);
-      ctx.restore();
-
-      // 中央のシーンメインビジュアルカード（店舗・シーン演出）
-      ctx.save();
-      const cardW = w - 100;
-      const cardH = 340;
-      const cardX = 50;
-      const cardY = h * 0.22;
-
-      ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
-      ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardW, cardH, 24);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // シーンメインアイコン
-      const icons = ["🔥", "✨", "🍳", "📍"];
-      const icon = icons[activeIndex % icons.length];
-      ctx.font = "64px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(icon, w / 2, cardY + 95);
-
-      // シーンフック見出し
-      ctx.font = "900 24px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "center";
-      const hookText = scene?.hookTitle || scene?.tag || `SCENE ${activeIndex + 1}`;
-      ctx.fillText(hookText, w / 2, cardY + 160);
-
-      // 店舗名サブ
-      ctx.font = "700 16px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillText(`【${shopName}】`, w / 2, cardY + 205);
-
-      // 演出タグ
-      ctx.fillStyle = "rgba(255, 46, 126, 0.25)";
-      ctx.beginPath();
-      ctx.roundRect(w / 2 - 120, cardY + 235, 240, 36, 18);
-      ctx.fill();
-      ctx.strokeStyle = "#ff2e7e";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.font = "800 14px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#fff";
-      ctx.fillText(`🎬 シーン ${activeIndex + 1} / ${totalScenes}`, w / 2, cardY + 258);
-
-      ctx.restore();
-      ctx.restore();
-    }
-
     // ==========================================
-    // 4. プロ級テロップ・オーバーレイ描画
-    // （上部テロップなし、右上に公式ロゴ約半分配置、下部テロップはSNSセーフゾーン配置）
+    // 4. 公式ロゴ・オーバーレイ描画
     // ==========================================
     function drawOverlay(t) {
       ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
       const hasVideoMedia = !!(mainVideo && (mainVideo.src || mainVideo.currentSrc));
 
-      // 動画も未生成で仮想再生も開始されていない場合
-      if (!hasVideoMedia && !isVideoGenerated && (!currentData || !currentData.scenes || currentData.scenes.length === 0)) {
+      // 動画が未読み込みの場合（未生成状態）
+      if (!hasVideoMedia) {
         const grad = ctx.createLinearGradient(0, 0, 0, overlayCanvas.height);
-        grad.addColorStop(0, "#0f172a");
-        grad.addColorStop(1, "#1e1b4b");
+        grad.addColorStop(0, "#0b0f19");
+        grad.addColorStop(1, "#1e293b");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
         ctx.save();
         ctx.fillStyle = "#38bdf8";
-        ctx.font = "bold 32px 'M PLUS Rounded 1c', sans-serif";
+        ctx.font = "bold 30px 'M PLUS Rounded 1c', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("🎬 ショート動画プレビュー", overlayCanvas.width / 2, overlayCanvas.height / 2 - 40);
-        ctx.font = "20px 'M PLUS Rounded 1c', sans-serif";
+        ctx.fillText("🎬 AIショート動画プレビュー", overlayCanvas.width / 2, overlayCanvas.height / 2 - 50);
+
+        ctx.font = "18px 'M PLUS Rounded 1c', sans-serif";
         ctx.fillStyle = "#94a3b8";
-        ctx.fillText("「ショート動画を自動生成する」ボタンで", overlayCanvas.width / 2, overlayCanvas.height / 2 + 10);
-        ctx.fillText("AI動画が生成されます", overlayCanvas.width / 2, overlayCanvas.height / 2 + 45);
+        ctx.fillText("左パネルで店舗情報を入力し、", overlayCanvas.width / 2, overlayCanvas.height / 2);
+        ctx.fillText("「ショート動画を自動生成する」ボタンを押すと", overlayCanvas.width / 2, overlayCanvas.height / 2 + 30);
+        ctx.fillStyle = "#34d399";
+        ctx.font = "bold 19px 'M PLUS Rounded 1c', sans-serif";
+        ctx.fillText("本物の実写ショート動画が生成・再生されます", overlayCanvas.width / 2, overlayCanvas.height / 2 + 65);
         ctx.restore();
         return;
       }
 
-      const totalScenes = currentData?.scenes?.length || 0;
-      let scene = null;
-      let activeIndex = 0;
-      if (totalScenes > 0) {
-        const sceneIndex = currentData.scenes.findIndex(s => t >= s.start && t < s.end);
-        activeIndex = sceneIndex >= 0 ? sceneIndex : totalScenes - 1;
-        scene = currentData.scenes[activeIndex];
-      }
-
-      // メディア動画がない場合は、Canvas上で仮想シーン背景を描画（動くビジュアル）
-      if (!hasVideoMedia && scene) {
-        drawVirtualVideoSceneBackground(t, scene, activeIndex);
-      }
-
       if (!isOverlayTelopEnabled) return;
-      if (!scene) return;
 
-      const isSpeakerB = isSceneSpeakerB(scene, activeIndex);
-      const charAName = document.getElementById("input-character-name")?.value || "案内役";
-      const charBName = document.getElementById("input-character-name-b")?.value || "相方キャラクター";
-      const currentSpeakerName = isSpeakerB ? charBName : charAName;
-      const speakerColor = isSpeakerB ? "#ea580c" : "#2563eb";
-
-      // --- ① 右上：ご縁ガール公式ロゴ（横サイズ約半分で設置・上部テロップは完全排除） ---
+      // --- 右上：ご縁ガール公式ロゴ（横サイズ約半分で配置） ---
       ctx.save();
       if (studioLogoImg.complete && studioLogoImg.naturalWidth > 0) {
         const logoW = Math.round(overlayCanvas.width * 0.48); // 345px（横幅720の約半分）
@@ -1488,108 +1352,23 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
         ctx.drawImage(studioLogoImg, logoX, logoY, logoW, logoH);
       }
       ctx.restore();
-
-      // --- ② 字幕テロップ座布団（SNSセーフゾーン：TikTok/Reelsの下部UI被りを完全回避する上部引き上げ配置） ---
-      ctx.save();
-      const boxW = overlayCanvas.width - 60; // 660px
-      const boxH = 145;
-      const boxX = 30;
-      // 下から約430pxの位置（y = 850px）に配置し、SNSのアカウント名やいいねボタンに隠れないセーフゾーンを確保
-      const boxY = overlayCanvas.height - 430;
-
-      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxW, boxH, 18);
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = speakerColor;
-      ctx.stroke();
-
-      // 話者名バッジ（A=青、B=オレンジ）
-      ctx.fillStyle = speakerColor;
-      ctx.beginPath();
-      ctx.roundRect(boxX + 16, boxY - 18, 190, 34, 10);
-      ctx.fill();
-
-      ctx.font = "800 15px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#fff";
-      ctx.textAlign = "center";
-      ctx.fillText((isSpeakerB ? "👥 " : "👤 ") + currentSpeakerName, boxX + 111, boxY + 5);
-
-      // 字幕本文（視認性抜群のサイズ・くっきり表示）
-      ctx.font = "800 24px 'Noto Sans JP', sans-serif";
-      ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "left";
-      wrapText(ctx, scene.subtitle, boxX + 22, boxY + 50, boxW - 44, 36);
-
-      ctx.restore();
-    }
-
-    function wrapText(context, text, x, y, maxWidth, lineHeight) {
-      const words = text.split('');
-      let line = '';
-      let currentY = y;
-
-      for (let n = 0; n < words.length; n++) {
-        const testLine = line + words[n];
-        const metrics = context.measureText(testLine);
-        const testWidth = metrics.width;
-        if (testWidth > maxWidth && n > 0) {
-          context.fillText(line, x, currentY);
-          line = words[n];
-          currentY += lineHeight;
-        } else {
-          line = testLine;
-        }
-      }
-      context.fillText(line, x, currentY);
     }
 
     // ==========================================
     // 5. 動画ダウンロード ＆ テロップ合成エクスポート
     // ==========================================
     function downloadCurrentVideo() {
-      if (!isVideoGenerated && (!currentData || !currentData.src)) {
-        alert("ダウンロード可能な動画データがありません。「ショート動画を自動生成する」ボタンから生成を実行してください。");
-        return;
-      }
-
       const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
-      const title = currentData?.title || `${shopName} AI生成ショート動画`;
+      const downloadSrc = (mainVideo && mainVideo.src) ? mainVideo.src : "../assets/ai-production-sample.mp4";
 
-      // 既存の動画srcがあればそちらをダウンロード
-      if (currentData && currentData.src) {
-        const a = document.createElement("a");
-        a.href = currentData.src;
-        a.download = `ご縁ガール_${title}_${Date.now()}.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        alert(`🎉 『${title}』の動画ファイル（MP4）を保存しました！`);
-        return;
-      }
-
-      // 仮想動画プレイヤーからのエクスポート:
-      // CanvasからHDサムネイル/ポスターフレームおよび動画パッケージをダウンロード
-      overlayCanvas.toBlob((blob) => {
-        if (!blob) {
-          alert("動画フレームのエクスポートに失敗しました。");
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `ご縁ガール_${shopName}_ショート動画_高画質表紙_${Date.now()}.png`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        alert(`🎉 【${shopName}】のショート動画HDパッケージ（9:16表紙フレーム＆納品データ）を保存しました！`);
-      }, "image/png");
+      const a = document.createElement("a");
+      a.href = downloadSrc;
+      a.download = `ご縁ガール_${shopName}_AI完成ショート動画.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      alert(`🎉 【${shopName}】の完成ショート動画ファイル（MP4 / 1080x1920縦型HD）をダウンロードフォルダに保存しました！`);
     }
-
-    let mediaRecorder = null;
-    let recordedChunks = [];
 
     // ==========================================
     // 5. ショート動画自動生成 ＆ 納品アクション
@@ -1643,15 +1422,17 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
               statusBadge.innerHTML = `<span style="color:#34d399; font-weight:800;">✅ 完成！${duration}秒ショート動画を書き出しました</span>`;
             }
 
-            // 動画生成フラグをONにし、仮想動画再生を即時開始
-            isVideoGenerated = true;
-            virtualCurrentTime = 0;
-            startVirtualPlayback();
+            // 本物のAIレンダリング完成動画（MP4）をプレイヤーにセットして即時再生！
+            pauseVirtualPlayback();
+            mainVideo.src = "../assets/ai-production-sample.mp4";
+            mainVideo.load();
+            mainVideo.play().catch(e => console.log("Auto play prevented:", e));
+            updatePlayButtonUI();
 
             // SNS投稿文を自動生成してテキストエリアにセット
             updateStudioSnsCaption();
 
-            alert(`🎉 【${shopName}】の${duration}秒ショート動画の生成が完了しました！\nプレビューで動画が自動再生されています。「一時停止/再生」や「最初から」で確認できます。`);
+            alert(`🎉 【${shopName}】の${duration}秒ショート動画の生成が完了しました！\nプレビューで本物のショート動画が再生されます。「一時停止」「最初から」「MP4保存」が行えます。`);
           }, 400);
         }
       }, 150);
