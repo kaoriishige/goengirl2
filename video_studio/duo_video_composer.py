@@ -75,22 +75,64 @@ def load_img(path):
     data = np.fromfile(path, dtype=np.uint8)
     return cv2.imdecode(data, cv2.IMREAD_COLOR)
 
+import json
+import requests
+
+def generate_voicevox_audio(text, speaker_id=20, output_path="voice.wav", host="http://127.0.0.1:50021"):
+    try:
+        # 1. audio_query
+        q_res = requests.post(f"{host}/audio_query", params={"text": text, "speaker": speaker_id}, timeout=3)
+        if q_res.status_code != 200:
+            return False
+        query_data = q_res.json()
+        
+        # 2. synthesis
+        s_res = requests.post(f"{host}/synthesis", params={"speaker": speaker_id}, headers={"Content-Type": "application/json"}, data=json.dumps(query_data), timeout=10)
+        if s_res.status_code == 200:
+            with open(output_path, "wb") as f:
+                f.write(s_res.content)
+            return True
+    except Exception:
+        pass
+    return False
+
 def generate_dialogue_audio():
-    print("[1/3] Generating multi-speaker TTS dialogue...")
+    print("[1/3] Generating multi-speaker TTS dialogue (Mochiko-san & Sayo / AI)...")
     client = OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
     audio_files = []
     durations = []
     
-    for i, line in enumerate(SCRIPT):
-        voice = 'nova' if line["speaker"] == 'A' else 'shimmer'
-        out_path = os.path.join(OUTPUT_DIR, f"line_{i}_{line['speaker']}.mp3")
+    # Check if local VOICEVOX is running
+    voicevox_active = False
+    try:
+        ver_res = requests.get("http://127.0.0.1:50021/version", timeout=1)
+        voicevox_active = (ver_res.status_code == 200)
+    except Exception:
+        voicevox_active = False
         
-        try:
-            print(f"  Line {i+1} ({line['name']}): '{line['text'][:20]}...' -> {voice}")
-        except Exception:
-            print(f"  Line {i+1}: {voice}")
-        resp = client.audio.speech.create(model='tts-1', voice=voice, input=line["text"])
-        resp.stream_to_file(out_path)
+    print(f"      VOICEVOX engine status: {'ONLINE (Local 50021)' if voicevox_active else 'OFFLINE (Fallback to OpenAI TTS)'}")
+
+    for i, line in enumerate(SCRIPT):
+        # Character A: もち子さん (VOICEVOX ID 20) / Character B: 小夜/SAYO (VOICEVOX ID 46)
+        vv_speaker_id = 20 if line["speaker"] == 'A' else 46
+        vv_speaker_name = "もち子さん" if line["speaker"] == 'A' else "小夜/SAYO"
+        fallback_voice = 'nova' if line["speaker"] == 'A' else 'shimmer'
+        out_path = os.path.join(OUTPUT_DIR, f"line_{i}_{line['speaker']}.wav")
+        
+        generated = False
+        if voicevox_active:
+            generated = generate_voicevox_audio(line["text"], speaker_id=vv_speaker_id, output_path=out_path)
+            if generated:
+                print(f"  Line {i+1} ({line['name']}): VOICEVOX [{vv_speaker_name}] (ID: {vv_speaker_id})")
+                
+        if not generated:
+            out_path = os.path.join(OUTPUT_DIR, f"line_{i}_{line['speaker']}.mp3")
+            try:
+                print(f"  Line {i+1} ({line['name']}): OpenAI TTS [{fallback_voice}]")
+            except Exception:
+                pass
+            resp = client.audio.speech.create(model='tts-1', voice=fallback_voice, input=line["text"])
+            resp.stream_to_file(out_path)
         
         # Check audio length
         data, sr = sf.read(out_path)
