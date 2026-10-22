@@ -23,6 +23,28 @@ from video_studio.config import (
 logger = logging.getLogger(__name__)
 
 
+def generate_all_scene_audios(
+    scenes: List[Dict[str, Any]],
+    output_dir: Optional[Path] = None,
+    speaker_id: int = VOICEVOX_SPEAKER_ID,
+    force_regenerate: bool = False
+) -> List[str]:
+    """全シーンの音声を生成または差し替え取得"""
+    results = []
+    for sc in scenes:
+        sc_num = sc.get("scene_number", sc.get("scene_id", 1))
+        narr = sc.get("narration", "")
+        audio_path = generate_scene_audio(
+            scene_number=sc_num,
+            narration_text=narr,
+            output_dir=output_dir,
+            speaker_id=speaker_id,
+            force_regenerate=force_regenerate
+        )
+        results.append(audio_path)
+    return results
+
+
 def generate_scene_audio(
     scene_number: int,
     narration_text: str,

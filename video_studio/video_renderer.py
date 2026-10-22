@@ -41,21 +41,21 @@ def render_single_scene_video(
     # FFmpegの zoompan フィルタ構築
     # 1080x1920 (9:16)
     if motion_type == "zoom_in":
-        zoom_expr = f"min(zoom+0.0003,1.08)"
+        zoom_expr = f"min(1.0+0.25*(on/{total_frames}),1.25)"
         x_expr = "iw/2-(iw/zoom/2)"
         y_expr = "ih/2-(ih/zoom/2)"
     elif motion_type == "zoom_out":
-        zoom_expr = f"if(eq(on,0),1.08,max(zoom-0.0003,1.0))"
+        zoom_expr = f"max(1.25-0.25*(on/{total_frames}),1.0)"
         x_expr = "iw/2-(iw/zoom/2)"
         y_expr = "ih/2-(ih/zoom/2)"
     elif motion_type == "pan_right":
-        zoom_expr = "1.05"
+        zoom_expr = "1.20"
         x_expr = f"(iw-iw/zoom)*(on/{total_frames})"
         y_expr = "ih/2-(ih/zoom/2)"
     else:
-        zoom_expr = f"1.0+0.03*sin(2*PI*on/{total_frames})"
+        zoom_expr = "1.20"
         x_expr = "iw/2-(iw/zoom/2)"
-        y_expr = "ih/2-(ih/zoom/2)"
+        y_expr = f"(ih-ih/zoom)*(1.0-on/{total_frames})"
 
     filter_complex = (
         f"[0:v]format=yuv420p,"

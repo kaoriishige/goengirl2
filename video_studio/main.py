@@ -21,6 +21,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 
+# WindowsコンソールでのUTF-8出力対応
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 # モジュール検索パスにプロジェクトルートを追加
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
@@ -87,18 +95,27 @@ def run_pipeline(
         if candidate.exists():
             char_img = str(candidate)
 
-    # 3. 背景画像の準備
-    clean_bg_image = str(TEMP_IMAGES_DIR / "background_9_16.jpg")
-    if bg_image_path and os.path.exists(bg_image_path):
-        crop_to_vertical_9_16(bg_image_path, clean_bg_image)
-    else:
-        # assetsのデモ背景または自動グラデーション
-        demo_bg = ASSETS_DIR / "nasu_midcity_real_lobby.jpg"
-        if demo_bg.exists():
-            crop_to_vertical_9_16(str(demo_bg), clean_bg_image)
+    # 3. 4シーンそれぞれの背景画像を準備（シーンごとに異なる実写写真で展開）
+    demo_bg_candidates = [
+        ASSETS_DIR / "nasu_midcity_exterior.jpg",    # シーン1: 外観・アクセス
+        ASSETS_DIR / "nasu_midcity_room.jpg",        # シーン2: 客室・空間
+        ASSETS_DIR / "nasu_midcity_breakfast.jpg",   # シーン3: 絶品グルメ・朝食
+        ASSETS_DIR / "nasu_midcity_real_lobby.jpg"   # シーン4: ロビー・施設
+    ]
+    scene_bg_images = []
+    for i in range(4):
+        scene_bg_path = str(TEMP_IMAGES_DIR / f"scene_{i+1:02d}_bg_9_16.jpg")
+        # ユーザー指定画像がある場合はシーン1に適用
+        if i == 0 and bg_image_path and os.path.exists(bg_image_path):
+            crop_to_vertical_9_16(bg_image_path, scene_bg_path)
+        elif demo_bg_candidates[i].exists():
+            crop_to_vertical_9_16(str(demo_bg_candidates[i]), scene_bg_path)
         else:
             from video_studio.image_processor import generate_default_gradient_bg
-            generate_default_gradient_bg(clean_bg_image)
+            generate_default_gradient_bg(scene_bg_path)
+        scene_bg_images.append(scene_bg_path)
+
+    clean_bg_image = scene_bg_images[0]
 
     # 4. キャラクターのバストアップ切り抜き
     bustup_char_path = str(TEMP_IMAGES_DIR / "character_bustup.png")
@@ -140,9 +157,10 @@ def run_pipeline(
         sc_num = sc["scene_number"]
         logger.info(f"  ▶ シーン {sc_num}/4 レンダリング中...")
 
-        # A. Ken Burns背景動画
+        # A. シーンごとの実写Ken Burns背景動画（外観→客室→料理→ロビーと変化）
+        current_scene_bg = scene_bg_images[idx] if idx < len(scene_bg_images) else clean_bg_image
         scene_bg_mp4 = str(TEMP_VIDEO_DIR / f"scene_{sc_num:02d}_bg.mp4")
-        create_ken_burns_video(clean_bg_image, scene_bg_mp4, duration_sec=10.0, scene_index=sc_num)
+        create_ken_burns_video(current_scene_bg, scene_bg_mp4, duration_sec=10.0, scene_index=sc_num)
 
         # B. アバターリップシンク動画
         scene_avatar_mp4 = str(TEMP_VIDEO_DIR / f"scene_{sc_num:02d}_avatar.mov")
@@ -207,11 +225,13 @@ def run_pipeline(
         f.write(f"冒頭フックキャッチ: 「{script_data['hook_text']}」\n")
         f.write("-" * 50 + "\n")
         for sc in script_data["scenes"]:
-            f.write(f"\n[Scene {sc['scene_number']} (10秒)]\n")
-            f.write(f"・ナレーション: {sc['narration']}\n")
-            f.write(f"・見出しテロップ: {sc['telop_text']}\n")
-            f.write(f"・背景演出指示: {sc['background_keyword']}\n")
-    logger.info(f"  📝 04_台本テキスト.txt 保存完了")
+            sc_num = sc.get('scene_number', sc.get('scene_id', 1))
+            f.write(f"\n[Scene {sc_num} (10秒)]\n")
+            f.write(f"・ナレーション: {sc.get('narration', '')}\n")
+            f.write(f"・見出しテロップ: {sc.get('telop_text', sc.get('telop_headline', ''))}\n")
+            bg_kw = sc.get('background_keyword', sc.get('tag', sc.get('video_prompt', '')))
+            f.write(f"・背景演出指示: {bg_kw}\n")
+        logger.info(f"  📝 04_台本テキスト.txt 保存完了")
 
     elapsed = (datetime.now() - start_time).total_seconds()
     logger.info("=" * 65)

@@ -204,11 +204,11 @@ def generate_waveform_driven_avatar_video(
         "-i", bustup_image_path,
         "-i", audio_path,
         "-filter_complex", (
-            # アバター画像のリサイズ（幅約560px）と自然な呼吸アニメーション
+            # アバター画像のリサイズ（幅約680px）と生き生きとした会話・首振りアニメーション
             f"[0:v]scale=680:-1,format=rgba,"
-            # 微細な呼吸バウンス (zoom 1.0〜1.02, 周期2秒)
-            f"zoompan=z='min(1.0+0.015*sin(2*PI*on/60),1.03)':d={total_frames}:"
-            f"x='iw/2-(iw/zoom/2)':y='ih-(ih/zoom)':s=680x950:fps={FPS}[avatar]"
+            # リズミカルな会話バウンス（約0.8秒周期）＋首振りスライド
+            f"zoompan=z='min(1.0+0.04*abs(sin(2*PI*on/24)),1.06)':d={total_frames}:"
+            f"x='iw/2-(iw/zoom/2)+sin(2*PI*on/45)*8':y='ih-(ih/zoom)':s=680x950:fps={FPS}[avatar]"
         ),
         "-map", "[avatar]",
         "-map", "1:a",

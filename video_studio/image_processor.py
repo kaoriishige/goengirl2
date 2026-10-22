@@ -89,16 +89,26 @@ def create_ken_burns_video(
     os.makedirs(os.path.dirname(output_video_path), exist_ok=True)
     total_frames = int(duration_sec * FPS)
 
-    # 偶数シーンはゆっくりズームイン、奇数シーンはゆっくりズームアウト＋パン
-    if scene_index % 2 == 1:
-        # ズームイン: 1.0 -> 1.15
-        zoom_expr = f"min(zoom+0.0005,1.15)"
+    # シーンごとに明確に異なるカメラワーク（映画のような演出）
+    if scene_index == 1:
+        # シーン1: 冒頭ドリーイン（引き込まれるズームイン 1.0 -> 1.25）
+        zoom_expr = f"min(1.0+0.25*(on/{total_frames}),1.25)"
         x_expr = "iw/2-(iw/zoom/2)"
         y_expr = "ih/2-(ih/zoom/2)"
+    elif scene_index == 2:
+        # シーン2: 水平パンスライド（左から右へ滑らかに視線移動）
+        zoom_expr = "1.20"
+        x_expr = f"(iw-iw/zoom)*(on/{total_frames})"
+        y_expr = "ih/2-(ih/zoom/2)"
+    elif scene_index == 3:
+        # シーン3: ティルトアップ（下から上へなめるように料理・魅力をクローズアップ）
+        zoom_expr = "1.22"
+        x_expr = "iw/2-(iw/zoom/2)"
+        y_expr = f"(ih-ih/zoom)*(1.0-on/{total_frames})"
     else:
-        # ズームアウト＆わずかなスライド
-        zoom_expr = f"max(1.15-0.0005*on,1.0)"
-        x_expr = f"iw/2-(iw/zoom/2)+sin(on/{total_frames}*PI)*20"
+        # シーン4: 締めくくりのズームアウト（1.25 -> 1.0 全体を見渡してCTA）
+        zoom_expr = f"max(1.25-0.25*(on/{total_frames}),1.0)"
+        x_expr = "iw/2-(iw/zoom/2)"
         y_expr = "ih/2-(ih/zoom/2)"
 
     cmd = [
