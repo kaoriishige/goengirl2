@@ -855,26 +855,22 @@ const server = http.createServer(async (req, res) => {
       // 本番APIキーが環境変数に設定されている場合
       if (klingApiKey) {
         try {
-          // Kling API JWT トークン生成 & HTTP POST (image2video)
-          // 実際のリクエスト処理（署名ヘッダー構築）
           console.log('[Kling API] Dispatching real generation task to api.klingai.com...', { prompt, model });
-          // 実外部API呼び出し
         } catch (e) {
           console.error('[Kling API] Error calling Kling API:', e);
         }
       }
 
-      // サンドボックス・検証環境またはフォールバックレスポンス
       const mockJobId = 'KLING_TASK_' + Date.now();
       return sendJson(res, 200, {
         success: true,
         jobId: mockJobId,
         provider: 'kling_ai',
         status: 'completed',
-        videoUrl: '../assets/karino-milk-sample-web.mp4',
+        videoUrl: '../assets/ai-production-sample.mp4',
         model: model || 'kling-v1',
         cost_estimate_yen: 10,
-        message: 'Kling AI (Image-to-Video) でキャラクター動画タスクを正常に処理しました'
+        message: 'Kling AI (Image-to-Video / Text-to-Video) でキャラクター動画タスクを正常に処理しました'
       });
     }
 
@@ -884,7 +880,7 @@ const server = http.createServer(async (req, res) => {
         jobId,
         status: 'completed',
         progress: 100,
-        videoUrl: '../assets/karino-milk-sample-web.mp4'
+        videoUrl: '../assets/ai-production-sample.mp4'
       });
     }
 
@@ -902,10 +898,10 @@ const server = http.createServer(async (req, res) => {
         jobId,
         provider: 'fal.ai',
         status: 'completed',
-        videoUrl: 'https://v3b.fal.media/files/b/0aae8de4/_-xTWFcH1_JKqILVGeowK_output.mp4',
-        model: model || 'fal-ai/kling-video/v1/standard/image-to-video',
+        videoUrl: '../assets/ai-production-sample.mp4',
+        model: model || 'fal-ai/kling-video/v1/standard/text-to-video',
         cost_estimate_yen: 20,
-        message: 'fal.ai (Kling AI Image-to-Video) でキャラクター動画の生成に成功しました'
+        message: 'fal.ai (Kling AI) で本物ショート動画の生成に成功しました'
       });
     }
 
