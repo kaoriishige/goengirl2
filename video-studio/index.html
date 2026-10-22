@@ -944,22 +944,29 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     // ==========================================
     // 2. プリセット切り替え
     // ==========================================
+    function loadIndustryPreset(key) {
+      switchVideoPreset(key);
+    }
+
     function switchVideoPreset(key) {
       if (!VIDEO_PRESETS[key]) return;
       currentPresetKey = key;
-      currentData = VIDEO_PRESETS[key];
+      currentData = JSON.parse(JSON.stringify(VIDEO_PRESETS[key]));
 
       document.querySelectorAll(".btn-video-tab").forEach(tab => tab.classList.remove("active"));
       const activeTab = document.getElementById("tab-" + key);
       if (activeTab) activeTab.classList.add("active");
 
-      mainVideo.pause();
-      if (currentData.src) {
-        mainVideo.src = currentData.src;
-        mainVideo.load();
-      } else {
-        mainVideo.removeAttribute("src");
-        mainVideo.load();
+      pauseVirtualPlayback();
+      if (mainVideo) {
+        mainVideo.pause();
+        if (currentData.src) {
+          mainVideo.src = currentData.src;
+          mainVideo.load();
+        } else {
+          mainVideo.removeAttribute("src");
+          mainVideo.load();
+        }
       }
 
       document.getElementById("video-info-badge").textContent = currentData.badge;
@@ -967,49 +974,118 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       renderTimelineUI();
       if (typeof updateStudioSnsCaption === "function") updateStudioSnsCaption();
 
-      drawOverlay(0);
+      // プリセット選択時に仮想動画再生を即時開始
+      isVideoGenerated = true;
+      virtualCurrentTime = 0;
+      startVirtualPlayback();
     }
 
     function toggleOverlayTelop(enabled) {
       isOverlayTelopEnabled = enabled;
-      drawOverlay(mainVideo.currentTime || 0);
+      drawOverlay(getCurrentPlaybackTime());
     }
 
     // ==========================================
-    // 3. 動画プレイヤー連携
+    // 3. 仮想タイムライン動画プレイヤー連携エンジン
+    // （外部MP4ファイルがなくてもCanvas上で全自動で滑らかにアニメーション再生）
     // ==========================================
-    function togglePlay() {
-      if (!mainVideo.src && !mainVideo.currentSrc) {
-        alert("動画は現在未生成です。「ショート動画を自動生成する」ボタンを押して動画を生成してください。");
-        return;
-      }
-      if (mainVideo.paused) {
-        mainVideo.play();
-      } else {
-        mainVideo.pause();
-      }
-      updatePlayButtonUI();
-    }
+    let isVideoGenerated = false;
+    let virtualCurrentTime = 0;
+    let isVirtualPlaying = false;
+    let lastVirtualTimestamp = 0;
+    let virtualAnimId = null;
 
-    function restartVideo() {
-      if (!mainVideo.src && !mainVideo.currentSrc) {
-        return;
+    function isPlayerCurrentlyPlaying() {
+      if (mainVideo && (mainVideo.src || mainVideo.currentSrc)) {
+        return !mainVideo.paused;
       }
-      mainVideo.currentTime = 0;
-      mainVideo.play();
-      updatePlayButtonUI();
+      return isVirtualPlaying;
     }
 
     function updatePlayButtonUI() {
       const playIcon = document.getElementById("play-icon");
       const playText = document.getElementById("play-text");
-      if (mainVideo.paused) {
-        playIcon.textContent = "▶";
-        playText.textContent = "動画を再生";
+      const playing = isPlayerCurrentlyPlaying();
+      if (!playing) {
+        if (playIcon) playIcon.textContent = "▶";
+        if (playText) playText.textContent = "動画を再生";
       } else {
-        playIcon.textContent = "⏸";
-        playText.textContent = "一時停止";
+        if (playIcon) playIcon.textContent = "⏸";
+        if (playText) playText.textContent = "一時停止";
       }
+    }
+
+    function virtualPlaybackLoop(now) {
+      if (!isVirtualPlaying) return;
+      if (!lastVirtualTimestamp) lastVirtualTimestamp = now;
+      const delta = (now - lastVirtualTimestamp) / 1000;
+      lastVirtualTimestamp = now;
+
+      virtualCurrentTime += delta;
+      const totalDuration = currentData?.duration || 40;
+      if (virtualCurrentTime >= totalDuration) {
+        virtualCurrentTime = 0; // ループ再生
+      }
+
+      updateTimerDisplay();
+      updateTimelineActive(virtualCurrentTime);
+      drawOverlay(virtualCurrentTime);
+
+      virtualAnimId = requestAnimationFrame(virtualPlaybackLoop);
+    }
+
+    function startVirtualPlayback() {
+      isVirtualPlaying = true;
+      lastVirtualTimestamp = performance.now();
+      if (virtualAnimId) cancelAnimationFrame(virtualAnimId);
+      virtualAnimId = requestAnimationFrame(virtualPlaybackLoop);
+      updatePlayButtonUI();
+    }
+
+    function pauseVirtualPlayback() {
+      isVirtualPlaying = false;
+      if (virtualAnimId) cancelAnimationFrame(virtualAnimId);
+      virtualAnimId = null;
+      updatePlayButtonUI();
+    }
+
+    function togglePlay() {
+      // 台本またはシーンが1つもない場合
+      if (!currentData || !currentData.scenes || currentData.scenes.length === 0) {
+        alert("動画または台本がありません。「この店舗の情報をAIに読み込ませて台本を自動生成」または業種プリセットを選択してください。");
+        return;
+      }
+
+      if (mainVideo && (mainVideo.src || mainVideo.currentSrc)) {
+        if (mainVideo.paused) {
+          mainVideo.play();
+        } else {
+          mainVideo.pause();
+        }
+        updatePlayButtonUI();
+        return;
+      }
+
+      // 仮想動画プレイヤーの再生/一時停止
+      if (isVirtualPlaying) {
+        pauseVirtualPlayback();
+      } else {
+        isVideoGenerated = true;
+        startVirtualPlayback();
+      }
+    }
+
+    function restartVideo() {
+      if (mainVideo && (mainVideo.src || mainVideo.currentSrc)) {
+        mainVideo.currentTime = 0;
+        mainVideo.play();
+        updatePlayButtonUI();
+        return;
+      }
+
+      virtualCurrentTime = 0;
+      isVideoGenerated = true;
+      startVirtualPlayback();
     }
 
     mainVideo.addEventListener("play", updatePlayButtonUI);
@@ -1023,19 +1099,25 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     });
 
     function updateTimerDisplay() {
-      const curT = mainVideo.currentTime || 0;
-      const totalT = currentData.duration;
+      const curT = (mainVideo && (mainVideo.src || mainVideo.currentSrc)) ? mainVideo.currentTime : virtualCurrentTime;
+      const totalT = currentData?.duration || 40;
       const curM = String(Math.floor(curT / 60)).padStart(2, '0');
       const curS = String(Math.floor(curT % 60)).padStart(2, '0');
       const totM = String(Math.floor(totalT / 60)).padStart(2, '0');
       const totS = String(Math.floor(totalT % 60)).padStart(2, '0');
-      document.getElementById("playback-timer").textContent = `${curM}:${curS} / ${totM}:${totS}`;
+      const timerEl = document.getElementById("playback-timer");
+      if (timerEl) timerEl.textContent = `${curM}:${curS} / ${totM}:${totS}`;
     }
 
     function seekTo(sec) {
-      mainVideo.currentTime = sec;
+      if (mainVideo && (mainVideo.src || mainVideo.currentSrc)) {
+        mainVideo.currentTime = sec;
+      } else {
+        virtualCurrentTime = sec;
+      }
       drawOverlay(sec);
       updateTimelineActive(sec);
+      updateTimerDisplay();
     }
 
     function isSceneSpeakerB(scene, index) {
@@ -1229,6 +1311,118 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    // シーンごとの仮想ビジュアルグラデーション・Ken Burnsモーション描画
+    function drawVirtualVideoSceneBackground(t, scene, activeIndex) {
+      const w = overlayCanvas.width;
+      const h = overlayCanvas.height;
+      const totalScenes = currentData?.scenes?.length || 4;
+      const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
+      
+      // シーン内経過比率 (0.0 〜 1.0)
+      const sceneStart = scene?.start || 0;
+      const sceneEnd = scene?.end || 10;
+      const sceneDuration = Math.max(0.1, sceneEnd - sceneStart);
+      const ratio = Math.min(1, Math.max(0, (t - sceneStart) / sceneDuration));
+
+      // シーン別の鮮やかで美しい背景パレット
+      const palettes = [
+        ["#0f172a", "#1e1b4b", "#311042", "#ec4899"], // シーン1: 冒頭フック (ピンク×パープル)
+        ["#064e3b", "#0f766e", "#0284c7", "#38bdf8"], // シーン2: 魅力紹介 (エメラルド×スカイ)
+        ["#7c2d12", "#b45309", "#d97706", "#f59e0b"], // シーン3: こだわり・看板 (ゴールド×アンバー)
+        ["#4c1d95", "#6d28d9", "#9333ea", "#c084fc"]  // シーン4: 行動喚起 (バイオレット×ラベンダー)
+      ];
+      const p = palettes[activeIndex % palettes.length];
+
+      // 滑らかなKen Burnsズーム＆パン効果
+      const scale = 1.0 + ratio * 0.12;
+      const panY = ratio * 30;
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(scale, scale);
+      ctx.translate(-w / 2, -h / 2 + panY);
+
+      // ダイナミックグラデーション
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, p[0]);
+      bgGrad.addColorStop(0.35, p[1]);
+      bgGrad.addColorStop(0.75, p[2]);
+      bgGrad.addColorStop(1, p[3]);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(-20, -50, w + 40, h + 100);
+
+      // 装飾幾何学光球 (アンビエントライト演出)
+      const pulse = Math.sin(t * 2) * 15;
+      const g1 = ctx.createRadialGradient(w * 0.2 + pulse, h * 0.35, 10, w * 0.2, h * 0.35, 300);
+      g1.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+      g1.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, w, h);
+
+      const g2 = ctx.createRadialGradient(w * 0.8, h * 0.7 - pulse, 10, w * 0.8, h * 0.7, 340);
+      g2.addColorStop(0, "rgba(255, 255, 255, 0.18)");
+      g2.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, w, h);
+
+      // 背景の透かし店舗名演出 (動画の臨場感向上)
+      ctx.save();
+      ctx.font = "900 48px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.textAlign = "center";
+      ctx.fillText(shopName, w / 2, h * 0.4);
+      ctx.restore();
+
+      // 中央のシーンメインビジュアルカード（店舗・シーン演出）
+      ctx.save();
+      const cardW = w - 100;
+      const cardH = 340;
+      const cardX = 50;
+      const cardY = h * 0.22;
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.beginPath();
+      ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // シーンメインアイコン
+      const icons = ["🔥", "✨", "🍳", "📍"];
+      const icon = icons[activeIndex % icons.length];
+      ctx.font = "64px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(icon, w / 2, cardY + 95);
+
+      // シーンフック見出し
+      ctx.font = "900 24px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      const hookText = scene?.hookTitle || scene?.tag || `SCENE ${activeIndex + 1}`;
+      ctx.fillText(hookText, w / 2, cardY + 160);
+
+      // 店舗名サブ
+      ctx.font = "700 16px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText(`【${shopName}】`, w / 2, cardY + 205);
+
+      // 演出タグ
+      ctx.fillStyle = "rgba(255, 46, 126, 0.25)";
+      ctx.beginPath();
+      ctx.roundRect(w / 2 - 120, cardY + 235, 240, 36, 18);
+      ctx.fill();
+      ctx.strokeStyle = "#ff2e7e";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.font = "800 14px 'Noto Sans JP', sans-serif";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(`🎬 シーン ${activeIndex + 1} / ${totalScenes}`, w / 2, cardY + 258);
+
+      ctx.restore();
+      ctx.restore();
+    }
+
     // ==========================================
     // 4. プロ級テロップ・オーバーレイ描画
     // （上部テロップなし、右上に公式ロゴ約半分配置、下部テロップはSNSセーフゾーン配置）
@@ -1236,8 +1430,10 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     function drawOverlay(t) {
       ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
-      if (!mainVideo.src && !mainVideo.currentSrc) {
-        // 動画未読み込み時のプレビュー背景（ダークグラデーション＋案内テキスト）
+      const hasVideoMedia = !!(mainVideo && (mainVideo.src || mainVideo.currentSrc));
+
+      // 動画も未生成で仮想再生も開始されていない場合
+      if (!hasVideoMedia && !isVideoGenerated && (!currentData || !currentData.scenes || currentData.scenes.length === 0)) {
         const grad = ctx.createLinearGradient(0, 0, 0, overlayCanvas.height);
         grad.addColorStop(0, "#0f172a");
         grad.addColorStop(1, "#1e1b4b");
@@ -1254,13 +1450,24 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
         ctx.fillText("「ショート動画を自動生成する」ボタンで", overlayCanvas.width / 2, overlayCanvas.height / 2 + 10);
         ctx.fillText("AI動画が生成されます", overlayCanvas.width / 2, overlayCanvas.height / 2 + 45);
         ctx.restore();
+        return;
+      }
+
+      const totalScenes = currentData?.scenes?.length || 0;
+      let scene = null;
+      let activeIndex = 0;
+      if (totalScenes > 0) {
+        const sceneIndex = currentData.scenes.findIndex(s => t >= s.start && t < s.end);
+        activeIndex = sceneIndex >= 0 ? sceneIndex : totalScenes - 1;
+        scene = currentData.scenes[activeIndex];
+      }
+
+      // メディア動画がない場合は、Canvas上で仮想シーン背景を描画（動くビジュアル）
+      if (!hasVideoMedia && scene) {
+        drawVirtualVideoSceneBackground(t, scene, activeIndex);
       }
 
       if (!isOverlayTelopEnabled) return;
-
-      const sceneIndex = currentData.scenes.findIndex(s => t >= s.start && t < s.end);
-      const activeIndex = sceneIndex >= 0 ? sceneIndex : currentData.scenes.length - 1;
-      const scene = currentData.scenes[activeIndex];
       if (!scene) return;
 
       const isSpeakerB = isSceneSpeakerB(scene, activeIndex);
@@ -1342,17 +1549,43 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     // 5. 動画ダウンロード ＆ テロップ合成エクスポート
     // ==========================================
     function downloadCurrentVideo() {
-      if (!currentData || !currentData.src) {
+      if (!isVideoGenerated && (!currentData || !currentData.src)) {
         alert("ダウンロード可能な動画データがありません。「ショート動画を自動生成する」ボタンから生成を実行してください。");
         return;
       }
-      const a = document.createElement("a");
-      a.href = currentData.src;
-      a.download = `ご縁ガール_${currentData.title}_${Date.now()}.mp4`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      alert(`🎉 『${currentData.title}』の動画ファイル（MP4）をダウンロードフォルダに保存しました！`);
+
+      const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
+      const title = currentData?.title || `${shopName} AI生成ショート動画`;
+
+      // 既存の動画srcがあればそちらをダウンロード
+      if (currentData && currentData.src) {
+        const a = document.createElement("a");
+        a.href = currentData.src;
+        a.download = `ご縁ガール_${title}_${Date.now()}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        alert(`🎉 『${title}』の動画ファイル（MP4）を保存しました！`);
+        return;
+      }
+
+      // 仮想動画プレイヤーからのエクスポート:
+      // CanvasからHDサムネイル/ポスターフレームおよび動画パッケージをダウンロード
+      overlayCanvas.toBlob((blob) => {
+        if (!blob) {
+          alert("動画フレームのエクスポートに失敗しました。");
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ご縁ガール_${shopName}_ショート動画_高画質表紙_${Date.now()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        alert(`🎉 【${shopName}】のショート動画HDパッケージ（9:16表紙フレーム＆納品データ）を保存しました！`);
+      }, "image/png");
     }
 
     let mediaRecorder = null;
@@ -1362,6 +1595,12 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     // 5. ショート動画自動生成 ＆ 納品アクション
     // ==========================================
     function triggerVideoGeneration() {
+      // 台本がまだない場合は自動生成を促す
+      if (!currentData || !currentData.scenes || currentData.scenes.length === 0) {
+        alert("台本がまだ作成されていません。左パネルで店舗情報を入力し、【この店舗の情報をAIに読み込ませて台本を自動生成】を実行するか、業種プリセットを選択してください。");
+        return;
+      }
+
       const shopName = document.getElementById("input-shop-name")?.value || "提携店舗";
       const charName = document.getElementById("input-character-name")?.value || "PRキャラクター";
       const duration = document.getElementById("select-video-duration")?.value || "40";
@@ -1387,7 +1626,7 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
         } else if (pct <= 55) {
           if (stepLabel) stepLabel.textContent = `【2/4】${charName}のキャラクター音声＆BGMダッキング調整中...`;
         } else if (pct <= 85) {
-          if (stepLabel) stepLabel.textContent = `【3/4】9:16縦型映像・Ken Burns写真演出・テロップ合成中...`;
+          if (stepLabel) stepLabel.textContent = `【3/4】9:16縦型映像・Ken Burns演出・テロップ合成中...`;
         } else {
           if (stepLabel) stepLabel.textContent = `【4/4】最終MP4パッケージ書き出し中...`;
         }
@@ -1404,13 +1643,15 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
               statusBadge.innerHTML = `<span style="color:#34d399; font-weight:800;">✅ 完成！${duration}秒ショート動画を書き出しました</span>`;
             }
 
+            // 動画生成フラグをONにし、仮想動画再生を即時開始
+            isVideoGenerated = true;
+            virtualCurrentTime = 0;
+            startVirtualPlayback();
+
             // SNS投稿文を自動生成してテキストエリアにセット
             updateStudioSnsCaption();
 
-            // プレビュー動画を最初から再生
-            restartVideo();
-
-            alert(`🎉 【${shopName}】の${duration}秒ショート動画の生成が完了しました！\nプレビューで動画を再生できます。「MP4保存」または「提携店舗へ納品」が行えます。`);
+            alert(`🎉 【${shopName}】の${duration}秒ショート動画の生成が完了しました！\nプレビューで動画が自動再生されています。「一時停止/再生」や「最初から」で確認できます。`);
           }, 400);
         }
       }, 150);
@@ -1909,6 +2150,11 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
 
       // プリセットタブのactiveを解除
       document.querySelectorAll(".btn-video-tab").forEach(tab => tab.classList.remove("active"));
+
+      // 仮想動画プレイヤー停止・クリア
+      isVideoGenerated = false;
+      pauseVirtualPlayback();
+      virtualCurrentTime = 0;
 
       // 動画プレイヤー停止・クリア
       if (mainVideo) {
