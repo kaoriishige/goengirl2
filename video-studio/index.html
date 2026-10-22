@@ -564,18 +564,24 @@
         <!-- キャラクターB（相方・2人モード時に表示） -->
         <div id="character-b-container" style="background: #1e293b; border: 1px solid #f97316; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 11.5px; font-weight: 800; color: #fb923c;">👥 キャラクターB（相方・質問＆リアクション役）</span>
-            <input type="text" id="input-character-name-b" class="form-input" value="相方マスコット" style="padding: 3px 8px; font-size: 11.5px; width: 140px;" placeholder="例: モーちゃん、店長">
+            <span style="font-size: 11.5px; font-weight: 800; color: #fb923c;">👥 キャラクターB（相方・掛け合い役）</span>
+            <input type="text" id="input-character-name-b" class="form-input" value="那須野つつじ" style="padding: 3px 8px; font-size: 11.5px; width: 140px;" placeholder="例: 那須野つつじ、モーちゃん">
           </div>
           <div style="display: flex; align-items: center; gap: 10px;">
-            <img id="preview-character-avatar-b" src="../assets/moo-chan.svg" style="width: 40px; height: 40px; border-radius: 999px; object-fit: contain; background: #fff; border: 2px solid #f97316; flex-shrink: 0;" alt="キャラクターB">
-            <div style="flex: 1; display: flex; gap: 6px; align-items: center;">
-              <input type="file" id="input-character-image-file-b" accept="image/*" onchange="onCharacterImageUpload(event, 'B')" style="display: none;">
-              <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #ea580c, #f97316); padding: 5px 10px; font-size: 11px; flex: 1;" onclick="document.getElementById('input-character-image-file-b').click()">
-                📁 画像Bを取り込む
+            <img id="preview-character-avatar-b" src="../assets/nasuno-tsutsuji.png" style="width: 40px; height: 40px; border-radius: 999px; object-fit: contain; background: #fff; border: 2px solid #f97316; flex-shrink: 0;" alt="キャラクターB">
+            <div style="flex: 1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #d97706, #f59e0b); padding: 4px 8px; font-size: 10.5px;" onclick="selectPresetCharB('tsutsuji')">
+                👘 那須野つつじ
               </button>
-              <button type="button" class="btn-preset" style="background: #475569; padding: 5px 8px; font-size: 11px;" onclick="resetCharacterImage('B')">
-                クリア
+              <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #10b981, #059669); padding: 4px 8px; font-size: 10.5px;" onclick="selectPresetCharB('moo')">
+                🐮 モーちゃん
+              </button>
+              <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); padding: 4px 8px; font-size: 10.5px;" onclick="selectPresetCharB('chika')">
+                🏹 大田原ちか
+              </button>
+              <input type="file" id="input-character-image-file-b" accept="image/*" onchange="onCharacterImageUpload(event, 'B')" style="display: none;">
+              <button type="button" class="btn-preset" style="background: #334155; padding: 4px 8px; font-size: 10.5px;" onclick="document.getElementById('input-character-image-file-b').click()">
+                📁 自作画像
               </button>
             </div>
           </div>
@@ -583,23 +589,31 @@
 
       </div>
 
-      <!-- 自作台本を直接入力して作る入力セクション -->
+      <!-- 自作台本・背景動画入力セクション -->
       <div style="background: linear-gradient(135deg, #0f172a, #1e293b); border: 1px solid #38bdf8; border-radius: 8px; padding: 12px; margin-top: 10px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
           <label style="font-size: 12px; font-weight: 800; color: #38bdf8; margin-bottom: 0;">
-            ✏️ 自作台本を直接入れて動画を作る:
+            ✏️ 2人掛け合い台本 ＆ 🎥 背景動画入力:
           </label>
           <button type="button" class="btn-preset" style="padding: 4px 10px; font-size: 11px; background: linear-gradient(135deg, #0284c7, #2563eb); font-weight: 800;" onclick="applyCustomScriptText()">
-            ▶ 台本を即時反映する
+            ▶ 台本＆動画設定を即時反映する
           </button>
         </div>
-        <div style="font-size: 10.5px; color: #94a3b8; margin-bottom: 6px; line-height: 1.4;">
-          各行に「A: セリフ」「B: セリフ」を入力すると、指定秒数に合わせてタイムライン＆動画テロップを即座に自動生成します。
+        <div style="font-size: 10.5px; color: #94a3b8; margin-bottom: 6px; line-height: 1.5;">
+          💡 <strong>2人が交互に喋る台本</strong>を入力できます（「A: セリフ」「B: セリフ」）。<br>
+          🎥 各行の末尾に <code>[動画: ファイル名.mp4]</code> を入力すると、そのシーンで背景に動画を自動ループ再生・合成します！
         </div>
-        <textarea id="input-custom-script-text" class="form-input" style="width: 100%; height: 95px; font-size: 11.5px; line-height: 1.6; resize: vertical; box-sizing: border-box; font-family: monospace; background: #0b1120;" placeholder="A: 那須塩原駅西口から徒歩3分！おすすめの那須ミッドシティホテルをご紹介！&#10;B: 駅から近くて便利だね！お部屋も清潔でベッド広々、旅の疲れが癒やされるよ！&#10;A: そして朝食の一番の自慢はこだわり卵の絶品卵かけご飯！濃厚な黄身がたまらない！&#10;B: 駐車場も無料だから車でも安心だね！プロフのリンクから今すぐチェック！">A: 那須塩原駅西口から徒歩3分！おすすめの那須ミッドシティホテルをご紹介！
-B: 駅から近くて便利だね！お部屋も清潔でベッド広々、旅の疲れが癒やされるよ！
-A: そして朝食の一番の自慢はこだわり卵の絶品卵かけご飯！濃厚な黄身がたまらない！
-B: 駐車場も無料だから車でも安心だね！プロフのリンクから今すぐチェック！</textarea>
+        <textarea id="input-custom-script-text" class="form-input" style="width: 100%; height: 115px; font-size: 11.5px; line-height: 1.6; resize: vertical; box-sizing: border-box; font-family: monospace; background: #0b1120;" placeholder="A: こんにちは！ご縁ガール公式アンバサダーの狩野みるくです♪
+B: 那須野つつじじゃ！今回は人気の那須ミッドシティホテルを紹介するぞよ！ [動画: ../assets/kling-ai-hotel-video.mp4]
+A: 見てください！客室は広々清潔でベッドもふかふか！旅の疲れが癒やされます！
+B: 朝食の和洋バイキングも絶品揃い！地元の新鮮な恵みたっぷりじゃ！
+A: 駅近で観光にもビジネスにもアクセス抜群！週末旅行に絶対おすすめです！ [動画: ../assets/kling-ai-hotel-video.mp4]
+B: 詳しくはプロフィールのリンクから予約するのじゃ〜！待っておるぞ！">A: こんにちは！ご縁ガール公式アンバサダーの狩野みるくです♪
+B: 那須野つつじじゃ！今回は人気の那須ミッドシティホテルを紹介するぞよ！ [動画: ../assets/kling-ai-hotel-video.mp4]
+A: 見てください！客室は広々清潔でベッドもふかふか！旅の疲れが癒やされます！
+B: 朝食の和洋バイキングも絶品揃い！地元の新鮮な恵みたっぷりじゃ！
+A: 駅近で観光にもビジネスにもアクセス抜群！週末旅行に絶対おすすめです！ [動画: ../assets/kling-ai-hotel-video.mp4]
+B: 詳しくはプロフィールのリンクから予約するのじゃ〜！待っておるぞ！</textarea>
       </div>
 
       <div class="panel-title" style="margin-top: 10px;">
@@ -1166,11 +1180,17 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
           ${escapeHtml(speakerName)} (${speakerRoleBadge})
         </span>`;
 
+        const isBgVideo = (s.bgType === "video" || (s.tag && s.tag.includes("動画")));
+        const bgBadge = isBgVideo
+          ? `<span style="background: rgba(168, 85, 247, 0.2); border: 1px solid #a855f7; color: #d8b4fe; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px;">🎥 背景動画</span>`
+          : `<span style="background: rgba(14, 165, 233, 0.2); border: 1px solid #0ea5e9; color: #7dd3fc; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px;">🖼️ 背景写真</span>`;
+
         return `
           <div class="scene-card" onclick="seekTo(${s.start})" id="scene-card-${s.id}">
             <div class="scene-header">
-              <div style="display:flex; align-items:center; gap:6px;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${speakerBadge}
+                ${bgBadge}
                 <span class="scene-hook-tag">${escapeHtml(s.tag || `シーン ${index + 1}`)}</span>
               </div>
               <span class="scene-time">${s.start.toFixed(1)}s - ${s.end.toFixed(1)}s</span>
@@ -1178,7 +1198,10 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
             <div class="scene-script" contenteditable="true" onblur="onSceneScriptEdit(${s.id}, this.innerText)" title="クリックしてセリフを直接編集できます" style="cursor: text; border-radius: 4px; padding: 4px 6px; background: rgba(15, 23, 42, 0.4); border: 1px dashed rgba(255,255,255,0.15); margin-top: 4px;">
               ${escapeHtml(s.subtitle)}
             </div>
-            <div style="font-size: 10px; color: #64748b; margin-top: 3px; text-align: right;">✏️ クリックしてセリフを直接編集可能</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size: 10px; color: #64748b; margin-top: 3px;">
+              <span>${isBgVideo ? '🎥 指定された動画クリップが背景でループ再生されます' : '🖼️ 写真がシネマティックにズームインします'}</span>
+              <span>✏️ クリックして編集可能</span>
+            </div>
           </div>
         `;
       }).join("");
@@ -1225,10 +1248,30 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       }
     }
 
+    function selectPresetCharB(preset) {
+      const nameInput = document.getElementById("input-character-name-b");
+      const imgElem = document.getElementById("preview-character-avatar-b");
+      if (preset === 'tsutsuji') {
+        nameInput.value = "那須野つつじ";
+        uploadedCharacterImageUrlB = "../assets/nasuno-tsutsuji.png";
+        imgElem.src = "../assets/nasuno-tsutsuji.png";
+      } else if (preset === 'moo') {
+        nameInput.value = "モーちゃん";
+        uploadedCharacterImageUrlB = "../assets/moo-chan.svg";
+        imgElem.src = "../assets/moo-chan.svg";
+      } else if (preset === 'chika') {
+        nameInput.value = "大田原ちか";
+        uploadedCharacterImageUrlB = "../assets/otawara-chika.png";
+        imgElem.src = "../assets/otawara-chika.png";
+      }
+      renderTimelineUI();
+      drawOverlay(mainVideo?.currentTime || 0);
+    }
+
     function applyCustomScriptText() {
       const textarea = document.getElementById("input-custom-script-text");
       if (!textarea || !textarea.value.trim()) {
-        alert("台本テキストを入力してください。\n例:\nA: 駅チカ徒歩3分！最強ホテル見つけたよ！\nB: え、本当！？客室も広々でベッドふかふか！");
+        alert("台本テキストを入力してください。\n例:\nA: 駅チカ徒歩3分！最強ホテル見つけたよ！\nB: え、本当！？客室も広々でベッドふかふか！ [動画: ../assets/kling-ai-hotel-video.mp4]");
         return;
       }
 
@@ -1244,9 +1287,19 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       let rawScenes = lines.map((line, idx) => {
         let speaker = (idx % 2 === 1) ? "B" : "A";
         let text = line;
+        let bgType = "image";
+        let bgSrc = "";
 
-        // "A: セリフ" や "B: セリフ"、"A：セリフ"、"相方: セリフ" などのプレフィックス判定
-        const match = line.match(/^([ABab]|案内|相方|キャラA|キャラB)[：:]\s*(.+)$/);
+        // [動画: ...] または [背景: ...] の抽出
+        const bgMatch = text.match(/\[(動画|背景|映像)[：:]\s*([^\]]+)\]/);
+        if (bgMatch) {
+          bgType = "video";
+          bgSrc = bgMatch[2].trim();
+          text = text.replace(bgMatch[0], "").trim();
+        }
+
+        // "A: セリフ" や "B: セリフ" などのプレフィックス判定
+        const match = text.match(/^([ABab]|案内|相方|キャラA|キャラB)[：:]\s*(.+)$/);
         if (match) {
           const prefix = match[1].toUpperCase();
           if (prefix === "B" || prefix.includes("相方") || prefix.includes("B")) {
@@ -1262,7 +1315,9 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
           start: 0,
           end: 0,
           speaker: speaker,
-          tag: `🎬 シーン ${idx + 1}`,
+          bgType: bgType,
+          bgSrc: bgSrc,
+          tag: bgType === "video" ? `🎥 背景動画 シーン ${idx + 1}` : `🎬 シーン ${idx + 1}`,
           hookTitle: text.substring(0, 15),
           subtitle: text
         };
