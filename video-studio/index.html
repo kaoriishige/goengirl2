@@ -424,9 +424,14 @@
         <span>🌐</span> 1. 店舗URL登録 ＆ AI台本自動生成
       </div>
 
-      <!-- 業種・店舗プリセット選択 -->
+      <!-- 業種・店舗プリセット選択 ＆ まっさらリセット -->
       <div class="form-group">
-        <label>⚡ ワンクリック業種プリセット読み込み:</label>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <label style="margin-bottom: 0;">⚡ 業種プリセット:</label>
+          <button type="button" onclick="initBlankStudio()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 4px; cursor: pointer;">
+            ✨ 入力をすべてクリアしてまっさらにする
+          </button>
+        </div>
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
           <button type="button" class="btn-preset" onclick="loadIndustryPreset('hotel')" style="padding: 6px 4px; font-size: 11px;">
             🏨 ホテル
@@ -458,28 +463,28 @@
         </div>
         <div class="form-group">
           <label>店舗・施設名</label>
-          <input type="text" id="input-shop-name" class="form-input" value="那須ミッドシティホテル" placeholder="例: 那須高原 フラワーカフェ">
+          <input type="text" id="input-shop-name" class="form-input" value="" placeholder="例: 那須フラワーカフェ / ○○ホテル / ○○亭">
         </div>
       </div>
 
       <div class="form-group">
         <label>① 公式ホームページURL</label>
-        <input type="url" id="input-hp-url" class="form-input" value="https://www.nasu-midcity.com/" placeholder="https://...">
+        <input type="url" id="input-hp-url" class="form-input" value="" placeholder="https://...">
       </div>
 
       <div class="form-group">
         <label>② Googleマップ URL または 所在地</label>
-        <input type="text" id="input-google-url" class="form-input" value="https://www.google.co.jp/maps/place/那須ミッドシティホテル" placeholder="GoogleマップURL または 住所">
+        <input type="text" id="input-google-url" class="form-input" value="" placeholder="GoogleマップURL または 住所">
       </div>
 
       <div class="form-group">
         <label>③ 公式SNS URL (Instagram / TikTok / X)</label>
-        <input type="url" id="input-sns-url" class="form-input" value="https://twitter.com/nasu_midcity" placeholder="https://instagram.com/...">
+        <input type="url" id="input-sns-url" class="form-input" value="" placeholder="https://instagram.com/... または @アカウント名">
       </div>
 
       <div class="form-group">
         <label>💡 おすすめの強み・看板メニュー・特徴</label>
-        <input type="text" id="input-shop-features" class="form-input" value="駅チカ徒歩3分、こだわり卵の絶品卵かけご飯、地元野菜の朝食バイキング、広々快適ベッド、無料駐車場" placeholder="例: ふわふわパンケーキ、絶景露天風呂、自家製ジェラート">
+        <input type="text" id="input-shop-features" class="form-input" value="" placeholder="例: ふわふわパンケーキ、絶景露天風呂、自家製ジェラート、駅チカ">
       </div>
 
       <!-- こんな動画を作りたい入力項目（演出要望・テーマ・ターゲットなど） -->
@@ -490,7 +495,7 @@
           </label>
           <span style="font-size: 10px; color: #94a3b8;">自由入力 / ワンタップ指定</span>
         </div>
-        <textarea id="input-video-theme" class="form-input" style="width: 100%; height: 58px; font-size: 11.5px; line-height: 1.5; resize: vertical; box-sizing: border-box;" placeholder="例: 若者向けにテンポ良く、2人がボケとツッコミを交えながら『駅チカ＆朝食がヤバい』と興奮気味に紹介するショート動画にしたい。出張や女子旅にもおすすめな切り口。">若者向けにテンポ良く、2人がボケとツッコミを交えながら「駅チカ＆朝食の卵かけご飯が絶品！」と興奮気味に紹介するショート動画にしたい</textarea>
+        <textarea id="input-video-theme" class="form-input" style="width: 100%; height: 58px; font-size: 11.5px; line-height: 1.5; resize: vertical; box-sizing: border-box;" placeholder="例: 若者向けにテンポ良く、2人がボケとツッコミを交えながら看板メニューを紹介するショート動画にしたい。出張や女子旅にもおすすめな切り口。"></textarea>
         
         <!-- クイック候補タグ（ワンタップで入力欄に反映） -->
         <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">
@@ -634,7 +639,7 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
 
       <!-- スマホ枠 -->
       <div class="player-wrapper">
-        <video id="mainVideo" src="../assets/nasu_midcity_ai_production_new.mp4" playsinline preload="auto" loop></video>
+        <video id="mainVideo" playsinline preload="none" loop></video>
         <canvas id="overlayCanvas" width="720" height="1280"></canvas>
       </div>
 
@@ -743,7 +748,7 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
         id: "hotel",
         title: "ホテル・宿泊施設 PRショート動画",
         duration: 40,
-        src: "../assets/nasu-midcity-demo-01-web.mp4",
+        src: "",
         badge: "🏨 40秒ショート (客室・朝食・駅チカ快適ステイ)",
         scenes: [
           {
@@ -788,7 +793,7 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
         id: "cafe",
         title: "カフェ・スイーツ PRショート動画",
         duration: 35,
-        src: "../assets/karino-milk-reference-web.mp4",
+        src: "",
         badge: "☕ 35秒ショート (テラス席・限定フラワータルト)",
         scenes: [
           {
@@ -833,7 +838,7 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
         id: "food",
         title: "飲食店・グルメ PRショート動画",
         duration: 45,
-        src: "../assets/otawara-chika-sample-web.mp4",
+        src: "",
         badge: "🍜 45秒ショート (看板料理・特製ステーキ＆餃子)",
         scenes: [
           {
@@ -878,7 +883,7 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
         id: "onsen",
         title: "温泉旅館・観光 PRショート動画",
         duration: 50,
-        src: "../assets/nasuno-tsutsuji-sample-web.mp4",
+        src: "",
         badge: "♨️ 50秒ショート (源泉掛け流し・郷土会席料理)",
         scenes: [
           {
@@ -949,17 +954,20 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
       if (activeTab) activeTab.classList.add("active");
 
       mainVideo.pause();
-      mainVideo.src = currentData.src;
-      mainVideo.load();
+      if (currentData.src) {
+        mainVideo.src = currentData.src;
+        mainVideo.load();
+      } else {
+        mainVideo.removeAttribute("src");
+        mainVideo.load();
+      }
 
       document.getElementById("video-info-badge").textContent = currentData.badge;
       updateTimerDisplay();
       renderTimelineUI();
       if (typeof updateStudioSnsCaption === "function") updateStudioSnsCaption();
 
-      mainVideo.onloadeddata = () => {
-        drawOverlay(0);
-      };
+      drawOverlay(0);
     }
 
     function toggleOverlayTelop(enabled) {
@@ -971,6 +979,10 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     // 3. 動画プレイヤー連携
     // ==========================================
     function togglePlay() {
+      if (!mainVideo.src && !mainVideo.currentSrc) {
+        alert("動画は現在未生成です。「ショート動画を自動生成する」ボタンを押して動画を生成してください。");
+        return;
+      }
       if (mainVideo.paused) {
         mainVideo.play();
       } else {
@@ -980,6 +992,9 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     }
 
     function restartVideo() {
+      if (!mainVideo.src && !mainVideo.currentSrc) {
+        return;
+      }
       mainVideo.currentTime = 0;
       mainVideo.play();
       updatePlayButtonUI();
@@ -1041,7 +1056,22 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
 
     function renderTimelineUI() {
       const container = document.getElementById("timeline-list");
-      if (!currentData || !container) return;
+      if (!container) return;
+
+      if (!currentData || !currentData.scenes || currentData.scenes.length === 0) {
+        container.innerHTML = `
+          <div style="background: rgba(30, 41, 59, 0.4); border: 2px dashed rgba(255,255,255,0.15); border-radius: 12px; padding: 28px 16px; text-align: center; color: #94a3b8; font-size: 13px; margin-top: 10px;">
+            <div style="font-size: 32px; margin-bottom: 8px;">🎬</div>
+            <div style="font-weight: 800; color: #e2e8f0; font-size: 14px; margin-bottom: 6px;">まっさらな新規制作モード</div>
+            <div style="line-height: 1.6; font-size: 12px;">
+              左パネルで店舗名・URL・特徴を入力し、<br>
+              <strong style="color: #10b981;">【この店舗の情報をAIに読み込ませて台本を自動生成】</strong><br>
+              を押すと、AIが冒頭フック付きのショート動画台本を全自動生成します。
+            </div>
+          </div>
+        `;
+        return;
+      }
 
       const charAName = document.getElementById("input-character-name")?.value || "案内役";
       const charBName = document.getElementById("input-character-name-b")?.value || "相方キャラクター";
@@ -1205,6 +1235,27 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     // ==========================================
     function drawOverlay(t) {
       ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+      if (!mainVideo.src && !mainVideo.currentSrc) {
+        // 動画未読み込み時のプレビュー背景（ダークグラデーション＋案内テキスト）
+        const grad = ctx.createLinearGradient(0, 0, 0, overlayCanvas.height);
+        grad.addColorStop(0, "#0f172a");
+        grad.addColorStop(1, "#1e1b4b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+        ctx.save();
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 32px 'M PLUS Rounded 1c', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🎬 ショート動画プレビュー", overlayCanvas.width / 2, overlayCanvas.height / 2 - 40);
+        ctx.font = "20px 'M PLUS Rounded 1c', sans-serif";
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText("「ショート動画を自動生成する」ボタンで", overlayCanvas.width / 2, overlayCanvas.height / 2 + 10);
+        ctx.fillText("AI動画が生成されます", overlayCanvas.width / 2, overlayCanvas.height / 2 + 45);
+        ctx.restore();
+      }
+
       if (!isOverlayTelopEnabled) return;
 
       const sceneIndex = currentData.scenes.findIndex(s => t >= s.start && t < s.end);
@@ -1291,6 +1342,10 @@ B: 駐車場も無料だから車でも安心だね！プロフのリンクか�
     // 5. 動画ダウンロード ＆ テロップ合成エクスポート
     // ==========================================
     function downloadCurrentVideo() {
+      if (!currentData || !currentData.src) {
+        alert("ダウンロード可能な動画データがありません。「ショート動画を自動生成する」ボタンから生成を実行してください。");
+        return;
+      }
       const a = document.createElement("a");
       a.href = currentData.src;
       a.download = `ご縁ガール_${currentData.title}_${Date.now()}.mp4`;
@@ -1810,13 +1865,13 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
           id: "custom_" + Date.now(),
           title: `${shopName} AI生成ショート動画`,
           duration: durationSec,
-          src: currentData.src, // プレビュー用動画は現在のものを維持
+          src: "", // 新規生成前は動画空
           badge: `🤖 AI自動生成台本: ${shopName} (${industryType}・${charMode === 'duo' ? '2人掛け合い' : '1人ソロ'})`,
           scenes: normalizedScenes
         };
         renderTimelineUI();
         drawOverlay(0);
-        restartVideo();
+        updatePlayButtonUI();
         alert(`🎉 【${shopName}】のAI${charMode === 'duo' ? '2人掛け合い' : ''}台本が全${normalizedScenes.length}シーン完成しました！\nセリフの文字数と表示秒数が最適に同期されました。`);
       }
 
@@ -1826,11 +1881,60 @@ ${videoTheme ? videoTheme : "店舗の魅力をテンポ良く伝え、視聴者
       }
     }
 
-    // 起動時にホテルPR動画プリセット（40秒）を自動読込
+    // まっさらな初期制作状態にリセット
+    function initBlankStudio() {
+      currentPresetKey = null;
+      currentData = {
+        id: "blank",
+        title: "新規ショート動画",
+        duration: 40,
+        src: "",
+        badge: "✨ まっさらな新規制作モード (9:16 / 30fps)",
+        scenes: []
+      };
+
+      // フォーム入力をクリア
+      const shopInput = document.getElementById("input-shop-name");
+      if (shopInput) shopInput.value = "";
+      const hpInput = document.getElementById("input-hp-url");
+      if (hpInput) hpInput.value = "";
+      const googleInput = document.getElementById("input-google-url");
+      if (googleInput) googleInput.value = "";
+      const snsInput = document.getElementById("input-sns-url");
+      if (snsInput) snsInput.value = "";
+      const featInput = document.getElementById("input-shop-features");
+      if (featInput) featInput.value = "";
+      const themeInput = document.getElementById("input-video-theme");
+      if (themeInput) themeInput.value = "";
+
+      // プリセットタブのactiveを解除
+      document.querySelectorAll(".btn-video-tab").forEach(tab => tab.classList.remove("active"));
+
+      // 動画プレイヤー停止・クリア
+      if (mainVideo) {
+        mainVideo.pause();
+        mainVideo.removeAttribute("src");
+        mainVideo.load();
+      }
+
+      const badge = document.getElementById("video-info-badge");
+      if (badge) badge.textContent = "HD縦型 (9:16 / 30fps) - 未生成";
+
+      updateTimerDisplay();
+      renderTimelineUI();
+      drawOverlay(0);
+      updatePlayButtonUI();
+
+      const snsCaptionEl = document.getElementById("studio-sns-caption");
+      if (snsCaptionEl) {
+        snsCaptionEl.value = "※AI台本生成後に、Instagram・TikTok投稿用テキスト（ハッシュタグ・フック付き）がここに自動生成されます。";
+      }
+    }
+
+    // 起動時はまっさらな新規制作状態で開く
     window.addEventListener("DOMContentLoaded", () => {
       updateOpenAiStatusUI();
-      switchVideoPreset('hotel');
-      setTimeout(updateStudioSnsCaption, 100);
+      initBlankStudio();
     });
   </script>
 </body>

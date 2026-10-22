@@ -80,6 +80,61 @@ def get_font_path() -> str:
             return candidate
     return ""
 
+# 出力先ディレクトリ
+DELIVERABLES_DIR = BASE_DIR / "deliverables"
+SCRATCH_DIR = BASE_DIR / "scratch" / "video_studio"
+
+DELIVERABLES_DIR.mkdir(parents=True, exist_ok=True)
+SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+
+# 公式キャラクターアセット定義
+CHARACTERS = {
+    "karino-milk": {
+        "id": "karino-milk",
+        "name": "狩野みるく",
+        "tagline": "那須塩原の魅力を届ける元気な看板娘",
+        "first_person": "みるく",
+        "image_path": str(ASSETS_DIR / "karino-milk.png"),
+        "theme_color": "#ff3388",
+        "bg_badge": "#ffe6f0",
+        "voice_name": "ja-JP-NanamiNeural",
+        "openai_voice": "nova",
+        "sample_topics": ["那須塩原", "温泉", "カフェ", "ホテル", "グルメ", "スイーツ"]
+    },
+    "nasuno-tsutsuji": {
+        "id": "nasuno-tsutsuji",
+        "name": "那須乃つつじ",
+        "tagline": "由緒ある高福寺の静寂に佇む清楚な宮中礼服の乙女",
+        "first_person": "私（つつじ）",
+        "image_path": str(ASSETS_DIR / "nasuno-tsutsuji-hd.png"),
+        "theme_color": "#7c3aed",
+        "bg_badge": "#ede9fe",
+        "voice_name": "ja-JP-NanamiNeural",
+        "openai_voice": "shimmer",
+        "sample_topics": ["歴史", "寺社仏閣", "和菓子", "文化", "伝統", "体験"]
+    },
+    "otawara-chika": {
+        "id": "otawara-chika",
+        "name": "大俵ちか",
+        "tagline": "光丸山法輪寺で勇ましい弓道着姿でご縁を放つ勝気な看板娘",
+        "first_person": "ちか",
+        "image_path": str(ASSETS_DIR / "otawara-chika.png"),
+        "theme_color": "#d97706",
+        "bg_badge": "#fef3c7",
+        "voice_name": "ja-JP-KeitaNeural",
+        "openai_voice": "alloy",
+        "sample_topics": ["大田原", "名物", "パワースポット", "自然", "アクティビティ"]
+    }
+}
+
+# デフォルト背景画像サンプル (実写ストック)
+DEFAULT_BACKGROUND_SAMPLES = [
+    str(ASSETS_DIR / "nasu_midcity_exterior.jpg"),
+    str(ASSETS_DIR / "nasu_midcity_real_lobby.jpg"),
+    str(ASSETS_DIR / "nasu_midcity_room.jpg"),
+    str(ASSETS_DIR / "nasu_midcity_breakfast.jpg"),
+]
+
 # デフォルトキャラクター設定（かりの みるく）
 DEFAULT_CHARACTER = {
     "id": "karino-milk",
@@ -89,3 +144,4 @@ DEFAULT_CHARACTER = {
     "first_person": "私",
     "tone": "明るく元気で親しみやすい那須弁まじりのガイド口調"
 }
+

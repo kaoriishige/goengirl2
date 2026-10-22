@@ -156,18 +156,19 @@ col_left, col_right = st.columns([1, 1], gap="large")
 with col_left:
     st.subheader("🏢 1. 店舗・企業情報の入力")
 
-    shop_name = st.text_input("店舗・施設名", value="那須ミッドシティホテル")
-    location = st.text_input("エリア・所在地", value="栃木県那須塩原市方京1-1-10 (那須塩原駅西口徒歩3分)")
+    shop_name = st.text_input("店舗・施設名", value="", placeholder="例: ○○カフェ / ○○ホテル / ○○レストラン")
+    location = st.text_input("エリア・所在地", value="", placeholder="例: 栃木県那須塩原市... (駅徒歩○分)")
     category = st.selectbox(
         "業種・ジャンル",
-        options=["ホテル・宿泊", "カフェ・スイーツ", "和食・レストラン", "観光地・パワースポット", "特産品・お土産", "体験アクティビティ"]
+        options=["カフェ・スイーツ", "ホテル・宿泊", "和食・レストラン", "観光地・パワースポット", "特産品・お土産", "体験アクティビティ"]
     )
     features = st.text_area(
         "主な特徴・アピールポイント（台本・SNS文に反映されます）",
-        value="那須塩原駅西口から徒歩3分、客室Wi-Fi完備、ベッドがふかふかで清潔、地元新鮮野菜の朝食バイキングが大人気、普通車駐車場無料、ロビーに狩野みるく等身大パネル設置",
+        value="",
+        placeholder="例: 看板メニュー、自慢のスイーツ、絶景、こだわりの手作り料理、限定グッズなど",
         height=100
     )
-    official_account = st.text_input("店舗公式SNSアカウント（任意）", value="@nasu_midcity_hotel")
+    official_account = st.text_input("店舗公式SNSアカウント（任意）", value="", placeholder="@account_name")
 
     # 背景写真の選択またはアップロード
     st.write("📷 **使用する背景写真 (4シーン分)**")

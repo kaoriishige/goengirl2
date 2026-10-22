@@ -51,11 +51,9 @@ temp_edge_*/
 output/
 outputs/
 rendered/
-__pycache__/
+**/__pycache__/
 *.pyc
 *.mp4
 *.webm
 *.mov
 
-# Netlify公開用に10MB未満へ圧縮した再生動画はリポジトリで管理する。
-!assets/*-web.mp4
