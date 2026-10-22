@@ -560,8 +560,13 @@
             </div>
           </div>
           <div style="margin-top: 4px;">
-            <label style="font-size: 10.5px; color: #93c5fd; font-weight: 700; margin-bottom: 2px; display: block;">🗣️ 音声・声色（VOICEVOX / AI）:</label>
-            <select id="select-voice-a" class="form-input" style="padding: 4px 8px; font-size: 11px; background: #0f172a; color: #e2e8f0; border-color: #3b82f6;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <label style="font-size: 10.5px; color: #93c5fd; font-weight: 700; margin-bottom: 0;">🗣️ 音声・声色（VOICEVOX / AI）:</label>
+              <button type="button" id="btn-preview-voice-a" onclick="playVoicePreview('A')" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #93c5fd; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                🔊 試聴する
+              </button>
+            </div>
+            <select id="select-voice-a" class="form-input" onchange="playVoicePreview('A')" style="padding: 4px 8px; font-size: 11px; background: #0f172a; color: #e2e8f0; border-color: #3b82f6;">
               <option value="voicevox_20" selected>🌸 [VOICEVOX] もち子さん (cv 明日葉よもぎ) - 上品・癒やし案内</option>
               <option value="voicevox_0">💖 [VOICEVOX] 四国めたん (あまあま)</option>
               <option value="voicevox_2">✨ [VOICEVOX] 四国めたん (ノーマル)</option>
@@ -597,8 +602,13 @@
             </div>
           </div>
           <div style="margin-top: 4px;">
-            <label style="font-size: 10.5px; color: #fdba74; font-weight: 700; margin-bottom: 2px; display: block;">🗣️ 音声・声色（VOICEVOX / AI）:</label>
-            <select id="select-voice-b" class="form-input" style="padding: 4px 8px; font-size: 11px; background: #0f172a; color: #e2e8f0; border-color: #f97316;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <label style="font-size: 10.5px; color: #fdba74; font-weight: 700; margin-bottom: 0;">🗣️ 音声・声色（VOICEVOX / AI）:</label>
+              <button type="button" id="btn-preview-voice-b" onclick="playVoicePreview('B')" style="background: rgba(249, 115, 22, 0.2); border: 1px solid #f97316; color: #fdba74; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                🔊 試聴する
+              </button>
+            </div>
+            <select id="select-voice-b" class="form-input" onchange="playVoicePreview('B')" style="padding: 4px 8px; font-size: 11px; background: #0f172a; color: #e2e8f0; border-color: #f97316;">
               <option value="voicevox_46" selected>🌙 [VOICEVOX] 小夜/SAYO - 和風・清楚・落ち着き</option>
               <option value="voicevox_9">🌊 [VOICEVOX] 波音リツ (ノーマル)</option>
               <option value="voicevox_14">🎀 [VOICEVOX] 冥鳴ひまり (可愛い)</option>
@@ -1268,6 +1278,50 @@ B: 詳しくはプロフィールのリンクから予約するのじゃ〜！�
         renderTimelineUI();
         drawOverlay(mainVideo?.currentTime || 0);
       }
+    }
+
+    let currentVoicePreviewAudio = null;
+    function playVoicePreview(charType) {
+      const selectElem = document.getElementById(charType === 'A' ? 'select-voice-a' : 'select-voice-b');
+      const btnElem = document.getElementById(charType === 'A' ? 'btn-preview-voice-a' : 'btn-preview-voice-b');
+      if (!selectElem) return;
+
+      const val = selectElem.value;
+      const audioSrc = `../assets/voices/${val}.mp3`;
+
+      if (currentVoicePreviewAudio) {
+        currentVoicePreviewAudio.pause();
+        currentVoicePreviewAudio.currentTime = 0;
+      }
+
+      // ボタンのスタイル更新（再生中）
+      if (btnElem) {
+        btnElem.innerText = "🔊 再生中...";
+        btnElem.style.background = "linear-gradient(135deg, #10b981, #059669)";
+        btnElem.style.color = "#ffffff";
+      }
+
+      const audio = new Audio(audioSrc);
+      currentVoicePreviewAudio = audio;
+
+      const resetBtn = () => {
+        if (btnElem) {
+          btnElem.innerText = "🔊 試聴する";
+          btnElem.style.background = charType === 'A' ? "rgba(59, 130, 246, 0.2)" : "rgba(249, 115, 22, 0.2)";
+          btnElem.style.color = charType === 'A' ? "#93c5fd" : "#fdba74";
+        }
+      };
+
+      audio.onended = resetBtn;
+      audio.onerror = () => {
+        console.warn(`音声サンプルの読み込みに失敗しました: ${audioSrc}`);
+        resetBtn();
+      };
+
+      audio.play().catch(err => {
+        console.warn("Audio autoplay policy prevented playback:", err);
+        resetBtn();
+      });
     }
 
     function selectPresetCharB(preset) {
