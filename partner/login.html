@@ -393,14 +393,28 @@
         loginAt: new Date().toISOString()
       }));
 
+      // 安全なリダイレクトURLの検証（オープンリダイレクト脆弱性対策）
+      function getSafeRedirectUrl(targetUrl, defaultUrl) {
+        if (!targetUrl) return defaultUrl;
+        try {
+          // 相対パスかつプロトコル相対(//)でない場合を許可
+          if ((targetUrl.startsWith('/') && !targetUrl.startsWith('//')) ||
+              targetUrl.startsWith('./') || targetUrl.startsWith('../')) {
+            return targetUrl;
+          }
+          // 絶対URLの場合は同一オリジンのみ許可
+          const parsed = new URL(targetUrl, window.location.origin);
+          if (parsed.origin === window.location.origin) {
+            return parsed.pathname + parsed.search + parsed.hash;
+          }
+        } catch (e) {}
+        return defaultUrl;
+      }
+
       // リダイレクト先があればそこへ、なければ管理トップへ
       const urlParams = new URLSearchParams(window.location.search);
-      const redirectUrl = urlParams.get("redirect");
-      if (redirectUrl) {
-        window.location.href = redirectUrl;
-      } else {
-        window.location.href = `./index.html?shopId=${matchedId}`;
-      }
+      const rawRedirect = urlParams.get("redirect");
+      window.location.href = getSafeRedirectUrl(rawRedirect, `./index.html?shopId=${matchedId}`);
     });
 
     // デモログインボタン
@@ -413,12 +427,17 @@
           loginAt: new Date().toISOString()
         }));
         const urlParams = new URLSearchParams(window.location.search);
-        const redirectUrl = urlParams.get("redirect");
-        if (redirectUrl) {
-          window.location.href = redirectUrl;
-        } else {
-          window.location.href = `./index.html?shopId=${shopId}`;
-        }
+        const rawRedirect = urlParams.get("redirect");
+        const defaultUrl = `./index.html?shopId=${shopId}`;
+        try {
+          if (rawRedirect && ((rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')) ||
+              rawRedirect.startsWith('./') || rawRedirect.startsWith('../') ||
+              new URL(rawRedirect, window.location.origin).origin === window.location.origin)) {
+            window.location.href = rawRedirect;
+            return;
+          }
+        } catch (e) {}
+        window.location.href = defaultUrl;
       });
     });
   </script>

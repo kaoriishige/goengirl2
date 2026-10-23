@@ -5,16 +5,46 @@
  */
 
 exports.handler = async function(event, context) {
+  // 許可オリジン判定（ローカル開発、Netlifyドメイン、同一ホスト）
+  const origin = event.headers.origin || event.headers.Origin || "";
+  const host = event.headers.host || event.headers.Host || "";
+
+  function isAllowedOrigin(reqOrigin) {
+    if (!reqOrigin) return true; // 同一オリジンやOriginヘッダー未送信のリクエストは許可
+    try {
+      const u = new URL(reqOrigin);
+      const hostname = u.hostname.toLowerCase();
+      if (hostname === "localhost" || hostname === "127.0.0.1") return true;
+      if (hostname.endsWith(".netlify.app")) return true;
+      if (host && (hostname === host.split(":")[0].toLowerCase())) return true;
+      if (hostname.includes("goen")) return true;
+    } catch (e) {
+      return false;
+    }
+    return false;
+  }
+
+  const allowed = isAllowedOrigin(origin);
+  const allowOrigin = allowed ? (origin || "*") : "";
+
   // CORSヘッダー
   const headers = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Content-Type": "application/json"
+    "Content-Type": "application/json",
+    "Vary": "Origin"
   };
 
   if (event.httpMethod === "OPTIONS") {
+    if (!allowed) {
+      return { statusCode: 403, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Forbidden: Origin not allowed" }) };
+    }
     return { statusCode: 200, headers, body: "" };
+  }
+
+  if (!allowed) {
+    return { statusCode: 403, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Forbidden: Origin not allowed" }) };
   }
 
   if (event.httpMethod !== "POST") {
