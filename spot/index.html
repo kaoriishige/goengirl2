@@ -307,9 +307,92 @@
                 ➕ リンク欄を追加
               </button>
             </div>
-            <div id="other-sns-inputs-container" style="display: flex; flex-direction: column; gap: 8px;">
-              <input type="url" class="form-input other-sns-url-input" placeholder="例: 食べログ、ぐるなび、Facebook等のURL">
+          </div>
+
+          <!-- 4. こんな紹介動画にしたい（紹介動画のテーマ・ご希望） -->
+          <div class="form-group" style="margin-top: 20px; margin-bottom: 20px; background: #fffdf5; border: 1.5px solid #d97706; border-radius: 10px; padding: 16px 18px;">
+            <label class="form-label" style="font-weight: 800; font-size: 15px; color: #78350f; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+              <span style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 18px;">✨</span> こんな紹介動画にしたい（紹介の切り口・PRご希望）
+              </span>
+              <span style="font-size: 11px; background: #d97706; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700;">任意・あると動画精度UP</span>
+            </label>
+            <p style="font-size: 12.5px; color: #92400e; margin: 0 0 10px; line-height: 1.6;">
+              「提携ホテルのお客様向けに、チェックイン後の夕食おすすめスポットとして紹介してほしい」「観光客向けに日帰り温泉の魅力を伝えてほしい」など、紹介してほしい切り口をご自由に入力いただけます。
+            </p>
+            <textarea class="form-input" id="invite-video-wish" rows="3" placeholder="例:&#10;・那須ミッドシティホテルにご宿泊のお客様へ、徒歩で行ける美味しい居酒屋として紹介してほしい！&#10;・露天風呂と季節の会席料理をメインでアピールしたい！&#10;・『ホテルからのご紹介で来ました！』と言ってもらえるような温かい動画にしたい！" style="font-size: 13.5px; padding: 12px; line-height: 1.6; resize: vertical; border: 1.5px solid #d97706; background: #fff;"></textarea>
+          </div>
+
+          <!-- 5. 紹介動画に使う画像（予備も含めて6枚）＆ 写真へのコメント -->
+          <div class="form-group" style="margin-bottom: 24px; background: #f0fdf4; border: 2px solid #22c55e; border-radius: 10px; padding: 18px 20px;">
+            <label class="form-label" style="font-weight: 800; font-size: 15px; color: #14532d; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+              <span style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 20px;">📸</span> 紹介動画に使う画像（予備も含めて6枚）＆ 写真へのコメント
+              </span>
+              <span style="font-size: 11px; background: #16a34a; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700;">動画が劇的に作りやすくなります！</span>
+            </label>
+            <p style="font-size: 12.5px; color: #166534; margin: 0 0 14px; line-height: 1.6;">
+              「この写真をぜひ動画に使ってほしい」という画像があれば最大6枚までご指定いただけます。<br>
+              各画像に<strong>「この写真の説明（看板メニュー、外観、店内の雰囲気など）」</strong>をコメントしていただくと、AIが写真の魅力を正確に捉えた動画を作成します。
+            </p>
+
+            <!-- 6スロットの画像＋コメントグリッド -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;" id="invite-images-grid">
+              <!-- スロット1 -->
+              <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
+                <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
+                  <span>【画像1: 店舗外観・入り口】</span><span style="color:#64748b;">シーン①</span>
+                </div>
+                <input type="file" accept="image/*" class="form-input invite-image-file" data-slot="1" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                <input type="text" class="form-input invite-image-comment" data-slot="1" placeholder="コメント: 例「お店の外観と暖簾」" style="font-size: 12px; padding: 6px 10px;">
+              </div>
+
+              <!-- スロット2 -->
+              <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
+                <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
+                  <span>【画像2: 店内・空間】</span><span style="color:#64748b;">シーン②</span>
+                </div>
+                <input type="file" accept="image/*" class="form-input invite-image-file" data-slot="2" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                <input type="text" class="form-input invite-image-comment" data-slot="2" placeholder="コメント: 例「広々としたテーブル席・カウンター」" style="font-size: 12px; padding: 6px 10px;">
+              </div>
+
+              <!-- スロット3 -->
+              <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
+                <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
+                  <span>【画像3: 看板メニュー・名物】</span><span style="color:#64748b;">シーン③</span>
+                </div>
+                <input type="file" accept="image/*" class="form-input invite-image-file" data-slot="3" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                <input type="text" class="form-input invite-image-comment" data-slot="3" placeholder="コメント: 例「イチオシのとちぎ和牛ステーキ」" style="font-size: 12px; padding: 6px 10px;">
+              </div>
+
+              <!-- スロット4 -->
+              <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
+                <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
+                  <span>【画像4: こだわり・体験】</span><span style="color:#64748b;">シーン④</span>
+                </div>
+                <input type="file" accept="image/*" class="form-input invite-image-file" data-slot="4" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                <input type="text" class="form-input invite-image-comment" data-slot="4" placeholder="コメント: 例「地元の新鮮野菜と手作りデザート」" style="font-size: 12px; padding: 6px 10px;">
+              </div>
+
+              <!-- スロット5 -->
+              <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
+                <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
+                  <span>【画像5: スタッフ・おもてなし】</span><span style="color:#64748b;">シーン⑤</span>
+                </div>
+                <input type="file" accept="image/*" class="form-input invite-image-file" data-slot="5" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                <input type="text" class="form-input invite-image-comment" data-slot="5" placeholder="コメント: 例「アットホームなスタッフの笑顔」" style="font-size: 12px; padding: 6px 10px;">
+              </div>
+
+              <!-- スロット6 (予備) -->
+              <div style="background: #fff; border: 1.5px dashed #86efac; border-radius: 8px; padding: 12px;">
+                <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 6px; display: flex; justify-content: space-between;">
+                  <span>【画像6: 予備・アクセス案内】</span><span style="color:#64748b;">予備スロット</span>
+                </div>
+                <input type="file" accept="image/*" class="form-input invite-image-file" data-slot="6" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                <input type="text" class="form-input invite-image-comment" data-slot="6" placeholder="コメント: 例「ホテルからの道順・看板」" style="font-size: 12px; padding: 6px 10px;">
+              </div>
             </div>
+            <small style="color: #64748b; font-size: 11.5px; display: block; margin-top: 10px;">※画像の指定がないスロットは、上記URLから運営AIが自動で最適な写真を抽出して制作します。</small>
           </div>
 
           <!-- 使用許諾確認ボックス（全参加店舗による配信許可 ＆ 配信前事前確認ルール） -->

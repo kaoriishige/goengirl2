@@ -507,10 +507,75 @@
         </div>
       </div>
 
+      <!-- 📸 動画に使用する写真（予備含む最大6枚）＆ 写真別コメント -->
+      <div class="form-group" style="background: rgba(16, 185, 129, 0.1); border: 1.5px solid #10b981; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label style="font-size: 12px; font-weight: 800; color: #34d399; margin-bottom: 0;">
+            📸 動画に使用する画像（最大6枚）＆ 写真別コメント:
+          </label>
+          <span style="font-size: 10px; color: #6ee7b7; font-weight: 700;">シーン①〜⑤ ＋ 予備</span>
+        </div>
+        <p style="font-size: 11px; color: #9ca3af; margin: 0 0 8px; line-height: 1.5;">
+          店舗から提供された写真や、URLから抽出した写真をシーン別に割り当てられます。
+        </p>
+
+        <!-- 6スロットグリッド -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="studio-images-grid">
+          <!-- スロット1: 店前 -->
+          <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px;">
+            <div style="font-size: 10.5px; font-weight: 700; color: #38bdf8; display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span>① 店前・外観</span><span style="color:#64748b;">シーン1</span>
+            </div>
+            <input type="file" accept="image/*" class="form-input studio-img-file" data-slot="1" style="font-size: 10px; padding: 3px; margin-bottom: 3px;">
+            <input type="text" class="form-input studio-img-comment" data-slot="1" placeholder="例: 店舗外観・暖簾" style="font-size: 10.5px; padding: 4px 6px;">
+          </div>
+          <!-- スロット2: 店内 -->
+          <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px;">
+            <div style="font-size: 10.5px; font-weight: 700; color: #38bdf8; display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span>② 店内の居心地</span><span style="color:#64748b;">シーン2</span>
+            </div>
+            <input type="file" accept="image/*" class="form-input studio-img-file" data-slot="2" style="font-size: 10px; padding: 3px; margin-bottom: 3px;">
+            <input type="text" class="form-input studio-img-comment" data-slot="2" placeholder="例: 中庭の見えるお座敷" style="font-size: 10.5px; padding: 4px 6px;">
+          </div>
+          <!-- スロット3: 名物 -->
+          <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px;">
+            <div style="font-size: 10.5px; font-weight: 700; color: #38bdf8; display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span>③ 看板名物メニュー</span><span style="color:#64748b;">シーン3</span>
+            </div>
+            <input type="file" accept="image/*" class="form-input studio-img-file" data-slot="3" style="font-size: 10px; padding: 3px; margin-bottom: 3px;">
+            <input type="text" class="form-input studio-img-comment" data-slot="3" placeholder="例: 天ぷら十割蕎麦" style="font-size: 10.5px; padding: 4px 6px;">
+          </div>
+          <!-- スロット4: こだわり -->
+          <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px;">
+            <div style="font-size: 10.5px; font-weight: 700; color: #38bdf8; display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span>④ こだわり・実食</span><span style="color:#64748b;">シーン4</span>
+            </div>
+            <input type="file" accept="image/*" class="form-input studio-img-file" data-slot="4" style="font-size: 10px; padding: 3px; margin-bottom: 3px;">
+            <input type="text" class="form-input studio-img-comment" data-slot="4" placeholder="例: 毎朝の手打ち風景" style="font-size: 10.5px; padding: 4px 6px;">
+          </div>
+          <!-- スロット5: 案内 -->
+          <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px;">
+            <div style="font-size: 10.5px; font-weight: 700; color: #38bdf8; display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span>⑤ 店主笑顔・案内</span><span style="color:#64748b;">シーン5</span>
+            </div>
+            <input type="file" accept="image/*" class="form-input studio-img-file" data-slot="5" style="font-size: 10px; padding: 3px; margin-bottom: 3px;">
+            <input type="text" class="form-input studio-img-comment" data-slot="5" placeholder="例: 店主のお辞儀・笑顔" style="font-size: 10.5px; padding: 4px 6px;">
+          </div>
+          <!-- スロット6: 予備 -->
+          <div style="background: #1e293b; border: 1px dashed #64748b; border-radius: 6px; padding: 6px;">
+            <div style="font-size: 10.5px; font-weight: 700; color: #a855f7; display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span>⑥ 予備・サムネ用</span><span style="color:#64748b;">予備</span>
+            </div>
+            <input type="file" accept="image/*" class="form-input studio-img-file" data-slot="6" style="font-size: 10px; padding: 3px; margin-bottom: 3px;">
+            <input type="text" class="form-input studio-img-comment" data-slot="6" placeholder="例: 駐車場看板・周辺案内" style="font-size: 10.5px; padding: 4px 6px;">
+          </div>
+        </div>
+      </div>
+
       <!-- AI台本生成アクションボタン -->
       <div style="margin-top: 4px;">
         <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #059669, #10b981); width: 100%; padding: 11px; font-size: 13.5px;" onclick="generateScriptWithOpenAI()">
-          <span>🤖</span> この店舗の情報をAIに読み込ませて台本を自動生成
+          <span>🤖</span> この店舗情報＆6枚画像から台本・キービジュアルを自動生成
         </button>
       </div>
 

@@ -3342,6 +3342,25 @@ function renderAdminPartnerRequests() {
       ? `<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🤝 近隣紹介 (${escapeHtml(req.targetShop || "")})</span>`
       : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🏢 自店体験</span>`;
 
+    // 6スロット画像とコメントのHTML生成
+    const imagesList = req.images && req.images.length > 0 ? req.images : [];
+    const imagesHtml = imagesList.length > 0 ? `
+      <div style="margin-top: 8px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 12px;">
+        <div style="font-size: 11.5px; font-weight: 800; color: #166534; margin-bottom: 6px;">
+          📸 指定画像（${imagesList.length}枚 / 予備含む）＆ シーン別コメント:
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          ${imagesList.map(img => `
+            <div style="font-size: 11px; color: #14532d; display: flex; align-items: baseline; gap: 6px; background: rgba(255,255,255,0.7); padding: 3px 6px; border-radius: 4px;">
+              <span style="font-weight: 800; color: #16a34a; white-space: nowrap;">[スロット${img.slot}]</span>
+              <span style="font-weight: 700; color: #0f172a; white-space: nowrap;">${escapeHtml(img.fileName)}:</span>
+              <span style="color: #334155;">${escapeHtml(img.comment)}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : '<span style="font-size:12px; color:#64748b;">URLより自動抽出</span>';
+
     return `
       <tr>
         <td>
@@ -3350,20 +3369,28 @@ function renderAdminPartnerRequests() {
         </td>
         <td>
           ${typeBadge}
-          <div style="font-weight:600; margin-top:2px;">${escapeHtml(req.themeTitle || "")}</div>
-          <small style="color:#6b778c; display:block; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(req.desc || "")}</small>
-          ${req.video_wish ? `<div style="margin-top: 4px; background: #fefce8; border: 1px solid #fef08a; padding: 4px 8px; border-radius: 4px; font-size: 11px; color: #854d0e; font-weight: 600; line-height: 1.4;">💡 希望: ${escapeHtml(req.video_wish)}</div>` : ''}
+          <div style="font-weight:600; margin-top:2px;">${escapeHtml(req.themeTitle || req.theme || "")}</div>
+          <small style="color:#6b778c; display:block; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(req.desc || req.description || "")}</small>
+          ${req.video_wish ? `<div style="margin-top: 6px; background: #fffdf5; border: 1.5px solid #f59e0b; padding: 6px 10px; border-radius: 6px; font-size: 11.5px; color: #92400e; font-weight: 700; line-height: 1.5;">🎯 作り込み希望: ${escapeHtml(req.video_wish)}</div>` : ''}
         </td>
         <td>
-          <span style="font-size:12px; font-weight:700; color:#0284c7;">📷 写真提供済</span>
+          ${imagesHtml}
         </td>
-        <td>
-          <span style="font-size:11px; color:#065f46; font-weight:700;">${escapeHtml(req.status || "受付済")}</span>
+        <td style="vertical-align: middle;">
+          <span style="font-size:11px; color:#065f46; font-weight:700; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11px; padding: 6px 12px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:flex; align-items:center; gap:4px;">
+            <span>🎬</span> 制作実行
+          </button>
         </td>
       </tr>
     `;
   }).join("");
 }
+
+// パイプライン実行ハンドラ
+window.triggerAutoPipelineForRequest = function(shopName, videoWish) {
+  alert(`【動画自動制作パイプラインを起動】\n対象店舗: ${shopName}\nご希望テーマ: ${videoWish || 'URLから自動選定'}\n\nバックエンドの「orchestrator.ts」と連携し、\n1. 4〜5シーンの台本策定\n2. 6枚画像からのキービジュアル自動生成\n3. Flow用プロンプト・動画合体・音声・BGM・サムネイル・SNS一式の完全納品パッケージを出力します。`);
+};
 
 // 3. 納品済み動画一覧
 function renderAdminDeliveries() {

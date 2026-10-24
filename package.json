@@ -23,7 +23,9 @@
     "test:panel": "node test/panel_security_verification_test.js",
     "test:e2e": "node test/staging_e2e_integration_test.js",
     "test:all": "node test/acceptance_test.js && node test/communication_acceptance_test.js && node test/security_audit_test.js && node test/build_security_test.js && node test/firebase_rules_audit_test.js && node test/firebase_staging_connection_test.js && node test/real_image_recognition_test.js && node test/panel_security_verification_test.js && node test/staging_e2e_integration_test.js && node test/firebase_cloud_run_live_test.js",
-    "test:emulator": "node scripts/run_emulator.js"
+    "test:emulator": "node scripts/run_emulator.js",
+    "video:omnihuman": "npx tsx video_pipeline/run_omnihuman_video_pipeline.ts",
+    "video:real": "npx tsx video_pipeline/run_real_ai_video_pipeline.ts"
   },
   "keywords": [
     "goengirl",
@@ -36,5 +38,9 @@
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
     "firebase": "^12.19.0"
+  },
+  "dependencies": {
+    "@fal-ai/client": "^1.10.1",
+    "@google/genai": "^2.31.0"
   }
 }

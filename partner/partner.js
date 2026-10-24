@@ -732,8 +732,26 @@ function setupForms() {
       const targetSpotName = submitBtn?.getAttribute('data-target-spot-name') || '';
       const isNeighborMode = Boolean(targetSpotName);
 
-      const requestType = isNeighborMode ? 'spot' : 'self';
-      const requestTheme = isNeighborMode ? `【近隣紹介】${targetSpotName} 様の紹介動画制作` : '自店の魅力PR動画制作';
+      // 画像スロット1〜6のファイル・コメントを収集
+      const imageSlots = [];
+      const fileInputs = formRequest.querySelectorAll('.req-image-file');
+      const commentInputs = formRequest.querySelectorAll('.req-image-comment');
+
+      for (let i = 0; i < 6; i++) {
+        const slotNum = i + 1;
+        const fileInput = formRequest.querySelector(`.req-image-file[data-slot="${slotNum}"]`);
+        const commentInput = formRequest.querySelector(`.req-image-comment[data-slot="${slotNum}"]`);
+        const comment = commentInput ? commentInput.value.trim() : "";
+        const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : "";
+
+        if (file || comment) {
+          imageSlots.push({
+            slot: slotNum,
+            fileName: file || `画像${slotNum}`,
+            comment: comment || "（コメントなし）"
+          });
+        }
+      }
 
       const requestId = "REQ_" + Date.now().toString().slice(-6);
       const newRequest = {
@@ -746,8 +764,9 @@ function setupForms() {
         google_url: googleUrl,
         sns_url: snsUrl,
         video_wish: videoWish,
+        images: imageSlots,
         theme: requestTheme,
-        description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}${videoWish ? `\n【動画内容のご希望】: ${videoWish}` : ''}`,
+        description: `【URL連携依頼】公式HP: ${hpUrl || 'なし'} / Google: ${googleUrl || 'なし'} / SNS: ${snsUrl || 'なし'}${videoWish ? `\n【動画内容のご希望】: ${videoWish}` : ''}${imageSlots.length > 0 ? `\n【指定画像】: ${imageSlots.length}枚` : ''}`,
         status: "制作受付済み（運営進行中）",
         created_at: new Date().toISOString()
       };

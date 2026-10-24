@@ -57,7 +57,9 @@ rendered/
 *.webm
 *.mov
 
-# AI動画スタジオ公式生成サンプル（約3.5MB）
-!assets/ai-production-sample.mp4
+# Google Flow 一時環境・プロファイル
+.google_flow_env/
+.google_flow_profile/
+
 
 

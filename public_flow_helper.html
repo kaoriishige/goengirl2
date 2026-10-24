@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Google Flow 自動化ブックマークレット登録ページ</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 40px 20px;
+      line-height: 1.6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 80vh;
+      margin: 0;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 36px 40px;
+      max-width: 640px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      text-align: center;
+    }
+    h1 {
+      font-size: 24px;
+      margin-top: 0;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+    .bookmark-btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff !important;
+      text-decoration: none !important;
+      font-weight: 800;
+      font-size: 18px;
+      padding: 16px 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+      cursor: grab;
+      border: 2px dashed #60a5fa;
+      transition: all 0.2s;
+      margin: 10px 0 24px;
+    }
+    .bookmark-btn:hover {
+      transform: scale(1.03);
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
+    }
+    .step-box {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: left;
+      margin-top: 24px;
+      border: 1px solid #334155;
+    }
+    .step-box ol {
+      margin: 0;
+      padding-left: 20px;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    .step-box li {
+      margin-bottom: 12px;
+    }
+    .badge {
+      background: #38bdf8;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1><span>🎬</span> Google Flow 自動化アシスタント</h1>
+  <p>下の青いボタンをお使いのブラウザの「ブックマークバー（お気に入りバー）」へドラッグ＆ドロップしてください。</p>
+
+  <!-- ブックマークレット本体リンク -->
+  <a class="bookmark-btn" id="flowBookmarklet" href="#">
+    ⚡ Flow自動生成
+  </a>
+
+  <div class="step-box">
+    <strong>📋 使い方（たったの2ステップ）</strong>
+    <ol>
+      <li>上の <span class="badge">⚡ Flow自動生成</span> ボタンを、ブラウザ上部の<strong>ブックマークバー</strong>にマウスでドラッグ＆ドロップして登録します。
+        <br><small style="color:#64748b;">※ブックマークバーが表示されていない場合は「Ctrl + Shift + B」で表示されます。</small>
+      </li>
+      <li><strong>Google Flow の編集画面</strong>を開いた状態で、登録したブックマークを<strong>ポチッとクリック</strong>します。
+        <br><small style="color:#38bdf8;">→ 画面右上に操作パネルが現れ、「プロンプト入力」「矢印クリック」「承認」「720pダウンロード」が自動で動きます！</small>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<script>
+// ブックマークレットのJavaScriptコード本体
+const bookmarkletCode = `javascript:(function(){
+  if (document.getElementById('flow-auto-panel')) {
+    alert('自動化パネルはすでに開いています！');
+    return;
+  }
+
+  // 1. スタイリッシュな自動化パネルを画面右上に表示
+  const panel = document.createElement('div');
+  panel.id = 'flow-auto-panel';
+  panel.style.cssText = 'position:fixed;top:20px;right:20px;width:340px;background:#1e293bcc;backdrop-filter:blur(10px);border:2px solid #38bdf8;border-radius:14px;padding:18px;color:#fff;font-family:sans-serif;z-index:999999;box-shadow:0 10px 25px rgba(0,0,0,0.6);font-size:13px;';
+  
+  panel.innerHTML = \`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #334155;padding-bottom:8px;">
+      <strong style="font-size:14px;color:#38bdf8;display:flex;align-items:center;gap:6px;"><span>🎬</span> ご縁ガール Flow自動化</strong>
+      <button id="close-flow-panel" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:16px;">✕</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px;">案内キャラクター:</label>
+      <select id="flow-char-select" style="width:100%;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px;font-size:12px;">
+        <option value="karino-milk">狩野みるく & モーちゃん (歩行・笑顔・案内)</option>
+        <option value="otawara-chika">大俵ちか (元気・ハキハキ・案内)</option>
+        <option value="nasuno-tsutsuji">那須乃つつじ (清楚・優雅・案内)</option>
+      </select>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px;">動作プロンプト (自動生成):</label>
+      <textarea id="flow-prompt-text" style="width:100%;height:60px;background:#0f172a;color:#cbd5e1;border:1px solid #475569;border-radius:6px;padding:6px;font-size:11px;resize:none;box-sizing:border-box;">The anime character walks forward smoothly toward the camera smiling and waving enthusiastically, lively head motion, dynamic natural physical walking movement in front of the location, 4k ultra smooth animation.</textarea>
+    </div>
+    <button id="flow-start-btn" style="width:100%;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;font-size:13px;box-shadow:0 4px 10px rgba(37,99,235,0.4);">
+      ⚡ 自動生成＆720p保存スタート
+    </button>
+    <div id="flow-status-log" style="margin-top:10px;font-size:11px;color:#38bdf8;background:#0f172a;border-radius:6px;padding:8px;max-height:80px;overflow-y:auto;border:1px solid #334155;">
+      待機中: ボタンを押すと自動開始します
+    </div>
+  \`;
+  document.body.appendChild(panel);
+
+  const logBox = document.getElementById('flow-status-log');
+  function addLog(msg) {
+    console.log('[FlowAuto]: ' + msg);
+    logBox.innerHTML = '▶ ' + msg + '<br>' + logBox.innerHTML;
+  }
+
+  document.getElementById('close-flow-panel').onclick = () => panel.remove();
+
+  // キャラクター切り替えでプロンプト変更
+  document.getElementById('flow-char-select').onchange = (e) => {
+    const val = e.target.value;
+    const txtArea = document.getElementById('flow-prompt-text');
+    if (val === 'karino-milk') {
+      txtArea.value = 'The cute anime girl Karino Milk and cow mascot Moo-chan walk forward together smoothly toward the camera, smiling cheerfully, natural walking cycle, swaying hair and skirt, friendly hotel guide, 4k animation.';
+    } else if (val === 'otawara-chika') {
+      txtArea.value = 'The energetic anime archer girl Otawara Chika walks forward confidently toward the camera, smiling cheerfully, natural dynamic walking motion, lively expressions in front of the location, 4k animation.';
+    } else {
+      txtArea.value = 'The elegant Japanese anime girl Nasuno Tsutsuji walks forward gracefully toward the camera, gentle smile, waving, beautiful natural walking cycle, peaceful scenery, 4k animation.';
+    }
+  };
+
+  // スタートボタン処理
+  document.getElementById('flow-start-btn').onclick = async () => {
+    const promptText = document.getElementById('flow-prompt-text').value.trim();
+    addLog('プロンプト入力欄を検索中...');
+
+    // 1. 中央下のプロンプト入力欄を特定
+    const inputs = Array.from(document.querySelectorAll('textarea, input[type="text"], [contenteditable="true"]'));
+    const targetInput = inputs.find(el => el.getBoundingClientRect().top > window.innerHeight * 0.4) || inputs[inputs.length - 1];
+
+    if (!targetInput) {
+      addLog('❌ プロンプト入力欄が見つかりませんでした');
+      return;
+    }
+
+    // テキストを入力
+    targetInput.focus();
+    if (targetInput.isContentEditable) {
+      targetInput.innerText = promptText;
+    } else {
+      targetInput.value = promptText;
+    }
+    targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+    targetInput.dispatchEvent(new Event('change', { bubbles: true }));
+    addLog('✅ プロンプトを入力しました');
+
+    // 2. 矢印（生成スタート）ボタンを検索してクリック
+    await new Promise(r => setTimeout(r, 600));
+    addLog('矢印（生成）ボタンを検索中...');
+    const buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
+    const arrowBtn = buttons.find(b => {
+      const aria = b.getAttribute('aria-label') || '';
+      const txt = b.textContent || '';
+      return aria.includes('Generate') || aria.includes('生成') || aria.includes('Send') || aria.includes('送信') || (b.querySelector('svg') && b.getBoundingClientRect().top > window.innerHeight * 0.5);
+    });
+
+    if (arrowBtn) {
+      arrowBtn.click();
+      addLog('🚀 矢印ボタンをクリックしました！生成待機中...');
+    } else {
+      addLog('⚠️ 矢印ボタンが自動特定できませんでした。画面の矢印を押してください。');
+    }
+
+    // 3. 「承認」ボタンの自動検出＆クリック（最大3分間監視）
+    addLog('⏳ 承認ボタンの出現を監視中...');
+    let checkCount = 0;
+    const watcher = setInterval(() => {
+      checkCount++;
+      const currentButtons = Array.from(document.querySelectorAll('button, [role="button"]'));
+      
+      // 承認ボタン
+      const approveBtn = currentButtons.find(b => {
+        const txt = b.textContent || '';
+        const aria = b.getAttribute('aria-label') || '';
+        return txt.includes('承認') || txt.includes('Approve') || txt.includes('Accept') || txt.includes('Confirm') || aria.includes('Approve');
+      });
+
+      if (approveBtn && !approveBtn.disabled && approveBtn.offsetParent !== null) {
+        approveBtn.click();
+        addLog('✨ 承認ボタンを自動クリックしました！完成待機中...');
+      }
+
+      // 720pダウンロードボタン
+      const dlBtn = currentButtons.find(b => {
+        const txt = b.textContent || '';
+        const aria = b.getAttribute('aria-label') || '';
+        return txt.includes('720') || txt.includes('ダウンロード') || txt.includes('Download') || aria.includes('Download');
+      });
+
+      if (dlBtn && dlBtn.offsetParent !== null) {
+        clearInterval(watcher);
+        addLog('🎉 720pダウンロードボタンを発見！クリックします...');
+        dlBtn.click();
+        addLog('💾 ダウンロードを開始しました！処理完了！');
+      }
+
+      if (checkCount > 90) { // 3分経過
+        clearInterval(watcher);
+        addLog('⏱️ 監視がタイムアウトしました。画面をご確認ください。');
+      }
+    }, 2000);
+  };
+})();`;
+
+document.getElementById('flowBookmarklet').setAttribute('href', bookmarkletCode);
+</script>
+
+</body>
+</html>

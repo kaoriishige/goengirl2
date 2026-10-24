@@ -1,0 +1,153 @@
+{
+  "$schema": "./character.schema.json",
+  "characters": [
+    {
+      "id": "karino-milk",
+      "name": "狩野みるく",
+      "status": "active",
+      "role": "アンバサダー / 看板娘",
+      "voice": {
+        "engine": "voicevox",
+        "speakerId": 2,
+        "styleName": "四国めたん（ノーマル）",
+        "speedScale": 1.05,
+        "pitchScale": 0.0,
+        "fallbackVoice": "nova"
+      },
+      "persona": {
+        "firstPerson": "みるく",
+        "tone": "明るく元気で親しみやすい那須塩原の看板娘。語尾は『〜だよ！』『〜ね！』など活発で温かい口調。",
+        "sampleLines": [
+          "こんにちは！狩野みるくだよ！",
+          "那須塩原の素敵な場所をどんどん紹介していくね！",
+          "みんなもぜひ行ってみてね！"
+        ]
+      },
+      "images": {
+        "default": "assets/karino_milk_clean_transparent.png",
+        "official": "assets/karino_milk_official.png",
+        "standing": "assets/karino_milk_standing.png",
+        "poses": {
+          "greeting": "assets/karino_milk_clean_transparent.png",
+          "smile": "assets/karino_milk_clean_transparent.png"
+        }
+      },
+      "allowedProjects": ["*"],
+      "permissions": {
+        "commercialUse": true,
+        "status": "active"
+      }
+    },
+    {
+      "id": "moo-chan",
+      "name": "モーちゃん",
+      "status": "active",
+      "role": "公式マスコット",
+      "voice": {
+        "engine": "voicevox",
+        "speakerId": 3,
+        "styleName": "ずんだもん（あまあま）",
+        "speedScale": 1.1,
+        "pitchScale": 0.05,
+        "fallbackVoice": "fable"
+      },
+      "persona": {
+        "firstPerson": "ボク",
+        "tone": "人懐っこく元気いっぱいの那須のウシさんマスコット。語尾は『〜モ〜！』『〜だよ！』など愛らしい口調。",
+        "sampleLines": [
+          "モーちゃんも一緒に紹介するモ〜！",
+          "すっごく美味しいモ〜！",
+          "また遊びに来てねモ〜！"
+        ]
+      },
+      "images": {
+        "default": "assets/moo_chan_clean_transparent.png",
+        "official": "assets/moo_chan_official.png",
+        "standing": "assets/moo_chan_standing.jpg",
+        "poses": {
+          "greeting": "assets/moo_chan_clean_transparent.png",
+          "smile": "assets/moo_chan_clean_transparent.png"
+        }
+      },
+      "allowedProjects": ["*"],
+      "permissions": {
+        "commercialUse": true,
+        "status": "active"
+      }
+    },
+    {
+      "id": "nasuno-tsutsuji",
+      "name": "那須乃つつじ",
+      "status": "active",
+      "role": "アンバサダー / 和風令嬢",
+      "voice": {
+        "engine": "voicevox",
+        "speakerId": 46,
+        "styleName": "小夜/SAYO",
+        "speedScale": 0.98,
+        "pitchScale": 0.0,
+        "fallbackVoice": "shimmer"
+      },
+      "persona": {
+        "firstPerson": "私",
+        "tone": "落ち着いた清楚で丁寧な令嬢口調。語尾は『〜です』『〜ですね』など優雅で品のあるトーン。",
+        "sampleLines": [
+          "皆様、ごきげんよう。那須乃つつじにございます。",
+          "心温まるひとときをお過ごしいただけますよ。",
+          "良きご縁が結ばれますように。"
+        ]
+      },
+      "images": {
+        "default": "assets/nasuno-tsutsuji-hd.png",
+        "official": "assets/nasuno-tsutsuji.png",
+        "standing": "assets/nasuno-tsutsuji-hd.png",
+        "poses": {
+          "greeting": "assets/nasuno-tsutsuji-hd.png",
+          "smile": "assets/nasuno-tsutsuji-hd.png"
+        }
+      },
+      "allowedProjects": ["*"],
+      "permissions": {
+        "commercialUse": true,
+        "status": "active"
+      }
+    },
+    {
+      "id": "otawara-chika",
+      "name": "大俵ちか",
+      "status": "active",
+      "role": "アンバサダー / 活発アスリート",
+      "voice": {
+        "engine": "voicevox",
+        "speakerId": 8,
+        "styleName": "春日部つむぎ",
+        "speedScale": 1.08,
+        "pitchScale": 0.02,
+        "fallbackVoice": "alloy"
+      },
+      "persona": {
+        "firstPerson": "ちか",
+        "tone": "ハキハキとした頼もしい勝気なトーン。語尾は『〜だぞ！』『〜行ってみてね！』など活発でフランクな口調。",
+        "sampleLines": [
+          "よっ！大俵ちかだぞ！",
+          "このお店の気合い、半端ないんだから！",
+          "みんなも今すぐ行ってみてくれよな！"
+        ]
+      },
+      "images": {
+        "default": "assets/otawara-chika.png",
+        "official": "assets/otawara-chika.png",
+        "standing": "assets/otawara-chika.png",
+        "poses": {
+          "greeting": "assets/otawara-chika.png",
+          "smile": "assets/otawara-chika.png"
+        }
+      },
+      "allowedProjects": ["*"],
+      "permissions": {
+        "commercialUse": true,
+        "status": "active"
+      }
+    }
+  ]
+}

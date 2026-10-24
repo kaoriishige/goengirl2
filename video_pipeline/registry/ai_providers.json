@@ -1,0 +1,41 @@
+{
+  "defaultProvider": "omnihuman",
+  "providers": {
+    "omnihuman": {
+      "name": "ByteDance OmniHuman 1.5",
+      "type": "image_to_video_lipsync",
+      "endpoint": "fal-ai/bytedance/omnihuman/v1.5",
+      "supportsLipSync": true,
+      "maxDuration": 15,
+      "recommendedResolution": "1080p",
+      "features": ["自然な口パク", "表情変化", "首・上半身の連動動作"]
+    },
+    "wan22": {
+      "name": "Wan2.2 S2V / I2V",
+      "type": "image_to_video",
+      "endpoint": "Wan-AI/Wan2.2-S2V",
+      "supportsLipSync": true,
+      "maxDuration": 10,
+      "recommendedResolution": "720p",
+      "features": ["オープンソース重み", "音声連動動作"]
+    },
+    "kling": {
+      "name": "Kling Video v1.5 Standard",
+      "type": "image_to_video",
+      "endpoint": "fal-ai/kling-video/v1/standard/image-to-video",
+      "supportsLipSync": false,
+      "maxDuration": 10,
+      "recommendedResolution": "1080p",
+      "features": ["高精細実写背景カメラワーク", "光線シミュレーション"]
+    },
+    "minimax": {
+      "name": "Hailuo MiniMax Video",
+      "type": "image_to_video",
+      "endpoint": "fal-ai/minimax/video-01",
+      "supportsLipSync": false,
+      "maxDuration": 6,
+      "recommendedResolution": "720p",
+      "features": ["高速プロンプト追従", "ダイナミックモーション"]
+    }
+  }
+}

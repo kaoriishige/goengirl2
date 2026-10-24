@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Google Flow 動画自動生成アシスタント (ご縁ガール)",
+  "version": "1.0.0",
+  "description": "Google Flowプロジェクト上で、複数キャラクターと店舗画像を用いた高品質ショート動画を全自動制作・ダウンロードするアシスタント",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://flow.google.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://flow.google.com/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Flow自動生成"
+  }
+}

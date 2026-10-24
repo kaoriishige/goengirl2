@@ -1133,6 +1133,24 @@ async function submitInvitationRegistration(event) {
   const want_partnership_info = Boolean(document.getElementById('reg-want-partnership-info')?.checked);
   const preferred_character = document.getElementById('reg-preferred-character')?.value || currentVideoKey;
 
+  const video_wish = document.getElementById('invite-video-wish')?.value.trim() || '';
+
+  // 画像スロット1〜6の収集
+  const imageSlots = [];
+  for (let i = 1; i <= 6; i++) {
+    const fileInput = document.querySelector(`.invite-image-file[data-slot="${i}"]`);
+    const commentInput = document.querySelector(`.invite-image-comment[data-slot="${i}"]`);
+    const comment = commentInput ? commentInput.value.trim() : '';
+    const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
+    if (file || comment) {
+      imageSlots.push({
+        slot: i,
+        fileName: file || `画像${i}`,
+        comment: comment || '（コメントなし）'
+      });
+    }
+  }
+
   const payload = {
     spot_id: spotId,
     management_token: managementToken,
@@ -1143,6 +1161,8 @@ async function submitInvitationRegistration(event) {
     address,
     category,
     experience,
+    video_wish,
+    images: imageSlots,
     main_feature,
     hook_type,
     feature_points,

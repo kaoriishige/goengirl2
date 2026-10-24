@@ -1,0 +1,40 @@
+{
+  "goenGirlOfficial": {
+    "name": "ご縁ガール 公式",
+    "website": "https://goengirl.com",
+    "x": "https://x.com/goengirl_pr",
+    "instagram": "https://instagram.com/goengirl_official",
+    "tiktok": "https://tiktok.com/@goengirl_official",
+    "youtube": "https://youtube.com/@goengirl"
+  },
+  "defaultHashtags": [
+    "#ご縁ガール",
+    "#那須塩原",
+    "#栃木観光",
+    "#地域活性化",
+    "#ショート動画",
+    "#ご当地キャラクター"
+  ],
+  "characterIllustrators": {
+    "karino-milk": {
+      "illustratorName": "公式絵師",
+      "x": "https://x.com/illustrator_milk",
+      "credit": "キャラクターデザイン: 狩野みるく公式"
+    },
+    "moo-chan": {
+      "illustratorName": "公式絵師",
+      "x": "https://x.com/illustrator_moo",
+      "credit": "キャラクターデザイン: モーちゃん公式"
+    },
+    "nasuno-tsutsuji": {
+      "illustratorName": "つつじ絵師",
+      "x": "https://x.com/illustrator_tsutsuji",
+      "credit": "キャラクターデザイン: 那須乃つつじ公式"
+    },
+    "otawara-chika": {
+      "illustratorName": "ちか絵師",
+      "x": "https://x.com/illustrator_chika",
+      "credit": "キャラクターデザイン: 大俵ちか公式"
+    }
+  }
+}
