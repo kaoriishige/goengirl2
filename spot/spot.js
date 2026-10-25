@@ -25,7 +25,7 @@ const REFERENCE_VIDEOS = {
     title: '🌸 【那須塩原】狩野みるく が紹介するショート動画',
     desc: '親しみ・元気・観光拠点・ホテル・カフェ・レジャー向けPRスタイル',
     badge: '提携店舗配信モデル',
-    src: '../assets/ai-production-sample.mp4',
+    src: '../assets/karino-milk-reference-web.mp4',
     poster: '../assets/karino_milk_official.png',
     charName: '狩野みるく'
   },
@@ -33,7 +33,7 @@ const REFERENCE_VIDEOS = {
     title: '🌺 【那須町】那須乃つつじ が紹介するショート動画',
     desc: '優雅・お嬢様・高原リゾート・温泉・自然・癒やしスポット向けPRスタイル',
     badge: '那須町エリア提携店舗配信モデル',
-    src: '../assets/ai-production-sample.mp4',
+    src: '../assets/nasuno-tsutsuji-sample-web.mp4',
     poster: '../assets/nasuno-tsutsuji-hd.png',
     charName: '那須乃つつじ'
   },
@@ -41,7 +41,7 @@ const REFERENCE_VIDEOS = {
     title: '🌾 【大田原市】大俵ちか が紹介するショート動画',
     desc: '丁寧・伝統・老舗・和食・歴史文化・神社仏閣・職人向けPRスタイル',
     badge: '大田原エリア提携店舗配信モデル',
-    src: '../assets/ai-production-sample.mp4',
+    src: '../assets/otawara-chika-sample-web.mp4',
     poster: '../assets/otawara-chika.png',
     charName: '大俵ちか'
   },
@@ -49,7 +49,7 @@ const REFERENCE_VIDEOS = {
     title: '🏨 【提携ホテル】実際の実績ショート動画',
     desc: '提携ホテル公式SNSおよび店頭サイネージで配信された地域紹介動画',
     badge: '提携店舗配信実績',
-    src: '../assets/ai-production-sample.mp4',
+    src: '../assets/nasu-midcity-demo-01-web.mp4',
     poster: '../assets/midcity_guide_duo.png',
     charName: '提携ホテル配信モデル'
   }
