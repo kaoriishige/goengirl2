@@ -658,9 +658,19 @@ function switchReferenceVideoCommon(key, viewPrefix) {
   if (descEl) descEl.textContent = item.desc;
   if (badgeEl) badgeEl.textContent = item.badge;
 
-  if (player && source) {
-    source.src = item.src;
+    if (player) {
+    if (item.poster) {
+      player.poster = item.poster;
+    }
+    if (source) {
+      source.src = item.src;
+    }
+    // HTML5 Videoの仕様に準拠: video.srcを直接指定することで確実に動画リソースを切り替え
+    player.src = item.src;
     player.load();
+    try {
+      player.currentTime = 0;
+    } catch (_) {}
   }
 
   // フォーム内の希望キャラクター選択も連動
