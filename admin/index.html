@@ -2574,6 +2574,9 @@ function normalizeSpotObject(raw) {
   const contact_phone = raw.contact_phone || priv.contact_phone || raw.phone || info.phone || '未登録';
   const contact_email = raw.contact_email || priv.contact_email || raw.email || info.email || '';
 
+  // 写真・画像素材（assets, photos, images）
+  const assets = raw.assets || raw.photos || raw.images || (info && (info.assets || info.photos || info.images)) || [];
+
   return {
     spot_id: raw.spot_id || raw.id || raw.store_id || 'SPOT_ID',
     name: name || '登録店舗・施設',
@@ -2583,7 +2586,8 @@ function normalizeSpotObject(raw) {
     experience: raw.experience || `${name}の公式情報・口コミ・写真を解析し、公式キャラクターが魅力を最大化するショート動画候補として連携されます。`,
     business_hours: raw.business_hours || raw.hours || '未設定',
     holiday: raw.holiday || '未設定',
-    is_video_ready: Boolean(raw.is_video_ready || official_url || google_maps_url || sns_general),
+    is_video_ready: Boolean((assets && assets.length > 0) || raw.is_video_ready || official_url || google_maps_url || sns_general),
+    assets: Array.isArray(assets) ? assets : [],
     official_url,
     google_maps_url,
     instagram_url,
@@ -2681,8 +2685,11 @@ function findSpotInAllLocalStorage(spotId) {
         spot_id: spotId || 'SPOT_UNKNOWN',
         name: spotId || '登録店舗・施設',
         category: '提携店舗',
-        address: '登録住所確認中'
+        address: '登録住所確認中',
+        assets: []
       };
+
+      const spotAssets = (s.assets && Array.isArray(s.assets)) ? s.assets : ((s.photos && Array.isArray(s.photos)) ? s.photos : []);
 
       modalArea.innerHTML = `
         <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.75); backdrop-filter:blur(3px); z-index:9999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) { const a = document.getElementById('goen-modal-area'); if(a) a.innerHTML = ''; }">
@@ -2732,6 +2739,50 @@ function findSpotInAllLocalStorage(spotId) {
                 </div>
               </div>
 
+              <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
+              <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+                  <strong style="color: #1e293b; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
+                    <span>📸</span> 施設・店舗の写真素材
+                    <span style="font-size: 11px; background: ${spotAssets.length > 0 ? '#e3fcef' : '#fff1f2'}; color: ${spotAssets.length > 0 ? '#006644' : '#be123c'}; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
+                      ${spotAssets.length > 0 ? `登録済: ${spotAssets.length} 枚` : '画像未登録'}
+                    </span>
+                  </strong>
+                  <label style="background: #0052cc; color: #fff; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(0,82,204,0.3);">
+                    <span>➕ 写真を追加・登録</span>
+                    <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id || spotId)}', event)">
+                  </label>
+                </div>
+
+                ${spotAssets.length === 0 ? `
+                  <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 14px; text-align: center;">
+                    <p style="margin: 0 0 6px; font-size: 13px; color: #c2410c; font-weight: 800;">⚠️ 画像が登録されていません</p>
+                    <p style="margin: 0 0 10px; font-size: 12px; color: #7c2d12;">紹介ショート動画の制作やAI魅力解析に使用する店舗外観・内観・料理・商品などの写真素材を登録してください。</p>
+                    <label style="background: #ea580c; color: #fff; font-weight: 800; font-size: 12px; padding: 7px 18px; border-radius: 6px; cursor: pointer; display: inline-block; box-shadow: 0 2px 6px rgba(234,88,12,0.3);">
+                      📁 画像ファイルを選択して登録
+                      <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id || spotId)}', event)">
+                    </label>
+                  </div>
+                ` : `
+                  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px;">
+                    ${spotAssets.map((ast, idx) => {
+                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+                      const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || `写真 ${idx+1}`);
+                      const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
+                      return `
+                        <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+                          <div style="width: 100%; height: 75px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
+                            <img src="${escapeHtmlSafe(src)}" alt="${escapeHtmlSafe(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.open('${escapeHtmlSafe(src)}', '_blank')" title="クリックで拡大表示">
+                          </div>
+                          <div style="font-size: 10px; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtmlSafe(name)}">${escapeHtmlSafe(name)}</div>
+                          <button type="button" onclick="window.handleSpotPhotoDelete('${escapeHtmlSafe(s.spot_id || spotId)}', '${escapeHtmlSafe(String(astId))}')" style="position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; line-height: 18px; text-align: center; cursor: pointer; padding: 0;" title="この写真を削除">✕</button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+
               <!-- 🏢 基本公開情報 -->
               <div style="background:#f4f5f7; border:1px solid #dfe1e6; border-radius:8px; padding:14px; margin-bottom:16px;">
                 <h4 style="margin:0 0 8px; color:#0747a6;">🏢 基本公開情報</h4>
@@ -2758,6 +2809,249 @@ function findSpotInAllLocalStorage(spotId) {
           </div>
         </div>
       `;
+    };
+
+    // 画像圧縮ヘルパー（長辺1000px・JPEG品質0.75に自動縮小し、localStorage容量超過を防止）
+    function compressSpotImage(file, maxDim = 1000, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(e.target.result);
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 写真素材アップロード・登録ハンドラー
+    window.handleSpotPhotoUpload = async function(spotId, event) {
+      const inputEl = event.target;
+      const files = Array.from(inputEl.files || []);
+      if (files.length === 0) return;
+
+      const validFiles = files.filter(f => f.type.startsWith('image/'));
+      if (validFiles.length === 0) {
+        alert('画像ファイル（JPEG, PNG, WebP等）を選択してください。');
+        inputEl.value = '';
+        return;
+      }
+
+      const newAssets = [];
+      for (const file of validFiles) {
+        try {
+          const dataUrl = await compressSpotImage(file);
+          newAssets.push({
+            asset_id: 'AST_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+            original_name: file.name,
+            dataUrl: dataUrl,
+            uploaded_at: new Date().toISOString()
+          });
+        } catch (err) {
+          console.warn('画像読み込み失敗:', file.name, err);
+        }
+      }
+
+      inputEl.value = '';
+
+      if (newAssets.length === 0) {
+        alert('画像の読み込みに失敗しました。');
+        return;
+      }
+
+      const targetKey = String(spotId || '').trim();
+      const matchFn = (s) => {
+        if (!s) return false;
+        const sid = String(s.spot_id || s.id || s.store_id || '').trim();
+        const sname = String(s.name || '').trim();
+        return (targetKey && (sid === targetKey || sname === targetKey || sid.toLowerCase() === targetKey.toLowerCase() || sname.includes(targetKey) || targetKey.includes(sname)));
+      };
+
+      // 1. goen_spot_registrations_v1 の更新（存在しない場合は新規追加して確実に保存）
+      try {
+        const raw = localStorage.getItem('goen_spot_registrations_v1');
+        let spots = raw ? JSON.parse(raw) : [];
+        let idx = spots.findIndex(matchFn);
+        if (idx >= 0) {
+          if (!Array.isArray(spots[idx].assets)) spots[idx].assets = [];
+          spots[idx].assets.push(...newAssets);
+          spots[idx].is_video_ready = true;
+          spots[idx].updated_at = new Date().toISOString();
+        } else {
+          const found = typeof findSpotInAllLocalStorage === 'function' ? findSpotInAllLocalStorage(spotId) : null;
+          const newSpot = found ? { ...found } : {
+            spot_id: spotId || ('SPOT_' + Date.now()),
+            name: spotId || '登録店舗・施設',
+            category: '提携店舗',
+            address: '住所未登録'
+          };
+          if (!Array.isArray(newSpot.assets)) newSpot.assets = [];
+          newSpot.assets.push(...newAssets);
+          newSpot.is_video_ready = true;
+          newSpot.updated_at = new Date().toISOString();
+          spots.unshift(newSpot);
+        }
+        localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+      } catch (err) {
+        console.error('goen_spot_registrations_v1 保存エラー:', err);
+      }
+
+      // 2. goen_spot_portal_db_v1 の更新
+      try {
+        const raw = localStorage.getItem('goen_spot_portal_db_v1');
+        if (raw) {
+          const db = JSON.parse(raw);
+          if (db && Array.isArray(db.spots)) {
+            const idx = db.spots.findIndex(matchFn);
+            if (idx >= 0) {
+              if (!Array.isArray(db.spots[idx].assets)) db.spots[idx].assets = [];
+              db.spots[idx].assets.push(...newAssets);
+              db.spots[idx].is_video_ready = true;
+              localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
+            }
+          }
+        }
+      } catch (_) {}
+
+      // 3. participant_spot_profiles の更新
+      try {
+        const raw = localStorage.getItem('participant_spot_profiles');
+        if (raw) {
+          const profiles = JSON.parse(raw);
+          if (Array.isArray(profiles)) {
+            const idx = profiles.findIndex(matchFn);
+            if (idx >= 0) {
+              if (!Array.isArray(profiles[idx].assets)) profiles[idx].assets = [];
+              profiles[idx].assets.push(...newAssets);
+              profiles[idx].is_video_ready = true;
+              localStorage.setItem('participant_spot_profiles', JSON.stringify(profiles));
+            }
+          }
+        }
+      } catch (_) {}
+
+      // 4. allSpotsCache の更新
+      if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
+        let idx = window.allSpotsCache.findIndex(matchFn);
+        if (idx >= 0) {
+          if (!Array.isArray(window.allSpotsCache[idx].assets)) window.allSpotsCache[idx].assets = [];
+          window.allSpotsCache[idx].assets.push(...newAssets);
+          window.allSpotsCache[idx].is_video_ready = true;
+        } else {
+          const found = typeof findSpotInAllLocalStorage === 'function' ? findSpotInAllLocalStorage(spotId) : null;
+          if (found) {
+            found.assets = [...newAssets];
+            found.is_video_ready = true;
+            window.allSpotsCache.unshift(found);
+          }
+        }
+      }
+
+      // 5. クラウド保存（利用可能な場合）
+      if (typeof saveSpotToCloud === 'function') {
+        try {
+          const spot = (window.allSpotsCache || []).find(matchFn);
+          if (spot) saveSpotToCloud(spot);
+        } catch (_) {}
+      }
+
+      // 6. 一覧の再描画
+      if (typeof renderLocalRegisteredSpotsSection === 'function') {
+        renderLocalRegisteredSpotsSection();
+      }
+      if (typeof renderSpotsTable === 'function' && window.allSpotsCache) {
+        renderSpotsTable(window.allSpotsCache);
+      }
+
+      // 7. モーダルの再描画
+      window.openSpotDetailModalDirectInline(spotId);
+    };
+
+    // 写真素材削除ハンドラー
+    window.handleSpotPhotoDelete = function(spotId, assetId) {
+      if (!confirm('この写真を削除してもよろしいですか？')) return;
+
+      function removeAsset(list) {
+        if (!Array.isArray(list)) return list;
+        return list.filter((ast, idx) => {
+          const aid = (typeof ast === 'object' && ast.asset_id) ? String(ast.asset_id) : String(idx);
+          return aid !== String(assetId);
+        });
+      }
+
+      const targetKey = String(spotId || '').trim();
+      const matchFn = (s) => {
+        if (!s) return false;
+        const sid = String(s.spot_id || s.id || s.store_id || '').trim();
+        const sname = String(s.name || '').trim();
+        return (targetKey && (sid === targetKey || sname === targetKey || sid.toLowerCase() === targetKey.toLowerCase() || sname.includes(targetKey) || targetKey.includes(sname)));
+      };
+
+      // 1. goen_spot_registrations_v1
+      try {
+        const raw = localStorage.getItem('goen_spot_registrations_v1');
+        const spots = raw ? JSON.parse(raw) : [];
+        const idx = spots.findIndex(matchFn);
+        if (idx >= 0 && Array.isArray(spots[idx].assets)) {
+          spots[idx].assets = removeAsset(spots[idx].assets);
+          spots[idx].is_video_ready = spots[idx].assets.length > 0 || Boolean(spots[idx].official_url || spots[idx].google_maps_url);
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+        }
+      } catch (_) {}
+
+      // 2. goen_spot_portal_db_v1
+      try {
+        const raw = localStorage.getItem('goen_spot_portal_db_v1');
+        if (raw) {
+          const db = JSON.parse(raw);
+          if (db && Array.isArray(db.spots)) {
+            const idx = db.spots.findIndex(matchFn);
+            if (idx >= 0 && Array.isArray(db.spots[idx].assets)) {
+              db.spots[idx].assets = removeAsset(db.spots[idx].assets);
+              db.spots[idx].is_video_ready = db.spots[idx].assets.length > 0 || Boolean(db.spots[idx].official_url);
+              localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
+            }
+          }
+        }
+      } catch (_) {}
+
+      // 3. allSpotsCache
+      if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
+        const idx = window.allSpotsCache.findIndex(matchFn);
+        if (idx >= 0 && Array.isArray(window.allSpotsCache[idx].assets)) {
+          window.allSpotsCache[idx].assets = removeAsset(window.allSpotsCache[idx].assets);
+          window.allSpotsCache[idx].is_video_ready = window.allSpotsCache[idx].assets.length > 0;
+        }
+      }
+
+      // 再描画
+      if (typeof renderLocalRegisteredSpotsSection === 'function') {
+        renderLocalRegisteredSpotsSection();
+      }
+      if (typeof renderSpotsTable === 'function' && window.allSpotsCache) {
+        renderSpotsTable(window.allSpotsCache);
+      }
+      window.openSpotDetailModalDirectInline(spotId);
     };
 
     window.openSpotDetailModal = window.openSpotDetailModalDirectInline;

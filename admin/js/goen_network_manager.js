@@ -1059,6 +1059,50 @@ function renderModalSpotBody(s, p, permissions, spotId) {
       </table>
     </div>
 
+    <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
+    <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+        <strong style="color: #1e293b; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
+          <span>📸</span> 施設・店舗の写真素材
+          <span style="font-size: 11px; background: ${(s.assets && s.assets.length > 0) ? '#e3fcef' : '#fff1f2'}; color: ${(s.assets && s.assets.length > 0) ? '#006644' : '#be123c'}; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
+            ${(s.assets && s.assets.length > 0) ? `登録済: ${s.assets.length} 枚` : '画像未登録'}
+          </span>
+        </strong>
+        <label style="background: #0052cc; color: #fff; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(0,82,204,0.3);">
+          <span>➕ 写真を追加・登録</span>
+          <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtml(s.spot_id || spotId)}', event)">
+        </label>
+      </div>
+
+      ${(!s.assets || s.assets.length === 0) ? `
+        <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 14px; text-align: center;">
+          <p style="margin: 0 0 6px; font-size: 13px; color: #c2410c; font-weight: 800;">⚠️ 画像が登録されていません</p>
+          <p style="margin: 0 0 10px; font-size: 12px; color: #7c2d12;">紹介ショート動画の制作やAI魅力解析に使用する店舗外観・内観・料理・商品などの写真素材を登録してください。</p>
+          <label style="background: #ea580c; color: #fff; font-weight: 800; font-size: 12px; padding: 7px 18px; border-radius: 6px; cursor: pointer; display: inline-block; box-shadow: 0 2px 6px rgba(234,88,12,0.3);">
+            📁 画像ファイルを選択して登録
+            <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtml(s.spot_id || spotId)}', event)">
+          </label>
+        </div>
+      ` : `
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px;">
+          ${s.assets.map((ast, idx) => {
+            const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+            const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || `写真 ${idx+1}`);
+            const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
+            return `
+              <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+                <div style="width: 100%; height: 75px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
+                  <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.open('${escapeHtml(src)}', '_blank')" title="クリックで拡大表示">
+                </div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
+                <button type="button" onclick="window.handleSpotPhotoDelete('${escapeHtml(s.spot_id || spotId)}', '${escapeHtml(String(astId))}')" style="position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; line-height: 18px; text-align: center; cursor: pointer; padding: 0;" title="この写真を削除">✕</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </div>
+
     <!-- 非公開情報セクション（管理者のみ閲覧可能） -->
     <div style="background:#fff0b3; border:1px solid #ffe380; border-radius:8px; padding:14px; margin-bottom:16px;">
       <h4 style="margin:0 0 8px; color:#7c5c00;">🔒 非公開情報（担当者連絡先・内部メモ：Web公開外）</h4>
@@ -2086,6 +2130,31 @@ function renderLocalRegisteredSpotsSection() {
 
             ${contactPerson ? `<div style="font-size: 11.5px; color: #1e293b; margin-bottom: 6px; font-weight: 600;">👤 担当: ${escapeHtml(contactPerson)} ${phone ? `(${escapeHtml(phone)})` : ''}</div>` : ''}
 
+            <!-- 📸 写真素材の表示・未登録案内 -->
+            ${(s.assets && s.assets.length > 0) ? `
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
+                  <span style="font-size: 11px; font-weight: 700; color: #006644; background: #e3fcef; padding: 1px 6px; border-radius: 4px; white-space: nowrap;">📸 写真 ${s.assets.length}枚</span>
+                  <div style="display: flex; gap: 4px; overflow-x: auto;">
+                    ${s.assets.slice(0, 3).map(ast => {
+                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+                      return src ? `<img src="${escapeHtml(src)}" style="width: 28px; height: 24px; object-fit: cover; border-radius: 3px; border: 1px solid #cbd5e1;">` : '';
+                    }).join('')}
+                  </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-secondary" style="font-size: 10px; padding: 2px 6px; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">確認・追加</button>
+              </div>
+            ` : `
+              <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 6px 10px; margin: 6px 0; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                  <span>⚠️</span> <span>画像が登録されていません</span>
+                </span>
+                <button class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 700; padding: 2px 8px; font-size: 10.5px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">
+                  📸 写真を登録
+                </button>
+              </div>
+            `}
+
             <!-- 📧 メールアドレス（直接やりとり用 最重要表示） -->
             ${email ? `
               <div style="background: #eef2ff; border: 1.5px solid #818cf8; border-radius: 6px; padding: 7px 10px; margin: 8px 0; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -2729,7 +2798,24 @@ async function handleNewSpotPhotoSelect(e) {
     try {
       const dataUrl = await new Promise((res, rej) => {
         const r = new FileReader();
-        r.onload = () => res(r.result);
+        r.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1000;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            res(canvas.toDataURL('image/jpeg', 0.75));
+          };
+          img.onerror = () => res(ev.target.result);
+          img.src = ev.target.result;
+        };
         r.onerror = rej;
         r.readAsDataURL(file);
       });

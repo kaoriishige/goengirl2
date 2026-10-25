@@ -24,4 +24,11 @@ const partnerGoenJs = fs.readFileSync(path.join(__dirname, '..', 'partner', 'js'
 assert(partnerGoenJs.includes('color: #e11d48'), 'partner_goen_network.js にピンク文字スタイルが含まれていること');
 assert(!partnerGoenJs.includes('partner-direct-send-email'), 'partner_goen_network.js から直接メール送信欄が削除されていること');
 
-console.log('✅ 運営＆提携店舗「近隣店舗の新規登録・動画許可（ピンク文字案内＆例文コピー機能）」テスト ALL PASS！');
+// 5. 写真素材機能（詳細モーダルおよび登録済み一覧カード）の検証
+assert(html.includes('施設・店舗の写真素材'), 'admin/index.html に写真素材セクションが含まれていること');
+assert(html.includes('handleSpotPhotoUpload'), 'admin/index.html に写真アップロード関数が含まれていること');
+assert(html.includes('handleSpotPhotoDelete'), 'admin/index.html に写真削除関数が含まれていること');
+assert(goenManagerJs.includes('施設・店舗の写真素材'), 'goen_network_manager.js に写真素材セクションが含まれていること');
+assert(goenManagerJs.includes('画像が登録されていません'), 'goen_network_manager.js に未登録案内が含まれていること');
+
+console.log('✅ 運営＆提携店舗「近隣店舗の新規登録・動画許可（ピンク文字案内＆例文コピー機能＆写真素材管理）」テスト ALL PASS！');
