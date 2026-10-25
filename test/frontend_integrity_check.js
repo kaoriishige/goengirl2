@@ -274,6 +274,34 @@ if (fs.existsSync(adminHtmlPath) && fs.existsSync(adminJsPath)) {
   }
 }
 
+  // -------------------------------------------------------------
+  // 7. 公開必須メディアアセット（spot動画4本・PR動画等）の実在・サイズ検査
+  // -------------------------------------------------------------
+  console.log('\n【7】公開必須メディアアセット（紹介動画4本・PR動画）実在・破損検査');
+  const criticalMediaAssets = [
+    { path: 'assets/karino-milk-reference-web.mp4', label: 'spot用動画1: 狩野みるく編', maxMb: 10 },
+    { path: 'assets/nasuno-tsutsuji-sample-web.mp4', label: 'spot用動画2: 那須乃つつじ編', maxMb: 10 },
+    { path: 'assets/otawara-chika-sample-web.mp4', label: 'spot用動画3: 大俵ちか編', maxMb: 10 },
+    { path: 'assets/nasu-midcity-demo-01-web.mp4', label: 'spot用動画4: 提携ホテル実績編', maxMb: 10 },
+    { path: 'assets/goengirl-pr-web.mp4', label: 'LP用動画: ご縁ガールPR動画', maxMb: 10 }
+  ];
+
+  criticalMediaAssets.forEach(item => {
+    const full = path.resolve(__dirname, '..', item.path);
+    if (!fs.existsSync(full)) {
+      reportFail(`公開必須メディアが存在しません: ${item.path} (${item.label}) - spotページで動画が表示できなくなる致命的エラーです！`);
+    } else {
+      const stats = fs.statSync(full);
+      if (stats.size < 1000) {
+        reportFail(`メディアファイルが破損または空です: ${item.path} (${stats.size} bytes)`);
+      } else if (stats.size > item.maxMb * 1024 * 1024) {
+        reportFail(`メディアファイルがNetlify公開上限(${item.maxMb}MB)を超えています: ${item.path} (${(stats.size / 1024 / 1024).toFixed(1)}MB)`);
+      } else {
+        reportPass(`${item.label} 存在・サイズ正常: ${item.path} (${(stats.size / 1024 / 1024).toFixed(2)}MB)`);
+      }
+    }
+  });
+
 console.log('\n================================================================');
 if (hasError) {
   console.error('❌ システム整合性検査に失敗しました！修正をやり直してください。');

@@ -213,5 +213,21 @@ for (const kw of forbiddenKeywords) {
   }
 }
 
+
+// E. 公開必須メディア（spot用4本・PR動画）がdist内に確実に存在することの完全検証
+const requiredDistVideos = [
+  'karino-milk-reference-web.mp4',
+  'nasuno-tsutsuji-sample-web.mp4',
+  'otawara-chika-sample-web.mp4',
+  'nasu-midcity-demo-01-web.mp4',
+  'goengirl-pr-web.mp4'
+];
+for (const vName of requiredDistVideos) {
+  const vPath = path.join(DIST_DIR, 'assets', vName);
+  if (!fs.existsSync(vPath) || fs.statSync(vPath).size === 0) {
+    throw new Error(`❌ 公開停止: 必須メディアファイルがdistに出力されていません: ${vName}`);
+  }
+}
+
 console.log('✅ セキュリティ検証完了: 非公開データ・サーバーコードは完全除外されています。');
 console.log('🎉 静的フロントエンド公開用ビルド (dist/) が正常に生成されました。\n');
