@@ -89,7 +89,7 @@
                 🌾 大田原・大俵ちか編
               </button>
               <button type="button" class="video-tab-btn" onclick="switchStartReferenceVideo('midcity', this)">
-                🏨 那須ミッドシティホテル 実績編
+                🏨 提携ホテル 実績編
               </button>
             </div>
             <div class="video-info-banner" id="start-video-info-banner">
@@ -101,10 +101,12 @@
             </div>
           </div>
 
-          <video class="reference-video" id="start-reference-video-player" controls preload="metadata" playsinline>
-            <source id="start-reference-video-source" src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
-            お使いのブラウザでは動画を再生できません。
-          </video>
+          <div class="reference-video-wrapper">
+            <video class="reference-video" id="start-reference-video-player" controls preload="metadata" playsinline poster="../assets/karino_milk_official.png">
+              <source id="start-reference-video-source" src="../assets/ai-production-sample.mp4" type="video/mp4">
+              お使いのブラウザでは動画を再生できません。
+            </video>
+          </div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 8px;">
             <p style="margin: 0; font-size: 12.5px; color: #5e6c84;">
               動画の雰囲気・構成をご確認ください。
@@ -221,7 +223,7 @@
               🌾 大田原・大俵ちか編
             </button>
             <button type="button" class="video-tab-btn" data-char="midcity" onclick="switchInviteReferenceVideo('midcity', this)">
-              🏨 那須ミッドシティホテル 実績編
+              🏨 提携ホテル 実績編
             </button>
           </div>
 
@@ -235,10 +237,12 @@
           </div>
         </div>
 
-        <video class="reference-video" id="invite-reference-video-player" controls preload="metadata" playsinline>
-          <source id="invite-reference-video-source" src="../assets/karino-milk-reference-web.mp4" type="video/mp4">
-          お使いのブラウザでは動画を再生できません。
-        </video>
+        <div class="reference-video-wrapper">
+          <video class="reference-video" id="invite-reference-video-player" controls preload="metadata" playsinline poster="../assets/karino_milk_official.png">
+            <source id="invite-reference-video-source" src="../assets/ai-production-sample.mp4" type="video/mp4">
+            お使いのブラウザでは動画を再生できません。
+          </video>
+        </div>
       </section>
       <form class="card" onsubmit="submitInvitationRegistration(event)">
         <h2 class="card-title"><span>🏢</span> 施設の基本情報</h2>
@@ -320,7 +324,7 @@
             <p style="font-size: 12.5px; color: #92400e; margin: 0 0 10px; line-height: 1.6;">
               「提携ホテルのお客様向けに、チェックイン後の夕食おすすめスポットとして紹介してほしい」「観光客向けに日帰り温泉の魅力を伝えてほしい」など、紹介してほしい切り口をご自由に入力いただけます。
             </p>
-            <textarea class="form-input" id="invite-video-wish" rows="3" placeholder="例:&#10;・那須ミッドシティホテルにご宿泊のお客様へ、徒歩で行ける美味しい居酒屋として紹介してほしい！&#10;・露天風呂と季節の会席料理をメインでアピールしたい！&#10;・『ホテルからのご紹介で来ました！』と言ってもらえるような温かい動画にしたい！" style="font-size: 13.5px; padding: 12px; line-height: 1.6; resize: vertical; border: 1.5px solid #d97706; background: #fff;"></textarea>
+            <textarea class="form-input" id="invite-video-wish" rows="3" placeholder="例:&#10;・提携ホテルにご宿泊のお客様へ、徒歩で行ける美味しい居酒屋として紹介してほしい！&#10;・露天風呂と季節の会席料理をメインでアピールしたい！&#10;・『提携店舗からのご紹介で来ました！』と言ってもらえるような温かい動画にしたい！" style="font-size: 13.5px; padding: 12px; line-height: 1.6; resize: vertical; border: 1.5px solid #d97706; background: #fff;"></textarea>
           </div>
 
           <!-- 5. 紹介動画に使う画像（予備も含めて6枚）＆ 写真へのコメント -->

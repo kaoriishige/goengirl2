@@ -520,12 +520,12 @@
 
       currentSpot = spot || {
         name: '那須のおすすめ店舗',
-        recommender: '那須ミッドシティホテル',
+        recommender: 'ご縁ガール提携店舗',
         video_url: '../assets/karino-milk-reference-web.mp4'
       };
 
       document.getElementById('display-spot-name').textContent = currentSpot.name;
-      const recommenderName = currentSpot.recommender || '那須ミッドシティホテル';
+      const recommenderName = currentSpot.recommender || 'ご縁ガール提携店舗';
       document.getElementById('display-recommender-text').textContent = `「${recommenderName}」様からのご紹介PRショート動画`;
       document.getElementById('modal-recommender-name').textContent = recommenderName;
 

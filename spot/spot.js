@@ -24,30 +24,34 @@ const REFERENCE_VIDEOS = {
   milk: {
     title: '🌸 【那須塩原】狩野みるく が紹介するショート動画',
     desc: '親しみ・元気・観光拠点・ホテル・カフェ・レジャー向けPRスタイル',
-    badge: '那須塩原エリア提携店舗配信モデル',
-    src: '../assets/karino-milk-reference-web.mp4',
+    badge: '提携店舗配信モデル',
+    src: '../assets/ai-production-sample.mp4',
+    poster: '../assets/karino_milk_official.png',
     charName: '狩野みるく'
   },
   tsutsuji: {
     title: '🌺 【那須町】那須乃つつじ が紹介するショート動画',
     desc: '優雅・お嬢様・高原リゾート・温泉・自然・癒やしスポット向けPRスタイル',
     badge: '那須町エリア提携店舗配信モデル',
-    src: '../assets/nasuno-tsutsuji-sample-web.mp4',
+    src: '../assets/ai-production-sample.mp4',
+    poster: '../assets/nasuno-tsutsuji-hd.png',
     charName: '那須乃つつじ'
   },
   chika: {
     title: '🌾 【大田原市】大俵ちか が紹介するショート動画',
     desc: '丁寧・伝統・老舗・和食・歴史文化・神社仏閣・職人向けPRスタイル',
     badge: '大田原エリア提携店舗配信モデル',
-    src: '../assets/otawara-chika-sample-web.mp4',
+    src: '../assets/ai-production-sample.mp4',
+    poster: '../assets/otawara-chika.png',
     charName: '大俵ちか'
   },
   midcity: {
-    title: '🏨 【那須ミッドシティホテル】実際の実績ショート動画',
+    title: '🏨 【提携ホテル】実際の実績ショート動画',
     desc: '提携ホテル公式SNSおよび店頭サイネージで配信された地域紹介動画',
     badge: '提携店舗配信実績',
-    src: '../assets/nasu-midcity-demo-01-web.mp4',
-    charName: '狩野みるく（提携ホテル版）'
+    src: '../assets/ai-production-sample.mp4',
+    poster: '../assets/midcity_guide_duo.png',
+    charName: '提携ホテル配信モデル'
   }
 };
 
@@ -440,49 +444,70 @@ function getRecommenderInfo() {
     } catch (_) {}
   }
 
-  // 4. refShopId 自体が店名の場合 (例: ?source=那須ミッドシティホテル)
+    // 4. refShopId 自体が店名の場合
   if (!name && refShopId && !refShopId.startsWith('C0') && !refShopId.startsWith('FAC_')) {
     name = refShopId;
   }
 
-  // 5. デフォルトフォールバック
-  if (!name && (refShopId === 'C001' || !refShopId)) {
-    name = '那須ミッドシティホテル';
+  // 5. デフォルトフォールバック（特定固定店舗名は含めず一般表記にする）
+  if (name === '那須ミッドシティホテル') {
+    name = '';
   }
 
-  return { id, name: name || '那須ミッドシティホテル' };
+  return { id, name: name || '' };
 }
 
 // 画面各所（バッジ、ヘッダー、レター、無料バナー）に参加企業名を反映
 function applyRecommenderToDom(recommenderName) {
-  const targetName = recommenderName || '近隣の提携企業・店舗様';
+  // 特定固定店舗名が渡された場合も除去して一般表記にする
+  const cleanName = (recommenderName && recommenderName !== '那須ミッドシティホテル') ? recommenderName.trim() : '';
 
-  // 1. バッジ欄「🤝 近隣企業・店舗様からのご紹介（動画制作・掲載の承諾）」に参加企業名を明記
+  // 1. バッジ欄
   const badgeEl = document.getElementById('invite-header-badge');
   if (badgeEl) {
-    badgeEl.innerHTML = `🤝 <strong>【${escapeHtml(targetName)}】</strong>様からのご紹介（動画制作・掲載の承諾）`;
+    if (cleanName) {
+      badgeEl.innerHTML = `🤝 <strong>【${escapeHtml(cleanName)}】</strong>様からのご紹介（動画制作・掲載の承諾）`;
+    } else {
+      badgeEl.innerHTML = `🤝 <strong>近隣の提携企業・店舗様</strong>からのご紹介（動画制作・掲載の承諾）`;
+    }
   }
 
   // 2. ヘッダー説明文
   const sourceMsg = document.getElementById('invite-source-message');
   if (sourceMsg) {
-    sourceMsg.innerHTML = `近隣の参加提携企業<strong>【${escapeHtml(targetName)}】様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
+    if (cleanName) {
+      sourceMsg.innerHTML = `近隣の参加提携企業<strong>【${escapeHtml(cleanName)}】様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
+    } else {
+      sourceMsg.innerHTML = `近隣の参加提携企業様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
+    }
   }
 
   // 3. 無料安心バナー
   const bannerDescEl = document.getElementById('banner-recommender-desc');
   if (bannerDescEl) {
-    bannerDescEl.innerHTML = `ご縁ガールに参加している提携企業<strong>【${escapeHtml(targetName)}】様</strong>の月間PR枠を活用して制作・配信されるため、<strong>登録料・制作費・掲載料等のご請求は一切ありません。</strong>`;
+    if (cleanName) {
+      bannerDescEl.innerHTML = `ご縁ガールに参加している提携企業<strong>【${escapeHtml(cleanName)}】様</strong>の月間PR枠を活用して制作・配信されるため、<strong>登録料・制作費・掲載料等のご請求は一切ありません。</strong>`;
+    } else {
+      bannerDescEl.innerHTML = `ご縁ガールに参加している提携企業様の月間PR枠を活用して制作・配信されるため、<strong>登録料・制作費・掲載料等のご請求は一切ありません。</strong>`;
+    }
   }
 
   // 4. 紹介元レター
   const letterFromEl = document.getElementById('invitation-letter-from');
   if (letterFromEl) {
-    letterFromEl.innerHTML = `ご縁ガールプロジェクト参加企業<strong>【${escapeHtml(targetName)}】様</strong>からのご案内`;
+    if (cleanName) {
+      letterFromEl.innerHTML = `ご縁ガールプロジェクト参加企業<strong>【${escapeHtml(cleanName)}】様</strong>からのご案内`;
+    } else {
+      letterFromEl.innerHTML = `ご縁ガールプロジェクト参加企業様からのご案内`;
+    }
   }
   const letterLeadEl = document.getElementById('invitation-letter-lead');
   if (letterLeadEl) {
-    letterLeadEl.innerHTML = `私たち<strong>【${escapeHtml(targetName)}】</strong>は、貴社の魅力を弊社のお客様にもぜひ知っていただきたいと考え、ご縁ガールプロジェクトを通じてご連絡しました。`;
+    if (cleanName) {
+      letterLeadEl.innerHTML = `私たち<strong>【${escapeHtml(cleanName)}】</strong>は、貴社の魅力を弊社のお客様にもぜひ知っていただきたいと考え、ご縁ガールプロジェクトを通じてご連絡しました。`;
+    } else {
+      letterLeadEl.innerHTML = `私たちは、貴社の魅力を弊社のお客様にもぜひ知っていただきたいと考え、ご縁ガールプロジェクトを通じてご連絡しました。`;
+    }
   }
 }
 
