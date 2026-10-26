@@ -319,9 +319,14 @@ function renderPartnerMonthlyVideoSection() {
                     <span style="font-weight: 800; color: #0f172a; font-size: 12px; display: flex; align-items: center; gap: 5px;">
                       <span>🤖</span><span>SNS AI ＆ 👥 人に選ばれるキャプション</span>
                     </span>
-                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; border-radius: 4px;" onclick="copyPartnerCaption('${p.project_id}')">
-                      📋 一括コピー
-                    </button>
+                    <div style="display: flex; gap: 6px;">
+                      <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; border-radius: 4px;" onclick="downloadVideoThumbnail('${p.project_id}')" title="表紙用サムネイル画像をダウンロード">
+                        🖼️ 表紙サムネイル
+                      </button>
+                      <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; padding: 2px 8px; border-radius: 4px; background: #0052cc; color: #fff; border: none;" onclick="copyPartnerCaption('${p.project_id}')" title="店舗URL・ご縁ガールURL・絵師クレジット入り投稿文一式をコピー">
+                        📋 投稿文・URL一括コピー
+                      </button>
+                    </div>
                   </div>
                   <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; max-height: 110px; overflow-y: auto; font-size: 11.5px; color: #334155; line-height: 1.6; white-space: pre-wrap; margin-bottom: 8px;">${escapeHtml(p.caption || "✨ 店舗の魅力を最大限に引き出す最適化キャプションが納品されます。")}</div>
 
@@ -509,11 +514,53 @@ function openSnsReportModal(projectId) {
   renderPartnerMonthlyVideoSection();
 }
 
-// キャプション＆ハッシュタグコピー（SNS AI ＆ 人に選ばれる最適化テキスト・紹介動画は紹介店舗タグ入り）
+// 🌟 公式リンク・イラストレーターマスター定義
+const GOEN_GIRL_CREDITS = {
+  officialUrl: "https://goengirl.com/lp/",
+  officialX: "https://x.com/goengirl_ipc",
+  officialInsta: "https://instagram.com/goengirl.ipc",
+  officialTikTok: "https://tiktok.com/@goengirl",
+  illustrators: {
+    "karino-milk": { name: "公式絵師", credit: "キャラクターデザイン: 狩野みるく公認絵師", url: "https://goengirl.com/illustrator/" },
+    "CHAR_MILK": { name: "公式絵師", credit: "キャラクターデザイン: 狩野みるく公認絵師", url: "https://goengirl.com/illustrator/" },
+    "nasuno-tsutsuji": { name: "つつじ絵師", credit: "キャラクターデザイン: 那須乃つつじ公認絵師", url: "https://goengirl.com/illustrator/" },
+    "CHAR_TSUTSUJI": { name: "つつじ絵師", credit: "キャラクターデザイン: 那須乃つつじ公認絵師", url: "https://goengirl.com/illustrator/" },
+    "otawara-chika": { name: "ちか絵師", credit: "キャラクターデザイン: 大俵ちか公認絵師", url: "https://goengirl.com/illustrator/" },
+    "CHAR_CHIKA": { name: "ちか絵師", credit: "キャラクターデザイン: 大俵ちか公認絵師", url: "https://goengirl.com/illustrator/" }
+  }
+};
+
+// キャプション＆ハッシュタグ＆公式URL一式コピー（店舗URL、ご縁ガールURL、絵師URL、ハッシュタグ全セット）
 function copyPartnerCaption(projectId) {
   const p = window.videoStore ? window.videoStore.getProjectById(projectId) : null;
   if (!p) return;
 
+  const currentShop = (typeof partnerStore !== 'undefined' && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const storeName = p.target_spot || p.store_name || currentShop?.info?.name || "店舗";
+  const charId = p.character_id || "CHAR_MILK";
+  const charName = p.character_name || "狩野みるく";
+  const illust = GOEN_GIRL_CREDITS.illustrators[charId] || GOEN_GIRL_CREDITS.illustrators["CHAR_MILK"];
+
+  // 1. 店舗公式URLの抽出
+  let storeUrls = "";
+  if (p.target_spot) {
+    try {
+      const allSpots = (typeof partnerSpotsState !== 'undefined' && partnerSpotsState.allSpots) ? partnerSpotsState.allSpots : [];
+      const rawSpots = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
+      const spot = allSpots.find(s => s && s.name === p.target_spot) || rawSpots.find((s: any) => s && s.name === p.target_spot);
+      if (spot) {
+        if (spot.official_url) storeUrls += `【公式HP】${spot.official_url}\n`;
+        if (spot.google_maps_url) storeUrls += `【Googleマップ】${spot.google_maps_url}\n`;
+        if (spot.instagram_url) storeUrls += `【Instagram】${spot.instagram_url}\n`;
+      }
+    } catch (_) {}
+  } else if (currentShop?.info) {
+    if (currentShop.info.hp_url) storeUrls += `【公式HP】${currentShop.info.hp_url}\n`;
+    if (currentShop.info.googleMapUrl) storeUrls += `【Googleマップ】${currentShop.info.googleMapUrl}\n`;
+    if (currentShop.info.sns) storeUrls += `【公式SNS】${currentShop.info.sns}\n`;
+  }
+
+  // 2. ハッシュタグの整理
   let tags = p.hashtags || "";
   let introShopTag = "";
   if (p.target_spot) {
@@ -522,20 +569,83 @@ function copyPartnerCaption(projectId) {
       tags = introShopTag + ' ' + tags;
     }
   }
+  if (!tags.includes('#ご縁ガール')) {
+    tags += ' #ご縁ガール #地域活性化 #ショート動画';
+  }
 
-  const fullText = `${p.caption || ""}\n\n${tags}`;
+  // 3. SNS完全パッケージ本文の構成
+  const captionBody = p.caption || `【${storeName} × ご縁ガール】\n地域の魅力あふれるスポット『${storeName}』を、${charName}が元気いっぱいにご紹介！✨\n素敵なご縁が結ばれますように🕊️ ぜひお立ち寄りくださいね！`;
+
+  const fullText = `${captionBody}
+
+━━━━━━━━━━━━━━━━━━━━━━
+📍 店舗情報・アクセス
+━━━━━━━━━━━━━━━━━━━━━━
+【施設・店舗名】${storeName}
+${storeUrls || '【公式情報】店頭・WEBにてご確認ください\n'}
+━━━━━━━━━━━━━━━━━━━━━━
+🎀 出演キャラクター＆イラストレーター
+━━━━━━━━━━━━━━━━━━━━━━
+案内役: ${charName}
+${illust.credit}
+イラストレーター詳細: ${illust.url}
+
+━━━━━━━━━━━━━━━━━━━━━━
+🌟 ご縁ガール公式プロジェクト
+━━━━━━━━━━━━━━━━━━━━━━
+公式サイト: ${GOEN_GIRL_CREDITS.officialUrl}
+公式Instagram: ${GOEN_GIRL_CREDITS.officialInsta}
+公式X: ${GOEN_GIRL_CREDITS.officialX}
+公式TikTok: ${GOEN_GIRL_CREDITS.officialTikTok}
+
+${tags}`;
+
   const noticeMsg = p.target_spot 
-    ? `✅ 【SNS AI ＆ 人に選ばれるキャプション＆ハッシュタグ】をコピーしました！\n🤝 紹介店舗ハッシュタグ「${introShopTag}」が含まれています。InstagramリールやTikTok等の投稿画面にそのまま貼り付けてください。`
-    : "✅ 【SNS AI ＆ 人に選ばれるキャプション＆ハッシュタグ】をコピーしました！\nInstagramリールやTikTok等の投稿画面にそのまま貼り付けてください。";
+    ? `📋 【SNS投稿用・完全セット】をコピーしました！\n\n✅ 魅力キャプション\n✅ 店舗公式URL\n✅ ご縁ガール公式サイトURL\n✅ イラストレータークレジット＆URL\n✅ 相手店舗タグ入り最適化ハッシュタグ\n\nInstagramリールやTikTok、Xの投稿文にそのまま貼り付けて投稿できます。`
+    : `📋 【SNS投稿用・完全セット】をコピーしました！\n\n✅ 魅力キャプション\n✅ 店舗公式URL\n✅ ご縁ガール公式サイトURL\n✅ イラストレータークレジット＆URL\n✅ 最適化ハッシュタグ\n\nInstagramやTikTok、Xの投稿文にそのまま貼り付けて投稿できます。`;
 
-  if (navigator.clipboard) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(fullText).then(() => {
       alert(noticeMsg);
+    }).catch(() => {
+      prompt('以下のSNS投稿用テキストをコピーしてください:', fullText);
     });
   } else {
-    alert(noticeMsg + "\n\n" + fullText);
+    prompt('以下のSNS投稿用テキストをコピーしてください:', fullText);
   }
 }
+
+// 🖼️ 動画サムネイル画像の自動ダウンロード
+function downloadVideoThumbnail(projectId) {
+  const p = window.videoStore ? window.videoStore.getProjectById(projectId) : null;
+  const storeName = p?.target_spot || p?.store_name || "video";
+  const videoEl = document.querySelector(`video[src*="${p?.project_id || ''}"]`) ||
+                  document.querySelector('.delivery-video') ||
+                  document.querySelector('video');
+
+  if (videoEl && videoEl.videoWidth > 0) {
+    const canvas = document.createElement('canvas');
+    canvas.width = videoEl.videoWidth || 1080;
+    canvas.height = videoEl.videoHeight || 1920;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/jpeg', 0.92);
+    a.download = `thumbnail_${storeName}_${projectId || 'capture'}.jpg`;
+    a.click();
+    alert('🖼️ サムネイル画像をダウンロードしました！\nInstagramやTikTok、YouTubeショートの表紙としてご利用ください。');
+    return;
+  }
+
+  // フォールバック（ポスター画像またはデフォルト）
+  const posterUrl = p?.thumbnail_url || '../assets/karino_milk_official.png';
+  const a = document.createElement('a');
+  a.href = posterUrl;
+  a.download = `thumbnail_${storeName}.png`;
+  a.click();
+  alert('🖼️ 公式サムネイル画像をダウンロードしました！');
+}
+window.downloadVideoThumbnail = downloadVideoThumbnail;
 
 // 企画確認モーダル
 function openPartnerPlanModal(projectId) {
