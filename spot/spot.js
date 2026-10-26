@@ -271,15 +271,81 @@ function findStoredSpotByToken(token) {
   return spots.find(s => s.management_token === token || s.spot_id === token || s.invite_token === token) || null;
 }
 
+// 画像圧縮ヘルパー（長辺1000px・JPEG品質0.75に自動縮小し、localStorage容量超過を防止）
+function compressSpotImage(file, maxDim = 1000, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(e.target.result);
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 function upsertStoredSpot(spotRecord) {
   const spots = getStoredSpots();
-  const idx = spots.findIndex(s => s.spot_id === spotRecord.spot_id || (spotRecord.management_token && s.management_token === spotRecord.management_token));
+  const idx = spots.findIndex(s => 
+    (spotRecord.spot_id && s.spot_id === spotRecord.spot_id) || 
+    (spotRecord.management_token && s.management_token === spotRecord.management_token) ||
+    (spotRecord.name && s.name && s.name.trim() === spotRecord.name.trim())
+  );
   if (idx >= 0) {
+    spotRecord.spot_id = spots[idx].spot_id || spotRecord.spot_id;
     spots[idx] = { ...spots[idx], ...spotRecord, updated_at: new Date().toISOString() };
   } else {
     spots.unshift(spotRecord);
   }
   saveStoredSpots(spots);
+
+  // 他の連携ストレージ（goen_spot_portal_db_v1, participant_spot_profiles）にも全項目を同期
+  try {
+    const rawDb = localStorage.getItem('goen_spot_portal_db_v1');
+    let db = rawDb ? JSON.parse(rawDb) : { spots: [] };
+    if (!db.spots || !Array.isArray(db.spots)) db.spots = [];
+    const pIdx = db.spots.findIndex(s => s.spot_id === spotRecord.spot_id || (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim()));
+    if (pIdx >= 0) {
+      db.spots[pIdx] = { ...db.spots[pIdx], ...spotRecord, updated_at: new Date().toISOString() };
+    } else {
+      db.spots.unshift(spotRecord);
+    }
+    localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
+  } catch (_) {}
+
+  try {
+    const rawProf = localStorage.getItem('participant_spot_profiles');
+    let profs = rawProf ? JSON.parse(rawProf) : [];
+    if (!Array.isArray(profs)) profs = [];
+    const pfIdx = profs.findIndex(s => s.spot_id === spotRecord.spot_id || (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim()));
+    if (pfIdx >= 0) {
+      profs[pfIdx] = { ...profs[pfIdx], ...spotRecord, updated_at: new Date().toISOString() };
+    } else {
+      profs.unshift(spotRecord);
+    }
+    localStorage.setItem('participant_spot_profiles', JSON.stringify(profs));
+  } catch (_) {}
+
   return spotRecord;
 }
 
@@ -312,6 +378,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 運営窓口情報のテキスト反映
     applyOperatorInfoToDom();
+
+    // 画像スロット選択時のリアルタイムサムネイルプレビュー設定
+    bindInviteSlotImagePreviews();
 
     if (currentInviteToken) {
       if (isDemoInvitation) {
@@ -1170,21 +1239,62 @@ async function submitInvitationRegistration(event) {
 
   const video_wish = document.getElementById('invite-video-wish')?.value.trim() || '';
 
-  // 画像スロット1〜6の収集
+  // 画像スロット1〜6の収集および画像圧縮（5枚・6枚すべてBase64保存）
+  const slotAssets = [];
   const imageSlots = [];
+  const slotLabels = {
+    1: '店舗外観・入り口',
+    2: '店内・空間',
+    3: '看板メニュー・名物',
+    4: 'こだわり・体験',
+    5: 'スタッフ・おもてなし',
+    6: '予備・アクセス案内'
+  };
+
   for (let i = 1; i <= 6; i++) {
     const fileInput = document.querySelector(`.invite-image-file[data-slot="${i}"]`);
     const commentInput = document.querySelector(`.invite-image-comment[data-slot="${i}"]`);
     const comment = commentInput ? commentInput.value.trim() : '';
-    const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
-    if (file || comment) {
+    const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+    if (file) {
+      try {
+        const compressedDataUrl = await compressSpotImage(file, 1000, 0.75);
+        const slotTitle = slotLabels[i] || `シーン${i}`;
+        const assetId = 'AST_' + Date.now() + '_' + i + '_' + Math.random().toString(36).substr(2, 5);
+        const assetObj = {
+          asset_id: assetId,
+          slot: i,
+          slot_label: slotTitle,
+          original_name: file.name,
+          caption: comment ? `【${slotTitle}】${comment}` : `【${slotTitle}】${file.name}`,
+          comment: comment,
+          dataUrl: compressedDataUrl,
+          uploaded_at: new Date().toISOString()
+        };
+        slotAssets.push(assetObj);
+        imageSlots.push({
+          slot: i,
+          slot_label: slotTitle,
+          fileName: file.name,
+          comment: comment || '（コメントなし）',
+          dataUrl: compressedDataUrl
+        });
+      } catch (err) {
+        console.warn(`画像スロット${i}の圧縮保存失敗:`, err);
+      }
+    } else if (comment) {
       imageSlots.push({
         slot: i,
-        fileName: file || `画像${i}`,
-        comment: comment || '（コメントなし）'
+        slot_label: slotLabels[i] || `シーン${i}`,
+        fileName: `画像${i}`,
+        comment: comment
       });
     }
   }
+
+  // 任意アップロード画像とスロット画像の統合
+  const finalAssets = [...slotAssets, ...pendingRegistrationAssets];
 
   const payload = {
     spot_id: spotId,
@@ -1226,8 +1336,8 @@ async function submitInvitationRegistration(event) {
       contact_email,
       contact_phone
     },
-    // アップロードされた写真（任意設定時）
-    assets: [...pendingRegistrationAssets],
+    // アップロードされた写真（スロット画像＋任意画像すべてを完全保存）
+    assets: finalAssets,
     network_status: 'ACTIVE',
     category_type: 'STORE_NOMINATED',
     is_video_ready: true, // URLと許諾により即座にAI動画パイプラインで生成可能
@@ -1927,3 +2037,28 @@ window.deletePendingAsset = deletePendingAsset;
 window.deleteSavedSpotAsset = deleteSavedSpotAsset;
 window.saveSpotProfile = saveSpotProfile;
 window.toggleSpotPublication = toggleSpotPublication;
+
+function bindInviteSlotImagePreviews() {
+  for (let i = 1; i <= 6; i++) {
+    const fileInput = document.querySelector(`.invite-image-file[data-slot="${i}"]`);
+    if (!fileInput) continue;
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressSpotImage(file, 300, 0.7);
+        let previewBox = fileInput.parentElement.querySelector('.slot-thumb-preview');
+        if (!previewBox) {
+          previewBox = document.createElement('div');
+          previewBox.className = 'slot-thumb-preview';
+          previewBox.style.cssText = 'margin: 6px 0; display: flex; align-items: center; gap: 8px; background: #f0fdf4; padding: 4px 8px; border-radius: 4px; border: 1px solid #86efac;';
+          fileInput.parentElement.insertBefore(previewBox, fileInput.nextSibling);
+        }
+        previewBox.innerHTML = `
+          <img src="${dataUrl}" style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #16a34a;">
+          <span style="font-size: 11px; color: #166534; font-weight: 700;">✅ ${file.name} を選択中</span>
+        `;
+      } catch (_) {}
+    });
+  }
+}

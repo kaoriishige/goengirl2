@@ -1070,6 +1070,64 @@ function renderModalSpotBody(s, p, permissions, spotId) {
       </div>
     </div>
 
+    <!-- ✨ こんな紹介動画にしたい（紹介の切り口・PRご希望） -->
+    ${(s.video_wish || s.main_feature || s.hook_type || s.feature_points || (s.target_audience && s.target_audience.length > 0)) ? `
+      <div style="background: #fffdf5; border: 1.5px solid #d97706; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+        <h4 style="margin: 0 0 10px; color: #92400e; font-size: 14px; display: flex; align-items: center; justify-content: space-between;">
+          <span style="display: flex; align-items: center; gap: 6px;">
+            <span>✨</span> 動画制作のご希望・PRの切り口・名物こだわり
+          </span>
+          <span style="font-size: 11px; background: #d97706; color: #fff; padding: 2px 8px; border-radius: 999px; font-weight: 700;">店舗ご指定内容</span>
+        </h4>
+        ${s.video_wish ? `
+          <div style="background: #fff; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px;">
+            <strong style="color: #b45309; font-size: 12px; display: block; margin-bottom: 4px;">🎬 こんな紹介動画にしたい（自由記入・ご要望）:</strong>
+            <p style="margin: 0; font-size: 13px; color: #1e293b; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(s.video_wish)}</p>
+          </div>
+        ` : ''}
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; font-size: 12px;">
+          ${s.main_feature ? `
+            <div style="background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fed7aa;">
+              <strong style="color: #c2410c;">🌟 看板メニュー・名物:</strong><br>
+              <span style="color: #1e293b; font-weight: 700;">${escapeHtml(s.main_feature)}</span>
+            </div>
+          ` : ''}
+          ${s.hook_type ? `
+            <div style="background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fed7aa;">
+              <strong style="color: #c2410c;">📣 冒頭キャッチコピー:</strong><br>
+              <span style="color: #1e293b; font-weight: 700;">${escapeHtml(s.hook_type)}</span>
+            </div>
+          ` : ''}
+          ${s.feature_points ? `
+            <div style="background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fed7aa;">
+              <strong style="color: #c2410c;">💎 ここだけのこだわり・限定感:</strong><br>
+              <span style="color: #1e293b; font-weight: 700;">${escapeHtml(s.feature_points)}</span>
+            </div>
+          ` : ''}
+          ${(s.target_audience && s.target_audience.length > 0) ? `
+            <div style="background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fed7aa;">
+              <strong style="color: #c2410c;">🎯 おすすめターゲット層:</strong><br>
+              <span style="color: #1e293b; font-weight: 700;">${escapeHtml(Array.isArray(s.target_audience) ? s.target_audience.join(', ') : s.target_audience)}</span>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    ` : ''}
+
+    <!-- 🤝 ご紹介元・動画掲載許諾 -->
+    <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; font-size: 12.5px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <div>
+          <strong style="color: #15803d; font-size: 13px;">🤝 ご紹介元提携店舗:</strong>
+          <span style="color: #166534; font-weight: 700; margin-left: 6px;">${escapeHtml(s.source_store_name || s.recommender_name || '近隣の提携企業・店舗様')}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="background: #dcfce7; color: #15803d; font-weight: 800; padding: 2px 8px; border-radius: 4px; font-size: 11px;">✔ 素材利用・動画配信 承諾済</span>
+          ${s.url_usage_consented_at ? `<span style="color: #64748b; font-size: 11px;">(${new Date(s.url_usage_consented_at).toLocaleString('ja-JP')})</span>` : ''}
+        </div>
+      </div>
+    </div>
+
     <!-- 公開情報セクション -->
     <div style="background:#f4f5f7; border:1px solid #dfe1e6; border-radius:8px; padding:14px; margin-bottom:16px;">
       <h4 style="margin:0 0 8px; color:#0747a6;">🏢 基本公開情報</h4>
@@ -1118,7 +1176,8 @@ function renderModalSpotBody(s, p, permissions, spotId) {
                 <div style="width: 100%; height: 75px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
                   <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.open('${escapeHtml(src)}', '_blank')" title="クリックで拡大表示">
                 </div>
-                <div style="font-size: 10px; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
+                <div style="font-size: 10.5px; font-weight: 700; color: #1e293b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
+${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; background: #f0fdf4; border-radius: 3px; padding: 2px 4px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(ast.comment || ast.caption)}">${escapeHtml(ast.comment || ast.caption)}</div>` : ''}
                 <button type="button" onclick="window.handleSpotPhotoDelete('${escapeHtml(s.spot_id || spotId)}', '${escapeHtml(String(astId))}')" style="position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; line-height: 18px; text-align: center; cursor: pointer; padding: 0;" title="この写真を削除">✕</button>
               </div>
             `;
