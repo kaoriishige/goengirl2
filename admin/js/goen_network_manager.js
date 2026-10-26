@@ -344,6 +344,39 @@ function initCloudRealtimeSync() {
 }
 window.initCloudRealtimeSync = initCloudRealtimeSync;
 
+// 他タブ・別画面での紹介先スポット登録を即座に検知して画面更新
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (!e.key || e.key === 'goen_spot_registrations_v1') {
+      console.log('⚡ [GoenNetwork] 他画面でのスポット登録・更新を検知！即時再描画します');
+      if (typeof renderLocalRegisteredSpotsSection === 'function') renderLocalRegisteredSpotsSection();
+      if (typeof loadGoenSpotsFromApi === 'function') loadGoenSpotsFromApi();
+      const local = typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : [];
+      const spotKpi = document.getElementById('kpi-spot-registration-count');
+      const spotBadge = document.getElementById('badge-spot-registrations');
+      if (spotKpi) spotKpi.textContent = `${local.length} 件`;
+      if (spotBadge) spotBadge.textContent = local.length.toString();
+    }
+  });
+
+  // 1.5秒ごとの軽量変更ポーリング（別タブでの登録を確実に検知）
+  let lastSpotLen = -1;
+  setInterval(() => {
+    const raw = localStorage.getItem('goen_spot_registrations_v1');
+    const len = raw ? raw.length : 0;
+    if (lastSpotLen !== -1 && lastSpotLen !== len) {
+      if (typeof renderLocalRegisteredSpotsSection === 'function') renderLocalRegisteredSpotsSection();
+      if (typeof loadGoenSpotsFromApi === 'function') loadGoenSpotsFromApi();
+      const local = typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : [];
+      const spotKpi = document.getElementById('kpi-spot-registration-count');
+      const spotBadge = document.getElementById('badge-spot-registrations');
+      if (spotKpi) spotKpi.textContent = `${local.length} 件`;
+      if (spotBadge) spotBadge.textContent = local.length.toString();
+    }
+    lastSpotLen = len;
+  }, 1500);
+}
+
 
 /**
  * サーバー正本（data/network_spots.json）との完全一致同期

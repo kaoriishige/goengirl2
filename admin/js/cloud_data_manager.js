@@ -32,8 +32,29 @@
     init() {
       console.log('🌐 [CloudDataManager] クラウド全データ統括マネージャー初期化...');
       this.attachEvents();
+      this.loadLocalSpotsFallback();
       this.initFirebaseListeners();
       this.updateViews();
+    },
+
+    loadLocalSpotsFallback() {
+      try {
+        const raw = localStorage.getItem('goen_spot_registrations_v1');
+        if (!raw) return;
+        const spots = JSON.parse(raw);
+        if (!Array.isArray(spots)) return;
+        spots.forEach(ls => {
+          if (!ls || ls.spot_id === 'master' || ls.name === 'サクセス研究社' || ls.spot_id === 'FAC_C001' || ls.spot_id === 'C001') return;
+          const exists = this.data.networkSpots.some(s => 
+            (ls.spot_id && s.spot_id === ls.spot_id) || 
+            (ls.spot_id && s.docId === ls.spot_id) ||
+            (ls.name && s.name && s.name.trim() === ls.name.trim())
+          );
+          if (!exists) {
+            this.data.networkSpots.unshift({ docId: ls.spot_id, ...ls });
+          }
+        });
+      } catch (_) {}
     },
 
     attachEvents() {
@@ -63,10 +84,27 @@
       const refreshBtn = document.getElementById('btn-refresh-cloud-data');
       if (refreshBtn) {
         refreshBtn.addEventListener('click', () => {
+          this.loadLocalSpotsFallback();
           this.updateViews();
           alert('最新のクラウド同期および売上データを再集計・描画しました。');
         });
       }
+
+      // 他タブや紹介先ページからの登録をリアルタイム検知してダッシュボード即時更新
+      window.addEventListener('storage', (e) => {
+        if (!e.key || e.key === 'goen_spot_registrations_v1') {
+          this.loadLocalSpotsFallback();
+          this.updateViews();
+        }
+      });
+      // 2秒ごとの安全ポーリング
+      setInterval(() => {
+        const beforeLen = this.data.networkSpots.length;
+        this.loadLocalSpotsFallback();
+        if (this.data.networkSpots.length !== beforeLen) {
+          this.updateViews();
+        }
+      }, 2000);
     },
 
     getDb() {
@@ -117,6 +155,7 @@
           list.push({ docId: doc.id, ...doc.data() });
         });
         this.data.networkSpots = list;
+        this.loadLocalSpotsFallback();
         this.updateViews();
       }, err => console.warn('spots sync err:', err.message));
 

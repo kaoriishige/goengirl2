@@ -2018,6 +2018,10 @@ function renderDashboard() {
 }
 
 function renderCompanies() {
+  if (typeof renderCompanySpotSubtab === "function") {
+    try { renderCompanySpotSubtab(); } catch (_) {}
+  }
+
   const tableBody = document.getElementById("table-companies-body");
   if (!tableBody) return;
 
@@ -2038,8 +2042,12 @@ function renderCompanies() {
       <tr>
         <td colspan="8" style="text-align: center; padding: 48px 20px; color: #777;">
           <div style="font-size: 32px; margin-bottom: 8px;">🏢</div>
-          <strong style="font-size: 15px; color: #333; display: block; margin-bottom: 4px;">提携企業・店舗データがありません</strong>
-          <span>画面右上の「＋ 新規提携先を登録」から、店舗情報・パネル画像・契約清算方法を入力して登録してください。</span>
+          <strong style="font-size: 15px; color: #333; display: block; margin-bottom: 4px;">公式契約の提携企業・店舗データはまだありません</strong>
+          <span style="font-size: 13px; color: #555;">画面右上の「＋ 新規提携先を登録」から、店舗情報・パネル画像・契約清算方法を入力して登録できます。</span>
+          <div style="margin-top: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 14px; font-size: 12.5px; color: #1e40af; display: inline-block;">
+            💡 <strong>ご紹介先・近隣店舗（spot/からの登録）をお探しの方へ:</strong><br>
+            左側メニュー「🤝 近隣店舗の新規登録・動画許可」または上部のサブタブ「紹介先企業・店舗」をご覧ください。
+          </div>
         </td>
       </tr>
     `;
@@ -5470,6 +5478,15 @@ if (typeof window !== "undefined") {
         window.initPanelDesignStudio();
       }
     }, 300);
+  });
+
+  // 他画面（spot/）で登録されたデータを検知してKPI・ダッシュボードを即時再描画
+  window.addEventListener("storage", (e) => {
+    if (!e.key || e.key === "goen_spot_registrations_v1") {
+      try { renderKPIs(); } catch (_) {}
+      try { renderDashboard(); } catch (_) {}
+      try { if (typeof renderCompanySpotSubtab === "function") renderCompanySpotSubtab(); } catch (_) {}
+    }
   });
 }
 

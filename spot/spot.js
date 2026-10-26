@@ -137,6 +137,35 @@ function getStoredSpots() {
   }
 }
 
+// Firestore 1MB (1,048,576 bytes) 制限対策：大容量Base64を安全サイズに収めるサニタイザー
+function sanitizeSpotForFirestore(spotRecord) {
+  if (!spotRecord) return null;
+  const clean = { ...spotRecord };
+  
+  // JSON 文字列の推定サイズを確認
+  let jsonStr = '';
+  try { jsonStr = JSON.stringify(clean); } catch (_) { return clean; }
+  
+  // 600KB 未満ならそのまま安全に保存
+  if (jsonStr.length < 600000) return clean;
+
+  // 600KB 超過時は、Base64画像を軽量プレビュー化またはメタデータ保護（1MB上限エラーを完全防止）
+  if (Array.isArray(clean.assets)) {
+    clean.assets = clean.assets.map(a => {
+      if (!a) return a;
+      const copy = { ...a };
+      const dataUrl = copy.dataUrl || copy.url || '';
+      if (typeof dataUrl === 'string' && dataUrl.length > 50000) {
+        // クラウド保存用には写真メタデータ（名前・スロット・コメント）を完全保持しBase64のみ軽量化
+        copy.dataUrl = ''; // ローカル端末にはフル解像度Base64が保持されている
+        copy.has_local_hd = true;
+      }
+      return copy;
+    });
+  }
+  return clean;
+}
+
 async function saveStoredSpotToCloud(spotRecord) {
   if (!spotRecord || !spotRecord.spot_id) return;
   try {
@@ -157,8 +186,7 @@ async function saveStoredSpotToCloud(spotRecord) {
     }
 
     // 1. 個別ドキュメントとして確実に保存（上書き事故・競合・1MB制限を完全回避）
-    const cleanSpot = { ...spotRecord };
-    // 写真素材が多すぎる場合はBase64の個別サイズを保護
+    const cleanSpot = sanitizeSpotForFirestore(spotRecord);
     await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
     console.log(`☁️ [SpotCloud] 店舗「${cleanSpot.name}」(${cleanSpot.spot_id}) を個別ドキュメントへ直接保存完了`);
 
@@ -171,7 +199,7 @@ async function saveStoredSpotToCloud(spotRecord) {
         spots = masterDoc.data().spots;
       }
       const existingIdx = spots.findIndex(s => s.spot_id === cleanSpot.spot_id);
-      const lightSpot = { ...cleanSpot, assets: (cleanSpot.assets || []).map(a => ({ asset_id: a.asset_id, original_name: a.original_name, caption: a.caption })) };
+      const lightSpot = { ...cleanSpot, assets: (cleanSpot.assets || []).map(a => ({ asset_id: a.asset_id, original_name: a.original_name, caption: a.caption, slot: a.slot, comment: a.comment })) };
       if (existingIdx >= 0) {
         spots[existingIdx] = lightSpot;
       } else {
@@ -193,14 +221,22 @@ window.saveStoredSpotToCloud = saveStoredSpotToCloud;
 
 function saveStoredSpots(spots) {
   try {
+    localStorage.setItem('goen_spot_initialized_v1', 'true');
     localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(spots));
+    try {
+      window.dispatchEvent(new StorageEvent('storage', { key: SPOT_STORAGE_KEY, newValue: JSON.stringify(spots) }));
+    } catch (_) {}
   } catch (e) {
     console.warn('⚠️ 紹介先スポットDB容量フォールバック実行:', e.message);
     try {
       // 一時キーや不要キャッシュを削除して再試行
       localStorage.removeItem('goen_spot_portal_db_v1');
       localStorage.removeItem('participant_spot_profiles');
+      localStorage.setItem('goen_spot_initialized_v1', 'true');
       localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(spots));
+      try {
+        window.dispatchEvent(new StorageEvent('storage', { key: SPOT_STORAGE_KEY, newValue: JSON.stringify(spots) }));
+      } catch (_) {}
     } catch (e2) {
       console.error('❌ 保存致命的エラー:', e2);
       alert('⚠️ ブラウザの保存容量がいっぱいです。不要なデータを整理するか別のブラウザでお試しください。');
