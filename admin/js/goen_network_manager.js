@@ -1276,7 +1276,7 @@ function renderModalSpotBody(s, p, permissions, spotId) {
               <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
                 <div style="width: 100%; height: 78px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
                   ${hasImage ? `
-                    <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.open('${escapeHtml(src)}', '_blank')" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" title="クリックで拡大表示">
+                    <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" onclick="window.previewSpotPhotoModal(this.src, '${escapeHtml(name)}', '${escapeHtml(ast.comment || ast.caption || '')}')" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" title="クリックで写真・画像を拡大表示">
                     <div style="display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; color:#64748b; font-size:10px; padding:4px;">
                       <span style="font-size:18px;">📷</span>
                       <span style="font-size:9px; font-weight:700;">画像ロード中</span>
