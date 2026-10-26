@@ -20,13 +20,14 @@
       "features": ["オープンソース重み", "音声連動動作"]
     },
     "kling": {
-      "name": "Kling Video v1.5 Standard",
+      "name": "Kling Video v1.5 Standard (Disabled)",
       "type": "image_to_video",
-      "endpoint": "fal-ai/kling-video/v1/standard/image-to-video",
+      "endpoint": "disabled",
+      "disabled": true,
       "supportsLipSync": false,
-      "maxDuration": 10,
+      "maxDuration": 0,
       "recommendedResolution": "1080p",
-      "features": ["高精細実写背景カメラワーク", "光線シミュレーション"]
+      "features": ["ユーザー指示により使用完全停止"]
     },
     "minimax": {
       "name": "Hailuo MiniMax Video",
