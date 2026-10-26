@@ -978,7 +978,14 @@ function renderAll() {
 function renderDashboard() {
   const shop = partnerStore.getCurrentShop();
   const info = shop.info;
-  const videoProjects = window.videoStore ? window.videoStore.getProjects(info.id) : [];
+  let videoProjects = window.videoStore ? window.videoStore.getProjects(info.id) : [];
+  if ((!videoProjects || videoProjects.length === 0) && typeof generateInitialMonthlyProjects === 'function') {
+    videoProjects = generateInitialMonthlyProjects();
+    if (window.videoStore && window.videoStore.data) {
+      window.videoStore.data.projects = videoProjects;
+      window.videoStore.save(window.videoStore.data);
+    }
+  }
   // 現在年月を基準に当月度を算出
   const now = new Date();
   const currentYear = now.getFullYear();

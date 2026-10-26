@@ -594,6 +594,43 @@
         <!-- 【月4本 動画制作枠メーター（残枠・スロット管理）】 -->
         <div id="partner-monthly-quota-meter-container" style="margin-bottom: 22px;"></div>
         
+        <!-- 【①-2 確認・納品】完成した動画を確認・納品（チェック・ワンタップ承認・SNS投稿） -->
+        <div class="card" style="margin-bottom: 24px; border: 2px solid #0284c7;">
+          <div class="card-header" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-bottom: 2px solid #86efac;">
+            <div>
+              <div style="font-size: 12px; font-weight: 800; color: #059669; margin-bottom: 2px;">【①-2 確認・納品】</div>
+              <h2 class="card-title" style="color: #065f46; font-size: 18px;"><span class="icon">🎬</span> 今月（2026年10月度）のお届け動画4本をチェック・承認・受け取り</h2>
+              <p class="card-subtitle" style="color: #047857;">AIと運営事務局が制作した今月の動画4本をご確認いただけます。動画を見て問題なければ『ワンタップ承認』を押すだけで受取完了！</p>
+            </div>
+            <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px;">今月4本受取</span>
+          </div>
+
+          <!-- SNS AI＆人に選ばれるキャプション・ハッシュタグ納品のご案内 -->
+          <div style="margin: 16px 20px 0; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border: 1.5px solid #7dd3fc; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 24px;">✨</span>
+              <div>
+                <div style="font-size: 13.5px; font-weight: 800; color: #0369a1;">
+                  【動画＋SNS AI ＆ 人に選ばれるキャプション・ハッシュタグもセット納品！】
+                </div>
+                <div style="font-size: 12px; color: #0c4a6e; line-height: 1.5; margin-top: 2px;">
+                  再生数・アルゴリズムに最適化された<strong>キャプション（投稿文）</strong>と<strong>厳選ハッシュタグ</strong>も一緒に納品されます。<br>
+                  <span style="color: #0284c7; font-weight: 700;">🤝 紹介動画の場合は、ハッシュタグに相手の【紹介店舗名】が自動で入り、相互送客・相互認知が加速します！</span>
+                </div>
+              </div>
+            </div>
+            <div style="font-size: 11px; background: #0284c7; color: #fff; padding: 4px 10px; border-radius: 20px; font-weight: 700; white-space: nowrap;">
+              コピペするだけで投稿完了
+            </div>
+          </div>
+
+          <div style="padding: 20px;">
+            <div id="partner-monthly-video-container">
+              <!-- partner_monthly_video.js によって自動描画されます -->
+            </div>
+          </div>
+        </div>
+
         <!-- 【①-1 依頼】自店の動画を運営へ依頼する -->
         <div class="card" style="margin-bottom: 24px;">
           <div class="card-header" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-bottom: 2px solid #bae6fd;">
@@ -757,43 +794,6 @@
             </div>
             <p id="video-request-submit-status" style="display:none; margin-top:12px; font-size:13px;"></p>
           </form>
-        </div>
-
-        <!-- 【①-2 確認・納品】完成した動画を確認・納品（チェック・ワンタップ承認・SNS投稿） -->
-        <div class="card" style="margin-bottom: 24px; border: 2px solid #0284c7;">
-          <div class="card-header" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-bottom: 2px solid #86efac;">
-            <div>
-              <div style="font-size: 12px; font-weight: 800; color: #059669; margin-bottom: 2px;">【①-2 確認・納品】</div>
-              <h2 class="card-title" style="color: #065f46; font-size: 18px;"><span class="icon">🎬</span> 今月（2026年10月度）のお届け動画4本をチェック・承認・受け取り</h2>
-              <p class="card-subtitle" style="color: #047857;">AIと運営事務局が制作した今月の動画4本をご確認いただけます。動画を見て問題なければ『ワンタップ承認』を押すだけで受取完了！</p>
-            </div>
-            <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px;">今月4本受取</span>
-          </div>
-
-          <!-- SNS AI＆人に選ばれるキャプション・ハッシュタグ納品のご案内 -->
-          <div style="margin: 16px 20px 0; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border: 1.5px solid #7dd3fc; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-size: 24px;">✨</span>
-              <div>
-                <div style="font-size: 13.5px; font-weight: 800; color: #0369a1;">
-                  【動画＋SNS AI ＆ 人に選ばれるキャプション・ハッシュタグもセット納品！】
-                </div>
-                <div style="font-size: 12px; color: #0c4a6e; line-height: 1.5; margin-top: 2px;">
-                  再生数・アルゴリズムに最適化された<strong>キャプション（投稿文）</strong>と<strong>厳選ハッシュタグ</strong>も一緒に納品されます。<br>
-                  <span style="color: #0284c7; font-weight: 700;">🤝 紹介動画の場合は、ハッシュタグに相手の【紹介店舗名】が自動で入り、相互送客・相互認知が加速します！</span>
-                </div>
-              </div>
-            </div>
-            <div style="font-size: 11px; background: #0284c7; color: #fff; padding: 4px 10px; border-radius: 20px; font-weight: 700; white-space: nowrap;">
-              コピペするだけで投稿完了
-            </div>
-          </div>
-
-          <div style="padding: 20px;">
-            <div id="partner-monthly-video-container">
-              <!-- partner_monthly_video.js によって自動描画されます -->
-            </div>
-          </div>
         </div>
 
         <!-- 【①-3 過去の納品動画・投稿文】 -->
@@ -1063,18 +1063,18 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-  <script src="../js/firebase_config.js?v=20261013_realtime_cloud_sync_v1"></script>
+  <script src="../js/firebase_config.js?v=20261026_video_fix_v6"></script>
 
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
-  <script src="../js/goen_cloud_client.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="../js/api_client.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="../js/video_engine/provider.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="../admin/js/character_binding.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="../admin/js/video_constants.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="js/partner_monthly_video.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="js/partner_goen_network.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="js/partner_self_network_listing.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="js/partner_spots_list.js?v=20261013_realtime_cloud_sync_v1"></script>
-  <script src="partner.js?v=20261013_realtime_cloud_sync_v1"></script>
+  <script src="../js/goen_cloud_client.js?v=20261026_video_fix_v9"></script>
+  <script src="../js/api_client.js?v=20261026_video_fix_v9"></script>
+  <script src="../js/video_engine/provider.js?v=20261026_video_fix_v9"></script>
+  <script src="../admin/js/character_binding.js?v=20261026_video_fix_v9"></script>
+  <script src="../admin/js/video_constants.js?v=20261026_video_fix_v9"></script>
+  <script src="js/partner_monthly_video.js?v=20261026_video_fix_v9"></script>
+  <script src="js/partner_goen_network.js?v=20261026_video_fix_v9"></script>
+  <script src="js/partner_self_network_listing.js?v=20261026_video_fix_v9"></script>
+  <script src="js/partner_spots_list.js?v=20261026_video_fix_v9"></script>
+  <script src="partner.js?v=20261026_video_fix_v9"></script>
 </body>
 </html>

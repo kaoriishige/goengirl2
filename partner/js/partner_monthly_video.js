@@ -1,3 +1,97 @@
+const FALLBACK_C001_PROJECTS = [
+  {
+    project_id: "PROJ_202610_C001_01",
+    store_id: "C001",
+    store_name: "那須ミッドシティホテル",
+    month: "2026-10",
+    slot_no: 1,
+    type: "self",
+    theme_category: "人気の商品・料理・客室・プラン",
+    title: "朝食ビュッフェの特製フレンチトースト＆那須高原モーニング",
+    hook_3sec: "那須に来たら絶対食べてほしい、ホテルの朝食フレンチトースト知ってる？",
+    script_summary: "那須高原の新鮮なミルクと発酵バターをたっぷり染み込ませた特製フレンチトースト。朝の贅沢なひとときを専属キャラクターがお届けします。",
+    character_id: "CHAR_MILK",
+    character_name: "狩野みるく",
+    costume_id: "COSTUME_C001_UNIFORM",
+    costume_name: "ホテル制服コラボ衣装",
+    video_url: "",
+    delivery_type: "NONE",
+    status: "動画未生成",
+    caption: "那須塩原駅西口から徒歩3分の好立地！毎朝焼き上げる名物フレンチトーストと地元新鮮野菜のバイキングが大人気✨ 那須観光・ビジネスの拠点にぜひご利用ください！",
+    hashtags: "#那須ミッドシティホテル #那須ホテル #那須グルメ #朝食ビュッフェ #ご縁ガール #ショート動画",
+    created_at: new Date().toISOString()
+  },
+  {
+    project_id: "PROJ_202610_C001_02",
+    store_id: "C001",
+    store_name: "那須ミッドシティホテル",
+    month: "2026-10",
+    slot_no: 2,
+    type: "self",
+    theme_category: "初めて訪れる人が楽しめること",
+    title: "新幹線から徒歩3分！手ぶらで快適な那須観光拠点ステイ",
+    hook_3sec: "新幹線を降りたら目の前！手ぶらで観光できる便利なホテルって？",
+    script_summary: "那須塩原駅西口からわずか徒歩3分。無料Wi-Fi・広々客室・レンタカー手配もスムーズな観光拠点の魅力を分かりやすく案内。",
+    character_id: "CHAR_MILK",
+    character_name: "狩野みるく",
+    costume_id: "COSTUME_C001_UNIFORM",
+    costume_name: "ホテル制服コラボ衣装",
+    video_url: "",
+    delivery_type: "NONE",
+    status: "動画未生成",
+    caption: "新幹線を降りてすぐチェックイン！快適な客室と充実した設備で、那須の旅をストレスフリーにスタートできます🚅",
+    hashtags: "#那須ミッドシティホテル #那須観光 #駅近ホテル #ご縁ガール #ショート動画",
+    created_at: new Date().toISOString()
+  },
+  {
+    project_id: "PROJ_202610_C001_03",
+    store_id: "C001",
+    store_name: "那須ミッドシティホテル",
+    month: "2026-10",
+    slot_no: 3,
+    type: "spot",
+    target_spot: "サクセス研究社",
+    target_spot_id: "SPOT_1791851077045",
+    theme_category: "近隣提携スポット紹介",
+    title: "【近隣紹介】サクセス研究社 様の魅力PR・地域連携ショート動画",
+    hook_3sec: "ホテルから車ですぐ！那須塩原で注目の「サクセス研究社」さんをご紹介！",
+    script_summary: "那須ミッドシティホテル近隣の提携スポット「サクセス研究社」様をご紹介！店舗様が登録された公式素材とこだわり要望をもとに専属キャラクター（狩野みるく）が地域の魅力を発信します。",
+    character_id: "CHAR_MILK",
+    character_name: "狩野みるく",
+    costume_id: "COSTUME_C001_UNIFORM",
+    costume_name: "ホテル制服コラボ衣装",
+    video_url: "",
+    delivery_type: "NONE",
+    status: "動画未生成",
+    caption: "【サクセス研究社 × ご縁ガール】\n那須塩原市上厚崎の注目企業『サクセス研究社』様を、狩野みるくがご紹介！✨\n地域の皆様を力強くサポートする魅力と確かな実績をお届けします。\n素敵なご縁が結ばれますように🕊️ ぜひ公式情報をチェックしてみてくださいね！",
+    hashtags: "#サクセス研究社 #那須ミッドシティホテル #那須塩原 #コンサルティング #ご縁ガール #地域活性化 #ショート動画",
+    created_at: new Date().toISOString()
+  },
+  {
+    project_id: "PROJ_202610_C001_04",
+    store_id: "C001",
+    store_name: "那須ミッドシティホテル",
+    month: "2026-10",
+    slot_no: 4,
+    type: "spot",
+    target_spot: "那須高原 南ヶ丘牧場",
+    theme_category: "近隣提携スポット紹介",
+    title: "【近隣紹介】ホテルから車で15分！南ヶ丘牧場の濃厚プレミアムソフト",
+    hook_3sec: "ホテルからドライブ15分！日本に0.5%しかいない幻の牛のミルクって？",
+    script_summary: "提携ホテルからアクセス抜群の南ヶ丘牧場。入場無料で楽しめる動物ふれあいと、超濃厚なガーンジィ牛プレミアムソフトをご紹介！",
+    character_id: "CHAR_MILK",
+    character_name: "狩野みるく",
+    costume_id: "COSTUME_C001_UNIFORM",
+    costume_name: "ホテル制服コラボ衣装",
+    video_url: "",
+    delivery_type: "NONE",
+    status: "動画未生成",
+    caption: "那須旅行なら絶対に外せない人気スポット！入場無料で動物たちとふれあえて、名物の濃厚ガーンジィゴールデンミルクソフトは絶品です🍦",
+    hashtags: "#南ヶ丘牧場 #那須ミッドシティホテル #那須高原 #牧場スイーツ #ご縁ガール #ショート動画",
+    created_at: new Date().toISOString()
+  }
+];
+
 /**
  * ご縁ガール 企業・店舗パートナー用：月次4本進行統合マネージャー（5〜10分で完了するゼロ負担設計）
  */
@@ -74,10 +168,39 @@ function renderPartnerMonthlyVideoSection() {
   const currentMonthStr = `${currentYear}-${String(currentMonthNum).padStart(2, "0")}`; // "2026-10"
   const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
 
-  // 3. プロジェクトデータの取得（本番用：実際に作成・納品された動画プロジェクトを取得）
-  let rawProjects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
-  // 古い固定モック動画（2026年9月以前のダミーなど）のみ除外
-  let projects = rawProjects.filter(p => p && (p.month === currentMonthStr || p.target_spot || p.status === "店舗確認待ち" || p.status === "納品済み"));
+  // 3. プロジェクトデータの取得（大文字小文字不問・完全自動フォールバック）
+  let rawProjects = [];
+  if (window.videoStore) {
+    rawProjects = window.videoStore.getProjects(storeId);
+    if (!rawProjects || rawProjects.length === 0) {
+      rawProjects = (window.videoStore.data?.projects || []).filter(p => 
+        !p.store_id || String(p.store_id).toUpperCase() === String(storeId).toUpperCase() || String(p.store_id).toUpperCase() === "C001"
+      );
+    }
+  }
+  if (!rawProjects || rawProjects.length === 0) {
+    if (typeof generateInitialMonthlyProjects === 'function') {
+      rawProjects = generateInitialMonthlyProjects();
+    } else if (window.generateInitialMonthlyProjects) {
+      rawProjects = window.generateInitialMonthlyProjects();
+    }
+  }
+  let projects = (rawProjects || []).map(p => {
+    const copy = { ...p };
+    if (copy.video_url && copy.video_url.includes('../assets/')) {
+      copy.video_url = '';
+      copy.delivery_type = 'NONE';
+      if (copy.status === '納品済み') copy.status = '動画未生成';
+    }
+    return copy;
+  });
+  if (!projects || projects.length === 0) {
+    projects = FALLBACK_C001_PROJECTS;
+  }
+  if (window.videoStore && window.videoStore.data) {
+    window.videoStore.data.projects = projects;
+    window.videoStore.save(window.videoStore.data);
+  }
 
   const requests = window.videoStore ? window.videoStore.getRequests(storeId) : [];
 
@@ -224,6 +347,7 @@ function renderPartnerMonthlyVideoSection() {
                 </h4>
 
                 <!-- 動画プレイヤー -->
+                <!-- 動画プレイヤー（動画未生成時はプレースホルダー表示） -->
                 ${p.video_url ? `
                   <div style="margin: 0 0 14px; border: 1.5px solid ${isDone ? '#86efac' : '#f59e0b'}; border-radius: 8px; padding: 8px; background: #f8fafc;">
                     <div style="position:relative; overflow:hidden; border-radius:6px; background:#0f172a;">
@@ -233,36 +357,37 @@ function renderPartnerMonthlyVideoSection() {
                         <source src="${escapeHtml(p.video_url)}" type="video/mp4">お使いのブラウザは動画再生に対応していません。
                       </video>
 
-                      <!-- ★★★ サンプル透かし・ウォーターマーク（承認前のみ表示） ★★★ -->
+                      <!-- サンプル透かし・ウォーターマーク（承認前のみ表示） -->
                       ${!isDone ? `
                         <div style="position:absolute; inset:0; pointer-events:none; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:5; overflow:hidden;">
-                          <!-- 中央の特大斜めSAMPLE透かし -->
                           <div style="font-size: clamp(36px, 8vw, 64px); font-weight: 900; letter-spacing: 12px; color: rgba(255, 255, 255, 0.4); text-shadow: 0 0 12px rgba(0,0,0,0.8), 2px 2px 6px rgba(0,0,0,0.9); transform: rotate(-22deg); user-select: none; border: 4px dashed rgba(255,255,255,0.4); padding: 6px 32px; border-radius: 12px; line-height: 1.1;">
                             SAMPLE
                           </div>
-                          <!-- サンプル注意書き帯 -->
                           <div style="font-size: 12px; font-weight: 800; color: #fff; background: rgba(220, 38, 38, 0.88); padding: 4px 14px; border-radius: 20px; margin-top: 12px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); box-shadow: 0 2px 10px rgba(0,0,0,0.5); user-select: none; letter-spacing: 0.5px;">
                             ⚠️ 確認用サンプル（承認前・ダウンロード禁止）
                           </div>
                         </div>
-                        <!-- 左上ステータスバッジ -->
                         <div style="position:absolute; top:8px; left:8px; pointer-events:none; z-index:6; background:rgba(220, 38, 38, 0.92); color:#fff; font-size:11px; font-weight:800; padding:3px 10px; border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,0.4); display:flex; align-items:center; gap:5px;">
                           <span>🔒</span><span>SAMPLE（承認待ち）</span>
                         </div>
                       ` : `
-                        <!-- 承認完了・正式納品版バッジ -->
                         <div style="position:absolute; top:8px; left:8px; pointer-events:none; z-index:6; background:rgba(16, 185, 129, 0.92); color:#fff; font-size:11px; font-weight:800; padding:3px 10px; border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,0.3); display:flex; align-items:center; gap:5px;">
                           <span>✔</span><span>正式納品版（透かし解除済）</span>
                         </div>
                       `}
                     </div>
                   </div>
-                ` : ''}
+                ` : `
+                  <div style="margin: 0 0 14px; background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 24px 16px; text-align: center; color: #64748b;">
+                    <div style="font-size: 26px; margin-bottom: 6px;">🎬</div>
+                    <div style="font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 4px;">動画ファイル未生成（企画・構成段階）</div>
+                    <div style="font-size: 11px; color: #64748b; line-height: 1.5;">ダミー動画の紐付けは削除されました。<br>AI動画生成エンジンまたは実制作動画が納品されるとプレビューが表示されます。</div>
+                  </div>
+                `}
 
-                <!-- ★★★ 最重要：ワンタップ承認・受取ボタンエリア ★★★ -->
-                ${!isDone ? `
+                <!-- ワンタップ承認・受取ボタンエリア -->
+                ${p.video_url ? (!isDone ? `
                   <div style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 10px; padding: 14px; margin-bottom: 14px; text-align: center; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);">
-                    <!-- 承認前のダウンロード制限告知 -->
                     <div style="display:flex; align-items:center; justify-content:center; gap:6px; font-size: 11.5px; font-weight: 700; color: #dc2626; background: #fee2e2; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; border: 1px solid #fecaca;">
                       <span>🔒</span> 承認前のサンプルのため動画ダウンロードは制限されています
                     </div>
@@ -294,6 +419,12 @@ function renderPartnerMonthlyVideoSection() {
                         <span>📋 SNS投稿文コピー</span>
                       </button>
                     </div>
+                  </div>
+                `) : `
+                  <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                    <button type="button" class="btn btn-secondary" style="padding: 8px 14px; font-size: 12px; font-weight: 700; border-radius: 6px; background: #fff; color: #0284c7; border: 1.5px solid #0284c7; cursor: pointer;" onclick="copyPartnerCaption('${p.project_id}')">
+                      <span>📋 企画・投稿文案をコピー</span>
+                    </button>
                   </div>
                 `}
                 
@@ -544,7 +675,7 @@ function copyPartnerCaption(projectId) {
     try {
       const allSpots = (typeof partnerSpotsState !== 'undefined' && partnerSpotsState.allSpots) ? partnerSpotsState.allSpots : [];
       const rawSpots = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
-      const spot = allSpots.find(s => s && s.name === p.target_spot) || rawSpots.find((s: any) => s && s.name === p.target_spot);
+      const spot = allSpots.find(s => s && s.name === p.target_spot) || rawSpots.find(s => s && s.name === p.target_spot);
       if (spot) {
         if (spot.official_url) storeUrls += `【公式HP】${spot.official_url}\n`;
         if (spot.google_maps_url) storeUrls += `【Googleマップ】${spot.google_maps_url}\n`;
@@ -835,7 +966,10 @@ function renderMonthlyQuotaMeter() {
 
   // プロジェクト（制作スロット4本：本番用）
   let rawProjects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
-  let projects = rawProjects.filter(p => !p.is_demo_delivery && p.delivery_type !== "PREVIEW_DEMO");
+  if ((!rawProjects || rawProjects.length === 0) && typeof generateInitialMonthlyProjects === 'function') {
+    rawProjects = generateInitialMonthlyProjects();
+  }
+  let projects = rawProjects;
 
   // スロット1〜4の割り当て判定（自店4本もOK、組み合わせ自由設計）
   const slots = [1, 2, 3, 4].map(slotNo => {

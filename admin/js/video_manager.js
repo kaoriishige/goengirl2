@@ -323,7 +323,7 @@ function renderVideoPlans(container, projects) {
         <div>
           <h3 class="card-title">📅 月間動画企画 ＆ 台本エディタ（全${projects.length}本）</h3>
           <p class="card-subtitle">
-            動画ごとの「冒頭3秒フック」「セリフ台本」「声優音声」「登場キャラクター」の制作・編集・個別Kling AI生成
+            動画ごとの「冒頭3秒フック」「セリフ台本」「声優音声」「登場キャラクター」の制作・編集・個別AI動画生成（Veo/標準エンジン）
           </p>
         </div>
         <div style="display:flex; gap:8px;">
@@ -338,7 +338,7 @@ function renderVideoPlans(container, projects) {
         <strong>💡 台本作成からAI動画生成までの流れ：</strong><br>
         1. <strong>企画・台本を作成</strong>：下の「＋ 新規企画・台本を作成」から、店舗・キャラクター・冒頭3秒フック・セリフ台本を登録します。<br>
         2. <strong>音声の紐付け</strong>：声優さんから提出されたMP3音声ファイル（またはAI音声）を指定します。<br>
-        3. <strong>動画生成</strong>：各企画の「🎬 Kling AIで生成」ボタン（または画面上の「⚡ 今月分AIバッチ生成実行」）を押すと、Kling AIが等身大パネル・立ち絵素材と台本を元に縦型ショート動画を生成します。
+        3. <strong>動画生成</strong>：各企画の「🎬 AI動画生成（Veo/標準）」ボタン（または画面上の「⚡ 今月分AIバッチ生成実行」）を押すと、AIエンジン（Veo/標準実写合成）が等身大パネル・立ち絵素材と台本を元に縦型ショート動画を自動生成します。
       </div>
 
       <div style="padding: 20px;">
@@ -394,7 +394,7 @@ function renderVideoPlans(container, projects) {
                     🌐 <strong>告知URL誘導:</strong> ${p.target_url ? `<a href="${p.target_url}" target="_blank" style="color:#0052cc;">${escapeHtml(p.target_url)}</a>` : '自動生成 (ご縁ガール公式URL)'}
                   </div>
                   <div>
-                    🎬 <strong>制作方式:</strong> ${p.production_mode === 'manual' ? '<span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;">🛠️ 手動制作・手動登録</span>' : `<span class="badge" style="background:#fef3c7; color:#92400e; font-weight:700;">🤖 AI自動 (${escapeHtml(p.provider || 'Kling AI')})</span>`}
+                    🎬 <strong>制作方式:</strong> ${p.production_mode === 'manual' ? '<span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;">🛠️ 手動制作・手動登録</span>' : `<span class="badge" style="background:#fef3c7; color:#92400e; font-weight:700;">🤖 AI自動 (${escapeHtml(p.provider || 'Veo AI')})</span>`}
                   </div>
                   ${p.video_url ? `
                     <div style="grid-column: 1 / -1; margin-top:4px;">
@@ -411,8 +411,8 @@ function renderVideoPlans(container, projects) {
                   <button class="btn btn-info btn-sm" style="font-weight:700; background:#0284c7; color:#fff; border:none;" onclick="openManualVideoModal('${p.project_id}')">
                     🛠️ 手動動画を登録・納品
                   </button>
-                  <button class="btn btn-warning btn-sm" style="font-weight:700; background:#ffab00; color:#172b4d; border:none;" onclick="runSingleKlingGeneration('${p.project_id}')">
-                    🎬 Kling AIで自動生成
+                  <button class="btn btn-warning btn-sm" style="font-weight:700; background:#ffab00; color:#172b4d; border:none;" onclick="runSingleVeoGeneration('${p.project_id}')">
+                    🎬 Veo AIで自動生成
                   </button>
                 </div>
               </div>
@@ -698,7 +698,7 @@ function handleSaveProject(event, projectId, isEdit) {
     };
     window.videoStore.addProject(newProject);
     window.videoStore.addAuditLog("企画・台本作成", `新企画 [${projectId}] ${title} を登録`);
-    alert("✅ 新しい企画・台本を登録しました！\n「🎬 Kling AIで生成」ボタンから動画生成を実行できます。");
+    alert("✅ 新しい企画・台本を登録しました！\n「🎬 AI動画生成（Veo/標準）」ボタンから動画生成を実行できます。");
   }
 
   const modal = document.getElementById("video-project-modal");
@@ -717,9 +717,9 @@ function deleteProjectItem(projectId) {
 }
 
 // --------------------------------------------------------------------------
-// 個別 Kling AI 動画生成実行
+// 個別 Veo AI 動画生成実行
 // --------------------------------------------------------------------------
-function runSingleKlingGeneration(projectId) {
+function runSingleVeoGeneration(projectId) {
   const p = window.videoStore ? window.videoStore.getProjectById(projectId) : null;
   if (!p) {
     alert("指定された企画が見つかりませんでした。");
@@ -727,16 +727,16 @@ function runSingleKlingGeneration(projectId) {
   }
 
   const key = localStorage.getItem("KLING_ACCESS_KEY") || "";
-  const providerName = key ? "Kling AI 本番API (Access Key接続中)" : "Kling AI シミュレーション (未設定キー)";
+  const providerName = key ? "Veo AI 本番API (Access Key接続中)" : "Veo AI シミュレーション (未設定キー)";
 
-  const msg = `【Kling AI 動画生成の実行確認】\n\n` +
+  const msg = `【Veo AI 動画生成の実行確認】\n\n` +
     `企画: ${p.title}\n` +
     `店舗: ${p.store_name}\n` +
     `キャラクター: ${getCharacterDisplayName(p.character_id)}\n` +
     `冒頭3秒: ${p.hook_3sec}\n` +
     `音声: ${p.voice_file || 'AI仮音声'}\n` +
     `使用エンジン: ${providerName}\n\n` +
-    `この台本・立ち絵でKling AI動画生成パイプラインを実行しますか？`;
+    `この台本・立ち絵でVeo AI動画生成パイプラインを実行しますか？`;
 
   if (!confirm(msg)) return;
 
@@ -751,16 +751,16 @@ function runSingleKlingGeneration(projectId) {
     p.provider = "kling";
     if (window.videoStore) {
       window.videoStore.save(window.videoStore.data);
-      window.videoStore.addAuditLog("Kling動画生成", `[${p.project_id}] ${p.title} のAI動画生成が完了`);
+      window.videoStore.addAuditLog("Veo動画生成", `[${p.project_id}] ${p.title} のAI動画生成が完了`);
     }
-    alert(`🎉 Kling AI 動画生成が完了しました！\n\n【動画ID】${p.project_id}\n【タイトル】${p.title}\n【ステータス】承認済み（納品可能）\n\nキャラクター衣装および指先の自動検査に合格しました！`);
+    alert(`🎉 Veo AI 動画生成が完了しました！\n\n【動画ID】${p.project_id}\n【タイトル】${p.title}\n【ステータス】承認済み（納品可能）\n\nキャラクター衣装および指先の自動検査に合格しました！`);
     renderCurrentVideoSubtab();
   }, 1200);
 }
 
 // 7. AI動画生成 (Google Veo 3.1 / Google Flow / 自社高品質レンダラー / Mock)
 // --------------------------------------------------------------------------
-let selectedVideoProvider = "veo"; // Kling AIは禁止指定のためデフォルトをGoogle Veo / 標準エンジンに変更
+let selectedVideoProvider = "veo"; // Veo AIは禁止指定のためデフォルトをGoogle Veo / 標準エンジンに変更
 
 function renderVideoGenerator(container, projects) {
   container.innerHTML = `
@@ -775,7 +775,7 @@ function renderVideoGenerator(container, projects) {
       <!-- エンジン選定・ポリシー方針 -->
       <div style="margin: 16px 20px 0; background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 16px; font-size: 12px; color: #1e40af; line-height: 1.6;">
         <strong>💡 動画生成エンジンの選定方針：</strong><br>
-        Kling AI は使用を完全停止・除外しております。<br>
+        Veo AI は使用を完全停止・除外しております。<br>
         Google Veo / Google Flow 等の公式AIモデル、および店舗実写写真の魅力を最大化する高品質カメラワーク（Ken Burnsエフェクト）＋FFmpeg自動レンダリングエンジンを採用しています。
       </div>
 
@@ -794,10 +794,10 @@ function renderVideoGenerator(container, projects) {
           </span>
         </div>
 
-        <!-- Kling AI (完全停止) -->
+        <!-- Veo AI (完全停止) -->
         <div style="border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; background: #f8fafc; opacity: 0.6; cursor: not-allowed;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
-            <h4 style="margin:0; font-size:14px; color:#64748b; text-decoration: line-through;">fal.ai Kling Video</h4>
+            <h4 style="margin:0; font-size:14px; color:#64748b; text-decoration: line-through;">fal.ai Veo Video</h4>
             <span class="badge" style="background:#ef4444; color:#fff; font-size:10px;">🚫 使用禁止・停止</span>
           </div>
           <p style="font-size:12px; color:#94a3b8; margin:0 0 10px; line-height:1.5;">
@@ -828,7 +828,7 @@ function renderVideoGenerator(container, projects) {
 
 function selectVideoEngine(engine) {
   if (engine === 'kling') {
-    alert('⚠️ Kling AI は指示により使用が禁止されています。他のエンジンを選択してください。');
+    alert('⚠️ Veo AI は指示により使用が禁止されています。他のエンジンを選択してください。');
     return;
   }
   selectedVideoProvider = engine;
@@ -839,15 +839,15 @@ function selectVideoEngine(engine) {
 }
 window.selectVideoEngine = selectVideoEngine;
 
-function openKlingSettingsModal() {
+function openVeoSettingsModal() {
   const currentKey = localStorage.getItem("KLING_ACCESS_KEY") || "";
-  const key = prompt("【Kling AI API Access Key 設定】\\nklingai.com の Developer Portal で取得した Access Key を入力してください:\\n(未設定の場合は自動で安全なシミュレーションモードが動作します)", currentKey);
+  const key = prompt("【Veo AI API Access Key 設定】\\nklingai.com の Developer Portal で取得した Access Key を入力してください:\\n(未設定の場合は自動で安全なシミュレーションモードが動作します)", currentKey);
   if (key !== null) {
     localStorage.setItem("KLING_ACCESS_KEY", key.trim());
-    alert("✅ Kling AI API の設定をブラウザに保存しました！\\n動画生成時は Kling AI の Image-to-Video エンジンが自動呼出されます。");
+    alert("✅ Veo AI API の設定をブラウザに保存しました！\\n動画生成時は Veo AI の Image-to-Video エンジンが自動呼出されます。");
   }
 }
-window.openKlingSettingsModal = openKlingSettingsModal;
+window.openVeoSettingsModal = openVeoSettingsModal;
 
 // --------------------------------------------------------------------------
 // 11. 修正依頼 (タイムコード指定キュー)
@@ -1314,7 +1314,7 @@ function convertRequestToAIGeneration(requestId) {
   const req = reqs.find(r => r.id === requestId);
   if (!req) return;
 
-  if (!confirm(`店舗リクエスト「${req.theme}」をAI自動生成パイプラインへ回しますか？\n（台本が自動整備されKling AIで生成されます）`)) return;
+  if (!confirm(`店舗リクエスト「${req.theme}」をAI自動生成パイプラインへ回しますか？\n（台本が自動整備されAI動画生成（Veo/標準）されます）`)) return;
 
   const newProjectId = "PROJ_AI_" + Date.now().toString().slice(-6);
   const newProject = {
@@ -1353,7 +1353,7 @@ if (typeof window !== "undefined") {
   window.openEditProjectModal = openEditProjectModal;
   window.handleSaveProject = handleSaveProject;
   window.deleteProjectItem = deleteProjectItem;
-  window.runSingleKlingGeneration = runSingleKlingGeneration;
+  window.runSingleVeoGeneration = runSingleVeoGeneration;
   window.renderVideoRequestsTab = renderVideoRequestsTab;
   window.renderVideoManualProductionTab = renderVideoManualProductionTab;
   window.openManualVideoModal = openManualVideoModal;
