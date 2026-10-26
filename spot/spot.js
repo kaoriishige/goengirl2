@@ -528,22 +528,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 let activeRegisteredSpotId = '';
 
-// 💡 店舗の自動セッション復元（URLパラメータなしアクセスでも直近データを自動検知して復元）
+// 💡 店舗の自動セッション復元（URLパラメータ ?spot_id= 指定時のみ復元）
 function autoRestoreRecentSpotSession() {
   try {
     const urlParams = new URLSearchParams(window.location.search);
     const targetSpotId = urlParams.get('spot_id') || urlParams.get('id') || '';
+    if (!targetSpotId) {
+      // パラメータなしアクセス時：新規登録のため過去の登録データや初期データは自動反映しない
+      return;
+    }
     const spots = getStoredSpots();
     if (!spots || spots.length === 0) return;
 
-    let spot = null;
-    if (targetSpotId) {
-      spot = spots.find(s => s.spot_id === targetSpotId || s.management_token === targetSpotId);
-    } else {
-      // パラメータなしアクセス時：直近の登録店舗（サクセス研究社など）を自動検知
-      spot = spots[0];
-    }
-
+    const spot = spots.find(s => s.spot_id === targetSpotId || s.management_token === targetSpotId);
     if (!spot) return;
 
     activeRegisteredSpotId = spot.spot_id;
