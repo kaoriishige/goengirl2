@@ -240,6 +240,17 @@ function getAllNetworkSpotsForPartner() {
     }
   } catch (_) {}
 
+  // 2.1 goen_spot_portal_db_v1 (ポータル共通DB)
+  try {
+    const raw = localStorage.getItem('goen_spot_portal_db_v1');
+    if (raw) {
+      const db = JSON.parse(raw);
+      if (db && Array.isArray(db.spots)) {
+        db.spots.forEach(addSpot);
+      }
+    }
+  } catch (_) {}
+
   // 3. デフォルトシード
   DEFAULT_NETWORK_SEED_SPOTS.forEach(addSpot);
 

@@ -211,6 +211,38 @@ async function saveSpotRegistrationsToCloud(spots) {
 window.saveSpotRegistrationsToCloud = saveSpotRegistrationsToCloud;
 
 /**
+ * 🛡️ スポットデータ合成ヘルパー：写真データ（Base64）を最優先で保護
+ * クラウドから軽量化版や空データが届いても、ローカルの高解像度写真を絶対に上書き消去しない
+ */
+function mergeSpotRecords(prev, curr) {
+  if (!prev) return curr;
+  if (!curr) return prev;
+  const merged = { ...prev, ...curr };
+  
+  if (Array.isArray(prev.assets) && prev.assets.length > 0) {
+    if (!Array.isArray(curr.assets) || curr.assets.length === 0) {
+      merged.assets = prev.assets;
+    } else {
+      merged.assets = curr.assets.map((currAst, aIdx) => {
+        if (!currAst) return currAst;
+        const prevAst = prev.assets.find(pa => 
+          pa && (
+            (pa.asset_id && currAst.asset_id && pa.asset_id === currAst.asset_id) || 
+            (pa.original_name && currAst.original_name && pa.original_name === currAst.original_name) ||
+            (pa.slot !== undefined && currAst.slot !== undefined && pa.slot === currAst.slot)
+          )
+        ) || prev.assets[aIdx];
+        if (prevAst && prevAst.dataUrl && (!currAst.dataUrl || currAst.dataUrl.length < prevAst.dataUrl.length)) {
+          return { ...currAst, dataUrl: prevAst.dataUrl };
+        }
+        return currAst;
+      });
+    }
+  }
+  return merged;
+}
+
+/**
  * 🔄 クラウド（Firestore）から最新データを直接フェッチして画面に即時反映
  */
 async function fetchSpotsFromCloud() {
@@ -221,31 +253,32 @@ async function fetchSpotsFromCloud() {
     console.log('🔄 [CloudSync] Firestore shared_network_spots 全ドキュメント直接取得中...');
     const snapshot = await db.collection('shared_network_spots').get();
     const cloudSpots = [];
+    // 個別ドキュメント（フル写真データ保持）を後に処理して優先
+    const masterDocs = [];
+    const individualDocs = [];
     snapshot.forEach(doc => {
+      if (doc.id === 'master') masterDocs.push(doc);
+      else individualDocs.push(doc);
+    });
+
+    masterDocs.forEach(doc => {
       const d = doc.data();
-      if (doc.id === 'master') {
-        if (Array.isArray(d.spots)) {
-          cloudSpots.push(...d.spots);
-        }
-      } else if (d && d.spot_id) {
-        cloudSpots.push(d);
-      }
+      if (Array.isArray(d.spots)) cloudSpots.push(...d.spots);
+    });
+    individualDocs.forEach(doc => {
+      const d = doc.data();
+      if (d && d.spot_id) cloudSpots.push(d);
     });
 
     if (cloudSpots.length > 0) {
-      // 重複排除＆マージ
+      // 重複排除＆写真保護マージ
       const local = getLocalSpotRegistrations();
       const map = new Map();
       local.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
       cloudSpots.forEach(s => { 
         if (s && s.spot_id && !isObsoleteDemoSpot(s)) {
-          const prev = map.get(s.spot_id) || {};
-          const mergedItem = { ...prev, ...s };
-          // ローカルの写真素材（Base64等）が存在し、クラウド側が空配列の場合はローカル写真を最優先で保護
-          if (Array.isArray(prev.assets) && prev.assets.length > 0 && (!Array.isArray(s.assets) || s.assets.length === 0)) {
-            mergedItem.assets = prev.assets;
-          }
-          map.set(s.spot_id, mergedItem);
+          const prev = map.get(s.spot_id);
+          map.set(s.spot_id, mergeSpotRecords(prev, s));
         }
       });
       const merged = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));
@@ -296,15 +329,20 @@ function initCloudRealtimeSync() {
     if (isSavingToCloud) return;
     if (!snapshot || snapshot.empty) return;
     const cloudSpots = [];
+    const masterDocs = [];
+    const individualDocs = [];
     snapshot.forEach(doc => {
+      if (doc.id === 'master') masterDocs.push(doc);
+      else individualDocs.push(doc);
+    });
+
+    masterDocs.forEach(doc => {
       const d = doc.data();
-      if (doc.id === 'master') {
-        if (Array.isArray(d.spots)) {
-          cloudSpots.push(...d.spots);
-        }
-      } else if (d && d.spot_id) {
-        cloudSpots.push(d);
-      }
+      if (Array.isArray(d.spots)) cloudSpots.push(...d.spots);
+    });
+    individualDocs.forEach(doc => {
+      const d = doc.data();
+      if (d && d.spot_id) cloudSpots.push(d);
     });
 
     if (cloudSpots.length > 0) {
@@ -313,7 +351,8 @@ function initCloudRealtimeSync() {
       local.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
       cloudSpots.forEach(s => { 
         if (s && s.spot_id && !isObsoleteDemoSpot(s)) {
-          map.set(s.spot_id, { ...(map.get(s.spot_id) || {}), ...s });
+          const prev = map.get(s.spot_id);
+          map.set(s.spot_id, mergeSpotRecords(prev, s));
         }
       });
       const merged = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));
@@ -1227,15 +1266,29 @@ function renderModalSpotBody(s, p, permissions, spotId) {
           </label>
         </div>
       ` : `
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
           ${s.assets.map((ast, idx) => {
             const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
             const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || `写真 ${idx+1}`);
             const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
+            const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/')));
             return `
               <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
-                <div style="width: 100%; height: 75px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
-                  <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.open('${escapeHtml(src)}', '_blank')" title="クリックで拡大表示">
+                <div style="width: 100%; height: 78px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
+                  ${hasImage ? `
+                    <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.open('${escapeHtml(src)}', '_blank')" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" title="クリックで拡大表示">
+                    <div style="display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; color:#64748b; font-size:10px; padding:4px;">
+                      <span style="font-size:18px;">📷</span>
+                      <span style="font-size:9px; font-weight:700;">画像ロード中</span>
+                    </div>
+                  ` : `
+                    <label style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#fff7ed; color:#c2410c; cursor:pointer; padding:4px; margin:0; border: 1.5px dashed #f97316; border-radius: 4px;" title="クリックして画像を設定">
+                      <span style="font-size:18px;">📷</span>
+                      <span style="font-size:9.5px; font-weight:800; line-height:1.2;">写真を選択</span>
+                      <span style="font-size:8px; color:#ea580c;">未アップロード</span>
+                      <input type="file" accept="image/*" style="display:none;" onchange="window.handleSpotPhotoReplace('${escapeHtml(s.spot_id || spotId)}', '${escapeHtml(String(astId))}', event)">
+                    </label>
+                  `}
                 </div>
                 <div style="font-size: 10.5px; font-weight: 700; color: #1e293b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
 ${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; background: #f0fdf4; border-radius: 3px; padding: 2px 4px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(ast.comment || ast.caption)}">${escapeHtml(ast.comment || ast.caption)}</div>` : ''}

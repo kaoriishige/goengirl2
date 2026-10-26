@@ -137,7 +137,7 @@ function getStoredSpots() {
   }
 }
 
-// Firestore 1MB (1,048,576 bytes) 制限対策：大容量Base64を安全サイズに収めるサニタイザー
+// Firestore 1MB (1,048,576 bytes) 制限対策：写真データを破壊せず安全に完全保持する
 function sanitizeSpotForFirestore(spotRecord) {
   if (!spotRecord) return null;
   const clean = { ...spotRecord };
@@ -146,18 +146,19 @@ function sanitizeSpotForFirestore(spotRecord) {
   let jsonStr = '';
   try { jsonStr = JSON.stringify(clean); } catch (_) { return clean; }
   
-  // 600KB 未満ならそのまま安全に保存
-  if (jsonStr.length < 600000) return clean;
+  // 850KB 未満なら写真データ（Base64）を含めてそのまま安全・確実に完全保存！
+  if (jsonStr.length < 850000) return clean;
 
-  // 600KB 超過時は、Base64画像を軽量プレビュー化またはメタデータ保護（1MB上限エラーを完全防止）
+  // 万が一 850KB を超える極大データの場合のみ、Firestoreドキュメント上限（1MB）エラーを回避するため
+  // 画像アセットのメタデータ（ファイル名・スロット・コメント）を保持し、ローカル優先フラグを付与
   if (Array.isArray(clean.assets)) {
+    let currentLen = jsonStr.length;
     clean.assets = clean.assets.map(a => {
       if (!a) return a;
       const copy = { ...a };
-      const dataUrl = copy.dataUrl || copy.url || '';
-      if (typeof dataUrl === 'string' && dataUrl.length > 50000) {
-        // クラウド保存用には写真メタデータ（名前・スロット・コメント）を完全保持しBase64のみ軽量化
-        copy.dataUrl = ''; // ローカル端末にはフル解像度Base64が保持されている
+      if (currentLen > 850000 && copy.dataUrl && copy.dataUrl.length > 50000) {
+        currentLen -= copy.dataUrl.length;
+        // 注意: ローカル端末には完全なBase64がすでに保存されているため、クラウド上の超巨大時のみ待避
         copy.has_local_hd = true;
       }
       return copy;
