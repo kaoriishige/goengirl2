@@ -2611,6 +2611,8 @@ function normalizeSpotObject(raw) {
     contact_phone,
     contact_email,
     video_wish: raw.video_wish || '',
+    video_plans: Array.isArray(raw.video_plans) ? raw.video_plans : [],
+    video_count: raw.video_count || (Array.isArray(raw.video_plans) ? raw.video_plans.length : 1),
     main_feature: raw.main_feature || '',
     hook_type: raw.hook_type || '',
     feature_points: raw.feature_points || '',
@@ -2814,12 +2816,28 @@ ${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; 
                     </span>
                     <span style="font-size: 11px; background: #d97706; color: #fff; padding: 2px 8px; border-radius: 999px; font-weight: 700;">店舗ご指定内容</span>
                   </h4>
-                  ${s.video_wish ? `
+                  <!-- 動画制作プラン（最大3本）の表示 -->
+                  ${(s.video_plans && s.video_plans.length > 0) ? `
+                    <div style="margin-bottom: 12px;">
+                      <strong style="color: #0747a6; font-size: 13px; display: block; margin-bottom: 6px;">🎬 制作予定の紹介動画（全 ${s.video_plans.length} 本・上限3本）:</strong>
+                      <div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${s.video_plans.map((vp, vIdx) => `
+                          <div style="background: #fff; border: 1.5px solid #bfdbfe; border-radius: 6px; padding: 10px 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                              <span style="font-size: 11.5px; background: #0052cc; color: #fff; font-weight: 800; padding: 2px 8px; border-radius: 4px;">🎬 動画${vp.video_index || (vIdx+1)}</span>
+                              <strong style="color: #1e40af; font-size: 13px;">${escapeHtmlSafe(vp.theme || 'テーマ未設定')}</strong>
+                            </div>
+                            ${vp.wish ? `<p style="margin: 4px 0 0; font-size: 12.5px; color: #374151; line-height: 1.5; white-space: pre-wrap;"><strong>ご要望:</strong> ${escapeHtmlSafe(vp.wish)}</p>` : '<span style="font-size: 11.5px; color: #64748b;">（自由要望なし・公式情報より自動構成）</span>'}
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : (s.video_wish ? `
                     <div style="background: #fff; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px;">
                       <strong style="color: #b45309; font-size: 12px; display: block; margin-bottom: 4px;">🎬 こんな紹介動画にしたい（自由記入・ご要望）:</strong>
                       <p style="margin: 0; font-size: 13px; color: #1e293b; line-height: 1.6; white-space: pre-wrap;">${escapeHtmlSafe(s.video_wish)}</p>
                     </div>
-                  ` : ''}
+                  ` : '')}
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; font-size: 12px;">
                     ${s.main_feature ? `
                       <div style="background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fed7aa;">

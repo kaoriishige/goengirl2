@@ -1267,10 +1267,10 @@ async function submitInvitationRegistration(event) {
 
   const video_wish = document.getElementById('invite-video-wish')?.value.trim() || '';
 
-  // 画像スロット1〜6の収集および画像圧縮（5枚・6枚すべてBase64保存）
-  const slotAssets = [];
-  const imageSlots = [];
-  const slotLabels = {
+  // 動画3本分の制作データ（テーマ、ご要望、写真）の収集および画像圧縮（上限3本）
+  const videoPlans = [];
+  const allSlotAssets = [];
+  const defaultSlotLabels = {
     1: '店舗外観・入り口',
     2: '店内・空間',
     3: '看板メニュー・名物',
@@ -1279,49 +1279,75 @@ async function submitInvitationRegistration(event) {
     6: '予備・アクセス案内'
   };
 
-  for (let i = 1; i <= 6; i++) {
-    const fileInput = document.querySelector(`.invite-image-file[data-slot="${i}"]`);
-    const commentInput = document.querySelector(`.invite-image-comment[data-slot="${i}"]`);
-    const comment = commentInput ? commentInput.value.trim() : '';
-    const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+  for (let vIdx = 1; vIdx <= 3; vIdx++) {
+    const themeInput = document.querySelector(`.video-plan-theme[data-video-index="${vIdx}"]`);
+    const wishInput = document.querySelector(`.video-plan-wish[data-video-index="${vIdx}"]`);
+    const theme = themeInput ? themeInput.value.trim() : '';
+    const wish = wishInput ? wishInput.value.trim() : '';
 
-    if (file) {
-      try {
-        const compressedDataUrl = await compressSpotImage(file, 1000, 0.75);
-        const slotTitle = slotLabels[i] || `シーン${i}`;
-        const assetId = 'AST_' + Date.now() + '_' + i + '_' + Math.random().toString(36).substr(2, 5);
-        const assetObj = {
-          asset_id: assetId,
-          slot: i,
-          slot_label: slotTitle,
-          original_name: file.name,
-          caption: comment ? `【${slotTitle}】${comment}` : `【${slotTitle}】${file.name}`,
-          comment: comment,
-          dataUrl: compressedDataUrl,
-          uploaded_at: new Date().toISOString()
-        };
-        slotAssets.push(assetObj);
-        imageSlots.push({
-          slot: i,
-          slot_label: slotTitle,
-          fileName: file.name,
-          comment: comment || '（コメントなし）'
+    const currentPlanImages = [];
+    let hasPlanData = Boolean(theme || wish);
+
+    for (let sIdx = 1; sIdx <= 6; sIdx++) {
+      const fileInput = document.querySelector(`.invite-image-file[data-video-index="${vIdx}"][data-slot="${sIdx}"]`) ||
+                        (vIdx === 1 ? document.querySelector(`.invite-image-file[data-slot="${sIdx}"]`) : null);
+      const commentInput = document.querySelector(`.invite-image-comment[data-video-index="${vIdx}"][data-slot="${sIdx}"]`) ||
+                           (vIdx === 1 ? document.querySelector(`.invite-image-comment[data-slot="${sIdx}"]`) : null);
+      const comment = commentInput ? commentInput.value.trim() : '';
+      const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+      if (file) {
+        hasPlanData = true;
+        try {
+          const compressedDataUrl = await compressSpotImage(file, 800, 0.65);
+          const slotTitle = defaultSlotLabels[sIdx] || `シーン${sIdx}`;
+          const assetId = 'AST_' + Date.now() + '_v' + vIdx + '_s' + sIdx + '_' + Math.random().toString(36).substr(2, 4);
+          const assetObj = {
+            asset_id: assetId,
+            video_index: vIdx,
+            slot: sIdx,
+            slot_label: `動画${vIdx}-${slotTitle}`,
+            original_name: file.name,
+            caption: comment ? `【動画${vIdx}】${comment}` : `【動画${vIdx}: ${slotTitle}】${file.name}`,
+            comment: comment,
+            dataUrl: compressedDataUrl,
+            uploaded_at: new Date().toISOString()
+          };
+          allSlotAssets.push(assetObj);
+          currentPlanImages.push({
+            slot: sIdx,
+            slot_label: slotTitle,
+            fileName: file.name,
+            comment: comment || '（コメントなし）'
+          });
+        } catch (err) {
+          console.warn(`動画${vIdx}スロット${sIdx}圧縮エラー:`, err);
+        }
+      } else if (comment) {
+        hasPlanData = true;
+        currentPlanImages.push({
+          slot: sIdx,
+          slot_label: defaultSlotLabels[sIdx] || `シーン${sIdx}`,
+          fileName: `画像${sIdx}`,
+          comment: comment
         });
-      } catch (err) {
-        console.warn(`画像スロット${i}の圧縮保存失敗:`, err);
       }
-    } else if (comment) {
-      imageSlots.push({
-        slot: i,
-        slot_label: slotLabels[i] || `シーン${i}`,
-        fileName: `画像${i}`,
-        comment: comment
+    }
+
+    if (hasPlanData || vIdx === 1) {
+      videoPlans.push({
+        video_index: vIdx,
+        theme: theme || (vIdx === 1 ? '総合案内・代表名物編' : `動画${vIdx}（テーマ未設定）`),
+        wish: wish,
+        images: currentPlanImages
       });
     }
   }
 
-  // 任意アップロード画像とスロット画像の統合
-  const finalAssets = [...slotAssets, ...pendingRegistrationAssets];
+  // 任意アップロード画像と全動画スロット画像の統合
+  const finalAssets = [...allSlotAssets, ...pendingRegistrationAssets];
+  const video1Wish = videoPlans[0]?.wish || '';
+  const video1Images = videoPlans[0]?.images || [];
 
   const payload = {
     spot_id: spotId,
@@ -1333,8 +1359,10 @@ async function submitInvitationRegistration(event) {
     address,
     category,
     experience,
-    video_wish,
-    images: imageSlots,
+    video_wish: video1Wish,
+    images: video1Images,
+    video_plans: videoPlans,
+    video_count: videoPlans.length,
     main_feature,
     hook_type,
     feature_points,
@@ -2068,14 +2096,13 @@ window.saveSpotProfile = saveSpotProfile;
 window.toggleSpotPublication = toggleSpotPublication;
 
 function bindInviteSlotImagePreviews() {
-  for (let i = 1; i <= 6; i++) {
-    const fileInput = document.querySelector(`.invite-image-file[data-slot="${i}"]`);
-    if (!fileInput) continue;
+  const allFileInputs = document.querySelectorAll('.invite-image-file');
+  allFileInputs.forEach(fileInput => {
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
-        const dataUrl = await compressSpotImage(file, 300, 0.7);
+        const dataUrl = await compressSpotImage(file, 300, 0.65);
         let previewBox = fileInput.parentElement.querySelector('.slot-thumb-preview');
         if (!previewBox) {
           previewBox = document.createElement('div');
@@ -2084,10 +2111,36 @@ function bindInviteSlotImagePreviews() {
           fileInput.parentElement.insertBefore(previewBox, fileInput.nextSibling);
         }
         previewBox.innerHTML = `
-          <img src="${dataUrl}" style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #16a34a;">
+          <img src="${dataUrl}" style="width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid #16a34a;">
           <span style="font-size: 11px; color: #166534; font-weight: 700;">✅ ${file.name} を選択中</span>
         `;
       } catch (_) {}
     });
+  });
+}
+
+
+// 動画制作プラン（最大3本）のタブ切り替え関数
+function switchVideoPlanTab(targetIndex) {
+  for (let i = 1; i <= 3; i++) {
+    const panel = document.getElementById('video-plan-panel-' + i);
+    const btn = document.querySelector(`.video-tab-toggle[data-target="video-plan-${i}"]`);
+    if (panel) {
+      panel.style.display = (i === targetIndex) ? 'block' : 'none';
+    }
+    if (btn) {
+      if (i === targetIndex) {
+        btn.classList.add('active');
+        btn.style.background = '#0052cc';
+        btn.style.color = '#fff';
+        btn.style.border = 'none';
+      } else {
+        btn.classList.remove('active');
+        btn.style.background = '#f1f5f9';
+        btn.style.color = '#475569';
+        btn.style.border = '1px solid #cbd5e1';
+      }
+    }
   }
 }
+window.switchVideoPlanTab = switchVideoPlanTab;
