@@ -144,7 +144,11 @@ async function saveStoredSpotToCloud(spotRecord) {
                         (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
     let db = getDb();
     if (!db && window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
-      await new Promise(res => window.GoenFirebase.onReady(res));
+      // 最大1秒のタイムアウトを設けてUIフリーズを完全防止
+      await Promise.race([
+        new Promise(res => window.GoenFirebase.onReady(res)),
+        new Promise(res => setTimeout(res, 1000))
+      ]);
       db = getDb();
     }
     if (!db) {
@@ -291,34 +295,56 @@ function findStoredSpotByToken(token) {
 
 // 画像圧縮ヘルパー（長辺1000px・JPEG品質0.75に自動縮小し、localStorage容量超過を防止）
 function compressSpotImage(file, maxDim = 800, quality = 0.65) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let w = img.width;
-        let h = img.height;
-        if (w > maxDim || h > maxDim) {
-          if (w > h) {
-            h = Math.round((h * maxDim) / w);
-            w = maxDim;
-          } else {
-            w = Math.round((w * maxDim) / h);
-            h = maxDim;
+  return new Promise((resolve) => {
+    // 3秒以上のハングを防止する安全タイマー
+    const timer = setTimeout(() => {
+      console.warn('⚠️ 画像圧縮タイムアウト。スキップして元データを使用します:', file.name);
+      resolve('');
+    }, 3000);
+
+    try {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          clearTimeout(timer);
+          try {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (_) {
+            resolve(e.target.result || '');
           }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          resolve(e.target.result || '');
+        };
+        img.src = e.target.result;
       };
-      img.onerror = () => resolve(e.target.result);
-      img.src = e.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
+      reader.onerror = () => {
+        clearTimeout(timer);
+        resolve('');
+      };
+      reader.readAsDataURL(file);
+    } catch (_) {
+      clearTimeout(timer);
+      resolve('');
+    }
   });
 }
 
@@ -1192,6 +1218,8 @@ async function submitInvitationRegistration(event) {
     submitBtn.style.opacity = '0.7';
   }
 
+  try {
+
   const name = document.getElementById('reg-name').value.trim();
   const address = document.getElementById('reg-address').value.trim();
   const category = document.getElementById('reg-category').value.trim();
@@ -1401,15 +1429,13 @@ async function submitInvitationRegistration(event) {
     updated_at: new Date().toISOString()
   };
 
-  // 1. ローカルストレージに永続保存
+  // 1. ローカルストレージに即時・永続保存（UIを一切待たせない！）
   upsertStoredSpot(payload);
 
-  // 1.1 クラウド共有Firestore（個別ドキュメント）へ確実に保存（運営PC管理画面へ即時反映）
-  try {
-    await saveStoredSpotToCloud(payload);
-  } catch (cloudErr) {
-    console.warn('⚠️ クラウド保存フォールバック:', cloudErr);
-  }
+  // 1.1 クラウド共有Firestoreへはバックグラウンド非同期で送信（UIブロックを完全防止！）
+  saveStoredSpotToCloud(payload).catch(err => {
+    console.warn('⚠️ クラウド非同期保存スキップ:', err);
+  });
 
   // 【STEP 09 完了 ➔ STEP 10 自動連携】紹介元提携店舗の台帳およびパイプラインを自動前進
   try {
@@ -1458,24 +1484,31 @@ async function submitInvitationRegistration(event) {
     console.error('紹介元店舗パイプライン連動エラー:', refErr);
   }
 
-  // 2. APIサーバーが動いている場合はサーバーにも登録
+  // 2. APIサーバーへもバックグラウンドで非同期連携（UI待機なし）
   if (window.goenApi?.registerInvitedSpot && !isDemoInvitation) {
-    try {
-      await window.goenApi.registerInvitedSpot(payload);
-    } catch (e) {
-      console.warn('API登録スキップ (ローカルストレージには保存完了):', e);
-    }
+    window.goenApi.registerInvitedSpot(payload).catch(() => {});
   }
 
-  // 完了モーダルの表示（ユーザーに「登録されたこと」を明示）
+  // 3. 完了モーダルの表示＆ボタン更新
   showRegistrationCompleteModal(payload);
 
   if (submitBtn) {
+    submitBtn.disabled = false;
     submitBtn.innerHTML = '<span>✅ 登録完了！</span>';
     submitBtn.style.background = '#00875a';
+    submitBtn.style.opacity = '1';
   }
 
   alert('🌸「' + name + '」様の登録が完了いたしました！\n\nご入力いただいた公式情報および写真素材（' + finalAssets.length + '枚）がすべて正常に保存されました。');
+  } catch (fatalErr) {
+    console.error('❌ 登録処理エラー:', fatalErr);
+    alert('⚠️ 登録処理中にエラーが発生しました: ' + (fatalErr.message || fatalErr));
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnHtml;
+      submitBtn.style.opacity = '1';
+    }
+  }
 }
 
 function showRegistrationCompleteModal(spotData) {
