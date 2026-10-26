@@ -44,7 +44,7 @@
         const spots = JSON.parse(raw);
         if (!Array.isArray(spots)) return;
         spots.forEach(ls => {
-          if (!ls || ls.spot_id === 'master' || ls.name === 'サクセス研究社' || ls.spot_id === 'FAC_C001' || ls.spot_id === 'C001') return;
+          if (!ls || ls.spot_id === 'master' || ls.spot_id === 'FAC_C001' || ls.spot_id === 'C001') return;
           const exists = this.data.networkSpots.some(s => 
             (ls.spot_id && s.spot_id === ls.spot_id) || 
             (ls.spot_id && s.docId === ls.spot_id) ||

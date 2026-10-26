@@ -397,6 +397,19 @@ function upsertStoredSpot(spotRecord) {
   } else {
     spots.unshift(spotRecord);
   }
+
+  // 過去に削除されたIDリストから除外して確実に復活させる（ゾンビ判定による除外を防止）
+  try {
+    const rawDeleted = localStorage.getItem('goen_spot_deleted_ids_v1');
+    if (rawDeleted) {
+      let dIds = JSON.parse(rawDeleted);
+      if (Array.isArray(dIds)) {
+        dIds = dIds.filter(id => id !== spotRecord.spot_id);
+        localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(dIds));
+      }
+    }
+  } catch (_) {}
+
   saveStoredSpots(spots);
 
   // 他の連携ストレージ（goen_spot_portal_db_v1, participant_spot_profiles）には軽量メタデータのみ同期（容量オーバー防止）

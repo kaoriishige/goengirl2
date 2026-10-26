@@ -60,6 +60,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // 運営管理端末間リアルタイム同期 (PC・スマホ双方向完全同期)
+    match /shared_network_spots/{docId} {
+      allow read, write: if true;
+    }
+
     // 4. ポイント・スタンプ・チェックイン台帳（クライアント直接操作完全禁止・Cloud Run特権APIのみ）
     match /daily_checkins/{checkinId} {
       allow read: if isAuthenticated() && resource.data.user_id == request.auth.uid;
