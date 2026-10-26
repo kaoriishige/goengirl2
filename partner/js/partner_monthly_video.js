@@ -74,13 +74,10 @@ function renderPartnerMonthlyVideoSection() {
   const currentMonthStr = `${currentYear}-${String(currentMonthNum).padStart(2, "0")}`; // "2026-10"
   const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
 
-  // 3. プロジェクトデータの取得（本番用：架空デモ例題を排除し、正式納品された動画のみ取得）
+  // 3. プロジェクトデータの取得（本番用：実際に作成・納品された動画プロジェクトを取得）
   let rawProjects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
-  let projects = rawProjects.filter(p => !p.is_demo_delivery && p.delivery_type !== "PREVIEW_DEMO");
-  if (projects.length !== rawProjects.length && window.videoStore) {
-    window.videoStore.data.projects = (window.videoStore.data.projects || []).filter(p => !p.is_demo_delivery && p.delivery_type !== "PREVIEW_DEMO");
-    window.videoStore.save(window.videoStore.data);
-  }
+  // 古い固定モック動画（2026年9月以前のダミーなど）のみ除外
+  let projects = rawProjects.filter(p => p && (p.month === currentMonthStr || p.target_spot || p.status === "店舗確認待ち" || p.status === "納品済み"));
 
   const requests = window.videoStore ? window.videoStore.getRequests(storeId) : [];
 
