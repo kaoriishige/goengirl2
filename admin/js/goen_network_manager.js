@@ -141,7 +141,13 @@ function saveLocalSpotRegistrations(spots) {
   try {
     localStorage.setItem('goen_spot_initialized_v1', 'true');
     localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
-  } catch (_) {}
+  } catch (e) {
+    try {
+      localStorage.removeItem('goen_spot_portal_db_v1');
+      localStorage.removeItem('participant_spot_profiles');
+      localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+    } catch (_) {}
+  }
   // PC・スマホ間で全自動リアルタイム同期するため、Firestoreへも即座に自動保存
   saveSpotRegistrationsToCloud(spots);
 }
@@ -233,7 +239,13 @@ async function fetchSpotsFromCloud() {
       local.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
       cloudSpots.forEach(s => { 
         if (s && s.spot_id && !isObsoleteDemoSpot(s)) {
-          map.set(s.spot_id, { ...(map.get(s.spot_id) || {}), ...s });
+          const prev = map.get(s.spot_id) || {};
+          const mergedItem = { ...prev, ...s };
+          // ローカルの写真素材（Base64等）が存在し、クラウド側が空配列の場合はローカル写真を最優先で保護
+          if (Array.isArray(prev.assets) && prev.assets.length > 0 && (!Array.isArray(s.assets) || s.assets.length === 0)) {
+            mergedItem.assets = prev.assets;
+          }
+          map.set(s.spot_id, mergedItem);
         }
       });
       const merged = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));

@@ -191,7 +191,16 @@ function saveStoredSpots(spots) {
   try {
     localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(spots));
   } catch (e) {
-    console.error('紹介先スポットDB保存エラー:', e);
+    console.warn('⚠️ 紹介先スポットDB容量フォールバック実行:', e.message);
+    try {
+      // 一時キーや不要キャッシュを削除して再試行
+      localStorage.removeItem('goen_spot_portal_db_v1');
+      localStorage.removeItem('participant_spot_profiles');
+      localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(spots));
+    } catch (e2) {
+      console.error('❌ 保存致命的エラー:', e2);
+      alert('⚠️ ブラウザの保存容量がいっぱいです。不要なデータを整理するか別のブラウザでお試しください。');
+    }
   }
   // 全件個別同期
   if (Array.isArray(spots)) {
@@ -238,7 +247,16 @@ function initSpotCloudRealtimeSync() {
       const local = getStoredSpots();
       const map = new Map();
       local.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, s); });
-      cloudSpots.forEach(s => { if (s && s.spot_id) map.set(s.spot_id, { ...(map.get(s.spot_id) || {}), ...s }); });
+      cloudSpots.forEach(s => { 
+        if (s && s.spot_id) {
+          const prev = map.get(s.spot_id) || {};
+          const mergedItem = { ...prev, ...s };
+          if (Array.isArray(prev.assets) && prev.assets.length > 0 && (!Array.isArray(s.assets) || s.assets.length === 0)) {
+            mergedItem.assets = prev.assets;
+          }
+          map.set(s.spot_id, mergedItem);
+        }
+      });
       const merged = Array.from(map.values()).filter(s => s && s.name !== 'Success Shoken');
       try {
         localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(merged));
@@ -272,7 +290,7 @@ function findStoredSpotByToken(token) {
 }
 
 // 画像圧縮ヘルパー（長辺1000px・JPEG品質0.75に自動縮小し、localStorage容量超過を防止）
-function compressSpotImage(file, maxDim = 1000, quality = 0.75) {
+function compressSpotImage(file, maxDim = 800, quality = 0.65) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -319,16 +337,26 @@ function upsertStoredSpot(spotRecord) {
   }
   saveStoredSpots(spots);
 
-  // 他の連携ストレージ（goen_spot_portal_db_v1, participant_spot_profiles）にも全項目を同期
+  // 他の連携ストレージ（goen_spot_portal_db_v1, participant_spot_profiles）には軽量メタデータのみ同期（容量オーバー防止）
+  const lightRecord = { ...spotRecord };
+  if (Array.isArray(lightRecord.assets)) {
+    lightRecord.assets = lightRecord.assets.map(a => ({
+      asset_id: a.asset_id,
+      original_name: a.original_name,
+      caption: a.caption,
+      slot: a.slot,
+      slot_label: a.slot_label
+    }));
+  }
   try {
     const rawDb = localStorage.getItem('goen_spot_portal_db_v1');
     let db = rawDb ? JSON.parse(rawDb) : { spots: [] };
     if (!db.spots || !Array.isArray(db.spots)) db.spots = [];
     const pIdx = db.spots.findIndex(s => s.spot_id === spotRecord.spot_id || (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim()));
     if (pIdx >= 0) {
-      db.spots[pIdx] = { ...db.spots[pIdx], ...spotRecord, updated_at: new Date().toISOString() };
+      db.spots[pIdx] = { ...db.spots[pIdx], ...lightRecord, updated_at: new Date().toISOString() };
     } else {
-      db.spots.unshift(spotRecord);
+      db.spots.unshift(lightRecord);
     }
     localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
   } catch (_) {}
@@ -339,9 +367,9 @@ function upsertStoredSpot(spotRecord) {
     if (!Array.isArray(profs)) profs = [];
     const pfIdx = profs.findIndex(s => s.spot_id === spotRecord.spot_id || (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim()));
     if (pfIdx >= 0) {
-      profs[pfIdx] = { ...profs[pfIdx], ...spotRecord, updated_at: new Date().toISOString() };
+      profs[pfIdx] = { ...profs[pfIdx], ...lightRecord, updated_at: new Date().toISOString() };
     } else {
-      profs.unshift(spotRecord);
+      profs.unshift(lightRecord);
     }
     localStorage.setItem('participant_spot_profiles', JSON.stringify(profs));
   } catch (_) {}
@@ -1277,8 +1305,7 @@ async function submitInvitationRegistration(event) {
           slot: i,
           slot_label: slotTitle,
           fileName: file.name,
-          comment: comment || '（コメントなし）',
-          dataUrl: compressedDataUrl
+          comment: comment || '（コメントなし）'
         });
       } catch (err) {
         console.warn(`画像スロット${i}の圧縮保存失敗:`, err);
@@ -1419,6 +1446,8 @@ async function submitInvitationRegistration(event) {
     submitBtn.innerHTML = '<span>✅ 登録完了！</span>';
     submitBtn.style.background = '#00875a';
   }
+
+  alert('🌸「' + name + '」様の登録が完了いたしました！\n\nご入力いただいた公式情報および写真素材（' + finalAssets.length + '枚）がすべて正常に保存されました。');
 }
 
 function showRegistrationCompleteModal(spotData) {
