@@ -512,6 +512,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!currentToken) {
       showInvitationView();
       setupRegistrationDropzone();
+      // 💡 既存スポット情報の自動復元（URLパラメータ ?spot_id= または直近登録セッション）
+      autoRestoreRecentSpotSession();
       return;
     }
 
@@ -523,6 +525,99 @@ document.addEventListener('DOMContentLoaded', async () => {
     showInvitationView();
   }
 });
+
+let activeRegisteredSpotId = '';
+
+// 💡 店舗の自動セッション復元（URLパラメータなしアクセスでも直近データを自動検知して復元）
+function autoRestoreRecentSpotSession() {
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const targetSpotId = urlParams.get('spot_id') || urlParams.get('id') || '';
+    const spots = getStoredSpots();
+    if (!spots || spots.length === 0) return;
+
+    let spot = null;
+    if (targetSpotId) {
+      spot = spots.find(s => s.spot_id === targetSpotId || s.management_token === targetSpotId);
+    } else {
+      // パラメータなしアクセス時：直近の登録店舗（サクセス研究社など）を自動検知
+      spot = spots[0];
+    }
+
+    if (!spot) return;
+
+    activeRegisteredSpotId = spot.spot_id;
+    const hidEl = document.getElementById('reg-spot-id');
+    if (hidEl) hidEl.value = spot.spot_id;
+
+    // 基本情報の自動反映
+    const nameEl = document.getElementById('reg-name');
+    if (nameEl && !nameEl.value && spot.name) nameEl.value = spot.name;
+
+    const addrEl = document.getElementById('reg-address');
+    if (addrEl && !addrEl.value && spot.address) addrEl.value = spot.address;
+
+    const catEl = document.getElementById('reg-category');
+    if (catEl && !catEl.value && spot.category) catEl.value = spot.category;
+
+    const gmapEl = document.getElementById('reg-google-maps-url');
+    if (gmapEl && !gmapEl.value && spot.google_maps_url) gmapEl.value = spot.google_maps_url;
+
+    const instaEl = document.getElementById('reg-instagram-url');
+    if (instaEl && !instaEl.value && spot.instagram_url) instaEl.value = spot.instagram_url;
+
+    const offEl = document.getElementById('reg-official-url');
+    if (offEl && !offEl.value && spot.official_url) offEl.value = spot.official_url;
+
+    const xEl = document.getElementById('reg-x-url');
+    if (xEl && !xEl.value && spot.x_url) xEl.value = spot.x_url;
+
+    const tkEl = document.getElementById('reg-tiktok-url');
+    if (tkEl && !tkEl.value && spot.tiktok_url) tkEl.value = spot.tiktok_url;
+
+    const ytEl = document.getElementById('reg-youtube-url');
+    if (ytEl && !ytEl.value && spot.youtube_url) ytEl.value = spot.youtube_url;
+
+    const cNameEl = document.getElementById('reg-contact-name');
+    if (cNameEl && !cNameEl.value) cNameEl.value = spot.contact_person_name || spot.private_info?.contact_person_name || '';
+
+    const cRoleEl = document.getElementById('reg-contact-role');
+    if (cRoleEl && !cRoleEl.value) cRoleEl.value = spot.contact_person_role || spot.private_info?.contact_person_role || '';
+
+    const cEmailEl = document.getElementById('reg-contact-email');
+    if (cEmailEl && !cEmailEl.value) cEmailEl.value = spot.contact_email || spot.private_info?.contact_email || '';
+
+    const cPhoneEl = document.getElementById('reg-contact-phone');
+    if (cPhoneEl && !cPhoneEl.value) cPhoneEl.value = spot.contact_phone || spot.private_info?.contact_phone || '';
+
+    // 登録済み動画本数の判定
+    const plans = spot.video_plans || [];
+    const registeredCount = plans.length > 0 ? plans.length : (spot.is_video_ready || spot.video_wish ? 1 : 0);
+    const nextVideoIndex = Math.min(registeredCount + 1, 3);
+
+    // バナー表示
+    const banner = document.getElementById('spot-auto-resume-banner');
+    if (banner) {
+      banner.style.display = 'block';
+      const textEl = document.getElementById('spot-auto-resume-text');
+      const badgeEl = document.getElementById('spot-auto-resume-badge');
+      const subEl = document.getElementById('spot-auto-resume-sub');
+      if (textEl) textEl.textContent = `💡【自動復元】${spot.name} 様の登録情報を引き継ぎました`;
+      if (badgeEl) badgeEl.textContent = registeredCount >= 3 ? '全3本 登録済み' : `動画${nextVideoIndex}の素材登録へ`;
+      if (subEl) {
+        subEl.innerHTML = `現在 <strong>${registeredCount} / 3 本</strong> の素材を登録済みです。基本情報は自動入力されましたので、続けて【動画${nextVideoIndex}】の素材・ご要望をご登録いただけます。`;
+      }
+    }
+
+    // 次の動画タブを自動アクティブ化
+    if (nextVideoIndex <= 3 && typeof switchVideoPlanTab === 'function') {
+      switchVideoPlanTab(nextVideoIndex);
+    }
+  } catch (err) {
+    console.warn('自動復元スキップ:', err);
+  }
+}
+
 
 function applyOperatorInfoToDom() {
   const opEl = document.getElementById('operator-info-text');
@@ -1316,8 +1411,27 @@ async function submitInvitationRegistration(event) {
     experience = `【AI自動抽出モード】${urlSummary}の公式情報・口コミ・写真を解析し、公式キャラクターが魅力を最大化するショート動画台本を自動編成します。`;
   }
 
-  const spotId = 'SPOT_' + Date.now();
-  const managementToken = 'SPOT_TOKEN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
+  // 既存スポットIDの自動引き継ぎ判定（URLパラメータ、HIDDEN要素、またはセッション変数）
+  const urlSpotId = new URLSearchParams(window.location.search).get('spot_id') ||
+                    new URLSearchParams(window.location.search).get('id') || '';
+  const existingSpotId = document.getElementById('reg-spot-id')?.value ||
+                         activeRegisteredSpotId ||
+                         urlSpotId || '';
+
+  const allSpots = getStoredSpots();
+  let existingSpot = null;
+  if (existingSpotId) {
+    existingSpot = allSpots.find(s => s.spot_id === existingSpotId || s.management_token === existingSpotId);
+  } else {
+    // 同名店舗が既に登録されていれば自動引き継ぎ
+    existingSpot = allSpots.find(s => s.name === name);
+  }
+
+  const spotId = existingSpot?.spot_id || existingSpotId || ('SPOT_' + Date.now());
+  const managementToken = existingSpot?.management_token || ('SPOT_TOKEN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8));
+  activeRegisteredSpotId = spotId;
+  const hidEl = document.getElementById('reg-spot-id');
+  if (hidEl) hidEl.value = spotId;
 
   const main_feature = document.getElementById('reg-main-feature')?.value.trim() || '';
   const hook_custom_val = document.getElementById('reg-hook-custom')?.value.trim() || '';
@@ -1413,9 +1527,36 @@ async function submitInvitationRegistration(event) {
   }
 
   // 任意アップロード画像と全動画スロット画像の統合
-  const finalAssets = [...allSlotAssets, ...pendingRegistrationAssets];
-  const video1Wish = videoPlans[0]?.wish || '';
-  const video1Images = videoPlans[0]?.images || [];
+  let mergedAssets = [...allSlotAssets, ...pendingRegistrationAssets];
+  let mergedPlans = [...videoPlans];
+
+  if (existingSpot) {
+    // 1. 既存アセットの保持と上書き
+    const existingAssets = Array.isArray(existingSpot.assets) ? existingSpot.assets : [];
+    const newAssetKeys = new Set(mergedAssets.map(a => `${a.video_index || 1}_${a.slot || 0}`));
+    
+    // 既存アセットのうち、今回上書きされていないものをすべて残す
+    const preservedOldAssets = existingAssets.filter(oldA => {
+      const key = `${oldA.video_index || 1}_${oldA.slot || 0}`;
+      return !newAssetKeys.has(key);
+    });
+    mergedAssets = [...preservedOldAssets, ...mergedAssets];
+
+    // 2. 既存動画プランの保持とマージ
+    const existingPlans = Array.isArray(existingSpot.video_plans) ? existingSpot.video_plans : [];
+    const mergedPlanMap = new Map();
+    existingPlans.forEach(p => {
+      mergedPlanMap.set(p.video_index, p);
+    });
+    mergedPlans.forEach(p => {
+      mergedPlanMap.set(p.video_index, p);
+    });
+    mergedPlans = Array.from(mergedPlanMap.values()).sort((a, b) => a.video_index - b.video_index);
+  }
+
+  const finalAssets = mergedAssets;
+  const video1Wish = mergedPlans.find(p => p.video_index === 1)?.wish || '';
+  const video1Images = mergedPlans.find(p => p.video_index === 1)?.images || [];
 
   const payload = {
     spot_id: spotId,
@@ -1429,8 +1570,8 @@ async function submitInvitationRegistration(event) {
     experience,
     video_wish: video1Wish,
     images: video1Images,
-    video_plans: videoPlans,
-    video_count: videoPlans.length,
+    video_plans: mergedPlans,
+    video_count: mergedPlans.length,
     main_feature,
     hook_type,
     feature_points,
@@ -1464,8 +1605,8 @@ async function submitInvitationRegistration(event) {
     network_status: 'ACTIVE',
     category_type: 'STORE_NOMINATED',
     is_video_ready: true, // URLと許諾により即座にAI動画パイプラインで生成可能
-    created_at: new Date().toISOString(),
-    registered_at: new Date().toISOString(),
+    created_at: existingSpot?.created_at || new Date().toISOString(),
+    registered_at: existingSpot?.registered_at || new Date().toISOString(),
     updated_at: new Date().toISOString()
   };
 
@@ -1538,8 +1679,6 @@ async function submitInvitationRegistration(event) {
     submitBtn.style.background = '#00875a';
     submitBtn.style.opacity = '1';
   }
-
-  alert('🌸「' + name + '」様の登録が完了いたしました！\n\nご入力いただいた公式情報および写真素材（' + finalAssets.length + '枚）がすべて正常に保存されました。');
   } catch (fatalErr) {
     console.error('❌ 登録処理エラー:', fatalErr);
     alert('⚠️ 登録処理中にエラーが発生しました: ' + (fatalErr.message || fatalErr));
@@ -1581,6 +1720,13 @@ function showRegistrationCompleteModal(spotData) {
   const emailEl = document.getElementById('modal-complete-spot-email');
   if (emailEl) emailEl.textContent = spotData.contact_email || '未設定';
 
+  // 貴店専用の追加登録・素材ご提供URL（全自動ID紐付け）
+  const dedicatedUrl = window.location.origin + window.location.pathname.replace(/\/+$/, '') + '/?spot_id=' + encodeURIComponent(spotData.spot_id || '');
+  const dedicatedUrlEl = document.getElementById('modal-complete-dedicated-url');
+  if (dedicatedUrlEl) {
+    dedicatedUrlEl.textContent = dedicatedUrl;
+  }
+
   // 掲載停止URLの設定
   const stopUrl = `stop.html?spot_id=${encodeURIComponent(spotData.spot_id || '')}`;
   const stopBtn = document.getElementById('modal-complete-stop-btn');
@@ -1601,6 +1747,12 @@ function showRegistrationCompleteModal(spotData) {
       `・登録URL: ${urlSummary}\n` +
       `・ご連絡先Email: ${spotData.contact_email}\n` +
       `${spotData.contact_phone ? `・お電話番号: ${spotData.contact_phone}\n` : ''}\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `【🎬 動画2・動画3の追加登録（上限3本まで無料）】\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `貴店専用の素材追加URL:\n` +
+      `${dedicatedUrl}\n\n` +
+      `※基本情報は引き継がれます。後からでもこちらのURLからいつでも写真や動画のご要望を追加いただけます。\n\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `【登録内容の変更について】\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
@@ -1634,9 +1786,44 @@ function closeRegistrationCompleteModal() {
   if (modal) {
     modal.classList.remove('show');
   }
-  // フォームを送信済み状態に
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// 🎬 残り枠（動画2・動画3）の全自動継続登録導線
+window.continueToNextVideoPlan = function(nextIndex) {
+  closeRegistrationCompleteModal();
+  if (typeof switchVideoPlanTab === 'function') {
+    switchVideoPlanTab(nextIndex);
+  }
+  const tabEl = document.querySelector('.video-plans-tab-wrapper') ||
+                document.getElementById('video-plan-panel-' + nextIndex) ||
+                document.querySelector(`[data-target="video-plan-${nextIndex}"]`);
+  if (tabEl) {
+    tabEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  const submitBtn = document.getElementById('reg-submit-btn');
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = `<span>🚀</span> 【動画${nextIndex}】の素材・ご要望を登録する`;
+    submitBtn.style.background = '#2563eb';
+    submitBtn.style.opacity = '1';
+  }
+};
+
+// 📋 貴店専用URLのワンクリックコピー
+window.copySpotDedicatedUrl = function() {
+  const urlEl = document.getElementById('modal-complete-dedicated-url');
+  const url = urlEl ? urlEl.textContent : '';
+  if (!url) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      alert('📋 貴店専用の追加登録URLをコピーしました！\n\n' + url + '\n\n後から写真やご要望を追加・編集する際にご利用ください。');
+    }).catch(() => {
+      prompt('貴店専用URLをコピーしてください:', url);
+    });
+  } else {
+    prompt('貴店専用URLをコピーしてください:', url);
+  }
+};
 
 // ==========================================
 // 4. 写真アップロード・Base64保存処理
