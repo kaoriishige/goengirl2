@@ -48,103 +48,9 @@ const THEME_CATEGORIES = [
 // 他施設紹介先マスター（掲載許諾管理済み・Google/SNS無断取得ゼロ）
 const APPROVED_SPOTS_MASTER = [];
 
-// 初期プロジェクトデータ生成（那須ミッドシティホテル 4本構成・サクセス研究社 近隣紹介動画を含む）
+// 初期プロジェクトデータ生成（テストデータ全削除・初期状態は空）
 function generateInitialMonthlyProjects() {
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const [year, month] = currentMonth.split('-');
-  return [
-    {
-      project_id: 'PROJ_' + year + month + '_C001_01',
-      store_id: 'C001',
-      store_name: '那須ミッドシティホテル',
-      month: currentMonth,
-      slot_no: 1,
-      type: 'self',
-      theme_category: '人気の商品・料理・客室・プラン',
-      title: '朝食ビュッフェの特製フレンチトースト＆那須高原モーニング',
-      hook_3sec: '那須に来たら絶対食べてほしい、ホテルの朝食フレンチトースト知ってる？',
-      script_summary: '那須高原の新鮮なミルクと発酵バターをたっぷり染み込ませた特製フレンチトースト。朝の贅沢なひとときを専属キャラクターがお届けします。',
-      character_id: 'CHAR_MILK',
-      character_name: '狩野みるく',
-      costume_id: 'COSTUME_C001_UNIFORM',
-      costume_name: 'ホテル制服コラボ衣装',
-      video_url: '',
-      delivery_type: 'NONE',
-      status: '動画未生成',
-      caption: '那須塩原駅西口から徒歩3分の好立地！毎朝焼き上げる名物フレンチトーストと地元新鮮野菜のバイキングが大人気✨ 那須観光・ビジネスの拠点にぜひご利用ください！',
-      hashtags: '#那須ミッドシティホテル #那須ホテル #那須グルメ #朝食ビュッフェ #ご縁ガール #ショート動画',
-      created_at: new Date().toISOString()
-    },
-    {
-      project_id: 'PROJ_' + year + month + '_C001_02',
-      store_id: 'C001',
-      store_name: '那須ミッドシティホテル',
-      month: currentMonth,
-      slot_no: 2,
-      type: 'self',
-      theme_category: '初めて訪れる人が楽しめること',
-      title: '新幹線から徒歩3分！手ぶらで快適な那須観光拠点ステイ',
-      hook_3sec: '新幹線を降りたら目の前！手ぶらで観光できる便利なホテルって？',
-      script_summary: '那須塩原駅西口からわずか徒歩3分。無料Wi-Fi・広々客室・レンタカー手配もスムーズな観光拠点の魅力を分かりやすく案内。',
-      character_id: 'CHAR_MILK',
-      character_name: '狩野みるく',
-      costume_id: 'COSTUME_C001_UNIFORM',
-      costume_name: 'ホテル制服コラボ衣装',
-      video_url: '',
-      delivery_type: 'NONE',
-      status: '動画未生成',
-      caption: '新幹線を降りてすぐチェックイン！快適な客室と充実した設備で、那須の旅をストレスフリーにスタートできます🚅',
-      hashtags: '#那須ミッドシティホテル #那須観光 #駅近ホテル #ご縁ガール #ショート動画',
-      created_at: new Date().toISOString()
-    },
-    {
-      project_id: 'PROJ_' + year + month + '_C001_03',
-      store_id: 'C001',
-      store_name: '那須ミッドシティホテル',
-      month: currentMonth,
-      slot_no: 3,
-      type: 'spot',
-      target_spot: 'サクセス研究社',
-      target_spot_id: 'SPOT_1791851077045',
-      theme_category: '近隣提携スポット紹介',
-      title: '【近隣紹介】サクセス研究社 様の魅力PR・地域連携ショート動画',
-      hook_3sec: 'ホテルから車ですぐ！那須塩原で注目の「サクセス研究社」さんをご紹介！',
-      script_summary: '那須ミッドシティホテル近隣の提携スポット「サクセス研究社」様をご紹介！店舗様が登録された公式素材とこだわり要望をもとに専属キャラクター（狩野みるく）が地域の魅力を発信します。',
-      character_id: 'CHAR_MILK',
-      character_name: '狩野みるく',
-      costume_id: 'COSTUME_C001_UNIFORM',
-      costume_name: 'ホテル制服コラボ衣装',
-      video_url: '',
-      delivery_type: 'NONE',
-      status: '動画未生成',
-      caption: '【サクセス研究社 × ご縁ガール】\n那須塩原市上厚崎の注目企業『サクセス研究社』様を、狩野みるくがご紹介！✨\n地域の皆様を力強くサポートする魅力と確かな実績をお届けします。\n素敵なご縁が結ばれますように🕊️ ぜひ公式情報をチェックしてみてくださいね！',
-      hashtags: '#サクセス研究社 #那須ミッドシティホテル #那須塩原 #コンサルティング #ご縁ガール #地域活性化 #ショート動画',
-      created_at: new Date().toISOString()
-    },
-    {
-      project_id: 'PROJ_' + year + month + '_C001_04',
-      store_id: 'C001',
-      store_name: '那須ミッドシティホテル',
-      month: currentMonth,
-      slot_no: 4,
-      type: 'spot',
-      target_spot: '那須高原 南ヶ丘牧場',
-      theme_category: '近隣提携スポット紹介',
-      title: '【近隣紹介】ホテルから車で15分！南ヶ丘牧場の濃厚プレミアムソフト',
-      hook_3sec: 'ホテルからドライブ15分！日本に0.5%しかいない幻の牛のミルクって？',
-      script_summary: '提携ホテルからアクセス抜群の南ヶ丘牧場。入場無料で楽しめる動物ふれあいと、超濃厚なガーンジィ牛プレミアムソフトをご紹介！',
-      character_id: 'CHAR_MILK',
-      character_name: '狩野みるく',
-      costume_id: 'COSTUME_C001_UNIFORM',
-      costume_name: 'ホテル制服コラボ衣装',
-      video_url: '',
-      delivery_type: 'NONE',
-      status: '動画未生成',
-      caption: '那須旅行なら絶対に外せない人気スポット！入場無料で動物たちとふれあえて、名物の濃厚ガーンジィゴールデンミルクソフトは絶品です🍦',
-      hashtags: '#南ヶ丘牧場 #那須ミッドシティホテル #那須高原 #牧場スイーツ #ご縁ガール #ショート動画',
-      created_at: new Date().toISOString()
-    }
-  ];
+  return [];
 }
 
 const VIDEO_STORAGE_KEY = "goen_girl_video_production_db_v1";
@@ -160,43 +66,10 @@ class VideoProductionStore {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed) {
-          if (!parsed.requests) parsed.requests = [];
-          const initList = generateInitialMonthlyProjects();
-          if (!parsed.projects || parsed.projects.length === 0) {
-            parsed.projects = initList;
-            localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
-          } else {
-            let changed = false;
-            // 既存データから勝手に紐付けられたダミー動画URL（../assets/）を完全に抹消
-            parsed.projects.forEach(p => {
-              if (p.video_url && p.video_url.includes('../assets/')) {
-                p.video_url = '';
-                p.delivery_type = 'NONE';
-                if (p.status === '納品済み') p.status = '動画未生成';
-                changed = true;
-              }
-            });
-            // 那須ミッドシティホテル（C001）の初期4本（サクセス研究社含む）を確実に同期
-            initList.forEach(initP => {
-              const exists = parsed.projects.some(p => p.project_id === initP.project_id || (initP.target_spot && p.target_spot === initP.target_spot));
-              if (!exists) {
-                parsed.projects.push(initP);
-                changed = true;
-              }
-            });
-            const c001Projects = parsed.projects.filter(p => p.store_id === 'C001');
-            if (c001Projects.length < 4) {
-              initList.forEach(initP => {
-                if (!parsed.projects.some(p => p.project_id === initP.project_id)) {
-                  parsed.projects.push(initP);
-                  changed = true;
-                }
-              });
-            }
-            if (changed) {
-              localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
-            }
-          }
+          // テストデータを全削除（初期化）
+          parsed.projects = (parsed.projects || []).filter(p => !p.project_id || !p.project_id.includes('PROJ_202610_C001_'));
+          parsed.requests = [];
+          localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
           return parsed;
         }
       }
