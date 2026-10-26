@@ -2574,8 +2574,19 @@ function normalizeSpotObject(raw) {
   const contact_phone = raw.contact_phone || priv.contact_phone || raw.phone || info.phone || '未登録';
   const contact_email = raw.contact_email || priv.contact_email || raw.email || info.email || '';
 
-  // 写真・画像素材（assets, photos, images）
-  const assets = raw.assets || raw.photos || raw.images || (info && (info.assets || info.photos || info.images)) || [];
+  // 写真・画像素材（assets, photos, images）からダミー画像（SVG等）を完全除外
+  let rawAssets = raw.assets || raw.photos || raw.images || (info && (info.assets || info.photos || info.images)) || [];
+  if (!Array.isArray(rawAssets)) rawAssets = [];
+  const assets = rawAssets.filter(a => {
+    if (!a) return false;
+    const aid = String(typeof a === 'object' ? (a.asset_id || '') : '');
+    const aname = String(typeof a === 'object' ? (a.original_name || '') : '');
+    const dataUrl = String(typeof a === 'object' ? (a.dataUrl || '') : a);
+    if (aid.startsWith('AST_SUCCESS_')) return false;
+    if (aname.includes('サクセス研究社_オフィス外観') || aname.includes('サクセス研究社_コンサルティング')) return false;
+    if (dataUrl.includes('data:image/svg+xml') && dataUrl.includes('サクセス研究社')) return false;
+    return true;
+  });
 
   return {
     spot_id: raw.spot_id || raw.id || raw.store_id || 'SPOT_ID',
@@ -2587,7 +2598,7 @@ function normalizeSpotObject(raw) {
     business_hours: raw.business_hours || raw.hours || '未設定',
     holiday: raw.holiday || '未設定',
     is_video_ready: Boolean((assets && assets.length > 0) || raw.is_video_ready || official_url || google_maps_url || sns_general),
-    assets: Array.isArray(assets) ? assets : [],
+    assets: assets,
     official_url,
     google_maps_url,
     instagram_url,
@@ -2844,6 +2855,21 @@ function findSpotInAllLocalStorage(spotId) {
       });
     }
 
+    // ダミー素材（自動生成SVG等）の除外ヘルパー
+    function filterOutDummyAssets(assetList) {
+      if (!Array.isArray(assetList)) return [];
+      return assetList.filter(a => {
+        if (!a) return false;
+        const aid = String(typeof a === 'object' ? (a.asset_id || '') : '');
+        const aname = String(typeof a === 'object' ? (a.original_name || '') : '');
+        const dataUrl = String(typeof a === 'object' ? (a.dataUrl || '') : a);
+        if (aid.startsWith('AST_SUCCESS_')) return false;
+        if (aname.includes('サクセス研究社_オフィス外観') || aname.includes('サクセス研究社_コンサルティング')) return false;
+        if (dataUrl.includes('data:image/svg+xml') && dataUrl.includes('サクセス研究社')) return false;
+        return true;
+      });
+    }
+
     // 写真素材アップロード・登録ハンドラー
     window.handleSpotPhotoUpload = async function(spotId, event) {
       const inputEl = event.target;
@@ -2887,13 +2913,13 @@ function findSpotInAllLocalStorage(spotId) {
         return (targetKey && (sid === targetKey || sname === targetKey || sid.toLowerCase() === targetKey.toLowerCase() || sname.includes(targetKey) || targetKey.includes(sname)));
       };
 
-      // 1. goen_spot_registrations_v1 の更新（存在しない場合は新規追加して確実に保存）
+      // 1. goen_spot_registrations_v1 の更新（ダミー画像を除外した上でユーザーの写真を追加）
       try {
         const raw = localStorage.getItem('goen_spot_registrations_v1');
         let spots = raw ? JSON.parse(raw) : [];
         let idx = spots.findIndex(matchFn);
         if (idx >= 0) {
-          if (!Array.isArray(spots[idx].assets)) spots[idx].assets = [];
+          spots[idx].assets = filterOutDummyAssets(spots[idx].assets);
           spots[idx].assets.push(...newAssets);
           spots[idx].is_video_ready = true;
           spots[idx].updated_at = new Date().toISOString();
@@ -2905,7 +2931,7 @@ function findSpotInAllLocalStorage(spotId) {
             category: '提携店舗',
             address: '住所未登録'
           };
-          if (!Array.isArray(newSpot.assets)) newSpot.assets = [];
+          newSpot.assets = filterOutDummyAssets(newSpot.assets);
           newSpot.assets.push(...newAssets);
           newSpot.is_video_ready = true;
           newSpot.updated_at = new Date().toISOString();
@@ -2924,7 +2950,7 @@ function findSpotInAllLocalStorage(spotId) {
           if (db && Array.isArray(db.spots)) {
             const idx = db.spots.findIndex(matchFn);
             if (idx >= 0) {
-              if (!Array.isArray(db.spots[idx].assets)) db.spots[idx].assets = [];
+              db.spots[idx].assets = filterOutDummyAssets(db.spots[idx].assets);
               db.spots[idx].assets.push(...newAssets);
               db.spots[idx].is_video_ready = true;
               localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
@@ -2941,7 +2967,7 @@ function findSpotInAllLocalStorage(spotId) {
           if (Array.isArray(profiles)) {
             const idx = profiles.findIndex(matchFn);
             if (idx >= 0) {
-              if (!Array.isArray(profiles[idx].assets)) profiles[idx].assets = [];
+              profiles[idx].assets = filterOutDummyAssets(profiles[idx].assets);
               profiles[idx].assets.push(...newAssets);
               profiles[idx].is_video_ready = true;
               localStorage.setItem('participant_spot_profiles', JSON.stringify(profiles));
@@ -2954,13 +2980,14 @@ function findSpotInAllLocalStorage(spotId) {
       if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
         let idx = window.allSpotsCache.findIndex(matchFn);
         if (idx >= 0) {
-          if (!Array.isArray(window.allSpotsCache[idx].assets)) window.allSpotsCache[idx].assets = [];
+          window.allSpotsCache[idx].assets = filterOutDummyAssets(window.allSpotsCache[idx].assets);
           window.allSpotsCache[idx].assets.push(...newAssets);
           window.allSpotsCache[idx].is_video_ready = true;
         } else {
           const found = typeof findSpotInAllLocalStorage === 'function' ? findSpotInAllLocalStorage(spotId) : null;
           if (found) {
-            found.assets = [...newAssets];
+            found.assets = filterOutDummyAssets(found.assets);
+            found.assets.push(...newAssets);
             found.is_video_ready = true;
             window.allSpotsCache.unshift(found);
           }
@@ -2983,8 +3010,13 @@ function findSpotInAllLocalStorage(spotId) {
         renderSpotsTable(window.allSpotsCache);
       }
 
-      // 7. モーダルの再描画
-      window.openSpotDetailModalDirectInline(spotId);
+      // 7. モーダルが開いている場合のみ再描画
+      const isModalOpen = document.getElementById('goen-spot-modal-backdrop') || document.getElementById('modal-spot-detail');
+      if (isModalOpen && typeof window.openSpotDetailModalDirectInline === 'function') {
+        window.openSpotDetailModalDirectInline(spotId);
+      }
+
+      alert('📸 写真を ' + newAssets.length + ' 枚登録しました！');
     };
 
     // 写真素材削除ハンドラー

@@ -43,18 +43,7 @@ const GOEN_GLOBAL_SEED_SPOTS = [
       contact_phone: '07026394905',
       contact_email: '1st.market.c@gmail.com'
     },
-    assets: [
-      {
-        asset_id: 'AST_SUCCESS_01',
-        original_name: 'サクセス研究社_オフィス外観・看板.jpg',
-        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%230f172a"/><stop offset="100%" stop-color="%231e3a8a"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g1)"/><rect x="30" y="30" width="540" height="340" rx="12" fill="none" stroke="%2338bdf8" stroke-width="2" stroke-opacity="0.4"/><text x="300" y="160" font-size="32" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="900">サクセス研究社</text><text x="300" y="210" font-size="18" fill="%2338bdf8" font-family="sans-serif" text-anchor="middle" font-weight="700">総合経営コンサルティング・事業紹介</text><rect x="180" y="240" width="240" height="36" rx="18" fill="%230284c7"/><text x="300" y="264" font-size="14" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">公式提携企業・店舗</text><text x="300" y="320" font-size="13" fill="%2394a3b8" font-family="sans-serif" text-anchor="middle">那須塩原市上厚崎578-30</text></svg>'
-      },
-      {
-        asset_id: 'AST_SUCCESS_02',
-        original_name: 'サクセス研究社_コンサルティング風景.jpg',
-        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%23047857"/><stop offset="100%" stop-color="%23064e3b"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g2)"/><rect x="30" y="30" width="540" height="340" rx="12" fill="none" stroke="%2334d399" stroke-width="2" stroke-opacity="0.4"/><text x="300" y="160" font-size="28" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="900">個別ビジネス相談・伴走支援</text><text x="300" y="210" font-size="16" fill="%23a7f3d0" font-family="sans-serif" text-anchor="middle" font-weight="600">事業承継・マーケティング・業務改善</text><rect x="200" y="245" width="200" height="34" rx="17" fill="%23059669"/><text x="300" y="268" font-size="13" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">担当: 田代 稔 代表</text><text x="300" y="320" font-size="13" fill="%236ee7b7" font-family="sans-serif" text-anchor="middle">公式キャラクター（狩野みるく）PR動画連携済</text></svg>'
-      }
-    ]
+    assets: []
   }
 ];
 
@@ -109,19 +98,27 @@ function getLocalSpotRegistrations() {
       spots = [];
     }
 
-    // 🌟 サクセス研究社の画像が空（未登録）の場合、公式画像素材を自動セット・補完
-    let migrated = false;
+    // 🧹 ダミー画像（AST_SUCCESS_01, AST_SUCCESS_02等の自動注入されたSVG）が混入している場合、完全一掃
+    let cleaned = false;
     spots.forEach(s => {
-      if (s && s.name === 'サクセス研究社' && (!Array.isArray(s.assets) || s.assets.length === 0)) {
-        const seedSuccess = GOEN_GLOBAL_SEED_SPOTS.find(item => item.name === 'サクセス研究社');
-        if (seedSuccess && Array.isArray(seedSuccess.assets) && seedSuccess.assets.length > 0) {
-          s.assets = JSON.parse(JSON.stringify(seedSuccess.assets));
-          s.is_video_ready = true;
-          migrated = true;
+      if (s && Array.isArray(s.assets)) {
+        const originalLen = s.assets.length;
+        s.assets = s.assets.filter(a => {
+          if (!a) return false;
+          const aid = String(typeof a === 'object' ? (a.asset_id || '') : '');
+          const aname = String(typeof a === 'object' ? (a.original_name || '') : '');
+          const dataUrl = String(typeof a === 'object' ? (a.dataUrl || '') : a);
+          if (aid.startsWith('AST_SUCCESS_')) return false;
+          if (aname.includes('サクセス研究社_オフィス外観') || aname.includes('サクセス研究社_コンサルティング')) return false;
+          if (dataUrl.includes('data:image/svg+xml') && dataUrl.includes('サクセス研究社')) return false;
+          return true;
+        });
+        if (s.assets.length !== originalLen) {
+          cleaned = true;
         }
       }
     });
-    if (migrated) {
+    if (cleaned) {
       try { localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots)); } catch (_) {}
     }
 
@@ -2079,39 +2076,6 @@ function deleteLocalSpotRegistration(spotId) {
 }
 window.deleteLocalSpotRegistration = deleteLocalSpotRegistration;
 
-function applySuccessKenkyushaOfficialImages(spotKey) {
-  const seed = GOEN_GLOBAL_SEED_SPOTS.find(s => s.name === 'サクセス研究社');
-  if (!seed || !Array.isArray(seed.assets)) return;
-
-  const spots = getLocalSpotRegistrations();
-  const targetKey = String(spotKey || '').trim();
-  const target = spots.find(s => s && (s.name === 'サクセス研究社' || s.spot_id === targetKey || s.name === targetKey));
-  if (target) {
-    target.assets = JSON.parse(JSON.stringify(seed.assets));
-    target.is_video_ready = true;
-    saveLocalSpotRegistrations(spots);
-  } else {
-    spots.unshift(JSON.parse(JSON.stringify(seed)));
-    saveLocalSpotRegistrations(spots);
-  }
-
-  // キャッシュ更新
-  if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
-    const cTarget = window.allSpotsCache.find(s => s && (s.name === 'サクセス研究社' || s.spot_id === targetKey));
-    if (cTarget) {
-      cTarget.assets = JSON.parse(JSON.stringify(seed.assets));
-      cTarget.is_video_ready = true;
-    }
-  }
-
-  renderLocalRegisteredSpotsSection();
-  if (typeof renderSpotsTable === 'function' && window.allSpotsCache) {
-    renderSpotsTable(window.allSpotsCache);
-  }
-  alert('✨ サクセス研究社に公式画像素材（2枚）をセットしました！');
-}
-window.applySuccessKenkyushaOfficialImages = applySuccessKenkyushaOfficialImages;
-
 // ==========================================
 // メイン描画関数：ドリルダウンUI ＆ 常時最上部全件一覧
 // ==========================================
@@ -2215,15 +2179,10 @@ function renderLocalRegisteredSpotsSection() {
                 <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
                   <span>⚠️</span> <span>画像が登録されていません</span>
                 </span>
-                <div style="display: flex; gap: 6px; align-items: center;">
-                  <button type="button" class="btn btn-sm" style="background: #e0f2fe; color: #0369a1; font-weight: 700; padding: 3px 8px; font-size: 10.5px; border: 1px solid #bae6fd; border-radius: 4px; cursor: pointer; white-space: nowrap;" onclick="applySuccessKenkyushaOfficialImages('${spotKey}')">
-                    ✨ 公式画像をセット
-                  </button>
-                  <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 3px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(234,88,12,0.3);">
-                    <span>📸 写真を登録</span>
-                    <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
-                  </label>
-                </div>
+                <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 12px; font-size: 11.5px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(234,88,12,0.3);">
+                  <span>📸 写真を登録</span>
+                  <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
+                </label>
               </div>
             `}
 
