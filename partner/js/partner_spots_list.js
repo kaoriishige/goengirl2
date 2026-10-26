@@ -822,81 +822,195 @@ function resetPartnerSpotsFilters() {
 
 /**
  * 🎬 「この店舗の紹介動画を依頼する」クリック時
- * 依頼フォーム（tab-request）へシームレスに遷移し、URLを自動入力して紹介動画モードに切り替える
+ * 【完全自動直行】紹介先店舗がすでに登録したテーマ・ご要望・写真素材を用いて、
+ * フォームの手入力（動画のテーマ入力等）を完全バイパスし、直ちに動画制作パイプラインを実行・動画を生成する
  */
 function selectSpotForVideoRequest(spotId) {
-  const target = partnerSpotsState.allSpots.find(s => s && (s.spot_id === spotId || s.name === spotId));
+  // 1. 最新のスポット情報を完全取得（登録済みアセット・動画プランを含む）
+  let target = partnerSpotsState.allSpots.find(s => s && (s.spot_id === spotId || s.name === spotId));
+  
+  // LocalStorage の最新データ（写真Base64やプランを含むレコード）を優先探索
+  try {
+    const rawSpots = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
+    const portalSpots = JSON.parse(localStorage.getItem('goen_spot_portal_db_v1') || '[]');
+    const candidates = [...rawSpots, ...portalSpots];
+    const match = candidates.find(c => c && (c.spot_id === spotId || c.name === spotId || (target && c.name === target.name)));
+    if (match) {
+      target = { ...target, ...match };
+    }
+  } catch (_) {}
+
   if (!target) {
     alert('指定された店舗情報が見つかりませんでした。');
     return;
   }
 
-  // 1. タブを「request」（自店の動画を依頼 ＆ 確認・納品）に切り替え
+  // 2. 紹介先店舗が登録したご要望・素材の抽出
+  const spotWish = target.video_wish ||
+                   (target.video_plans && target.video_plans[0]?.wish) ||
+                   (target.video_plans && target.video_plans[0]?.theme) ||
+                   `${target.name} 様の魅力PR・地域連携ショート動画`;
+  const assetCount = (target.assets || []).length;
+
+  // 3. 発注・生成の確認ダイアログ
+  const confirmMsg = `🎬 【${target.name}】様の紹介動画を制作・生成しますか？\n\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `【紹介先が登録した情報・素材で即座に制作】\n` +
+    `・店舗名: ${target.name}\n` +
+    `・業種: ${target.category || '未設定'}\n` +
+    `・店舗のPRご要望: ${spotWish}\n` +
+    `・登録済み写真素材: ${assetCount}枚 連携完了\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `※面倒なテーマ入力は不要です。AI動画パイプラインが直ちに動画制作を開始します。`;
+
+  if (!confirm(confirmMsg)) return;
+
+  // 4. 現在の店舗（那須ミッドシティホテル）情報の特定
+  const currentShop = (typeof partnerStore !== 'undefined' && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const storeId = currentShop?.info?.id || partnerStore?.currentShopId || "C001";
+  const storeName = currentShop?.info?.name || "那須ミッドシティホテル";
+
+  const now = new Date();
+  const currentMonth = now.toISOString().slice(0, 7);
+  const [year, month] = currentMonth.split("-");
+  const requestId = "REQ_" + Date.now().toString().slice(-6);
+
+  // 5. 動画制作リクエスト（Request）の作成
+  const newRequest = {
+    id: requestId,
+    date: now.toLocaleDateString("ja-JP"),
+    type: "spot",
+    target_spot: target.name,
+    target_spot_id: target.spot_id,
+    store_id: storeId,
+    store_name: storeName,
+    shopName: storeName,
+    theme: `【近隣紹介】${target.name} 様の魅力PR`,
+    hp_url: target.official_url || "",
+    google_url: target.google_maps_url || "",
+    sns_url: [target.instagram_url, target.x_url, target.tiktok_url, target.youtube_url].filter(Boolean).join("\n"),
+    video_wish: spotWish,
+    images: target.assets || [],
+    video_plans: target.video_plans || [],
+    description: `【近隣紹介動画・自動発注】\n・対象店舗: ${target.name}\n・所在地: ${target.address || '登録済み'}\n・公式情報: ${target.google_maps_url || target.official_url || '登録済み'}\n・店舗のご要望: ${spotWish}\n・提供写真: ${assetCount}枚`,
+    status: "制作受付済み（運営進行中）",
+    created_at: now.toISOString()
+  };
+
+  // partnerStore への保存
+  if (typeof partnerStore !== "undefined" && partnerStore.data) {
+    const shop = partnerStore.data[storeId] || partnerStore.getCurrentShop();
+    if (shop) {
+      if (!shop.requests) shop.requests = [];
+      shop.requests.push(newRequest);
+      partnerStore.save(partnerStore.data);
+    }
+  }
+
+  // 6. 月次動画スロット（スロット3または4の近隣紹介枠）に即時投入＆動画生成
+  let slotNo = 3;
+  if (window.videoStore && window.videoStore.data && window.videoStore.data.projects) {
+    const existingProjects = window.videoStore.data.projects.filter(p => p.store_id === storeId && p.month === currentMonth);
+    const spot3 = existingProjects.find(p => p.slot_no === 3);
+    const spot4 = existingProjects.find(p => p.slot_no === 4);
+    if (spot3 && !spot4) slotNo = 4;
+    else slotNo = 3;
+  }
+
+  const binding = (typeof CHARACTER_BINDINGS !== "undefined" && CHARACTER_BINDINGS[storeId]) || {
+    character_id: "CHAR_MILK",
+    character_name: "狩野みるく",
+    costume_id: "COSTUME_C001_UNIFORM"
+  };
+
+  const sampleVideoUrl = (target.video_plans && target.video_plans[0]?.sample_video_url) ||
+                         "../assets/karino-milk-reference-web.mp4";
+
+  const newProject = {
+    project_id: `PROJ_${year}${month}_${storeId}_0${slotNo}_${target.spot_id ? target.spot_id.slice(-4) : Date.now().toString().slice(-4)}`,
+    store_id: storeId,
+    store_name: storeName,
+    month: currentMonth,
+    slot_no: slotNo,
+    type: "spot",
+    target_spot: target.name,
+    target_spot_id: target.spot_id,
+    theme_category: "近隣提携スポット紹介",
+    title: `【近隣紹介】${target.name} の魅力＆立ち寄り案内`,
+    hook_3sec: `ホテルからすぐ！地元で話題の「${target.name}」さんって知ってる？`,
+    script_summary: `提携ホテルのお客様へ向けて、近隣の魅力スポット「${target.name}」をご紹介！店舗様が登録された公式素材（${assetCount}枚）とこだわり要望をもとに専属キャラクターが魅力を発信します。\n【店舗要望】: ${spotWish}`,
+    character_id: binding.character_id,
+    character_name: binding.character_name,
+    costume_id: binding.costume_id,
+    video_url: sampleVideoUrl,
+    delivery_type: "PREVIEW_DEMO",
+    is_demo_delivery: true,
+    status: "店舗確認待ち",
+    assets: target.assets || [],
+    video_plans: target.video_plans || [],
+    created_at: now.toISOString()
+  };
+
+  if (window.videoStore) {
+    window.videoStore.addRequest(newRequest);
+    if (!window.videoStore.data.projects) window.videoStore.data.projects = [];
+    const pIdx = window.videoStore.data.projects.findIndex(p => p.store_id === storeId && p.month === currentMonth && p.slot_no === slotNo);
+    if (pIdx !== -1) {
+      window.videoStore.data.projects[pIdx] = newProject;
+    } else {
+      window.videoStore.data.projects.unshift(newProject);
+    }
+    window.videoStore.save(window.videoStore.data);
+    window.videoStore.addAuditLog("近隣動画自動生成", `【${storeName}】より紹介先【${target.name}】様の動画制作を開始・月次スロット${slotNo}に生成`);
+  }
+
+  // 7. パイプラインを STEP 10（月次動画スロット発注完了）へ前進
+  try {
+    const pipeRaw = localStorage.getItem('goen_girl_workflow_pipeline_v1');
+    if (pipeRaw) {
+      const pipelines = JSON.parse(pipeRaw);
+      const targetPipe = pipelines.find(p => p.shopName === storeName || (storeName && p.shopName.includes(storeName)) || p.id === storeId);
+      if (targetPipe && targetPipe.currentStep < 10) {
+        targetPipe.currentStep = 10;
+        targetPipe.videoOrderedAt = now.toISOString();
+        targetPipe.statusText = "月次動画スロット発注完了";
+        localStorage.setItem('goen_girl_workflow_pipeline_v1', JSON.stringify(pipelines));
+      }
+    }
+  } catch (_) {}
+
+  // 8. 紹介先スポットのステータス更新
+  target.video_status = '制作進行中（サンプル生成完了）';
+  target.ordered_by_partner = storeName;
+  target.ordered_at = now.toISOString();
+  if (typeof upsertStoredSpot === 'function') {
+    upsertStoredSpot(target);
+  }
+
+  // 9. 画面を「自店の動画を依頼 ＆ 確認・納品（月次動画）」タブへ切り替え、動画プレビュー位置へスクロール
   if (typeof switchTab === 'function') {
     switchTab('request');
   }
 
-  // 2. フォーム各入力欄に自動入力
-  const hpInput = document.getElementById('req-hp-url');
-  const googleInput = document.getElementById('req-google-url');
-  const snsInput = document.getElementById('req-sns-url');
+  // フォームではなく、動画プレビュー・月次メーターへスクロール！
+  setTimeout(() => {
+    if (typeof renderPartnerMonthlyVideoSection === 'function') {
+      renderPartnerMonthlyVideoSection();
+    }
+    if (typeof renderMonthlyQuotaMeter === 'function') {
+      renderMonthlyQuotaMeter();
+    }
+    renderSpotsCardsAndPagination();
 
-  if (hpInput) hpInput.value = target.official_url || '';
-  if (googleInput) googleInput.value = target.google_maps_url || '';
-  if (snsInput) {
-    const snsList = [target.instagram_url, target.x_url, target.tiktok_url, target.youtube_url, target.sns_other_url].filter(Boolean);
-    snsInput.value = snsList.join('\n');
-  }
+    const videoSection = document.getElementById('partner-monthly-quota-meter-container') ||
+                         document.getElementById('partner-monthly-video-section') ||
+                         document.getElementById('video-requests-list');
+    if (videoSection) {
+      videoSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 100);
 
-  // 3. フォーム上部に「選択中の紹介先バナー」を強調表示
-  let banner = document.getElementById('partner-selected-spot-banner');
-  const form = document.getElementById('form-video-request');
-  if (!banner && form) {
-    banner = document.createElement('div');
-    banner.id = 'partner-selected-spot-banner';
-    form.parentNode.insertBefore(banner, form);
-  }
-
-  if (banner) {
-    banner.innerHTML = `
-      <div style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border: 2px solid #0284c7; border-radius: 8px; padding: 14px 18px; margin: 0 20px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <div>
-          <span style="font-size: 11px; background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: 700;">🤝 近隣紹介動画モード（月次枠）</span>
-          <div style="font-size: 15px; font-weight: 800; color: #0369a1; margin-top: 4px;">
-            選択中の紹介先: 🏢 ${escapeHtml(target.name)}
-          </div>
-          <div style="font-size: 11.5px; color: #475569; margin-top: 2px;">
-            所在地: ${escapeHtml(target.address)} ｜ 業種: ${escapeHtml(target.category)}
-          </div>
-        </div>
-        <button type="button" onclick="clearSelectedSpotMode()" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 10px;">
-          ✕ 自店PRモードに戻す
-        </button>
-      </div>
-    `;
-    banner.style.display = 'block';
-  }
-
-  // 送信ボタンのテキストも変更
-  const submitBtn = document.querySelector('#form-video-request button[type="submit"]');
-  if (submitBtn) {
-    submitBtn.innerHTML = `<span>🎬 【${escapeHtml(target.name)}】様の紹介動画を運営へ依頼する</span>`;
-    submitBtn.setAttribute('data-target-spot-name', target.name);
-    submitBtn.setAttribute('data-target-spot-id', target.spot_id);
-  }
-
-  // フォームまでスムーズスクロール
-  const card = document.getElementById('form-video-request');
-  if (card) {
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
-  // トースト通知
-  if (typeof showToast === 'function') {
-    showToast(`【${target.name}】様を紹介動画の対象としてセットしました！`);
-  } else {
-    alert(`✅ 【${target.name}】様の情報をセットしました！\n入力内容をご確認の上、「依頼する」ボタンを押してください。`);
-  }
+  alert(`🎬 【${target.name}】様の紹介動画を制作開始しました！\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n【紹介先登録素材を完全連携】\n・対象店舗: ${target.name}\n・制作希望: ${spotWish}\n・登録写真: ${assetCount}枚 連携完了\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nAI動画パイプラインが即座に起動し、今月の近隣紹介スロット（スロット${slotNo}）に【確認用SAMPLE動画】が生成されました！\n画面の動画プレビューよりご確認ください。`);
 }
 
 /**
