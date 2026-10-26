@@ -413,26 +413,16 @@ function upsertStoredSpot(spotRecord) {
 
   saveStoredSpots(spots);
 
-  // 他の連携ストレージ（goen_spot_portal_db_v1, participant_spot_profiles）には軽量メタデータのみ同期（容量オーバー防止）
-  const lightRecord = { ...spotRecord };
-  if (Array.isArray(lightRecord.assets)) {
-    lightRecord.assets = lightRecord.assets.map(a => ({
-      asset_id: a.asset_id,
-      original_name: a.original_name,
-      caption: a.caption,
-      slot: a.slot,
-      slot_label: a.slot_label
-    }));
-  }
+  // 連携ストレージ（goen_spot_portal_db_v1, participant_spot_profiles）へも写真データを保持して完全同期
   try {
     const rawDb = localStorage.getItem('goen_spot_portal_db_v1');
     let db = rawDb ? JSON.parse(rawDb) : { spots: [] };
     if (!db.spots || !Array.isArray(db.spots)) db.spots = [];
     const pIdx = db.spots.findIndex(s => s.spot_id === spotRecord.spot_id || (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim()));
     if (pIdx >= 0) {
-      db.spots[pIdx] = { ...db.spots[pIdx], ...lightRecord, updated_at: new Date().toISOString() };
+      db.spots[pIdx] = { ...db.spots[pIdx], ...spotRecord, updated_at: new Date().toISOString() };
     } else {
-      db.spots.unshift(lightRecord);
+      db.spots.unshift(spotRecord);
     }
     localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
   } catch (_) {}
@@ -443,9 +433,9 @@ function upsertStoredSpot(spotRecord) {
     if (!Array.isArray(profs)) profs = [];
     const pfIdx = profs.findIndex(s => s.spot_id === spotRecord.spot_id || (s.name && spotRecord.name && s.name.trim() === spotRecord.name.trim()));
     if (pfIdx >= 0) {
-      profs[pfIdx] = { ...profs[pfIdx], ...lightRecord, updated_at: new Date().toISOString() };
+      profs[pfIdx] = { ...profs[pfIdx], ...spotRecord, updated_at: new Date().toISOString() };
     } else {
-      profs.unshift(lightRecord);
+      profs.unshift(spotRecord);
     }
     localStorage.setItem('participant_spot_profiles', JSON.stringify(profs));
   } catch (_) {}

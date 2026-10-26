@@ -1282,12 +1282,14 @@ function renderModalSpotBody(s, p, permissions, spotId) {
                       <span style="font-size:9px; font-weight:700;">画像ロード中</span>
                     </div>
                   ` : `
-                    <label style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#fff7ed; color:#c2410c; cursor:pointer; padding:4px; margin:0; border: 1.5px dashed #f97316; border-radius: 4px;" title="クリックして画像を設定">
-                      <span style="font-size:18px;">📷</span>
-                      <span style="font-size:9.5px; font-weight:800; line-height:1.2;">写真を選択</span>
-                      <span style="font-size:8px; color:#ea580c;">未アップロード</span>
-                      <input type="file" accept="image/*" style="display:none;" onchange="window.handleSpotPhotoReplace('${escapeHtml(s.spot_id || spotId)}', '${escapeHtml(String(astId))}', event)">
-                    </label>
+                    <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f0fdf4; color:#166534; padding:4px; border: 1px solid #86efac; border-radius: 4px;" title="登録済み写真素材">
+                      <span style="font-size:18px;">🖼️</span>
+                      <span style="font-size:9.5px; font-weight:800; line-height:1.2; color:#15803d;">登録済み写真</span>
+                      <label style="margin:2px 0 0; font-size:8.5px; color:#0369a1; background:#e0f2fe; padding:1px 5px; border-radius:3px; cursor:pointer; font-weight:700;">
+                        写真変更
+                        <input type="file" accept="image/*" style="display:none;" onchange="window.handleSpotPhotoReplace('${escapeHtml(s.spot_id || spotId)}', '${escapeHtml(String(astId))}', event)">
+                      </label>
+                    </div>
                   `}
                 </div>
                 <div style="font-size: 10.5px; font-weight: 700; color: #1e293b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
