@@ -2040,16 +2040,46 @@ function renderCompanies() {
   });
 
   if (filtered.length === 0) {
+    let spotCount = 0;
+    let spotNames = [];
+    try {
+      let spList = typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : [];
+      if (!spList || spList.length === 0) {
+        const raw = localStorage.getItem('goen_spot_registrations_v1');
+        spList = raw ? JSON.parse(raw) : [];
+      }
+      if (Array.isArray(spList)) {
+        spotCount = spList.length;
+        spotNames = spList.map(s => s.name).filter(Boolean);
+      }
+    } catch (_) {}
+
     tableBody.innerHTML = `
       <tr>
-        <td colspan="8" style="text-align: center; padding: 48px 20px; color: #777;">
+        <td colspan="8" style="text-align: center; padding: 36px 20px; color: #777;">
           <div style="font-size: 32px; margin-bottom: 8px;">🏢</div>
-          <strong style="font-size: 15px; color: #333; display: block; margin-bottom: 4px;">公式契約の提携企業・店舗データはまだありません</strong>
-          <span style="font-size: 13px; color: #555;">画面右上の「＋ 新規提携先を登録」から、店舗情報・パネル画像・契約清算方法を入力して登録できます。</span>
-          <div style="margin-top: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 14px; font-size: 12.5px; color: #1e40af; display: inline-block;">
-            💡 <strong>ご紹介先・近隣店舗（spot/からの登録）をお探しの方へ:</strong><br>
-            左側メニュー「🤝 近隣店舗の新規登録・動画許可」または上部のサブタブ「紹介先企業・店舗」をご覧ください。
-          </div>
+          <strong style="font-size: 15px; color: #333; display: block; margin-bottom: 4px;">通常導入（本申込契約）の企業データは現在0件です</strong>
+          <span style="font-size: 13px; color: #555;">（等身大パネル・月額サブスク決済を伴う本契約企業の一覧です）</span>
+          ${spotCount > 0 ? `
+            <div style="margin-top: 16px; background: #f0f7ff; border: 2px solid #0052cc; border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #0747a6; display: inline-block; max-width: 650px; text-align: left; box-shadow: 0 4px 12px rgba(0,82,204,0.1);">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <div>
+                  <strong style="font-size: 14px;">📲 スマホ・Web登録された紹介先企業・店舗が【${spotCount}件】届いています！</strong>
+                  <div style="margin-top: 4px; font-size: 12px; color: #42526e;">
+                    登録店舗: <strong>${spotNames.join('、 ')}</strong>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="switchCompanySubtab('spots')" style="font-weight: 800; background: #0052cc; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer;">
+                  📩 紹介先一覧を開く (${spotCount}件) ↗
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div style="margin-top: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 14px; font-size: 12.5px; color: #1e40af; display: inline-block;">
+              💡 <strong>ご紹介先・近隣店舗（spot/からの登録）をお探しの方へ:</strong><br>
+              上部のサブタブ「📩 紹介先企業・店舗 案内登録一覧」または左側メニュー「🤝 近隣店舗の新規登録・動画許可」をご覧ください。
+            </div>
+          `}
         </td>
       </tr>
     `;
@@ -5338,9 +5368,13 @@ function renderCompanySpotSubtab() {
   const badgeNav = document.getElementById('badge-spot-registrations');
   let spots = [];
   try {
-    const raw = localStorage.getItem('goen_spot_registrations_v1');
-    spots = raw ? JSON.parse(raw) : [];
-    spots = spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.name?.includes('那須ミッドシティホテル') && !s.address?.includes('方京1-1-10'));
+    if (typeof getLocalSpotRegistrations === 'function') {
+      spots = getLocalSpotRegistrations();
+    } else {
+      const raw = localStorage.getItem('goen_spot_registrations_v1');
+      spots = raw ? JSON.parse(raw) : [];
+    }
+    spots = (spots || []).filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.name?.includes('那須ミッドシティホテル') && !s.address?.includes('方京1-1-10'));
   } catch (_) { spots = []; }
 
   if (badgeSubtab) badgeSubtab.textContent = spots.length.toString();
@@ -5372,18 +5406,27 @@ function renderCompanySpotSubtab() {
   let html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px;">';
   spots.forEach(s => {
     const priv = s.private_info || {};
-    const assets = s.assets || [];
+    const assets = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : (s.photos || []));
     const reviewUrl = `../spot/review.html?token=${encodeURIComponent(s.management_token || s.spot_id)}`;
     const isApproved = s.category_type === 'COOPERATIVE_SPOT';
 
     let thumbsHtml = '';
     if (assets.length > 0) {
-      thumbsHtml = assets.map(a => `
-        <div style="display: flex; flex-direction: column; align-items: center; width: 68px;">
-          <img src="${a.dataUrl || ''}" alt="${a.original_name || '写真'}" style="width: 68px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid #dfe1e6; cursor: pointer;" onclick="window.open('${a.dataUrl}')" title="クリックして拡大表示">
-          <small style="font-size: 10px; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center;" title="${a.caption || a.original_name}">${a.caption || '写真'}</small>
-        </div>
-      `).join('');
+      thumbsHtml = assets.map(a => {
+        const src = a.dataUrl || a.url || (typeof a === 'string' ? a : '');
+        const alt = a.original_name || a.fileName || a.name || '写真';
+        const caption = a.slot_label || a.caption || alt;
+        return `
+          <div style="display: flex; flex-direction: column; align-items: center; width: 68px;">
+            ${src ? `
+              <img src="${src}" alt="${alt}" style="width: 68px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid #dfe1e6; cursor: pointer;" onclick="if(window.previewSpotPhotoModal){window.previewSpotPhotoModal('${src}','${alt}');}else{window.open('${src}');}" title="クリックして拡大表示">
+            ` : `
+              <div style="width: 68px; height: 50px; display: flex; align-items: center; justify-content: center; background: #e2e8f0; border-radius: 6px; font-size: 11px; color: #64748b;">🖼️ 写真</div>
+            `}
+            <small style="font-size: 10px; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center;" title="${caption}">${caption}</small>
+          </div>
+        `;
+      }).join('');
     } else {
       thumbsHtml = '<span style="font-size: 11px; color: #888;">写真未登録</span>';
     }

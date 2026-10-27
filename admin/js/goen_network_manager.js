@@ -339,10 +339,18 @@ async function fetchSpotsFromCloud() {
       if (typeof loadGoenSpotsFromApi === 'function') {
         loadGoenSpotsFromApi();
       }
+      if (typeof renderCompanySpotSubtab === 'function') {
+        try { renderCompanySpotSubtab(); } catch (_) {}
+      }
+      if (typeof renderCompanies === 'function') {
+        try { renderCompanies(); } catch (_) {}
+      }
       const spotKpi = document.getElementById('kpi-spot-registration-count');
       const spotBadge = document.getElementById('badge-spot-registrations');
+      const badgeSubtab = document.getElementById('badge-spot-subtab');
       if (spotKpi) spotKpi.textContent = `${merged.length} 件`;
       if (spotBadge) spotBadge.textContent = merged.length.toString();
+      if (badgeSubtab) badgeSubtab.textContent = merged.length.toString();
       console.log(`✅ [CloudSync] クラウドから全 ${merged.length} 件を反映完了`);
       return merged;
     }
@@ -420,10 +428,18 @@ function initCloudRealtimeSync() {
         if (typeof loadGoenSpotsFromApi === 'function') {
           loadGoenSpotsFromApi();
         }
+        if (typeof renderCompanySpotSubtab === 'function') {
+          try { renderCompanySpotSubtab(); } catch (_) {}
+        }
+        if (typeof renderCompanies === 'function') {
+          try { renderCompanies(); } catch (_) {}
+        }
         const spotKpi = document.getElementById('kpi-spot-registration-count');
         const spotBadge = document.getElementById('badge-spot-registrations');
+        const badgeSubtab = document.getElementById('badge-spot-subtab');
         if (spotKpi) spotKpi.textContent = `${merged.length} 件`;
         if (spotBadge) spotBadge.textContent = merged.length.toString();
+        if (badgeSubtab) badgeSubtab.textContent = merged.length.toString();
       }
     }
   }, (err) => {
