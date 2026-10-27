@@ -1631,25 +1631,37 @@ function openPartnerSpotDetail(spotId) {
           });
           if (modalAssets.length > 0) {
             return `
-              <div style="margin-bottom:16px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:14px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                  <strong style="font-size:13px; color:#1e293b;">📷 登録された写真素材 (${modalAssets.length}枚):</strong>
-                  <span style="font-size:11px; color:#64748b;">各シーンのこだわり写真</span>
+              <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+                  <strong style="color: #1e293b; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
+                    <span>📸</span> 施設・店舗の写真素材
+                    <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
+                      登録済: ${modalAssets.length} 枚
+                    </span>
+                  </strong>
+                  <span style="font-size: 11px; color: #64748b;">各シーンのこだわり写真</span>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px;">
-                  ${modalAssets.map((a, i) => {
-                    const src = (typeof a === 'object' ? (a.dataUrl || a.url) : a) || '';
-                    const label = (typeof a === 'object' ? (a.slot_label || a.caption || a.original_name || a.fileName) : '') || `写真 ${i+1}`;
-                    const comment = typeof a === 'object' ? (a.comment || '') : '';
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
+                  ${modalAssets.map((ast, idx) => {
+                    const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+                    const fileName = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || ast.fileName || `写真 ${idx+1}`);
+                    const comment = (ast.comment && !ast.comment.includes('コメントなし')) ? ast.comment : (ast.caption && !ast.caption.includes('コメントなし') ? ast.caption : '');
+                    const badgeText = comment || (ast.slot_label && !ast.slot_label.includes('シーン') ? ast.slot_label : '');
+                    const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/')));
                     return `
-                      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                        ${src ? `<img src="${src}" alt="${escapeHtml(label)}" style="width:100%; height:90px; object-fit:cover; display:block;">` : `
-                          <div style="width:100%; height:90px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-size:24px;">🖼️</div>
-                        `}
-                        <div style="padding:6px; font-size:11px;">
-                          <strong style="display:block; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(label)}</strong>
-                          ${comment ? `<div style="color:#0284c7; font-size:10px; margin-top:2px; line-height:1.3;">💬 ${escapeHtml(comment)}</div>` : ''}
+                      <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+                        <div style="width: 100%; height: 78px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
+                          ${hasImage ? `
+                            <img src="${escapeHtml(src)}" alt="${escapeHtml(fileName)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" title="クリックで写真・画像を拡大表示">
+                          ` : `
+                            <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f0fdf4; color: #166534; padding: 4px;">
+                              <span style="font-size: 18px;">📷</span>
+                              <span style="font-size: 9.5px; font-weight: 800; color: #15803d;">登録写真</span>
+                            </div>
+                          `}
                         </div>
+                        <div style="font-size: 10.5px; font-weight: 700; color: #1e293b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</div>
+                        ${badgeText ? `<div style="font-size: 9.5px; color: #166534; background: #f0fdf4; border-radius: 3px; padding: 2px 4px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(badgeText)}">${escapeHtml(badgeText)}</div>` : ''}
                       </div>
                     `;
                   }).join('')}
