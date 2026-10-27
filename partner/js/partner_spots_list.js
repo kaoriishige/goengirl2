@@ -821,6 +821,66 @@ function renderSpotsCardsAndPagination() {
               </div>
             `}
 
+            <!-- 🎬 どんな動画をつくりたいか（制作ご要望・テーマ・動画プラン） -->
+            <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
+                <span style="font-weight: 800; color: #166534; font-size: 12px; display: flex; align-items: center; gap: 4px;">
+                  <span>🎬</span> <span>店舗が希望する動画制作内容:</span>
+                </span>
+                <span style="font-size: 10.5px; background: #dcfce7; color: #15803d; font-weight: 700; padding: 2px 8px; border-radius: 4px;">
+                  ${s.preferred_character === 'tsutsuji' ? '🌺 那須乃つつじ' : (s.preferred_character === 'chika' ? '🌾 大俵ちか' : '🌸 狩野みるく')}
+                </span>
+              </div>
+
+              <!-- キャッチコピー / フック -->
+              ${s.hook_type ? `
+                <div style="margin-bottom: 6px; color: #14532d; font-weight: 700; background: #fff; padding: 4px 8px; border-radius: 4px; border: 1px dashed #86efac; font-size: 11px;">
+                  💡 <strong>フック:</strong> 「${escapeHtml(s.hook_type)}」
+                </div>
+              ` : ''}
+
+              <!-- 看板名物・主役 -->
+              ${s.main_feature ? `
+                <div style="margin-bottom: 4px; color: #166534; font-size: 11px;">
+                  ✨ <strong>イチオシ主役:</strong> <span style="font-weight: 700; color: #0f172a;">${escapeHtml(s.main_feature)}</span>
+                  ${s.feature_points ? `<span style="color: #64748b;">(${escapeHtml(s.feature_points)})</span>` : ''}
+                </div>
+              ` : ''}
+
+              <!-- 動画プラン（全3本分のテーマ・ご要望） -->
+              ${(Array.isArray(s.video_plans) && s.video_plans.length > 0) ? `
+                <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
+                  ${s.video_plans.map((p, pIdx) => `
+                    <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 4px; padding: 5px 8px; font-size: 11px; line-height: 1.4;">
+                      <span style="font-weight: 800; color: #15803d;">【動画${p.video_index || (pIdx + 1)}】</span>
+                      <strong style="color: #0f172a;">${escapeHtml(p.theme || 'テーマ未設定')}</strong>
+                      ${p.wish ? `<div style="color: #475569; margin-top: 2px; font-size: 10.5px;">💬 ${escapeHtml(p.wish)}</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : (s.video_wish ? `
+                <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 4px; padding: 5px 8px; font-size: 11px; line-height: 1.4; color: #14532d;">
+                  <strong>💬 PRご要望:</strong> ${escapeHtml(s.video_wish)}
+                </div>
+              ` : (s.experience && !s.experience.includes('AI自動抽出モード') ? `
+                <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 4px; padding: 5px 8px; font-size: 11px; line-height: 1.4; color: #475569;">
+                  <strong>📝 紹介PR内容:</strong> ${escapeHtml(s.experience.slice(0, 60))}${s.experience.length > 60 ? '...' : ''}
+                </div>
+              ` : `
+                <div style="color: #65a30d; font-size: 10.5px; font-style: italic;">
+                  ※登録された公式情報・写真をもとにAI動画パイプラインで自動編成
+                </div>
+              `))}
+
+              <!-- ターゲット層 -->
+              ${(Array.isArray(s.target_audience) && s.target_audience.length > 0) ? `
+                <div style="margin-top: 6px; font-size: 10.5px; color: #15803d; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                  <span>🎯 ターゲット:</span>
+                  ${s.target_audience.map(t => `<span style="background: #ffffff; border: 1px solid #86efac; padding: 1px 6px; border-radius: 999px; font-weight: 600;">${escapeHtml(t)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+
             <!-- 登録URLリンク -->
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 11.5px;">
               <div style="font-weight: 700; color: #475569; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;">
@@ -833,11 +893,6 @@ function renderSpotsCardsAndPagination() {
                 ${s.instagram_url ? `<a href="${escapeHtml(s.instagram_url)}" target="_blank" style="color: #e1306c; text-decoration: underline; font-weight: 600;">Instagram ↗</a>` : ''}
                 ${s.x_url ? `<a href="${escapeHtml(s.x_url)}" target="_blank" style="color: #1da1f2; text-decoration: underline; font-weight: 600;">X ↗</a>` : ''}
               </div>
-              ${s.video_wish ? `
-                <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; color: #475569; font-size: 11px; line-height: 1.4;">
-                  <strong style="color: #0284c7;">✨ 店舗の希望PR:</strong> ${escapeHtml(s.video_wish.length > 45 ? s.video_wish.slice(0, 45) + '...' : s.video_wish)}
-                </div>
-              ` : ''}
             </div>
           </div>
 
@@ -1275,34 +1330,125 @@ function openPartnerSpotDetail(spotId) {
           </div>
         </div>
 
-        <!-- 基本情報 -->
-        <table style="width:100%; font-size:13px; border-collapse:collapse; margin-bottom:16px;">
-          <tr><th style="text-align:left; width:25%; padding:6px 0; color:#475569;">業種</th><td>${escapeHtml(s.category)}</td></tr>
-          <tr><th style="text-align:left; padding:6px 0; color:#475569;">所在地</th><td>${escapeHtml(s.address)}</td></tr>
-          <tr><th style="text-align:left; padding:6px 0; color:#475569;">担当者</th><td>${escapeHtml(s.contact_person_name || '未登録')}</td></tr>
-          <tr><th style="text-align:left; padding:6px 0; color:#475569;">連絡先</th><td>${escapeHtml(s.contact_phone || s.contact_email || '未登録')}</td></tr>
-          ${s.video_wish ? `<tr><th style="text-align:left; padding:6px 0; color:#0284c7;">PRご要望</th><td style="color:#0f172a; font-weight:600; font-size:12.5px;">${escapeHtml(s.video_wish)}</td></tr>` : ''}
-          <tr><th style="text-align:left; padding:6px 0; color:#475569;">特徴・見どころ</th><td style="color:#64748b; font-size:12px;">${escapeHtml(s.experience)}</td></tr>
-        </table>
+        <!-- 🎬 どんな動画をつくりたいか（制作ご要望・テーマ・動画プラン全3本） -->
+        <div style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 2px solid #86efac; border-radius: 10px; padding: 16px; margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">🎬</span>
+              <strong style="color: #166534; font-size: 15px;">店舗が希望する動画制作内容・PRプラン</strong>
+            </div>
+            <span style="font-size: 12px; background: #16a34a; color: #fff; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
+              希望キャラ: ${s.preferred_character === 'tsutsuji' ? '🌺 那須乃つつじ' : (s.preferred_character === 'chika' ? '🌾 大俵ちか' : '🌸 狩野みるく')}
+            </span>
+          </div>
 
+          <!-- フック / キャッチコピー -->
+          ${s.hook_type ? `
+            <div style="background: #fff; border: 1.5px dashed #86efac; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px;">
+              <span style="font-size: 11px; font-weight: 800; color: #15803d; display: block; margin-bottom: 2px;">冒頭フック・キャッチコピー:</span>
+              <div style="font-size: 13.5px; font-weight: 800; color: #14532d;">「${escapeHtml(s.hook_type)}」</div>
+            </div>
+          ` : ''}
+
+          <!-- 主役名物 ＆ こだわり -->
+          <div style="display: grid; grid-template-columns: ${s.main_feature && s.feature_points ? '1fr 1fr' : '1fr'}; gap: 8px; margin-bottom: 10px;">
+            ${s.main_feature ? `
+              <div style="background: #fff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 10px;">
+                <span style="font-size: 11px; font-weight: 700; color: #166534; display: block;">✨ イチオシ主役（名物・看板）:</span>
+                <strong style="font-size: 13px; color: #0f172a;">${escapeHtml(s.main_feature)}</strong>
+              </div>
+            ` : ''}
+            ${s.feature_points ? `
+              <div style="background: #fff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 10px;">
+                <span style="font-size: 11px; font-weight: 700; color: #166534; display: block;">🔥 こだわり・限定感・数字:</span>
+                <div style="font-size: 12.5px; color: #334155;">${escapeHtml(s.feature_points)}</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- ターゲット層 -->
+          ${(Array.isArray(s.target_audience) && s.target_audience.length > 0) ? `
+            <div style="background: #fff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px;">
+              <strong style="color: #166534; margin-right: 6px;">🎯 おすすめターゲット層:</strong>
+              ${s.target_audience.map(t => `<span style="background: #dcfce7; color: #15803d; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-right: 4px;">${escapeHtml(t)}</span>`).join('')}
+            </div>
+          ` : ''}
+
+          <!-- 動画プラン一覧（動画1〜3） -->
+          ${(Array.isArray(s.video_plans) && s.video_plans.length > 0) ? `
+            <div style="margin-top: 10px;">
+              <strong style="font-size: 12px; color: #15803d; display: block; margin-bottom: 6px;">📋 具体的な動画テーマ・ご要望（全${s.video_plans.length}本）:</strong>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                ${s.video_plans.map((p, pIdx) => `
+                  <div style="background: #ffffff; border: 1.5px solid #a7f3d0; border-radius: 6px; padding: 10px 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                      <span style="background: #15803d; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 4px;">
+                        【動画${p.video_index || (pIdx + 1)}】
+                      </span>
+                      <strong style="font-size: 13px; color: #0f172a; flex: 1; margin-left: 8px;">${escapeHtml(p.theme || 'テーマ未設定')}</strong>
+                    </div>
+                    ${p.wish ? `
+                      <div style="font-size: 12px; color: #334155; margin-top: 4px; line-height: 1.5; background: #f8fafc; padding: 6px 8px; border-radius: 4px;">
+                        <strong>店舗からのPR要望:</strong> ${escapeHtml(p.wish)}
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : (s.video_wish ? `
+            <div style="background: #fff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px; margin-top: 6px; font-size: 12.5px; color: #14532d; line-height: 1.5;">
+              <strong>💬 店舗からの動画制作ご要望:</strong><br>${escapeHtml(s.video_wish)}
+            </div>
+          ` : '')}
+
+          <!-- 台本・紹介文 -->
+          ${s.experience ? `
+            <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 12px; margin-top: 10px;">
+              <span style="font-size: 11px; font-weight: 700; color: #15803d; display: block; margin-bottom: 4px;">📝 ショート動画構成案・店舗メッセージ:</span>
+              <div style="font-size: 12px; color: #334155; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(s.experience)}</div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 📸 登録された写真素材（各シーン・店舗コメント付き） -->
         ${(Array.isArray(s.assets) && s.assets.length > 0) ? `
-          <div style="margin-bottom:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
-            <strong style="display:block; font-size:12px; color:#475569; margin-bottom:8px;">📷 登録された写真素材 (${s.assets.length}枚):</strong>
-            <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
+          <div style="margin-bottom:16px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong style="font-size:13px; color:#1e293b;">📷 登録された写真素材 (${s.assets.length}枚):</strong>
+              <span style="font-size:11px; color:#64748b;">各シーンのこだわり写真</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px;">
               ${s.assets.map((a, i) => {
                 const src = (typeof a === 'object' ? (a.dataUrl || a.url) : a) || '';
-                const caption = (typeof a === 'object' ? (a.caption || a.original_name) : '') || `写真 ${i+1}`;
+                const label = (typeof a === 'object' ? (a.slot_label || a.caption || a.original_name) : '') || `写真 ${i+1}`;
+                const comment = typeof a === 'object' ? (a.comment || '') : '';
                 if (!src) return '';
                 return `
-                  <div style="flex-shrink:0; width:90px; text-align:center;">
-                    <img src="${src}" alt="${escapeHtml(caption)}" style="width:90px; height:60px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; display:block;">
-                    <span style="font-size:10px; color:#64748b; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px;">${escapeHtml(caption)}</span>
+                  <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+                    <img src="${src}" alt="${escapeHtml(label)}" style="width:100%; height:90px; object-fit:cover; display:block;">
+                    <div style="padding:6px; font-size:11px;">
+                      <strong style="display:block; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(label)}</strong>
+                      ${comment ? `<div style="color:#0284c7; font-size:10px; margin-top:2px; line-height:1.3;">💬 ${escapeHtml(comment)}</div>` : ''}
+                    </div>
                   </div>
                 `;
               }).join('')}
             </div>
           </div>
-        ` : ''}
+        ` : `
+          <div style="background:#fff7ed; border:1.5px dashed #f97316; border-radius:8px; padding:12px; margin-bottom:16px; font-size:12px; color:#c2410c; display:flex; align-items:center; gap:8px;">
+            <span>⚠️ 写真素材がまだ登録されていません。上の「＋写真追加」または公式URLから素材を抽出できます。</span>
+          </div>
+        `}
+
+        <!-- 基本情報（所在地・担当者・連絡先） -->
+        <table style="width:100%; font-size:12.5px; border-collapse:collapse; margin-bottom:16px; background:#fafafa; border:1px solid #e2e8f0; border-radius:6px; padding:6px;">
+          <tr><th style="text-align:left; width:22%; padding:6px 10px; color:#475569;">業種</th><td style="padding:6px 10px;">${escapeHtml(s.category)}</td></tr>
+          <tr><th style="text-align:left; padding:6px 10px; color:#475569;">所在地</th><td style="padding:6px 10px;">${escapeHtml(s.address)}</td></tr>
+          <tr><th style="text-align:left; padding:6px 10px; color:#475569;">担当者</th><td style="padding:6px 10px;">${escapeHtml(s.contact_person_name || '未登録')}</td></tr>
+          <tr><th style="text-align:left; padding:6px 10px; color:#475569;">連絡先</th><td style="padding:6px 10px;">${escapeHtml(s.contact_phone || s.contact_email || '未登録')}</td></tr>
+        </table>
 
         <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:14px;">
           <button type="button" class="btn btn-secondary" onclick="this.closest('#partner-spot-detail-modal-area').innerHTML = '';">閉じる</button>
