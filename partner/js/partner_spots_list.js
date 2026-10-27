@@ -1645,14 +1645,18 @@ function openPartnerSpotDetail(spotId) {
                   ${modalAssets.map((ast, idx) => {
                     const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
                     const fileName = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || ast.fileName || `写真 ${idx+1}`);
-                    const comment = (ast.comment && !ast.comment.includes('コメントなし')) ? ast.comment : (ast.caption && !ast.caption.includes('コメントなし') ? ast.caption : '');
-                    const badgeText = comment || (ast.slot_label && !ast.slot_label.includes('シーン') ? ast.slot_label : '');
+                    const defaultSlots = ['店舗外観・入り口', '店内・空間', '看板メニュー・名物', 'こだわり・体験', 'スタッフ・おもてなし'];
+                    let comment = (ast.comment && !ast.comment.includes('コメントなし') && !defaultSlots.includes(ast.comment)) ? ast.comment : '';
+                    if (!comment && ast.caption && !ast.caption.includes('コメントなし') && !defaultSlots.includes(ast.caption)) {
+                      comment = ast.caption;
+                    }
+                    const badgeText = comment || fileName.replace(/\.[^/.]+$/, '');
                     const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/')));
                     return `
                       <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
                         <div style="width: 100%; height: 78px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
                           ${hasImage ? `
-                            <img src="${escapeHtml(src)}" alt="${escapeHtml(fileName)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" title="クリックで写真・画像を拡大表示">
+                            <img src="${escapeHtml(src)}" alt="${escapeHtml(fileName)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" onclick="window.previewSpotPhotoModal(this.src, '${escapeHtml(fileName)}', '${escapeHtml(badgeText)}')" title="クリックで写真・画像を拡大表示">
                           ` : `
                             <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f0fdf4; color: #166534; padding: 4px;">
                               <span style="font-size: 18px;">📷</span>
@@ -1804,3 +1808,58 @@ async function handlePartnerSpotPhotoUpload(spotKey, event) {
   }
 }
 window.handlePartnerSpotPhotoUpload = handlePartnerSpotPhotoUpload;
+
+// 🔍 写真素材大画面プレビュー（ライトボックス）表示
+window.previewSpotPhotoModal = function(src, name, comment) {
+  if (!src) return;
+  let overlay = document.getElementById('partner-photo-lightbox-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'partner-photo-lightbox-overlay';
+    document.body.appendChild(overlay);
+  }
+  overlay.style.cssText = 'position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.88); backdrop-filter:blur(6px); z-index:100000005; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;';
+  
+  overlay.onclick = function(e) {
+    if (e.target === overlay || e.target.classList.contains('lightbox-close-trigger')) {
+      overlay.style.display = 'none';
+      overlay.innerHTML = '';
+    }
+  };
+
+  const escHandler = (e) => {
+    if (e.key === 'Escape') {
+      overlay.style.display = 'none';
+      overlay.innerHTML = '';
+      window.removeEventListener('keydown', escHandler);
+    }
+  };
+  window.addEventListener('keydown', escHandler);
+
+  overlay.innerHTML = `
+    <div style="position:relative; max-width:92vw; max-height:90vh; display:flex; flex-direction:column; align-items:center; background:#0f172a; border-radius:12px; padding:16px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7); cursor:default; border:1.5px solid #334155; box-sizing:border-box;" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:12px; border-bottom:1px solid #334155; padding-bottom:8px; gap:8px;">
+        <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+          <span style="font-size:16px;">📷</span>
+          <strong style="color:#f8fafc; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(name || '登録写真素材')}">${escapeHtml(name || '登録写真素材')}</strong>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <a href="${escapeHtml(src)}" download="${escapeHtml(name || 'spot-photo.jpg')}" style="background:#2563eb; color:#fff; font-size:11.5px; font-weight:700; padding:5px 12px; border-radius:6px; text-decoration:none; display:inline-flex; align-items:center; gap:4px; box-shadow:0 2px 4px rgba(37,99,235,0.3);">💾 ダウンロード</a>
+          <button type="button" class="lightbox-close-trigger" style="background:#475569; color:#fff; border:none; border-radius:50%; width:28px; height:28px; font-size:15px; font-weight:800; cursor:pointer; line-height:28px; text-align:center; padding:0;" onclick="const o = document.getElementById('partner-photo-lightbox-overlay'); if(o){o.style.display='none'; o.innerHTML='';}" title="閉じる">✕</button>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:8px; max-width:100%; max-height:calc(85vh - 110px); background:#000;">
+        <img src="${escapeHtml(src)}" alt="${escapeHtml(name || '')}" style="max-width:100%; max-height:calc(85vh - 110px); object-fit:contain; border-radius:6px; display:block;">
+      </div>
+      ${comment ? `
+        <div style="margin-top:10px; width:100%; text-align:center;">
+          <span style="display:inline-block; font-size:12px; font-weight:700; color:#10b981; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); padding:4px 12px; border-radius:6px; max-width:90%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            ${escapeHtml(comment)}
+          </span>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  overlay.style.display = 'flex';
+};
+
