@@ -94,27 +94,14 @@ function renderPartnerMonthlyVideoSection() {
       rawProjects = window.generateInitialMonthlyProjects();
     }
   }
-  let projects = (rawProjects || [])
-    .filter(p => !p.project_id || !p.project_id.includes('PROJ_202610_C001_'))
-    .map(p => {
-      const copy = { ...p };
-      if (copy.video_url && copy.video_url.includes('../assets/')) {
-        copy.video_url = '';
-        copy.delivery_type = 'NONE';
-        if (copy.status === '納品済み') copy.status = '動画未生成';
-      }
-      return copy;
-    });
+  let projects = rawProjects || [];
   if (!projects) {
     projects = [];
   }
-  if (window.videoStore && window.videoStore.data) {
-    window.videoStore.data.projects = projects;
-    window.videoStore.data.requests = [];
-    window.videoStore.save(window.videoStore.data);
-  }
 
-  const requests = [];
+  const requests = (window.videoStore && typeof window.videoStore.getRequests === 'function') 
+    ? window.videoStore.getRequests(storeId) 
+    : [];
 
   container.innerHTML = `
     <!-- 専属キャラクター＆専用衣装バナー -->
@@ -298,41 +285,72 @@ function renderPartnerMonthlyVideoSection() {
                 `}
 
                 <!-- ワンタップ承認・受取ボタンエリア -->
-                ${p.video_url ? (!isDone ? `
-                  <div style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 10px; padding: 14px; margin-bottom: 14px; text-align: center; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);">
-                    <div style="display:flex; align-items:center; justify-content:center; gap:6px; font-size: 11.5px; font-weight: 700; color: #dc2626; background: #fee2e2; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; border: 1px solid #fecaca;">
-                      <span>🔒</span> 承認前のサンプルのため動画ダウンロードは制限されています
-                    </div>
-                    <div style="font-size: 12.5px; font-weight: 700; color: #065f46; margin-bottom: 8px;">
-                      👇 動画を確認後、承認すると透かしが解除されダウンロード可能になります
-                    </div>
-                    <button type="button" class="btn" style="width: 100%; padding: 13px; font-size: 15px; font-weight: 800; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="approveVideoFromPartner('${p.project_id}')">
-                      <span style="font-size: 18px;">✅</span> この動画をワンタップ承認する（納品受取・DL解除）
-                    </button>
-                    <div style="margin-top: 8px;">
-                      <button type="button" style="background: none; border: none; color: #64748b; font-size: 11.5px; text-decoration: underline; cursor: pointer;" onclick="openRevisionRequestModal('${p.project_id}')">
-                        ※ 修正・変更指示がある場合はこちら（秒数指定）
-                      </button>
-                    </div>
-                  </div>
-                ` : `
-                  <div style="background: #ecfdf5; border: 1.5px solid #059669; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                      <span style="color: #065f46; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
-                        <span>✔</span> 承認受取済み（納品完了・透かし解除済）
-                      </span>
-                      <span style="font-size: 11px; background: #059669; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700;">受取完了・DL可能</span>
-                    </div>
-                    <div style="display: flex; gap: 8px;">
-                      <a href="${p.video_url}" download class="btn btn-primary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; text-align: center; text-decoration: none; border-radius: 6px; background: #0284c7; color: #fff; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                        <span>⬇ 正式納品動画DL</span>
-                      </a>
-                      <button type="button" class="btn btn-secondary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; border-radius: 6px; background: #fff; color: #0284c7; border: 1.5px solid #0284c7; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="copyPartnerCaption('${p.project_id}')">
-                        <span>📋 SNS投稿文コピー</span>
-                      </button>
-                    </div>
-                  </div>
-                `) : `
+                ${p.video_url ? (() => {
+                  const isSpotTarget = Boolean(p.target_spot);
+                  const isFullyApproved = isDone || (isSpotTarget ? (p.partner_approved && p.spot_approved) : p.partner_approved);
+                  const partnerApproved = Boolean(p.partner_approved);
+                  const spotApproved = Boolean(p.spot_approved);
+
+                  if (isFullyApproved) {
+                    return `
+                      <div style="background: #ecfdf5; border: 1.5px solid #059669; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                          <span style="color: #065f46; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                            <span>✔</span> ${isSpotTarget ? '両社相互承認完了（正式納品・透かし解除済）' : '承認受取済み（納品完了・透かし解除済）'}
+                          </span>
+                          <span style="font-size: 11px; background: #059669; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: 700;">受取完了・DL可能</span>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                          <a href="${p.video_url}" download class="btn btn-primary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; text-align: center; text-decoration: none; border-radius: 6px; background: #0284c7; color: #fff; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                            <span>⬇ 正式納品動画DL</span>
+                          </a>
+                          <button type="button" class="btn btn-secondary" style="flex: 1; padding: 10px; font-size: 12.5px; font-weight: 700; border-radius: 6px; background: #fff; color: #0284c7; border: 1.5px solid #0284c7; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="copyPartnerCaption('${p.project_id}')">
+                            <span>📋 SNS投稿文コピー</span>
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  } else {
+                    return `
+                      <div style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 10px; padding: 14px; margin-bottom: 14px; text-align: center; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);">
+                        ${isSpotTarget ? `
+                          <!-- ダブル承認ステータスインジケーター -->
+                          <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px; text-align: left;">
+                            <div style="font-weight: 800; color: #1e293b; margin-bottom: 4px;">🤝 ダブル承認ステータス（両社合意で正式納品）：</div>
+                            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                              <span style="color: ${partnerApproved ? '#10b981' : '#f59e0b'}; font-weight: 700;">
+                                ① 貴店（依頼元）: ${partnerApproved ? '✔ 承認済' : '👉 未承認（要確認）'}
+                              </span>
+                              <span style="color: ${spotApproved ? '#10b981' : '#f59e0b'}; font-weight: 700;">
+                                ② 紹介先（${escapeHtml(p.target_spot)}）: ${spotApproved ? '✔ 承認済' : '⏳ 確認・承認待ち'}
+                              </span>
+                            </div>
+                          </div>
+                        ` : ''}
+
+                        <div style="display:flex; align-items:center; justify-content:center; gap:6px; font-size: 11.5px; font-weight: 700; color: #dc2626; background: #fee2e2; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; border: 1px solid #fecaca;">
+                          <span>🔒</span> 承認前のサンプルのため動画ダウンロードは制限されています
+                        </div>
+
+                        ${!partnerApproved ? `
+                          <button type="button" class="btn" style="width: 100%; padding: 13px; font-size: 15px; font-weight: 800; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="approveVideoFromPartner('${p.project_id}')">
+                            <span style="font-size: 18px;">✅</span> この動画を承認する（${isSpotTarget ? '依頼元として承認' : '納品受取・DL解除'}）
+                          </button>
+                        ` : `
+                          <div style="padding: 10px; background: #e0f2fe; color: #0369a1; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
+                            ✔ 貴店の承認は完了しています。<br>紹介先店舗（${escapeHtml(p.target_spot)}様）の承認完了後に正式動画が納品されます。
+                          </div>
+                        `}
+
+                        <div style="margin-top: 8px;">
+                          <button type="button" style="background: none; border: none; color: #64748b; font-size: 11.5px; text-decoration: underline; cursor: pointer;" onclick="openRevisionRequestModal('${p.project_id}')">
+                            ※ 修正・変更指示がある場合はこちら（秒数指定）
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }
+                })() : `
                   <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
                     <button type="button" class="btn btn-secondary" style="padding: 8px 14px; font-size: 12px; font-weight: 700; border-radius: 6px; background: #fff; color: #0284c7; border: 1.5px solid #0284c7; cursor: pointer;" onclick="copyPartnerCaption('${p.project_id}')">
                       <span>📋 企画・投稿文案をコピー</span>
@@ -479,28 +497,67 @@ function approveAllVideosFromPartner() {
   renderPartnerMonthlyVideoSection();
 }
 
-// 店舗側での動画承認
+// 店舗側での動画承認（相互承認・ダブル承認対応）
 function approveVideoFromPartner(projectId) {
-  if (!confirm("この動画の内容・テロップ・音声を承認しますか？\n（承認後、SAMPLE透かしが解除され、本納品動画のダウンロードが可能になります）")) return;
+  if (!confirm("この動画の内容・キャプション・ハッシュタグを承認しますか？\n（紹介先店舗との相互承認が完了次第、SAMPLE透かしが解除され、本納品動画のダウンロードが可能になります）")) return;
+
+  let isBothApproved = false;
+  let targetSpotName = '';
 
   if (window.videoStore) {
+    const p = window.videoStore.getProjectById(projectId) || {};
+    targetSpotName = p.target_spot || '';
+    const isSpotTarget = Boolean(targetSpotName);
+
+    p.partner_approved = true;
+    p.partner_approved_at = new Date().toISOString();
+
+    if (isSpotTarget) {
+      if (p.spot_approved) {
+        // 両社承認完了！正式納品へ
+        isBothApproved = true;
+        p.status = "納品済み";
+        p.is_demo_delivery = false;
+        p.delivery_type = "FINAL";
+        p.delivery_date = new Date().toISOString().split('T')[0];
+      } else {
+        p.status = "紹介先店舗の承認待ち";
+      }
+    } else {
+      // 自社動画は自社承認のみで納品完了
+      isBothApproved = true;
+      p.status = "納品済み";
+      p.is_demo_delivery = false;
+      p.delivery_type = "FINAL";
+      p.delivery_date = new Date().toISOString().split('T')[0];
+    }
+
     window.videoStore.updateProject(projectId, {
-      status: "納品済み",
-      delivery_date: new Date().toISOString().split('T')[0]
+      partner_approved: p.partner_approved,
+      partner_approved_at: p.partner_approved_at,
+      status: p.status,
+      is_demo_delivery: p.is_demo_delivery,
+      delivery_type: p.delivery_type,
+      delivery_date: p.delivery_date
     });
-    window.videoStore.addAuditLog("店舗動画承認", `店舗ユーザーにより [${projectId}] が承認・即時納品確定されました`);
+    window.videoStore.addAuditLog("店舗動画承認", `[${projectId}] 提携店舗（依頼元）が承認。状態: ${p.status}`);
   }
 
   // 【STEP 10 完了 ➔ STEP 11 自動前進】
   const currentShopSingle = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
   const storeIdSingle = currentShopSingle?.info?.id || "C001";
   const storeNameSingle = currentShopSingle?.info?.name || "那須ミッドシティホテル";
-  updateVideoWorkflowPipeline(storeIdSingle, storeNameSingle, 11, {
-    videoApprovedAt: new Date().toISOString(),
-    statusText: "動画納品完了（SNS配信可）"
-  });
 
-  alert("✅ 動画を承認しました！\nSAMPLE透かしが解除されました。「正式納品動画DL」および「SNS投稿文コピー」ボタンからInstagramやTikTokにすぐ投稿できます。");
+  if (isBothApproved) {
+    updateVideoWorkflowPipeline(storeIdSingle, storeNameSingle, 11, {
+      videoApprovedAt: new Date().toISOString(),
+      statusText: "動画納品完了（SNS配信可）"
+    });
+    alert(`🎉 両社（貴店 ＆ 紹介先【${targetSpotName || '提携先'}】様）の承認が揃いました！\n\nSAMPLE透かしが解除され、正式納品動画のダウンロードおよびSNS投稿文のコピーがご利用いただけます。`);
+  } else {
+    alert(`✔ 貴店（依頼元）の動画承認を受け付けました！\n\n現在、紹介先店舗【${targetSpotName}】様の公開承認を確認中です。\n双方が承認完了次第、SAMPLE透かしが解除され、正式納品動画のダウンロードが可能になります。`);
+  }
+
   renderPartnerMonthlyVideoSection();
   if (typeof renderDeliveries === "function") renderDeliveries();
 }

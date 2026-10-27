@@ -2145,75 +2145,189 @@ async function loadSpotProfile() {
     } catch (_) {}
   }
 
-  const localSpot = findStoredSpotByToken(currentToken);
+  const localSpot = findStoredSpotByToken(currentToken) || (currentSpotData && currentSpotData.spot);
   if (localSpot) {
     populateProfileForm(localSpot);
     renderExistingSpotAssets(localSpot.assets || []);
+    
+    // 自社宛ての動画プロジェクトを探索して相互承認カードを描画
+    findAndRenderSpotVideoReviews(localSpot);
   }
 }
 
-function renderExistingSpotAssets(assets) {
-  const list = document.getElementById('uploaded-files-list');
-  if (!list || !isManagementPage) return;
+/**
+ * 紹介先店舗宛ての動画プロジェクトを全ストレージから探索して描画
+ */
+function findAndRenderSpotVideoReviews(spot) {
+  if (!spot) return;
+  const targetName = spot.name || '';
+  const targetId = spot.spot_id || '';
 
-  uploadedAssets = assets.map(asset => asset.asset_id);
-  if (!assets.length) {
-    list.innerHTML = '<small style="color:var(--text-muted, #6b778c);">登録済みの写真はありません。上の枠から写真を追加してください。</small>';
-    return;
-  }
+  let matchedProjects = [];
+  try {
+    const raw = localStorage.getItem('goen_girl_video_production_db_v1');
+    if (raw) {
+      const db = JSON.parse(raw);
+      if (Array.isArray(db.projects)) {
+        matchedProjects = db.projects.filter(p => 
+          p && (
+            (p.target_spot && targetName && p.target_spot === targetName) ||
+            (p.target_spot_id && targetId && p.target_spot_id === targetId) ||
+            (p.store_name && targetName && p.store_name === targetName)
+          )
+        );
+      }
+    }
+  } catch (_) {}
 
-  list.innerHTML = '';
-  assets.forEach(asset => {
-    const item = document.createElement('div');
-    item.id = `asset-item-${asset.asset_id}`;
-    item.style.cssText = 'background:#fafbfc; border:1px solid var(--border, #dfe1e6); border-radius:6px; padding:10px 14px; font-size:13px; display:flex; justify-content:space-between; gap:10px; align-items:center;';
-
-    const imgSrc = asset.dataUrl || asset.url || '';
-
-    item.innerHTML = `
-      <div style="display:flex; gap:10px; align-items:center;">
-        <div class="spot-saved-image" style="width:76px; height:58px; background:#eef2f7; border-radius:5px; overflow:hidden; display:flex; align-items:center; justify-content:center;">
-          ${imgSrc ? `<img src="${imgSrc}" alt="${escapeHtml(asset.original_name)}" style="width:76px; height:58px; object-fit:cover;">` : '<span style="font-size:10px; color:#888;">読込中</span>'}
-        </div>
-        <div>
-          <strong>📷 ${escapeHtml(asset.original_name)}</strong><br>
-          <small style="color:#555;">内容：${escapeHtml(asset.caption || '公式写真')}</small><br>
-          <small style="color:#00875a; font-weight:700;">✔ 保存済み（紹介動画素材）</small>
-        </div>
-      </div>
-      <div>
-        <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="deleteSavedSpotAsset('${asset.asset_id}')">削除</button>
-      </div>
-    `;
-
-    list.appendChild(item);
-  });
+  renderVideoReviews(matchedProjects, spot);
 }
 
-function renderVideoReviews(reviews) {
+function renderVideoReviews(reviews, spotInfo) {
   const card = document.getElementById('video-review-card');
   const list = document.getElementById('video-review-list');
   if (!card || !list) return;
   if (!reviews || !reviews.length) { card.style.display = 'none'; return; }
   card.style.display = 'block';
 
-  list.innerHTML = reviews.map(review => {
-    const preview = review.preview_url
-      ? `<video controls preload="metadata" playsinline style="width:100%; max-width:560px; border-radius:8px; background:#111; margin:8px 0;"><source src="${escapeHtml(review.preview_url)}"></video>`
-      : '<p style="color:var(--text-muted);">動画を準備中です</p>';
+  list.innerHTML = reviews.map(p => {
+    const videoSrc = p.video_url || '../assets/karino-milk-reference-web.mp4';
+    const isApproved = Boolean(p.spot_approved);
+    const partnerApproved = Boolean(p.partner_approved);
+    const isFullyDelivered = (p.status === '納品済み' || (isApproved && partnerApproved));
+    const storeName = p.store_name || '提携パートナー店舗様';
+    const charName = p.character_name || '狩野みるく';
+
+    const caption = p.caption || `【${storeName} × ${p.target_spot || '地域名所'}】\n公式キャラクター『${charName}』が地域の素敵なお店をご紹介！✨\n今回は日頃からお世話になっている【${p.target_spot || '提携スポット'}】様の魅力をたっぷりお届けします🌸\nぜひチェックして立ち寄ってみてくださいね！`;
+    const hashtags = p.hashtags || `#${(p.target_spot || '').replace(/[\s・]/g, '')} #ご縁ガール #${charName.replace(/[\s・]/g, '')} #地域活性化`;
 
     return `
-      <div style="background:#fafbfc; border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:12px;">
-        <h4 style="margin:0 0 6px;">🎬 ${escapeHtml(review.title || '完成プレビュー動画')}</h4>
-        ${preview}
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button class="btn btn-primary btn-sm" onclick="alert('動画の公開を承認しました。誠にありがとうございます！')">✔ 公開可とする</button>
-          <button class="btn btn-secondary btn-sm" onclick="alert('修正要望を受け付けました。運営事務局よりご連絡いたします。')">修正を依頼する</button>
+      <div style="background:#ffffff; border:2px solid ${isApproved ? '#10b981' : '#0284c7'}; border-radius:10px; padding:18px; margin-bottom:16px; box-shadow:0 4px 12px rgba(0,0,0,0.05);">
+        <!-- タイトル・相互承認ステータスバッジ -->
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <div>
+            <span style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-weight:700;">🤝 相互紹介動画の公開確認（ダブル承認）</span>
+            <h3 style="margin:4px 0 0; font-size:16px; font-weight:800; color:#0f172a;">
+              🎬 【${escapeHtml(storeName)}】様より依頼された紹介動画
+            </h3>
+            <small style="color:#64748b;">担当キャラクター: <strong>${escapeHtml(charName)}</strong> (Google Flow制作)</small>
+          </div>
+          <div>
+            ${isApproved ? `
+              <span style="background:#10b981; color:#fff; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">
+                ✔ 貴社承認完了
+              </span>
+            ` : `
+              <span style="background:#f59e0b; color:#fff; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">
+                ⏳ 貴社の公開承認をお待ちしています
+              </span>
+            `}
+          </div>
+        </div>
+
+        <!-- 承認ステータス進行状況メーター -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:12px;">
+          <div style="font-weight:700; color:#475569; margin-bottom:6px;">📊 ダブル承認・安心公開ステップ：</div>
+          <div style="display:flex; gap:16px; flex-wrap:wrap;">
+            <div style="color:${partnerApproved ? '#10b981' : '#f59e0b'}; font-weight:700;">
+              ① 依頼元（${escapeHtml(storeName)}）: ${partnerApproved ? '✔ 承認済' : '⏳ 確認中'}
+            </div>
+            <div style="color:${isApproved ? '#10b981' : '#f59e0b'}; font-weight:700;">
+              ② 紹介先（貴社）: ${isApproved ? '✔ 承認済' : '👉 要確認・承認'}
+            </div>
+            <div style="color:${isFullyDelivered ? '#10b981' : '#64748b'}; font-weight:700;">
+              ③ 正式納品: ${isFullyDelivered ? '🎉 納品・公開完了' : '両社承認後に納品'}
+            </div>
+          </div>
+        </div>
+
+        <!-- サンプル動画プレーヤー（SAMPLE透かし付） -->
+        <div style="position:relative; width:100%; max-width:420px; margin:0 auto 16px; border-radius:8px; overflow:hidden; background:#0f172a; box-shadow:0 4px 16px rgba(0,0,0,0.15);">
+          <video controls playsinline preload="metadata" style="width:100%; max-height:460px; display:block;">
+            <source src="${escapeHtml(videoSrc)}" type="video/mp4">
+          </video>
+          ${!isFullyDelivered ? `
+            <div style="position:absolute; top:12px; right:12px; background:rgba(239,68,68,0.85); color:#fff; font-size:11px; font-weight:800; padding:3px 8px; border-radius:4px; pointer-events:none;">
+              SAMPLE（確認用プレビュー）
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 投稿用キャプション本文プレビュー -->
+        <div style="background:#f0f9ff; border:1px solid #b9e6fe; border-radius:8px; padding:12px 14px; margin-bottom:12px; font-size:12.5px;">
+          <strong style="color:#0369a1; display:block; margin-bottom:6px;">📝 公式SNS投稿キャプション（本文案）：</strong>
+          <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:10px; font-size:12px; line-height:1.6; color:#334155; white-space:pre-wrap;">${escapeHtml(caption)}</div>
+        </div>
+
+        <!-- 最適化ハッシュタグ -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:16px; font-size:12px;">
+          <strong style="color:#475569; display:block; margin-bottom:4px;">🏷️ 最適化ハッシュタグ（貴社名・地域ハッシュタグ収録）：</strong>
+          <div style="color:#0284c7; font-weight:600; line-height:1.5;">${escapeHtml(hashtags)}</div>
+        </div>
+
+        <!-- 承認・修正アクションボタン -->
+        <div style="border-top:1px solid #e2e8f0; padding-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:12px; color:#64748b;">
+            ※貴社が「公開を承認」するまで、相手先SNSへの本番動画の投稿は一切行われません。
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="alert('修正要望を受け付けました。運営事務局（担当: 菊地）より折り返しご連絡いたします。')">
+              ⏱️ 修正を依頼する
+            </button>
+            ${!isApproved ? `
+              <button type="button" class="btn btn-primary" onclick="approveSpotVideo('${escapeHtml(p.project_id)}') " style="font-weight:800; background:#10b981; border:none; padding:10px 20px; font-size:13px; color:#fff; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(16,185,129,0.3);">
+                ✔ この内容で動画の公開を承認する
+              </button>
+            ` : `
+              <button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.7; cursor:default;">
+                ✔ 貴社承認完了（再承認不要）
+              </button>
+            `}
+          </div>
         </div>
       </div>
     `;
   }).join('');
 }
+
+/**
+ * 紹介企業による動画公開承認アクション
+ */
+function approveSpotVideo(projectId) {
+  if (!confirm('🎬 このショート動画およびキャプション・ハッシュタグの内容で、提携店舗公式SNSへの公開を承認しますか？')) return;
+
+  try {
+    const raw = localStorage.getItem('goen_girl_video_production_db_v1');
+    if (raw) {
+      const db = JSON.parse(raw);
+      if (Array.isArray(db.projects)) {
+        const p = db.projects.find(x => x.project_id === projectId);
+        if (p) {
+          p.spot_approved = true;
+          p.spot_approved_at = new Date().toISOString();
+
+          // 両社の承認が揃った場合は正式納品に昇格！
+          if (p.partner_approved) {
+            p.status = '納品済み';
+            p.is_demo_delivery = false;
+            p.delivery_type = 'FINAL';
+          } else {
+            p.status = '依頼元店舗の承認待ち';
+          }
+
+          localStorage.setItem('goen_girl_video_production_db_v1', JSON.stringify(db));
+          alert('🎉 動画の公開を承認しました！誠にありがとうございます。\n\n双方（依頼店舗・貴社）の承認確認が完了したため、提携店舗へ正式動画が納品されます。');
+          
+          const localSpot = findStoredSpotByToken(currentToken) || (currentSpotData && currentSpotData.spot);
+          findAndRenderSpotVideoReviews(localSpot);
+        }
+      }
+    }
+  } catch (err) {
+    alert('承認処理中にエラーが発生しました: ' + err.message);
+  }
+}
+window.approveSpotVideo = approveSpotVideo;
 
 // プロフィール内容の保存
 function saveSpotProfile() {

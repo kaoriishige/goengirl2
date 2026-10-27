@@ -66,10 +66,6 @@ class VideoProductionStore {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed) {
-          // テストデータを全削除（初期化）
-          parsed.projects = (parsed.projects || []).filter(p => !p.project_id || !p.project_id.includes('PROJ_202610_C001_'));
-          parsed.requests = [];
-          localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(parsed));
           return parsed;
         }
       }
@@ -208,6 +204,15 @@ class VideoProductionStore {
   }
 
   getProjectById(projectId) {
+    try {
+      const raw = localStorage.getItem(VIDEO_STORAGE_KEY);
+      if (raw) {
+        const fresh = JSON.parse(raw);
+        if (fresh && Array.isArray(fresh.projects)) {
+          this.data = fresh;
+        }
+      }
+    } catch (_) {}
     return (this.data.projects || []).find(p => p.project_id === projectId);
   }
 

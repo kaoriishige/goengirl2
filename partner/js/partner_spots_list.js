@@ -92,7 +92,39 @@ async function syncNetworkSpotsFromMaster() {
       remoteNetworkSpotsCache = data;
       try {
         const validSpots = data.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
-        localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(validSpots));
+        const localRaw = localStorage.getItem('goen_spot_registrations_v1');
+        let currentSpots = localRaw ? JSON.parse(localRaw) : [];
+        if (!Array.isArray(currentSpots)) currentSpots = [];
+
+        if (currentSpots.length === 0) {
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(validSpots));
+        } else {
+          // 既存スポットマップ（写真素材や公式URL等の実登録データを優先保護）
+          const spotMap = new Map();
+          currentSpots.forEach(s => {
+            if (s && s.spot_id) spotMap.set(s.spot_id, s);
+            if (s && s.name) spotMap.set(s.name, s);
+          });
+          validSpots.forEach(vs => {
+            const key = vs.spot_id || vs.name;
+            const existing = spotMap.get(key) || (vs.name ? spotMap.get(vs.name) : null);
+            if (existing) {
+              spotMap.set(key, {
+                ...vs,
+                ...existing,
+                official_url: existing.official_url || vs.official_url || '',
+                google_maps_url: existing.google_maps_url || vs.google_maps_url || '',
+                assets: (Array.isArray(existing.assets) && existing.assets.length > 0) ? existing.assets : (vs.assets || []),
+                video_plans: (Array.isArray(existing.video_plans) && existing.video_plans.length > 0) ? existing.video_plans : (vs.video_plans || []),
+                images: (Array.isArray(existing.images) && existing.images.length > 0) ? existing.images : (vs.images || [])
+              });
+            } else {
+              spotMap.set(key, vs);
+            }
+          });
+          const mergedList = Array.from(new Set(spotMap.values()));
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(mergedList));
+        }
       } catch (_) {}
 
       if (typeof renderPartnerSpotsListTab === 'function') {
@@ -174,13 +206,9 @@ function getAllNetworkSpotsForPartner() {
     const priv = s.private_info || {};
 
     const name = s.name || s.storeName || s.store_name || info.name || '';
-    if (!name || seenNames.has(name)) return;
+    if (!name) return;
 
     const spotId = s.spot_id || s.id || s.store_id || s.storeId || ('SPOT_' + Math.random().toString(36).substr(2, 8));
-    if (seenIds.has(spotId)) return;
-
-    seenIds.add(spotId);
-    seenNames.add(name);
 
     // 公式HP
     const official_url = s.official_url || s.hp_url || s.hpUrl || s.url || s.website || s.homepage || info.hp_url || info.official_url || '';
@@ -205,9 +233,42 @@ function getAllNetworkSpotsForPartner() {
 
     const address = s.address || s.addr || info.address || '栃木県那須塩原市';
     const category = s.category || s.industry || info.industry || '提携企業・店舗';
+    const assets = Array.isArray(s.assets) ? s.assets : (Array.isArray(s.photos) ? s.photos : []);
+    const images = Array.isArray(s.images) ? s.images : [];
+    const video_plans = Array.isArray(s.video_plans) ? s.video_plans : [];
+    const video_wish = s.video_wish || (video_plans[0]?.wish) || '';
+
+    // 既存候補がある場合は、最新情報（URLや写真アセット等）を安全にマージ補完
+    const existingIndex = candidates.findIndex(c => c.spot_id === spotId || c.name === name);
+    if (existingIndex >= 0) {
+      const prev = candidates[existingIndex];
+      candidates[existingIndex] = {
+        ...prev,
+        official_url: prev.official_url || official_url,
+        google_maps_url: prev.google_maps_url || google_maps_url,
+        instagram_url: prev.instagram_url || instagram_url,
+        x_url: prev.x_url || x_url,
+        tiktok_url: prev.tiktok_url || tiktok_url,
+        youtube_url: prev.youtube_url || youtube_url,
+        assets: (prev.assets && prev.assets.length > 0) ? prev.assets : assets,
+        images: (prev.images && prev.images.length > 0) ? prev.images : images,
+        video_plans: (prev.video_plans && prev.video_plans.length > 0) ? prev.video_plans : video_plans,
+        video_wish: prev.video_wish || video_wish,
+        contact_person_name: prev.contact_person_name || s.contact_person_name || priv.contact_person_name || s.representative || info.representative || '',
+        contact_phone: prev.contact_phone || s.contact_phone || priv.contact_phone || s.phone || info.phone || '',
+        contact_email: prev.contact_email || s.contact_email || priv.contact_email || s.email || info.email || '',
+        is_approved: prev.is_approved || Boolean(official_url || google_maps_url)
+      };
+      return;
+    }
+
+    if (seenNames.has(name) || seenIds.has(spotId)) return;
+    seenIds.add(spotId);
+    seenNames.add(name);
 
     candidates.push({
       spot_id: spotId,
+      management_token: s.management_token || '',
       name,
       category,
       address,
@@ -222,17 +283,17 @@ function getAllNetworkSpotsForPartner() {
       contact_person_name: s.contact_person_name || priv.contact_person_name || s.representative || info.representative || '',
       contact_phone: s.contact_phone || priv.contact_phone || s.phone || info.phone || '',
       contact_email: s.contact_email || priv.contact_email || s.email || info.email || '',
+      assets,
+      images,
+      video_plans,
+      video_wish,
+      scene_slots: s.scene_slots || {},
       is_approved: s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE' || Boolean(official_url || google_maps_url),
       createdAt: s.registered_at || s.createdAt || s.created_at || (s.spot_id ? parseInt(s.spot_id.replace(/\D/g, '') || 0) : Date.now())
     });
   }
 
-  // 1. リモートキャッシュ（サーバー正本）
-  if (Array.isArray(remoteNetworkSpotsCache) && remoteNetworkSpotsCache.length > 0) {
-    remoteNetworkSpotsCache.forEach(addSpot);
-  }
-
-  // 2. goen_spot_registrations_v1 (管理コンソール登録済み一覧)
+  // 1. goen_spot_registrations_v1 (管理画面・紹介先登録の実登録最新データ：最優先)
   try {
     const list = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
     if (Array.isArray(list) && list.length > 0) {
@@ -240,7 +301,7 @@ function getAllNetworkSpotsForPartner() {
     }
   } catch (_) {}
 
-  // 2.1 goen_spot_portal_db_v1 (ポータル共通DB)
+  // 2. goen_spot_portal_db_v1 (ポータル共通DB)
   try {
     const raw = localStorage.getItem('goen_spot_portal_db_v1');
     if (raw) {
@@ -251,7 +312,23 @@ function getAllNetworkSpotsForPartner() {
     }
   } catch (_) {}
 
-  // 3. デフォルトシード
+  // 3. participant_spot_profiles (参加企業プロファイル)
+  try {
+    const rawProf = localStorage.getItem('participant_spot_profiles');
+    if (rawProf) {
+      const profs = JSON.parse(rawProf);
+      if (Array.isArray(profs)) {
+        profs.forEach(addSpot);
+      }
+    }
+  } catch (_) {}
+
+  // 4. リモートキャッシュ（サーバーファイル・未登録時のフォールバック）
+  if (Array.isArray(remoteNetworkSpotsCache) && remoteNetworkSpotsCache.length > 0) {
+    remoteNetworkSpotsCache.forEach(addSpot);
+  }
+
+  // 5. デフォルトシード
   DEFAULT_NETWORK_SEED_SPOTS.forEach(addSpot);
 
   return candidates;
@@ -634,13 +711,21 @@ function renderSpotsCardsAndPagination() {
 
             <!-- 登録URLリンク -->
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 11.5px;">
-              <div style="font-weight: 700; color: #475569; margin-bottom: 4px;">🌐 登録された公式情報:</div>
+              <div style="font-weight: 700; color: #475569; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;">
+                <span>🌐 登録された公式情報:</span>
+                ${(s.assets && s.assets.length > 0) ? `<span style="font-size: 11px; background: #e0f2fe; color: #0284c7; padding: 1px 6px; border-radius: 3px; font-weight: 700;">📷 写真 ${s.assets.length}枚</span>` : ''}
+              </div>
               <div style="display: flex; flex-wrap: wrap; gap: 6px 12px;">
                 ${s.official_url ? `<a href="${escapeHtml(s.official_url)}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">公式HP ↗</a>` : '<span style="color:#94a3b8;">HP未登録</span>'}
                 ${s.google_maps_url ? `<a href="${escapeHtml(s.google_maps_url)}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">Googleマップ ↗</a>` : '<span style="color:#94a3b8;">マップ未登録</span>'}
                 ${s.instagram_url ? `<a href="${escapeHtml(s.instagram_url)}" target="_blank" style="color: #e1306c; text-decoration: underline; font-weight: 600;">Instagram ↗</a>` : ''}
                 ${s.x_url ? `<a href="${escapeHtml(s.x_url)}" target="_blank" style="color: #1da1f2; text-decoration: underline; font-weight: 600;">X ↗</a>` : ''}
               </div>
+              ${s.video_wish ? `
+                <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; color: #475569; font-size: 11px; line-height: 1.4;">
+                  <strong style="color: #0284c7;">✨ 店舗の希望PR:</strong> ${escapeHtml(s.video_wish.length > 45 ? s.video_wish.slice(0, 45) + '...' : s.video_wish)}
+                </div>
+              ` : ''}
             </div>
           </div>
 
@@ -1084,8 +1169,28 @@ function openPartnerSpotDetail(spotId) {
           <tr><th style="text-align:left; padding:6px 0; color:#475569;">所在地</th><td>${escapeHtml(s.address)}</td></tr>
           <tr><th style="text-align:left; padding:6px 0; color:#475569;">担当者</th><td>${escapeHtml(s.contact_person_name || '未登録')}</td></tr>
           <tr><th style="text-align:left; padding:6px 0; color:#475569;">連絡先</th><td>${escapeHtml(s.contact_phone || s.contact_email || '未登録')}</td></tr>
+          ${s.video_wish ? `<tr><th style="text-align:left; padding:6px 0; color:#0284c7;">PRご要望</th><td style="color:#0f172a; font-weight:600; font-size:12.5px;">${escapeHtml(s.video_wish)}</td></tr>` : ''}
           <tr><th style="text-align:left; padding:6px 0; color:#475569;">特徴・見どころ</th><td style="color:#64748b; font-size:12px;">${escapeHtml(s.experience)}</td></tr>
         </table>
+
+        ${(Array.isArray(s.assets) && s.assets.length > 0) ? `
+          <div style="margin-bottom:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+            <strong style="display:block; font-size:12px; color:#475569; margin-bottom:8px;">📷 登録された写真素材 (${s.assets.length}枚):</strong>
+            <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
+              ${s.assets.map((a, i) => {
+                const src = (typeof a === 'object' ? (a.dataUrl || a.url) : a) || '';
+                const caption = (typeof a === 'object' ? (a.caption || a.original_name) : '') || `写真 ${i+1}`;
+                if (!src) return '';
+                return `
+                  <div style="flex-shrink:0; width:90px; text-align:center;">
+                    <img src="${src}" alt="${escapeHtml(caption)}" style="width:90px; height:60px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; display:block;">
+                    <span style="font-size:10px; color:#64748b; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px;">${escapeHtml(caption)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
 
         <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:14px;">
           <button type="button" class="btn btn-secondary" onclick="this.closest('#partner-spot-detail-modal-area').innerHTML = '';">閉じる</button>

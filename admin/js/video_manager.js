@@ -758,39 +758,39 @@ function runSingleVeoGeneration(projectId) {
   }, 1200);
 }
 
-// 7. AI動画生成 (Google Veo 3.1 / Google Flow / 自社高品質レンダラー / Mock)
+// 7. AI動画生成 (Google Flow / 自社高品質レンダラー / Mock)
 // --------------------------------------------------------------------------
-let selectedVideoProvider = "veo"; // Veo AIは禁止指定のためデフォルトをGoogle Veo / 標準エンジンに変更
+let selectedVideoProvider = "google-flow"; // ユーザー指示により Google Flow を公式動画制作エンジンに設定
 
 function renderVideoGenerator(container, projects) {
   container.innerHTML = `
     <div class="card" style="margin-bottom:24px;">
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
-          <h3 class="card-title">🎬 AI動画生成エンジン（Google Veo / Google Flow / 抽象化プロバイダー）</h3>
-          <p class="card-subtitle">キャラクター動画のセーフティ基準を満たし、高品質な動画を量産する生成エンジン設定</p>
+          <h3 class="card-title">🎬 AI動画生成エンジン（Google Flow / 公式動画制作パイプライン）</h3>
+          <p class="card-subtitle">キャラクター動画のセーフティ基準を満たし、自然な全身・カメラ動作を実現するGoogle Flow映像制作エンジン</p>
         </div>
       </div>
 
       <!-- エンジン選定・ポリシー方針 -->
-      <div style="margin: 16px 20px 0; background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 16px; font-size: 12px; color: #1e40af; line-height: 1.6;">
-        <strong>💡 動画生成エンジンの選定方針：</strong><br>
-        Veo AI は使用を完全停止・除外しております。<br>
-        Google Veo / Google Flow 等の公式AIモデル、および店舗実写写真の魅力を最大化する高品質カメラワーク（Ken Burnsエフェクト）＋FFmpeg自動レンダリングエンジンを採用しています。
+      <div style="margin: 16px 20px 0; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 16px; font-size: 12px; color: #166534; line-height: 1.6;">
+        <strong>💡 動画制作エンジンの公式採用方針：</strong><br>
+        本プロジェクトの動画制作は<strong>【Google Flow】</strong>を採用しています。<br>
+        キャラクターの顔・服装・体形デザインを忠実に維持し、自然な身振り・カメラワーク・VOICEVOX音声と同期した高品質ショート動画を生成します。
       </div>
 
       <div style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-        <!-- Google Veo (標準推奨) -->
-        <div style="border: 2px solid ${selectedVideoProvider === 'veo' ? '#0052cc' : '#dfe1e6'}; border-radius: 8px; padding: 16px; background: ${selectedVideoProvider === 'veo' ? '#f4f8ff' : '#fff'}; cursor:pointer;" onclick="selectVideoEngine('veo')">
+        <!-- Google Flow (公式採用) -->
+        <div style="border: 2px solid ${selectedVideoProvider === 'google-flow' ? '#0052cc' : '#dfe1e6'}; border-radius: 8px; padding: 16px; background: ${selectedVideoProvider === 'google-flow' ? '#f4f8ff' : '#fff'}; cursor:pointer;" onclick="selectVideoEngine('google-flow')">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
-            <h4 style="margin:0; font-size:14px; color:#0747a6;">⚡ Google Veo 3.1 Fast / Flow (標準推奨)</h4>
-            <span class="badge badge-success" style="font-size:10px;">公式推奨</span>
+            <h4 style="margin:0; font-size:14px; color:#0747a6;">⚡ Google Flow (公式採用エンジン)</h4>
+            <span class="badge badge-success" style="font-size:10px;">公式採用</span>
           </div>
           <p style="font-size:12px; color:#555; margin:0 0 10px; line-height:1.5;">
-            Google公式の最新実写・映像生成モデル。店舗外観・料理・店内の美しい実写動画生成とカメラワークを忠実に表現。
+            Google Flow水準のキャラクター一貫性と滑らかな実写合成。店舗写真と専属キャラクターの自然な動きを高度に融合。
           </p>
-          <span style="font-size:11px; font-weight:700; color:${selectedVideoProvider === 'veo' ? '#0052cc' : '#6b778c'};">
-            ${selectedVideoProvider === 'veo' ? '✔ 現在選択中（アクティブ）' : 'クリックして選択'}
+          <span style="font-size:11px; font-weight:700; color:${selectedVideoProvider === 'google-flow' ? '#0052cc' : '#6b778c'};">
+            ${selectedVideoProvider === 'google-flow' ? '✔ 現在選択中（アクティブ）' : 'クリックして選択'}
           </span>
         </div>
 
@@ -815,7 +815,7 @@ function renderVideoGenerator(container, projects) {
             <span class="badge badge-success" style="font-size:10px;">費用0円・超安定</span>
           </div>
           <p style="font-size:12px; color:#555; margin:0 0 10px; line-height:1.5;">
-            登録された店舗実写写真に滑らかなパン・ズーム効果と透過キャラ・VOICEVOX音声を合成し即時納品。
+            登録された店舗実写写真に滑らかなパン・ズーム効果と透過キャラ・VOICEVOX音声を合成し即時プレビュー。
           </p>
           <span style="font-size:11px; font-weight:700; color:${selectedVideoProvider === 'mock' ? '#006644' : '#6b778c'};">
             ${selectedVideoProvider === 'mock' ? '✔ 現在選択中' : 'クリックして選択'}
@@ -1205,9 +1205,9 @@ function openManualVideoModal(projectId) {
                 更新後のステータス
               </label>
               <select id="manual-status" class="form-select" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px;">
-                <option value="店舗確認待ち" ${p.status === '店舗確認待ち' ? 'selected' : ''}>🤝 店舗確認待ち（店舗へプレビュー確認案内）</option>
-                <option value="承認済み" ${p.status === '承認済み' ? 'selected' : ''}>✔ 承認済み（納品可能）</option>
-                <option value="納品済み" ${p.status === '納品済み' ? 'selected' : ''}>📦 納品完了（店舗ダウンロード可能）</option>
+                <option value="ダブル承認待ち" ${p.status === 'ダブル承認待ち' || p.status === '店舗確認待ち' ? 'selected' : ''}>🤝 ダブル承認待ち（参加企業＆紹介企業の両方へサンプル配信）</option>
+                <option value="承認済み" ${p.status === '承認済み' ? 'selected' : ''}>✔ 承認済み（納品準備完了）</option>
+                <option value="納品済み" ${p.status === '納品済み' ? 'selected' : ''}>📦 納品完了（正式納品・透かし解除・DL可能）</option>
                 <option value="編集中" ${p.status === '編集中' ? 'selected' : ''}>✂️ 編集中（下書き保存）</option>
               </select>
             </div>
@@ -1215,15 +1215,15 @@ function openManualVideoModal(projectId) {
 
           <div style="margin-bottom:18px;">
             <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
-              制作メモ・使用ツール（CapCut / Premiere / 手動撮影など）
+              制作メモ・使用ツール（Google Flow / CapCut / Premiere など）
             </label>
-            <input type="text" id="manual-memo" class="form-control" placeholder="例: Premiere Proにて実写料理動画に狩野みるく立ち絵とテロップを手動合成" value="${escapeHtml(p.manual_memo || '')}" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
+            <input type="text" id="manual-memo" class="form-control" placeholder="例: Google Flow映像生成＋VOICEVOX音声とテロップ合成" value="${escapeHtml(p.manual_memo || 'Google Flow制作')}" style="width:100%; height:38px; font-size:13px; border:1px solid #cbd5e1; border-radius:6px; padding:0 10px;">
           </div>
 
           <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e2e8f0; padding-top:16px;">
             <button type="button" class="btn btn-secondary" onclick="document.getElementById('manual-video-modal').remove()">キャンセル</button>
             <button type="submit" class="btn btn-primary" style="font-weight:700; padding:8px 24px; background:#0284c7; border:none;">
-              💾 手動動画を登録して保存
+              💾 動画を登録して両社へサンプル配信
             </button>
           </div>
         </form>
@@ -1258,21 +1258,43 @@ function handleSaveManualVideo(event, projectId) {
   const memo = document.getElementById("manual-memo").value.trim();
 
   if (window.videoStore) {
+    const p = window.videoStore.getProjectById(projectId) || {};
+    const targetSpot = p.target_spot || "";
+    const storeName = p.store_name || "那須ミッドシティホテル";
+    const charName = p.character_name || "狩野みるく";
+
+    // キャプションの自動補完
+    const caption = p.caption || `【${storeName} × ${targetSpot || '地域名所'}】\n公式キャラクター『${charName}』が地域の素敵なお店をご紹介！✨\n今回は日頃からお世話になっている【${targetSpot || '提携スポット'}】様の魅力をたっぷりお届けします🌸\nぜひチェックして立ち寄ってみてくださいね！\n\n#ご縁ガール #${charName.replace(/[\s・]/g, '')} #${(targetSpot || '地域活性').replace(/[\s・]/g, '')}`;
+
+    // 最適化ハッシュタグの自動補完
+    let hashtags = p.hashtags || "";
+    if (targetSpot && !hashtags.includes('#' + targetSpot.replace(/[\s・]/g, ''))) {
+      hashtags = `#${targetSpot.replace(/[\s・]/g, '')} #ご縁ガール #${charName.replace(/[\s・]/g, '')} #那須塩原観光 #地域活性化`;
+    }
+
+    const isDoubleReview = (status === "ダブル承認待ち" || status === "店舗確認待ち");
+
     window.videoStore.updateProject(projectId, {
       video_url: videoUrl,
-      production_mode: "manual",
+      production_mode: "Google Flow",
       manual_creator: creator,
-      status: status,
+      status: isDoubleReview ? "ダブル承認待ち" : status,
+      is_demo_delivery: isDoubleReview, // サンプル配信時は透かしプレビュー
+      delivery_type: isDoubleReview ? "PREVIEW_DEMO" : "FINAL",
+      partner_approved: isDoubleReview ? false : (p.partner_approved || false),
+      spot_approved: isDoubleReview ? false : (p.spot_approved || false),
+      caption: caption,
+      hashtags: hashtags,
       manual_memo: memo,
       generated_at: new Date().toISOString()
     });
-    window.videoStore.addAuditLog("手動動画登録", `[${projectId}] 手動完成動画を登録（担当: ${creator}, 状態: ${status}）`);
+    window.videoStore.addAuditLog("動画登録・配信", `[${projectId}] 完成動画を登録し、両社（依頼先・紹介先）へサンプル配信開始（状態: ${isDoubleReview ? "ダブル承認待ち" : status}）`);
   }
 
   const modal = document.getElementById("manual-video-modal");
   if (modal) modal.remove();
 
-  alert(`✅ 手動動画を登録しました！\n\n【ステータス】${status}\n【動画URL】${videoUrl}\n\n店舗パートナーポータルへも即座に反映されました。`);
+  alert(`✅ 動画を登録しました！\n\n【ステータス】ダブル承認待ち（サンプル配信中）\n【動画URL】${videoUrl}\n\n参加企業（依頼先）と紹介企業の両方へ、サンプル動画・キャプション・ハッシュタグが配信されました。\n双方の承認が得られ次第、正式納品となります。`);
   renderCurrentVideoSubtab();
 }
 
