@@ -2353,6 +2353,8 @@ function approveLocalSpot(spotId) {
   target.category_type = 'COOPERATIVE_SPOT';
   target.network_status = 'ACTIVE';
   target.is_video_ready = true;
+  target.is_approved = true;
+  target.approved_at = new Date().toISOString();
   saveLocalSpotRegistrations(spots);
 
   // 承認完了後、必ず全件一覧トップが見えるようにドリルダウンをリセット

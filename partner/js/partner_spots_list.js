@@ -327,6 +327,13 @@ function getAllNetworkSpotsForPartner() {
 
   function addSpot(s) {
     if (!s || typeof s !== 'object' || isObsolete(s)) return;
+
+    // 🛡️ 運用側で「承認」されていない未承認・審査待ち店舗は、参加企業画面に絶対に出さない！
+    const isApprovedByAdmin = s.is_approved === true || s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE';
+    if (!isApprovedByAdmin) {
+      return; // 運用側未承認店舗は参加企業ポータルから完全除外
+    }
+
     const info = s.info || {};
     const priv = s.private_info || {};
 
@@ -419,7 +426,7 @@ function getAllNetworkSpotsForPartner() {
       video_plans,
       video_wish,
       scene_slots: s.scene_slots || {},
-      is_approved: s.category_type === 'COOPERATIVE_SPOT' || s.category_type === 'PARTNER_STORE' || Boolean(official_url || google_maps_url),
+      is_approved: true,
       createdAt: s.registered_at || s.createdAt || s.created_at || (s.spot_id ? parseInt(s.spot_id.replace(/\D/g, '') || 0) : Date.now())
     });
   }
