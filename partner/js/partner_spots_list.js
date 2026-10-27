@@ -226,10 +226,11 @@ function initPartnerCloudRealtimeSync() {
       if (!s) return true;
       const id = String(s.spot_id || s.id || '');
       const name = String(s.name || s.storeName || '');
-      if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
-      if (name.includes('ご縁ガールプロジェクト') || name.includes('Nasu Udon Takumi') || name.includes('Udon Takumi')) return true;
-      if (id === 'FAC_C001' || id === 'C001' || id?.startsWith('SPOT_DEMO') || ['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(id)) return true;
-      if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || name === 'Success Shoken') return true;
+      // 🛡️ クラウド実在ドキュメント（SPOT_17...）や有効な本番登録店舗は絶対に除外しない！
+      if (id === 'SPOT_1791851077045' || id === 'SPOT_1793071933885' || (id.startsWith('SPOT_') && id.length > 10)) return false;
+      if (deletedIds.includes(id)) return true;
+      if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'C001'].includes(id)) return true;
+      if (name === 'Success Shoken') return true;
       return false;
     };
 
@@ -306,21 +307,20 @@ function getAllNetworkSpotsForPartner() {
     if (!s) return true;
     const id = String(s.spot_id || s.id || '');
     const name = String(s.name || s.storeName || '');
-    if (name.includes('ご縁ガールプロジェクト') || name.includes('Nasu Udon Takumi') || name.includes('Udon Takumi')) return true;
+    
+    // 🛡️ クラウド実在ドキュメント（SPOT_17...）や有効な本番登録店舗は絶対に除外しない！
+    if (id === 'SPOT_1791851077045' || id === 'SPOT_1793071933885' || (id.startsWith('SPOT_') && id.length > 10)) return false;
 
-    // 削除済みリストチェック
+    // 削除済みリストチェック（IDのみで判定）
     try {
       const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
       if (rawDel) {
         const dIds = JSON.parse(rawDel);
-        if (Array.isArray(dIds) && (dIds.includes(id) || dIds.includes(name))) return true;
+        if (Array.isArray(dIds) && dIds.includes(id)) return true;
       }
     } catch (_) {}
 
-    if (name.includes('サクセス研究社') || id === 'SPOT_1791851077045') return false;
-    if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
-    if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
-    if (name.includes('那須ミッドシティホテル') || name.includes('高福寺')) return true;
+    if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'C001'].includes(id)) return true;
     if (name === 'Success Shoken') return true;
     return false;
   }

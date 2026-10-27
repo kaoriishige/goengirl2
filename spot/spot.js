@@ -1638,6 +1638,18 @@ async function submitInvitationRegistration(event) {
   // 1. ローカルストレージに即時・永続保存（UIを一切待たせない！）
   upsertStoredSpot(payload);
 
+  // 🛡️ 新規・再登録された店舗は削除リストから確実に解除（ゾンビブロック完全防止）
+  try {
+    const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
+    if (rawDel) {
+      let dIds = JSON.parse(rawDel);
+      if (Array.isArray(dIds)) {
+        dIds = dIds.filter(x => x !== payload.spot_id && x !== payload.name);
+        localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(dIds));
+      }
+    }
+  } catch (_) {}
+
   // 1.1 クラウド共有Firestoreへ確実に送信（スマホ・PC両対応：最大3.5秒確実に書き込み待機）
   try {
     await Promise.race([

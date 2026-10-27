@@ -51,16 +51,19 @@ function isObsoleteDemoSpot(s) {
   if (!s) return true;
   const id = String(s.spot_id || '');
   const name = String(s.name || '');
-  const addr = String(s.address || '');
-  if (name.includes('ご縁ガールプロジェクト') || name.includes('Nasu Udon Takumi') || name.includes('Udon Takumi')) return true;
-  if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
-  if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
-  if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || addr.includes('方京1-1-10')) return true;
+  
+  // 過去の廃止された固定デモIDのみを除外
+  if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'SPOT_KOFUKUJI_OFFICIAL'].includes(id)) return true;
   if (name === 'Success Shoken') return true;
 
-  // 削除済みIDリストチェック
+  // 🛡️ クラウド実在ドキュメント（SPOT_17...）や有効な本番登録店舗は絶対に除外しない！
+  if (id === 'SPOT_1791851077045' || id === 'SPOT_1793071933885' || (id.startsWith('SPOT_') && id.length > 10)) {
+    return false;
+  }
+
+  // 削除済みIDリストチェック（IDのみで判定し、店舗名での誤爆を完全防止）
   const deletedIds = getDeletedSpotIds();
-  if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
+  if (deletedIds.includes(id)) return true;
 
   return false;
 }
@@ -69,11 +72,27 @@ function isObsoleteDemoSpot(s) {
 function getDeletedSpotIds() {
   try {
     const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
-    return raw ? JSON.parse(raw) : [];
+    let ids = raw ? JSON.parse(raw) : [];
+    // 有効な本番登録店舗IDは削除リストから自動解除
+    return ids.filter(x => x !== 'SPOT_1791851077045' && x !== 'SPOT_1793071933885' && x !== 'ご縁ガール' && x !== 'サクセス研究社');
   } catch (_) {
     return [];
   }
 }
+
+// 起動時に削除リストから有効な店舗を自動救出
+(function unblockValidSpotsFromDeletedList() {
+  try {
+    const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
+    if (raw) {
+      let ids = JSON.parse(raw);
+      if (Array.isArray(ids)) {
+        ids = ids.filter(x => x !== 'SPOT_1791851077045' && x !== 'SPOT_1793071933885' && x !== 'ご縁ガール' && x !== 'サクセス研究社');
+        localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(ids));
+      }
+    }
+  } catch (_) {}
+})();
 
 function recordDeletedSpotId(spotId) {
   if (!spotId) return;
