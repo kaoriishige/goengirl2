@@ -8,62 +8,20 @@ let currentGoenFilterReady = 'ALL';
 let currentGoenFilterPref = 'ALL';
 let allSpotsCache = [];
 
-const GOEN_GLOBAL_SEED_SPOTS = [
-  {
-    spot_id: 'SPOT_1791851077045',
-    management_token: 'tok_uoerp1xanw',
-    name: 'サクセス研究社',
-    name_kana: 'サクセスケンキュウシャ',
-    category: 'コンサルティング',
-    category_type: 'COOPERATIVE_SPOT',
-    address: '栃木県那須塩原市上厚崎578-30',
-    official_url: '',
-    google_maps_url: '',
-    instagram_url: '',
-    x_url: '',
-    tiktok_url: '',
-    youtube_url: '',
-    sns_other_url: '',
-    experience: 'サクセス研究社の事業紹介・コンサルティング実績を公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
-    contact_person_name: '田代稔',
-    contact_phone: '07026394905',
-    contact_email: '1st.market.c@gmail.com',
-    business_hours: '',
-    holiday: '',
-    is_video_ready: true,
-    is_approved: true,
-    registered_at: '2026-10-13T00:24:37.045Z',
-    created_at: '2026-10-13T00:24:37.045Z',
-    updated_at: '2026-10-13T00:24:37.045Z',
-    network_status: 'ACTIVE',
-    status: 'ACTIVE',
-    private_info: {
-      contact_person_name: '田代稔',
-      contact_person_role: '代表',
-      contact_phone: '07026394905',
-      contact_email: '1st.market.c@gmail.com'
-    },
-    assets: []
-  }
-];
+const GOEN_GLOBAL_SEED_SPOTS = [];
 
 function isObsoleteDemoSpot(s) {
   if (!s) return true;
   const id = String(s.spot_id || '');
   const name = String(s.name || '');
   
+  // 🛡️ 削除済みID・店舗名リストチェック（最優先で削除と判定）
+  const deletedIds = getDeletedSpotIds();
+  if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
+
   // 過去の廃止された固定デモIDのみを除外
   if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'SPOT_KOFUKUJI_OFFICIAL'].includes(id)) return true;
   if (name === 'Success Shoken') return true;
-
-  // 🛡️ クラウド実在ドキュメント（SPOT_17...）や有効な本番登録店舗は絶対に除外しない！
-  if (id === 'SPOT_1791851077045' || id === 'SPOT_1793071933885' || (id.startsWith('SPOT_') && id.length > 10)) {
-    return false;
-  }
-
-  // 削除済みIDリストチェック（IDのみで判定し、店舗名での誤爆を完全防止）
-  const deletedIds = getDeletedSpotIds();
-  if (deletedIds.includes(id)) return true;
 
   return false;
 }
@@ -73,25 +31,15 @@ function getDeletedSpotIds() {
   try {
     const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
     let ids = raw ? JSON.parse(raw) : [];
-    // 有効な本番登録店舗IDは削除リストから自動解除
-    return ids.filter(x => x !== 'SPOT_1791851077045' && x !== 'SPOT_1793071933885' && x !== 'ご縁ガール' && x !== 'サクセス研究社');
+    return Array.isArray(ids) ? ids : [];
   } catch (_) {
     return [];
   }
 }
 
-// 起動時に削除リストから有効な店舗を自動救出
+// 削除リストの安全チェック
 (function unblockValidSpotsFromDeletedList() {
-  try {
-    const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
-    if (raw) {
-      let ids = JSON.parse(raw);
-      if (Array.isArray(ids)) {
-        ids = ids.filter(x => x !== 'SPOT_1791851077045' && x !== 'SPOT_1793071933885' && x !== 'ご縁ガール' && x !== 'サクセス研究社');
-        localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(ids));
-      }
-    }
-  } catch (_) {}
+  // 自動解除は行わず、ユーザーの削除操作を100%尊重
 })();
 
 function recordDeletedSpotId(spotId) {

@@ -31,35 +31,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-// 全端末共通シードデータ（PC実データと完全一致：サクセス研究社）
-const DEFAULT_NETWORK_SEED_SPOTS = [
-  {
-    spot_id: 'SPOT_1791851077045',
-    management_token: 'tok_uoerp1xanw',
-    name: 'サクセス研究社',
-    name_kana: 'サクセスケンキュウシャ',
-    category: 'コンサルティング',
-    category_type: 'COOPERATIVE_SPOT',
-    address: '栃木県那須塩原市上厚崎578-30',
-    official_url: '',
-    google_maps_url: '',
-    instagram_url: '',
-    x_url: '',
-    tiktok_url: '',
-    youtube_url: '',
-    sns_other_url: '',
-    experience: 'サクセス研究社の事業紹介・コンサルティング実績を公式キャラクター（狩野みるく）がPR紹介するショート動画連携。',
-    contact_person_name: '田代稔',
-    contact_phone: '07026394905',
-    contact_email: '1st.market.c@gmail.com',
-    business_hours: '',
-    holiday: '',
-    is_video_ready: true,
-    is_approved: true,
-    registered_at: '2026-10-13T00:24:37.045Z',
-    assets: []
-  }
-];
+// 全端末共通シードデータ（運用側削除に連動するため初期値は空配列）
+const DEFAULT_NETWORK_SEED_SPOTS = [];
 
 // 外部マスタ/クラウドからの非同期同期キャッシュ
 let remoteNetworkSpotsCache = [];
@@ -226,9 +199,8 @@ function initPartnerCloudRealtimeSync() {
       if (!s) return true;
       const id = String(s.spot_id || s.id || '');
       const name = String(s.name || s.storeName || '');
-      // 🛡️ クラウド実在ドキュメント（SPOT_17...）や有効な本番登録店舗は絶対に除外しない！
-      if (id === 'SPOT_1791851077045' || id === 'SPOT_1793071933885' || (id.startsWith('SPOT_') && id.length > 10)) return false;
-      if (deletedIds.includes(id)) return true;
+      // 🛡️ 運用側で削除された店舗（deletedIdsに含まれるID・名称）は最優先で完全除外！
+      if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
       if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'C001'].includes(id)) return true;
       if (name === 'Success Shoken') return true;
       return false;
@@ -308,15 +280,12 @@ function getAllNetworkSpotsForPartner() {
     const id = String(s.spot_id || s.id || '');
     const name = String(s.name || s.storeName || '');
     
-    // 🛡️ クラウド実在ドキュメント（SPOT_17...）や有効な本番登録店舗は絶対に除外しない！
-    if (id === 'SPOT_1791851077045' || id === 'SPOT_1793071933885' || (id.startsWith('SPOT_') && id.length > 10)) return false;
-
-    // 削除済みリストチェック（IDのみで判定）
+    // 🛡️ 削除済みリストチェック（IDまたは店舗名で判定）
     try {
       const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
       if (rawDel) {
         const dIds = JSON.parse(rawDel);
-        if (Array.isArray(dIds) && dIds.includes(id)) return true;
+        if (Array.isArray(dIds) && (dIds.includes(id) || dIds.includes(name))) return true;
       }
     } catch (_) {}
 

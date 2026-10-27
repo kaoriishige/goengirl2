@@ -52,21 +52,7 @@ const DEFAULT_PARTNER_DB = {
       status: "契約中"
     },
     deliveries: [],
-    neighbors: [
-      {
-        id: "NB_1791851077045",
-        spot_id: "SPOT_1791851077045",
-        name: "サクセス研究社",
-        genre: "コンサルティング",
-        address: "栃木県那須塩原市上厚崎578-30",
-        reason: "栃木県那須塩原市の提携企業。狩野みるくによるPR動画連携。",
-        sns: "",
-        official_url: "",
-        google_maps_url: "",
-        permission: "承諾済み",
-        registeredAt: "2026-10-13"
-      }
-    ],
+    neighbors: [],
     inquiries: [],
     reservations: [],
     requests: []
