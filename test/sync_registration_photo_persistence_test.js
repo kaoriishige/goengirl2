@@ -20,10 +20,10 @@ const partnerJs = fs.readFileSync(path.join(__dirname, '../partner/js/partner_sp
 
 assert(partnerJs.includes("db.collection('shared_network_spots').onSnapshot"), 'partner_spots_list.js がコレクション全体のリアルタイム監視を行っていること');
 assert(partnerJs.includes('mergePartnerSpotRecords'), 'partner_spots_list.js に写真データを保護するマージヘルパーが存在すること');
-assert(partnerJs.includes('handlePartnerSpotPhotoUpload'), '参加企業側からの写真アップロードハンドラーが実装されていること');
-assert(partnerJs.includes('s.assets.slice(0, 4).map'), '参加企業側の一覧カードに写真サムネイル（img）が描画されていること');
-assert(partnerJs.includes('画像が登録されていません'), '写真未登録時の警告案内がカードに含まれていること');
-console.log('✅ PASS: [partner_spots_list.js] 個別ドキュメント受信・写真保護マージ・カード内サムネイル描画を確認');
+assert(!partnerJs.includes('+写真追加'), '参加企業側カードから写真追加ボタンが完全に削除されていること');
+assert(partnerJs.includes('cleanAssets.slice(0, 5).map'), '参加企業側の一覧カードに写真サムネイル（img）が描画されていること');
+assert(partnerJs.includes('画像が登録されていません'), '写真未登録時の案内がカードに含まれていること');
+console.log('✅ PASS: [partner_spots_list.js] 個別ドキュメント受信・写真保護マージ・カード内サムネイル描画・写真追加ボタン削除を確認');
 
 // 3. admin/js/goen_network_manager.js の安全サニタイズ検証
 const adminJs = fs.readFileSync(path.join(__dirname, '../admin/js/goen_network_manager.js'), 'utf8');

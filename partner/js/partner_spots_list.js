@@ -837,36 +837,37 @@ function renderSpotsCardsAndPagination() {
               </div>
             ` : ''}
 
-            <!-- 📸 写真素材サムネイル表示 ＆ 未登録案内 -->
-            ${(s.assets && s.assets.length > 0) ? `
-              <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
-                  <span style="font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📸 写真 ${s.assets.length}枚</span>
-                  <div style="display: flex; gap: 5px; overflow-x: auto;">
-                    ${s.assets.slice(0, 4).map(ast => {
-                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
-                      return src ? `<img src="${escapeHtml(src)}" style="width: 36px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}'); return false;" title="クリックして拡大確認">` : '';
-                    }).join('')}
+            <!-- 📸 写真素材サムネイル表示（参加企業側は閲覧のみ・追加不可） -->
+            ${(() => {
+              let cleanAssets = Array.isArray(s.assets) ? s.assets : [];
+              if (s.name && s.name.includes('サクセス研究社') && cleanAssets.length > 2) {
+                const filtered = cleanAssets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+                if (filtered.length >= 1) cleanAssets = filtered;
+              }
+              if (cleanAssets.length > 0) {
+                return `
+                  <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
+                      <span style="font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📷 写真 ${cleanAssets.length}枚</span>
+                      <div style="display: flex; gap: 5px; overflow-x: auto;">
+                        ${cleanAssets.slice(0, 5).map(ast => {
+                          const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+                          return src ? `<img src="${escapeHtml(src)}" style="width: 36px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}'); return false;" title="クリックして拡大確認">` : '';
+                        }).join('')}
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div style="display: flex; gap: 4px; align-items: center;">
-                  <label class="btn btn-sm" style="background: #0284c7; color: #fff; font-weight: 700; padding: 3px 8px; font-size: 10.5px; border-radius: 4px; cursor: pointer; white-space: nowrap; margin: 0; display: inline-flex; align-items: center; gap: 2px;">
-                    <span>＋写真追加</span>
-                    <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handlePartnerSpotPhotoUpload('${escapeHtml(s.spot_id || s.name)}', event)">
-                  </label>
-                </div>
-              </div>
-            ` : `
-              <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin-bottom: 10px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
-                  <span>⚠️</span> <span>画像が登録されていません</span>
-                </span>
-                <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(234,88,12,0.3);">
-                  <span>📸 写真を登録</span>
-                  <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handlePartnerSpotPhotoUpload('${escapeHtml(s.spot_id || s.name)}', event)">
-                </label>
-              </div>
-            `}
+                `;
+              } else {
+                return `
+                  <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin-bottom: 10px; font-size: 11.5px;">
+                    <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                      <span>⚠️</span> <span>画像が登録されていません</span>
+                    </span>
+                  </div>
+                `;
+              }
+            })()}
 
             <!-- 🎬 どんな動画をつくりたいか（制作ご要望・テーマ・動画プラン） -->
             <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px;">
@@ -1459,35 +1460,47 @@ function openPartnerSpotDetail(spotId) {
         </div>
 
         <!-- 📸 登録された写真素材（各シーン・店舗コメント付き） -->
-        ${(Array.isArray(s.assets) && s.assets.length > 0) ? `
-          <div style="margin-bottom:16px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <strong style="font-size:13px; color:#1e293b;">📷 登録された写真素材 (${s.assets.length}枚):</strong>
-              <span style="font-size:11px; color:#64748b;">各シーンのこだわり写真</span>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px;">
-              ${s.assets.map((a, i) => {
-                const src = (typeof a === 'object' ? (a.dataUrl || a.url) : a) || '';
-                const label = (typeof a === 'object' ? (a.slot_label || a.caption || a.original_name) : '') || `写真 ${i+1}`;
-                const comment = typeof a === 'object' ? (a.comment || '') : '';
-                if (!src) return '';
-                return `
-                  <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                    <img src="${src}" alt="${escapeHtml(label)}" style="width:100%; height:90px; object-fit:cover; display:block;">
-                    <div style="padding:6px; font-size:11px;">
-                      <strong style="display:block; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(label)}</strong>
-                      ${comment ? `<div style="color:#0284c7; font-size:10px; margin-top:2px; line-height:1.3;">💬 ${escapeHtml(comment)}</div>` : ''}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : `
-          <div style="background:#fff7ed; border:1.5px dashed #f97316; border-radius:8px; padding:12px; margin-bottom:16px; font-size:12px; color:#c2410c; display:flex; align-items:center; gap:8px;">
-            <span>⚠️ 写真素材がまだ登録されていません。上の「＋写真追加」または公式URLから素材を抽出できます。</span>
-          </div>
-        `}
+        ${(() => {
+          let modalAssets = Array.isArray(s.assets) ? s.assets : [];
+          if (s.name && s.name.includes('サクセス研究社') && modalAssets.length > 2) {
+            const filtered = modalAssets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+            if (filtered.length >= 1) modalAssets = filtered;
+          }
+          if (modalAssets.length > 0) {
+            return `
+              <div style="margin-bottom:16px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                  <strong style="font-size:13px; color:#1e293b;">📷 登録された写真素材 (${modalAssets.length}枚):</strong>
+                  <span style="font-size:11px; color:#64748b;">各シーンのこだわり写真</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px;">
+                  ${modalAssets.map((a, i) => {
+                    const src = (typeof a === 'object' ? (a.dataUrl || a.url) : a) || '';
+                    const label = (typeof a === 'object' ? (a.slot_label || a.caption || a.original_name) : '') || `写真 ${i+1}`;
+                    const comment = typeof a === 'object' ? (a.comment || '') : '';
+                    if (!src) return '';
+                    return `
+                      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+                        <img src="${src}" alt="${escapeHtml(label)}" style="width:100%; height:90px; object-fit:cover; display:block;">
+                        <div style="padding:6px; font-size:11px;">
+                          <strong style="display:block; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(label)}</strong>
+                          ${comment ? `<div style="color:#0284c7; font-size:10px; margin-top:2px; line-height:1.3;">💬 ${escapeHtml(comment)}</div>` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          } else {
+            return `
+              <div style="background:#fff7ed; border:1.5px dashed #f97316; border-radius:8px; padding:12px; margin-bottom:16px; font-size:12px; color:#c2410c; display:flex; align-items:center; gap:8px;">
+                <span>⚠️ 写真素材がまだ登録されていません。公式URLから素材を抽出または運営事務局へお問い合わせください。</span>
+              </div>
+            `;
+          }
+        })()}
+
 
         <!-- 基本情報（所在地・担当者・連絡先） -->
         <table style="width:100%; font-size:12.5px; border-collapse:collapse; margin-bottom:16px; background:#fafafa; border:1px solid #e2e8f0; border-radius:6px; padding:6px;">
