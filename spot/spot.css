@@ -165,6 +165,14 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
+.reference-video::-internal-media-controls-download-button {
+  display: none !important;
+}
+
+.reference-video::-webkit-media-controls-enclosure {
+  overflow: hidden;
+}
+
 .learn-more a,
 .reference-video-card a {
   color: var(--primary);
