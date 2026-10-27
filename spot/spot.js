@@ -2352,25 +2352,70 @@ window.deleteSavedSpotAsset = deleteSavedSpotAsset;
 window.saveSpotProfile = saveSpotProfile;
 window.toggleSpotPublication = toggleSpotPublication;
 
+function clearInviteImageSlot(videoIndex, slotIndex) {
+  const vIdx = parseInt(videoIndex, 10) || 1;
+  const sIdx = parseInt(slotIndex, 10) || 1;
+  const fileInput = document.querySelector(`.invite-image-file[data-video-index="${vIdx}"][data-slot="${sIdx}"]`) ||
+                    (vIdx === 1 ? document.querySelector(`.invite-image-file[data-slot="${sIdx}"]`) : null);
+  const commentInput = document.querySelector(`.invite-image-comment[data-video-index="${vIdx}"][data-slot="${sIdx}"]`) ||
+                       (vIdx === 1 ? document.querySelector(`.invite-image-comment[data-slot="${sIdx}"]`) : null);
+  
+  if (fileInput) {
+    fileInput.value = '';
+    const previewBox = fileInput.parentElement.querySelector('.slot-thumb-preview');
+    if (previewBox) {
+      previewBox.remove();
+    }
+  }
+  if (commentInput) {
+    commentInput.value = '';
+  }
+}
+window.clearInviteImageSlot = clearInviteImageSlot;
+
 function bindInviteSlotImagePreviews() {
   const allFileInputs = document.querySelectorAll('.invite-image-file');
   allFileInputs.forEach(fileInput => {
+    const vIdx = fileInput.getAttribute('data-video-index') || '1';
+    const sIdx = fileInput.getAttribute('data-slot') || '1';
+
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
-      if (!file) return;
+      let previewBox = fileInput.parentElement.querySelector('.slot-thumb-preview');
+      if (!file) {
+        if (previewBox) previewBox.remove();
+        return;
+      }
       try {
         const dataUrl = await compressSpotImage(file, 300, 0.65);
-        let previewBox = fileInput.parentElement.querySelector('.slot-thumb-preview');
         if (!previewBox) {
           previewBox = document.createElement('div');
           previewBox.className = 'slot-thumb-preview';
-          previewBox.style.cssText = 'margin: 6px 0; display: flex; align-items: center; gap: 8px; background: #f0fdf4; padding: 4px 8px; border-radius: 4px; border: 1px solid #86efac;';
+          previewBox.style.cssText = 'margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f0fdf4; padding: 6px 10px; border-radius: 6px; border: 1px solid #86efac;';
           fileInput.parentElement.insertBefore(previewBox, fileInput.nextSibling);
         }
         previewBox.innerHTML = `
-          <img src="${dataUrl}" style="width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid #16a34a;">
-          <span style="font-size: 11px; color: #166534; font-weight: 700;">✅ ${file.name} を選択中</span>
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+            <img src="${dataUrl}" style="width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid #16a34a; flex-shrink: 0;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-size: 11px; color: #166534; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(file.name)}">
+                ✅ ${escapeHtml(file.name)}
+              </div>
+              <div style="font-size: 10px; color: #4b5563;">選択中</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm slot-remove-btn" title="この画像を削除" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px;">
+            <span>🗑️</span> 削除
+          </button>
         `;
+        const removeBtn = previewBox.querySelector('.slot-remove-btn');
+        if (removeBtn) {
+          removeBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            clearInviteImageSlot(vIdx, sIdx);
+          });
+        }
       } catch (_) {}
     });
   });
