@@ -43,18 +43,7 @@ const GOEN_GLOBAL_SEED_SPOTS = [
       contact_phone: '07026394905',
       contact_email: '1st.market.c@gmail.com'
     },
-    assets: [
-      {
-        asset_id: 'AST_SUCCESS_01',
-        original_name: 'サクセス研究社_オフィス外観・看板.jpg',
-        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%230f172a"/><stop offset="100%" stop-color="%231e3a8a"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g1)"/><rect x="30" y="30" width="540" height="340" rx="12" fill="none" stroke="%2338bdf8" stroke-width="2" stroke-opacity="0.4"/><text x="300" y="160" font-size="32" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="900">サクセス研究社</text><text x="300" y="210" font-size="18" fill="%2338bdf8" font-family="sans-serif" text-anchor="middle" font-weight="700">総合経営コンサルティング・事業紹介</text><rect x="180" y="240" width="240" height="36" rx="18" fill="%230284c7"/><text x="300" y="264" font-size="14" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">公式提携企業・店舗</text><text x="300" y="320" font-size="13" fill="%2394a3b8" font-family="sans-serif" text-anchor="middle">那須塩原市上厚崎578-30</text></svg>'
-      },
-      {
-        asset_id: 'AST_SUCCESS_02',
-        original_name: 'サクセス研究社_コンサルティング風景.jpg',
-        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%23047857"/><stop offset="100%" stop-color="%23064e3b"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g2)"/><rect x="30" y="30" width="540" height="340" rx="12" fill="none" stroke="%2334d399" stroke-width="2" stroke-opacity="0.4"/><text x="300" y="160" font-size="28" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="900">個別ビジネス相談・伴走支援</text><text x="300" y="210" font-size="16" fill="%23a7f3d0" font-family="sans-serif" text-anchor="middle" font-weight="600">事業承継・マーケティング・業務改善</text><rect x="200" y="245" width="200" height="34" rx="17" fill="%23059669"/><text x="300" y="268" font-size="13" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">担当: 田代 稔 代表</text><text x="300" y="320" font-size="13" fill="%236ee7b7" font-family="sans-serif" text-anchor="middle">公式キャラクター（狩野みるく）PR動画連携済</text></svg>'
-      }
-    ]
+    assets: []
   }
 ];
 
@@ -115,19 +104,14 @@ function getLocalSpotRegistrations() {
       spots = [];
     }
 
-    // 🛡️ サクセス研究社：ユーザーが実写真（茶臼岳山頂等）を登録した場合は、初期シード画像（AST_SUCCESS_01, AST_SUCCESS_02）を除外
+    // 🛡️ サクセス研究社：初期シードダミー画像（AST_SUCCESS_01, AST_SUCCESS_02）を完全に排除
     let needsSave = false;
     spots.forEach(s => {
-      if (s && s.name === 'サクセス研究社') {
-        if (!Array.isArray(s.assets) || s.assets.length === 0) {
-          s.assets = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS[0].assets));
+      if (s && Array.isArray(s.assets)) {
+        const clean = s.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+        if (clean.length !== s.assets.length) {
+          s.assets = clean;
           needsSave = true;
-        } else if (s.assets.length > 2) {
-          const customAssets = s.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
-          if (customAssets.length >= 1 && customAssets.length !== s.assets.length) {
-            s.assets = customAssets;
-            needsSave = true;
-          }
         }
       }
     });
@@ -1266,32 +1250,35 @@ function renderModalSpotBody(s, p, permissions, spotId) {
     </div>
 
     <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
-    <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
-        <strong style="color: #1e293b; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
-          <span>📸</span> 施設・店舗の写真素材
-          <span style="font-size: 11px; background: ${(s.assets && s.assets.length > 0) ? '#e3fcef' : '#fff1f2'}; color: ${(s.assets && s.assets.length > 0) ? '#006644' : '#be123c'}; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
-            ${(s.assets && s.assets.length > 0) ? `登録済: ${s.assets.length} 枚` : '画像未登録'}
-          </span>
-        </strong>
-        <label style="background: #0052cc; color: #fff; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(0,82,204,0.3);">
-          <span>➕ 写真を追加・登録</span>
-          <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtml(s.spot_id || spotId)}', event)">
-        </label>
-      </div>
+    ${(() => {
+      const cleanModalAssets = (s.assets || []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+      return `
+        <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+            <strong style="color: #1e293b; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
+              <span>📸</span> 施設・店舗の写真素材
+              <span style="font-size: 11px; background: ${(cleanModalAssets.length > 0) ? '#e3fcef' : '#fff1f2'}; color: ${(cleanModalAssets.length > 0) ? '#006644' : '#be123c'}; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
+                ${(cleanModalAssets.length > 0) ? `登録済: ${cleanModalAssets.length} 枚` : '画像未登録'}
+              </span>
+            </strong>
+            <label style="background: #0052cc; color: #fff; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(0,82,204,0.3);">
+              <span>➕ 写真を追加・登録</span>
+              <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtml(s.spot_id || spotId)}', event)">
+            </label>
+          </div>
 
-      ${(!s.assets || s.assets.length === 0) ? `
-        <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 14px; text-align: center;">
-          <p style="margin: 0 0 6px; font-size: 13px; color: #c2410c; font-weight: 800;">⚠️ 画像が登録されていません</p>
-          <p style="margin: 0 0 10px; font-size: 12px; color: #7c2d12;">紹介ショート動画の制作やAI魅力解析に使用する店舗外観・内観・料理・商品などの写真素材を登録してください。</p>
-          <label style="background: #ea580c; color: #fff; font-weight: 800; font-size: 12px; padding: 7px 18px; border-radius: 6px; cursor: pointer; display: inline-block; box-shadow: 0 2px 6px rgba(234,88,12,0.3);">
-            📁 画像ファイルを選択して登録
-            <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtml(s.spot_id || spotId)}', event)">
-          </label>
-        </div>
-      ` : `
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
-          ${s.assets.map((ast, idx) => {
+          ${(cleanModalAssets.length === 0) ? `
+            <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 14px; text-align: center;">
+              <p style="margin: 0 0 6px; font-size: 13px; color: #c2410c; font-weight: 800;">⚠️ 画像が登録されていません</p>
+              <p style="margin: 0 0 10px; font-size: 12px; color: #7c2d12;">紹介ショート動画の制作やAI魅力解析に使用する店舗外観・内観・料理・商品などの写真素材を登録してください。</p>
+              <label style="background: #ea580c; color: #fff; font-weight: 800; font-size: 12px; padding: 7px 18px; border-radius: 6px; cursor: pointer; display: inline-block; box-shadow: 0 2px 6px rgba(234,88,12,0.3);">
+                📁 画像ファイルを選択して登録
+                <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtml(s.spot_id || spotId)}', event)">
+              </label>
+            </div>
+          ` : `
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
+              ${cleanModalAssets.map((ast, idx) => {
             const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
             const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || `写真 ${idx+1}`);
             const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
@@ -1322,9 +1309,11 @@ ${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; 
               </div>
             `;
           }).join('')}
+            </div>
+          `}
         </div>
-      `}
-    </div>
+      `;
+    })()}
 
     <!-- 非公開情報セクション（管理者のみ閲覧可能） -->
     <div style="background:#fff0b3; border:1px solid #ffe380; border-radius:8px; padding:14px; margin-bottom:16px;">
@@ -2398,36 +2387,40 @@ function renderLocalRegisteredSpotsSection() {
             ${contactPerson ? `<div style="font-size: 11.5px; color: #1e293b; margin-bottom: 6px; font-weight: 600;">👤 担当: ${escapeHtml(contactPerson)} ${phone ? `(${escapeHtml(phone)})` : ''}</div>` : ''}
 
             <!-- 📸 写真素材の表示・未登録案内 -->
-            ${(s.assets && s.assets.length > 0) ? `
-              <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
-                  <span style="font-size: 11px; font-weight: 700; color: #006644; background: #e3fcef; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📸 写真 ${s.assets.length}枚</span>
-                  <div style="display: flex; gap: 5px; overflow-x: auto;">
-                    ${s.assets.slice(0, 3).map(ast => {
-                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
-                      return src ? `<img src="${escapeHtml(src)}" style="width: 32px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして確認・管理">` : '';
-                    }).join('')}
+            ${(() => {
+              const cleanAssets = (s.assets || []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+              return (cleanAssets.length > 0) ? `
+                <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
+                    <span style="font-size: 11px; font-weight: 700; color: #006644; background: #e3fcef; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📸 写真 ${cleanAssets.length}枚</span>
+                    <div style="display: flex; gap: 5px; overflow-x: auto;">
+                      ${cleanAssets.slice(0, 5).map(ast => {
+                        const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+                        return src ? `<img src="${escapeHtml(src)}" style="width: 32px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして確認・管理">` : '';
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 4px; align-items: center;">
+                    <label class="btn btn-sm" style="background: #0284c7; color: #fff; font-weight: 700; padding: 2px 8px; font-size: 10.5px; border-radius: 4px; cursor: pointer; white-space: nowrap; margin: 0; display: inline-flex; align-items: center; gap: 2px;">
+                      <span>＋追加</span>
+                      <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
+                    </label>
+                    <button type="button" class="btn btn-sm btn-secondary" style="font-size: 10.5px; padding: 2px 6px; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">詳細</button>
                   </div>
                 </div>
-                <div style="display: flex; gap: 4px; align-items: center;">
-                  <label class="btn btn-sm" style="background: #0284c7; color: #fff; font-weight: 700; padding: 2px 8px; font-size: 10.5px; border-radius: 4px; cursor: pointer; white-space: nowrap; margin: 0; display: inline-flex; align-items: center; gap: 2px;">
-                    <span>＋追加</span>
+              ` : `
+                <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin: 6px 0; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                  <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                    <span>⚠️</span> <span>画像が登録されていません</span>
+                  </span>
+                  <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 12px; font-size: 11.5px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(234,88,12,0.3);">
+                    <span>📸 写真を登録</span>
                     <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
                   </label>
-                  <button type="button" class="btn btn-sm btn-secondary" style="font-size: 10.5px; padding: 2px 6px; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">詳細</button>
                 </div>
-              </div>
-            ` : `
-              <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin: 6px 0; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
-                  <span>⚠️</span> <span>画像が登録されていません</span>
-                </span>
-                <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 12px; font-size: 11.5px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(234,88,12,0.3);">
-                  <span>📸 写真を登録</span>
-                  <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
-                </label>
-              </div>
-            `}
+              `;
+            })()}
+
 
             <!-- 📧 メールアドレス（直接やりとり用 最重要表示） -->
             ${email ? `

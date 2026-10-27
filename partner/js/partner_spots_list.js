@@ -263,10 +263,9 @@ function initPartnerCloudRealtimeSync() {
       if (s && s.spot_id) {
         const localSpot = localMap.get(s.spot_id);
         const merged = mergePartnerSpotRecords(localSpot, s);
-        // サクセス研究社に実写真（5枚等）がある場合、初期シードダミー画像2枚を除去
-        if (merged.name && merged.name.includes('サクセス研究社') && Array.isArray(merged.assets) && merged.assets.length > 2) {
-          const customAssets = merged.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
-          if (customAssets.length >= 1) merged.assets = customAssets;
+        // サクセス研究社の初期シードダミー画像2枚（AST_SUCCESS_01, AST_SUCCESS_02）は無条件で完全除外
+        if (Array.isArray(merged.assets)) {
+          merged.assets = merged.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
         }
         resultMap.set(s.spot_id, merged);
       }
@@ -845,11 +844,7 @@ function renderSpotsCardsAndPagination() {
 
             <!-- 📸 写真素材サムネイル表示（参加企業側は閲覧のみ・追加不可） -->
             ${(() => {
-              let cleanAssets = Array.isArray(s.assets) ? s.assets : [];
-              if (s.name && s.name.includes('サクセス研究社') && cleanAssets.length > 2) {
-                const filtered = cleanAssets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
-                if (filtered.length >= 1) cleanAssets = filtered;
-              }
+              const cleanAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
               if (cleanAssets.length > 0) {
                 return `
                   <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -1483,11 +1478,7 @@ function openPartnerSpotDetail(spotId) {
 
         <!-- 📸 登録された写真素材（各シーン・店舗コメント付き） -->
         ${(() => {
-          let modalAssets = Array.isArray(s.assets) ? s.assets : [];
-          if (s.name && s.name.includes('サクセス研究社') && modalAssets.length > 2) {
-            const filtered = modalAssets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
-            if (filtered.length >= 1) modalAssets = filtered;
-          }
+          const modalAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
           if (modalAssets.length > 0) {
             return `
               <div style="margin-bottom:16px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:14px;">
