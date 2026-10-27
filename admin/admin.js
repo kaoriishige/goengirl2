@@ -2941,174 +2941,188 @@ function populatePartnerShopSelects() {
       targetSelect.innerHTML = opts;
     }
   }
+
+  // 3. 動画プレビューコンソールの店舗選択セレクター（実在店舗のみ動的生成）
+  const consoleShopSelect = document.getElementById("video-preview-shop-select");
+  if (consoleShopSelect) {
+    const cur = consoleShopSelect.value || "";
+    if (shopsMap.size === 0) {
+      consoleShopSelect.innerHTML = '<option value="" disabled selected>提携店舗が登録されていません</option>';
+    } else {
+      let opts = '<option value="">-- 提携店舗を選択してください --</option>';
+      shopsMap.forEach((name, id) => {
+        opts += `<option value="${escapeHtml(id)}">${escapeHtml(name)} (${escapeHtml(id)})</option>`;
+      });
+      consoleShopSelect.innerHTML = opts;
+      if (shopsMap.has(cur)) {
+        consoleShopSelect.value = cur;
+      }
+    }
+  }
 }
 
 // ==========================================================================
-// 店舗ショート動画 プレビュー＆素材チェックコンソール
+// 店舗ショート動画 プレビュー＆素材チェックコンソール（架空サンプル動画完全排除・実データ専用）
 // ==========================================================================
-const VIDEO_CONSOLE_DATA = {
-  C002: {
-    shopId: "C002",
-    shopName: "那須高原 フラワーカフェ",
-    city: "那須町",
-    videoSrc: "../assets/karino-milk-sample-web.mp4",
-    poster: "../assets/karino-milk.png",
-    character: "かりの みるく（VOICEVOX / 声優）",
-    scripts: [
-      {
-        scene: 1,
-        title: "冒頭フック (0〜10秒)",
-        speech: "お花に囲まれて癒やしのティータイム、過ごしてみない？",
-        direction: "みるくちゃん微笑み ＆ カフェ外観"
-      },
-      {
-        scene: 2,
-        title: "店内・テラス (10〜20秒)",
-        speech: "店内は季節の生花がいっぱい！テラス席は高原の風が心地いいよ！",
-        direction: "緑豊かなテラス席写真"
-      },
-      {
-        scene: 3,
-        title: "限定スイーツ (20〜30秒)",
-        speech: "一番人気はエディブルフラワータルト！可愛くて食べるのがもったいない〜！",
-        direction: "彩りタルトのアップ写真"
-      },
-      {
-        scene: 4,
-        title: "まとめ・CTA (30〜40秒)",
-        speech: "那須ドライブの休憩にぜひ立ち寄ってね！マップはプロフィールから！",
-        direction: "店舗ロゴ ＆ QRコード表示"
-      }
-    ],
-    photos: [
-      { name: "テラス席", src: "../assets/karino-milk.png" },
-      { name: "フラワータルト", src: "../assets/karino-milk.png" },
-      { name: "ハーブティー", src: "../assets/karino-milk.png" },
-      { name: "ガーデン", src: "../assets/karino-milk.png" }
-    ],
-    snsText: "那須高原の隠れ家カフェ☕🌸 季節のお花と絶品スイーツで癒やしの休日を✨\n\n#那須高原カフェ #フラワーカフェ #那須スイーツ #ご縁ガール #かりのみるく",
-    isDelivered: false
-  },
-  C003: {
-    shopId: "C003",
-    shopName: "大田原 温泉旅館",
-    city: "大田原市",
-    videoSrc: "../assets/otawara-chika-sample-web.mp4",
-    poster: "../assets/otawara-chika.png",
-    character: "大田原 チカ（ご当地ナビゲーター）",
-    scripts: [
-      {
-        scene: 1,
-        title: "冒頭フック (0〜10秒)",
-        speech: "美肌の湯と鮎料理！心も体もぽっかぽかに整えよ！",
-        direction: "チカ登場・温泉湯気演出"
-      },
-      {
-        scene: 2,
-        title: "源泉掛け流し温泉 (10〜20秒)",
-        speech: "とろっとろの天然温泉！湯上がりのお肌がつるつるになるんだよ！",
-        direction: "露天風呂写真"
-      },
-      {
-        scene: 3,
-        title: "郷土会席料理 (20〜30秒)",
-        speech: "夕食は那珂川の天然鮎と地元黒毛和牛の贅沢会席！最高〜！",
-        direction: "豪華会席料理写真"
-      },
-      {
-        scene: 4,
-        title: "まとめ・CTA (30〜40秒)",
-        speech: "日常を忘れる極上のひとときを！予約はリンクからどうぞ！",
-        direction: "旅館外観 ＆ QRコード"
-      }
-    ],
-    photos: [
-      { name: "露天風呂", src: "../assets/otawara-chika.png" },
-      { name: "郷土会席", src: "../assets/otawara-chika.png" },
-      { name: "和室客室", src: "../assets/otawara-chika.png" },
-      { name: "日本庭園", src: "../assets/otawara-chika.png" }
-    ],
-    snsText: "源泉掛け流しと絶品会席を満喫♨️ 大田原の湯宿で最高の週末旅行を✨\n\n#大田原温泉 #天然温泉 #美肌の湯 #ご縁ガール #大田原チカ",
-    isDelivered: false
-  }
-};
-
-let currentVideoConsoleShopId = "C002";
+let currentVideoConsoleShopId = "";
 
 function renderPartnerVideoConsole(shopId) {
-  if (shopId) currentVideoConsoleShopId = shopId;
-  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId] || VIDEO_CONSOLE_DATA["C002"];
+  if (shopId !== undefined) currentVideoConsoleShopId = shopId;
+  const consoleShopSelect = document.getElementById("video-preview-shop-select");
+  if (consoleShopSelect && currentVideoConsoleShopId) {
+    consoleShopSelect.value = currentVideoConsoleShopId;
+  }
 
-  // 1. ビデオプレイヤー
   const videoElem = document.getElementById("video-console-player");
+  const placeholderElem = document.getElementById("video-console-empty-placeholder");
   const downloadBtn = document.getElementById("video-console-download-btn");
-  if (videoElem) {
-    videoElem.src = data.videoSrc;
-    videoElem.poster = data.poster;
-  }
-  if (downloadBtn) {
-    downloadBtn.href = data.videoSrc;
-    downloadBtn.download = `${data.shopName}_ショートPR動画.mp4`;
-  }
-
-  // 2. 声優バッジ
   const voiceBadge = document.getElementById("video-console-voice-talent");
-  if (voiceBadge) voiceBadge.textContent = data.character;
-
-  // 3. 台本セリフ一覧（吹き出しデザイン）
   const scriptContainer = document.getElementById("video-console-script-container");
-  if (scriptContainer) {
-    scriptContainer.innerHTML = data.scripts.map((s, idx) => `
-      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-          <span style="font-size: 11px; font-weight: 800; color: #2563eb; background: #eff6ff; padding: 2px 8px; border-radius: 4px;">
-            シーン${s.scene}: ${escapeHtml(s.title)}
-          </span>
-          <span style="font-size: 10.5px; color: #64748b;">演出: ${escapeHtml(s.direction)}</span>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: flex-start; margin-top: 4px;">
-          <span style="font-size: 15px; flex-shrink: 0;">🗣️</span>
-          <div style="font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.5; flex: 1;">
-            「${escapeHtml(s.speech)}」
-          </div>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  // 4. 写真素材プレビュー
   const photoGrid = document.getElementById("video-console-photos-grid");
   const photoCount = document.getElementById("video-console-photo-count");
-  if (photoCount) photoCount.textContent = `${data.photos.length}枚`;
-  if (photoGrid) {
-    photoGrid.innerHTML = data.photos.map(p => `
-      <div style="position: relative; border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1; background: #000; height: 75px; cursor: pointer; group" onclick="window.open('${p.src}', '_blank')">
-        <img src="${p.src}" alt="${escapeHtml(p.name)}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.9; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1.0)'">
-        <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.65); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-          ${escapeHtml(p.name)}
-        </div>
-      </div>
-    `).join("");
-  }
-
-  // 5. SNS投稿文
   const snsTextarea = document.getElementById("video-console-sns-caption");
-  if (snsTextarea) {
-    snsTextarea.value = data.snsText;
-  }
-
-  // 6. 納品ステータス
   const statusElem = document.getElementById("video-console-delivery-status");
   const deliverBtn = document.getElementById("video-console-deliver-btn");
-  if (statusElem && deliverBtn) {
-    if (data.isDelivered) {
-      statusElem.innerHTML = `<span style="color: #059669; font-weight: 800;">✅【納品完了】店舗ダッシュボードへ配信済み</span>`;
-      deliverBtn.textContent = "✔ 納品済み（再配信）";
-      deliverBtn.style.background = "#059669";
-    } else {
-      statusElem.innerHTML = `現在：<strong>【未納品（レビュー中）】</strong>（中身を確認して問題なければ納品ボタンを押してください）`;
-      deliverBtn.textContent = "✅ この動画を店舗へ納品する";
-      deliverBtn.style.background = "#10b981";
+  const badgeStatus = document.getElementById("video-console-badge-status");
+
+  // 実データの検索（動画プロジェクトまたはパートナーDB納品データ）
+  let realData = null;
+  if (currentVideoConsoleShopId) {
+    const db = getPartnerDb();
+    const shop = db ? db[currentVideoConsoleShopId] : null;
+    const deliv = shop && Array.isArray(shop.deliveries) && shop.deliveries.length > 0 ? shop.deliveries[0] : null;
+
+    let project = null;
+    if (window.videoStore && typeof window.videoStore.getProjectsByStore === "function") {
+      const projects = window.videoStore.getProjectsByStore(currentVideoConsoleShopId);
+      if (projects && projects.length > 0) {
+        project = projects[projects.length - 1];
+      }
+    }
+
+    if (deliv || (project && project.video_url)) {
+      realData = {
+        shopId: currentVideoConsoleShopId,
+        shopName: shop?.info?.name || project?.store_name || currentVideoConsoleShopId,
+        videoSrc: deliv?.videoSrc || project?.video_url || "",
+        character: project?.character_name || "公式キャラクター",
+        scripts: project?.scripts || [],
+        photos: project?.images || [],
+        snsText: deliv?.caption || project?.caption || "",
+        isDelivered: !!deliv
+      };
+    }
+  }
+
+  // 実データが存在し、かつ動画URLがある場合のみ本物動画を表示
+  if (realData && realData.videoSrc) {
+    if (badgeStatus) {
+      badgeStatus.textContent = realData.isDelivered ? "● 納品完了" : "● 動画生成済み";
+      badgeStatus.style.background = realData.isDelivered ? "#059669" : "#0284c7";
+    }
+    if (videoElem) {
+      videoElem.src = realData.videoSrc;
+      videoElem.style.display = "block";
+    }
+    if (placeholderElem) placeholderElem.style.display = "none";
+    if (downloadBtn) {
+      downloadBtn.href = realData.videoSrc;
+      downloadBtn.download = `${realData.shopName}_動画.mp4`;
+      downloadBtn.style.pointerEvents = "auto";
+      downloadBtn.style.opacity = "1";
+    }
+    if (voiceBadge) voiceBadge.textContent = realData.character;
+    if (scriptContainer) {
+      if (realData.scripts && realData.scripts.length > 0) {
+        scriptContainer.innerHTML = realData.scripts.map((s, idx) => `
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+              <span style="font-size: 11px; font-weight: 800; color: #2563eb; background: #eff6ff; padding: 2px 8px; border-radius: 4px;">
+                シーン${s.scene || (idx + 1)}: ${escapeHtml(s.title || "台本")}
+              </span>
+            </div>
+            <div style="font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.5; margin-top: 4px;">
+              「${escapeHtml(s.speech || s.narration || "")}」
+            </div>
+          </div>
+        `).join("");
+      } else {
+        scriptContainer.innerHTML = '<div style="color: #64748b; font-size: 12px; padding: 8px;">台本データ未登録</div>';
+      }
+    }
+    if (photoCount) photoCount.textContent = `${realData.photos.length}枚`;
+    if (photoGrid) {
+      if (realData.photos.length > 0) {
+        photoGrid.innerHTML = realData.photos.map(p => `
+          <div style="border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1; height: 75px; background: #000;">
+            <img src="${typeof p === 'string' ? p : p.src || p.file_path}" style="width:100%; height:100%; object-fit:cover;">
+          </div>
+        `).join("");
+      } else {
+        photoGrid.innerHTML = '<div style="color: #64748b; font-size: 12px; grid-column: span 4; padding: 8px;">写真素材なし</div>';
+      }
+    }
+    if (snsTextarea) snsTextarea.value = realData.snsText;
+    if (statusElem && deliverBtn) {
+      if (realData.isDelivered) {
+        statusElem.innerHTML = `<span style="color: #059669; font-weight: 800;">✅【納品完了】店舗ダッシュボードへ配信済み</span>`;
+        deliverBtn.textContent = "✔ 納品済み（再配信）";
+        deliverBtn.style.background = "#059669";
+        deliverBtn.disabled = false;
+        deliverBtn.style.cursor = "pointer";
+      } else {
+        statusElem.innerHTML = `現在：<strong>【未納品（レビュー中）】</strong>（中身を確認して問題なければ納品ボタンを押してください）`;
+        deliverBtn.textContent = "✅ この動画を店舗へ納品する";
+        deliverBtn.style.background = "#10b981";
+        deliverBtn.disabled = false;
+        deliverBtn.style.cursor = "pointer";
+      }
+    }
+  } else {
+    // 【空状態（Empty State）】架空のサンプル動画・うその動画は一切表示しない
+    if (badgeStatus) {
+      badgeStatus.textContent = "○ 制作待機中（動画なし）";
+      badgeStatus.style.background = "#64748b";
+    }
+    if (videoElem) {
+      videoElem.src = "";
+      videoElem.style.display = "none";
+    }
+    if (placeholderElem) placeholderElem.style.display = "flex";
+    if (downloadBtn) {
+      downloadBtn.href = "javascript:void(0)";
+      downloadBtn.style.pointerEvents = "none";
+      downloadBtn.style.opacity = "0.5";
+    }
+    if (voiceBadge) voiceBadge.textContent = "未指定";
+    if (scriptContainer) {
+      scriptContainer.innerHTML = `
+        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 20px; text-align: center; color: #64748b;">
+          <strong style="font-size: 12.5px; color: #475569;">台本はまだ生成されていません</strong>
+          <p style="font-size: 11px; margin: 4px 0 0; color: #94a3b8;">
+            店舗からのリクエストに基づき、制作パイプラインを実行するとここに台本が表示されます。
+          </p>
+        </div>
+      `;
+    }
+    if (photoCount) photoCount.textContent = "0枚";
+    if (photoGrid) {
+      photoGrid.innerHTML = `
+        <div style="grid-column: span 4; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; text-align: center; color: #94a3b8; font-size: 11.5px;">
+          📷 店舗からの写真素材提出待機中（素材未登録）
+        </div>
+      `;
+    }
+    if (snsTextarea) {
+      snsTextarea.value = "";
+      snsTextarea.placeholder = "※ 動画完成時にSNSキャプション・ハッシュタグが自動生成されます。";
+    }
+    if (statusElem && deliverBtn) {
+      statusElem.innerHTML = `<span style="color: #64748b;">現在：<strong>【未制作】</strong>（動画が制作されるまで納品できません）</span>`;
+      deliverBtn.textContent = "納品可能な動画がありません";
+      deliverBtn.style.background = "#94a3b8";
+      deliverBtn.disabled = true;
+      deliverBtn.style.cursor = "not-allowed";
     }
   }
 }
@@ -3119,7 +3133,10 @@ function onSelectVideoPreviewShop(shopId) {
 
 function copyConsoleSnsText() {
   const textarea = document.getElementById("video-console-sns-caption");
-  if (!textarea) return;
+  if (!textarea || !textarea.value) {
+    alert("コピーするSNS文章がありません。動画完成後に自動生成されます。");
+    return;
+  }
   navigator.clipboard.writeText(textarea.value).then(() => {
     alert("📋 SNS投稿テキストをクリップボードにコピーしました！\nInstagramやTikTokの投稿画面にそのまま貼り付けできます。");
   }).catch(() => {
@@ -3130,59 +3147,11 @@ function copyConsoleSnsText() {
 }
 
 function openScriptEditModalPrompt() {
-  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId];
-  if (!data) return;
-  const currentFirstScene = data.scripts[0]?.speech || "";
-  const newSpeech = prompt(`【${data.shopName}】\n冒頭フック（シーン1）のセリフを手直ししてください:`, currentFirstScene);
-  if (newSpeech !== null && newSpeech.trim() !== "") {
-    data.scripts[0].speech = newSpeech.trim();
-    renderPartnerVideoConsole(currentVideoConsoleShopId);
-    alert("✅ セリフを更新しました！");
-  }
+  alert("※ 店舗からのリクエストに基づき動画台本が生成された後に手直しを行えます。");
 }
 
 function deliverCurrentConsoleVideo() {
-  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId];
-  if (!data) return;
-
-  const confirmMsg = `🎬 【${data.shopName}】様へ動画を正式納品しますか？\n\n・タイトル: 自店PRショート動画\n・動画: ${data.videoSrc}\n・納品後、提携店舗のダッシュボードに即座に表示されます。`;
-  if (!confirm(confirmMsg)) return;
-
-  // パートナーDBへ追加
-  let db = getPartnerDb();
-  if (!db) db = {};
-  if (!db[data.shopId]) {
-    db[data.shopId] = {
-      info: { name: data.shopName },
-      deliveries: [],
-      inquiries: [],
-      neighbors: []
-    };
-  }
-  if (!Array.isArray(db[data.shopId].deliveries)) {
-    db[data.shopId].deliveries = [];
-  }
-
-  const todayStr = new Date().toISOString().substring(0, 10).replace(/-/g, "/");
-  const newDeliv = {
-    id: "DELIV_AUTO_" + Date.now(),
-    title: `${data.shopName} PRショート動画（かりの みるく）`,
-    type: "own",
-    videoSrc: data.videoSrc,
-    deliveryDate: todayStr,
-    caption: data.snsText,
-    hashtags: "#ご縁ガール #ショート動画",
-    posted: false
-  };
-
-  db[data.shopId].deliveries.unshift(newDeliv);
-  savePartnerDb(db);
-
-  data.isDelivered = true;
-  renderPartnerVideoConsole(currentVideoConsoleShopId);
-  renderAdminDeliveries();
-
-  alert(`🎉 【${data.shopName}】様への動画納品が完了しました！\n店舗側ポータル画面からすぐに動画再生・SNSダウンロードが行えます。`);
+  alert("納品可能な本物の動画がありません。店舗からの制作リクエストを実行してください。");
 }
 
 function renderAdminPartnerPortal() {
