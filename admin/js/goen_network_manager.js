@@ -108,7 +108,16 @@ function getLocalSpotRegistrations() {
     let needsSave = false;
     spots.forEach(s => {
       if (s && Array.isArray(s.assets)) {
-        const clean = s.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+        const clean = s.assets.filter(a => {
+          if (!a) return false;
+          const aid = String(a.asset_id || '');
+          const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+          const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+          if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
+          if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+          if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
+          return true;
+        });
         if (clean.length !== s.assets.length) {
           s.assets = clean;
           needsSave = true;
@@ -1251,7 +1260,16 @@ function renderModalSpotBody(s, p, permissions, spotId) {
 
     <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
     ${(() => {
-      const cleanModalAssets = (s.assets || []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+      const cleanModalAssets = (s.assets || []).filter(a => {
+        if (!a) return false;
+        const aid = String(a.asset_id || '');
+        const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+        const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+        if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
+        if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+        if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
+        return true;
+      });
       return `
         <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
@@ -2388,7 +2406,16 @@ function renderLocalRegisteredSpotsSection() {
 
             <!-- 📸 写真素材の表示・未登録案内 -->
             ${(() => {
-              const cleanAssets = (s.assets || []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+              const cleanAssets = (s.assets || []).filter(a => {
+                if (!a) return false;
+                const aid = String(a.asset_id || '');
+                const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+                const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+                if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
+                if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+                if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
+                return true;
+              });
               return (cleanAssets.length > 0) ? `
                 <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                   <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">

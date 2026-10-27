@@ -57,18 +57,7 @@ const DEFAULT_NETWORK_SEED_SPOTS = [
     is_video_ready: true,
     is_approved: true,
     registered_at: '2026-10-13T00:24:37.045Z',
-    assets: [
-      {
-        asset_id: 'AST_SUCCESS_01',
-        original_name: 'サクセス研究社_オフィス外観・看板.jpg',
-        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%230f172a"/><stop offset="100%" stop-color="%231e3a8a"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g1)"/><rect x="30" y="30" width="540" height="340" rx="12" fill="none" stroke="%2338bdf8" stroke-width="2" stroke-opacity="0.4"/><text x="300" y="160" font-size="32" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="900">サクセス研究社</text><text x="300" y="210" font-size="18" fill="%2338bdf8" font-family="sans-serif" text-anchor="middle" font-weight="700">総合経営コンサルティング・事業紹介</text><rect x="180" y="240" width="240" height="36" rx="18" fill="%230284c7"/><text x="300" y="264" font-size="14" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">公式提携企業・店舗</text><text x="300" y="320" font-size="13" fill="%2394a3b8" font-family="sans-serif" text-anchor="middle">那須塩原市上厚崎578-30</text></svg>'
-      },
-      {
-        asset_id: 'AST_SUCCESS_02',
-        original_name: 'サクセス研究社_コンサルティング風景.jpg',
-        dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%23047857"/><stop offset="100%" stop-color="%23064e3b"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g2)"/><rect x="30" y="30" width="540" height="340" rx="12" fill="none" stroke="%2334d399" stroke-width="2" stroke-opacity="0.4"/><text x="300" y="160" font-size="28" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="900">個別ビジネス相談・伴走支援</text><text x="300" y="210" font-size="16" fill="%23a7f3d0" font-family="sans-serif" text-anchor="middle" font-weight="600">事業承継・マーケティング・業務改善</text><rect x="200" y="245" width="200" height="34" rx="17" fill="%23059669"/><text x="300" y="268" font-size="13" fill="%23ffffff" font-family="sans-serif" text-anchor="middle" font-weight="bold">担当: 田代 稔 代表</text><text x="300" y="320" font-size="13" fill="%236ee7b7" font-family="sans-serif" text-anchor="middle">公式キャラクター（狩野みるく）PR動画連携済</text></svg>'
-      }
-    ]
+    assets: []
   }
 ];
 
@@ -263,9 +252,18 @@ function initPartnerCloudRealtimeSync() {
       if (s && s.spot_id) {
         const localSpot = localMap.get(s.spot_id);
         const merged = mergePartnerSpotRecords(localSpot, s);
-        // サクセス研究社の初期シードダミー画像2枚（AST_SUCCESS_01, AST_SUCCESS_02）は無条件で完全除外
+        // サクセス研究社の初期シードダミー画像2枚（AST_SUCCESS_01, AST_SUCCESS_02、サクセス研究社_オフィス/コンサルティング）は無条件で完全除外
         if (Array.isArray(merged.assets)) {
-          merged.assets = merged.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+          merged.assets = merged.assets.filter(a => {
+            if (!a) return false;
+            const aid = String(a.asset_id || '');
+            const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+            const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+            if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
+            if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+            if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
+            return true;
+          });
         }
         resultMap.set(s.spot_id, merged);
       }
@@ -844,7 +842,16 @@ function renderSpotsCardsAndPagination() {
 
             <!-- 📸 写真素材サムネイル表示（参加企業側は閲覧のみ・追加不可） -->
             ${(() => {
-              const cleanAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+              const cleanAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => {
+                if (!a) return false;
+                const aid = String(a.asset_id || '');
+                const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+                const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+                if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
+                if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+                if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
+                return true;
+              });
               if (cleanAssets.length > 0) {
                 return `
                   <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -1478,7 +1485,16 @@ function openPartnerSpotDetail(spotId) {
 
         <!-- 📸 登録された写真素材（各シーン・店舗コメント付き） -->
         ${(() => {
-          const modalAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+          const modalAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => {
+            if (!a) return false;
+            const aid = String(a.asset_id || '');
+            const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+            const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+            if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
+            if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+            if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
+            return true;
+          });
           if (modalAssets.length > 0) {
             return `
               <div style="margin-bottom:16px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:14px;">

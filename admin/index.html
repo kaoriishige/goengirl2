@@ -2563,6 +2563,63 @@
   <script>
   (function() {
     
+    // 🛡️ サクセス研究社のシードダミー画像判定ロジック
+    function isDummySuccessAsset(a) {
+      if (!a) return true;
+      const aid = String(a.asset_id || '');
+      const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+      const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+      if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return true;
+      if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ') || aname.includes('サクセス研究社')) return true;
+      if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return true;
+      return false;
+    }
+
+    function filterDummySpotAssets(assets) {
+      if (!Array.isArray(assets)) return [];
+      return assets.filter(a => !isDummySuccessAsset(a));
+    }
+
+    // 🛡️ 起動時：localStorageの全キーを徹底走査し、サクセス研究社のシードダミー画像を物理完全パージ
+    (function purgeAllDummySuccessAssetsFromStorage() {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          try {
+            const raw = localStorage.getItem(key);
+            if (!raw) continue;
+            if (!raw.includes('AST_SUCCESS') && !raw.includes('サクセス研究社_オフィス') && !raw.includes('サクセス研究社_コンサ')) continue;
+            let data = JSON.parse(raw);
+            let modified = false;
+
+            const cleanObjAssets = (obj) => {
+              if (!obj || typeof obj !== 'object') return;
+              ['assets', 'photos', 'images'].forEach(prop => {
+                if (Array.isArray(obj[prop])) {
+                  const beforeLen = obj[prop].length;
+                  obj[prop] = filterDummySpotAssets(obj[prop]);
+                  if (obj[prop].length !== beforeLen) modified = true;
+                }
+              });
+            };
+
+            if (Array.isArray(data)) {
+              data.forEach(cleanObjAssets);
+            } else if (typeof data === 'object') {
+              cleanObjAssets(data);
+              if (Array.isArray(data.spots)) data.spots.forEach(cleanObjAssets);
+              Object.values(data).forEach(cleanObjAssets);
+            }
+
+            if (modified) {
+              localStorage.setItem(key, JSON.stringify(data));
+            }
+          } catch (_) {}
+        }
+      } catch (_) {}
+    })();
+
 function normalizeSpotObject(raw) {
   if (!raw) return null;
   const info = raw.info || {};
@@ -2602,7 +2659,7 @@ function normalizeSpotObject(raw) {
   // 写真・画像素材（assets, photos, images）
   let rawAssets = raw.assets || raw.photos || raw.images || (info && (info.assets || info.photos || info.images)) || [];
   if (!Array.isArray(rawAssets)) rawAssets = [];
-  const assets = rawAssets.filter(Boolean);
+  const assets = filterDummySpotAssets(rawAssets);
 
   return {
     spot_id: raw.spot_id || raw.id || raw.store_id || 'SPOT_ID',
@@ -2650,15 +2707,27 @@ function findSpotInAllLocalStorage(spotId) {
 
   // 1. 最優先ストレージ（goen_spot_registrations_v1: 写真Base64正本）を先頭に配置
   try {
+    const addCandidate = (item) => {
+      if (!item || typeof item !== 'object') return;
+      if (Array.isArray(item.assets)) item.assets = filterDummySpotAssets(item.assets);
+      if (Array.isArray(item.photos)) item.photos = filterDummySpotAssets(item.photos);
+      candidates.push(item);
+    };
+
     const primary = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
     if (Array.isArray(primary)) {
-      primary.forEach(item => { if (item && typeof item === 'object') candidates.push(item); });
+      primary.forEach(addCandidate);
     }
   } catch (_) {}
 
   // 2. window 上の最新キャッシュ
   if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
-    window.allSpotsCache.forEach(item => { if (item && typeof item === 'object') candidates.push(item); });
+    window.allSpotsCache.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      if (Array.isArray(item.assets)) item.assets = filterDummySpotAssets(item.assets);
+      if (Array.isArray(item.photos)) item.photos = filterDummySpotAssets(item.photos);
+      candidates.push(item);
+    });
   }
 
   // 3. その他 localStorage の全キーをディープスキャン
@@ -2669,18 +2738,25 @@ function findSpotInAllLocalStorage(spotId) {
       const val = JSON.parse(localStorage.getItem(key));
       if (!val) continue;
 
+      const pushObj = (o) => {
+        if (!o || typeof o !== 'object') return;
+        if (Array.isArray(o.assets)) o.assets = filterDummySpotAssets(o.assets);
+        if (Array.isArray(o.photos)) o.photos = filterDummySpotAssets(o.photos);
+        candidates.push(o);
+      };
+
       if (Array.isArray(val)) {
-        val.forEach(item => { if (item && typeof item === 'object') candidates.push(item); });
+        val.forEach(pushObj);
       } else if (val.spots && Array.isArray(val.spots)) {
-        val.spots.forEach(item => { if (item && typeof item === 'object') candidates.push(item); });
+        val.spots.forEach(pushObj);
       } else if (typeof val === 'object') {
-        candidates.push(val);
-        if (val.profile && typeof val.profile === 'object') candidates.push(val.profile);
+        pushObj(val);
+        if (val.profile && typeof val.profile === 'object') pushObj(val.profile);
         Object.values(val).forEach(item => {
           if (item && typeof item === 'object') {
-            candidates.push(item);
-            if (item.info && typeof item.info === 'object') candidates.push(item.info);
-            if (item.profile && typeof item.profile === 'object') candidates.push(item.profile);
+            pushObj(item);
+            if (item.info && typeof item.info === 'object') pushObj(item.info);
+            if (item.profile && typeof item.profile === 'object') pushObj(item.profile);
           }
         });
       }
@@ -2753,7 +2829,8 @@ function findSpotInAllLocalStorage(spotId) {
         assets: []
       };
 
-      const spotAssets = (s.assets && Array.isArray(s.assets)) ? s.assets : ((s.photos && Array.isArray(s.photos)) ? s.photos : []);
+      const rawSpotAssets = (s.assets && Array.isArray(s.assets)) ? s.assets : ((s.photos && Array.isArray(s.photos)) ? s.photos : []);
+      const spotAssets = filterDummySpotAssets(rawSpotAssets);
 
       modalArea.innerHTML = `
         <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.75); backdrop-filter:blur(3px); z-index:9999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) { const a = document.getElementById('goen-modal-area'); if(a) a.innerHTML = ''; }">
