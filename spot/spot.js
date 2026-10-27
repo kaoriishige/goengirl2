@@ -14,7 +14,7 @@ const isManagementPage = false;
 // 運営窓口情報（最新公式設定）
 const OPERATOR_INFO = {
   org_name: 'ご縁ガール運営事務局',
-  contact_person: '菊地孝史',
+  contact_person: '菊地',
   phone: '090-1056-8611',
   email: 'goengirl.ipc@gmail.com'
 };
@@ -705,9 +705,9 @@ function applyRecommenderToDom(recommenderName) {
   const sourceMsg = document.getElementById('invite-source-message');
   if (sourceMsg) {
     if (cleanName) {
-      sourceMsg.innerHTML = `近隣の参加提携企業<strong>【${escapeHtml(cleanName)}】様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURL、動画の内容や画像をご入力いただくだけで、約5分で掲載承諾・ご登録いただけます。`;
+      sourceMsg.innerHTML = `近隣の参加提携企業<strong>【${escapeHtml(cleanName)}】様、ご縁ガール運営より</strong>「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURL、動画の内容や画像をご入力いただくだけで、約5分で掲載承諾・ご登録いただけます。`;
     } else {
-      sourceMsg.innerHTML = `近隣の参加提携企業様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURL、動画の内容や画像をご入力いただくだけで、約5分で掲載承諾・ご登録いただけます。`;
+      sourceMsg.innerHTML = `近隣の参加提携企業様、ご縁ガール運営より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURL、動画の内容や画像をご入力いただくだけで、約5分で掲載承諾・ご登録いただけます。`;
     }
   }
 
@@ -1757,7 +1757,7 @@ function showRegistrationCompleteModal(spotData) {
       `※勝手に動画が公開されることは一切ございません。必ず事前に完成動画をご確認いただき、貴社のご了承（承認）をいただいた後にのみ公開されます。\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
-      `運営担当：菊地 孝史\n` +
+      `運営担当：菊地\n` +
       `電話番号：090-1056-8611\n` +
       `Email: goengirl.ipc@gmail.com\n` +
       `公式サイト: https://goengirl.com/lp/\n` +

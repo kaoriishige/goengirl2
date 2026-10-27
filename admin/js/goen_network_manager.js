@@ -2055,7 +2055,7 @@ async function openSystemSettingsModal() {
     </div>
     <div class="form-group">
       <label class="form-label">担当者氏名</label>
-      <input type="text" id="setting-contact-person" class="form-input" value="${escapeHtml(settings.contact_person || '菊地孝史')}">
+      <input type="text" id="setting-contact-person" class="form-input" value="${escapeHtml(settings.contact_person || '菊地')}">
     </div>
     <div class="form-group">
       <label class="form-label">連絡先電話番号</label>
@@ -3338,7 +3338,7 @@ function sendEmailToSpot(spotId, emailType) {
       `https://goengirl.com/spot/stop.html?token=${encodeURIComponent(spot.management_token || spot.spot_id || '')}\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
-      `運営担当：菊地 孝史\n` +
+      `運営担当：菊地\n` +
       `電話番号：090-1056-8611\n` +
       `Email: goengirl.ipc@gmail.com\n` +
       `----------------------------------------`;
@@ -3365,7 +3365,7 @@ function sendEmailToSpot(spotId, emailType) {
       `https://goengirl.com/apply/\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
-      `運営担当：菊地 孝史\n` +
+      `運営担当：菊地\n` +
       `電話番号：090-1056-8611\n` +
       `Email: goengirl.ipc@gmail.com\n` +
       `----------------------------------------`;
@@ -3383,7 +3383,7 @@ function sendEmailToSpot(spotId, emailType) {
       `「自店でも公式キャラクター・等身大パネルを置きたい！」という場合は、本メールへご返信いただければすぐにご案内いたします。\n\n` +
       `----------------------------------------\n` +
       `ご縁ガール運営事務局\n` +
-      `運営担当：菊地 孝史\n` +
+      `運営担当：菊地\n` +
       `電話番号：090-1056-8611\n` +
       `Email: goengirl.ipc@gmail.com\n` +
       `----------------------------------------`;
