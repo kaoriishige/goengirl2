@@ -817,7 +817,30 @@ function renderSpotsCardsAndPagination() {
       </div>
     `;
   } else {
-    gridContainer.innerHTML = pageSpots.map(s => {
+    gridContainer.innerHTML = pageSpots.map(rawS => {
+      let s = rawS;
+      const localSpot = findSpotWithLocalDataUrl(s.spot_id || s.name);
+      if (localSpot) {
+        const localAssets = (Array.isArray(localSpot.assets) && localSpot.assets.length > 0) ? localSpot.assets : (Array.isArray(localSpot.images) ? localSpot.images : []);
+        const curAssets = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : (Array.isArray(s.images) ? s.images : []);
+        if (curAssets.length > 0) {
+          s = {
+            ...s,
+            assets: curAssets.map((sa, idx) => {
+              if (sa && (sa.dataUrl || sa.url)) return sa;
+              const la = localAssets.find(x => x && (
+                (x.asset_id && sa.asset_id && x.asset_id === sa.asset_id) ||
+                (x.original_name && sa.original_name && x.original_name === sa.original_name) ||
+                (x.fileName && sa.fileName && x.fileName === sa.fileName) ||
+                (x.slot !== undefined && sa.slot !== undefined && x.slot === sa.slot)
+              )) || localAssets[idx];
+              return (la && (la.dataUrl || la.url)) ? { ...sa, dataUrl: la.dataUrl || la.url } : sa;
+            })
+          };
+        } else if (localAssets.length > 0) {
+          s = { ...s, assets: localAssets };
+        }
+      }
       return `
         <div class="partner-spot-card" style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: all 0.2s ease;">
           <div>
@@ -1372,10 +1395,116 @@ function clearSelectedSpotMode() {
 }
 
 /**
+ * 🛡️ ローカルストレージ全体から写真データ（Base64のdataUrl）を探索して補完するディープスキャンエンジン
+ */
+function findSpotWithLocalDataUrl(spotId) {
+  if (typeof localStorage === 'undefined' || !spotId) return null;
+  const targetId = String(spotId).trim();
+  const lowerId = targetId.toLowerCase();
+
+  const candidates = [];
+  const pushCandidate = (item) => {
+    if (!item || typeof item !== 'object') return;
+    const sid = String(item.spot_id || item.id || item.store_id || '').trim();
+    const sname = String(item.name || item.storeName || item.store_name || (item.info && item.info.name) || '').trim();
+    if (sid === targetId || sid.toLowerCase() === lowerId || sname === targetId || targetId.includes(sname) || sname.includes(targetId)) {
+      candidates.push(item);
+    }
+  };
+
+  // 1. goen_spot_registrations_v1
+  try {
+    const primary = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]');
+    if (Array.isArray(primary)) primary.forEach(pushCandidate);
+  } catch (_) {}
+
+  // 2. window 上のキャッシュ
+  if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
+    window.allSpotsCache.forEach(pushCandidate);
+  }
+
+  // 3. その他全 localStorage キー
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || key === 'goen_spot_registrations_v1') continue;
+      try {
+        const val = JSON.parse(localStorage.getItem(key));
+        if (Array.isArray(val)) val.forEach(pushCandidate);
+        else if (val && typeof val === 'object') {
+          pushCandidate(val);
+          if (Array.isArray(val.spots)) val.spots.forEach(pushCandidate);
+          Object.values(val).forEach(pushCandidate);
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  if (candidates.length === 0) return null;
+
+  // 写真の dataUrl を持っている候補を最優先で統合
+  let best = candidates[0];
+  for (const c of candidates) {
+    const bestAssets = Array.isArray(best.assets) ? best.assets : (Array.isArray(best.images) ? best.images : []);
+    const cAssets = Array.isArray(c.assets) ? c.assets : (Array.isArray(c.images) ? c.images : []);
+    const bestHasDataUrl = bestAssets.some(a => a && (a.dataUrl || a.url));
+    const cHasDataUrl = cAssets.some(a => a && (a.dataUrl || a.url));
+    if (!bestHasDataUrl && cHasDataUrl) {
+      best = c;
+    } else if (bestHasDataUrl && cHasDataUrl) {
+      best.assets = bestAssets.map((ba, idx) => {
+        if (ba && (ba.dataUrl || ba.url)) return ba;
+        const matched = cAssets.find(ca => ca && (
+          (ca.asset_id && ba.asset_id && ca.asset_id === ba.asset_id) ||
+          (ca.original_name && ba.original_name && ca.original_name === ba.original_name) ||
+          (ca.fileName && ba.fileName && ca.fileName === ba.fileName) ||
+          (ca.slot !== undefined && ba.slot !== undefined && ca.slot === ba.slot)
+        )) || cAssets[idx];
+        if (matched && (matched.dataUrl || matched.url)) {
+          return { ...ba, dataUrl: matched.dataUrl || matched.url };
+        }
+        return ba;
+      });
+    }
+  }
+  return best;
+}
+
+/**
  * 詳細モーダル表示
  */
 function openPartnerSpotDetail(spotId) {
-  const s = partnerSpotsState.allSpots.find(x => x && (x.spot_id === spotId || x.name === spotId));
+  let s = partnerSpotsState.allSpots.find(x => x && (x.spot_id === spotId || x.name === spotId));
+  
+  // 🛡️ 最優先：ローカルストレージからBase64写真（dataUrl）を深層補完
+  const localSpot = findSpotWithLocalDataUrl(spotId);
+  if (localSpot) {
+    if (!s) {
+      s = localSpot;
+    } else {
+      const localAssets = (Array.isArray(localSpot.assets) && localSpot.assets.length > 0) ? localSpot.assets : (Array.isArray(localSpot.images) ? localSpot.images : []);
+      const currentAssets = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : (Array.isArray(s.images) ? s.images : []);
+      
+      if (currentAssets.length > 0) {
+        s.assets = currentAssets.map((sa, idx) => {
+          if (sa && (sa.dataUrl || sa.url)) return sa;
+          const la = localAssets.find(x => x && (
+            (x.asset_id && sa.asset_id && x.asset_id === sa.asset_id) ||
+            (x.original_name && sa.original_name && x.original_name === sa.original_name) ||
+            (x.fileName && sa.fileName && x.fileName === sa.fileName) ||
+            (x.slot !== undefined && sa.slot !== undefined && x.slot === sa.slot)
+          )) || localAssets[idx];
+          if (la && (la.dataUrl || la.url)) {
+            return { ...sa, dataUrl: la.dataUrl || la.url };
+          }
+          return sa;
+        });
+      } else if (localAssets.length > 0) {
+        s.assets = localAssets;
+      }
+    }
+  }
+
   if (!s) {
     alert('店舗情報が見つかりませんでした。');
     return;
