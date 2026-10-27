@@ -842,13 +842,14 @@ function renderSpotsCardsAndPagination() {
 
             <!-- 📸 写真素材サムネイル表示（参加企業側は閲覧のみ・追加不可） -->
             ${(() => {
-              const cleanAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => {
+              const spotPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
+              const cleanAssets = spotPhotoSource.filter(a => {
                 if (!a) return false;
                 const aid = String(a.asset_id || '');
                 const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
                 const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
                 if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
-                if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+                if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ')) return false;
                 if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
                 return true;
               });
@@ -860,7 +861,10 @@ function renderSpotsCardsAndPagination() {
                       <div style="display: flex; gap: 5px; overflow-x: auto;">
                         ${cleanAssets.slice(0, 5).map(ast => {
                           const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
-                          return src ? `<img src="${escapeHtml(src)}" style="width: 36px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}'); return false;" title="クリックして拡大確認">` : '';
+                          const name = typeof ast === 'string' ? '' : (ast.original_name || ast.fileName || ast.name || '');
+                          return src ? `<img src="${escapeHtml(src)}" style="width: 36px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}'); return false;" title="クリックして拡大確認">` : `
+                            <div style="width: 36px; height: 28px; background: #e0f2fe; border: 1px solid #93c5fd; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer;" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}'); return false;" title="${escapeHtml(name)}">🖼️</div>
+                          `;
                         }).join('')}
                       </div>
                     </div>
@@ -1485,13 +1489,14 @@ function openPartnerSpotDetail(spotId) {
 
         <!-- 📸 登録された写真素材（各シーン・店舗コメント付き） -->
         ${(() => {
-          const modalAssets = (Array.isArray(s.assets) ? s.assets : []).filter(a => {
+          const spotPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
+          const modalAssets = spotPhotoSource.filter(a => {
             if (!a) return false;
             const aid = String(a.asset_id || '');
             const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
             const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
             if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
-            if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+            if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ')) return false;
             if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
             return true;
           });
@@ -1505,12 +1510,13 @@ function openPartnerSpotDetail(spotId) {
                 <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px;">
                   ${modalAssets.map((a, i) => {
                     const src = (typeof a === 'object' ? (a.dataUrl || a.url) : a) || '';
-                    const label = (typeof a === 'object' ? (a.slot_label || a.caption || a.original_name) : '') || `写真 ${i+1}`;
+                    const label = (typeof a === 'object' ? (a.slot_label || a.caption || a.original_name || a.fileName) : '') || `写真 ${i+1}`;
                     const comment = typeof a === 'object' ? (a.comment || '') : '';
-                    if (!src) return '';
                     return `
                       <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                        <img src="${src}" alt="${escapeHtml(label)}" style="width:100%; height:90px; object-fit:cover; display:block;">
+                        ${src ? `<img src="${src}" alt="${escapeHtml(label)}" style="width:100%; height:90px; object-fit:cover; display:block;">` : `
+                          <div style="width:100%; height:90px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-size:24px;">🖼️</div>
+                        `}
                         <div style="padding:6px; font-size:11px;">
                           <strong style="display:block; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(label)}</strong>
                           ${comment ? `<div style="color:#0284c7; font-size:10px; margin-top:2px; line-height:1.3;">💬 ${escapeHtml(comment)}</div>` : ''}

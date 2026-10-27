@@ -104,17 +104,30 @@ function getLocalSpotRegistrations() {
       spots = [];
     }
 
-    // 🛡️ サクセス研究社：初期シードダミー画像（AST_SUCCESS_01, AST_SUCCESS_02）を完全に排除
+    // 🛡️ サクセス研究社：初期シードダミー画像（AST_SUCCESS_01, AST_SUCCESS_02）を完全に排除し、images/photosからの写真昇格を保証
     let needsSave = false;
     spots.forEach(s => {
-      if (s && Array.isArray(s.assets)) {
+      if (!s) return;
+      if ((!Array.isArray(s.assets) || s.assets.length === 0) && Array.isArray(s.images) && s.images.length > 0) {
+        s.assets = s.images.map((img, idx) => ({
+          asset_id: `AST_${s.spot_id || 'IMG'}_${idx + 1}`,
+          original_name: img.fileName || img.original_name || `写真_${idx + 1}.jpg`,
+          fileName: img.fileName || img.original_name || `写真_${idx + 1}.jpg`,
+          name: img.fileName || img.original_name || `写真_${idx + 1}.jpg`,
+          caption: img.slot_label || img.caption || '',
+          comment: img.comment || '',
+          dataUrl: img.dataUrl || img.url || ''
+        }));
+        needsSave = true;
+      }
+      if (Array.isArray(s.assets)) {
         const clean = s.assets.filter(a => {
           if (!a) return false;
           const aid = String(a.asset_id || '');
           const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
           const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
           if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
-          if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+          if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ')) return false;
           if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
           return true;
         });
@@ -1260,13 +1273,14 @@ function renderModalSpotBody(s, p, permissions, spotId) {
 
     <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
     ${(() => {
-      const cleanModalAssets = (s.assets || []).filter(a => {
+      const modalPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
+      const cleanModalAssets = modalPhotoSource.filter(a => {
         if (!a) return false;
         const aid = String(a.asset_id || '');
         const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
         const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
         if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
-        if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+        if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ')) return false;
         if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
         return true;
       });
@@ -2406,13 +2420,14 @@ function renderLocalRegisteredSpotsSection() {
 
             <!-- 📸 写真素材の表示・未登録案内 -->
             ${(() => {
-              const cleanAssets = (s.assets || []).filter(a => {
+              const spotPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
+              const cleanAssets = spotPhotoSource.filter(a => {
                 if (!a) return false;
                 const aid = String(a.asset_id || '');
                 const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
                 const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
                 if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
-                if (aname.includes('サクセス研究社') || aname.includes('個別ビジネス相談・伴走支援')) return false;
+                if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ')) return false;
                 if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
                 return true;
               });
@@ -2423,7 +2438,10 @@ function renderLocalRegisteredSpotsSection() {
                     <div style="display: flex; gap: 5px; overflow-x: auto;">
                       ${cleanAssets.slice(0, 5).map(ast => {
                         const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
-                        return src ? `<img src="${escapeHtml(src)}" style="width: 32px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして確認・管理">` : '';
+                        const name = typeof ast === 'string' ? '' : (ast.original_name || ast.fileName || ast.name || '');
+                        return src ? `<img src="${escapeHtml(src)}" style="width: 32px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして確認・管理">` : `
+                          <div style="width: 32px; height: 26px; background: #e0f2fe; border: 1px solid #93c5fd; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="${escapeHtml(name)}">🖼️</div>
+                        `;
                       }).join('')}
                     </div>
                   </div>
