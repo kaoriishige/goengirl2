@@ -731,9 +731,9 @@ function applyRecommenderToDom(recommenderName) {
   const sourceMsg = document.getElementById('invite-source-message');
   if (sourceMsg) {
     if (cleanName) {
-      sourceMsg.innerHTML = `近隣の参加提携企業<strong>【${escapeHtml(cleanName)}】様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
+      sourceMsg.innerHTML = `近隣の参加提携企業<strong>【${escapeHtml(cleanName)}】様</strong>より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURL、動画の内容や画像をご入力いただくだけで、約5分で掲載承諾・ご登録いただけます。`;
     } else {
-      sourceMsg.innerHTML = `近隣の参加提携企業様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。写真撮影や原稿準備は不要で、公式ホームページやGoogleマップ等のURLをご入力いただくだけで、約1分で掲載承諾・ご登録いただけます。`;
+      sourceMsg.innerHTML = `近隣の参加提携企業様より「日頃からお世話になっている素敵なお店・施設」として推薦が届いております。<br>動画の制作費・掲載費は<strong>完全無料</strong>です。公式ホームページやGoogleマップ等のURL、動画の内容や画像をご入力いただくだけで、約5分で掲載承諾・ご登録いただけます。`;
     }
   }
 
