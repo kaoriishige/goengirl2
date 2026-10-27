@@ -370,8 +370,8 @@ function findStoredSpotByToken(token) {
   return spots.find(s => s.management_token === token || s.spot_id === token || s.invite_token === token) || null;
 }
 
-// 画像圧縮ヘルパー（長辺1000px・JPEG品質0.75に自動縮小し、localStorage容量超過を防止）
-function compressSpotImage(file, maxDim = 800, quality = 0.65) {
+// 画像圧縮ヘルパー（長辺640px・JPEG品質0.58に自動縮小し、Firestore 1MB制限およびlocalStorage容量超過を確実に防止）
+function compressSpotImage(file, maxDim = 640, quality = 0.58) {
   return new Promise((resolve) => {
     // 3秒以上のハングを防止する安全タイマー
     const timer = setTimeout(() => {
@@ -1521,7 +1521,7 @@ async function submitInvitationRegistration(event) {
       if (file) {
         hasPlanData = true;
         try {
-          const compressedDataUrl = await compressSpotImage(file, 800, 0.65);
+          const compressedDataUrl = await compressSpotImage(file, 640, 0.58);
           const slotTitle = defaultSlotLabels[sIdx] || `シーン${sIdx}`;
           const assetId = 'AST_' + Date.now() + '_v' + vIdx + '_s' + sIdx + '_' + Math.random().toString(36).substr(2, 4);
           const assetObj = {
@@ -2562,7 +2562,7 @@ function bindInviteSlotImagePreviews() {
               <div style="font-size: 10px; color: #4b5563;">選択中</div>
             </div>
           </div>
-          <button type="button" class="btn btn-sm slot-remove-btn" title="この画像を削除" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px;">
+          <button type="button" class="slot-remove-btn" title="この画像を削除" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; width: auto !important; min-height: auto !important; flex-shrink: 0;">
             <span>🗑️</span> 削除
           </button>
         `;

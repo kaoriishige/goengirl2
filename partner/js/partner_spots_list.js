@@ -156,25 +156,31 @@ function mergePartnerSpotRecords(prev, curr) {
   if (!curr) return prev;
   const merged = { ...prev, ...curr };
   
-  if (Array.isArray(prev.assets) && prev.assets.length > 0) {
-    if (!Array.isArray(curr.assets) || curr.assets.length === 0) {
-      merged.assets = prev.assets;
-    } else {
-      merged.assets = curr.assets.map((currAst, aIdx) => {
-        if (!currAst) return currAst;
-        const prevAst = prev.assets.find(pa => 
-          pa && (
-            (pa.asset_id && currAst.asset_id && pa.asset_id === currAst.asset_id) || 
-            (pa.original_name && currAst.original_name && pa.original_name === currAst.original_name) ||
-            (pa.slot !== undefined && currAst.slot !== undefined && pa.slot === currAst.slot)
-          )
-        ) || prev.assets[aIdx];
-        if (prevAst && prevAst.dataUrl && (!currAst.dataUrl || currAst.dataUrl.length < prevAst.dataUrl.length)) {
-          return { ...currAst, dataUrl: prevAst.dataUrl };
-        }
-        return currAst;
-      });
-    }
+  const prevAssets = Array.isArray(prev.assets) ? prev.assets : [];
+  const currAssets = Array.isArray(curr.assets) ? curr.assets : [];
+
+  if (prevAssets.length > 0 && currAssets.length === 0) {
+    merged.assets = prevAssets;
+  } else if (currAssets.length > 0 && prevAssets.length === 0) {
+    merged.assets = currAssets;
+  } else if (prevAssets.length > 0 && currAssets.length > 0) {
+    // 🛡️ 枚数が多い方をベースにして、写真の欠損（2枚への縮小）を完全防止
+    const baseAssets = prevAssets.length >= currAssets.length ? [...prevAssets] : [...currAssets];
+    const compareAssets = prevAssets.length >= currAssets.length ? currAssets : prevAssets;
+
+    merged.assets = baseAssets.map((ast, idx) => {
+      if (!ast) return ast;
+      const other = compareAssets.find(ca => 
+        ca && (
+          (ca.asset_id && ast.asset_id && ca.asset_id === ast.asset_id) || 
+          (ca.original_name && ast.original_name && ca.original_name === ast.original_name) ||
+          (ca.slot !== undefined && ast.slot !== undefined && ca.slot === ast.slot)
+        )
+      ) || compareAssets[idx];
+      
+      const bestDataUrl = (ast && ast.dataUrl) || (other && other.dataUrl) || (ast && ast.url) || (other && other.url) || '';
+      return { ...ast, ...(other || {}), dataUrl: bestDataUrl };
+    });
   }
   return merged;
 }

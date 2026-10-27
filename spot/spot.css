@@ -897,7 +897,7 @@ body {
     width: 100% !important;
   }
 
-  .btn {
+  .btn:not(.slot-remove-btn):not(.btn-sm) {
     width: 100% !important;
     min-height: 46px !important;
     font-size: 14.5px !important;
@@ -906,6 +906,22 @@ body {
     white-space: normal !important;
     text-align: center !important;
     line-height: 1.4 !important;
+  }
+
+  /* スロット画像削除ボタン等のインライン小型ボタンはスマホでも横幅を占有しない */
+  .slot-remove-btn,
+  .slot-thumb-preview .btn,
+  .btn.slot-remove-btn {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: auto !important;
+    height: auto !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
   }
 
   .btn-primary {
