@@ -1048,6 +1048,7 @@ async function loadGoenSpotsFromApi() {
 
   spots = spots.filter(s => !isObsoleteDemoSpot(s));
   allSpotsCache = spots;
+  window.allSpotsCache = spots;
   renderSpotsTable(allSpotsCache);
 }
 

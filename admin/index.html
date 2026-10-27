@@ -2721,8 +2721,11 @@ function findSpotInAllLocalStorage(spotId) {
   } catch (_) {}
 
   // 2. window 上の最新キャッシュ
-  if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
-    window.allSpotsCache.forEach(item => {
+  const cachedSpots = (window.allSpotsCache && Array.isArray(window.allSpotsCache)) 
+    ? window.allSpotsCache 
+    : ((typeof allSpotsCache !== 'undefined' && Array.isArray(allSpotsCache)) ? allSpotsCache : null);
+  if (cachedSpots) {
+    cachedSpots.forEach(item => {
       if (!item || typeof item !== 'object') return;
       if (Array.isArray(item.assets)) item.assets = filterDummySpotAssets(item.assets);
       if (Array.isArray(item.photos)) item.photos = filterDummySpotAssets(item.photos);
@@ -3492,6 +3495,7 @@ ${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; 
       }
     } catch (_) {}
   })();
+})();
   </script>
 
 </body>
