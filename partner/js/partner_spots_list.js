@@ -871,12 +871,9 @@ function renderSpotsCardsAndPagination() {
 
             <!-- 🎬 どんな動画をつくりたいか（制作ご要望・テーマ・動画プラン） -->
             <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
+              <div style="margin-bottom: 6px;">
                 <span style="font-weight: 800; color: #166534; font-size: 12px; display: flex; align-items: center; gap: 4px;">
                   <span>🎬</span> <span>店舗が希望する動画制作内容:</span>
-                </span>
-                <span style="font-size: 10.5px; background: #dcfce7; color: #15803d; font-weight: 700; padding: 2px 8px; border-radius: 4px;">
-                  ${s.preferred_character === 'tsutsuji' ? '🌺 那須乃つつじ' : (s.preferred_character === 'chika' ? '🌾 大俵ちか' : '🌸 狩野みるく')}
                 </span>
               </div>
 
@@ -1152,23 +1149,54 @@ function selectSpotForVideoRequest(spotId) {
                    `${target.name} 様の魅力PR・地域連携ショート動画`;
   const assetCount = (target.assets || []).length;
 
-  // 3. 発注・生成の確認ダイアログ
-  const confirmMsg = `🎬 【${target.name}】様の紹介動画を制作・生成しますか？\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-    `【紹介先が登録した情報・素材で即座に制作】\n` +
-    `・店舗名: ${target.name}\n` +
-    `・業種: ${target.category || '未設定'}\n` +
-    `・店舗のPRご要望: ${spotWish}\n` +
-    `・登録済み写真素材: ${assetCount}枚 連携完了\n` +
-    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-    `※面倒なテーマ入力は不要です。AI動画パイプラインが直ちに動画制作を開始します。`;
-
-  if (!confirm(confirmMsg)) return;
-
-  // 4. 現在の店舗（那須ミッドシティホテル）情報の特定
+  // 3. 現在の参加企業（依頼元企業）情報の特定
   const currentShop = (typeof partnerStore !== 'undefined' && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
   const storeId = currentShop?.info?.id || partnerStore?.currentShopId || "C001";
   const storeName = currentShop?.info?.name || "那須ミッドシティホテル";
+  const storeInfo = currentShop?.info || {};
+
+  // ★ 参加企業専属キャラクターの特定（参加企業自身のキャラクターを使って制作） ★
+  let partnerCharName = storeInfo.character || "";
+  if (!partnerCharName && typeof CHARACTER_BINDINGS !== "undefined" && CHARACTER_BINDINGS[storeId]) {
+    partnerCharName = CHARACTER_BINDINGS[storeId].character_name || "";
+  }
+  if (!partnerCharName) {
+    if (storeInfo.address && storeInfo.address.includes("那須町")) {
+      partnerCharName = "那須乃つつじ";
+    } else if (storeInfo.address && storeInfo.address.includes("大田原")) {
+      partnerCharName = "大俵ちか";
+    } else {
+      partnerCharName = "狩野みるく";
+    }
+  }
+
+  let partnerCharId = "CHAR_MILK";
+  let sampleVideoUrl = "../assets/karino-milk-reference-web.mp4";
+  let partnerCostumeId = "COST_C001_HOTEL";
+
+  if (partnerCharName.includes("つつじ")) {
+    partnerCharId = "CHAR_TSUTSUJI";
+    sampleVideoUrl = "../assets/nasuno-tsutsuji-sample-web.mp4";
+    partnerCostumeId = "COST_C002_TEMPLE";
+  } else if (partnerCharName.includes("ちか")) {
+    partnerCharId = "CHAR_CHIKA";
+    sampleVideoUrl = "../assets/otawara-chika-sample-web.mp4";
+    partnerCostumeId = "COST_C003_TOURIS";
+  }
+
+  // 4. 発注・生成の確認ダイアログ
+  const confirmMsg = `🎬 【${target.name}】様の紹介動画を制作・生成しますか？\n\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `【参加企業キャラクターで紹介動画を即座に制作】\n` +
+    `・紹介先店舗: ${target.name} 様\n` +
+    `・業種: ${target.category || '未設定'}\n` +
+    `・動画担当キャラクター: 🌸 ${partnerCharName}（貴社の専属守護ガール）\n` +
+    `・紹介先のPRご要望: ${spotWish}\n` +
+    `・登録済み写真素材: ${assetCount}枚 連携完了\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `※紹介先が希望した内容を、貴社の専属キャラクター「${partnerCharName}」が魅力的に紹介するショート動画を即時生成します。`;
+
+  if (!confirm(confirmMsg)) return;
 
   const now = new Date();
   const currentMonth = now.toISOString().slice(0, 7);
@@ -1185,6 +1213,8 @@ function selectSpotForVideoRequest(spotId) {
     store_id: storeId,
     store_name: storeName,
     shopName: storeName,
+    character_name: partnerCharName,
+    character_id: partnerCharId,
     theme: `【近隣紹介】${target.name} 様の魅力PR`,
     hp_url: target.official_url || "",
     google_url: target.google_maps_url || "",
@@ -1192,7 +1222,7 @@ function selectSpotForVideoRequest(spotId) {
     video_wish: spotWish,
     images: target.assets || [],
     video_plans: target.video_plans || [],
-    description: `【近隣紹介動画・自動発注】\n・対象店舗: ${target.name}\n・所在地: ${target.address || '登録済み'}\n・公式情報: ${target.google_maps_url || target.official_url || '登録済み'}\n・店舗のご要望: ${spotWish}\n・提供写真: ${assetCount}枚`,
+    description: `【近隣紹介動画・自動発注】\n・対象店舗: ${target.name}\n・所在地: ${target.address || '登録済み'}\n・公式情報: ${target.google_maps_url || target.official_url || '登録済み'}\n・制作キャラ: ${partnerCharName}\n・店舗のご要望: ${spotWish}\n・提供写真: ${assetCount}枚`,
     status: "制作受付済み（運営進行中）",
     created_at: now.toISOString()
   };
@@ -1217,15 +1247,6 @@ function selectSpotForVideoRequest(spotId) {
     else slotNo = 3;
   }
 
-  const binding = (typeof CHARACTER_BINDINGS !== "undefined" && CHARACTER_BINDINGS[storeId]) || {
-    character_id: "CHAR_MILK",
-    character_name: "狩野みるく",
-    costume_id: "COSTUME_C001_UNIFORM"
-  };
-
-  const sampleVideoUrl = (target.video_plans && target.video_plans[0]?.sample_video_url) ||
-                         "../assets/karino-milk-reference-web.mp4";
-
   const newProject = {
     project_id: `PROJ_${year}${month}_${storeId}_0${slotNo}_${target.spot_id ? target.spot_id.slice(-4) : Date.now().toString().slice(-4)}`,
     store_id: storeId,
@@ -1238,10 +1259,10 @@ function selectSpotForVideoRequest(spotId) {
     theme_category: "近隣提携スポット紹介",
     title: `【近隣紹介】${target.name} の魅力＆立ち寄り案内`,
     hook_3sec: `ホテルからすぐ！地元で話題の「${target.name}」さんって知ってる？`,
-    script_summary: `提携ホテルのお客様へ向けて、近隣の魅力スポット「${target.name}」をご紹介！店舗様が登録された公式素材（${assetCount}枚）とこだわり要望をもとに専属キャラクターが魅力を発信します。\n【店舗要望】: ${spotWish}`,
-    character_id: binding.character_id,
-    character_name: binding.character_name,
-    costume_id: binding.costume_id,
+    script_summary: `提携ホテルのお客様へ向けて、近隣の魅力スポット「${target.name}」をご紹介！店舗様が登録された公式素材（${assetCount}枚）とこだわり要望をもとに貴社専属の守護ガール「${partnerCharName}」が魅力を発信します。\n【店舗要望】: ${spotWish}`,
+    character_id: partnerCharId,
+    character_name: partnerCharName,
+    costume_id: partnerCostumeId,
     video_url: sampleVideoUrl,
     delivery_type: "PREVIEW_DEMO",
     is_demo_delivery: true,
@@ -1380,14 +1401,9 @@ function openPartnerSpotDetail(spotId) {
 
         <!-- 🎬 どんな動画をつくりたいか（制作ご要望・テーマ・動画プラン全3本） -->
         <div style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 2px solid #86efac; border-radius: 10px; padding: 16px; margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 20px;">🎬</span>
-              <strong style="color: #166534; font-size: 15px;">店舗が希望する動画制作内容・PRプラン</strong>
-            </div>
-            <span style="font-size: 12px; background: #16a34a; color: #fff; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
-              希望キャラ: ${s.preferred_character === 'tsutsuji' ? '🌺 那須乃つつじ' : (s.preferred_character === 'chika' ? '🌾 大俵ちか' : '🌸 狩野みるく')}
-            </span>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <span style="font-size: 20px;">🎬</span>
+            <strong style="color: #166534; font-size: 15px;">店舗が希望する動画制作内容・PRプラン</strong>
           </div>
 
           <!-- フック / キャッチコピー -->
