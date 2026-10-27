@@ -158,10 +158,16 @@ function getStoredSpots() {
   }
 }
 
-// Firestore 1MB (1,048,576 bytes) 制限対策：写真データを破壊せず安全に完全保持する
+// Firestore 1MB (1,048,576 bytes) 制限対策 ＆ undefined完全排除：写真データを破壊せず安全に完全保持する
 function sanitizeSpotForFirestore(spotRecord) {
   if (!spotRecord) return null;
-  const clean = { ...spotRecord };
+  // Firestoreの「Unsupported field value: undefined」例外を完全防止するため、JSONシリアライズでundefinedキーを除去
+  let clean;
+  try {
+    clean = JSON.parse(JSON.stringify(spotRecord));
+  } catch (_) {
+    clean = { ...spotRecord };
+  }
   
   // JSON 文字列の推定サイズを確認
   let jsonStr = '';
@@ -195,22 +201,35 @@ async function saveStoredSpotToCloud(spotRecord) {
                         (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
     let db = getDb();
     if (!db && window.GoenFirebase && typeof window.GoenFirebase.onReady === 'function') {
-      // 最大1秒のタイムアウトを設けてUIフリーズを完全防止
+      // モバイル回線でも確実に接続できるよう最大5秒の待機を確保
       await Promise.race([
         new Promise(res => window.GoenFirebase.onReady(res)),
-        new Promise(res => setTimeout(res, 1000))
+        new Promise(res => setTimeout(res, 5000))
       ]);
       db = getDb();
     }
     if (!db) {
-      console.warn('⚠️ [SpotCloud] Firestore SDK未初期化のためクラウド保存をスキップ');
+      console.warn('⚠️ [SpotCloud] Firestore SDK未初期化のためクラウド保存を保留/オフライン継続');
       return;
     }
 
-    // 1. 個別ドキュメントとして確実に保存（上書き事故・競合・1MB制限を完全回避）
+    // 1. 個別ドキュメントとして確実に保存（上書き事故・競合・1MB制限を完全回避、写真Base64も完全格納）
     const cleanSpot = sanitizeSpotForFirestore(spotRecord);
-    await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
-    console.log(`☁️ [SpotCloud] 店舗「${cleanSpot.name}」(${cleanSpot.spot_id}) を個別ドキュメントへ直接保存完了`);
+    
+    // 試行関数（1回リトライ付き）
+    const writeIndividual = async () => {
+      await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
+    };
+
+    try {
+      await writeIndividual();
+      console.log(`☁️ [SpotCloud] 店舗「${cleanSpot.name}」(${cleanSpot.spot_id}) を個別ドキュメントへ直接保存完了`);
+    } catch (wErr) {
+      console.warn('⚠️ [SpotCloud] 個別保存初回失敗。1秒後に再試行します:', wErr.message);
+      await new Promise(r => setTimeout(r, 1000));
+      await writeIndividual();
+      console.log(`☁️ [SpotCloud] 店舗「${cleanSpot.name}」(${cleanSpot.spot_id}) 再試行で保存完了`);
+    }
 
     // 2. 後方互換のため master ドキュメントの配列にもマージ保存（写真除外の軽量化バージョン）
     try {
@@ -1634,10 +1653,15 @@ async function submitInvitationRegistration(event) {
   // 1. ローカルストレージに即時・永続保存（UIを一切待たせない！）
   upsertStoredSpot(payload);
 
-  // 1.1 クラウド共有Firestoreへはバックグラウンド非同期で送信（UIブロックを完全防止！）
-  saveStoredSpotToCloud(payload).catch(err => {
-    console.warn('⚠️ クラウド非同期保存スキップ:', err);
-  });
+  // 1.1 クラウド共有Firestoreへ確実に送信（スマホ・PC両対応：最大3.5秒確実に書き込み待機）
+  try {
+    await Promise.race([
+      saveStoredSpotToCloud(payload),
+      new Promise(r => setTimeout(r, 3500))
+    ]);
+  } catch (err) {
+    console.warn('⚠️ クラウド保存待機タイムアウトまたはスキップ（オフライン自動同期へ移行）:', err);
+  }
 
   // 【STEP 09 完了 ➔ STEP 10 自動連携】紹介元提携店舗の台帳およびパイプラインを自動前進
   try {

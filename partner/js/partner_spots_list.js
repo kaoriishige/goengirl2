@@ -147,6 +147,38 @@ async function syncNetworkSpotsFromMaster() {
 }
 
 let isPartnerListeningToCloud = false;
+
+/**
+ * 🛡️ 参加企業側スポット合成ヘルパー：写真データ（Base64）を最優先で保護
+ */
+function mergePartnerSpotRecords(prev, curr) {
+  if (!prev) return curr;
+  if (!curr) return prev;
+  const merged = { ...prev, ...curr };
+  
+  if (Array.isArray(prev.assets) && prev.assets.length > 0) {
+    if (!Array.isArray(curr.assets) || curr.assets.length === 0) {
+      merged.assets = prev.assets;
+    } else {
+      merged.assets = curr.assets.map((currAst, aIdx) => {
+        if (!currAst) return currAst;
+        const prevAst = prev.assets.find(pa => 
+          pa && (
+            (pa.asset_id && currAst.asset_id && pa.asset_id === currAst.asset_id) || 
+            (pa.original_name && currAst.original_name && pa.original_name === currAst.original_name) ||
+            (pa.slot !== undefined && currAst.slot !== undefined && pa.slot === currAst.slot)
+          )
+        ) || prev.assets[aIdx];
+        if (prevAst && prevAst.dataUrl && (!currAst.dataUrl || currAst.dataUrl.length < prevAst.dataUrl.length)) {
+          return { ...currAst, dataUrl: prevAst.dataUrl };
+        }
+        return currAst;
+      });
+    }
+  }
+  return merged;
+}
+
 function initPartnerCloudRealtimeSync() {
   if (isPartnerListeningToCloud) return;
   const db = (window.GoenFirebase && window.GoenFirebase.db) || 
@@ -160,18 +192,55 @@ function initPartnerCloudRealtimeSync() {
     return;
   }
   isPartnerListeningToCloud = true;
-  console.log('🔄 [PartnerCloudSync] Firestore shared_network_spots/master リアルタイム同期リスナー接続中...');
+  console.log('🔄 [PartnerCloudSync] Firestore shared_network_spots コレクション全体リアルタイム同期リスナー接続中...');
 
-  db.collection('shared_network_spots').doc('master').onSnapshot((doc) => {
-    if (!doc.exists) return;
-    const data = doc.data();
-    if (data && Array.isArray(data.spots)) {
-      const validSpots = data.spots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
-      const localRaw = localStorage.getItem('goen_spot_registrations_v1');
-      const incomingStr = JSON.stringify(validSpots);
+  // コレクション全体のリアルタイム監視（スマホやPCから追加された個別ドキュメントの写真入りデータを即時検知）
+  db.collection('shared_network_spots').onSnapshot((snapshot) => {
+    if (!snapshot || snapshot.empty) return;
+    const cloudSpots = [];
+    const masterDocs = [];
+    const individualDocs = [];
+    snapshot.forEach(doc => {
+      if (doc.id === 'master') masterDocs.push(doc);
+      else individualDocs.push(doc);
+    });
 
-      if (incomingStr !== localRaw) {
-        console.log('⚡ [PartnerCloudSync] 提携店ポータル: クラウドから最新データを受信！再描画 (' + validSpots.length + ' 件)');
+    masterDocs.forEach(doc => {
+      const d = doc.data();
+      if (Array.isArray(d.spots)) cloudSpots.push(...d.spots);
+    });
+    // 個別ドキュメント（フル写真Base64保持）を優先処理
+    individualDocs.forEach(doc => {
+      const d = doc.data();
+      if (d && d.spot_id) cloudSpots.push(d);
+    });
+
+    const validSpots = cloudSpots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
+
+    if (validSpots.length > 0) {
+      let localRaw = [];
+      try {
+        const raw = localStorage.getItem('goen_spot_registrations_v1');
+        if (raw) localRaw = JSON.parse(raw);
+        if (!Array.isArray(localRaw)) localRaw = [];
+      } catch (_) {}
+
+      const spotMap = new Map();
+      localRaw.forEach(s => { if (s && s.spot_id) spotMap.set(s.spot_id, s); });
+
+      validSpots.forEach(s => {
+        if (s && s.spot_id) {
+          const prev = spotMap.get(s.spot_id);
+          spotMap.set(s.spot_id, mergePartnerSpotRecords(prev, s));
+        }
+      });
+
+      const merged = Array.from(spotMap.values());
+      const incomingStr = JSON.stringify(merged);
+      const prevStr = JSON.stringify(localRaw);
+
+      if (incomingStr !== prevStr) {
+        console.log('⚡ [PartnerCloudSync] 提携店ポータル: クラウドから最新データ（写真完全保持）を受信！再描画 (' + merged.length + ' 件)');
         try {
           localStorage.setItem('goen_spot_registrations_v1', incomingStr);
         } catch (_) {}
@@ -721,6 +790,37 @@ function renderSpotsCardsAndPagination() {
               </div>
             ` : ''}
 
+            <!-- 📸 写真素材サムネイル表示 ＆ 未登録案内 -->
+            ${(s.assets && s.assets.length > 0) ? `
+              <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
+                  <span style="font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📸 写真 ${s.assets.length}枚</span>
+                  <div style="display: flex; gap: 5px; overflow-x: auto;">
+                    ${s.assets.slice(0, 4).map(ast => {
+                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+                      return src ? `<img src="${escapeHtml(src)}" style="width: 36px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openPartnerSpotDetail('${escapeHtml(s.spot_id || s.name)}'); return false;" title="クリックして拡大確認">` : '';
+                    }).join('')}
+                  </div>
+                </div>
+                <div style="display: flex; gap: 4px; align-items: center;">
+                  <label class="btn btn-sm" style="background: #0284c7; color: #fff; font-weight: 700; padding: 3px 8px; font-size: 10.5px; border-radius: 4px; cursor: pointer; white-space: nowrap; margin: 0; display: inline-flex; align-items: center; gap: 2px;">
+                    <span>＋写真追加</span>
+                    <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handlePartnerSpotPhotoUpload('${escapeHtml(s.spot_id || s.name)}', event)">
+                  </label>
+                </div>
+              </div>
+            ` : `
+              <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin-bottom: 10px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                  <span>⚠️</span> <span>画像が登録されていません</span>
+                </span>
+                <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(234,88,12,0.3);">
+                  <span>📸 写真を登録</span>
+                  <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handlePartnerSpotPhotoUpload('${escapeHtml(s.spot_id || s.name)}', event)">
+                </label>
+              </div>
+            `}
+
             <!-- 登録URLリンク -->
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 11.5px;">
               <div style="font-weight: 700; color: #475569; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;">
@@ -1229,3 +1329,96 @@ window.resetPartnerSpotsFilters = resetPartnerSpotsFilters;
 window.selectSpotForVideoRequest = selectSpotForVideoRequest;
 window.clearSelectedSpotMode = clearSelectedSpotMode;
 window.openPartnerSpotDetail = openPartnerSpotDetail;
+
+/**
+ * 📸 参加企業側からの写真素材追加アップロード処理（画像圧縮・ローカル保存・クラウド個別同期）
+ */
+async function handlePartnerSpotPhotoUpload(spotKey, event) {
+  const files = event.target.files;
+  if (!files || files.length === 0) return;
+
+  const raw = localStorage.getItem('goen_spot_registrations_v1');
+  let spots = [];
+  try { spots = raw ? JSON.parse(raw) : []; } catch (_) {}
+  if (!Array.isArray(spots)) spots = [];
+
+  const targetIdx = spots.findIndex(s => s && (s.spot_id === spotKey || s.name === spotKey));
+  if (targetIdx < 0) {
+    alert('対象の店舗が見つかりませんでした。');
+    return;
+  }
+
+  const spot = spots[targetIdx];
+  if (!Array.isArray(spot.assets)) spot.assets = [];
+
+  const compressHelper = (file) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          const maxDim = 800;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.65));
+        };
+        img.onerror = () => resolve(e.target.result || '');
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  };
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    try {
+      const dataUrl = await compressHelper(file);
+      if (dataUrl) {
+        spot.assets.push({
+          asset_id: 'AST_PARTNER_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          original_name: file.name,
+          caption: `【写真】${file.name}`,
+          dataUrl: dataUrl,
+          uploaded_at: new Date().toISOString()
+        });
+      }
+    } catch (_) {}
+  }
+
+  spot.updated_at = new Date().toISOString();
+  spots[targetIdx] = spot;
+  localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+
+  // Firestore へも個別ドキュメント保存
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+    if (db && spot.spot_id) {
+      const cleanSpot = JSON.parse(JSON.stringify(spot));
+      await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
+      console.log(`☁️ [PartnerUpload] Firestore shared_network_spots/${cleanSpot.spot_id} へ写真追加保存完了`);
+    }
+  } catch (err) {
+    console.warn('⚠️ [PartnerUpload] クラウド保存スキップ:', err);
+  }
+
+  if (typeof renderPartnerSpotsListTab === 'function') {
+    renderPartnerSpotsListTab();
+  }
+}
+window.handlePartnerSpotPhotoUpload = handlePartnerSpotPhotoUpload;

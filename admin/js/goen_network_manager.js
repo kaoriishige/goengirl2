@@ -162,7 +162,12 @@ async function saveSpotToCloud(spot) {
     const db = (window.GoenFirebase && window.GoenFirebase.db) || 
                (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
     if (!db) return;
-    const cleanSpot = { ...spot };
+    let cleanSpot;
+    try {
+      cleanSpot = JSON.parse(JSON.stringify(spot));
+    } catch (_) {
+      cleanSpot = { ...spot };
+    }
     await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
     console.log(`☁️ [CloudSync] Firestore shared_network_spots/${cleanSpot.spot_id} へ個別保存完了`);
   } catch (err) {
