@@ -1566,21 +1566,17 @@ async function submitInvitationRegistration(event) {
     }
   }
 
-  // 任意アップロード画像と全動画スロット画像の統合
+  // 任意アップロード画像と全動画スロット画像の統合（今回ユーザーが登録した最新写真セット）
   let mergedAssets = [...allSlotAssets, ...pendingRegistrationAssets];
   let mergedPlans = [...videoPlans];
 
   if (existingSpot) {
-    // 1. 既存アセットの保持と上書き
-    const existingAssets = Array.isArray(existingSpot.assets) ? existingSpot.assets : [];
-    const newAssetKeys = new Set(mergedAssets.map(a => `${a.video_index || 1}_${a.slot || 0}`));
-    
-    // 既存アセットのうち、今回上書きされていないものをすべて残す
-    const preservedOldAssets = existingAssets.filter(oldA => {
-      const key = `${oldA.video_index || 1}_${oldA.slot || 0}`;
-      return !newAssetKeys.has(key);
-    });
-    mergedAssets = [...preservedOldAssets, ...mergedAssets];
+    // 1. 今回写真が1枚以上登録された場合は、ユーザーが選んだ写真のみを最新データとして正しく採用する！
+    // 過去の初期シード画像（AST_SUCCESS_01, AST_SUCCESS_02 等）を勝手に合算追加しない
+    if (mergedAssets.length === 0) {
+      // 今回写真が未入力の場合のみ、既存の登録写真をそのまま保持
+      mergedAssets = Array.isArray(existingSpot.assets) ? existingSpot.assets : [];
+    }
 
     // 2. 既存動画プランの保持とマージ
     const existingPlans = Array.isArray(existingSpot.video_plans) ? existingSpot.video_plans : [];

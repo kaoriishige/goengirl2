@@ -3333,6 +3333,16 @@ ${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; 
         }
       }
 
+      // クラウド（Firestore）へも写真削除後のデータを即座に同期
+      try {
+        const raw = localStorage.getItem('goen_spot_registrations_v1');
+        const spots = raw ? JSON.parse(raw) : [];
+        const updatedSpot = spots.find(matchFn);
+        if (updatedSpot && typeof window.saveSpotToCloud === 'function') {
+          window.saveSpotToCloud(updatedSpot);
+        }
+      } catch (_) {}
+
       // 再描画
       if (typeof renderLocalRegisteredSpotsSection === 'function') {
         renderLocalRegisteredSpotsSection();

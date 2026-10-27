@@ -205,9 +205,11 @@ function initPartnerCloudRealtimeSync() {
       else individualDocs.push(doc);
     });
 
+    let deletedIds = [];
     masterDocs.forEach(doc => {
       const d = doc.data();
       if (Array.isArray(d.spots)) cloudSpots.push(...d.spots);
+      if (Array.isArray(d.deleted_ids)) deletedIds.push(...d.deleted_ids);
     });
     // 個別ドキュメント（フル写真Base64保持）を優先処理
     individualDocs.forEach(doc => {
@@ -215,38 +217,66 @@ function initPartnerCloudRealtimeSync() {
       if (d && d.spot_id) cloudSpots.push(d);
     });
 
-    const validSpots = cloudSpots.filter(s => s && s.spot_id !== 'FAC_C001' && s.spot_id !== 'C001' && !s.spot_id?.startsWith('SPOT_DEMO') && !['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(s.spot_id) && !s.name?.includes('那須ミッドシティホテル') && !s.name?.includes('高福寺'));
+    // ローカルの削除済みIDも統合
+    try {
+      const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
+      if (rawDel) {
+        const parsed = JSON.parse(rawDel);
+        if (Array.isArray(parsed)) deletedIds.push(...parsed);
+      }
+    } catch (_) {}
 
-    if (validSpots.length > 0) {
-      let localRaw = [];
+    // 削除済み店舗およびデモ・旧店舗を除外
+    const isSpotDeleted = (s) => {
+      if (!s) return true;
+      const id = String(s.spot_id || s.id || '');
+      const name = String(s.name || s.storeName || '');
+      if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
+      if (name.includes('ご縁ガールプロジェクト') || name.includes('Nasu Udon Takumi') || name.includes('Udon Takumi')) return true;
+      if (id === 'FAC_C001' || id === 'C001' || id?.startsWith('SPOT_DEMO') || ['SPOT_01', 'SPOT_02', 'SPOT_03'].includes(id)) return true;
+      if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || name === 'Success Shoken') return true;
+      return false;
+    };
+
+    const validSpots = cloudSpots.filter(s => !isSpotDeleted(s));
+
+    // クラウドの有効ドキュメント（validSpots）を正として、ローカルの写真をマージ
+    let localRaw = [];
+    try {
+      const raw = localStorage.getItem('goen_spot_registrations_v1');
+      if (raw) localRaw = JSON.parse(raw);
+      if (!Array.isArray(localRaw)) localRaw = [];
+    } catch (_) {}
+
+    const localMap = new Map();
+    localRaw.forEach(s => { if (s && s.spot_id && !isSpotDeleted(s)) localMap.set(s.spot_id, s); });
+
+    // クラウド側で削除されたものはローカルからも消去するため、validSpots をベースに作成
+    const resultMap = new Map();
+    validSpots.forEach(s => {
+      if (s && s.spot_id) {
+        const localSpot = localMap.get(s.spot_id);
+        const merged = mergePartnerSpotRecords(localSpot, s);
+        // サクセス研究社に実写真（5枚等）がある場合、初期シードダミー画像2枚を除去
+        if (merged.name && merged.name.includes('サクセス研究社') && Array.isArray(merged.assets) && merged.assets.length > 2) {
+          const customAssets = merged.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+          if (customAssets.length >= 1) merged.assets = customAssets;
+        }
+        resultMap.set(s.spot_id, merged);
+      }
+    });
+
+    const merged = Array.from(resultMap.values());
+    const incomingStr = JSON.stringify(merged);
+    const prevStr = JSON.stringify(localRaw.filter(s => !isSpotDeleted(s)));
+
+    if (incomingStr !== prevStr || localRaw.length !== merged.length) {
+      console.log('⚡ [PartnerCloudSync] 提携店ポータル: クラウド同期・削除パージ完了 (' + merged.length + ' 件)');
       try {
-        const raw = localStorage.getItem('goen_spot_registrations_v1');
-        if (raw) localRaw = JSON.parse(raw);
-        if (!Array.isArray(localRaw)) localRaw = [];
+        localStorage.setItem('goen_spot_registrations_v1', incomingStr);
       } catch (_) {}
-
-      const spotMap = new Map();
-      localRaw.forEach(s => { if (s && s.spot_id) spotMap.set(s.spot_id, s); });
-
-      validSpots.forEach(s => {
-        if (s && s.spot_id) {
-          const prev = spotMap.get(s.spot_id);
-          spotMap.set(s.spot_id, mergePartnerSpotRecords(prev, s));
-        }
-      });
-
-      const merged = Array.from(spotMap.values());
-      const incomingStr = JSON.stringify(merged);
-      const prevStr = JSON.stringify(localRaw);
-
-      if (incomingStr !== prevStr) {
-        console.log('⚡ [PartnerCloudSync] 提携店ポータル: クラウドから最新データ（写真完全保持）を受信！再描画 (' + merged.length + ' 件)');
-        try {
-          localStorage.setItem('goen_spot_registrations_v1', incomingStr);
-        } catch (_) {}
-        if (typeof renderPartnerSpotsListTab === 'function') {
-          renderPartnerSpotsListTab();
-        }
+      if (typeof renderPartnerSpotsListTab === 'function') {
+        renderPartnerSpotsListTab();
       }
     }
   }, (err) => {
@@ -273,6 +303,17 @@ function getAllNetworkSpotsForPartner() {
     if (!s) return true;
     const id = String(s.spot_id || s.id || '');
     const name = String(s.name || s.storeName || '');
+    if (name.includes('ご縁ガールプロジェクト') || name.includes('Nasu Udon Takumi') || name.includes('Udon Takumi')) return true;
+
+    // 削除済みリストチェック
+    try {
+      const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
+      if (rawDel) {
+        const dIds = JSON.parse(rawDel);
+        if (Array.isArray(dIds) && (dIds.includes(id) || dIds.includes(name))) return true;
+      }
+    } catch (_) {}
+
     if (name.includes('サクセス研究社') || id === 'SPOT_1791851077045') return false;
     if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
     if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
@@ -314,7 +355,13 @@ function getAllNetworkSpotsForPartner() {
 
     const address = s.address || s.addr || info.address || '栃木県那須塩原市';
     const category = s.category || s.industry || info.industry || '提携企業・店舗';
-    const assets = Array.isArray(s.assets) ? s.assets : (Array.isArray(s.photos) ? s.photos : []);
+    let assets = Array.isArray(s.assets) ? s.assets : (Array.isArray(s.photos) ? s.photos : []);
+    
+    // サクセス研究社に実写真（茶臼岳山頂等）が入っている場合、シード初期画像（AST_SUCCESS_01, AST_SUCCESS_02）を除外
+    if (name.includes('サクセス研究社') && Array.isArray(assets) && assets.length > 2) {
+      const customAssets = assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+      if (customAssets.length >= 1) assets = customAssets;
+    }
     const images = Array.isArray(s.images) ? s.images : [];
     const video_plans = Array.isArray(s.video_plans) ? s.video_plans : [];
     const video_wish = s.video_wish || (video_plans[0]?.wish) || '';

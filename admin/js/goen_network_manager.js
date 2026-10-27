@@ -63,10 +63,16 @@ function isObsoleteDemoSpot(s) {
   const id = String(s.spot_id || '');
   const name = String(s.name || '');
   const addr = String(s.address || '');
+  if (name.includes('ご縁ガールプロジェクト') || name.includes('Nasu Udon Takumi') || name.includes('Udon Takumi')) return true;
   if (id === 'FAC_C001' || id === 'C001' || id === 'SPOT_KOFUKUJI_OFFICIAL') return true;
   if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02'].includes(id)) return true;
   if (name.includes('那須ミッドシティホテル') || name.includes('高福寺') || addr.includes('方京1-1-10')) return true;
   if (name === 'Success Shoken') return true;
+
+  // 削除済みIDリストチェック
+  const deletedIds = getDeletedSpotIds();
+  if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
+
   return false;
 }
 
@@ -109,13 +115,19 @@ function getLocalSpotRegistrations() {
       spots = [];
     }
 
-    // 🛡️ サクセス研究社の画像保護・自動復元（過去の誤削除やキャッシュ破損から完全に保護）
+    // 🛡️ サクセス研究社：ユーザーが実写真（茶臼岳山頂等）を登録した場合は、初期シード画像（AST_SUCCESS_01, AST_SUCCESS_02）を除外
     let needsSave = false;
     spots.forEach(s => {
       if (s && s.name === 'サクセス研究社') {
         if (!Array.isArray(s.assets) || s.assets.length === 0) {
           s.assets = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS[0].assets));
           needsSave = true;
+        } else if (s.assets.length > 2) {
+          const customAssets = s.assets.filter(a => a && a.asset_id !== 'AST_SUCCESS_01' && a.asset_id !== 'AST_SUCCESS_02');
+          if (customAssets.length >= 1 && customAssets.length !== s.assets.length) {
+            s.assets = customAssets;
+            needsSave = true;
+          }
         }
       }
     });
@@ -1806,22 +1818,66 @@ async function handleDeleteSpot(spotId, spotName = '') {
 
   // 3. ローカルストレージ削除
   let spots = getLocalSpotRegistrations();
-  spots = spots.filter(s => s.spot_id !== spotId);
+  spots = spots.filter(s => s && s.spot_id !== spotId && s.name !== displayName);
   saveLocalSpotRegistrations(spots);
+
+  // 3.1 削除済みIDリストに追記（他画面・他ストレージからのゾンビ復活を完全遮断）
+  let deletedIds = [];
+  try {
+    const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
+    deletedIds = rawDel ? JSON.parse(rawDel) : [];
+    if (!Array.isArray(deletedIds)) deletedIds = [];
+  } catch (_) {}
+  if (spotId && !deletedIds.includes(spotId)) deletedIds.push(spotId);
+  if (displayName && !deletedIds.includes(displayName)) deletedIds.push(displayName);
+  try {
+    localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(deletedIds));
+  } catch (_) {}
+
+  // 3.2 他のローカルストレージキャッシュからも完全に消去
+  try {
+    ['goen_spot_portal_db_v1', 'participant_spot_profiles', 'goen_girl_partner_db'].forEach(key => {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        localStorage.setItem(key, JSON.stringify(parsed.filter(s => s && s.spot_id !== spotId && s.name !== displayName && s.storeName !== displayName)));
+      } else if (parsed && Array.isArray(parsed.spots)) {
+        parsed.spots = parsed.spots.filter(s => s && s.spot_id !== spotId && s.name !== displayName);
+        localStorage.setItem(key, JSON.stringify(parsed));
+      }
+    });
+  } catch (_) {}
 
   // 4. Firestore 個別ドキュメント (shared_network_spots/{spotId}) を完全削除
   try {
-    const db = window.firebaseDb || (window.firebase && window.firebase.firestore ? window.firebase.firestore() : null);
+    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
     if (db) {
-      await db.collection('shared_network_spots').doc(spotId).delete();
-      console.log(`☁️ [CloudSync] Firestore shared_network_spots/${spotId} 個別ドキュメント削除完了`);
+      if (spotId) {
+        await db.collection('shared_network_spots').doc(spotId).delete();
+        console.log(`☁️ [CloudSync] Firestore shared_network_spots/${spotId} 個別ドキュメント削除完了`);
+      }
+      // 店舗名ドキュメントが存在する場合も完全削除
+      if (displayName && displayName !== spotId) {
+        try { await db.collection('shared_network_spots').doc(displayName).delete(); } catch (_) {}
+      }
     }
   } catch (cloudDelErr) {
     console.warn('Firestore 個別ドキュメント削除エラー:', cloudDelErr);
   }
 
-  // 5. Firestore クラウド共有マスター（shared_network_spots/master）も即時上書き保存
+  // 5. Firestore クラウド共有マスター（shared_network_spots/master）も即時上書き保存（deleted_idsも同梱）
   await saveSpotRegistrationsToCloud(spots);
+  try {
+    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+    if (db) {
+      await db.collection('shared_network_spots').doc('master').set({
+        deleted_ids: deletedIds
+      }, { merge: true });
+    }
+  } catch (_) {}
 
   if (currentDrillSpotId === spotId) {
     currentDrillSpotId = null;
