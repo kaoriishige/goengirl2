@@ -2862,6 +2862,17 @@ function getPartnerDb() {
             shop.reservations = shop.reservations.filter(r => !["RES-9801", "RES-9802", "RES-9803"].includes(r.id));
             if (shop.reservations.length !== before) changed = true;
           }
+          if (Array.isArray(shop.requests) && shop.requests.length > 0) {
+            const before = shop.requests.length;
+            // 那須ミッドシティホテルのリクエストを完全クリーンアップ
+            shop.requests = shop.requests.filter(r => {
+              if (shopId === "C001") return false;
+              if (shop.info?.name && shop.info.name.includes("那須ミッドシティホテル")) return false;
+              if (r.targetShop && r.targetShop.includes("那須ミッドシティホテル")) return false;
+              return true;
+            });
+            if (shop.requests.length !== before) changed = true;
+          }
         }
         if (changed) {
           localStorage.setItem(PARTNER_STORAGE_KEY_FOR_ADMIN, JSON.stringify(parsed));
@@ -2936,48 +2947,6 @@ function populatePartnerShopSelects() {
 // 店舗ショート動画 プレビュー＆素材チェックコンソール
 // ==========================================================================
 const VIDEO_CONSOLE_DATA = {
-  C001: {
-    shopId: "C001",
-    shopName: "那須ミッドシティホテル",
-    city: "那須塩原市",
-    videoSrc: "../assets/nasu-midcity-demo-01-web.mp4",
-    poster: "../assets/nasu_midcity_exterior.jpg",
-    character: "かりの みるく（VOICEVOX / 声優）",
-    scripts: [
-      {
-        scene: 1,
-        title: "冒頭フック (0〜10秒)",
-        speech: "那須塩原でホテル選ぶなら、駅チカ最強のここ一択だよ！",
-        direction: "みるくちゃん元気な笑顔で登場 ＆ ホテル正面"
-      },
-      {
-        scene: 2,
-        title: "客室紹介 (10〜20秒)",
-        speech: "客室は広々ベッドで快適！お仕事でも観光でものんびり寛げちゃうの！",
-        direction: "清潔感あふれる客室写真パン ＆ アバター笑顔"
-      },
-      {
-        scene: 3,
-        title: "朝食バイキング (20〜30秒)",
-        speech: "自慢の和洋朝食バイキング！地元野菜と焼きたてパンが最高に美味しいんだから！",
-        direction: "彩り豊かな朝食バイキング写真 ＆ 歓声"
-      },
-      {
-        scene: 4,
-        title: "まとめ・CTA (30〜40秒)",
-        speech: "那須観光の拠点にぴったり！詳しくはプロフィールリンクをチェックしてね！",
-        direction: "ホテル外観 ＆ ご縁ガールロゴ・店舗QRコード"
-      }
-    ],
-    photos: [
-      { name: "ホテル外観", src: "../assets/nasu_midcity_exterior.jpg" },
-      { name: "客室ベッド", src: "../assets/nasu_midcity_room.jpg" },
-      { name: "朝食バイキング", src: "../assets/nasu_midcity_breakfast.jpg" },
-      { name: "開放的ロビー", src: "../assets/nasu_midcity_real_lobby.jpg" }
-    ],
-    snsText: "＼那須塩原駅徒歩3分！／ 那須ミッドシティホテル🏨✨\n広々快適なお部屋と、地元産野菜たっぷりの絶品朝食バイキングが大好評！那須観光やビジネスの拠点に最適です✨\n\n#那須ミッドシティホテル #那須塩原 #那須観光 #ご縁ガール #かりのみるく #ご縁ガールショート",
-    isDelivered: false
-  },
   C002: {
     shopId: "C002",
     shopName: "那須高原 フラワーカフェ",
@@ -3064,11 +3033,11 @@ const VIDEO_CONSOLE_DATA = {
   }
 };
 
-let currentVideoConsoleShopId = "C001";
+let currentVideoConsoleShopId = "C002";
 
 function renderPartnerVideoConsole(shopId) {
   if (shopId) currentVideoConsoleShopId = shopId;
-  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId] || VIDEO_CONSOLE_DATA["C001"];
+  const data = VIDEO_CONSOLE_DATA[currentVideoConsoleShopId] || VIDEO_CONSOLE_DATA["C002"];
 
   // 1. ビデオプレイヤー
   const videoElem = document.getElementById("video-console-player");
@@ -3324,11 +3293,17 @@ function renderAdminPartnerRequests() {
   let allRequests = [];
   Object.keys(db).forEach(shopId => {
     const shop = db[shopId];
-    (shop.requests || []).forEach(req => {
+    // 那須ミッドシティホテルは除外・クリーンアップ
+    if (shopId === "C001") return;
+    if (shop.info?.name && shop.info.name.includes("那須ミッドシティホテル")) return;
+
+    (shop.requests || []).forEach((req, reqIndex) => {
+      if (req.targetShop && req.targetShop.includes("那須ミッドシティホテル")) return;
       allRequests.push({
         shopId,
         shopName: shop.info?.name || shopId,
-        req
+        req,
+        reqIndex
       });
     });
   });
@@ -3340,26 +3315,26 @@ function renderAdminPartnerRequests() {
   }
 
   if (allRequests.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:#888;">店舗からの素材リクエストは現在ありません</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:#64748b; font-size:13px; font-weight:600;">店舗からの素材リクエストは現在ありません</td></tr>`;
     return;
   }
 
   tbody.innerHTML = allRequests.map(item => {
     const req = item.req;
     const typeBadge = req.type === "neighbor"
-      ? `<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🤝 近隣紹介 (${escapeHtml(req.targetShop || "")})</span>`
-      : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">🏢 自店体験</span>`;
+      ? `<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🤝 近隣紹介 (${escapeHtml(req.targetShop || "")})</span>`
+      : `<span style="background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🏢 自店体験</span>`;
 
     // 6スロット画像とコメントのHTML生成
     const imagesList = req.images && req.images.length > 0 ? req.images : [];
     const imagesHtml = imagesList.length > 0 ? `
-      <div style="margin-top: 8px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 12px;">
+      <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 14px;">
         <div style="font-size: 11.5px; font-weight: 800; color: #166534; margin-bottom: 6px;">
           📸 指定画像（${imagesList.length}枚 / 予備含む）＆ シーン別コメント:
         </div>
         <div style="display: flex; flex-direction: column; gap: 4px;">
           ${imagesList.map(img => `
-            <div style="font-size: 11px; color: #14532d; display: flex; align-items: baseline; gap: 6px; background: rgba(255,255,255,0.7); padding: 3px 6px; border-radius: 4px;">
+            <div style="font-size: 11px; color: #14532d; display: flex; align-items: baseline; gap: 6px; background: rgba(255,255,255,0.85); padding: 4px 8px; border-radius: 4px;">
               <span style="font-weight: 800; color: #16a34a; white-space: nowrap;">[スロット${img.slot}]</span>
               <span style="font-weight: 700; color: #0f172a; white-space: nowrap;">${escapeHtml(img.fileName)}:</span>
               <span style="color: #334155;">${escapeHtml(img.comment)}</span>
@@ -3371,29 +3346,46 @@ function renderAdminPartnerRequests() {
 
     return `
       <tr>
-        <td>
-          <div style="font-weight:700; color:#172b4d;">${escapeHtml(item.shopName)}</div>
-          <small style="color:#6b778c;">${escapeHtml(req.date || "")}</small>
+        <td style="vertical-align: top;">
+          <div style="font-weight:800; color:#1e293b; font-size:13.5px;">${escapeHtml(item.shopName)}</div>
+          <small style="color:#64748b; font-weight:600;">${escapeHtml(req.date || "")}</small>
         </td>
-        <td>
+        <td style="vertical-align: top;">
           ${typeBadge}
-          <div style="font-weight:600; margin-top:2px;">${escapeHtml(req.themeTitle || req.theme || "")}</div>
-          <small style="color:#6b778c; display:block; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(req.desc || req.description || "")}</small>
-          ${req.video_wish ? `<div style="margin-top: 6px; background: #fffdf5; border: 1.5px solid #f59e0b; padding: 6px 10px; border-radius: 6px; font-size: 11.5px; color: #92400e; font-weight: 700; line-height: 1.5;">🎯 作り込み希望: ${escapeHtml(req.video_wish)}</div>` : ''}
+          <div style="font-weight:700; color:#0f172a; margin-top:4px; font-size:13px;">${escapeHtml(req.themeTitle || req.theme || "")}</div>
+          <small style="color:#64748b; display:block; line-height:1.4; margin-top:2px;">${escapeHtml(req.desc || req.description || "")}</small>
+          ${req.video_wish ? `<div style="margin-top: 8px; background: #fffdf5; border: 1.5px solid #f59e0b; padding: 6px 10px; border-radius: 6px; font-size: 12px; color: #92400e; font-weight: 700; line-height: 1.5;">🎯 作り込み希望: ${escapeHtml(req.video_wish)}</div>` : ''}
         </td>
-        <td>
+        <td style="vertical-align: top;">
           ${imagesHtml}
         </td>
-        <td style="vertical-align: middle;">
-          <span style="font-size:11px; color:#065f46; font-weight:700; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
-          <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11px; padding: 6px 12px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:flex; align-items:center; gap:4px;">
-            <span>🎬</span> 制作実行
-          </button>
+        <td style="vertical-align: middle; text-align: center;">
+          <span style="font-size:11.5px; color:#065f46; font-weight:800; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
+          <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
+              <span>🎬</span> 制作実行
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="deleteAdminPartnerRequest('${item.shopId}', ${item.reqIndex})" style="color: #dc2626; border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; display:inline-flex; align-items:center; gap:3px;" title="このリクエストを削除">
+              <span>🗑️</span> 削除
+            </button>
+          </div>
         </td>
       </tr>
     `;
   }).join("");
 }
+
+// リクエスト削除ハンドラ
+window.deleteAdminPartnerRequest = function(shopId, reqIndex) {
+  if (!confirm("この動画素材・近隣紹介リクエストを削除しますか？\n削除すると一覧から取り消されます。")) return;
+  const db = getPartnerDb();
+  if (db && db[shopId] && Array.isArray(db[shopId].requests)) {
+    db[shopId].requests.splice(reqIndex, 1);
+    savePartnerDb(db);
+    renderAdminPartnerRequests();
+    alert("✅ リクエストを削除しました。");
+  }
+};
 
 // パイプライン実行ハンドラ
 window.triggerAutoPipelineForRequest = function(shopName, videoWish) {
