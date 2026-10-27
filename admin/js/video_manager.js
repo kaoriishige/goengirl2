@@ -29,7 +29,7 @@ let currentVideoSubtab = "dashboard";
 let currentVideoFilterStore = "ALL";
 
 function renderVideoProductionTab() {
-  const container = document.getElementById("tab-video-production");
+  const container = document.getElementById("tab-video-production-pipeline") || document.getElementById("tab-video-production");
   if (!container) return;
 
   container.innerHTML = `
@@ -47,7 +47,7 @@ function renderVideoProductionTab() {
       </div>
 
       <div style="display: flex; align-items: center; gap: 10px;">
-        <button type="button" class="btn btn-sm" onclick="switchAdminTab('partner-portal')" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.5); color: #fff; font-weight: 700; height: 36px; padding: 0 12px; border-radius: 6px; cursor: pointer;">🔙 店舗連携・納品管理へ戻る</button>
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('section-admin-partner-requests')?.scrollIntoView({behavior:'smooth'})" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.5); color: #fff; font-weight: 700; height: 36px; padding: 0 12px; border-radius: 6px; cursor: pointer;">✉️ 店舗リクエスト・納品へ ↓</button>
         <!-- 店舗絞り込み -->
         <a href="../video-studio/index.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background: linear-gradient(135deg, #ff2e7e, #e11d48); color: #fff; font-weight: 800; font-size: 12px; height: 36px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-radius: 6px; padding: 0 14px; box-shadow: 0 2px 8px rgba(225,29,72,0.35);"><span>⚡</span> AIショート動画制作スタジオを開く (那須ホテル実機) ↗</a>
         <select id="select-video-filter-store" class="form-select" style="background: #fff; color: #0747a6; font-weight: 700; font-size: 12px; height: 36px;" onchange="handleVideoFilterStoreChange(this.value)">

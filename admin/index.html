@@ -35,9 +35,9 @@
         <span style="font-size: 16px;">⚡</span> <strong>AIショート動画制作スタジオ ↗</strong>
       </a>
 
-      <!-- 🎬 動画制作・月次納品管理（コンソール内） -->
+      <!-- 🎬 店舗連携・動画制作・納品管理（サポート ＆ 制作パイプライン） -->
       <button class="nav-item" data-tab="video-production" id="nav-btn-video-production" style="background: rgba(99, 102, 241, 0.18); border-left: 4px solid #818cf8; font-weight: 800; color: #fff;">
-        <span class="nav-icon">🎬</span> 動画制作・月次納品管理
+        <span class="nav-icon">🎬</span> 店舗連携・動画制作・納品管理（サポート ＆ 制作パイプライン）
         <span class="nav-badge" id="badge-video-prod-count" style="background:#6366f1; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:auto;">4本</span>
       </button>
 
@@ -77,9 +77,6 @@
       </button>
       <button class="nav-item" data-tab="hiroba">
         <span class="nav-icon">🌸</span> ご縁ひろば・通報管理
-      </button>
-      <button class="nav-item" data-tab="partner-portal" style="background: rgba(0, 82, 204, 0.12); border-left: 3px solid #0052cc; font-weight: 700;">
-        <span class="nav-icon">🎬</span> 店舗ショート動画（確認・再生・納品）
       </button>
       <button class="nav-item" data-tab="voice-talents" style="background: rgba(101, 84, 192, 0.10); border-left: 3px solid #6554c0; font-weight: 700;">
         <span class="nav-icon">🎙️</span> 声優・音声登録管理（設計）
@@ -1218,8 +1215,13 @@
         </div>
       </section>
 
-      <!-- 10. 店舗連携・動画納品・問い合わせ管理タブ -->
-      <section class="tab-pane" id="tab-partner-portal">
+      <!-- 10. 店舗連携・動画制作・納品管理 TAB (完全統合一本化) -->
+      <section class="tab-pane" id="tab-video-production">
+        <!-- 1. 全国1,000店舗対応 動画制作パイプライン（Rendered by js/video_manager.js） -->
+        <div id="tab-video-production-pipeline"></div>
+
+        <!-- 2. 店舗リクエスト・コンソール・納品管理・サポート -->
+        <div id="section-admin-partner-requests" style="margin-top: 24px;">
         <!-- 🎬 店舗連携・動画制作・納品 一体化ヘッダーバナー -->
         <div style="background: linear-gradient(135deg, #0052cc, #0747a6); color: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.25);">
           <div>
@@ -1502,6 +1504,7 @@
             </table>
           </div>
         </div>
+        </div>
       </section>
 
       <!-- 旧 11. サプライチェーン＆就労支援マスター管理タブ（tab-goods に統合済み） -->
@@ -1648,10 +1651,7 @@
         </div>
       </section>
 
-      <!-- 13. 動画制作統合管理 TAB (全国1,000店舗対応) -->
-      <section class="tab-pane" id="tab-video-production">
-        <!-- Rendered by js/video_manager.js?v=20261003_plans_v2 -->
-      </section>
+      <!-- 旧 13. 動画制作統合管理 TAB（10. tab-video-production に一本化・統合済み） -->
 
       <!-- 声優招待・録音・動画連携の運用設計。実録音やAI音声生成はまだ接続しない。 -->
       <section class="tab-pane" id="tab-voice-talents">
