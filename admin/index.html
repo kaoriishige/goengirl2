@@ -2599,19 +2599,10 @@ function normalizeSpotObject(raw) {
   const contact_phone = raw.contact_phone || priv.contact_phone || raw.phone || info.phone || '未登録';
   const contact_email = raw.contact_email || priv.contact_email || raw.email || info.email || '';
 
-  // 写真・画像素材（assets, photos, images）からダミー画像（SVG等）を完全除外
+  // 写真・画像素材（assets, photos, images）
   let rawAssets = raw.assets || raw.photos || raw.images || (info && (info.assets || info.photos || info.images)) || [];
   if (!Array.isArray(rawAssets)) rawAssets = [];
-  const assets = rawAssets.filter(a => {
-    if (!a) return false;
-    const aid = String(typeof a === 'object' ? (a.asset_id || '') : '');
-    const aname = String(typeof a === 'object' ? (a.original_name || '') : '');
-    const dataUrl = String(typeof a === 'object' ? (a.dataUrl || '') : a);
-    if (aid.startsWith('AST_SUCCESS_')) return false;
-    if (aname.includes('サクセス研究社_オフィス外観') || aname.includes('サクセス研究社_コンサルティング')) return false;
-    if (dataUrl.includes('data:image/svg+xml') && dataUrl.includes('サクセス研究社')) return false;
-    return true;
-  });
+  const assets = rawAssets.filter(Boolean);
 
   return {
     spot_id: raw.spot_id || raw.id || raw.store_id || 'SPOT_ID',
@@ -3008,19 +2999,10 @@ ${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; 
       });
     }
 
-    // ダミー素材（自動生成SVG等）の除外ヘルパー
+    // 写真素材の検証・保持ヘルパー
     function filterOutDummyAssets(assetList) {
       if (!Array.isArray(assetList)) return [];
-      return assetList.filter(a => {
-        if (!a) return false;
-        const aid = String(typeof a === 'object' ? (a.asset_id || '') : '');
-        const aname = String(typeof a === 'object' ? (a.original_name || '') : '');
-        const dataUrl = String(typeof a === 'object' ? (a.dataUrl || '') : a);
-        if (aid.startsWith('AST_SUCCESS_')) return false;
-        if (aname.includes('サクセス研究社_オフィス外観') || aname.includes('サクセス研究社_コンサルティング')) return false;
-        if (dataUrl.includes('data:image/svg+xml') && dataUrl.includes('サクセス研究社')) return false;
-        return true;
-      });
+      return assetList.filter(Boolean);
     }
 
     // 写真素材アップロード・登録ハンドラー
