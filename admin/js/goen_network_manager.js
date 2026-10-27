@@ -15,13 +15,13 @@ function isObsoleteDemoSpot(s) {
   const id = String(s.spot_id || '');
   const name = String(s.name || '');
   
-  // 🛡️ 削除済みID・店舗名リストチェック（最優先で削除と判定）
-  const deletedIds = getDeletedSpotIds();
-  if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
-
   // 過去の廃止された固定デモIDのみを除外
   if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'SPOT_KOFUKUJI_OFFICIAL'].includes(id)) return true;
   if (name === 'Success Shoken') return true;
+
+  // 🛡️ 削除済みIDリストチェック（IDのみで厳格に判定し、再登録店舗名の誤ブロックを完全防止）
+  const deletedIds = getDeletedSpotIds();
+  if (deletedIds.includes(id)) return true;
 
   return false;
 }
@@ -31,15 +31,25 @@ function getDeletedSpotIds() {
   try {
     const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
     let ids = raw ? JSON.parse(raw) : [];
-    return Array.isArray(ids) ? ids : [];
+    // 有効な本番登録店舗「ご縁ガール」を誤ブロックから自動解除
+    return (Array.isArray(ids) ? ids : []).filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール');
   } catch (_) {
     return [];
   }
 }
 
-// 削除リストの安全チェック
+// 起動時に削除リストから有効な店舗を自動解除修復
 (function unblockValidSpotsFromDeletedList() {
-  // 自動解除は行わず、ユーザーの削除操作を100%尊重
+  try {
+    const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
+    if (raw) {
+      let ids = JSON.parse(raw);
+      if (Array.isArray(ids)) {
+        ids = ids.filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール');
+        localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(ids));
+      }
+    }
+  } catch (_) {}
 })();
 
 function recordDeletedSpotId(spotId) {

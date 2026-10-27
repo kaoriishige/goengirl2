@@ -1076,5 +1076,26 @@
   <script src="js/partner_self_network_listing.js?v=20261026_video_fix_v9"></script>
   <script src="js/partner_spots_list.js?v=20261026_video_fix_v9"></script>
   <script src="partner.js?v=20261026_video_fix_v9"></script>
+  <script>
+  (function purgeObsoletePartnerSpots() {
+    try {
+      const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
+      let delIds = rawDel ? JSON.parse(rawDel) : [];
+      if (!Array.isArray(delIds)) delIds = [];
+      if (!delIds.includes('SPOT_1791851077045')) delIds.push('SPOT_1791851077045');
+      if (!delIds.includes('サクセス研究社')) delIds.push('サクセス研究社');
+      localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(delIds));
+
+      const rawReg = localStorage.getItem('goen_spot_registrations_v1');
+      if (rawReg) {
+        let spots = JSON.parse(rawReg);
+        if (Array.isArray(spots)) {
+          spots = spots.filter(s => s && s.spot_id !== 'SPOT_1791851077045' && s.name !== 'サクセス研究社');
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+        }
+      }
+    } catch (_) {}
+  })();
+  </script>
 </body>
 </html>

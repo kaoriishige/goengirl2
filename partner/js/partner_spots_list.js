@@ -199,8 +199,8 @@ function initPartnerCloudRealtimeSync() {
       if (!s) return true;
       const id = String(s.spot_id || s.id || '');
       const name = String(s.name || s.storeName || '');
-      // 🛡️ 運用側で削除された店舗（deletedIdsに含まれるID・名称）は最優先で完全除外！
-      if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
+      // 🛡️ 運用側で削除された店舗（ID判定）は最優先で除外！店舗名での誤ブロックは防止
+      if (deletedIds.includes(id)) return true;
       if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'C001'].includes(id)) return true;
       if (name === 'Success Shoken') return true;
       return false;
@@ -280,12 +280,12 @@ function getAllNetworkSpotsForPartner() {
     const id = String(s.spot_id || s.id || '');
     const name = String(s.name || s.storeName || '');
     
-    // 🛡️ 削除済みリストチェック（IDまたは店舗名で判定）
+    // 🛡️ 削除済みリストチェック（IDのみで判定）
     try {
       const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
       if (rawDel) {
         const dIds = JSON.parse(rawDel);
-        if (Array.isArray(dIds) && (dIds.includes(id) || dIds.includes(name))) return true;
+        if (Array.isArray(dIds) && dIds.includes(id)) return true;
       }
     } catch (_) {}
 

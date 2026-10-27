@@ -3468,6 +3468,29 @@ ${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; 
         }
       }
     }, true);
+  // 🛡️ PC起動時クリーンアップ＆クラウド最新取得
+  (function initAdminAutoRecovery() {
+    try {
+      // 1. サクセス研究社をローカルから完全消去し、削除リストに確実に記録
+      const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
+      let delIds = rawDel ? JSON.parse(rawDel) : [];
+      if (!Array.isArray(delIds)) delIds = [];
+      // 「ご縁ガール」を誤ブロックから完全救出
+      delIds = delIds.filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール');
+      if (!delIds.includes('SPOT_1791851077045')) delIds.push('SPOT_1791851077045');
+      if (!delIds.includes('サクセス研究社')) delIds.push('サクセス研究社');
+      localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(delIds));
+
+      // 2. ローカル登録台帳からサクセス研究社を除去
+      const rawReg = localStorage.getItem('goen_spot_registrations_v1');
+      if (rawReg) {
+        let spots = JSON.parse(rawReg);
+        if (Array.isArray(spots)) {
+          spots = spots.filter(s => s && s.spot_id !== 'SPOT_1791851077045' && s.name !== 'サクセス研究社');
+          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+        }
+      }
+    } catch (_) {}
   })();
   </script>
 
