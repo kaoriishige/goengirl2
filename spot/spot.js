@@ -1611,14 +1611,16 @@ async function submitInvitationRegistration(event) {
     }
   } catch (_) {}
 
-  // 1.1 クラウド共有Firestoreへ確実に送信（スマホ・PC両対応：最大3.5秒確実に書き込み待機）
+  // 1.1 クラウド共有Firestoreへ確実に送信（スマホ・PC両対応：書き込み完了を最大25秒確実に待機）
   try {
+    if (submitBtn) submitBtn.innerHTML = '<span>☁️ クラウド（Firestore）へ写真・店舗データを保存中...</span>';
     await Promise.race([
       saveStoredSpotToCloud(payload),
-      new Promise(r => setTimeout(r, 3500))
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Cloud save timeout (25s)')), 25000))
     ]);
+    console.log('✅ [SpotRegistration] Firestoreへ写真付き登録データを100%確実に保存完了！');
   } catch (err) {
-    console.warn('⚠️ クラウド保存待機タイムアウトまたはスキップ（オフライン自動同期へ移行）:', err);
+    console.warn('⚠️ クラウド保存待機警告:', err.message);
   }
 
   // 【STEP 09 完了 ➔ STEP 10 自動連携】紹介元提携店舗の台帳およびパイプラインを自動前進

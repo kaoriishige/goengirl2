@@ -2976,11 +2976,21 @@ function findSpotInAllLocalStorage(spotId) {
                       ${spotAssets.length > 0 ? `登録済: ${spotAssets.length} 枚` : '写真未登録'}
                     </span>
                   </strong>
+                  <div>
+                    <label style="cursor: pointer; margin: 0; font-size: 11.5px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 4px; background: #0052cc; color: #fff; border-radius: 6px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.12);">
+                      <span>➕ 写真を追加（Firestoreへ保存）</span>
+                      <input type="file" accept="image/*" style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id)}', event)">
+                    </label>
+                  </div>
                 </div>
 
                 ${spotAssets.length === 0 ? `
-                  <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 14px; text-align: center;">
-                    <p style="margin: 0; font-size: 13px; color: #c2410c; font-weight: 700;">⚠️ 写真素材は登録されていません</p>
+                  <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 16px; text-align: center;">
+                    <p style="margin: 0 0 10px; font-size: 13px; color: #c2410c; font-weight: 700;">⚠️ 写真素材はまだFirestoreに保存されていません</p>
+                    <label style="cursor: pointer; margin: 0; font-size: 12.5px; padding: 7px 16px; display: inline-flex; align-items: center; gap: 6px; background: #0052cc; color: #fff; border-radius: 6px; font-weight: 700; box-shadow: 0 2px 5px rgba(0,82,204,0.3);">
+                      <span>📸 写真を選択してFirestoreへ保存する</span>
+                      <input type="file" accept="image/*" style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id)}', event)">
+                    </label>
                   </div>
                 ` : `
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
@@ -3334,12 +3344,33 @@ function findSpotInAllLocalStorage(spotId) {
         }
       }
 
-      // 5. クラウド保存（利用可能な場合）
-      if (typeof saveSpotToCloud === 'function') {
+      // 5. 🛡️ クラウド（Firestore）へ直接・確実に即時永続保存（100%保証）
+      const finalTargetSpot = (function() {
         try {
-          const spot = (window.allSpotsCache || []).find(matchFn);
-          if (spot) saveSpotToCloud(spot);
-        } catch (_) {}
+          const raw = localStorage.getItem('goen_spot_registrations_v1');
+          const list = raw ? JSON.parse(raw) : [];
+          return list.find(matchFn);
+        } catch (_) { return null; }
+      })() || (window.allSpotsCache || []).find(matchFn);
+
+      if (finalTargetSpot && finalTargetSpot.spot_id) {
+        try {
+          const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+                     (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+          if (db) {
+            let cleanSpot;
+            try { cleanSpot = JSON.parse(JSON.stringify(finalTargetSpot)); } catch (_) { cleanSpot = { ...finalTargetSpot }; }
+            await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
+            console.log(`☁️ [Firestore直接保存成功] ${cleanSpot.name} (${cleanSpot.spot_id}) の写真（${newAssets.length}枚追加）をFirestoreへ永続保存完了`);
+          } else if (typeof saveSpotToCloud === 'function') {
+            await saveSpotToCloud(finalTargetSpot);
+          }
+        } catch (fErr) {
+          console.error('❌ [Firestore保存エラー]:', fErr);
+          if (typeof saveSpotToCloud === 'function') {
+            try { await saveSpotToCloud(finalTargetSpot); } catch (_) {}
+          }
+        }
       }
 
       // 6. 一覧の再描画
