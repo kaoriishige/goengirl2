@@ -2860,50 +2860,7 @@ function findSpotInAllLocalStorage(spotId) {
     }
   }
 
-  // 🛡️ さらに候補全体（全localStorage・全スポット）から同一店舗名・同一画像名の有効な写真データをディープ探索して自動補完
-  try {
-    const spotName = String(bestSpot.name || '').trim();
-    const assetsList = Array.isArray(bestSpot.assets) ? bestSpot.assets : [];
-    if (assetsList.length > 0) {
-      assetsList.forEach((ba, bIdx) => {
-        if (!ba) return;
-        const curSrc = ba.dataUrl || ba.url || ba.src || '';
-        const isValid = curSrc && (curSrc.startsWith('data:image') || curSrc.startsWith('http') || curSrc.startsWith('/assets/'));
-        if (!isValid) {
-          // 全candidatesから同一画像名または同一店舗名の有効写真を探索
-          for (const cand of candidates) {
-            if (!cand) continue;
-            const candName = String(cand.name || (cand.info && cand.info.name) || '').trim();
-            const candAssets = [];
-            if (Array.isArray(cand.assets)) candAssets.push(...cand.assets);
-            if (Array.isArray(cand.photos)) candAssets.push(...cand.photos);
-            if (Array.isArray(cand.images)) candAssets.push(...cand.images);
-            
-            const matchAst = candAssets.find(ca => {
-              if (!ca) return false;
-              const caSrc = ca.dataUrl || ca.url || ca.src || (typeof ca === 'string' ? ca : '');
-              if (!caSrc || (!caSrc.startsWith('data:image') && !caSrc.startsWith('http'))) return false;
-              if (ba.original_name && ca.original_name && ba.original_name === ca.original_name) return true;
-              if (ba.fileName && ca.fileName && ba.fileName === ca.fileName) return true;
-              if (spotName && candName && (spotName === candName || spotName.includes(candName) || candName.includes(spotName))) return true;
-              return false;
-            });
 
-            if (matchAst) {
-              const foundSrc = typeof matchAst === 'string' ? matchAst : (matchAst.dataUrl || matchAst.url || matchAst.src);
-              if (foundSrc) {
-                ba.dataUrl = foundSrc;
-                console.log(`🖼️ [PhotoRestore] 写真「${ba.original_name || ba.fileName || bIdx}」を同一店舗(${candName})から自動復旧しました`);
-                break;
-              }
-            }
-          }
-        }
-      });
-    }
-  } catch (err) {
-    console.warn('⚠️ [PhotoRestore] 自動写真復旧スキャン例外:', err);
-  }
 
   return normalizeSpotObject(bestSpot);
 }
