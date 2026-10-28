@@ -217,7 +217,8 @@ async function saveSpotToCloud(spot) {
 window.saveSpotToCloud = saveSpotToCloud;
 
 /**
- * ☁️ クラウド共有マスターへの全自動保存（個別ドキュメント＋masterマージ）
+ * ☁️ クラウド共有マスターへの軽量インデックス保存（masterドキュメントのみ）
+ * 🛡️ 個別ドキュメントの巻き添え上書きループは完全撤去。既存の写真素材を100%保護
  */
 async function saveSpotRegistrationsToCloud(spots) {
   if (!Array.isArray(spots)) return;
@@ -227,18 +228,17 @@ async function saveSpotRegistrationsToCloud(spots) {
     if (!db) return;
     isSavingToCloud = true;
 
-    // 個別ドキュメント保存（上書き事故を完全に防止）
-    for (const s of spots) {
-      if (s && s.spot_id) {
-        await saveSpotToCloud(s);
-      }
-    }
-
-    // master ドキュメントも更新（写真Base64を除外した軽量版で1MB制限を回避）
+    // master ドキュメントのみ更新（写真Base64を除外した軽量版で1MB制限を回避）
     const lightSpots = spots.map(s => {
       if (!s) return s;
-      const { assets, ...rest } = s;
-      const lightAssets = Array.isArray(assets) ? assets.map(a => ({ asset_id: a.asset_id, original_name: a.original_name, caption: a.caption })) : [];
+      const { assets, photos, images, ...rest } = s;
+      const lightAssets = Array.isArray(assets) ? assets.map(a => ({ 
+        asset_id: a.asset_id, 
+        original_name: a.original_name, 
+        caption: a.caption,
+        slot: a.slot,
+        comment: a.comment
+      })) : [];
       return { ...rest, assets: lightAssets };
     });
 
@@ -264,37 +264,57 @@ function mergeSpotRecords(prev, curr) {
   if (!prev) return curr;
   if (!curr) return prev;
   const merged = { ...prev, ...curr };
-  
-  const prevAssets = Array.isArray(prev.assets) ? prev.assets : [];
-  const currAssets = Array.isArray(curr.assets) ? curr.assets : [];
 
-  if (prevAssets.length > 0 && currAssets.length === 0) {
-    merged.assets = prevAssets;
-  } else if (currAssets.length > 0 && prevAssets.length === 0) {
-    merged.assets = currAssets;
-  } else if (prevAssets.length > 0 && currAssets.length > 0) {
-    // 🛡️ 枚数が多い方をベースにして、写真の欠損（2枚への縮小）を完全防止
-    const baseAssets = prevAssets.length >= currAssets.length ? [...prevAssets] : [...currAssets];
-    const compareAssets = prevAssets.length >= currAssets.length ? currAssets : prevAssets;
+  const isValidSrc = (str) => Boolean(str && typeof str === 'string' && (str.startsWith('data:image') || str.startsWith('http') || str.startsWith('/assets/') || str.startsWith('blob:')));
 
-    const isValidSrc = (str) => Boolean(str && typeof str === 'string' && (str.startsWith('data:image') || str.startsWith('http') || str.startsWith('/assets/')));
+  const getAssetsList = (obj) => {
+    if (!obj) return [];
+    if (Array.isArray(obj.assets) && obj.assets.length > 0) return obj.assets;
+    if (Array.isArray(obj.photos) && obj.photos.length > 0) return obj.photos;
+    if (Array.isArray(obj.images) && obj.images.length > 0) return obj.images;
+    return [];
+  };
 
-    merged.assets = baseAssets.map((ast, idx) => {
-      if (!ast) return ast;
-      const other = compareAssets.find(ca => 
-        ca && (
-          (ca.asset_id && ast.asset_id && ca.asset_id === ast.asset_id) || 
-          (ca.original_name && ast.original_name && ca.original_name === ast.original_name) ||
-          (ca.slot !== undefined && ast.slot !== undefined && ca.slot === ast.slot)
-        )
-      ) || compareAssets[idx];
-      
-      const astSrc = (ast && (ast.dataUrl || ast.url || ast.src)) || '';
-      const otherSrc = (other && (other.dataUrl || other.url || other.src)) || '';
-      const bestDataUrl = isValidSrc(astSrc) ? astSrc : (isValidSrc(otherSrc) ? otherSrc : (astSrc || otherSrc || ''));
-      return { ...ast, ...(other || {}), dataUrl: bestDataUrl };
-    });
+  const prevAssets = getAssetsList(prev);
+  const currAssets = getAssetsList(curr);
+
+  const prevHasPhoto = prevAssets.some(a => a && isValidSrc(a.dataUrl || a.url || a.data_url || a.src));
+  const currHasPhoto = currAssets.some(a => a && isValidSrc(a.dataUrl || a.url || a.data_url || a.src));
+
+  // 🛡️【写真絶対保護】prevに写真がありcurrに写真がない場合、prevの写真を最優先で温存
+  if (prevHasPhoto && !currHasPhoto) {
+    merged.assets = prev.assets || prevAssets;
+    if (prev.video_plans && prev.video_plans.length > 0) merged.video_plans = prev.video_plans;
+    if (prev.images && prev.images.length > 0) merged.images = prev.images;
+    return merged;
   }
+
+  // currにのみ写真がある場合
+  if (currHasPhoto && !prevHasPhoto) {
+    merged.assets = curr.assets || currAssets;
+    return merged;
+  }
+
+  // 両方に写真が存在する場合、または両方空の場合：写真を丁寧に合成
+  const baseAssets = prevAssets.length >= currAssets.length ? [...prevAssets] : [...currAssets];
+  const compareAssets = prevAssets.length >= currAssets.length ? currAssets : prevAssets;
+
+  merged.assets = baseAssets.map((ast, idx) => {
+    if (!ast) return ast;
+    const other = compareAssets.find(ca => 
+      ca && (
+        (ca.asset_id && ast.asset_id && ca.asset_id === ast.asset_id) || 
+        (ca.original_name && ast.original_name && ca.original_name === ast.original_name) ||
+        (ca.slot !== undefined && ast.slot !== undefined && ca.slot === ast.slot)
+      )
+    ) || compareAssets[idx];
+    
+    const astSrc = (ast && (ast.dataUrl || ast.url || ast.src)) || '';
+    const otherSrc = (other && (other.dataUrl || other.url || other.src)) || '';
+    const bestDataUrl = isValidSrc(astSrc) ? astSrc : (isValidSrc(otherSrc) ? otherSrc : (astSrc || otherSrc || ''));
+    return { ...ast, ...(other || {}), dataUrl: bestDataUrl };
+  });
+
   return merged;
 }
 
@@ -308,23 +328,34 @@ async function fetchSpotsFromCloud() {
     if (!db) return [];
     console.log('🔄 [CloudSync] Firestore shared_network_spots 全ドキュメント直接取得中...');
     const snapshot = await db.collection('shared_network_spots').get();
-    const cloudSpots = [];
-    // 個別ドキュメント（フル写真データ保持）を後に処理して優先
-    const masterDocs = [];
-    const individualDocs = [];
+    
+    // 個別ドキュメント（フル写真データ保持正本）と master ドキュメントの分離
+    const individualMap = new Map();
+    const masterSpots = [];
+
     snapshot.forEach(doc => {
-      if (doc.id === 'master') masterDocs.push(doc);
-      else individualDocs.push(doc);
+      if (doc.id === 'master') {
+        const d = doc.data();
+        if (Array.isArray(d.spots)) masterSpots.push(...d.spots);
+      } else {
+        const d = doc.data();
+        if (d && d.spot_id) individualMap.set(d.spot_id, d);
+      }
     });
 
-    masterDocs.forEach(doc => {
-      const d = doc.data();
-      if (Array.isArray(d.spots)) cloudSpots.push(...d.spots);
+    // 🛡️ 個別ドキュメント（写真保持）を最優先。個別が存在する店舗は master の写真なしで希釈させない
+    const cloudSpots = [];
+    masterSpots.forEach(ms => {
+      if (!ms || !ms.spot_id) return;
+      if (individualMap.has(ms.spot_id)) {
+        cloudSpots.push(individualMap.get(ms.spot_id));
+        individualMap.delete(ms.spot_id);
+      } else {
+        cloudSpots.push(ms);
+      }
     });
-    individualDocs.forEach(doc => {
-      const d = doc.data();
-      if (d && d.spot_id) cloudSpots.push(d);
-    });
+    // 残りの個別ドキュメント（新着登録など）を追加
+    individualMap.forEach(d => cloudSpots.push(d));
 
     if (cloudSpots.length > 0) {
       // 重複排除＆写真保護マージ
@@ -358,7 +389,7 @@ async function fetchSpotsFromCloud() {
       if (spotKpi) spotKpi.textContent = `${merged.length} 件`;
       if (spotBadge) spotBadge.textContent = merged.length.toString();
       if (badgeSubtab) badgeSubtab.textContent = merged.length.toString();
-      console.log(`✅ [CloudSync] クラウドから全 ${merged.length} 件を反映完了`);
+      console.log(`✅ [CloudSync] クラウドから全 ${merged.length} 件を反映完了（写真保護済）`);
       return merged;
     }
   } catch (err) {
@@ -392,22 +423,33 @@ function initCloudRealtimeSync() {
   db.collection('shared_network_spots').onSnapshot((snapshot) => {
     if (isSavingToCloud) return;
     if (!snapshot || snapshot.empty) return;
-    const cloudSpots = [];
-    const masterDocs = [];
-    const individualDocs = [];
+
+    // 個別ドキュメント（フル写真データ保持正本）と master ドキュメントの分離
+    const individualMap = new Map();
+    const masterSpots = [];
+
     snapshot.forEach(doc => {
-      if (doc.id === 'master') masterDocs.push(doc);
-      else individualDocs.push(doc);
+      if (doc.id === 'master') {
+        const d = doc.data();
+        if (Array.isArray(d.spots)) masterSpots.push(...d.spots);
+      } else {
+        const d = doc.data();
+        if (d && d.spot_id) individualMap.set(d.spot_id, d);
+      }
     });
 
-    masterDocs.forEach(doc => {
-      const d = doc.data();
-      if (Array.isArray(d.spots)) cloudSpots.push(...d.spots);
+    // 🛡️ 個別ドキュメント（写真保持正本）を最優先採用
+    const cloudSpots = [];
+    masterSpots.forEach(ms => {
+      if (!ms || !ms.spot_id) return;
+      if (individualMap.has(ms.spot_id)) {
+        cloudSpots.push(individualMap.get(ms.spot_id));
+        individualMap.delete(ms.spot_id);
+      } else {
+        cloudSpots.push(ms);
+      }
     });
-    individualDocs.forEach(doc => {
-      const d = doc.data();
-      if (d && d.spot_id) cloudSpots.push(d);
-    });
+    individualMap.forEach(d => cloudSpots.push(d));
 
     if (cloudSpots.length > 0) {
       const local = getLocalSpotRegistrations();

@@ -2742,7 +2742,9 @@ function findSpotInAllLocalStorage(spotId) {
         const directAssets = (Array.isArray(directMatch.assets) && directMatch.assets.length > 0) ? directMatch.assets :
                              ((Array.isArray(directMatch.images) && directMatch.images.length > 0) ? directMatch.images :
                              ((Array.isArray(directMatch.photos) && directMatch.photos.length > 0) ? directMatch.photos : []));
-        if (directAssets.length > 0) {
+        const isValidSrc = (s) => Boolean(s && typeof s === 'string' && (s.startsWith('data:image') || s.startsWith('http') || s.startsWith('/assets/') || s.startsWith('blob:')));
+        const hasValidPhoto = directAssets.some(a => a && isValidSrc(a.dataUrl || a.url || a.data_url || a.src));
+        if (hasValidPhoto) {
           return normalizeSpotObject(directMatch);
         }
       }
@@ -3132,6 +3134,41 @@ function findSpotInAllLocalStorage(spotId) {
           </div>
         </div>
       `;
+
+      // 🛡️【写真即時復元フォールバック】もし写真データ（dataUrl）が未ロード状態の場合、Firestore個別ドキュメントから直接写真を取得して自動更新
+      const hasAnyValidPhoto = spotAssets.some(a => a && (typeof a === 'string' ? a.startsWith('data:image') : (a.dataUrl && a.dataUrl.startsWith('data:image'))));
+      if (!hasAnyValidPhoto && s.spot_id) {
+        (async () => {
+          try {
+            const db = (window.GoenFirebase && window.GoenFirebase.db) || 
+                       (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
+            if (!db) return;
+            const docSnap = await db.collection('shared_network_spots').doc(s.spot_id).get();
+            if (docSnap.exists) {
+              const cloudData = docSnap.data();
+              if (cloudData && Array.isArray(cloudData.assets) && cloudData.assets.some(a => a && a.dataUrl && a.dataUrl.startsWith('data:image'))) {
+                console.log('📸 [UniversalDetail] Firestore個別ドキュメントから高解像度写真を即時取得・復元しました:', s.spot_id);
+                // ローカルストレージに統合保存
+                if (typeof getLocalSpotRegistrations === 'function') {
+                  const currentSpots = getLocalSpotRegistrations();
+                  const targetIdx = currentSpots.findIndex(sp => sp.spot_id === s.spot_id);
+                  if (targetIdx >= 0) {
+                    currentSpots[targetIdx] = (typeof mergeSpotRecords === 'function') ? mergeSpotRecords(currentSpots[targetIdx], cloudData) : { ...currentSpots[targetIdx], assets: cloudData.assets };
+                    try { localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(currentSpots)); } catch (_) {}
+                  }
+                }
+                // モーダルを再描画して鮮明な写真を表示
+                const currentBackdrop = document.getElementById('goen-spot-modal-backdrop');
+                if (currentBackdrop) {
+                  window.openSpotDetailModalDirectInline(s.spot_id);
+                }
+              }
+            }
+          } catch (e) {
+            console.warn('⚠️ [UniversalDetail] 写真のクラウド直接復元スキップ:', e);
+          }
+        })();
+      }
     };
 
     // 画像圧縮ヘルパー（長辺1000px・JPEG品質0.75に自動縮小し、localStorage容量超過を防止）
