@@ -77,42 +77,91 @@ function renderVideoProductionTab() {
       </div>
     </div>
 
-    <!-- 💡 かんたん3ステップ制作ガイド -->
-    <div style="background: #f0f7ff; border: 1.5px solid #0052cc; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="color: #0747a6; font-size: 14px; display:flex; align-items:center; gap:6px;">
-          <span>💡</span> 【初めての方へ】動画を1本納品するまでの「かんたん3ステップ」
-        </strong>
-        <span style="font-size:11px; color:#5e6c84;">※普段はこの3ステップだけで制作・納品が完結します</span>
+    <!-- ⚡ 全14工程 完全自動制作パイプライン ガイド ＆ ステッパー -->
+    <div style="background: linear-gradient(135deg, #0f172a, #1e293b); border: 2px solid #0052cc; border-radius: 12px; padding: 18px 22px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(0, 82, 204, 0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:20px;">⚡</span>
+          <strong style="color: #38bdf8; font-size: 15px; font-weight:800;">
+            ご縁ガール 動画自動制作パイプライン【全14工程 完全連動仕様】
+          </strong>
+        </div>
+        <span style="font-size:11px; font-weight:800; background:rgba(56,189,248,0.15); border:1px solid #38bdf8; color:#38bdf8; padding:3px 10px; border-radius:999px;">
+          全国1,000店舗対応・完全自動化
+        </span>
       </div>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; font-size: 12.5px; line-height: 1.5; color: #172b4d;">
-        <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-            <span style="background:#0052cc; color:#fff; font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;">Step 1</span>
-            <strong style="color:#0747a6; font-size:13px;">企画・台本を作成する</strong>
-          </div>
-          <p style="margin:0; font-size:11.5px; color:#475569;">
-            下の緑色の「<strong>＋ 新規企画・台本を作成</strong>」ボタンから、店舗名・キャラクター・冒頭セリフ・台本を入力して登録します。
-          </p>
+
+      <!-- 全14工程 ステッパーフロー -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; font-size: 11.5px;">
+        <!-- ① 登録データ -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">① 登録データ確認</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">店舗情報・写真15〜20枚・PR要望</div>
         </div>
-        <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-            <span style="background:#0052cc; color:#fff; font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;">Step 2</span>
-            <strong style="color:#0747a6; font-size:13px;">動画を作成・登録する</strong>
-          </div>
-          <p style="margin:0; font-size:11.5px; color:#475569;">
-            <strong>AI生成</strong>：一覧の「⚡ AI生成」ボタンで自動作成<br>
-            <strong>手動制作</strong>：「🛠️ 手動制作」タブから完成したMP4動画をアップロード
-          </p>
+        <!-- ② 台本作成 -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">② 動画台本作成</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">ChatGPT(gpt-4o) 40秒構成</div>
         </div>
-        <div style="background:#fff; border:1px solid #cce0ff; border-radius:8px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-            <span style="background:#0052cc; color:#fff; font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;">Step 3</span>
-            <strong style="color:#0747a6; font-size:13px;">店舗確認・納品完了！</strong>
-          </div>
-          <p style="margin:0; font-size:11.5px; color:#475569;">
-            動画をプレビュー確認して承認すると、店舗側の管理画面に自動反映され、納品完了となります。
-          </p>
+        <!-- ③ 画像抽出 -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">③ 画像4〜5枚抽出</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">外観・店内・名物・こだわり自動選定</div>
+        </div>
+        <!-- ④ キャラ合体 -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">④ キャラ画像合体</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">Python Pillow 1080×1920縦型合成</div>
+        </div>
+        <!-- ⑤ Google Flow -->
+        <div style="background: rgba(168,85,247,0.15); border: 1.5px solid #a855f7; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #c084fc; margin-bottom: 2px;">⑤ Google Flow (Pro)</div>
+          <div style="font-size: 10.5px; color: #d8b4fe;">10秒動画×4〜5本自動生成・DL</div>
+        </div>
+        <!-- ⑥ 動画合体 -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑥ 動画合体</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">ffmpeg concat結合 (40〜50秒)</div>
+        </div>
+        <!-- ⑦ テロップ -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑦ テロップ挿入</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">見出しテロップ ＋ フルセリフ字幕</div>
+        </div>
+        <!-- ⑧ 2秒サムネ -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑧ 2秒サムネ合体</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">最大フック・特大イエロー太文字</div>
+        </div>
+        <!-- ⑨ BGM -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑨ BGM自動調整</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">ナレーション連動ダッキング(0.15)</div>
+        </div>
+        <!-- ⑩ 音声 -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑩ 音声挿入</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">VOICEVOXキャラ話者音声合成</div>
+        </div>
+        <!-- ⑪ キャプション -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑪ キャプション生成</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">SNSレコメンドAI最適化文章</div>
+        </div>
+        <!-- ⑫ ハッシュタグ -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑫ ハッシュタグ作成</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">店舗・地域・公式ハッシュタグ</div>
+        </div>
+        <!-- ⑬ サンプル確認 -->
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑬ サンプル表示・送付</div>
+          <div style="font-size: 10.5px; color: #94a3b8;">SAMPLE確認用動画を双方送付</div>
+        </div>
+        <!-- ⑭ 正式本納品 -->
+        <div style="background: rgba(16,185,129,0.15); border: 1.5px solid #10b981; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
+          <div style="font-weight: 800; color: #34d399; margin-bottom: 2px;">⑭ ダブル承認・本納品</div>
+          <div style="font-size: 10.5px; color: #6ee7b7;">修正対応・72h自動承認・実績反映</div>
         </div>
       </div>
     </div>
