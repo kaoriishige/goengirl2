@@ -2840,9 +2840,11 @@ function findSpotInAllLocalStorage(spotId) {
     const bestAssets = getAssetsFromObj(bestSpot);
     const mAssets = getAssetsFromObj(m);
     
+    const isValidSrc = (s) => Boolean(s && typeof s === 'string' && (s.startsWith('data:image') || s.startsWith('http') || s.startsWith('/assets/')));
+
     // 写真の dataUrl の有無と長さを比較
-    const bestHasDataUrl = bestAssets.some(a => a && (a.dataUrl || a.url || a.data_url || a.src));
-    const mHasDataUrl = mAssets.some(a => a && (a.dataUrl || a.url || a.data_url || a.src));
+    const bestHasDataUrl = bestAssets.some(a => a && isValidSrc(a.dataUrl || a.url || a.data_url || a.src));
+    const mHasDataUrl = mAssets.some(a => a && isValidSrc(a.dataUrl || a.url || a.data_url || a.src));
     
     if (!bestHasDataUrl && mHasDataUrl) {
       bestSpot = m;
@@ -2850,12 +2852,57 @@ function findSpotInAllLocalStorage(spotId) {
       // 両方にある場合は、各アセットの dataUrl を補完
       const currentBest = Array.isArray(bestSpot.assets) ? bestSpot.assets : (Array.isArray(bestSpot.photos) ? bestSpot.photos : bestAssets);
       bestSpot.assets = currentBest.map((ba, idx) => {
-        if (ba && (ba.dataUrl || ba.url)) return ba;
+        if (ba && isValidSrc(ba.dataUrl || ba.url)) return ba;
         const ma = mAssets.find(x => x && (x.asset_id === ba.asset_id || x.original_name === ba.original_name)) || mAssets[idx];
-        if (ma && (ma.dataUrl || ma.url)) return { ...ba, dataUrl: ma.dataUrl || ma.url };
+        if (ma && isValidSrc(ma.dataUrl || ma.url)) return { ...ba, dataUrl: ma.dataUrl || ma.url };
         return ba;
       });
     }
+  }
+
+  // 🛡️ さらに候補全体（全localStorage・全スポット）から同一店舗名・同一画像名の有効な写真データをディープ探索して自動補完
+  try {
+    const spotName = String(bestSpot.name || '').trim();
+    const assetsList = Array.isArray(bestSpot.assets) ? bestSpot.assets : [];
+    if (assetsList.length > 0) {
+      assetsList.forEach((ba, bIdx) => {
+        if (!ba) return;
+        const curSrc = ba.dataUrl || ba.url || ba.src || '';
+        const isValid = curSrc && (curSrc.startsWith('data:image') || curSrc.startsWith('http') || curSrc.startsWith('/assets/'));
+        if (!isValid) {
+          // 全candidatesから同一画像名または同一店舗名の有効写真を探索
+          for (const cand of candidates) {
+            if (!cand) continue;
+            const candName = String(cand.name || (cand.info && cand.info.name) || '').trim();
+            const candAssets = [];
+            if (Array.isArray(cand.assets)) candAssets.push(...cand.assets);
+            if (Array.isArray(cand.photos)) candAssets.push(...cand.photos);
+            if (Array.isArray(cand.images)) candAssets.push(...cand.images);
+            
+            const matchAst = candAssets.find(ca => {
+              if (!ca) return false;
+              const caSrc = ca.dataUrl || ca.url || ca.src || (typeof ca === 'string' ? ca : '');
+              if (!caSrc || (!caSrc.startsWith('data:image') && !caSrc.startsWith('http'))) return false;
+              if (ba.original_name && ca.original_name && ba.original_name === ca.original_name) return true;
+              if (ba.fileName && ca.fileName && ba.fileName === ca.fileName) return true;
+              if (spotName && candName && (spotName === candName || spotName.includes(candName) || candName.includes(spotName))) return true;
+              return false;
+            });
+
+            if (matchAst) {
+              const foundSrc = typeof matchAst === 'string' ? matchAst : (matchAst.dataUrl || matchAst.url || matchAst.src);
+              if (foundSrc) {
+                ba.dataUrl = foundSrc;
+                console.log(`🖼️ [PhotoRestore] 写真「${ba.original_name || ba.fileName || bIdx}」を同一店舗(${candName})から自動復旧しました`);
+                break;
+              }
+            }
+          }
+        }
+      });
+    }
+  } catch (err) {
+    console.warn('⚠️ [PhotoRestore] 自動写真復旧スキャン例外:', err);
   }
 
   return normalizeSpotObject(bestSpot);
@@ -2974,13 +3021,31 @@ function findSpotInAllLocalStorage(spotId) {
                 ` : `
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
                     ${spotAssets.map((ast, idx) => {
-                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || ast.data_url || ast.src || ast.image || '');
+                      let src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || ast.data_url || ast.src || ast.image || '');
                       const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || ast.fileName || ast.name || `写真 ${idx+1}`);
                       const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
+
+                      // 🛡️ srcが空文字の場合でも、同一ファイル名や同一店舗名のアセットからフォールバック検索
+                      if (!src || src === '') {
+                        try {
+                          const rawAll = localStorage.getItem('goen_spot_registrations_v1');
+                          const allSpots = rawAll ? JSON.parse(rawAll) : [];
+                          for (const sp of allSpots) {
+                            if (!sp) continue;
+                            const spAssets = [...(sp.assets || []), ...(sp.photos || []), ...(sp.images || [])];
+                            const found = spAssets.find(x => x && (x.dataUrl || x.url) && ((x.original_name && x.original_name === name) || (x.fileName && x.fileName === name) || (sp.name && s.name && sp.name === s.name)));
+                            if (found && (found.dataUrl || found.url)) {
+                              src = found.dataUrl || found.url || '';
+                              break;
+                            }
+                          }
+                        } catch (_) {}
+                      }
+
                       const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/') || src.startsWith('blob:')));
                       return `
                         <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
-                          <div style="width: 100%; height: 78px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
+                          <div style="width: 100%; height: 82px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
                             ${hasImage ? `
                               <img src="${escapeHtmlSafe(src)}" alt="${escapeHtmlSafe(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" onclick="window.previewSpotPhotoModal(this.src, '${escapeHtmlSafe(name)}', '${escapeHtmlSafe(ast.comment || ast.caption || '')}')" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" title="クリックで写真・画像を拡大表示">
                               <div style="display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; color:#64748b; font-size:10px; padding:4px;">
@@ -2988,11 +3053,11 @@ function findSpotInAllLocalStorage(spotId) {
                                 <span style="font-size:9px; font-weight:700;">画像ロード中</span>
                               </div>
                             ` : `
-                              <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f0fdf4; color:#166534; padding:4px; border: 1px solid #86efac; border-radius: 4px;" title="登録済み写真素材">
-                                <span style="font-size:18px;">🖼️</span>
-                                <span style="font-size:9.5px; font-weight:800; line-height:1.2; color:#15803d;">登録済み写真</span>
-                                <label style="margin:2px 0 0; font-size:8.5px; color:#0369a1; background:#e0f2fe; padding:1px 5px; border-radius:3px; cursor:pointer; font-weight:700;">
-                                  写真変更
+                              <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f0fdf4; color:#166534; padding:4px; border: 1.5px solid #86efac; border-radius: 4px;" title="登録写真（クラウド待避中）">
+                                <span style="font-size:18px; margin-bottom:1px;">📷</span>
+                                <span style="font-size:9.5px; font-weight:800; line-height:1.1; color:#15803d;">写真登録済み</span>
+                                <label style="margin:3px 0 0; font-size:9px; color:#fff; background:#0052cc; padding:2px 7px; border-radius:4px; cursor:pointer; font-weight:700; box-shadow:0 1px 3px rgba(0,82,204,0.3); display:inline-flex; align-items:center; gap:2px;">
+                                  <span>選択</span>
                                   <input type="file" accept="image/*" style="display:none;" onchange="window.handleSpotPhotoReplace('${escapeHtmlSafe(s.spot_id || spotId)}', '${escapeHtmlSafe(String(astId))}', event)">
                                 </label>
                               </div>

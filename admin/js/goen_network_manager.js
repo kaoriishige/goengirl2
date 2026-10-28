@@ -150,6 +150,7 @@ function saveLocalSpotRegistrations(spots) {
 
 /**
  * ☁️ クラウド共有マスター（Firestore shared_network_spots）への個別ドキュメント保存
+ * 🛡️ 既存の写真データ（Base64）を絶対に上書き消去させない完全防御付き
  */
 async function saveSpotToCloud(spot) {
   if (!spot || !spot.spot_id) return;
@@ -163,8 +164,42 @@ async function saveSpotToCloud(spot) {
     } catch (_) {
       cleanSpot = { ...spot };
     }
+
+    // 🛡️【写真保護の鉄則】既存のFirestoreドキュメントから高解像度写真を絶対に上書き消去させない
+    try {
+      const docRef = db.collection('shared_network_spots').doc(cleanSpot.spot_id);
+      const existingSnap = await docRef.get();
+      if (existingSnap.exists) {
+        const existingData = existingSnap.data();
+        if (existingData) {
+          // 既存の写真（assets, photos, images）を保護マージ
+          cleanSpot = mergeSpotRecords(existingData, cleanSpot);
+          // もし cleanSpot の assets の中にある写真の dataUrl が空で、既存に dataUrl があれば復元
+          if (Array.isArray(cleanSpot.assets) && Array.isArray(existingData.assets)) {
+            cleanSpot.assets = cleanSpot.assets.map(a => {
+              if (!a) return a;
+              const hasValidSrc = a.dataUrl && (a.dataUrl.startsWith('data:image') || a.dataUrl.startsWith('http') || a.dataUrl.startsWith('/assets/'));
+              if (!hasValidSrc) {
+                const match = existingData.assets.find(ea => ea && (
+                  (ea.asset_id && ea.asset_id === a.asset_id) ||
+                  (ea.original_name && ea.original_name === a.original_name) ||
+                  (ea.slot !== undefined && ea.slot === a.slot)
+                ));
+                if (match && match.dataUrl && (match.dataUrl.startsWith('data:image') || match.dataUrl.startsWith('http'))) {
+                  return { ...a, dataUrl: match.dataUrl };
+                }
+              }
+              return a;
+            });
+          }
+        }
+      }
+    } catch (checkErr) {
+      console.warn('⚠️ [CloudSync] 既存写真チェック警告 (保存は継続):', checkErr);
+    }
+
     await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
-    console.log(`☁️ [CloudSync] Firestore shared_network_spots/${cleanSpot.spot_id} へ個別保存完了`);
+    console.log(`☁️ [CloudSync] Firestore shared_network_spots/${cleanSpot.spot_id} へ個別保存完了（写真保護済）`);
   } catch (err) {
     console.warn('⚠️ [CloudSync] Firestore個別保存スキップ/オフライン:', err.message);
   }
@@ -232,6 +267,8 @@ function mergeSpotRecords(prev, curr) {
     const baseAssets = prevAssets.length >= currAssets.length ? [...prevAssets] : [...currAssets];
     const compareAssets = prevAssets.length >= currAssets.length ? currAssets : prevAssets;
 
+    const isValidSrc = (str) => Boolean(str && typeof str === 'string' && (str.startsWith('data:image') || str.startsWith('http') || str.startsWith('/assets/')));
+
     merged.assets = baseAssets.map((ast, idx) => {
       if (!ast) return ast;
       const other = compareAssets.find(ca => 
@@ -242,7 +279,9 @@ function mergeSpotRecords(prev, curr) {
         )
       ) || compareAssets[idx];
       
-      const bestDataUrl = (ast && ast.dataUrl) || (other && other.dataUrl) || (ast && ast.url) || (other && other.url) || '';
+      const astSrc = (ast && (ast.dataUrl || ast.url || ast.src)) || '';
+      const otherSrc = (other && (other.dataUrl || other.url || other.src)) || '';
+      const bestDataUrl = isValidSrc(astSrc) ? astSrc : (isValidSrc(otherSrc) ? otherSrc : (astSrc || otherSrc || ''));
       return { ...ast, ...(other || {}), dataUrl: bestDataUrl };
     });
   }
