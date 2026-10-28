@@ -165,25 +165,33 @@ function initPartnerCloudRealtimeSync() {
   // コレクション全体のリアルタイム監視（スマホやPCから追加された個別ドキュメントの写真入りデータを即時検知）
   db.collection('shared_network_spots').onSnapshot((snapshot) => {
     if (!snapshot || snapshot.empty) return;
-    const cloudSpots = [];
-    const masterDocs = [];
-    const individualDocs = [];
+    let deletedIds = [];
+    const individualMap = new Map();
+    const masterSpots = [];
+
     snapshot.forEach(doc => {
-      if (doc.id === 'master') masterDocs.push(doc);
-      else individualDocs.push(doc);
+      if (doc.id === 'master') {
+        const d = doc.data();
+        if (Array.isArray(d.spots)) masterSpots.push(...d.spots);
+        if (Array.isArray(d.deleted_ids)) deletedIds.push(...d.deleted_ids);
+      } else {
+        const d = doc.data();
+        if (d && d.spot_id) individualMap.set(d.spot_id, d);
+      }
     });
 
-    let deletedIds = [];
-    masterDocs.forEach(doc => {
-      const d = doc.data();
-      if (Array.isArray(d.spots)) cloudSpots.push(...d.spots);
-      if (Array.isArray(d.deleted_ids)) deletedIds.push(...d.deleted_ids);
+    // 🛡️ 個別ドキュメント（写真Base64保持正本）を最優先採用
+    const cloudSpots = [];
+    masterSpots.forEach(ms => {
+      if (!ms || !ms.spot_id) return;
+      if (individualMap.has(ms.spot_id)) {
+        cloudSpots.push(individualMap.get(ms.spot_id));
+        individualMap.delete(ms.spot_id);
+      } else {
+        cloudSpots.push(ms);
+      }
     });
-    // 個別ドキュメント（フル写真Base64保持）を優先処理
-    individualDocs.forEach(doc => {
-      const d = doc.data();
-      if (d && d.spot_id) cloudSpots.push(d);
-    });
+    individualMap.forEach(d => cloudSpots.push(d));
 
     // ローカルの削除済みIDも統合
     try {

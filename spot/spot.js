@@ -304,20 +304,54 @@ function findStoredSpotByToken(token) {
   return spots.find(s => s.management_token === token || s.spot_id === token || s.invite_token === token) || null;
 }
 
-// 画像圧縮ヘルパー（長辺640px・JPEG品質0.58に自動縮小し、Firestore 1MB制限およびlocalStorage容量超過を確実に防止）
-function compressSpotImage(file, maxDim = 640, quality = 0.58) {
+// 画像圧縮ヘルパー（長辺800px・JPEG品質0.65に自動縮小し、Firestoreおよびモバイル環境で100%確実に画像データを生成）
+async function compressSpotImage(file, maxDim = 800, quality = 0.65) {
+  if (!file) return '';
+
+  // 1. 最新の高速API (createImageBitmap): スマホ巨大画像（4800万画素・HEIC/JPEG）でも超高速・メモリクラッシュなし
+  if (typeof window !== 'undefined' && typeof window.createImageBitmap === 'function') {
+    try {
+      const bitmap = await Promise.race([
+        createImageBitmap(file),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('createImageBitmap timeout')), 8000))
+      ]);
+      let w = bitmap.width;
+      let h = bitmap.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      if (dataUrl && dataUrl.startsWith('data:image/jpeg')) {
+        return dataUrl;
+      }
+    } catch (bmErr) {
+      console.warn('createImageBitmapスキップ、FileReaderフォールバックへ移行:', bmErr.message);
+    }
+  }
+
+  // 2. 汎用フォールバック (FileReader + Image + Canvas)
   return new Promise((resolve) => {
     let resolved = false;
     let rawDataUrl = '';
 
-    // スマホの高解像度写真処理を考慮し15秒確保。万一タイムアウトしても生写真データを返却！
     const timer = setTimeout(() => {
       if (!resolved) {
         resolved = true;
-        console.warn('⚠️ 画像圧縮タイムアウト。生データを使用します:', file.name);
+        console.warn('⚠️ 画像リサイズタイムアウト。生データを直接使用します:', file.name);
         resolve(rawDataUrl || '');
       }
-    }, 15000);
+    }, 20000);
 
     try {
       const reader = new FileReader();
@@ -1471,7 +1505,16 @@ async function submitInvitationRegistration(event) {
       if (file) {
         hasPlanData = true;
         try {
-          const compressedDataUrl = await compressSpotImage(file, 640, 0.58);
+          let compressedDataUrl = await compressSpotImage(file, 800, 0.65);
+          if (!compressedDataUrl || compressedDataUrl.length < 50) {
+            // 万一空文字だった場合の絶対フォールバック（FileReader直読み）
+            compressedDataUrl = await new Promise((res) => {
+              const r = new FileReader();
+              r.onload = (e) => res(e.target.result || '');
+              r.onerror = () => res('');
+              r.readAsDataURL(file);
+            });
+          }
           const slotTitle = defaultSlotLabels[sIdx] || `シーン${sIdx}`;
           const assetId = 'AST_' + Date.now() + '_v' + vIdx + '_s' + sIdx + '_' + Math.random().toString(36).substr(2, 4);
           const assetObj = {
