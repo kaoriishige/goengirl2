@@ -1267,15 +1267,22 @@ function renderModalSpotBody(s, p, permissions, spotId) {
 
     <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
     ${(() => {
-      const modalPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
-      const cleanModalAssets = modalPhotoSource.filter(a => {
+      const rawList = [];
+      if (Array.isArray(s.assets)) rawList.push(...s.assets);
+      if (Array.isArray(s.images)) rawList.push(...s.images);
+      if (Array.isArray(s.photos)) rawList.push(...s.photos);
+      if (Array.isArray(s.video_plans)) {
+        s.video_plans.forEach(vp => {
+          if (Array.isArray(vp.images)) rawList.push(...vp.images);
+          if (Array.isArray(vp.assets)) rawList.push(...vp.assets);
+        });
+      }
+      const cleanModalAssets = rawList.filter(a => {
         if (!a) return false;
         const aid = String(a.asset_id || '');
         const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
-        const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
         if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
-        if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ')) return false;
-        if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
+        if (aname === 'サクセス研究社_オフィス' || aname === 'サクセス研究社_コンサルティング' || aname === 'サクセス研究社_コンサ') return false;
         return true;
       });
       return `
@@ -1305,10 +1312,10 @@ function renderModalSpotBody(s, p, permissions, spotId) {
           ` : `
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
               ${cleanModalAssets.map((ast, idx) => {
-            const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
-            const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || `写真 ${idx+1}`);
+            const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || ast.data_url || ast.src || ast.image || '');
+            const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || ast.fileName || ast.name || `写真 ${idx+1}`);
             const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
-            const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/')));
+            const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/') || src.startsWith('blob:')));
             return `
               <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
                 <div style="width: 100%; height: 78px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">

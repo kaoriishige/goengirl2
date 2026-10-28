@@ -2563,15 +2563,14 @@
   <script>
   (function() {
     
-    // 🛡️ サクセス研究社のシードダミー画像判定ロジック
+    // 🛡️ サクセス研究社のシードダミー画像判定ロジック（初期シードIDのみ厳密に判定）
     function isDummySuccessAsset(a) {
-      if (!a) return true;
+      if (!a) return false;
       const aid = String(a.asset_id || '');
       const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
-      const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+      // 初期シードデータとして同梱されていたダミーID・ファイル名のみを対象とする
       if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return true;
-      if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ') || aname.includes('サクセス研究社')) return true;
-      if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return true;
+      if (aname === 'サクセス研究社_オフィス' || aname === 'サクセス研究社_コンサルティング' || aname === 'サクセス研究社_コンサ') return true;
       return false;
     }
 
@@ -2656,10 +2655,35 @@ function normalizeSpotObject(raw) {
   const contact_phone = raw.contact_phone || priv.contact_phone || raw.phone || info.phone || '未登録';
   const contact_email = raw.contact_email || priv.contact_email || raw.email || info.email || '';
 
-  // 写真・画像素材（assets, photos, images）
-  let rawAssets = raw.assets || raw.photos || raw.images || (info && (info.assets || info.photos || info.images)) || [];
-  if (!Array.isArray(rawAssets)) rawAssets = [];
-  const assets = filterDummySpotAssets(rawAssets);
+  // 写真・画像素材（assets, photos, images, video_plans）を漏れなく集約
+  let rawAssets = [];
+  if (Array.isArray(raw.assets) && raw.assets.length > 0) rawAssets.push(...raw.assets);
+  if (Array.isArray(raw.photos) && raw.photos.length > 0) rawAssets.push(...raw.photos);
+  if (Array.isArray(raw.images) && raw.images.length > 0) rawAssets.push(...raw.images);
+  if (info) {
+    if (Array.isArray(info.assets)) rawAssets.push(...info.assets);
+    if (Array.isArray(info.photos)) rawAssets.push(...info.photos);
+    if (Array.isArray(info.images)) rawAssets.push(...info.images);
+  }
+  if (Array.isArray(raw.video_plans)) {
+    raw.video_plans.forEach(vp => {
+      if (Array.isArray(vp.images)) rawAssets.push(...vp.images);
+      if (Array.isArray(vp.assets)) rawAssets.push(...vp.assets);
+    });
+  }
+  // 重複除去（asset_id または dataUrl/url または original_name）
+  const uniqueAssets = [];
+  const seenSrc = new Set();
+  rawAssets.forEach(a => {
+    if (!a) return;
+    const src = typeof a === 'string' ? a : (a.dataUrl || a.url || a.data_url || a.src || '');
+    const key = (typeof a === 'object' && a.asset_id) ? a.asset_id : (src || (typeof a === 'object' ? a.original_name : a));
+    if (key && !seenSrc.has(key)) {
+      seenSrc.add(key);
+      uniqueAssets.push(a);
+    }
+  });
+  const assets = filterDummySpotAssets(uniqueAssets);
 
   return {
     spot_id: raw.spot_id || raw.id || raw.store_id || 'SPOT_ID',
@@ -2702,6 +2726,28 @@ function findSpotInAllLocalStorage(spotId) {
   if (!spotId) return null;
   const targetId = String(spotId).trim();
   const lowerId = targetId.toLowerCase();
+
+  // 🌟 最優先：管理画面のローカル正本（getLocalSpotRegistrations）を直接確認
+  if (typeof getLocalSpotRegistrations === 'function') {
+    const localList = getLocalSpotRegistrations();
+    if (Array.isArray(localList)) {
+      const directMatch = localList.find(s => {
+        if (!s) return false;
+        const sid = String(s.spot_id || s.id || '').trim();
+        const sname = String(s.name || '').trim();
+        return (sid && (sid === targetId || sid.toLowerCase() === lowerId)) ||
+               (sname && (sname === targetId || sname.toLowerCase() === lowerId));
+      });
+      if (directMatch) {
+        const directAssets = (Array.isArray(directMatch.assets) && directMatch.assets.length > 0) ? directMatch.assets :
+                             ((Array.isArray(directMatch.images) && directMatch.images.length > 0) ? directMatch.images :
+                             ((Array.isArray(directMatch.photos) && directMatch.photos.length > 0) ? directMatch.photos : []));
+        if (directAssets.length > 0) {
+          return normalizeSpotObject(directMatch);
+        }
+      }
+    }
+  }
 
   const candidates = [];
 
@@ -2771,7 +2817,8 @@ function findSpotInAllLocalStorage(spotId) {
     const sid = String(c.spot_id || c.id || c.store_id || c.storeId || '').trim();
     const sname = String(c.name || c.storeName || c.store_name || (c.info && c.info.name) || '').trim();
     if (sid && (sid === targetId || sid.toLowerCase() === lowerId)) return true;
-    if (sname && (sname === targetId || targetId.includes(sname) || sname.includes(targetId))) return true;
+    if (sname && (sname === targetId || sname.toLowerCase() === lowerId)) return true;
+    if (sname && (targetId.includes(sname) || sname.includes(targetId))) return true;
     if (sid && (sid.includes(targetId) || targetId.includes(sid))) return true;
     return false;
   };
@@ -2783,21 +2830,29 @@ function findSpotInAllLocalStorage(spotId) {
   // 写真データ（dataUrl）を持つ候補を最優先で統合（Base64抜け落ちを完全防止！）
   let bestSpot = matchedList[0];
   for (const m of matchedList) {
-    const bestAssets = (bestSpot.assets && Array.isArray(bestSpot.assets)) ? bestSpot.assets : [];
-    const mAssets = (m.assets && Array.isArray(m.assets)) ? m.assets : [];
+    const getAssetsFromObj = (o) => {
+      const arr = [];
+      if (Array.isArray(o.assets)) arr.push(...o.assets);
+      if (Array.isArray(o.photos)) arr.push(...o.photos);
+      if (Array.isArray(o.images)) arr.push(...o.images);
+      return arr;
+    };
+    const bestAssets = getAssetsFromObj(bestSpot);
+    const mAssets = getAssetsFromObj(m);
     
     // 写真の dataUrl の有無と長さを比較
-    const bestHasDataUrl = bestAssets.some(a => a && (a.dataUrl || a.url));
-    const mHasDataUrl = mAssets.some(a => a && (a.dataUrl || a.url));
+    const bestHasDataUrl = bestAssets.some(a => a && (a.dataUrl || a.url || a.data_url || a.src));
+    const mHasDataUrl = mAssets.some(a => a && (a.dataUrl || a.url || a.data_url || a.src));
     
     if (!bestHasDataUrl && mHasDataUrl) {
       bestSpot = m;
     } else if (mHasDataUrl && bestHasDataUrl) {
       // 両方にある場合は、各アセットの dataUrl を補完
-      bestSpot.assets = bestAssets.map((ba, idx) => {
-        if (ba && ba.dataUrl) return ba;
+      const currentBest = Array.isArray(bestSpot.assets) ? bestSpot.assets : (Array.isArray(bestSpot.photos) ? bestSpot.photos : bestAssets);
+      bestSpot.assets = currentBest.map((ba, idx) => {
+        if (ba && (ba.dataUrl || ba.url)) return ba;
         const ma = mAssets.find(x => x && (x.asset_id === ba.asset_id || x.original_name === ba.original_name)) || mAssets[idx];
-        if (ma && ma.dataUrl) return { ...ba, dataUrl: ma.dataUrl };
+        if (ma && (ma.dataUrl || ma.url)) return { ...ba, dataUrl: ma.dataUrl || ma.url };
         return ba;
       });
     }
@@ -2832,7 +2887,16 @@ function findSpotInAllLocalStorage(spotId) {
         assets: []
       };
 
-      const rawSpotAssets = (s.assets && Array.isArray(s.assets)) ? s.assets : ((s.photos && Array.isArray(s.photos)) ? s.photos : []);
+      const rawSpotAssets = [];
+      if (Array.isArray(s.assets)) rawSpotAssets.push(...s.assets);
+      if (Array.isArray(s.photos)) rawSpotAssets.push(...s.photos);
+      if (Array.isArray(s.images)) rawSpotAssets.push(...s.images);
+      if (Array.isArray(s.video_plans)) {
+        s.video_plans.forEach(vp => {
+          if (Array.isArray(vp.images)) rawSpotAssets.push(...vp.images);
+          if (Array.isArray(vp.assets)) rawSpotAssets.push(...vp.assets);
+        });
+      }
       const spotAssets = filterDummySpotAssets(rawSpotAssets);
 
       modalArea.innerHTML = `
@@ -2910,10 +2974,10 @@ function findSpotInAllLocalStorage(spotId) {
                 ` : `
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
                     ${spotAssets.map((ast, idx) => {
-                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
-                      const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || `写真 ${idx+1}`);
+                      const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || ast.data_url || ast.src || ast.image || '');
+                      const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || ast.fileName || ast.name || `写真 ${idx+1}`);
                       const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
-                      const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/')));
+                      const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/') || src.startsWith('blob:')));
                       return `
                         <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
                           <div style="width: 100%; height: 78px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
