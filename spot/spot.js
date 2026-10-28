@@ -307,18 +307,27 @@ function findStoredSpotByToken(token) {
 // 画像圧縮ヘルパー（長辺640px・JPEG品質0.58に自動縮小し、Firestore 1MB制限およびlocalStorage容量超過を確実に防止）
 function compressSpotImage(file, maxDim = 640, quality = 0.58) {
   return new Promise((resolve) => {
-    // 3秒以上のハングを防止する安全タイマー
+    let resolved = false;
+    let rawDataUrl = '';
+
+    // スマホの高解像度写真処理を考慮し15秒確保。万一タイムアウトしても生写真データを返却！
     const timer = setTimeout(() => {
-      console.warn('⚠️ 画像圧縮タイムアウト。スキップして元データを使用します:', file.name);
-      resolve('');
-    }, 3000);
+      if (!resolved) {
+        resolved = true;
+        console.warn('⚠️ 画像圧縮タイムアウト。生データを使用します:', file.name);
+        resolve(rawDataUrl || '');
+      }
+    }, 15000);
 
     try {
       const reader = new FileReader();
       reader.onload = (e) => {
+        rawDataUrl = e.target.result || '';
         const img = new Image();
         img.onload = () => {
+          if (resolved) return;
           clearTimeout(timer);
+          resolved = true;
           try {
             let w = img.width;
             let h = img.height;
@@ -338,23 +347,30 @@ function compressSpotImage(file, maxDim = 640, quality = 0.58) {
             ctx.drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL('image/jpeg', quality));
           } catch (_) {
-            resolve(e.target.result || '');
+            resolve(rawDataUrl);
           }
         };
         img.onerror = () => {
+          if (resolved) return;
           clearTimeout(timer);
-          resolve(e.target.result || '');
+          resolved = true;
+          resolve(rawDataUrl);
         };
         img.src = e.target.result;
       };
       reader.onerror = () => {
+        if (resolved) return;
         clearTimeout(timer);
+        resolved = true;
         resolve('');
       };
       reader.readAsDataURL(file);
     } catch (_) {
-      clearTimeout(timer);
-      resolve('');
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        resolve('');
+      }
     }
   });
 }

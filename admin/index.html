@@ -2934,17 +2934,31 @@ function findSpotInAllLocalStorage(spotId) {
         assets: []
       };
 
-      const rawSpotAssets = [];
-      if (Array.isArray(s.assets)) rawSpotAssets.push(...s.assets);
-      if (Array.isArray(s.photos)) rawSpotAssets.push(...s.photos);
-      if (Array.isArray(s.images)) rawSpotAssets.push(...s.images);
+      // 🛡️ 写真アセットの収集と重複排除（同一写真が3重・4重に増殖するのを完全防止）
+      const collectedAssets = [];
+      if (Array.isArray(s.assets) && s.assets.length > 0) {
+        collectedAssets.push(...s.assets);
+      } else if (Array.isArray(s.photos) && s.photos.length > 0) {
+        collectedAssets.push(...s.photos);
+      } else if (Array.isArray(s.images) && s.images.length > 0) {
+        collectedAssets.push(...s.images);
+      }
       if (Array.isArray(s.video_plans)) {
         s.video_plans.forEach(vp => {
-          if (Array.isArray(vp.images)) rawSpotAssets.push(...vp.images);
-          if (Array.isArray(vp.assets)) rawSpotAssets.push(...vp.assets);
+          const vpList = Array.isArray(vp.assets) && vp.assets.length > 0 ? vp.assets : (Array.isArray(vp.images) ? vp.images : []);
+          vpList.forEach(vImg => {
+            if (!vImg) return;
+            const vName = vImg.original_name || vImg.fileName || vImg.name || '';
+            const exists = collectedAssets.some(ca => {
+              if (!ca) return false;
+              const caName = ca.original_name || ca.fileName || ca.name || '';
+              return (ca.asset_id && vImg.asset_id && ca.asset_id === vImg.asset_id) || (caName && vName && caName === vName);
+            });
+            if (!exists) collectedAssets.push(vImg);
+          });
         });
       }
-      const spotAssets = filterDummySpotAssets(rawSpotAssets);
+      const spotAssets = filterDummySpotAssets(collectedAssets);
 
       modalArea.innerHTML = `
         <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.75); backdrop-filter:blur(3px); z-index:9999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) { const a = document.getElementById('goen-modal-area'); if(a) a.innerHTML = ''; }">
@@ -3000,23 +3014,14 @@ function findSpotInAllLocalStorage(spotId) {
                   <strong style="color: #1e293b; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
                     <span>📸</span> 施設・店舗の写真素材
                     <span style="font-size: 11px; background: ${spotAssets.length > 0 ? '#e3fcef' : '#fff1f2'}; color: ${spotAssets.length > 0 ? '#006644' : '#be123c'}; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
-                      ${spotAssets.length > 0 ? `登録済: ${spotAssets.length} 枚` : '画像未登録'}
+                      ${spotAssets.length > 0 ? `登録済: ${spotAssets.length} 枚` : '写真未登録'}
                     </span>
                   </strong>
-                  <label style="background: #0052cc; color: #fff; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(0,82,204,0.3);">
-                    <span>➕ 写真を追加・登録</span>
-                    <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id || spotId)}', event)">
-                  </label>
                 </div>
 
                 ${spotAssets.length === 0 ? `
                   <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 14px; text-align: center;">
-                    <p style="margin: 0 0 6px; font-size: 13px; color: #c2410c; font-weight: 800;">⚠️ 画像が登録されていません</p>
-                    <p style="margin: 0 0 10px; font-size: 12px; color: #7c2d12;">紹介ショート動画の制作やAI魅力解析に使用する店舗外観・内観・料理・商品などの写真素材を登録してください。</p>
-                    <label style="background: #ea580c; color: #fff; font-weight: 800; font-size: 12px; padding: 7px 18px; border-radius: 6px; cursor: pointer; display: inline-block; box-shadow: 0 2px 6px rgba(234,88,12,0.3);">
-                      📁 画像ファイルを選択して登録
-                      <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id || spotId)}', event)">
-                    </label>
+                    <p style="margin: 0; font-size: 13px; color: #c2410c; font-weight: 700;">⚠️ 写真素材は登録されていません</p>
                   </div>
                 ` : `
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
@@ -3044,28 +3049,25 @@ function findSpotInAllLocalStorage(spotId) {
 
                       const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/') || src.startsWith('blob:')));
                       return `
-                        <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
-                          <div style="width: 100%; height: 82px; overflow: hidden; border-radius: 4px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
+                        <div style="background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;">
+                          <div style="width: 100%; height: 96px; overflow: hidden; border-radius: 6px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
                             ${hasImage ? `
-                              <img src="${escapeHtmlSafe(src)}" alt="${escapeHtmlSafe(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" onclick="window.previewSpotPhotoModal(this.src, '${escapeHtmlSafe(name)}', '${escapeHtmlSafe(ast.comment || ast.caption || '')}')" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" title="クリックで写真・画像を拡大表示">
+                              <img src="${escapeHtmlSafe(src)}" alt="${escapeHtmlSafe(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" onclick="window.previewSpotPhotoModal(this.src, '${escapeHtmlSafe(name)}', '${escapeHtmlSafe(ast.comment || ast.caption || '')}')" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" title="クリックで大画面拡大表示">
                               <div style="display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; color:#64748b; font-size:10px; padding:4px;">
-                                <span style="font-size:18px;">📷</span>
-                                <span style="font-size:9px; font-weight:700;">画像ロード中</span>
+                                <span style="font-size:20px;">📷</span>
+                                <span style="font-size:10px; font-weight:700;">写真素材</span>
                               </div>
                             ` : `
-                              <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f0fdf4; color:#166534; padding:4px; border: 1.5px solid #86efac; border-radius: 4px;" title="登録写真（クラウド待避中）">
-                                <span style="font-size:18px; margin-bottom:1px;">📷</span>
-                                <span style="font-size:9.5px; font-weight:800; line-height:1.1; color:#15803d;">写真登録済み</span>
-                                <label style="margin:3px 0 0; font-size:9px; color:#fff; background:#0052cc; padding:2px 7px; border-radius:4px; cursor:pointer; font-weight:700; box-shadow:0 1px 3px rgba(0,82,204,0.3); display:inline-flex; align-items:center; gap:2px;">
-                                  <span>選択</span>
-                                  <input type="file" accept="image/*" style="display:none;" onchange="window.handleSpotPhotoReplace('${escapeHtmlSafe(s.spot_id || spotId)}', '${escapeHtmlSafe(String(astId))}', event)">
-                                </label>
+                              <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f0fdf4; color:#166534; padding:6px; border: 1px solid #86efac; border-radius: 6px;" title="登録写真素材">
+                                <span style="font-size:24px; margin-bottom:2px;">📷</span>
+                                <span style="font-size:11px; font-weight:800; color:#15803d;">登録写真素材</span>
                               </div>
                             `}
                           </div>
-                          <div style="font-size: 10.5px; font-weight: 700; color: #1e293b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtmlSafe(name)}">${escapeHtmlSafe(name)}</div>
-${(ast.comment || ast.caption) ? `<div style="font-size: 9.5px; color: #166534; background: #f0fdf4; border-radius: 3px; padding: 2px 4px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtmlSafe(ast.comment || ast.caption)}">${escapeHtmlSafe(ast.comment || ast.caption)}</div>` : ''}
-                          <button type="button" onclick="window.handleSpotPhotoDelete('${escapeHtmlSafe(s.spot_id || spotId)}', '${escapeHtmlSafe(String(astId))}')" style="position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; line-height: 18px; text-align: center; cursor: pointer; padding: 0;" title="この写真を削除">✕</button>
+                          <div style="margin-top: 6px;">
+                            <div style="font-size: 11px; font-weight: 700; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtmlSafe(name)}">${escapeHtmlSafe(name)}</div>
+                            ${(ast.comment || ast.caption) ? `<div style="font-size: 10px; color: #166534; background: #f0fdf4; border-radius: 4px; padding: 2px 6px; margin-top: 4px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtmlSafe(ast.comment || ast.caption)}">💬 ${escapeHtmlSafe(ast.comment || ast.caption)}</div>` : ''}
+                          </div>
                         </div>
                       `;
                     }).join('')}
