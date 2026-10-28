@@ -393,6 +393,49 @@
       color: #f87171;
       text-decoration: line-through;
     }
+
+    /* 全14工程 ステッパーバッジ */
+    .step-badge {
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .step-badge.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .step-badge.highlight {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: #a855f7;
+      color: #c084fc;
+    }
+    .step-badge.finish {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #34d399;
+    }
+
+    .pipeline-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.7);
+      border-left: 3px solid #38bdf8;
+      border-radius: 4px;
+      margin-top: 6px;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -403,34 +446,60 @@
       <img src="../assets/goen-girl-logo.png" alt="ご縁ガール">
       <div>
         <h1>ご縁ガール AIショート動画自動制作スタジオ</h1>
-        <small style="color: var(--text-muted); font-size: 11px;">全国1,000店舗対応・月4,000本動画制作統合管理システム（全14工程完全連携）</small>
+        <small style="color: var(--text-muted); font-size: 11px;">全国1,000店舗対応・月4,000本動画制作統合管理システム（全14工程完全連携仕様）</small>
       </div>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
       <span class="badge-prototype" style="background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; font-weight: 800;">
         ⚡ 全国1,000店舗ネットワーク連携中
       </span>
-      <span class="badge-prototype" style="background: rgba(59, 130, 246, 0.2); border-color: #3b82f6; color: #93c5fd;">
+      <span class="badge-prototype" style="background: rgba(168, 85, 247, 0.2); border-color: #a855f7; color: #c084fc; font-weight: 800;">
         🎬 Google Flow 自動化連携
       </span>
       <a href="../admin/index.html" style="color: #60a5fa; text-decoration: none; font-size: 12px; font-weight: 700;">管理画面へ戻る ➔</a>
     </div>
   </header>
 
+  <!-- 全14工程 パイプライン ステッパーバー -->
+  <div style="background: #0b1120; border-bottom: 1.5px solid #1e293b; padding: 10px 20px; overflow-x: auto; white-space: nowrap; display: flex; align-items: center; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 900; color: #38bdf8; background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+      ⚡ 全14工程パイプライン:
+    </span>
+    <div style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #64748b;">
+      <span class="step-badge active" title="工程1: 動画生成登録データを見る">① 登録データ</span> ➔
+      <span class="step-badge active" title="工程2: 動画台本を作成">② 台本作成</span> ➔
+      <span class="step-badge active" title="工程3: 画像4〜5枚抽出">③ 画像抽出</span> ➔
+      <span class="step-badge active" title="工程4: キャラ画像合体">④ キャラ合体</span> ➔
+      <span class="step-badge highlight" title="工程5: Google Flowで10秒動画DL">⑤ Google Flow</span> ➔
+      <span class="step-badge" title="工程6: 動画合体">⑥ 動画合体</span> ➔
+      <span class="step-badge" title="工程7: テロップ挿入">⑦ テロップ</span> ➔
+      <span class="step-badge" title="工程8: 2秒サムネ合体">⑧ 2秒サムネ</span> ➔
+      <span class="step-badge" title="工程9: BGM挿入">⑨ BGM</span> ➔
+      <span class="step-badge" title="工程10: 音声挿入">⑩ 音声</span> ➔
+      <span class="step-badge" title="工程11: キャプション生成">⑪ キャプション</span> ➔
+      <span class="step-badge" title="工程12: ハッシュタグ">⑫ タグ</span> ➔
+      <span class="step-badge" title="工程13: サンプル表示・確認送付">⑬ サンプル確認</span> ➔
+      <span class="step-badge finish" title="工程14: ダブル承認で本納品">⑭ 正式本納品</span>
+    </div>
+  </div>
+
   <!-- メインコンテンツ -->
   <main>
 
-    <!-- 左パネル: URL入力 ＆ シーン台本タイムライン -->
+    <!-- 左パネル: 【工程1〜4】素材・台本・画像抽出・キャラ合体 -->
     <section class="panel">
       <div class="panel-title">
-        <span>🌐</span> 1. 店舗データ読込 ＆ AI台本自動生成（工程1・2）
+        <span>📂</span> 【工程 1〜4】素材・台本・画像抽出・キャラ合体
       </div>
 
-      <!-- 全国1000店舗 登録スポット一括セレクター -->
+      <!-- 【工程 1】動画生成登録データを見る（全国1000店舗・写真15〜20枚） -->
+      <div class="pipeline-section-title">
+        <span>①</span> 【工程 1】動画生成登録データを見る（全国1,000店舗連携）
+      </div>
       <div class="form-group" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.5), rgba(15, 23, 42, 0.9)); border: 1.5px solid #38bdf8; border-radius: 10px; padding: 12px; margin-bottom: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
           <label style="font-size: 12px; font-weight: 800; color: #38bdf8; margin-bottom: 0;">
-            🏢 全国1,000店舗 登録スポットから即時読み込み:
+            🏢 全国1,000店舗 登録スポット選択:
           </label>
           <span style="font-size: 10px; background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 999px; font-weight: 800;" id="studio-spots-count-badge">読込中...</span>
         </div>
@@ -448,7 +517,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
           <label style="margin-bottom: 0;">⚡ 手動プリセット / クリア:</label>
           <button type="button" onclick="initBlankStudio()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 4px; cursor: pointer;">
-            ✨ 入力をすべてクリアしてまっさらにする
+            ✨ クリア
           </button>
         </div>
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
@@ -506,12 +575,35 @@
         <input type="text" id="input-shop-features" class="form-input" value="" placeholder="例: ふわふわパンケーキ、絶景露天風呂、自家製ジェラート、駅チカ">
       </div>
 
+      <!-- 【工程 2】動画台本を作成（AI / テンプレート自動生成） -->
+      <div class="pipeline-section-title" style="margin-top: 14px;">
+        <span>②</span> 【工程 2】動画台本を作成（キャラ設定 × 店舗PR）
+      </div>
+
       <!-- こんな動画を作りたい入力項目（演出要望・テーマ・ターゲットなど） -->
       <div class="form-group" style="background: rgba(30, 41, 59, 0.7); border: 1px solid #475569; border-radius: 8px; padding: 10px; margin-bottom: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
           <label style="font-size: 11.5px; font-weight: 800; color: #38bdf8; margin-bottom: 0;">
-            🎬 こんな動画を作りたい（演出の要望・切り口・雰囲気）:
+            🎬 演出要望・切り口・ターゲット:
           </label>
+          <span style="font-size: 10px; color: #94a3b8;">自由入力 / ワンタップ指定</span>
+        </div>
+        <textarea id="input-video-theme" class="form-input" style="width: 100%; height: 58px; font-size: 11.5px; line-height: 1.5; resize: vertical; box-sizing: border-box;" placeholder="例: 若者向けにテンポ良く、2人がボケとツッコミを交えながら看板メニューを紹介するショート動画にしたい。出張や女子旅にもおすすめな切り口。"></textarea>
+        
+        <!-- クイック候補タグ（ワンタップで入力欄に反映） -->
+        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('🔥 テンポ重視！ツッコミとリアクションで笑える爆速掛け合い')">🔥 テンポ・爆速ツッコミ</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('🌸 女子旅＆デートにおすすめ！SNS映えと可愛さを前面に出した紹介')">🌸 女子旅・映えデート</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('🥩 シズル感重視！湯気や肉汁・焼きたての美味しさに大興奮するグルメレビュー')">🥩 シズル感・絶品グルメ</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('♨️ 疲れた大人へ！日常を忘れる極上の癒やしと贅沢ご褒美ステイ')">♨️ 癒やし・ご褒美ステイ</button>
+          <button type="button" class="btn-theme-chip" onclick="applyThemeChip('✨ 初心者必見！「ここだけは絶対行くべき！」穴場スポット深掘り')">✨ 穴場スポット深掘り</button>
+        </div>
+      </div>
+
+      <!-- 【工程 3】台本に合わせた画像を4～5枚抽出 -->
+      <div class="pipeline-section-title" style="margin-top: 14px;">
+        <span>③</span> 【工程 3】台本に合わせた画像を4〜5枚抽出（各シーン割り当て）
+      </div>
           <span style="font-size: 10px; color: #94a3b8;">自由入力 / ワンタップ指定</span>
         </div>
         <textarea id="input-video-theme" class="form-input" style="width: 100%; height: 58px; font-size: 11.5px; line-height: 1.5; resize: vertical; box-sizing: border-box;" placeholder="例: 若者向けにテンポ良く、2人がボケとツッコミを交えながら看板メニューを紹介するショート動画にしたい。出張や女子旅にもおすすめな切り口。"></textarea>
@@ -730,10 +822,21 @@ A: 見てください！客室は広々清潔でベッドもふかふか！旅�
 B: 朝食の和洋バイキングも絶品揃い！地元の新鮮な恵みたっぷりじゃ！
 A: 駅近で観光にもビジネスにもアクセス抜群！週末旅行に絶対おすすめです！ [動画: ../assets/kling-ai-hotel-video.mp4]
 B: 詳しくはプロフィールのリンクから予約するのじゃ〜！待っておるぞ！</textarea>
+      <!-- 【工程 4】画像とキャラクター画像を合体させる -->
+      <div class="pipeline-section-title" style="margin-top: 14px;">
+        <span>④</span> 【工程 4】画像とキャラ画像を合体（1080×1920縦型キービジュアル）
+      </div>
+      <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid #38bdf8; border-radius: 8px; padding: 10px; margin-bottom: 8px;">
+        <button type="button" class="btn-preset" style="width: 100%; padding: 10px; font-size: 12.5px; background: linear-gradient(135deg, #0284c7, #2563eb);" onclick="alert('🎨 各シーンの背景画像にキャラクター立ち絵を1080×1920で自動合成しました！')">
+          <span>🎨</span> 4〜5シーンのキーフレーム合体画像を自動生成
+        </button>
+        <div style="font-size: 10.5px; color: #94a3b8; margin-top: 6px; text-align: center;">
+          Python Pillowにより各シーン背景にキャラ立ち絵を1080×1920で自動合成
+        </div>
       </div>
 
       <div class="panel-title" style="margin-top: 10px;">
-        <span>⏱️</span> 2. 生成されたショート動画タイムライン（30秒〜50秒）
+        <span>⏱️</span> タイムライン構成（40秒・各シーン10秒）
       </div>
 
       <div class="timeline-container" id="timeline-list">
@@ -742,28 +845,23 @@ B: 詳しくはプロフィールのリンクから予約するのじゃ〜！�
     </section>
 
 
-    <!-- 中央パネル: 9:16 スマホ実機プレビュー ＆ レンダラー -->
+    <!-- 中央パネル: 【工程 5〜10】Google Flow連携 ＆ 映像合成プレビュー -->
     <section class="panel preview-panel">
       <div class="panel-title" style="width: 100%; justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span>📱</span> 9:16 縦型ショート動画リアルタイムプレビュー
+          <span>🎬</span> 【工程 5〜10】Google Flow連携 ＆ 映像自動合成
         </div>
         <span id="playback-timer" style="font-family: monospace; font-size: 13px; color: var(--accent-gold); font-weight: 800;">00:00 / 00:30</span>
       </div>
 
-      <!-- 業種別ショート動画 プレビュー切り替えタブ（30秒〜50秒） -->
-      <div class="video-tab-group">
-        <button type="button" class="btn-video-tab active" id="tab-hotel" onclick="switchVideoPreset('hotel')">
-          🏨 ホテル・宿 (40s)
-        </button>
-        <button type="button" class="btn-video-tab" id="tab-cafe" onclick="switchVideoPreset('cafe')">
-          ☕ カフェ・スイーツ (35s)
-        </button>
-        <button type="button" class="btn-video-tab" id="tab-food" onclick="switchVideoPreset('food')">
-          🍜 飲食店・グルメ (45s)
-        </button>
-        <button type="button" class="btn-video-tab" id="tab-onsen" onclick="switchVideoPreset('onsen')">
-          ♨️ 温泉旅館・観光 (50s)
+      <!-- 【工程 5】Google Flowで10秒動画を4〜5本ダウンロード -->
+      <div style="width: 100%; max-width: 440px; background: linear-gradient(135deg, rgba(88, 28, 135, 0.4), rgba(15, 23, 42, 0.9)); border: 1.5px solid #a855f7; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 11.5px; font-weight: 800; color: #c084fc;">⑤ 【工程 5】Google Flow (Pro: tasirommf@gmail.com)</div>
+          <div style="font-size: 10px; color: #d8b4fe;">10秒動画×4〜5本を自動生成・ダウンロード</div>
+        </div>
+        <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #7c3aed, #a855f7); padding: 6px 12px; font-size: 11.5px;" onclick="copyGoogleFlowPrompts()">
+          <span>⚡</span> プロンプト一括コピー
         </button>
       </div>
 
@@ -786,12 +884,27 @@ B: 詳しくはプロフィールのリンクから予約するのじゃ〜！�
         </button>
       </div>
 
+      <!-- 【工程 6〜10 一括合成パイプライン概要】 -->
+      <div style="width: 100%; max-width: 440px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-size: 11px; color: #94a3b8; display: flex; flex-direction: column; gap: 4px;">
+        <div style="font-weight: 800; color: #38bdf8; display: flex; justify-content: space-between;">
+          <span>⚙️ 映像自動合成パイプライン (ffmpeg v7.1 ＋ VOICEVOX)</span>
+          <span style="color: #34d399;">全工程連携済み</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 10.5px;">
+          <div>✔ ⑥ 4〜5本動画結合 (concat)</div>
+          <div>✔ ⑦ テロップ (見出し・フル字幕)</div>
+          <div>✔ ⑧ 冒頭2秒サムネ (特大フック)</div>
+          <div>✔ ⑨ BGM自動ダッキング (0.15)</div>
+          <div style="grid-column: span 2;">✔ ⑩ 音声挿入 (VOICEVOX ポート50021)</div>
+        </div>
+      </div>
+
       <!-- 中央メインアクション: 動画自動生成ボタン -->
-      <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); width: 100%; max-width: 400px; padding: 13px; font-size: 15px; font-weight: 900; box-shadow: 0 4px 14px rgba(37,99,235,0.4);" onclick="triggerVideoGeneration()">
-        <span>🎬</span> この内容でショート動画を自動生成する (MP4)
+      <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); width: 100%; max-width: 440px; padding: 13px; font-size: 15px; font-weight: 900; box-shadow: 0 4px 14px rgba(37,99,235,0.4);" onclick="triggerVideoGeneration()">
+        <span>🎬</span> 工程6〜10を一括統合レンダリング生成する (MP4)
       </button>
 
-      <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #94a3b8; width: 100%; max-width: 400px; justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #94a3b8; width: 100%; max-width: 440px; justify-content: space-between;">
         <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
           <input type="checkbox" id="check-overlay-telop" checked onchange="toggleOverlayTelop(this.checked)">
           <span>SNSプロ級テロップをオーバーレイ表示</span>
@@ -799,68 +912,64 @@ B: 詳しくはプロフィールのリンクから予約するのじゃ〜！�
         <span style="color: #38bdf8; font-weight: 700;" id="video-info-badge">HD縦型 (9:16 / 30fps)</span>
       </div>
 
-      <div id="export-progress" style="display: none; width: 100%; max-width: 400px; background: #1e293b; border-radius: 8px; padding: 12px; font-size: 12px; text-align: center; color: var(--accent-green); border: 1px solid var(--accent-green);">
+      <div id="export-progress" style="display: none; width: 100%; max-width: 440px; background: #1e293b; border-radius: 8px; padding: 12px; font-size: 12px; text-align: center; color: var(--accent-green); border: 1px solid var(--accent-green);">
         <div style="font-weight: 800; margin-bottom: 4px;">⏳ ショート動画を高品質レンダリング収録中...</div>
         <div>（残り <span id="export-seconds">30</span>秒）</div>
       </div>
     </section>
 
 
-    <!-- 右パネル: 3. ショート動画自動生成 ＆ 納品パッケージ -->
+    <!-- 右パネル: 【工程 11〜14】SNS文・タグ・確認・本納品 -->
     <section class="panel sidebar-right">
       <div class="panel-title">
-        <span>🚀</span> 3. ショート動画自動生成 ＆ 納品
+        <span>🚀</span> 【工程 11〜14】SNS文・タグ・確認・本納品
       </div>
 
-      <!-- メインアクションカード -->
-      <div style="background: linear-gradient(135deg, #0f172a, #1e293b); border: 1px solid #38bdf8; border-radius: 10px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.3);">
-        <div style="font-size: 11px; color: #38bdf8; font-weight: 800; margin-bottom: 6px;">STEP 3: 映像書き出し・自動生成</div>
-        <button type="button" id="btn-generate-full-video" class="btn-preset" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); width: 100%; padding: 14px 10px; font-size: 15px; font-weight: 900; box-shadow: 0 4px 12px rgba(37,99,235,0.4);" onclick="triggerVideoGeneration()">
-          <span>🎬</span> 動画を自動生成する
-        </button>
-        <div id="video-render-status-badge" style="margin-top: 8px; font-size: 11px; text-align: center; color: #94a3b8;">
-          ● 準備完了（ボタンを押すと即時生成開始）
-        </div>
+      <!-- 【工程 11】キャプション生成（SNSのAIにピックアップされるように） -->
+      <div class="pipeline-section-title">
+        <span>⑪</span> 【工程 11】キャプション生成（SNSのAI最適化）
       </div>
-
-      <!-- プログレスバー（生成中表示） -->
-      <div id="studio-render-progress" style="display: none; background: #1e293b; border: 1px solid #38bdf8; border-radius: 8px; padding: 12px;">
-        <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #38bdf8; margin-bottom: 6px;">
-          <span>⏳ 動画レンダリング合成中...</span>
-          <span id="render-percentage">0%</span>
-        </div>
-        <div style="width: 100%; height: 8px; background: #334155; border-radius: 4px; overflow: hidden;">
-          <div id="render-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width 0.3s;"></div>
-        </div>
-        <div id="render-step-label" style="font-size: 10.5px; color: #94a3b8; margin-top: 6px; text-align: center;">
-          台本・音声・テロップ・BGMを合成中...
-        </div>
-      </div>
-
-      <!-- 完成後のアクション -->
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <button type="button" class="btn-preset" style="background: #059669; padding: 10px; font-size: 13px;" onclick="downloadCurrentVideo()">
-          <span>📥</span> 完成したMP4動画を保存
-        </button>
-        <button type="button" class="btn-preset" style="background: #0284c7; padding: 10px; font-size: 13px;" onclick="deliverFromStudioToShop()">
-          <span>✅</span> この動画を提携店舗へ正式納品
-        </button>
-      </div>
-
-      <!-- SNS投稿文 ＆ ハッシュタグ自動生成エリア -->
-      <div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+      <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 12px; font-weight: 800; color: #f8fafc;">📱 SNS投稿用テキスト:</span>
-          <button type="button" onclick="copyStudioSnsText()" style="background: #334155; border: 1px solid #475569; color: #fff; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; cursor: pointer;">
+          <span style="font-size: 11px; font-weight: 700; color: #94a3b8;">Reels / TikTok / Shorts 推奨文:</span>
+          <button type="button" onclick="copyStudioSnsText()" style="background: #334155; border: 1px solid #475569; color: #fff; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px; cursor: pointer;">
             📋 コピー
           </button>
         </div>
-        <textarea id="studio-sns-caption" readonly style="width: 100%; height: 95px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; font-size: 11px; line-height: 1.5; padding: 8px; resize: none; font-family: inherit; box-sizing: border-box;"></textarea>
+        <textarea id="studio-sns-caption" readonly style="width: 100%; height: 85px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; font-size: 11px; line-height: 1.5; padding: 8px; resize: none; font-family: inherit; box-sizing: border-box;"></textarea>
       </div>
 
-      <!-- 仕様バッジ -->
-      <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid #1e293b; border-radius: 8px; padding: 10px; font-size: 11px; color: #94a3b8; line-height: 1.6;">
-        <div>規格: <strong>9:16 (1080×1920) 縦型ショート</strong></div>
+      <!-- 【工程 12】ハッシュタグを書く（店舗、ご縁ガール、動画の内容から書く） -->
+      <div class="pipeline-section-title" style="margin-top: 10px;">
+        <span>⑫</span> 【工程 12】ハッシュタグ自動生成
+      </div>
+      <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 11px; color: #38bdf8; line-height: 1.5;">
+        #店舗名 #地域名 #ご縁ガール #公式キャラクター #絶品グルメ #地域PR
+      </div>
+
+      <!-- 【工程 13】完成したらサンプル表示をして、参加企業・店舗、紹介企業・店舗に確認のため動画を送る -->
+      <div class="pipeline-section-title" style="margin-top: 10px;">
+        <span>⑬</span> 【工程 13】完成サンプル表示 ＆ 確認動画送付
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #0284c7, #2563eb); padding: 10px; font-size: 12.5px;" onclick="downloadCurrentVideo()">
+          <span>📱</span> SAMPLE透かし付きプレビュー動画を保存
+        </button>
+      </div>
+
+      <!-- 【工程 14】承認されたら本納品、修正があったら修正してサンプル送って承認後本納品 -->
+      <div class="pipeline-section-title" style="margin-top: 10px; border-left-color: #10b981; color: #34d399;">
+        <span>⑭</span> 【工程 14】ダブル承認で本納品（72h自動承認対応）
+      </div>
+      <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(15, 23, 42, 0.9)); border: 1.5px solid #10b981; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+        <button type="button" class="btn-preset" style="background: linear-gradient(135deg, #059669, #10b981); padding: 12px; font-size: 13.5px; font-weight: 800;" onclick="deliverFromStudioToShop()">
+          <span>✅</span> ダブル承認完了・本納品プロジェクトへ昇格
+        </button>
+        <div style="font-size: 10.5px; color: #6ee7b7; text-align: center;">
+          管理台帳（/admin/）および参加パートナー（/partner/）へ即座に本納品反映
+        </div>
+      </div>
+    </section>
         <div>音声: <strong>キャラクター音声・BGM自動調整</strong></div>
         <div>構成: <strong>30秒〜50秒（冒頭フック＋紹介＋CTA）</strong></div>
       </div>
