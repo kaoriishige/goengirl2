@@ -25,7 +25,7 @@ const REFERENCE_VIDEOS = {
     title: '🌸 【那須塩原】狩野みるく が紹介するショート動画',
     desc: '親しみ・元気・観光拠点・ホテル・カフェ・レジャー向けPRスタイル',
     badge: '提携店舗配信モデル',
-    src: '../assets/karino-milk-reference-web.mp4',
+    src: '../assets/那須ミッドシティホテル１.mp4',
     poster: '../assets/karino_milk_official.png',
     charName: '狩野みるく'
   },
