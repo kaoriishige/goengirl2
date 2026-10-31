@@ -2546,12 +2546,12 @@
   <script src="js/video_constants.js?v=20261026_video_fix_v9"></script>
   <script src="js/video_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/voice_talent_manager.js?v=20261026_video_fix_v9"></script>
-  <script src="js/goen_network_manager.js?v=20261031_cloud_display"></script>
+  <script src="js/goen_network_manager.js?v=20261031_delete_sync"></script>
   <script src="js/illustrator_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/municipality_character_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/ai_costume_studio.js?v=20261026_video_fix_v9"></script>
   <script src="js/pipeline_15steps_manager.js?v=20261026_video_fix_v9"></script>
-  <script src="js/cloud_data_manager.js?v=20261026_video_fix_v9"></script>
+  <script src="js/cloud_data_manager.js?v=20261031_delete_sync"></script>
   <script src="js/goen_qr_engine.js?v=20261026_video_fix_v9"></script>
   <script src="js/panel_design_studio.js?v=20261026_video_fix_v9"></script>
   <script src="admin.js?v=20261026_video_fix_v9"></script>
@@ -3364,7 +3364,13 @@ function findSpotInAllLocalStorage(spotId) {
           if (db) {
             let cleanSpot;
             try { cleanSpot = JSON.parse(JSON.stringify(finalTargetSpot)); } catch (_) { cleanSpot = { ...finalTargetSpot }; }
-            await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
+            await db.runTransaction(async transaction => {
+              const master = await transaction.get(db.collection('shared_network_spots').doc('master'));
+              if (master.exists && (master.data().deleted_ids || []).includes(cleanSpot.spot_id)) {
+                throw new Error('削除済みの店舗には写真を追加できません。');
+              }
+              transaction.set(db.collection('shared_network_spots').doc(cleanSpot.spot_id), cleanSpot, { merge: true });
+            });
             console.log(`☁️ [Firestore直接保存成功] ${cleanSpot.name} (${cleanSpot.spot_id}) の写真（${newAssets.length}枚追加）をFirestoreへ永続保存完了`);
           } else if (typeof saveSpotToCloud === 'function') {
             await saveSpotToCloud(finalTargetSpot);

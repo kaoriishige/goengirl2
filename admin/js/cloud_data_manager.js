@@ -39,12 +39,13 @@
 
     loadLocalSpotsFallback() {
       try {
+        const deleted = typeof getDeletedSpotIds === 'function' ? getDeletedSpotIds() : [];
+        this.data.networkSpots = this.data.networkSpots.filter(spot => !deleted.includes(spot.spot_id || spot.docId));
         const raw = localStorage.getItem('goen_spot_registrations_v1');
-        if (!raw) return;
-        const spots = JSON.parse(raw);
+        const spots = typeof getLocalSpotRegistrations === 'function' ? getLocalSpotRegistrations() : JSON.parse(raw || '[]');
         if (!Array.isArray(spots)) return;
         spots.forEach(ls => {
-          if (!ls || ls.spot_id === 'master' || ls.spot_id === 'FAC_C001' || ls.spot_id === 'C001') return;
+          if (!ls || deleted.includes(ls.spot_id) || ls.spot_id === 'master' || ls.spot_id === 'FAC_C001' || ls.spot_id === 'C001') return;
           const exists = this.data.networkSpots.some(s => 
             (ls.spot_id && s.spot_id === ls.spot_id) || 
             (ls.spot_id && s.docId === ls.spot_id) ||
@@ -151,7 +152,11 @@
       db.collection('shared_network_spots').onSnapshot((snap) => {
         const list = [];
         snap.forEach(doc => {
-          if (doc.id === 'master') return; // メタデータドキュメントを除外
+          if (doc.id === 'master') {
+            const deleted = doc.data().deleted_ids || [];
+            if (typeof recordDeletedSpotId === 'function') deleted.forEach(recordDeletedSpotId);
+            return;
+          }
           list.push({ docId: doc.id, ...doc.data() });
         });
         this.data.networkSpots = list;
@@ -579,38 +584,25 @@
 
       let firestoreDeleted = false;
       try {
-        if (db && collectionName) {
+        if (category === 'spots') {
+          await window.deleteNetworkSpotsFromCloud([docId]);
+          firestoreDeleted = true;
+        } else if (db && collectionName) {
           await db.collection(collectionName).doc(docId).delete();
           firestoreDeleted = true;
           console.log(`[CloudDataManager] Firestore ${collectionName}/${docId} を完全削除しました`);
         }
       } catch (err) {
         console.warn(`[CloudDataManager] Firestore削除警告:`, err.message);
+        if (category === 'spots') {
+          alert('クラウドからの削除を完了できませんでした。再度削除してください。\n' + err.message);
+          return;
+        }
       }
 
       // カテゴリごとのローカルストレージ連動クリーンアップ
       if (category === 'spots') {
-        try {
-          const raw = localStorage.getItem('goen_spot_registrations_v1');
-          if (raw) {
-            let spots = JSON.parse(raw);
-            spots = spots.filter(s => s.spot_id !== docId && s.docId !== docId);
-            localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
-          }
-          if (typeof recordDeletedSpotId === 'function') {
-            recordDeletedSpotId(docId);
-          }
-          // masterドキュメント内の配列からも除外して更新
-          if (typeof saveSpotRegistrationsToCloud === 'function') {
-            const rawCurrent = localStorage.getItem('goen_spot_registrations_v1');
-            const curSpots = rawCurrent ? JSON.parse(rawCurrent) : [];
-            await saveSpotRegistrationsToCloud(curSpots);
-          }
-          // ご縁ネットワーク一覧再描画
-          if (typeof renderLocalRegisteredSpotsSection === 'function') {
-            renderLocalRegisteredSpotsSection();
-          }
-        } catch (_) {}
+        if (typeof renderLocalRegisteredSpotsSection === 'function') renderLocalRegisteredSpotsSection();
       } else if (category === 'applications') {
         try {
           if (typeof store !== 'undefined' && store.data && Array.isArray(store.data.applications)) {
@@ -653,14 +645,7 @@
 
       let deletedCount = 0;
 
-      // 1. master ドキュメントの削除
-      try {
-        await db.collection('shared_network_spots').doc('master').delete();
-        deletedCount++;
-        console.log("🧹 [CleanUp] shared_network_spots/master をクリーンアップ");
-      } catch (e) {
-        console.warn("master削除スキップ:", e);
-      }
+      // master の削除済みIDは復活防止に必要なため保持する。
 
       // 2. shared_network_spots 内の重複（同一名）整理
       try {
@@ -669,10 +654,7 @@
         const toDeleteDocs = [];
 
         snap.forEach(doc => {
-          if (doc.id === 'master') {
-            toDeleteDocs.push(doc.id);
-            return;
-          }
+          if (doc.id === 'master') return;
           const d = doc.data();
           const name = (d.name || '').trim();
           if (!name) {
@@ -699,10 +681,9 @@
           }
         });
 
-        for (const docId of toDeleteDocs) {
-          await db.collection('shared_network_spots').doc(docId).delete();
-          deletedCount++;
-          console.log(`🧹 [CleanUp] 重複スポット shared_network_spots/${docId} 削除完了`);
+        if (toDeleteDocs.length > 0) {
+          await window.deleteNetworkSpotsFromCloud(toDeleteDocs);
+          deletedCount += toDeleteDocs.length;
         }
       } catch (err) {
         console.error("重複整理エラー:", err);

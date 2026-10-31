@@ -6,6 +6,7 @@
  */
 
 const SPOT_STORAGE_KEY = 'goen_spot_registrations_v1';
+const deletedCloudSpotIds = new Set();
 const MAX_IMAGE_ASSETS = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -84,7 +85,7 @@ function getStoredSpots() {
     const raw = localStorage.getItem(SPOT_STORAGE_KEY);
     let spots = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(spots)) spots = [];
-    spots = spots.filter(s => s && s.name !== 'Success Shoken');
+    spots = spots.filter(s => s && s.name !== 'Success Shoken' && !deletedCloudSpotIds.has(s.spot_id));
     return spots;
   } catch (e) {
     console.error('紹介先スポットDB読み込みエラー:', e);
@@ -143,8 +144,7 @@ async function saveStoredSpotToCloud(spotRecord) {
       db = getDb();
     }
     if (!db) {
-      console.warn('⚠️ [SpotCloud] Firestore SDK未初期化のためクラウド保存を保留/オフライン継続');
-      return;
+      throw new Error('クラウドに接続できません。通信状態を確認してください。');
     }
 
     // 1. 個別ドキュメントとして確実に保存（上書き事故・競合・1MB制限を完全回避、写真Base64も完全格納）
@@ -152,7 +152,15 @@ async function saveStoredSpotToCloud(spotRecord) {
     
     // 試行関数（1回リトライ付き）
     const writeIndividual = async () => {
-      await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
+      await db.runTransaction(async transaction => {
+        const master = await transaction.get(db.collection('shared_network_spots').doc('master'));
+        const deleted = master.exists ? (master.data().deleted_ids || []) : [];
+        if (deleted.includes(cleanSpot.spot_id)) {
+          deletedCloudSpotIds.add(cleanSpot.spot_id);
+          throw new Error('この登録は運営により削除されています。新規登録ページから登録してください。');
+        }
+        transaction.set(db.collection('shared_network_spots').doc(cleanSpot.spot_id), cleanSpot, { merge: true });
+      });
     };
 
     try {
@@ -168,38 +176,22 @@ async function saveStoredSpotToCloud(spotRecord) {
     // 2. 後方互換のため master ドキュメントの配列にもマージ保存（写真除外の軽量化バージョン）
     try {
       const masterRef = db.collection('shared_network_spots').doc('master');
-      const masterDoc = await masterRef.get();
-      let spots = [];
-      let deletedIds = [];
-      if (masterDoc.exists) {
-        const mData = masterDoc.data() || {};
-        if (Array.isArray(mData.spots)) spots = mData.spots;
-        if (Array.isArray(mData.deleted_ids)) {
-          // 🛡️ 新規登録・更新された店舗はdeleted_idsから完全に除外してゾンビ誤ブロックを解除
-          deletedIds = mData.deleted_ids.filter(x => x !== cleanSpot.spot_id && x !== cleanSpot.name);
-        }
-      }
-      const existingIdx = spots.findIndex(s => s.spot_id === cleanSpot.spot_id);
-      const lightSpot = { ...cleanSpot, assets: (cleanSpot.assets || []).map(a => ({ asset_id: a.asset_id, original_name: a.original_name, caption: a.caption, slot: a.slot, comment: a.comment })) };
-      if (existingIdx >= 0) {
-        spots[existingIdx] = lightSpot;
-      } else {
+      await db.runTransaction(async transaction => {
+        const masterDoc = await transaction.get(masterRef);
+        const masterData = masterDoc.exists ? masterDoc.data() : {};
+        const deleted = masterData.deleted_ids || [];
+        if (deleted.includes(cleanSpot.spot_id)) return;
+        const spots = (masterData.spots || []).filter(spot => spot && !deleted.includes(spot.spot_id) && spot.spot_id !== cleanSpot.spot_id);
+        const lightSpot = { ...cleanSpot, assets: (cleanSpot.assets || []).map(asset => ({ asset_id: asset.asset_id, original_name: asset.original_name, caption: asset.caption, slot: asset.slot, comment: asset.comment })) };
         spots.unshift(lightSpot);
-      }
-      const updateData = {
-        spots: spots,
-        updated_at: new Date().toISOString(),
-        updated_by: 'spot_portal_individual'
-      };
-      if (masterDoc.exists && Array.isArray(masterDoc.data().deleted_ids)) {
-        updateData.deleted_ids = deletedIds;
-      }
-      await masterRef.set(updateData, { merge: true });
+        transaction.set(masterRef, JSON.parse(JSON.stringify({ spots, updated_at: new Date().toISOString(), updated_by: 'spot_portal_individual' })), { merge: true });
+      });
     } catch (mErr) {
       console.warn('⚠️ [SpotCloud] masterドキュメント更新スキップ（個別ドキュメント保存済み）:', mErr.message);
     }
   } catch (err) {
     console.error('❌ [SpotCloud] クラウド保存エラー:', err);
+    throw err;
   }
 }
 window.saveStoredSpotToCloud = saveStoredSpotToCloud;
@@ -259,6 +251,7 @@ function initSpotCloudRealtimeSync() {
     snapshot.forEach(doc => {
       const d = doc.data();
       if (doc.id === 'master') {
+        if (Array.isArray(d.deleted_ids)) d.deleted_ids.forEach(id => deletedCloudSpotIds.add(id));
         if (Array.isArray(d.spots)) {
           cloudSpots.push(...d.spots);
         }
@@ -267,7 +260,7 @@ function initSpotCloudRealtimeSync() {
       }
     });
 
-    if (cloudSpots.length > 0) {
+    {
       // 重複排除マージ
       const local = getStoredSpots();
       const map = new Map();
@@ -282,7 +275,7 @@ function initSpotCloudRealtimeSync() {
           map.set(s.spot_id, mergedItem);
         }
       });
-      const merged = Array.from(map.values()).filter(s => s && s.name !== 'Success Shoken');
+      const merged = Array.from(map.values()).filter(s => s && s.name !== 'Success Shoken' && !deletedCloudSpotIds.has(s.spot_id));
       try {
         localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(merged));
       } catch (_) {}
@@ -1710,6 +1703,7 @@ async function submitInvitationRegistration(event) {
     console.log('✅ [SpotRegistration] Firestoreへ写真付き登録データを100%確実に保存完了！');
   } catch (err) {
     console.warn('⚠️ クラウド保存待機警告:', err.message);
+    throw new Error('登録の送信を確認できませんでした。\n' + err.message);
   }
 
   // 【STEP 09 完了 ➔ STEP 10 自動連携】紹介元提携店舗の台帳およびパイプラインを自動前進

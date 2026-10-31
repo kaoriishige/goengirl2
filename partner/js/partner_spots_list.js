@@ -36,6 +36,7 @@ const DEFAULT_NETWORK_SEED_SPOTS = [];
 
 // 外部マスタ/クラウドからの非同期同期キャッシュ
 let remoteNetworkSpotsCache = [];
+const partnerDeletedCloudSpotIds = new Set();
 let hasFetchedRemoteSpots = false;
 
 async function syncNetworkSpotsFromMaster() {
@@ -193,6 +194,9 @@ function initPartnerCloudRealtimeSync() {
     });
     individualMap.forEach(d => cloudSpots.push(d));
 
+    deletedIds.forEach(id => partnerDeletedCloudSpotIds.add(id));
+    try { localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify([...new Set([...deletedIds, ...JSON.parse(localStorage.getItem('goen_spot_deleted_ids_v1') || '[]')])])) } catch (_) {}
+
     // ローカルの削除済みIDも統合
     try {
       const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
@@ -288,6 +292,7 @@ function getAllNetworkSpotsForPartner() {
     const id = String(s.spot_id || s.id || '');
     const name = String(s.name || s.storeName || '');
     
+    if (partnerDeletedCloudSpotIds.has(id)) return true;
     // 🛡️ 削除済みリストチェック（IDのみで判定）
     try {
       const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
