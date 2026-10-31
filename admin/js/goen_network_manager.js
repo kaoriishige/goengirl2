@@ -699,6 +699,9 @@ function renderGoenNetworkTab() {
   const container = document.getElementById('tab-goen-network');
   if (!container) return;
 
+  currentDrillPref = null;
+  currentDrillArea = null;
+  currentDrillSpotId = null;
   const demo = isGoenNetworkDemo();
   container.innerHTML = `
     <!-- ヘッダーバナー -->
@@ -877,7 +880,7 @@ function renderGoenNetworkTab() {
             <span style="font-size: 20px;">🗾</span> 全国ご縁ネットワーク：紹介先企業・店舗 階層検索＆登録管理
           </h3>
           <p class="card-subtitle" style="color: #42526e; margin-top: 4px; font-size: 12px;">
-            【全国対応】都道府県 ＞ 地域・エリア ＞ 施設名をクリックすると、提供された各種公式URL（HP・マップ・SNS）およびAI自動素材抽出ステータスを確認できます。
+            【全国対応】都道府県 ＞ 自治体（市区町村） ＞ 店舗名をクリックすると、提供された各種公式URL（HP・マップ・SNS）およびAI自動素材抽出ステータスを確認できます。
           </p>
         </div>
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -907,6 +910,8 @@ function renderGoenNetworkTab() {
       <div id="network-operations-content" style="font-size:13px; color:#6b778c; padding:8px 0;">運営キューを読み込み中...</div>
     </div>
 
+    <!-- 互換用の台帳DOM。画面表示は上の自治体別階層検索に一本化する。 -->
+    <div id="goen-legacy-flat-list" hidden>
     <!-- 検索フィルターバー -->
     <div class="card" style="margin-bottom: 16px; padding: 14px 18px;">
       <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
@@ -961,6 +966,8 @@ function renderGoenNetworkTab() {
           </tbody>
         </table>
       </div>
+    </div>
+
     </div>
 
     <!-- モーダル用プレースホルダー -->
@@ -1163,6 +1170,10 @@ function renderSpotsTable(spots) {
   const tbody = document.getElementById('goen-spots-tbody');
   const badge = document.getElementById('spots-count-badge');
   if (!tbody) return;
+  if (document.getElementById('goen-legacy-flat-list')?.hidden) {
+    tbody.innerHTML = '';
+    return;
+  }
 
   if (badge) badge.textContent = `全 ${spots.length} 施設`;
 
@@ -2449,7 +2460,7 @@ function deleteLocalSpotRegistration(spotId) {
 window.deleteLocalSpotRegistration = deleteLocalSpotRegistration;
 
 // ==========================================
-// メイン描画関数：ドリルダウンUI ＆ 常時最上部全件一覧
+// メイン描画関数：都道府県 → 自治体 → 店舗の階層表示
 // ==========================================
 function renderLocalRegisteredSpotsSection() {
   const container = document.getElementById('local-spot-registrations-container');
@@ -2539,7 +2550,7 @@ function renderLocalRegisteredSpotsSection() {
             <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
               🗾 都道府県から絞り込み検索
             </h4>
-            <span style="font-size: 12px; color: #5e6c84;">都道府県をクリックすると、その県内のエリア一覧へドリルダウンします。</span>
+            <span style="font-size: 12px; color: #5e6c84;">都道府県をクリックすると、その県内の自治体一覧へドリルダウンします。</span>
           </div>
           <div style="display: flex; gap: 8px;">
             <button class="btn btn-danger btn-sm" style="font-size: 11px;" onclick="clearAllGoenNetworkData()">
@@ -2611,7 +2622,7 @@ function renderLocalRegisteredSpotsSection() {
   }
 
   // ========================================================
-  // ステップ②：地域・エリアが未選択の場合（県内のエリア一覧を表示）
+  // ステップ②：自治体（市区町村）が未選択の場合（県内の自治体一覧を表示）
   // ========================================================
   const prefSpots = spots.filter(s => {
     const { pref } = extractPrefAndArea(s.address);
@@ -2628,16 +2639,16 @@ function renderLocalRegisteredSpotsSection() {
       areaCounts[area] = (areaCounts[area] || 0) + 1;
     });
 
-    const areaList = Object.keys(areaCounts);
+    const areaList = Object.keys(areaCounts).sort((a, b) => a.localeCompare(b, 'ja'));
 
     html += `
       <div style="margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
           <div>
             <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #172b4d;">
-              📍 ステップ②：【${escapeHtml(currentDrillPref)}】の地域・エリアを選択してください
+              📍 ステップ②：【${escapeHtml(currentDrillPref)}】の自治体（市区町村）を選択してください
             </h4>
-            <span style="font-size: 12px; color: #5e6c84;">地域をクリックすると、そのエリアに登録された施設名一覧が表示されます。</span>
+            <span style="font-size: 12px; color: #5e6c84;">自治体をクリックすると、その自治体に登録された店舗一覧が表示されます。</span>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="resetGoenDrilldown('all')">
             ← 都道府県一覧に戻る
@@ -2666,11 +2677,7 @@ function renderLocalRegisteredSpotsSection() {
     } else {
       html += `
         <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
-          <button onclick="selectGoenDrillArea('全域・すべての地域')" 
-                  style="padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 800; border: 2px solid #0052cc; background: #f0f7ff; color: #0052cc; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-            <span>🌐 全域（すべての地域）</span>
-            <span style="background: #0052cc; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px;">${prefSpots.length}件</span>
-          </button>
+
       `;
 
       areaList.forEach(a => {
@@ -2695,7 +2702,6 @@ function renderLocalRegisteredSpotsSection() {
   // ステップ③：施設名が未選択の場合（該当エリアの施設名一覧を表示）
   // ========================================================
   const targetSpots = prefSpots.filter(s => {
-    if (currentDrillArea === '全域・すべての地域') return true;
     const { area } = extractPrefAndArea(s.address);
     return area === currentDrillArea;
   });
@@ -2712,11 +2718,11 @@ function renderLocalRegisteredSpotsSection() {
             <span style="font-size: 12px; color: #5e6c84;">確認したい施設名をクリックすると、写真素材・担当者・見どころ詳細が表示されます。</span>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="resetGoenDrilldown('pref')">
-            ← 地域選択に戻る
+            ← 自治体選択に戻る
           </button>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px;">
     `;
 
     targetSpots.forEach(s => {
