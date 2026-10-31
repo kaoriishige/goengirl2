@@ -173,22 +173,30 @@ async function saveSpotToCloud(spot) {
       if (existingSnap.exists) {
         const existingData = existingSnap.data();
         if (existingData) {
-          // 既存の写真（assets, photos, images）を保護マージ
-          cleanSpot = mergeSpotRecords(existingData, cleanSpot);
-          // もし cleanSpot の assets の中にある写真の dataUrl が空で、既存に dataUrl があれば復元
-          if (Array.isArray(cleanSpot.assets) && Array.isArray(existingData.assets)) {
-            cleanSpot.assets = cleanSpot.assets.map(a => {
-              if (!a) return a;
-              const hasValidSrc = a.dataUrl && (a.dataUrl.startsWith('data:image') || a.dataUrl.startsWith('http') || a.dataUrl.startsWith('/assets/'));
-              if (!hasValidSrc) {
-                const match = existingData.assets.find(ea => ea && (
-                  (ea.asset_id && ea.asset_id === a.asset_id) ||
-                  (ea.original_name && ea.original_name === a.original_name) ||
-                  (ea.slot !== undefined && ea.slot === a.slot)
-                ));
-                if (match && match.dataUrl && (match.dataUrl.startsWith('data:image') || match.dataUrl.startsWith('http'))) {
-                  return { ...a, dataUrl: match.dataUrl };
-                }
+          const isValidPhoto = (a) => a && typeof a === 'object' && a.dataUrl && (a.dataUrl.startsWith('data:image') || a.dataUrl.startsWith('http') || a.dataUrl.startsWith('/assets/'));
+          const existingAssets = Array.isArray(existingData.assets) ? existingData.assets : (Array.isArray(existingData.photos) ? existingData.photos : (Array.isArray(existingData.images) ? existingData.images : []));
+          const existingValidPhotos = existingAssets.filter(isValidPhoto);
+          const currentAssets = Array.isArray(cleanSpot.assets) ? cleanSpot.assets : (Array.isArray(cleanSpot.photos) ? cleanSpot.photos : (Array.isArray(cleanSpot.images) ? cleanSpot.images : []));
+          const currentValidPhotos = currentAssets.filter(isValidPhoto);
+
+          // 🛡️ クラウド側に有効な写真があり、保存側に写真がない、または不完全な場合、クラウド側の写真を100%保持
+          if (existingValidPhotos.length > 0 && currentValidPhotos.length === 0) {
+            console.log(`🛡️ [CloudSync] クラウド側の高解像度写真 (${existingValidPhotos.length}枚) を消失から100%保護維持しました`);
+            cleanSpot.assets = existingAssets;
+            if (existingData.video_plans && (!cleanSpot.video_plans || cleanSpot.video_plans.length === 0)) {
+              cleanSpot.video_plans = existingData.video_plans;
+            }
+          } else if (existingValidPhotos.length > 0) {
+            // 保存側の各写真で dataUrl が抜けているものを既存クラウドから完全に復元
+            cleanSpot.assets = currentAssets.map(a => {
+              if (isValidPhoto(a)) return a;
+              const match = existingValidPhotos.find(ea => (
+                (ea.asset_id && ea.asset_id === a.asset_id) ||
+                (ea.original_name && ea.original_name === a.original_name) ||
+                (ea.slot !== undefined && ea.slot === a.slot)
+              )) || existingValidPhotos[0];
+              if (match && isValidPhoto(match)) {
+                return { ...a, dataUrl: match.dataUrl };
               }
               return a;
             });
