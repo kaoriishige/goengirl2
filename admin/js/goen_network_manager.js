@@ -113,15 +113,6 @@ function getLocalSpotRegistrations() {
           needsSave = true;
         }
 
-        // 🛡️ 不正なAI生成画像のキャッシュを完全に消去
-        if (s.spot_id === 'SPOT_1793071933885') {
-          s.assets.forEach(a => {
-            if (a && a.dataUrl && a.dataUrl.length > 50000 && a.dataUrl.length < 100000) {
-              a.dataUrl = '';
-              needsSave = true;
-            }
-          });
-        }
       }
     });
     if (needsSave) {

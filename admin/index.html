@@ -3172,6 +3172,10 @@ function findSpotInAllLocalStorage(spotId) {
                 if (currentBackdrop) {
                   window.openSpotDetailModalDirectInline(s.spot_id);
                 }
+                // カード一覧のサムネイルも即時更新
+                if (typeof renderLocalRegisteredSpotsSection === 'function') {
+                  try { renderLocalRegisteredSpotsSection(); } catch (_) {}
+                }
               }
             }
           } catch (e) {
