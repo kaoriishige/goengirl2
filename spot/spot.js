@@ -286,7 +286,7 @@ function initSpotCloudRealtimeSync() {
     try {
       const local = getStoredSpots();
       for (const s of local) {
-        if (s && s.spot_id && s.name !== 'サクセス研究社') {
+        if (s && s.spot_id) {
           await saveStoredSpotToCloud(s);
         }
       }

@@ -1080,18 +1080,11 @@
   (function purgeObsoletePartnerSpots() {
     try {
       const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
-      let delIds = rawDel ? JSON.parse(rawDel) : [];
-      if (!Array.isArray(delIds)) delIds = [];
-      if (!delIds.includes('SPOT_1791851077045')) delIds.push('SPOT_1791851077045');
-      if (!delIds.includes('サクセス研究社')) delIds.push('サクセス研究社');
-      localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(delIds));
-
-      const rawReg = localStorage.getItem('goen_spot_registrations_v1');
-      if (rawReg) {
-        let spots = JSON.parse(rawReg);
-        if (Array.isArray(spots)) {
-          spots = spots.filter(s => s && s.spot_id !== 'SPOT_1791851077045' && s.name !== 'サクセス研究社');
-          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
+      if (rawDel) {
+        let delIds = JSON.parse(rawDel);
+        if (Array.isArray(delIds)) {
+          delIds = delIds.filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール' && x !== 'サクセス研究社');
+          localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(delIds));
         }
       }
     } catch (_) {}

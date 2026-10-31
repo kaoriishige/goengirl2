@@ -31,8 +31,8 @@ function getDeletedSpotIds() {
   try {
     const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
     let ids = raw ? JSON.parse(raw) : [];
-    // 有効な本番登録店舗「ご縁ガール」を誤ブロックから自動解除
-    return (Array.isArray(ids) ? ids : []).filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール');
+    // 有効な本番登録店舗を誤ブロックから自動解除
+    return (Array.isArray(ids) ? ids : []).filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール' && x !== 'サクセス研究社');
   } catch (_) {
     return [];
   }
@@ -45,7 +45,7 @@ function getDeletedSpotIds() {
     if (raw) {
       let ids = JSON.parse(raw);
       if (Array.isArray(ids)) {
-        ids = ids.filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール');
+        ids = ids.filter(x => x !== 'SPOT_1793071933885' && x !== 'ご縁ガール' && x !== 'サクセス研究社');
         localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(ids));
       }
     }
