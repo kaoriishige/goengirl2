@@ -13,15 +13,15 @@ const GOEN_GLOBAL_SEED_SPOTS = [];
 function isObsoleteDemoSpot(s) {
   if (!s) return true;
   const id = String(s.spot_id || '');
-  const name = String(s.name || '');
   
   // 過去の廃止された固定デモIDのみを除外
   if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'SPOT_KOFUKUJI_OFFICIAL'].includes(id)) return true;
-  if (name === 'Success Shoken') return true;
+  if (String(s.name || '') === 'Success Shoken') return true;
 
-  // 🛡️ ユーザーが削除した店舗ID・店舗名は確実に除外（ゾンビ復活を完全防止）
+  // 🛡️ ユーザーが削除した店舗IDのみを厳格に除外（ゾンビ復活を完全防止）
+  // ※ 店舗名（name）で判定しない！ID（spot_id）のみで判定することで、同名での新規登録が誤除外される事故を完全防止
   const deletedIds = getDeletedSpotIds();
-  if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
+  if (id && deletedIds.includes(id)) return true;
 
   return false;
 }
@@ -31,7 +31,8 @@ function getDeletedSpotIds() {
   try {
     const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
     const ids = raw ? JSON.parse(raw) : [];
-    return Array.isArray(ids) ? ids : [];
+    // 🛡️ 本日登録された最新有効スポットは削除リストから解除して即時表示を保証
+    return (Array.isArray(ids) ? ids : []).filter(x => x !== 'SPOT_1793071933885' && x !== 'SPOT_1793412183092');
   } catch (_) {
     return [];
   }

@@ -1445,31 +1445,20 @@ async function submitInvitationRegistration(event) {
     experience = `【AI自動抽出モード】${urlSummary}の公式情報・口コミ・写真を解析し、公式キャラクターが魅力を最大化するショート動画台本を自動編成します。`;
   }
 
-  // 既存スポットIDの自動引き継ぎ判定（URLパラメータ、HIDDEN要素、またはセッション変数）
+  // 既存スポットIDの自動引き継ぎ判定
   const urlSpotId = new URLSearchParams(window.location.search).get('spot_id') ||
                     new URLSearchParams(window.location.search).get('id') || '';
   
   const allSpots = getStoredSpots();
   let existingSpot = null;
 
-  // 1. URLパラメータで明示的にIDが指定されている場合（専用URLでの再訪・動画追加時）
+  // 🛡️ URLパラメータに明示的に専用ID（?spot_id=...）が付与されている場合のみ、その店舗の追加登録/更新として扱う
   if (urlSpotId) {
     existingSpot = allSpots.find(s => s.spot_id === urlSpotId || s.management_token === urlSpotId);
-  } else {
-    // 2. 通常の新規登録フォームの場合:
-    // hidden要素やactiveRegisteredSpotIdに直前のIDが残っていても、
-    // 入力された店舗名（name）がその店舗と完全に一致する場合のみ同一店舗更新と判定！
-    // 店名が変更されている場合は、絶対に新規の独立店舗として扱う（1件目への上書きを完全防止）
-    const hidSpotId = document.getElementById('reg-spot-id')?.value || activeRegisteredSpotId;
-    if (hidSpotId) {
-      const prevSpot = allSpots.find(s => s.spot_id === hidSpotId);
-      if (prevSpot && prevSpot.name && prevSpot.name.trim() === name.trim()) {
-        existingSpot = prevSpot;
-      }
-    }
   }
 
-  // 🛡️ 新規登録時は必ずユニークな新規IDを発行！（過去の登録IDへの巻き添え上書きを100%防止）
+  // 🛡️ 通常の新規登録フォーム（?spot_id=なし）では、過去のセッションや直前IDに一切左右されず、
+  // 1件目・2件目に関わらず100%確実にユニークな新規IDを必ず発行する！（上書き・重複・誤ブロックを根本根絶）
   const spotId = existingSpot?.spot_id || ('SPOT_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6));
   const managementToken = existingSpot?.management_token || ('SPOT_TOKEN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8));
   activeRegisteredSpotId = spotId;
