@@ -7,6 +7,8 @@ let currentGoenFilterCategory = 'ALL';
 let currentGoenFilterReady = 'ALL';
 let currentGoenFilterPref = 'ALL';
 let allSpotsCache = [];
+// 容量不足でも受信済みの店舗・写真を画面へ反映するためのメモリ正本。
+let receivedCloudSpots = [];
 
 const GOEN_GLOBAL_SEED_SPOTS = [];
 
@@ -55,7 +57,7 @@ function getLocalSpotRegistrations() {
     const isInitialized = localStorage.getItem('goen_spot_initialized_v1');
 
     // まだ一度も初期化されていない初回起動時のみ、シードデータを初期投入
-    if (raw === null && !isInitialized) {
+    if (raw === null && !isInitialized && receivedCloudSpots.length === 0) {
       const initialSpots = JSON.parse(JSON.stringify(GOEN_GLOBAL_SEED_SPOTS));
       localStorage.setItem('goen_spot_initialized_v1', 'true');
       saveLocalSpotRegistrations(initialSpots);
@@ -66,6 +68,12 @@ function getLocalSpotRegistrations() {
     if (!Array.isArray(spots)) {
       spots = [];
     }
+
+    const receivedMap = new Map(spots.filter(Boolean).map(spot => [spot.spot_id, spot]));
+    receivedCloudSpots.forEach(spot => {
+      if (spot && spot.spot_id) receivedMap.set(spot.spot_id, mergeSpotRecords(receivedMap.get(spot.spot_id), spot));
+    });
+    spots = Array.from(receivedMap.values());
 
     // 🛡️ サクセス研究社：初期シードダミー画像（AST_SUCCESS_01, AST_SUCCESS_02）を完全に排除し、images/photosからの写真昇格を保証
     let needsSave = false;
@@ -354,8 +362,13 @@ async function fetchSpotsFromCloud() {
         }
       });
       const merged = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));
-      localStorage.setItem('goen_spot_initialized_v1', 'true');
-      localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(merged));
+      receivedCloudSpots = merged;
+      try {
+        localStorage.setItem('goen_spot_initialized_v1', 'true');
+        localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(merged));
+      } catch (err) {
+        console.warn('⚠️ [CloudSync] 端末キャッシュへ保存できないため、受信データをメモリから表示します:', err.message);
+      }
       if (typeof renderLocalRegisteredSpotsSection === 'function') {
         renderLocalRegisteredSpotsSection();
       }
@@ -447,6 +460,7 @@ function initCloudRealtimeSync() {
         }
       });
       const merged = Array.from(map.values()).filter(s => !isObsoleteDemoSpot(s));
+      receivedCloudSpots = merged;
       const incomingStr = JSON.stringify(merged);
       const localRaw = localStorage.getItem('goen_spot_registrations_v1');
 
