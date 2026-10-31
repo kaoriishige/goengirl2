@@ -31,8 +31,8 @@ function getDeletedSpotIds() {
   try {
     const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
     const ids = raw ? JSON.parse(raw) : [];
-    // 🛡️ 本日登録された最新有効スポットは削除リストから解除して即時表示を保証
-    return (Array.isArray(ids) ? ids : []).filter(x => x !== 'SPOT_1793071933885' && x !== 'SPOT_1793412183092');
+    // 🛡️ 店舗名ではなく、SPOT_で始まる固有IDのみを厳格に削除対象として扱う（同名店舗の巻き添え非表示を完全排除）
+    return (Array.isArray(ids) ? ids : []).filter(x => typeof x === 'string' && x.startsWith('SPOT_') && x !== 'SPOT_1793071933885' && x !== 'SPOT_1793412183092');
   } catch (_) {
     return [];
   }
@@ -1920,12 +1920,12 @@ async function handleDeleteSpot(spotId, spotName = '') {
     }
   }
 
-  // 3. ローカルストレージ削除
+  // 3. ローカルストレージ削除（※ クリックされたspotIdのみをピンポイントで削除。同名の別店舗を巻き添えにしない！）
   let spots = getLocalSpotRegistrations();
-  spots = spots.filter(s => s && s.spot_id !== spotId && s.name !== displayName);
+  spots = spots.filter(s => s && s.spot_id !== spotId);
   saveLocalSpotRegistrations(spots);
 
-  // 3.1 削除済みIDリストに追記（他画面・他ストレージからのゾンビ復活を完全遮断）
+  // 3.1 削除済みIDリストに追記（IDのみで厳格管理し、同名店舗の巻き添え非表示を防止）
   let deletedIds = [];
   try {
     const rawDel = localStorage.getItem('goen_spot_deleted_ids_v1');
@@ -1933,39 +1933,32 @@ async function handleDeleteSpot(spotId, spotName = '') {
     if (!Array.isArray(deletedIds)) deletedIds = [];
   } catch (_) {}
   if (spotId && !deletedIds.includes(spotId)) deletedIds.push(spotId);
-  if (displayName && !deletedIds.includes(displayName)) deletedIds.push(displayName);
   try {
     localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(deletedIds));
   } catch (_) {}
 
-  // 3.2 他のローカルストレージキャッシュからも完全に消去
+  // 3.2 他のローカルストレージキャッシュからも指定spotIdのみを削除
   try {
     ['goen_spot_portal_db_v1', 'participant_spot_profiles', 'goen_girl_partner_db'].forEach(key => {
       const raw = localStorage.getItem(key);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        localStorage.setItem(key, JSON.stringify(parsed.filter(s => s && s.spot_id !== spotId && s.name !== displayName && s.storeName !== displayName)));
+        localStorage.setItem(key, JSON.stringify(parsed.filter(s => s && s.spot_id !== spotId)));
       } else if (parsed && Array.isArray(parsed.spots)) {
-        parsed.spots = parsed.spots.filter(s => s && s.spot_id !== spotId && s.name !== displayName);
+        parsed.spots = parsed.spots.filter(s => s && s.spot_id !== spotId);
         localStorage.setItem(key, JSON.stringify(parsed));
       }
     });
   } catch (_) {}
 
-  // 4. Firestore 個別ドキュメント (shared_network_spots/{spotId}) を完全削除
+  // 4. Firestore 個別ドキュメント (shared_network_spots/{spotId}) を完全削除（指定IDのみ）
   try {
     const db = (window.GoenFirebase && window.GoenFirebase.db) || 
                (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
-    if (db) {
-      if (spotId) {
-        await db.collection('shared_network_spots').doc(spotId).delete();
-        console.log(`☁️ [CloudSync] Firestore shared_network_spots/${spotId} 個別ドキュメント削除完了`);
-      }
-      // 店舗名ドキュメントが存在する場合も完全削除
-      if (displayName && displayName !== spotId) {
-        try { await db.collection('shared_network_spots').doc(displayName).delete(); } catch (_) {}
-      }
+    if (db && spotId) {
+      await db.collection('shared_network_spots').doc(spotId).delete();
+      console.log(`☁️ [CloudSync] Firestore shared_network_spots/${spotId} 個別ドキュメント削除完了`);
     }
   } catch (cloudDelErr) {
     console.warn('Firestore 個別ドキュメント削除エラー:', cloudDelErr);
