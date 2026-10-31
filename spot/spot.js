@@ -766,7 +766,7 @@ function applyRecommenderToDom(recommenderName) {
     if (cleanName) {
       badgeEl.innerHTML = `🤝 <strong>【${escapeHtml(cleanName)}】</strong>様からのご紹介動画制作・掲載の承諾及び地域周遊マップ掲載のお願い`;
     } else {
-      badgeEl.innerHTML = `🤝 <strong>近隣の提携企業・店舗様</strong>からのご紹介動画制作・掲載の承諾及び地域周遊マップ掲載のお願い`;
+      badgeEl.innerHTML = `🤝 <strong>ご縁ガール参加企業・店舗様、ご縁ガール運営</strong>からのご紹介動画制作・掲載の承諾及び地域周遊マップ掲載のお願い`;
     }
   }
 
