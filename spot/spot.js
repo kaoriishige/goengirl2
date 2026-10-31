@@ -170,8 +170,14 @@ async function saveStoredSpotToCloud(spotRecord) {
       const masterRef = db.collection('shared_network_spots').doc('master');
       const masterDoc = await masterRef.get();
       let spots = [];
-      if (masterDoc.exists && Array.isArray(masterDoc.data().spots)) {
-        spots = masterDoc.data().spots;
+      let deletedIds = [];
+      if (masterDoc.exists) {
+        const mData = masterDoc.data() || {};
+        if (Array.isArray(mData.spots)) spots = mData.spots;
+        if (Array.isArray(mData.deleted_ids)) {
+          // 🛡️ 新規登録・更新された店舗はdeleted_idsから完全に除外してゾンビ誤ブロックを解除
+          deletedIds = mData.deleted_ids.filter(x => x !== cleanSpot.spot_id && x !== cleanSpot.name);
+        }
       }
       const existingIdx = spots.findIndex(s => s.spot_id === cleanSpot.spot_id);
       const lightSpot = { ...cleanSpot, assets: (cleanSpot.assets || []).map(a => ({ asset_id: a.asset_id, original_name: a.original_name, caption: a.caption, slot: a.slot, comment: a.comment })) };
@@ -180,11 +186,15 @@ async function saveStoredSpotToCloud(spotRecord) {
       } else {
         spots.unshift(lightSpot);
       }
-      await masterRef.set({
+      const updateData = {
         spots: spots,
         updated_at: new Date().toISOString(),
         updated_by: 'spot_portal_individual'
-      }, { merge: true });
+      };
+      if (masterDoc.exists && Array.isArray(masterDoc.data().deleted_ids)) {
+        updateData.deleted_ids = deletedIds;
+      }
+      await masterRef.set(updateData, { merge: true });
     } catch (mErr) {
       console.warn('⚠️ [SpotCloud] masterドキュメント更新スキップ（個別ドキュメント保存済み）:', mErr.message);
     }
@@ -1438,20 +1448,29 @@ async function submitInvitationRegistration(event) {
   // 既存スポットIDの自動引き継ぎ判定（URLパラメータ、HIDDEN要素、またはセッション変数）
   const urlSpotId = new URLSearchParams(window.location.search).get('spot_id') ||
                     new URLSearchParams(window.location.search).get('id') || '';
-  const existingSpotId = document.getElementById('reg-spot-id')?.value ||
-                         activeRegisteredSpotId ||
-                         urlSpotId || '';
-
+  
   const allSpots = getStoredSpots();
   let existingSpot = null;
-  if (existingSpotId) {
-    existingSpot = allSpots.find(s => s.spot_id === existingSpotId || s.management_token === existingSpotId);
+
+  // 1. URLパラメータで明示的にIDが指定されている場合（専用URLでの再訪・動画追加時）
+  if (urlSpotId) {
+    existingSpot = allSpots.find(s => s.spot_id === urlSpotId || s.management_token === urlSpotId);
   } else {
-    // 同名店舗が既に登録されていれば自動引き継ぎ
-    existingSpot = allSpots.find(s => s.name === name);
+    // 2. 通常の新規登録フォームの場合:
+    // hidden要素やactiveRegisteredSpotIdに直前のIDが残っていても、
+    // 入力された店舗名（name）がその店舗と完全に一致する場合のみ同一店舗更新と判定！
+    // 店名が変更されている場合は、絶対に新規の独立店舗として扱う（1件目への上書きを完全防止）
+    const hidSpotId = document.getElementById('reg-spot-id')?.value || activeRegisteredSpotId;
+    if (hidSpotId) {
+      const prevSpot = allSpots.find(s => s.spot_id === hidSpotId);
+      if (prevSpot && prevSpot.name && prevSpot.name.trim() === name.trim()) {
+        existingSpot = prevSpot;
+      }
+    }
   }
 
-  const spotId = existingSpot?.spot_id || existingSpotId || ('SPOT_' + Date.now());
+  // 🛡️ 新規登録時は必ずユニークな新規IDを発行！（過去の登録IDへの巻き添え上書きを100%防止）
+  const spotId = existingSpot?.spot_id || ('SPOT_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6));
   const managementToken = existingSpot?.management_token || ('SPOT_TOKEN_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8));
   activeRegisteredSpotId = spotId;
   const hidEl = document.getElementById('reg-spot-id');
@@ -1834,7 +1853,58 @@ function closeRegistrationCompleteModal() {
   if (modal) {
     modal.classList.remove('show');
   }
+  // 🛡️ URLパラメータにspot_idがない通常登録の場合、続けて別店舗を入力できるようID保持を解除
+  const urlParams = new URLSearchParams(window.location.search);
+  if (!urlParams.get('spot_id') && !urlParams.get('id')) {
+    activeRegisteredSpotId = '';
+    const hidEl = document.getElementById('reg-spot-id');
+    if (hidEl) hidEl.value = '';
+    const submitBtn = document.getElementById('btn-submit-registration');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span>🌸</span> <span>動画制作・掲載の承諾を確定する（無料）</span>';
+      submitBtn.style.background = '';
+      submitBtn.style.opacity = '1';
+    }
+  }
 }
+
+// 🌸 続けて別の店舗・近隣先を新規登録するための安全な完全初期化
+window.resetForNewSpotRegistration = function() {
+  closeRegistrationCompleteModal();
+  
+  // 1. 店舗情報フォームの入力欄を初期化
+  const form = document.querySelector('form.card');
+  if (form) form.reset();
+
+  // 2. スポットIDとキャッシュ変数を完全クリア
+  activeRegisteredSpotId = '';
+  const hidEl = document.getElementById('reg-spot-id');
+  if (hidEl) hidEl.value = '';
+
+  // 3. 添付写真プレビューと未登録アセットを完全クリア
+  pendingRegistrationAssets = [];
+  const preview = document.getElementById('invite-image-preview');
+  if (preview) preview.innerHTML = '';
+  document.querySelectorAll('.invite-image-file').forEach(input => { input.value = ''; });
+  document.querySelectorAll('.invite-image-comment').forEach(input => { input.value = ''; });
+  document.querySelectorAll('.video-plan-theme').forEach(input => { input.value = ''; });
+  document.querySelectorAll('.video-plan-wish').forEach(input => { input.value = ''; });
+
+  // 4. 送信ボタンを初期状態に復元
+  const submitBtn = document.getElementById('btn-submit-registration');
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<span>🌸</span> <span>動画制作・掲載の承諾を確定する（無料）</span>';
+    submitBtn.style.background = '';
+    submitBtn.style.opacity = '1';
+  }
+
+  // 5. 画面最上部へスムーズスクロール
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const nameInput = document.getElementById('reg-name');
+  if (nameInput) setTimeout(() => nameInput.focus(), 300);
+};
 
 // 🎬 残り枠（動画2・動画3）の全自動継続登録導線
 window.continueToNextVideoPlan = function(nextIndex) {

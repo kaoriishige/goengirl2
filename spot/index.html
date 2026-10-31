@@ -1324,8 +1324,11 @@
           </div>
         </div>
       </div>
-      <div class="spot-modal-footer" style="display: flex; justify-content: center; gap: 10px;">
-        <button type="button" class="btn btn-primary" onclick="closeRegistrationCompleteModal()" style="padding: 12px 32px; font-weight: 800; font-size: 15px;">
+      <div class="spot-modal-footer" style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn" onclick="window.resetForNewSpotRegistration()" style="background: #ffab00; color: #172b4d; padding: 12px 24px; font-weight: 800; font-size: 14.5px; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
+          ➕ 続けて別の店舗を新規登録する
+        </button>
+        <button type="button" class="btn btn-primary" onclick="closeRegistrationCompleteModal()" style="padding: 12px 28px; font-weight: 800; font-size: 15px;">
           ✔ 確認しました（画面を閉じる）
         </button>
       </div>
