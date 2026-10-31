@@ -2432,177 +2432,24 @@ function renderLocalRegisteredSpotsSection() {
     prefCounts[pref] = (prefCounts[pref] || 0) + 1;
   });
 
-  // 🌟 登録済み紹介先・店舗一覧（どんな状態でも画面最上部に常時表示！）
-  let html = '';
-
-  if (spots.length > 0) {
-    html += `
-      <div style="background: #ffffff; border: 2px solid #0052cc; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,82,204,0.1);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-          <div>
-            <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #0747a6; display: flex; align-items: center; gap: 8px;">
-              <span>📋</span> 登録済み紹介先・店舗一覧（全 ${spots.length} 件）
-              <span style="font-size: 11px; background: #e3fcef; color: #006644; padding: 2px 8px; border-radius: 999px; font-weight: 700;">即時反映中</span>
-            </h4>
-            <span style="font-size: 12px; color: #5e6c84;">紹介先から登録された最新の企業・店舗です。クリックすると詳細・写真を確認できます。</span>
-          </div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="btn btn-primary btn-sm" onclick="forceFullSyncWithPcMaster()" style="font-weight: 800; background: #10b981; color: #fff; border: none; box-shadow: 0 1px 4px rgba(16,185,129,0.3);">📲 PCと同期</button>
-            <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;">＋ 新規登録</button>
-            <button class="btn btn-secondary btn-sm" onclick="fetchSpotsFromCloud()">🔄 クラウド最新取得</button>
-            <button class="btn btn-danger btn-sm" onclick="clearAllGoenNetworkData()" style="font-size: 11px; padding: 2px 8px;">🗑️ データを全件削除</button>
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
-    `;
-
-    spots.forEach(s => {
-      const { pref, area } = extractPrefAndArea(s.address);
-      const isApproved = s.category_type === 'COOPERATIVE_SPOT';
-      const priv = s.private_info || {};
-      const contactPerson = priv.contact_person_name || s.contact_person_name || '';
-      const email = priv.contact_email || s.contact_email || '';
-      const phone = priv.contact_phone || s.contact_phone || '';
-      const spotKey = escapeHtml(s.spot_id || s.id || s.name || '');
-
-      html += `
-        <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
-          <div>
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-              <strong style="font-size: 15px; color: #0747a6; cursor: pointer; line-height: 1.3;" data-goen-detail-id="${spotKey}" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして詳細を表示">
-                🏢 ${escapeHtml(s.name)}
-              </strong>
-              <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
-                <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; ${isApproved ? 'background:#e3fcef; color:#006644;' : 'background:#fffae6; color:#974f0c;'}">
-                  ${isApproved ? '✔ 承認済' : '⏳ 審査待ち'}
-                </span>
-              </div>
-            </div>
-
-            <div style="font-size: 12px; color: #42526e; margin-bottom: 4px;">
-              <span style="background: #ebecf0; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600;">${escapeHtml(s.category || '未設定')}</span>
-              <span style="color: #6b778c; margin-left: 6px;">📍 ${escapeHtml(pref)} ${escapeHtml(area)}</span>
-            </div>
-            <div style="font-size: 11px; color: #6b778c; margin-bottom: 6px; line-height: 1.4; max-height: 32px; overflow: hidden; text-overflow: ellipsis;">
-              ${escapeHtml(s.address)}
-            </div>
-
-            ${contactPerson ? `<div style="font-size: 11.5px; color: #1e293b; margin-bottom: 6px; font-weight: 600;">👤 担当: ${escapeHtml(contactPerson)} ${phone ? `(${escapeHtml(phone)})` : ''}</div>` : ''}
-
-            <!-- 📸 写真素材の表示・未登録案内 -->
-            ${(() => {
-              const spotPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
-              const cleanAssets = spotPhotoSource.filter(a => {
-                if (!a) return false;
-                const aid = String(a.asset_id || '');
-                const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
-                const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
-                if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
-                if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング') || aname.includes('サクセス研究社_コンサ')) return false;
-                if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談・伴走支援')) return false;
-                return true;
-              });
-              return (cleanAssets.length > 0) ? `
-                <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                  <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
-                    <span style="font-size: 11px; font-weight: 700; color: #006644; background: #e3fcef; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📸 写真 ${cleanAssets.length}枚</span>
-                    <div style="display: flex; gap: 5px; overflow-x: auto;">
-                      ${cleanAssets.slice(0, 5).map(ast => {
-                        const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
-                        const name = typeof ast === 'string' ? '' : (ast.original_name || ast.fileName || ast.name || '');
-                        return src ? `<img src="${escapeHtml(src)}" style="width: 32px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして確認・管理">` : `
-                          <div style="width: 32px; height: 26px; background: #e0f2fe; border: 1px solid #93c5fd; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="${escapeHtml(name)}">🖼️</div>
-                        `;
-                      }).join('')}
-                    </div>
-                  </div>
-                  <div style="display: flex; gap: 4px; align-items: center;">
-                    <label class="btn btn-sm" style="background: #0284c7; color: #fff; font-weight: 700; padding: 2px 8px; font-size: 10.5px; border-radius: 4px; cursor: pointer; white-space: nowrap; margin: 0; display: inline-flex; align-items: center; gap: 2px;">
-                      <span>＋追加</span>
-                      <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
-                    </label>
-                    <button type="button" class="btn btn-sm btn-secondary" style="font-size: 10.5px; padding: 2px 6px; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">詳細</button>
-                  </div>
-                </div>
-              ` : `
-                <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin: 6px 0; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                  <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
-                    <span>⚠️</span> <span>画像が登録されていません</span>
-                  </span>
-                  <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 12px; font-size: 11.5px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; box-shadow: 0 1px 3px rgba(234,88,12,0.3);">
-                    <span>📸 写真を登録</span>
-                    <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
-                  </label>
-                </div>
-              `;
-            })()}
-
-
-            <!-- 📧 メールアドレス（直接やりとり用 最重要表示） -->
-            ${email ? `
-              <div style="background: #eef2ff; border: 1.5px solid #818cf8; border-radius: 6px; padding: 7px 10px; margin: 8px 0; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <span style="color: #312e81; font-weight: 700; word-break: break-all; display: flex; align-items: center; gap: 4px;">
-                  <span>📧</span> <span>${escapeHtml(email)}</span>
-                </span>
-                <button class="btn btn-sm" style="background: #4f46e5; color: #fff; font-weight: 800; padding: 4px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(79,70,229,0.3);" onclick="sendEmailToSpot('${s.spot_id}', 'REGISTRATION_COMPLETE')">
-                  ✉️ メール作成
-                </button>
-              </div>
-            ` : `
-              <div style="background: #fff1f2; border: 1.5px dashed #f43f5e; border-radius: 6px; padding: 7px 10px; margin: 8px 0; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <span style="color: #be123c; font-weight: 700;">⚠️ メールアドレス未登録</span>
-                <button class="btn btn-sm" style="background: #e11d48; color: #fff; font-weight: 700; padding: 3px 8px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer;" onclick="promptEditSpotEmail('${s.spot_id}')">
-                  ✏️ メール登録
-                </button>
-              </div>
-            `}
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ebecf0; padding-top: 10px; margin-top: 8px;">
-            <span style="font-size: 11px; color: #0052cc; font-weight: 700; display: flex; align-items: center; gap: 4px;">
-              <span>🌐</span> 公式URL連携済（AI抽出）
-            </span>
-            <div style="display: flex; gap: 6px; align-items: center;">
-              <button type="button" class="btn btn-primary btn-sm" data-goen-detail-id="${spotKey}" style="font-size: 11px; padding: 3px 8px; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;">
-                詳細 ↗
-              </button>
-              ${!isApproved ? `
-                <button class="btn btn-success btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="approveLocalSpot('${s.spot_id}')">
-                  承認
-                </button>
-              ` : `
-                <span style="font-size: 11px; color: #006644; font-weight: 700; padding: 2px 4px;">✔ 承認済</span>
-              `}
-              <button class="btn btn-danger btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
-                削除
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    });
-
-    html += `
+  // 🌟 上部コントロールバー（1000件規模でも画面を埋め尽くさず、都道府県・自治体ドリルダウンで快適検索）
+  let html = `
+    <div style="background: #ffffff; border: 1px solid #cce0ff; border-radius: 8px; padding: 12px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 1px 4px rgba(0,82,204,0.06);">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 16px;">🗾</span>
+        <div>
+          <strong style="color: #0747a6; font-size: 14px;">全国登録総数: ${spots.length} 件</strong>
+          <span style="font-size: 11.5px; color: #5e6c84; margin-left: 8px;">（県を押す ＞ 自治体を押す と該当店舗が表示されます）</span>
         </div>
       </div>
-    `;
-  } else {
-    html += `
-      <div style="background: #fafbfc; border: 1px dashed #b3d4ff; border-radius: 8px; padding: 20px; margin-bottom: 24px; text-align: center;">
-        <div style="font-size: 28px; margin-bottom: 6px;">📥</div>
-        <strong style="color: #0747a6; font-size: 15px; display: block; margin-bottom: 4px;">現在登録されている紹介先企業・店舗はありません（0件）</strong>
-        <p style="font-size: 12px; color: #5e6c84; margin: 4px 0 14px;">
-          紹介先ご案内フォーム（../spot/）から登録するか、「＋ 新規施設を登録」ボタンから追加すると即座にここに表示されます。
-        </p>
-        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-          <button class="btn btn-primary btn-sm" style="font-weight: 700; background: #0052cc; color: #fff; border: none;" onclick="fetchSpotsFromCloud()">🔄 クラウドから再取得する</button>
-          <button class="btn btn-warning btn-sm" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none;" onclick="openNewSpotModal()">＋ 新規施設を登録</button>
-          <a href="../spot/" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none; font-weight:700;">🌐 紹介先URL入力フォームを開く ↗</a>
-        </div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+        <button class="btn btn-primary btn-sm" onclick="forceFullSyncWithPcMaster()" style="font-weight: 800; background: #10b981; color: #fff; border: none; font-size: 11.5px;">📲 PCと同期</button>
+        <button class="btn btn-warning btn-sm" onclick="openNewSpotModal()" style="font-weight: 700; background: #ffab00; color: #172b4d; border: none; font-size: 11.5px;">＋ 新規登録</button>
+        <button class="btn btn-secondary btn-sm" onclick="fetchSpotsFromCloud()" style="font-size: 11.5px;">🔄 クラウド最新取得</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAllGoenNetworkData()" style="font-size: 11px; padding: 2px 8px;">🗑️ 全件削除</button>
       </div>
-    `;
-  }
+    </div>
+  `;
 
   // パンくずリスト HTML
   let breadcrumbHtml = `
@@ -2837,31 +2684,114 @@ function renderLocalRegisteredSpotsSection() {
     `;
 
     targetSpots.forEach(s => {
-      const assets = s.assets || [];
       const isApproved = s.category_type === 'COOPERATIVE_SPOT';
+      const priv = s.private_info || {};
+      const contactPerson = priv.contact_person_name || s.contact_person_name || '';
+      const email = priv.contact_email || s.contact_email || '';
+      const phone = priv.contact_phone || s.contact_phone || '';
+      const spotKey = escapeHtml(s.spot_id || s.id || s.name || '');
+
       html += `
-        <div onclick="selectDrillSpot('${s.spot_id}')" 
-             style="background: #fff; border: 2px solid #dfe1e6; border-radius: 8px; padding: 14px 16px; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05);"
-             onmouseover="this.style.borderColor='#0052cc'; this.style.transform='translateY(-2px)';"
-             onmouseout="this.style.borderColor='#dfe1e6'; this.style.transform='none';">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-            <h5 style="margin: 0; font-size: 15px; font-weight: 800; color: #0052cc;">
-              🏢 ${escapeHtml(s.name)}
-            </h5>
-            <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
-              ${s.want_partnership_info ? '<span class="badge" style="background: #ffebe6; color: #bf2600; font-size: 10px; font-weight: 700; border: 1px solid #ffbdad;">🔥 通常参加希望</span>' : ''}
-              <span class="badge ${isApproved ? 'badge-success' : 'badge-warning'}" style="font-size: 10px;">
-                ${isApproved ? '✔ 承認済' : '推薦候補'}
-              </span>
+        <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+              <strong style="font-size: 15px; color: #0747a6; cursor: pointer; line-height: 1.3;" data-goen-detail-id="${spotKey}" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして詳細を表示">
+                🏢 ${escapeHtml(s.name)}
+              </strong>
+              <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
+                ${s.want_partnership_info ? '<span class="badge" style="background: #ffebe6; color: #bf2600; font-size: 10px; font-weight: 700; border: 1px solid #ffbdad;">🔥 通常参加希望</span>' : ''}
+                <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; ${isApproved ? 'background:#e3fcef; color:#006644;' : 'background:#fffae6; color:#974f0c;'}">
+                  ${isApproved ? '✔ 承認済' : '⏳ 審査待ち'}
+                </span>
+              </div>
             </div>
+
+            <div style="font-size: 12px; color: #42526e; margin-bottom: 4px;">
+              <span style="background: #ebecf0; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600;">${escapeHtml(s.category || '未設定')}</span>
+              <span style="color: #6b778c; margin-left: 6px;">📍 ${escapeHtml(s.address)}</span>
+            </div>
+
+            ${contactPerson ? `<div style="font-size: 11.5px; color: #1e293b; margin-bottom: 6px; font-weight: 600;">👤 担当: ${escapeHtml(contactPerson)} ${phone ? `(${escapeHtml(phone)})` : ''}</div>` : ''}
+
+            <!-- 📸 写真素材サムネイル -->
+            ${(() => {
+              const spotPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
+              const cleanAssets = spotPhotoSource.filter(a => {
+                if (!a) return false;
+                const aid = String(a.asset_id || '');
+                const aname = String(a.original_name || a.fileName || a.name || a.caption || '');
+                const asrc = String(a.dataUrl || a.url || (typeof a === 'string' ? a : ''));
+                if (aid === 'AST_SUCCESS_01' || aid === 'AST_SUCCESS_02') return false;
+                if (aname.includes('サクセス研究社_オフィス') || aname.includes('サクセス研究社_コンサルティング')) return false;
+                if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談')) return false;
+                return true;
+              });
+              return (cleanAssets.length > 0) ? `
+                <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
+                    <span style="font-size: 11px; font-weight: 700; color: #006644; background: #e3fcef; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📸 写真 ${cleanAssets.length}枚</span>
+                    <div style="display: flex; gap: 5px; overflow-x: auto;">
+                      ${cleanAssets.slice(0, 5).map(ast => {
+                        const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
+                        return src ? `<img src="${escapeHtml(src)}" style="width: 32px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="クリックして確認・管理">` : `
+                          <div style="width: 32px; height: 26px; background: #e0f2fe; border: 1px solid #93c5fd; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;">🖼️</div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 4px; align-items: center;">
+                    <label class="btn btn-sm" style="background: #0284c7; color: #fff; font-weight: 700; padding: 2px 8px; font-size: 10.5px; border-radius: 4px; cursor: pointer; white-space: nowrap; margin: 0; display: inline-flex; align-items: center; gap: 2px;">
+                      <span>＋追加</span>
+                      <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
+                    </label>
+                    <button type="button" class="btn btn-sm btn-secondary" style="font-size: 10.5px; padding: 2px 6px; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">詳細</button>
+                  </div>
+                </div>
+              ` : `
+                <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin: 6px 0; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                  <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                    <span>⚠️</span> <span>画像が登録されていません</span>
+                  </span>
+                  <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 12px; font-size: 11.5px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0;">
+                    <span>📸 写真を登録</span>
+                    <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
+                  </label>
+                </div>
+              `;
+            })()}
+
+            <!-- 📧 メールアドレス -->
+            ${email ? `
+              <div style="background: #eef2ff; border: 1.5px solid #818cf8; border-radius: 6px; padding: 7px 10px; margin: 8px 0; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <span style="color: #312e81; font-weight: 700; word-break: break-all; display: flex; align-items: center; gap: 4px;">
+                  <span>📧</span> <span>${escapeHtml(email)}</span>
+                </span>
+                <button class="btn btn-sm" style="background: #4f46e5; color: #fff; font-weight: 800; padding: 4px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap;" onclick="sendEmailToSpot('${s.spot_id}', 'REGISTRATION_COMPLETE')">
+                  ✉️ メール作成
+                </button>
+              </div>
+            ` : ''}
           </div>
-          <div style="font-size: 12px; color: #5e6c84; margin-bottom: 8px;">
-            <div>🏷️ <strong>業種:</strong> ${escapeHtml(s.category || '未設定')}</div>
-            <div>📍 <strong>所在地:</strong> ${escapeHtml(s.address || '未設定')}</div>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 8px; font-size: 11px;">
-            <span style="color: #0747a6; font-weight: 700;">🌐 公式URL登録済（AI抽出モデル）</span>
-            <span style="color: #0052cc; font-weight: 700;">詳細データを見る ↗</span>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ebecf0; padding-top: 10px; margin-top: 8px;">
+            <span style="font-size: 11px; color: #0052cc; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+              <span>🌐</span> 公式URL連携済（AI抽出）
+            </span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <button type="button" class="btn btn-primary btn-sm" data-goen-detail-id="${spotKey}" style="font-size: 11px; padding: 3px 8px; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;">
+                詳細 ↗
+              </button>
+              ${!isApproved ? `
+                <button class="btn btn-success btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="approveLocalSpot('${s.spot_id}')">
+                  承認
+                </button>
+              ` : `
+                <span style="font-size: 11px; color: #006644; font-weight: 700; padding: 2px 4px;">✔ 承認済</span>
+              `}
+              <button class="btn btn-danger btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="deleteLocalSpotRegistration('${s.spot_id}')">
+                削除
+              </button>
+            </div>
           </div>
         </div>
       `;
