@@ -634,15 +634,31 @@ function autoRestoreRecentSpotSession() {
       const badgeEl = document.getElementById('spot-auto-resume-badge');
       const subEl = document.getElementById('spot-auto-resume-sub');
       if (textEl) textEl.textContent = `💡【自動復元】${spot.name} 様の登録情報を引き継ぎました`;
-      if (badgeEl) badgeEl.textContent = registeredCount >= 3 ? '全3本 登録済み' : `動画${nextVideoIndex}の素材登録へ`;
+      if (badgeEl) badgeEl.textContent = registeredCount >= 3 ? '全3本 登録完了（上限到達）' : `動画${nextVideoIndex}の素材登録へ`;
       if (subEl) {
-        subEl.innerHTML = `現在 <strong>${registeredCount} / 3 本</strong> の素材を登録済みです。基本情報は自動入力されましたので、続けて【動画${nextVideoIndex}】の素材・ご要望をご登録いただけます。`;
+        if (registeredCount >= 3) {
+          subEl.innerHTML = `🎉 <strong>全3本（無料制作上限）の素材・ご要望を受付完了いたしました。</strong><br>ご紹介先様への無料制作は最大3本までとなっております。これ以上の追加登録は不要です。動画完成プレビューはご登録メールアドレスへ直接お届けします。`;
+        } else {
+          subEl.innerHTML = `現在 <strong>${registeredCount} / 3 本</strong> の素材を登録済みです。基本情報は自動入力されましたので、続けて【動画${nextVideoIndex}】の素材・ご要望をご登録いただけます。`;
+        }
       }
     }
 
-    // 次の動画タブを自動アクティブ化
-    if (nextVideoIndex <= 3 && typeof switchVideoPlanTab === 'function') {
-      switchVideoPlanTab(nextVideoIndex);
+    // 🛑 すでに上限3本に達している場合は送信ボタンをロックしてストップ
+    if (registeredCount >= 3) {
+      const submitBtn = document.getElementById('btn-submit-registration');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>🛑</span> <span>全3本 受付完了済み（無料制作枠の上限に達しました）</span>';
+        submitBtn.style.background = '#64748b';
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'not-allowed';
+      }
+    } else {
+      // 次の動画タブを自動アクティブ化
+      if (nextVideoIndex <= 3 && typeof switchVideoPlanTab === 'function') {
+        switchVideoPlanTab(nextVideoIndex);
+      }
     }
   } catch (err) {
     console.warn('自動復元スキップ:', err);
@@ -1457,6 +1473,24 @@ async function submitInvitationRegistration(event) {
     existingSpot = allSpots.find(s => s.spot_id === urlSpotId || s.management_token === urlSpotId);
   }
 
+  // 🛑【最重要防壁：同一会社名・同一店舗名の無料紹介動画制作 上限3本完全ストッパー】
+  // 既存スポット（専用URL）または同名店舗がすでに3本登録完了している場合、これ以上の追加を物理的にストップ！
+  const targetCheckSpot = existingSpot || allSpots.find(s => s && s.name && s.name.trim() === name.trim());
+  if (targetCheckSpot) {
+    const existingPlans = Array.isArray(targetCheckSpot.video_plans) ? targetCheckSpot.video_plans : [];
+    if (existingPlans.length >= 3) {
+      alert(`⚠️ 【無料動画制作 上限到達（3本）のお知らせ】\n\n「${name}」様は、すでに無料紹介動画の上限枠（全3本）のご要望・素材受付がすべて完了しております。\n\nご紹介先企業・店舗様への無料動画制作は、1社・1店舗につき【最大3本まで（追加費用一切なし）】となっております。\nこれ以上の追加・重複登録は承ることができません。\n\n制作の進行状況や完成プレビューは、ご登録済みのメールアドレス（${targetCheckSpot.contact_email || contact_email}）へ直接お届けいたします。`);
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>🛑</span> <span>全3本 受付完了済み（無料制作枠の上限到達）</span>';
+        submitBtn.style.background = '#64748b';
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'not-allowed';
+      }
+      return; // 🛑 4本目以上の登録を完全にストップ！！
+    }
+  }
+
   // 🛡️ 通常の新規登録フォーム（?spot_id=なし）では、過去のセッションや直前IDに一切左右されず、
   // 1件目・2件目に関わらず100%確実にユニークな新規IDを必ず発行する！（上書き・重複・誤ブロックを根本根絶）
   const spotId = existingSpot?.spot_id || ('SPOT_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6));
@@ -1589,6 +1623,10 @@ async function submitInvitationRegistration(event) {
       mergedPlanMap.set(p.video_index, p);
     });
     mergedPlans = Array.from(mergedPlanMap.values()).sort((a, b) => a.video_index - b.video_index);
+    // 🛡️ 最大3本に厳格制限（4本目以降の侵入を物理遮断）
+    if (mergedPlans.length > 3) {
+      mergedPlans = mergedPlans.slice(0, 3);
+    }
   }
 
   const finalAssets = mergedAssets;
@@ -1781,6 +1819,30 @@ function showRegistrationCompleteModal(spotData) {
   const dedicatedUrlEl = document.getElementById('modal-complete-dedicated-url');
   if (dedicatedUrlEl) {
     dedicatedUrlEl.textContent = dedicatedUrl;
+  }
+
+  // 🛑 全3本登録完了時のモーダル表示切り替え（3本に達したら追加登録案内を終了表示へストップ）
+  const nextVideoBox = document.getElementById('modal-complete-next-video-box');
+  if (nextVideoBox) {
+    const planCount = (spotData.video_plans || []).length;
+    if (planCount >= 3) {
+      nextVideoBox.style.background = '#f8fafc';
+      nextVideoBox.style.border = '2px solid #94a3b8';
+      nextVideoBox.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
+          <span style="background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
+            🎉 無料制作枠：全3本 受付完了
+          </span>
+          <span style="font-size: 11.5px; color: #475569; font-weight: 700;">無料上限：全3本（受付終了）</span>
+        </div>
+        <h3 style="margin: 4px 0 6px; font-size: 15px; color: #1e293b; font-weight: 800;">
+          全3本の制作ご要望・写真素材をお預かりいたしました！
+        </h3>
+        <p style="margin: 0; font-size: 12.5px; color: #475569; line-height: 1.5;">
+          無料でのショート動画制作枠（最大3本）のすべての受付が完了いたしました。これ以上の追加登録は不要です。完成動画プレビューはご登録メールアドレスへお届けいたします。
+        </p>
+      `;
+    }
   }
 
   // 掲載停止URLの設定
