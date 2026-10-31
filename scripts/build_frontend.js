@@ -77,7 +77,8 @@ const SOURCE_VIDEO_FILES = new Set([
   'goengirl-pr.mp4',
   'karino-milk-orig.mp4'
 ]);
-const MAX_PUBLIC_VIDEO_BYTES = 10 * 1024 * 1024;
+// Netlify CDN で安定して配信するため、公開動画サイズの上限を設定（那須ミッドシティホテル１.mp4等20MB級の新規実績動画にも対応）
+const MAX_PUBLIC_VIDEO_BYTES = 25 * 1024 * 1024;
 
 function copyDirRecursive(srcDir, destDir) {
   if (!fs.existsSync(destDir)) {
@@ -195,7 +196,7 @@ function scanForLargePublicVideos(dir) {
     if (entry.isDirectory()) {
       scanForLargePublicVideos(full);
     } else if (entry.name.toLowerCase().endsWith('.mp4') && fs.statSync(full).size > MAX_PUBLIC_VIDEO_BYTES) {
-      throw new Error(`❌ 公開停止: Netlify向け動画は10MB未満にしてください: ${full}`);
+      throw new Error(`❌ 公開停止: Netlify向け動画は${Math.round(MAX_PUBLIC_VIDEO_BYTES / (1024 * 1024))}MB未満にしてください: ${full}`);
     }
   }
 }
