@@ -1853,7 +1853,7 @@ function closeRegistrationCompleteModal() {
   if (modal) {
     modal.classList.remove('show');
   }
-  // 🛡️ URLパラメータにspot_idがない通常登録の場合、続けて別店舗を入力できるようID保持を解除
+  // 🛡️ URLパラメータにspot_idがない通常登録の場合、続けて入力できるようフォーム状態を安全に解除
   const urlParams = new URLSearchParams(window.location.search);
   if (!urlParams.get('spot_id') && !urlParams.get('id')) {
     activeRegisteredSpotId = '';
@@ -1868,43 +1868,6 @@ function closeRegistrationCompleteModal() {
     }
   }
 }
-
-// 🌸 続けて別の店舗・近隣先を新規登録するための安全な完全初期化
-window.resetForNewSpotRegistration = function() {
-  closeRegistrationCompleteModal();
-  
-  // 1. 店舗情報フォームの入力欄を初期化
-  const form = document.querySelector('form.card');
-  if (form) form.reset();
-
-  // 2. スポットIDとキャッシュ変数を完全クリア
-  activeRegisteredSpotId = '';
-  const hidEl = document.getElementById('reg-spot-id');
-  if (hidEl) hidEl.value = '';
-
-  // 3. 添付写真プレビューと未登録アセットを完全クリア
-  pendingRegistrationAssets = [];
-  const preview = document.getElementById('invite-image-preview');
-  if (preview) preview.innerHTML = '';
-  document.querySelectorAll('.invite-image-file').forEach(input => { input.value = ''; });
-  document.querySelectorAll('.invite-image-comment').forEach(input => { input.value = ''; });
-  document.querySelectorAll('.video-plan-theme').forEach(input => { input.value = ''; });
-  document.querySelectorAll('.video-plan-wish').forEach(input => { input.value = ''; });
-
-  // 4. 送信ボタンを初期状態に復元
-  const submitBtn = document.getElementById('btn-submit-registration');
-  if (submitBtn) {
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = '<span>🌸</span> <span>動画制作・掲載の承諾を確定する（無料）</span>';
-    submitBtn.style.background = '';
-    submitBtn.style.opacity = '1';
-  }
-
-  // 5. 画面最上部へスムーズスクロール
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  const nameInput = document.getElementById('reg-name');
-  if (nameInput) setTimeout(() => nameInput.focus(), 300);
-};
 
 // 🎬 残り枠（動画2・動画3）の全自動継続登録導線
 window.continueToNextVideoPlan = function(nextIndex) {

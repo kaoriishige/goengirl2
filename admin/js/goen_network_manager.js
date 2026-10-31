@@ -19,25 +19,9 @@ function isObsoleteDemoSpot(s) {
   if (['SPOT_01', 'SPOT_02', 'SPOT_03', 'SPOT_DEMO_01', 'SPOT_DEMO_02', 'FAC_C001', 'SPOT_KOFUKUJI_OFFICIAL'].includes(id)) return true;
   if (name === 'Success Shoken') return true;
 
-  // 🛡️ 削除済みIDリストチェック
+  // 🛡️ ユーザーが削除した店舗ID・店舗名は確実に除外（ゾンビ復活を完全防止）
   const deletedIds = getDeletedSpotIds();
-  if (deletedIds.includes(id)) {
-    // 🛡️ 有効な本番登録情報（正式な店舗名・所在地・連絡先など）が存在し、最近登録・更新されたアクティブな店舗は誤ブロックから自動救出
-    if (s.name && s.address && (s.contact_email || s.contact_phone || (Array.isArray(s.assets) && s.assets.length > 0) || s.network_status === 'ACTIVE')) {
-      try {
-        const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
-        if (raw) {
-          let ids = JSON.parse(raw);
-          if (Array.isArray(ids)) {
-            ids = ids.filter(x => x !== id && x !== name);
-            localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(ids));
-          }
-        }
-      } catch (_) {}
-      return false; // 有効な店舗なので除外しない！
-    }
-    return true;
-  }
+  if (deletedIds.includes(id) || deletedIds.includes(name)) return true;
 
   return false;
 }
@@ -46,29 +30,12 @@ function isObsoleteDemoSpot(s) {
 function getDeletedSpotIds() {
   try {
     const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
-    let ids = raw ? JSON.parse(raw) : [];
-    // 有効な本番登録店舗を誤ブロックから自動解除
-    const validUnblocked = ['SPOT_1793071933885', 'SPOT_1793412183092', 'SPOT_1791851077045', 'SPOT_1793157879763', 'SPOT_1793172160245', 'SPOT_1793172320609', 'ご縁ガール', 'サクセス研究社', 'ティーズデリー', '那須ミッドシティホテル', '遊山'];
-    return (Array.isArray(ids) ? ids : []).filter(x => !validUnblocked.includes(x));
+    const ids = raw ? JSON.parse(raw) : [];
+    return Array.isArray(ids) ? ids : [];
   } catch (_) {
     return [];
   }
 }
-
-// 起動時に削除リストから有効な店舗を自動解除修復
-(function unblockValidSpotsFromDeletedList() {
-  try {
-    const raw = localStorage.getItem('goen_spot_deleted_ids_v1');
-    if (raw) {
-      let ids = JSON.parse(raw);
-      if (Array.isArray(ids)) {
-        const validUnblocked = ['SPOT_1793071933885', 'SPOT_1793412183092', 'SPOT_1791851077045', 'SPOT_1793157879763', 'SPOT_1793172160245', 'SPOT_1793172320609', 'ご縁ガール', 'サクセス研究社', 'ティーズデリー', '那須ミッドシティホテル', '遊山'];
-        ids = ids.filter(x => !validUnblocked.includes(x));
-        localStorage.setItem('goen_spot_deleted_ids_v1', JSON.stringify(ids));
-      }
-    }
-  } catch (_) {}
-})();
 
 function recordDeletedSpotId(spotId) {
   if (!spotId) return;
