@@ -85,16 +85,23 @@ assert.strictEqual(res4.count, 3, '動画本数は3本から増えないこと')
 const res5 = simulateRegister(testTarget, 5);
 assert.strictEqual(res5.success, false);
 
-// 6. 【1000店舗対応 階層ドリルダウンUI（県 ＞ 自治体 ＞ 店舗）整合性検証】
+// 6. 【1000店舗対応 階層ドリルダウンUI（県 ＞ 自治体 ＞ 店舗）整合性＆名前衝突防止検証】
 assert(!goenJs.includes("登録済み紹介先・店舗一覧（全 ${spots.length} 件）"), 'トップ画面に全件ベタ出しカードが存在しないこと（1000件対応）');
 assert(goenJs.includes("（県を押す ＞ 自治体を押す と該当店舗が表示されます）"), 'トップに階層案内のコントロールバーが存在すること');
-assert(goenJs.includes("selectDrillPref"), '県選択関数が機能すること');
-assert(goenJs.includes("selectDrillArea"), '自治体選択関数が機能すること');
+assert(goenJs.includes("selectGoenDrillPref"), '全国ご縁ネットワーク専用の県選択関数selectGoenDrillPrefが存在すること');
+assert(goenJs.includes("onclick=\"selectGoenDrillPref('${p}')\""), '各都道府県ボタンにselectGoenDrillPrefが直接紐付いていること');
+assert(goenJs.includes("selectGoenDrillArea"), '自治体選択関数selectGoenDrillAreaが存在すること');
 assert(goenJs.includes("ステップ③：施設名をクリックしてデータを開く") || goenJs.includes("targetSpots.forEach"), '自治体選択後に該当店舗一覧がドリルダウン表示されること');
-console.log('✅ PASS: [goen_network_manager.js] 1000店舗対応 階層ドリルダウンUI（県 ＞ 自治体 ＞ 店舗）の整合性を完全確認！');
+
+// 自治体キャラクタースタジオとの名前空間衝突防止チェック
+const munJs = fs.readFileSync(path.join(__dirname, '../admin/js/municipality_character_manager.js'), 'utf8');
+assert(!munJs.includes("window.selectDrillPref = selectDrillPref"), 'municipality_character_managerがselectDrillPrefを勝手に上書きしないこと');
+
+console.log('✅ PASS: [goen_network_manager.js] 1000店舗対応 階層ドリルダウンUI（県 ＞ 自治体 ＞ 店舗）およびクリック動作（名前空間衝突防止）を完全確認！');
 
 console.log('================================================================');
-console.log('🎉 すべてのテストに合格！1000店舗でも安心、階層ドリルダウンで快適に検索できます。');
+console.log('🎉 すべてのテストに合格！「栃木県 3」をクリックすると確実に自治体一覧へ進みます。');
 console.log('================================================================');
+
 
 

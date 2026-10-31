@@ -2279,27 +2279,30 @@ function extractPrefAndArea(address) {
   return { pref: foundPref, area };
 }
 
-// ドリルダウンの選択アクション
-function selectDrillPref(pref) {
+// ドリルダウンの選択アクション（名前空間衝突完全防止：selectGoenDrillPref）
+function selectGoenDrillPref(pref) {
   currentDrillPref = pref;
   currentDrillArea = null;
   currentDrillSpotId = null;
   renderLocalRegisteredSpotsSection();
 }
-window.selectDrillPref = selectDrillPref;
+window.selectGoenDrillPref = selectGoenDrillPref;
+window.selectDrillPref = selectGoenDrillPref;
 
-function selectDrillArea(area) {
+function selectGoenDrillArea(area) {
   currentDrillArea = area;
   currentDrillSpotId = null;
   renderLocalRegisteredSpotsSection();
 }
-window.selectDrillArea = selectDrillArea;
+window.selectGoenDrillArea = selectGoenDrillArea;
+window.selectDrillArea = selectGoenDrillArea;
 
-function selectDrillSpot(spotId) {
+function selectGoenDrillSpot(spotId) {
   currentDrillSpotId = spotId;
   renderLocalRegisteredSpotsSection();
 }
-window.selectDrillSpot = selectDrillSpot;
+window.selectGoenDrillSpot = selectGoenDrillSpot;
+window.selectDrillSpot = selectGoenDrillSpot;
 
 // 任意の場所から1クリックで該当スポットの詳細を開く関数
 function openDrillSpotDirect(spotId) {
@@ -2313,7 +2316,7 @@ function openDrillSpotDirect(spotId) {
 }
 window.openDrillSpotDirect = openDrillSpotDirect;
 
-function resetDrilldown(level) {
+function resetGoenDrilldown(level) {
   if (level === 'all') {
     currentDrillPref = null;
     currentDrillArea = null;
@@ -2326,7 +2329,9 @@ function resetDrilldown(level) {
   }
   renderLocalRegisteredSpotsSection();
 }
-window.resetDrilldown = resetDrilldown;
+window.resetGoenDrilldown = resetGoenDrilldown;
+window.resetDrilldown = resetGoenDrilldown;
+
 
 // サンプル登録機能
 function addDemoSpotRegistration() {
@@ -2454,7 +2459,7 @@ function renderLocalRegisteredSpotsSection() {
   // パンくずリスト HTML
   let breadcrumbHtml = `
     <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 16px; padding: 10px 14px; background: #eef2f9; border-radius: 8px; flex-wrap: wrap;">
-      <span style="cursor: pointer; color: ${!currentDrillPref ? '#0052cc' : '#42526e'};" onclick="resetDrilldown('all')">
+      <span style="cursor: pointer; color: ${!currentDrillPref ? '#0052cc' : '#42526e'};" onclick="resetGoenDrilldown('all')">
         🗾 日本全国 (47都道府県)
       </span>
   `;
@@ -2462,7 +2467,7 @@ function renderLocalRegisteredSpotsSection() {
   if (currentDrillPref) {
     breadcrumbHtml += `
       <span style="color: #8993a4;">＞</span>
-      <span style="cursor: pointer; color: ${!currentDrillArea ? '#0052cc' : '#42526e'};" onclick="resetDrilldown('pref')">
+      <span style="cursor: pointer; color: ${!currentDrillArea ? '#0052cc' : '#42526e'};" onclick="resetGoenDrilldown('pref')">
         ${escapeHtml(currentDrillPref)} (${prefCounts[currentDrillPref] || 0}件)
       </span>
     `;
@@ -2471,7 +2476,7 @@ function renderLocalRegisteredSpotsSection() {
   if (currentDrillArea) {
     breadcrumbHtml += `
       <span style="color: #8993a4;">＞</span>
-      <span style="cursor: pointer; color: ${!currentDrillSpotId ? '#0052cc' : '#42526e'};" onclick="resetDrilldown('area')">
+      <span style="cursor: pointer; color: ${!currentDrillSpotId ? '#0052cc' : '#42526e'};" onclick="resetGoenDrilldown('area')">
         📍 ${escapeHtml(currentDrillArea)}
       </span>
     `;
@@ -2528,7 +2533,7 @@ function renderLocalRegisteredSpotsSection() {
         const count = prefCounts[p] || 0;
         const hasData = count > 0;
         html += `
-          <button onclick="selectDrillPref('${p}')" 
+          <button onclick="selectGoenDrillPref('${p}')" 
                   style="padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: ${hasData ? '800' : '600'}; border: 1px solid ${hasData ? '#0052cc' : '#c1c7d0'}; background: ${hasData ? '#0052cc' : '#fff'}; color: ${hasData ? '#fff' : '#172b4d'}; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s;">
             <span>${p}</span>
             <span style="font-size: 11px; padding: 1px 6px; border-radius: 999px; background: ${hasData ? '#ffffff' : '#ebecf0'}; color: ${hasData ? '#0052cc' : '#5e6c84'}; font-weight: 700;">
@@ -2553,7 +2558,7 @@ function renderLocalRegisteredSpotsSection() {
             <span>⚠️</span> <span>県名未特定・その他</span>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button onclick="selectDrillPref('その他・未分類')" 
+            <button onclick="selectGoenDrillPref('その他・未分類')" 
                     style="padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: 800; border: 1px solid #de350b; background: #de350b; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 6px;">
               <span>その他・未分類</span>
               <span style="font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #fff; color: #de350b; font-weight: 700;">
@@ -2603,7 +2608,7 @@ function renderLocalRegisteredSpotsSection() {
             </h4>
             <span style="font-size: 12px; color: #5e6c84;">地域をクリックすると、そのエリアに登録された施設名一覧が表示されます。</span>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('all')">
+          <button class="btn btn-secondary btn-sm" onclick="resetGoenDrilldown('all')">
             ← 都道府県一覧に戻る
           </button>
         </div>
@@ -2621,7 +2626,7 @@ function renderLocalRegisteredSpotsSection() {
             <a href="../spot/" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; font-weight:700;">
               ＋ ${escapeHtml(currentDrillPref)} の紹介先を新規登録 ↗
             </a>
-            <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('all')">
+            <button class="btn btn-secondary btn-sm" onclick="resetGoenDrilldown('all')">
               他の都道府県を見る
             </button>
           </div>
@@ -2630,7 +2635,7 @@ function renderLocalRegisteredSpotsSection() {
     } else {
       html += `
         <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
-          <button onclick="selectDrillArea('全域・すべての地域')" 
+          <button onclick="selectGoenDrillArea('全域・すべての地域')" 
                   style="padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 800; border: 2px solid #0052cc; background: #f0f7ff; color: #0052cc; cursor: pointer; display: flex; align-items: center; gap: 8px;">
             <span>🌐 全域（すべての地域）</span>
             <span style="background: #0052cc; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px;">${prefSpots.length}件</span>
@@ -2639,7 +2644,7 @@ function renderLocalRegisteredSpotsSection() {
 
       areaList.forEach(a => {
         html += `
-          <button onclick="selectDrillArea('${a}')" 
+          <button onclick="selectGoenDrillArea('${a}')" 
                   style="padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; border: 1px solid #dfe1e6; background: #fff; color: #172b4d; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
             <span>📍 ${escapeHtml(a)}</span>
             <span style="background: #ebecf0; color: #172b4d; font-size: 11px; padding: 2px 7px; border-radius: 999px;">${areaCounts[a]}件</span>
@@ -2675,7 +2680,7 @@ function renderLocalRegisteredSpotsSection() {
             </h4>
             <span style="font-size: 12px; color: #5e6c84;">確認したい施設名をクリックすると、写真素材・担当者・見どころ詳細が表示されます。</span>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('pref')">
+          <button class="btn btn-secondary btn-sm" onclick="resetGoenDrilldown('pref')">
             ← 地域選択に戻る
           </button>
         </div>
@@ -2830,7 +2835,7 @@ function renderLocalRegisteredSpotsSection() {
       <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #172b4d;">
         ✨ ステップ④：【${escapeHtml(s.name)}】の登録データ・担当者連絡先
       </h4>
-      <button class="btn btn-secondary btn-sm" onclick="resetDrilldown('area')">
+      <button class="btn btn-secondary btn-sm" onclick="resetGoenDrilldown('area')">
         ← 施設名一覧に戻る
       </button>
     </div>

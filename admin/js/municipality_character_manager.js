@@ -554,9 +554,6 @@ function selectMunDrillPref(pref) {
   munDrillMunId = null;
   renderMunicipalityCharactersTab();
 }
-function selectDrillPref(pref) {
-  return selectMunDrillPref(pref);
-}
 
 function selectDrillMunId(munId) {
   munDrillMunId = munId;
@@ -958,9 +955,6 @@ function deleteStoreCostume(munId, storeId) {
 // グローバルエクスポート
 window.renderMunicipalityCharactersTab = renderMunicipalityCharactersTab;
 window.selectMunDrillPref = selectMunDrillPref;
-if (!window.selectDrillPref) {
-  window.selectDrillPref = selectDrillPref;
-}
 window.selectDrillMunId = selectDrillMunId;
 window.resetDrillToAll = resetDrillToAll;
 window.resetDrillToPref = resetDrillToPref;
