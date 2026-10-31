@@ -745,9 +745,9 @@ function applyRecommenderToDom(recommenderName) {
   const badgeEl = document.getElementById('invite-header-badge');
   if (badgeEl) {
     if (cleanName) {
-      badgeEl.innerHTML = `🤝 <strong>【${escapeHtml(cleanName)}】</strong>様からのご紹介（動画制作・掲載の承諾）`;
+      badgeEl.innerHTML = `🤝 <strong>【${escapeHtml(cleanName)}】</strong>様からのご紹介動画制作・掲載の承諾及び地域周遊マップ掲載のお願い`;
     } else {
-      badgeEl.innerHTML = `🤝 <strong>近隣の提携企業・店舗様</strong>からのご紹介（動画制作・掲載の承諾）`;
+      badgeEl.innerHTML = `🤝 <strong>近隣の提携企業・店舗様</strong>からのご紹介動画制作・掲載の承諾及び地域周遊マップ掲載のお願い`;
     }
   }
 

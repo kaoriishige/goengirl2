@@ -36,11 +36,11 @@
     <!-- 招待URLをまだ開いていない紹介先にも、用途が分かる入口を常に表示する -->
     <div id="start-view" style="display: none;">
       <header class="header-card" style="text-align: center; padding: 26px 20px;">
-        <span class="header-badge">🤝 地域活性化プロジェクト</span>
+        <span class="header-badge" style="max-width: 95%; white-space: normal; line-height: 1.5; text-align: center; display: inline-block;">🤝 近隣の提携企業・店舗様からのご紹介動画制作・掲載の承諾及び地域周遊マップ掲載のお願い</span>
         <h1 class="header-title" style="font-size: 24px; font-weight: 900; line-height: 1.4; margin-bottom: 10px;">
           🤝 ご縁ガール 地域活性化プロジェクトへのご協力のお願い
         </h1>
-        <h2 style="font-size: 17px; font-weight: 800; color: #b01b4c; margin: 0; line-height: 1.5;">
+        <h2 style="font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; line-height: 1.5;">
           あなたのお店を、SNS動画と地域周遊マップで紹介させてください！
         </h2>
       </header>
@@ -69,7 +69,7 @@
             </li>
             <li style="font-size: 14.5px; color: #1e293b; line-height: 1.6; display: flex; align-items: flex-start; gap: 10px;">
               <span style="font-size: 16px; flex-shrink: 0;">✅</span>
-              <div><strong style="color: #047857; font-size: 15px;">地域周遊マップに必ず掲載！</strong> お客様が貴店を発見するきっかけに</div>
+              <div><strong style="color: #047857; font-size: 15px;">地域周遊マップに掲載！</strong> お客様が貴店を発見するきっかけに</div>
             </li>
             <li style="font-size: 14.5px; color: #1e293b; line-height: 1.6; display: flex; align-items: flex-start; gap: 10px;">
               <span style="font-size: 16px; flex-shrink: 0;">✅</span>
@@ -83,14 +83,9 @@
           <h3 style="margin: 0 0 10px; font-size: 18px; font-weight: 900; color: #b45309; display: flex; align-items: center; justify-content: center; gap: 8px;">
             <span>📱</span> ご縁ガールと街を巡ろう！
           </h3>
-          <p style="font-size: 14px; color: #78350f; margin: 0 0 16px; line-height: 1.65; font-weight: 600;">
-            観光スポットやお店を巡り、スタンプを集めながら街歩きを楽しむアプリを開発中！
+          <p style="font-size: 14.5px; color: #78350f; margin: 0 0 16px; line-height: 1.7; font-weight: 700;">
+            観光スポットや地域の店舗等を巡り、スタンプを集めながら街歩きを楽しむアプリを開発中！
           </p>
-
-          <!-- スマホ画像 -->
-          <div style="margin: 16px auto 20px; max-width: 320px;">
-            <img src="../assets/machiaruki-map-app.jpg" alt="まちあるきマップ 歩いて見つける、好きなまち アプリ画面" style="width: 100%; height: auto; border-radius: 24px; box-shadow: 0 12px 28px rgba(180, 83, 9, 0.22); border: 4px solid #ffffff; display: block; margin: 0 auto;">
-          </div>
 
           <div style="background: #ffffff; border-left: 4px solid #f59e0b; padding: 12px 20px; border-radius: 6px; color: #92400e; font-weight: 800; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: inline-block;">
             「紹介されたお店から、また次のお店へ。」
@@ -114,13 +109,13 @@
 
         <!-- CTAエリア -->
         <div style="text-align: center; padding: 10px 0 6px;">
-          <h3 style="font-size: 17px; font-weight: 900; color: #b01b4c; margin: 0 0 6px;">
+          <h3 style="font-size: 18px; font-weight: 900; color: #0f172a; margin: 0 0 6px;">
             【無料紹介に登録・動画制作とSNS配信を承諾する】
           </h3>
           <p style="font-size: 12.5px; color: #64748b; margin: 0 0 14px;">
             ※アプリは開発中です。マップ掲載は提供開始後となります。
           </p>
-          <button type="button" class="btn btn-primary" onclick="startDirectRegistration()" style="padding: 12px 28px; font-size: 15px; font-weight: 800; box-shadow: 0 4px 14px rgba(176, 27, 76, 0.25);">
+          <button type="button" class="btn btn-primary" onclick="startDirectRegistration()" style="padding: 12px 28px; font-size: 15px; font-weight: 800; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.25);">
             ✍️ 今すぐ無料紹介に登録する（入力フォームを開く）
           </button>
         </div>
@@ -203,11 +198,11 @@
     <!-- 招待URLを受け取った紹介先自身による初回登録 -->
     <div id="invite-view" style="display: none;">
       <header class="header-card" style="text-align: center; padding: 26px 20px;">
-        <span class="header-badge" id="invite-header-badge">🤝 近隣企業・店舗様からのご紹介（地域活性化プロジェクト）</span>
+        <span class="header-badge" id="invite-header-badge" style="max-width: 95%; white-space: normal; line-height: 1.5; text-align: center; display: inline-block;">🤝 近隣の提携企業・店舗様からのご紹介動画制作・掲載の承諾及び地域周遊マップ掲載のお願い</span>
         <h1 class="header-title" style="font-size: 24px; font-weight: 900; line-height: 1.4; margin-bottom: 10px;">
           🤝 ご縁ガール 地域活性化プロジェクトへのご協力のお願い
         </h1>
-        <h2 style="font-size: 17px; font-weight: 800; color: #b01b4c; margin: 0; line-height: 1.5;">
+        <h2 style="font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; line-height: 1.5;">
           あなたのお店を、SNS動画と地域周遊マップで紹介させてください！
         </h2>
         <p class="header-desc" id="invite-source-message" style="display: none;">
@@ -240,7 +235,7 @@
             </li>
             <li style="font-size: 14.5px; color: #1e293b; line-height: 1.6; display: flex; align-items: flex-start; gap: 10px;">
               <span style="font-size: 16px; flex-shrink: 0;">✅</span>
-              <div><strong style="color: #047857; font-size: 15px;">地域周遊マップに必ず掲載！</strong> お客様が貴店を発見するきっかけに</div>
+              <div><strong style="color: #047857; font-size: 15px;">地域周遊マップに掲載！</strong> お客様が貴店を発見するきっかけに</div>
             </li>
             <li style="font-size: 14.5px; color: #1e293b; line-height: 1.6; display: flex; align-items: flex-start; gap: 10px;">
               <span style="font-size: 16px; flex-shrink: 0;">✅</span>
@@ -254,14 +249,9 @@
           <h3 style="margin: 0 0 10px; font-size: 18px; font-weight: 900; color: #b45309; display: flex; align-items: center; justify-content: center; gap: 8px;">
             <span>📱</span> ご縁ガールと街を巡ろう！
           </h3>
-          <p style="font-size: 14px; color: #78350f; margin: 0 0 16px; line-height: 1.65; font-weight: 600;">
-            観光スポットやお店を巡り、スタンプを集めながら街歩きを楽しむアプリを開発中！
+          <p style="font-size: 14.5px; color: #78350f; margin: 0 0 16px; line-height: 1.7; font-weight: 700;">
+            観光スポットや地域の店舗等を巡り、スタンプを集めながら街歩きを楽しむアプリを開発中！
           </p>
-
-          <!-- スマホ画像 -->
-          <div style="margin: 16px auto 20px; max-width: 320px;">
-            <img src="../assets/machiaruki-map-app.jpg" alt="まちあるきマップ 歩いて見つける、好きなまち アプリ画面" style="width: 100%; height: auto; border-radius: 24px; box-shadow: 0 12px 28px rgba(180, 83, 9, 0.22); border: 4px solid #ffffff; display: block; margin: 0 auto;">
-          </div>
 
           <div style="background: #ffffff; border-left: 4px solid #f59e0b; padding: 12px 20px; border-radius: 6px; color: #92400e; font-weight: 800; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: inline-block;">
             「紹介されたお店から、また次のお店へ。」
@@ -285,7 +275,7 @@
 
         <!-- CTAエリア -->
         <div style="text-align: center; padding: 10px 0 6px;">
-          <h3 style="font-size: 17px; font-weight: 900; color: #b01b4c; margin: 0 0 6px;">
+          <h3 style="font-size: 18px; font-weight: 900; color: #0f172a; margin: 0 0 6px;">
             【無料紹介に登録・動画制作とSNS配信を承諾する】
           </h3>
           <p style="font-size: 12.5px; color: #64748b; margin: 0;">
