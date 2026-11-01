@@ -24,15 +24,21 @@ export async function verifyAdminToken(token, options = {}) {
       typeof claims.sub !== 'string' || !claims.sub || claims.sub.length > 128 ||
       !Number.isFinite(claims.exp) || claims.exp <= now || !Number.isFinite(claims.iat) || claims.iat > now ||
       !Number.isFinite(claims.auth_time) || claims.auth_time > now ||
-      claims.email_verified !== true || typeof claims.email !== 'string' || claims.email.toLowerCase() !== ADMIN_EMAIL ||
-      claims.firebase?.sign_in_provider !== 'google.com') throw new Error('Administrator access required');
+      claims.auth_time < 0) throw new Error('Invalid token claims');
+  if (claims.email_verified !== true || typeof claims.email !== 'string' || claims.email.toLowerCase() !== ADMIN_EMAIL ||
+      claims.firebase?.sign_in_provider !== 'google.com') throw Object.assign(new Error('Administrator access required'), { code: 'admin/not-authorized' });
   let keys = options.keys;
   if (!keys) {
     if (!keyCache || Date.now() >= keyCacheUntil) {
-      const response = await fetch(JWKS_URL, { signal: AbortSignal.timeout(8000) });
-      if (!response.ok) throw new Error('Unable to verify session');
-      const result = await response.json();
-      if (!Array.isArray(result.keys)) throw new Error('Invalid signing keys');
+      let result;
+      try {
+        const response = await fetch(JWKS_URL, { signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw new Error('Signing key service unavailable');
+        result = await response.json();
+        if (!Array.isArray(result.keys)) throw new Error('Invalid signing keys');
+      } catch (_) {
+        throw Object.assign(new Error('Unable to verify session'), { code: 'admin/verification-unavailable' });
+      }
       keyCache = result.keys;
       keyCacheUntil = Date.now() + 30 * 60 * 1000;
     }
@@ -95,10 +101,30 @@ export default async function adminAccess(request, context) {
       response.headers.append('Set-Cookie', cookie(COOKIE, input.idToken, Math.min(3600, claims.exp - Math.floor(Date.now() / 1000))));
       response.headers.append('Set-Cookie', cookie(CSRF_COOKIE, '', 0));
       return response;
-    } catch (_) { return json({ error: 'このアカウントには管理者権限がありません。許可されたGoogleアカウントでログインしてください。' }, 403); }
+    } catch (error) {
+      if (error.code === 'admin/verification-unavailable') return json({ code: error.code, error: 'Googleの署名検証サービスに接続できません。時間をおいて再度お試しください。' }, 503);
+      if (error.code === 'admin/not-authorized') return json({ code: error.code, error: 'このGoogleアカウントには管理者権限がありません。許可されたアカウントでログインしてください。' }, 403);
+      return json({ code: 'admin/session-rejected', error: 'ログイン情報の署名・有効期限を確認できません。もう一度Googleログインしてください。' }, 403);
+    }
   }
   // Only these login resources are public; all other admin files are gated at the edge.
-  if (['/admin/login.html', '/admin/login', '/admin/login.js', '/admin/login.css'].includes(path)) return context.next();
+  if (['/admin/login.html', '/admin/login', '/admin/login.js', '/admin/login.css'].includes(path)) {
+    const response = await context.next();
+    if (path === '/admin/login.html' || path === '/admin/login') {
+      // Firebase Auth needs this project's cross-origin result relay iframe.
+      const baseline = "default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https:; frame-ancestors 'self'";
+      const directives = (response.headers.get('Content-Security-Policy') || baseline).split(';').map(part => part.trim()).filter(Boolean);
+      const frameIndex = directives.findIndex(part => /^frame-src(?:\s|$)/i.test(part));
+      const authFrameSource = 'https://goengirl-95ce6.firebaseapp.com';
+      if (frameIndex === -1) directives.push("frame-src 'self' " + authFrameSource);
+      else if (!directives[frameIndex].split(/\s+/).includes(authFrameSource)) {
+        directives[frameIndex] = directives[frameIndex].replace(/\s+'none'(?=\s|$)/g, '') + ' ' + authFrameSource;
+      }
+      response.headers.set('Content-Security-Policy', directives.join('; ') + ';');
+      response.headers.set('Cache-Control', 'no-store');
+    }
+    return response;
+  }
   try {
     await verifyAdminToken(jar[COOKIE]);
   } catch (_) {

@@ -30,7 +30,20 @@ for (const path of ['/admin', '/admin/', '/admin/index.html', '/admin/admin.js',
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('location'), '/admin/login.html');
 }
-assert.equal((await gate(new Request('https://goengirl.com/admin/login.html'), { next })).status, 200);
+const loginPage = await gate(new Request('https://goengirl.com/admin/login.html'), { next: async () => new Response('login', { headers: { 'Content-Security-Policy': "default-src 'self'", 'X-Frame-Options': 'SAMEORIGIN' } }) });
+assert.equal(loginPage.status, 200);
+assert.equal(loginPage.headers.get('Cross-Origin-Opener-Policy'), null);
+assert.equal(loginPage.headers.get('Content-Security-Policy'), "default-src 'self'; frame-src 'self' https://goengirl-95ce6.firebaseapp.com;");
+assert.equal(loginPage.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+assert.equal(loginPage.headers.get('Cache-Control'), 'no-store');
+const unrelated = await gate(new Request('https://goengirl.com/admin/login.js'), { next: async () => new Response('script', {headers:{'Content-Security-Policy':"default-src 'self'"}}) });
+assert.equal(unrelated.headers.get('Content-Security-Policy'),"default-src 'self'");
+const explicitFrames = await gate(new Request('https://goengirl.com/admin/login'), {next:async()=>new Response('login',{headers:{'Content-Security-Policy':"default-src 'self'; frame-src 'none'; frame-ancestors 'self'"}})});
+assert.equal(explicitFrames.headers.get('Content-Security-Policy'),"default-src 'self'; frame-src https://goengirl-95ce6.firebaseapp.com; frame-ancestors 'self';");
+const fallbackPolicy = await gate(new Request('https://goengirl.com/admin/login.html'), {next});
+assert.ok(fallbackPolicy.headers.get('Content-Security-Policy').includes("frame-ancestors 'self'"));
+assert.ok(fallbackPolicy.headers.get('Content-Security-Policy').includes("frame-src 'self' https://goengirl-95ce6.firebaseapp.com"));
+assert.ok(!fallbackPolicy.headers.get('Content-Security-Policy').includes('frame-src https:'));
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async () => new Response(JSON.stringify({ keys: [jwk] }));
 try {
@@ -45,7 +58,17 @@ try {
   assert.match(login.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Strict/);
   assert.equal((await gate(loginRequest('https://evil.example', csrf, {idToken: valid}), {next})).status, 403);
   assert.equal((await gate(loginRequest('https://goengirl.com', 'wrong', {idToken: valid}), {next})).status, 403);
-  assert.equal((await gate(loginRequest('https://goengirl.com', csrf, {idToken: 'forged'}), {next})).status, 403);
+  const forged = await gate(loginRequest('https://goengirl.com', csrf, {idToken: 'forged'}), {next});
+  assert.equal(forged.status, 403);
+  assert.equal((await forged.json()).code, 'admin/session-rejected');
+  const denied = await gate(loginRequest('https://goengirl.com', csrf, {idToken: await token({...base,email:'other@gmail.com'})}), {next});
+  assert.equal(denied.status,403);
+  assert.equal((await denied.json()).code,'admin/not-authorized');
+  const fresh = await import('../netlify/edge-functions/admin-access.mjs?verification-outage');
+  globalThis.fetch = async () => { throw new Error('Simulated signing key outage'); };
+  const unavailable = await fresh.default(loginRequest('https://goengirl.com', csrf, {idToken: valid}), {next});
+  assert.equal(unavailable.status,503);
+  assert.equal((await unavailable.json()).code,'admin/verification-unavailable');
   const logout = await gate(loginRequest('https://goengirl.com', csrf, { action: 'logout' }), {next});
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get('set-cookie'), /__Secure-goen_admin=; Path=\/admin; Max-Age=0/);
