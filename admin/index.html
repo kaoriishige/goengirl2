@@ -2538,6 +2538,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js?v=20261026_video_fix_v6"></script>
 
+  <script src="js/spot_photo_view.js?v=20261102_photo_display"></script>
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
   <script src="../js/goen_cloud_client.js?v=20261026_video_fix_v9"></script>
   <script src="../js/api_client.js?v=20261026_video_fix_v9"></script>
@@ -2671,18 +2672,8 @@ function normalizeSpotObject(raw) {
       if (Array.isArray(vp.assets)) rawAssets.push(...vp.assets);
     });
   }
-  // 重複除去（asset_id または dataUrl/url または original_name）
-  const uniqueAssets = [];
-  const seenSrc = new Set();
-  rawAssets.forEach(a => {
-    if (!a) return;
-    const src = typeof a === 'string' ? a : (a.dataUrl || a.url || a.data_url || a.src || '');
-    const key = (typeof a === 'object' && a.asset_id) ? a.asset_id : (src || (typeof a === 'object' ? a.original_name : a));
-    if (key && !seenSrc.has(key)) {
-      seenSrc.add(key);
-      uniqueAssets.push(a);
-    }
-  });
+  // Prefer actual image data over metadata for the same registered photo.
+  const uniqueAssets = window.GoenSpotPhotos.collect({ assets: rawAssets });
   const assets = filterDummySpotAssets(uniqueAssets);
 
   return {
@@ -2917,7 +2908,9 @@ function findSpotInAllLocalStorage(spotId) {
           });
         });
       }
-      const spotAssets = filterDummySpotAssets(collectedAssets);
+      const spotAssets = filterDummySpotAssets(window.GoenSpotPhotos.collect({ ...s, assets: collectedAssets }));
+      const availablePhotoCount = spotAssets.filter(ast => window.GoenSpotPhotos.source(ast)).length;
+      const missingPhotoCount = spotAssets.length - availablePhotoCount;
 
       modalArea.innerHTML = `
         <div id="goen-spot-modal-backdrop" style="position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.75); backdrop-filter:blur(3px); z-index:9999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;" onclick="if(event.target === this) { const a = document.getElementById('goen-modal-area'); if(a) a.innerHTML = ''; }">
@@ -2972,8 +2965,8 @@ function findSpotInAllLocalStorage(spotId) {
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
                   <strong style="color: #1e293b; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
                     <span>📸</span> 施設・店舗の写真素材
-                    <span style="font-size: 11px; background: ${spotAssets.length > 0 ? '#e3fcef' : '#fff1f2'}; color: ${spotAssets.length > 0 ? '#006644' : '#be123c'}; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
-                      ${spotAssets.length > 0 ? `登録済: ${spotAssets.length} 枚` : '写真未登録'}
+                    <span style="font-size: 11px; background: ${availablePhotoCount > 0 ? '#e3fcef' : '#fff1f2'}; color: ${availablePhotoCount > 0 ? '#006644' : '#be123c'}; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
+                      ${spotAssets.length > 0 ? `表示可能: ${availablePhotoCount} 枚${missingPhotoCount ? ` ／ 画像未保存: ${missingPhotoCount} 件` : ''}` : '写真未登録'}
                     </span>
                   </strong>
                   <div>
@@ -2984,6 +2977,7 @@ function findSpotInAllLocalStorage(spotId) {
                   </div>
                 </div>
 
+                ${missingPhotoCount > 0 ? '<div role="status" style="background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:10px;margin-bottom:12px;color:#9a3412;font-size:12px;line-height:1.7;">写真のファイル名・説明は登録されていますが、画像本体または画像URLが保存されていない写真があります。元画像をお持ちの場合は「写真を追加」から再登録してください。</div>' : ''}
                 ${spotAssets.length === 0 ? `
                   <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 16px; text-align: center;">
                     <p style="margin: 0 0 10px; font-size: 13px; color: #c2410c; font-weight: 700;">⚠️ 写真素材はまだFirestoreに保存されていません</p>
@@ -2995,7 +2989,7 @@ function findSpotInAllLocalStorage(spotId) {
                 ` : `
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
                     ${spotAssets.map((ast, idx) => {
-                      let src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || ast.data_url || ast.src || ast.image || '');
+                      let src = window.GoenSpotPhotos.source(ast);
                       const name = typeof ast === 'string' ? `写真 ${idx+1}` : (ast.original_name || ast.fileName || ast.name || `写真 ${idx+1}`);
                       const astId = (typeof ast === 'object' && ast.asset_id) ? ast.asset_id : idx;
 
@@ -3006,17 +3000,20 @@ function findSpotInAllLocalStorage(spotId) {
                           const allSpots = rawAll ? JSON.parse(rawAll) : [];
                           for (const sp of allSpots) {
                             if (!sp) continue;
+                            const sameId = sp.spot_id && s.spot_id && sp.spot_id === s.spot_id;
+                            const sameNameWithoutId = !sp.spot_id && sp.name && sp.name === s.name;
+                            if (!sameId && !sameNameWithoutId) continue;
                             const spAssets = [...(sp.assets || []), ...(sp.photos || []), ...(sp.images || [])];
-                            const found = spAssets.find(x => x && (x.dataUrl || x.url) && ((x.original_name && x.original_name === name) || (x.fileName && x.fileName === name) || (sp.name && s.name && sp.name === s.name)));
-                            if (found && (found.dataUrl || found.url)) {
-                              src = found.dataUrl || found.url || '';
+                            const found = spAssets.find(x => x && window.GoenSpotPhotos.source(x) && ((x.original_name && x.original_name === name) || (x.fileName && x.fileName === name)));
+                            if (found && window.GoenSpotPhotos.source(found)) {
+                              src = window.GoenSpotPhotos.source(found);
                               break;
                             }
                           }
                         } catch (_) {}
                       }
 
-                      const hasImage = Boolean(src && (src.startsWith('data:image') || src.startsWith('http') || src.startsWith('/assets/') || src.startsWith('blob:')));
+                      const hasImage = Boolean(window.GoenSpotPhotos.source(src));
                       return `
                         <div style="background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;">
                           <div style="width: 100%; height: 96px; overflow: hidden; border-radius: 6px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative;">
@@ -3024,12 +3021,12 @@ function findSpotInAllLocalStorage(spotId) {
                               <img src="${escapeHtmlSafe(src)}" alt="${escapeHtmlSafe(name)}" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" onclick="window.previewSpotPhotoModal(this.src, '${escapeHtmlSafe(name)}', '${escapeHtmlSafe(ast.comment || ast.caption || '')}')" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" title="クリックで大画面拡大表示">
                               <div style="display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; color:#64748b; font-size:10px; padding:4px;">
                                 <span style="font-size:20px;">📷</span>
-                                <span style="font-size:10px; font-weight:700;">写真素材</span>
+                                <span style="font-size:10px; font-weight:700;">画像を読み込めません</span>
                               </div>
                             ` : `
                               <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; color:#64748b; padding:6px; border: 1px solid #cbd5e1; border-radius: 6px;" title="登録写真素材">
                                 <span style="font-size:24px; margin-bottom:2px;">📷</span>
-                                <span style="font-size:11px; font-weight:700; color:#475569;">写真素材</span>
+                                <span style="font-size:11px; font-weight:700; color:#9a3412;">画像本体が未保存です</span>
                               </div>
                             `}
                           </div>
@@ -3146,7 +3143,7 @@ function findSpotInAllLocalStorage(spotId) {
       `;
 
       // 🛡️【写真即時復元フォールバック】もし写真データ（dataUrl）が未ロード状態の場合、Firestore個別ドキュメントから直接写真を取得して自動更新
-      const hasAnyValidPhoto = spotAssets.some(a => a && (typeof a === 'string' ? a.startsWith('data:image') : (a.dataUrl && a.dataUrl.startsWith('data:image'))));
+      const hasAnyValidPhoto = availablePhotoCount > 0;
       if (!hasAnyValidPhoto && s.spot_id) {
         (async () => {
           try {
@@ -3156,7 +3153,9 @@ function findSpotInAllLocalStorage(spotId) {
             const docSnap = await db.collection('shared_network_spots').doc(s.spot_id).get();
             if (docSnap.exists) {
               const cloudData = docSnap.data();
-              if (cloudData && Array.isArray(cloudData.assets) && cloudData.assets.some(a => a && a.dataUrl && a.dataUrl.startsWith('data:image'))) {
+              const cloudPhotos = window.GoenSpotPhotos.collect(cloudData);
+              if (cloudPhotos.some(a => window.GoenSpotPhotos.source(a))) {
+                window.GoenSpotPhotos.remember(s.spot_id, { assets: cloudPhotos });
                 console.log('📸 [UniversalDetail] Firestore個別ドキュメントから高解像度写真を即時取得・復元しました:', s.spot_id);
                 // ローカルストレージに統合保存
                 if (typeof getLocalSpotRegistrations === 'function') {
