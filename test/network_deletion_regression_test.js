@@ -27,12 +27,15 @@ function admin(initial, quota=false) {
  const databaseMock=database(initial), storage={goen_spot_initialized_v1:'true',goen_spot_registrations_v1:JSON.stringify(Object.values(initial).filter(x=>x.spot_id))};
  const messages=[];
  const context={window:{GoenFirebase:{db:databaseMock.db}},console:{log(){},warn(){},error(){}},setTimeout:()=>1,document:{getElementById:()=>null},confirm:()=>true,alert:m=>messages.push(m),closeGoenModal(){},renderLocalRegisteredSpotsSection(){},localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>{if(quota)throw Error('QuotaExceededError');storage[k]=String(v);},removeItem:k=>{delete storage[k];}}};
+ context.TextEncoder=TextEncoder;context.AbortSignal=AbortSignal;
+ context.window.crypto=require('node:crypto').webcrypto;
  vm.createContext(context);
+ vm.runInContext(read('js/spot_media_store.js'),context);
  vm.runInContext('let receivedCloudSpots=[];let allSpotsCache=[];let currentDrillSpotId=null;const cloudDeletedSpotIds=new Set();const GOEN_GLOBAL_SEED_SPOTS=[];let isSavingToCloud=false;let isListeningToCloud=false;'+adminNames.map(n=>extract(source,n)).join('\n'),context);
  context.window.deleteNetworkSpotsFromCloud=context.deleteNetworkSpotsFromCloud;
  return {...databaseMock,context,storage,messages};
 }
-const spot=(id,name='same name')=>({spot_id:id,name,assets:[{dataUrl:'data:image/png;base64,REAL',asset_id:'photo'}]});
+const spot=(id,name='same name')=>({spot_id:id,name,assets:[{dataUrl:'https://example.test/photo.png',asset_id:'photo'}]});
 async function main(){
  for(const quota of [false,true]){
   const first=spot('SPOT_1793071933885'),second=spot('SPOT_1793412183092'),keep=spot('KEEP');
@@ -42,8 +45,9 @@ async function main(){
   assert(!e.docs.has(first.spot_id));assert(!e.docs.has(second.spot_id));assert(e.docs.has('KEEP'));
   const current=e.context.getLocalSpotRegistrations();assert.equal(current.length,1);assert.equal(current[0].spot_id,'KEEP');assert.equal(current[0].assets[0].dataUrl,keep.assets[0].dataUrl);
   await e.context.saveSpotRegistrationsToCloud([first,second,keep,spot('NEW')]);
-  assert.deepEqual(e.docs.get('master').spots.map(x=>x.spot_id).sort(),['KEEP','NEW']);
-  await e.context.saveSpotToCloud(first);assert(!e.docs.has(first.spot_id),'stale admin cannot recreate a deleted doc');
+  assert.deepEqual(e.docs.get('master').spots.map(x=>x.spot_id).sort(),['KEEP']);
+  assert(e.docs.has('NEW'),'new stores are persisted individually without growing master');
+  await assert.rejects(e.context.saveSpotToCloud(first), /削除済み/);assert(!e.docs.has(first.spot_id),'stale admin cannot recreate a deleted doc');
   console.log('PASS two formerly exempt IDs; same-name survivor/photos; stale admin; quota='+quota);
  }
  const initial={master:{spots:[spot('MASTER_ONLY')],deleted_ids:['PRIOR']}};
@@ -68,10 +72,10 @@ async function main(){
  console.log('PASS dashboard delete, local fallback and error reporting');
  // A cached phone registration cannot remove tombstones or recreate deleted individual docs.
  const portalCode=read('spot/spot.js');const pd=database({master:{spots:[],deleted_ids:['OLD']}});
- const portal={window:{GoenFirebase:{db:pd.db}},console:{log(){},warn(){},error(){}},setTimeout:cb=>{cb();return 1;}};vm.createContext(portal);
+ const portal={window:{GoenFirebase:{db:pd.db}},console:{log(){},warn(){},error(){}},setTimeout:cb=>{cb();return 1;}};portal.TextEncoder=TextEncoder;portal.AbortSignal=AbortSignal;portal.window.crypto=require('node:crypto').webcrypto;vm.createContext(portal);vm.runInContext(read('js/spot_media_store.js'),portal);
  vm.runInContext('const deletedCloudSpotIds=new Set();'+extract(portalCode,'sanitizeSpotForFirestore')+'\n'+extract(portalCode,'saveStoredSpotToCloud'),portal);
  await assert.rejects(portal.saveStoredSpotToCloud(spot('OLD')));assert(!pd.docs.has('OLD'));assert(pd.docs.get('master').deleted_ids.includes('OLD'));
- await portal.saveStoredSpotToCloud(spot('NEW'));assert(pd.docs.has('NEW'));assert(pd.docs.get('master').deleted_ids.includes('OLD'));assert.equal(pd.docs.get('NEW').assets[0].dataUrl,'data:image/png;base64,REAL');
+ await portal.saveStoredSpotToCloud(spot('NEW'));assert(pd.docs.has('NEW'));assert(pd.docs.get('master').deleted_ids.includes('OLD'));assert.equal(pd.docs.get('NEW').assets[0].dataUrl,'https://example.test/photo.png');
  console.log('PASS stale phone rejected; new registration and photos preserved');
  const partnerDb=database({master:{spots:[],deleted_ids:['REMOVED']},REMOVED:spot('REMOVED')});
  const partnerStore={goen_spot_registrations_v1:JSON.stringify([spot('REMOVED')])};

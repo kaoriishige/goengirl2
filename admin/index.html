@@ -2537,6 +2537,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js?v=20261026_video_fix_v6"></script>
+  <script src="../js/spot_media_store.js?v=20261102_durable_media"></script>
 
   <script src="js/spot_photo_view.js?v=20261102_photo_display"></script>
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
@@ -2547,7 +2548,7 @@
   <script src="js/video_constants.js?v=20261026_video_fix_v9"></script>
   <script src="js/video_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/voice_talent_manager.js?v=20261026_video_fix_v9"></script>
-  <script src="js/goen_network_manager.js?v=20261031_municipality_tree"></script>
+  <script src="js/goen_network_manager.js?v=20261102_durable_media"></script>
   <script src="js/illustrator_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/municipality_character_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/ai_costume_studio.js?v=20261026_video_fix_v9"></script>
@@ -2971,7 +2972,7 @@ function findSpotInAllLocalStorage(spotId) {
                   </strong>
                   <div>
                     <label style="cursor: pointer; margin: 0; font-size: 11.5px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 4px; background: #0052cc; color: #fff; border-radius: 6px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.12);">
-                      <span>➕ 写真を追加（Firestoreへ保存）</span>
+                      <span>➕ 写真を追加・保存</span>
                       <input type="file" accept="image/*" style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id)}', event)">
                     </label>
                   </div>
@@ -2980,9 +2981,9 @@ function findSpotInAllLocalStorage(spotId) {
                 ${missingPhotoCount > 0 ? '<div role="status" style="background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:10px;margin-bottom:12px;color:#9a3412;font-size:12px;line-height:1.7;">写真のファイル名・説明は登録されていますが、画像本体または画像URLが保存されていない写真があります。元画像をお持ちの場合は「写真を追加」から再登録してください。</div>' : ''}
                 ${spotAssets.length === 0 ? `
                   <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 16px; text-align: center;">
-                    <p style="margin: 0 0 10px; font-size: 13px; color: #c2410c; font-weight: 700;">⚠️ 写真素材はまだFirestoreに保存されていません</p>
+                    <p style="margin: 0 0 10px; font-size: 13px; color: #c2410c; font-weight: 700;">⚠️ 写真素材はまだ保存されていません</p>
                     <label style="cursor: pointer; margin: 0; font-size: 12.5px; padding: 7px 16px; display: inline-flex; align-items: center; gap: 6px; background: #0052cc; color: #fff; border-radius: 6px; font-weight: 700; box-shadow: 0 2px 5px rgba(0,82,204,0.3);">
-                      <span>📸 写真を選択してFirestoreへ保存する</span>
+                      <span>📸 写真を選択して保存する</span>
                       <input type="file" accept="image/*" style="display: none;" onchange="window.handleSpotPhotoUpload('${escapeHtmlSafe(s.spot_id)}', event)">
                     </label>
                   </div>
@@ -3224,179 +3225,35 @@ function findSpotInAllLocalStorage(spotId) {
     }
 
     // 写真素材アップロード・登録ハンドラー
+    function refreshPersistedSpotPhotos(saved) {
+      window.GoenSpotPhotos.remember(saved.spot_id, saved);
+      if (Array.isArray(window.allSpotsCache)) {
+        const i = window.allSpotsCache.findIndex(item => item.spot_id === saved.spot_id);
+        if (i >= 0) window.allSpotsCache[i] = saved; else window.allSpotsCache.unshift(saved);
+      }
+      if (typeof renderLocalRegisteredSpotsSection === 'function') renderLocalRegisteredSpotsSection();
+      if (typeof renderSpotsTable === 'function' && window.allSpotsCache) renderSpotsTable(window.allSpotsCache);
+      window.openSpotDetailModalDirectInline(saved.spot_id);
+    }
+    function requireMediaSpot(spotId) {
+      const found = findSpotInAllLocalStorage(spotId);
+      if (!found || !found.spot_id) throw new Error('対象店舗を確認できません。');
+      return found;
+    }
     window.handleSpotPhotoUpload = async function(spotId, event) {
-      const inputEl = event.target;
-      const files = Array.from(inputEl.files || []);
-      if (files.length === 0) return;
-
-      const validFiles = files.filter(f => f.type.startsWith('image/'));
-      if (validFiles.length === 0) {
-        alert('画像ファイル（JPEG, PNG, WebP等）を選択してください。');
-        inputEl.value = '';
-        return;
-      }
-
-      const newAssets = [];
-      for (const file of validFiles) {
-        try {
-          const dataUrl = await compressSpotImage(file);
-          newAssets.push({
-            asset_id: 'AST_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
-            original_name: file.name,
-            dataUrl: dataUrl,
-            uploaded_at: new Date().toISOString()
-          });
-        } catch (err) {
-          console.warn('画像読み込み失敗:', file.name, err);
-        }
-      }
-
-      inputEl.value = '';
-
-      if (newAssets.length === 0) {
-        alert('画像の読み込みに失敗しました。');
-        return;
-      }
-
-      const targetKey = String(spotId || '').trim();
-      const matchFn = (s) => {
-        if (!s) return false;
-        const sid = String(s.spot_id || s.id || s.store_id || '').trim();
-        const sname = String(s.name || '').trim();
-        return (targetKey && (sid === targetKey || sname === targetKey || sid.toLowerCase() === targetKey.toLowerCase() || sname.includes(targetKey) || targetKey.includes(sname)));
-      };
-
-      // 1. goen_spot_registrations_v1 の更新（ダミー画像を除外した上でユーザーの写真を追加）
+      const input = event.target;
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      input.disabled = true;
       try {
-        const raw = localStorage.getItem('goen_spot_registrations_v1');
-        let spots = raw ? JSON.parse(raw) : [];
-        let idx = spots.findIndex(matchFn);
-        if (idx >= 0) {
-          spots[idx].assets = filterOutDummyAssets(spots[idx].assets);
-          spots[idx].assets.push(...newAssets);
-          spots[idx].is_video_ready = true;
-          spots[idx].updated_at = new Date().toISOString();
-        } else {
-          const found = typeof findSpotInAllLocalStorage === 'function' ? findSpotInAllLocalStorage(spotId) : null;
-          const newSpot = found ? { ...found } : {
-            spot_id: spotId || ('SPOT_' + Date.now()),
-            name: spotId || '登録店舗・施設',
-            category: '提携店舗',
-            address: '住所未登録'
-          };
-          newSpot.assets = filterOutDummyAssets(newSpot.assets);
-          newSpot.assets.push(...newAssets);
-          newSpot.is_video_ready = true;
-          newSpot.updated_at = new Date().toISOString();
-          spots.unshift(newSpot);
-        }
-        localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
-      } catch (err) {
-        console.error('goen_spot_registrations_v1 保存エラー:', err);
-      }
-
-      // 2. goen_spot_portal_db_v1 の更新
-      try {
-        const raw = localStorage.getItem('goen_spot_portal_db_v1');
-        if (raw) {
-          const db = JSON.parse(raw);
-          if (db && Array.isArray(db.spots)) {
-            const idx = db.spots.findIndex(matchFn);
-            if (idx >= 0) {
-              db.spots[idx].assets = filterOutDummyAssets(db.spots[idx].assets);
-              db.spots[idx].assets.push(...newAssets);
-              db.spots[idx].is_video_ready = true;
-              localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
-            }
-          }
-        }
-      } catch (_) {}
-
-      // 3. participant_spot_profiles の更新
-      try {
-        const raw = localStorage.getItem('participant_spot_profiles');
-        if (raw) {
-          const profiles = JSON.parse(raw);
-          if (Array.isArray(profiles)) {
-            const idx = profiles.findIndex(matchFn);
-            if (idx >= 0) {
-              profiles[idx].assets = filterOutDummyAssets(profiles[idx].assets);
-              profiles[idx].assets.push(...newAssets);
-              profiles[idx].is_video_ready = true;
-              localStorage.setItem('participant_spot_profiles', JSON.stringify(profiles));
-            }
-          }
-        }
-      } catch (_) {}
-
-      // 4. allSpotsCache の更新
-      if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
-        let idx = window.allSpotsCache.findIndex(matchFn);
-        if (idx >= 0) {
-          window.allSpotsCache[idx].assets = filterOutDummyAssets(window.allSpotsCache[idx].assets);
-          window.allSpotsCache[idx].assets.push(...newAssets);
-          window.allSpotsCache[idx].is_video_ready = true;
-        } else {
-          const found = typeof findSpotInAllLocalStorage === 'function' ? findSpotInAllLocalStorage(spotId) : null;
-          if (found) {
-            found.assets = filterOutDummyAssets(found.assets);
-            found.assets.push(...newAssets);
-            found.is_video_ready = true;
-            window.allSpotsCache.unshift(found);
-          }
-        }
-      }
-
-      // 5. 🛡️ クラウド（Firestore）へ直接・確実に即時永続保存（100%保証）
-      const finalTargetSpot = (function() {
-        try {
-          const raw = localStorage.getItem('goen_spot_registrations_v1');
-          const list = raw ? JSON.parse(raw) : [];
-          return list.find(matchFn);
-        } catch (_) { return null; }
-      })() || (window.allSpotsCache || []).find(matchFn);
-
-      if (finalTargetSpot && finalTargetSpot.spot_id) {
-        try {
-          const db = (window.GoenFirebase && window.GoenFirebase.db) || 
-                     (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
-          if (db) {
-            let cleanSpot;
-            try { cleanSpot = JSON.parse(JSON.stringify(finalTargetSpot)); } catch (_) { cleanSpot = { ...finalTargetSpot }; }
-            await db.runTransaction(async transaction => {
-              const master = await transaction.get(db.collection('shared_network_spots').doc('master'));
-              if (master.exists && (master.data().deleted_ids || []).includes(cleanSpot.spot_id)) {
-                throw new Error('削除済みの店舗には写真を追加できません。');
-              }
-              transaction.set(db.collection('shared_network_spots').doc(cleanSpot.spot_id), cleanSpot, { merge: true });
-            });
-            console.log(`☁️ [Firestore直接保存成功] ${cleanSpot.name} (${cleanSpot.spot_id}) の写真（${newAssets.length}枚追加）をFirestoreへ永続保存完了`);
-          } else if (typeof saveSpotToCloud === 'function') {
-            await saveSpotToCloud(finalTargetSpot);
-          }
-        } catch (fErr) {
-          console.error('❌ [Firestore保存エラー]:', fErr);
-          if (typeof saveSpotToCloud === 'function') {
-            try { await saveSpotToCloud(finalTargetSpot); } catch (_) {}
-          }
-        }
-      }
-
-      // 6. 一覧の再描画
-      if (typeof renderLocalRegisteredSpotsSection === 'function') {
-        renderLocalRegisteredSpotsSection();
-      }
-      if (typeof renderSpotsTable === 'function' && window.allSpotsCache) {
-        renderSpotsTable(window.allSpotsCache);
-      }
-
-      // 7. モーダルが開いている場合のみ再描画
-      const isModalOpen = document.getElementById('goen-spot-modal-backdrop') || document.getElementById('modal-spot-detail');
-      if (isModalOpen && typeof window.openSpotDetailModalDirectInline === 'function') {
-        window.openSpotDetailModalDirectInline(spotId);
-      }
-
-      alert('📸 写真を ' + newAssets.length + ' 枚登録しました！');
+        const spot = requireMediaSpot(spotId);
+        const assets = files.map(file => ({ asset_id: 'AST_' + crypto.randomUUID(), original_name: file.name, _upload_id: window.SpotMediaStore.stageOriginal(file), uploaded_at: new Date().toISOString() }));
+        const saved = await saveSpotToCloud({ spot_id: spot.spot_id, assets });
+        input.value = '';
+        refreshPersistedSpotPhotos(saved);
+        alert('写真 ' + assets.length + ' 枚のクラウド保存・読み戻し確認が完了しました。');
+      } catch (error) { alert('写真の保存は完了していません。再選択してお試しください。\n' + error.message); }
+      finally { input.disabled = false; }
     };
 
     // 🔍 写真素材大画面プレビュー（ライトボックス）表示
@@ -3453,149 +3310,26 @@ function findSpotInAllLocalStorage(spotId) {
 
     // 写真素材個別設定・差し替えハンドラー
     window.handleSpotPhotoReplace = async function(spotId, assetId, event) {
-      const inputEl = event.target;
-      const file = inputEl.files && inputEl.files[0];
+      const input = event.target, file = input.files && input.files[0];
       if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        alert('画像ファイル（JPEG, PNG, WebP等）を選択してください。');
-        inputEl.value = '';
-        return;
-      }
-
+      input.disabled = true;
       try {
-        const dataUrl = await compressSpotImage(file);
-        inputEl.value = '';
-
-        const targetKey = String(spotId || '').trim();
-        const matchFn = (s) => {
-          if (!s) return false;
-          const sid = String(s.spot_id || s.id || s.store_id || '').trim();
-          const sname = String(s.name || '').trim();
-          return (targetKey && (sid === targetKey || sname === targetKey || sid.toLowerCase() === targetKey.toLowerCase() || sname.includes(targetKey) || targetKey.includes(sname)));
-        };
-
-        const updateAssetList = (list) => {
-          if (!Array.isArray(list)) return list;
-          return list.map((ast, idx) => {
-            const aid = (typeof ast === 'object' && ast.asset_id) ? String(ast.asset_id) : String(idx);
-            if (aid === String(assetId)) {
-              if (typeof ast === 'string') return dataUrl;
-              return { ...ast, dataUrl: dataUrl, original_name: file.name, uploaded_at: new Date().toISOString() };
-            }
-            return ast;
-          });
-        };
-
-        // 1. goen_spot_registrations_v1 の更新
-        try {
-          const raw = localStorage.getItem('goen_spot_registrations_v1');
-          let spots = raw ? JSON.parse(raw) : [];
-          let idx = spots.findIndex(matchFn);
-          if (idx >= 0) {
-            spots[idx].assets = updateAssetList(spots[idx].assets);
-            spots[idx].is_video_ready = true;
-            spots[idx].updated_at = new Date().toISOString();
-            localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
-            if (typeof saveSpotToCloud === 'function') saveSpotToCloud(spots[idx]);
-          }
-        } catch (_) {}
-
-        // 2. allSpotsCache の更新
-        if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
-          let idx = window.allSpotsCache.findIndex(matchFn);
-          if (idx >= 0) {
-            window.allSpotsCache[idx].assets = updateAssetList(window.allSpotsCache[idx].assets);
-            window.allSpotsCache[idx].is_video_ready = true;
-          }
-        }
-
-        // 3. 一覧とモーダルの再描画
-        if (typeof renderLocalRegisteredSpotsSection === 'function') renderLocalRegisteredSpotsSection();
-        if (typeof renderSpotsTable === 'function' && window.allSpotsCache) renderSpotsTable(window.allSpotsCache);
-        if (typeof window.openSpotDetailModalDirectInline === 'function') window.openSpotDetailModalDirectInline(spotId);
-
-        console.log(`✅ [PhotoReplace] ${spotId} の写真 ${assetId} を正常に更新しました`);
-      } catch (err) {
-        console.error('写真更新エラー:', err);
-        alert('写真の更新に失敗しました: ' + err.message);
-      }
+        const spot = requireMediaSpot(spotId);
+        const previous = (spot.assets || []).find((item, i) => String(item.asset_id || i) === String(assetId));
+        if (!previous) throw new Error('差し替え対象の写真を確認できません。');
+        const asset = { ...previous, asset_id: previous.asset_id || String(assetId), original_name: file.name, _upload_id: window.SpotMediaStore.stageOriginal(file), updated_at: new Date().toISOString() };
+        const saved = await saveSpotToCloud({ spot_id: spot.spot_id, assets: [asset] });
+        input.value = ''; refreshPersistedSpotPhotos(saved);
+      } catch (error) { alert('写真の更新は完了していません。' + error.message); }
+      finally { input.disabled = false; }
     };
-
-    // 写真素材削除ハンドラー
-    window.handleSpotPhotoDelete = function(spotId, assetId) {
-      if (!confirm('この写真を削除してもよろしいですか？')) return;
-
-      function removeAsset(list) {
-        if (!Array.isArray(list)) return list;
-        return list.filter((ast, idx) => {
-          const aid = (typeof ast === 'object' && ast.asset_id) ? String(ast.asset_id) : String(idx);
-          return aid !== String(assetId);
-        });
-      }
-
-      const targetKey = String(spotId || '').trim();
-      const matchFn = (s) => {
-        if (!s) return false;
-        const sid = String(s.spot_id || s.id || s.store_id || '').trim();
-        const sname = String(s.name || '').trim();
-        return (targetKey && (sid === targetKey || sname === targetKey || sid.toLowerCase() === targetKey.toLowerCase() || sname.includes(targetKey) || targetKey.includes(sname)));
-      };
-
-      // 1. goen_spot_registrations_v1
+    window.handleSpotPhotoDelete = async function(spotId, assetId) {
+      if (!confirm('この写真を台帳から削除しますか？')) return;
       try {
-        const raw = localStorage.getItem('goen_spot_registrations_v1');
-        const spots = raw ? JSON.parse(raw) : [];
-        const idx = spots.findIndex(matchFn);
-        if (idx >= 0 && Array.isArray(spots[idx].assets)) {
-          spots[idx].assets = removeAsset(spots[idx].assets);
-          spots[idx].is_video_ready = spots[idx].assets.length > 0 || Boolean(spots[idx].official_url || spots[idx].google_maps_url);
-          localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
-        }
-      } catch (_) {}
-
-      // 2. goen_spot_portal_db_v1
-      try {
-        const raw = localStorage.getItem('goen_spot_portal_db_v1');
-        if (raw) {
-          const db = JSON.parse(raw);
-          if (db && Array.isArray(db.spots)) {
-            const idx = db.spots.findIndex(matchFn);
-            if (idx >= 0 && Array.isArray(db.spots[idx].assets)) {
-              db.spots[idx].assets = removeAsset(db.spots[idx].assets);
-              db.spots[idx].is_video_ready = db.spots[idx].assets.length > 0 || Boolean(db.spots[idx].official_url);
-              localStorage.setItem('goen_spot_portal_db_v1', JSON.stringify(db));
-            }
-          }
-        }
-      } catch (_) {}
-
-      // 3. allSpotsCache
-      if (window.allSpotsCache && Array.isArray(window.allSpotsCache)) {
-        const idx = window.allSpotsCache.findIndex(matchFn);
-        if (idx >= 0 && Array.isArray(window.allSpotsCache[idx].assets)) {
-          window.allSpotsCache[idx].assets = removeAsset(window.allSpotsCache[idx].assets);
-          window.allSpotsCache[idx].is_video_ready = window.allSpotsCache[idx].assets.length > 0;
-        }
-      }
-
-      // クラウド（Firestore）へも写真削除後のデータを即座に同期
-      try {
-        const raw = localStorage.getItem('goen_spot_registrations_v1');
-        const spots = raw ? JSON.parse(raw) : [];
-        const updatedSpot = spots.find(matchFn);
-        if (updatedSpot && typeof window.saveSpotToCloud === 'function') {
-          window.saveSpotToCloud(updatedSpot);
-        }
-      } catch (_) {}
-
-      // 再描画
-      if (typeof renderLocalRegisteredSpotsSection === 'function') {
-        renderLocalRegisteredSpotsSection();
-      }
-      if (typeof renderSpotsTable === 'function' && window.allSpotsCache) {
-        renderSpotsTable(window.allSpotsCache);
-      }
-      window.openSpotDetailModalDirectInline(spotId);
+        const spot = requireMediaSpot(spotId);
+        const saved = await saveSpotToCloud({ spot_id: spot.spot_id, assets: [] }, { removeAssets: [String(assetId)] });
+        refreshPersistedSpotPhotos(saved);
+      } catch (error) { alert('写真の削除は完了していません。' + error.message); }
     };
 
     window.openSpotDetailModal = window.openSpotDetailModalDirectInline;

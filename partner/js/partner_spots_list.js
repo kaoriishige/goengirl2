@@ -1709,93 +1709,28 @@ window.openPartnerSpotDetail = openPartnerSpotDetail;
  * 📸 参加企業側からの写真素材追加アップロード処理（画像圧縮・ローカル保存・クラウド個別同期）
  */
 async function handlePartnerSpotPhotoUpload(spotKey, event) {
-  const files = event.target.files;
-  if (!files || files.length === 0) return;
-
-  const raw = localStorage.getItem('goen_spot_registrations_v1');
-  let spots = [];
-  try { spots = raw ? JSON.parse(raw) : []; } catch (_) {}
-  if (!Array.isArray(spots)) spots = [];
-
-  const targetIdx = spots.findIndex(s => s && (s.spot_id === spotKey || s.name === spotKey));
-  if (targetIdx < 0) {
-    alert('対象の店舗が見つかりませんでした。');
-    return;
-  }
-
-  const spot = spots[targetIdx];
-  if (!Array.isArray(spot.assets)) spot.assets = [];
-
-  const compressHelper = (file) => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          let w = img.width;
-          let h = img.height;
-          const maxDim = 800;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', 0.65));
-        };
-        img.onerror = () => resolve(e.target.result || '');
-        img.src = e.target.result;
-      };
-      reader.onerror = () => resolve('');
-      reader.readAsDataURL(file);
-    });
-  };
-
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    try {
-      const dataUrl = await compressHelper(file);
-      if (dataUrl) {
-        spot.assets.push({
-          asset_id: 'AST_PARTNER_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-          original_name: file.name,
-          caption: `【写真】${file.name}`,
-          dataUrl: dataUrl,
-          uploaded_at: new Date().toISOString()
-        });
-      }
-    } catch (_) {}
-  }
-
-  spot.updated_at = new Date().toISOString();
-  spots[targetIdx] = spot;
-  localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(spots));
-
-  // Firestore へも個別ドキュメント保存
+  const input = event.target, files = Array.from(input.files || []);
+  if (!files.length) return;
+  input.disabled = true;
   try {
-    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
-               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
-    if (db && spot.spot_id) {
-      const cleanSpot = JSON.parse(JSON.stringify(spot));
-      await db.collection('shared_network_spots').doc(cleanSpot.spot_id).set(cleanSpot, { merge: true });
-      console.log(`☁️ [PartnerUpload] Firestore shared_network_spots/${cleanSpot.spot_id} へ写真追加保存完了`);
-    }
-  } catch (err) {
-    console.warn('⚠️ [PartnerUpload] クラウド保存スキップ:', err);
-  }
-
-  if (typeof renderPartnerSpotsListTab === 'function') {
+    const all = getAllNetworkSpotsForPartner();
+    const spot = all.find(item => item.spot_id === spotKey || item.name === spotKey);
+    if (!spot) throw new Error('対象店舗を確認できません。');
+    const assets = files.map(file => ({ asset_id: 'AST_' + crypto.randomUUID(), original_name: file.name, caption: file.name, _upload_id: window.SpotMediaStore.stageOriginal(file) }));
+    const saved = await window.SpotMediaStore.save({ spot_id: spot.spot_id, assets });
+    const index = remoteNetworkSpotsCache.findIndex(item => item.spot_id === saved.spot_id);
+    if (index >= 0) remoteNetworkSpotsCache[index] = saved; else remoteNetworkSpotsCache.push(saved);
+    try {
+      const cached = JSON.parse(localStorage.getItem('goen_spot_registrations_v1') || '[]').filter(item => item.spot_id !== saved.spot_id);
+      cached.push(saved); localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(cached));
+    } catch (_) {}
+    input.value = '';
     renderPartnerSpotsListTab();
-  }
+    alert('写真のクラウド保存と読み戻し確認が完了しました。');
+  } catch (error) { alert('写真の保存は完了していません。' + error.message); }
+  finally { input.disabled = false; }
 }
+
 window.handlePartnerSpotPhotoUpload = handlePartnerSpotPhotoUpload;
 
 // 🔍 写真素材大画面プレビュー（ライトボックス）表示

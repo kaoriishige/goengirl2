@@ -146,74 +146,16 @@ function saveLocalSpotRegistrations(spots) {
  * ☁️ クラウド共有マスター（Firestore shared_network_spots）への個別ドキュメント保存
  * 🛡️ 既存の写真データ（Base64）を絶対に上書き消去させない完全防御付き
  */
-async function saveSpotToCloud(spot) {
-  if (!spot || !spot.spot_id) return;
-  try {
-    const db = (window.GoenFirebase && window.GoenFirebase.db) || 
-               (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' ? firebase.firestore() : null);
-    if (!db) return;
-    let cleanSpot;
-    try {
-      cleanSpot = JSON.parse(JSON.stringify(spot));
-    } catch (_) {
-      cleanSpot = { ...spot };
-    }
-
-    // 🛡️【写真保護の鉄則】既存のFirestoreドキュメントから高解像度写真を絶対に上書き消去させない
-    try {
-      const docRef = db.collection('shared_network_spots').doc(cleanSpot.spot_id);
-      const existingSnap = await docRef.get();
-      if (existingSnap.exists) {
-        const existingData = existingSnap.data();
-        if (existingData) {
-          const isValidPhoto = (a) => a && typeof a === 'object' && a.dataUrl && (a.dataUrl.startsWith('data:image') || a.dataUrl.startsWith('http') || a.dataUrl.startsWith('/assets/'));
-          const existingAssets = Array.isArray(existingData.assets) ? existingData.assets : (Array.isArray(existingData.photos) ? existingData.photos : (Array.isArray(existingData.images) ? existingData.images : []));
-          const existingValidPhotos = existingAssets.filter(isValidPhoto);
-          const currentAssets = Array.isArray(cleanSpot.assets) ? cleanSpot.assets : (Array.isArray(cleanSpot.photos) ? cleanSpot.photos : (Array.isArray(cleanSpot.images) ? cleanSpot.images : []));
-          const currentValidPhotos = currentAssets.filter(isValidPhoto);
-
-          // 🛡️ クラウド側に有効な写真があり、保存側に写真がない、または不完全な場合、クラウド側の写真を100%保持
-          if (existingValidPhotos.length > 0 && currentValidPhotos.length === 0) {
-            console.log(`🛡️ [CloudSync] クラウド側の高解像度写真 (${existingValidPhotos.length}枚) を消失から100%保護維持しました`);
-            cleanSpot.assets = existingAssets;
-            if (existingData.video_plans && (!cleanSpot.video_plans || cleanSpot.video_plans.length === 0)) {
-              cleanSpot.video_plans = existingData.video_plans;
-            }
-          } else if (existingValidPhotos.length > 0) {
-            // 保存側の各写真で dataUrl が抜けているものを既存クラウドから完全に復元
-            cleanSpot.assets = currentAssets.map(a => {
-              if (isValidPhoto(a)) return a;
-              const match = existingValidPhotos.find(ea => (
-                (ea.asset_id && ea.asset_id === a.asset_id) ||
-                (ea.original_name && ea.original_name === a.original_name) ||
-                (ea.slot !== undefined && ea.slot === a.slot)
-              )) || existingValidPhotos[0];
-              if (match && isValidPhoto(match)) {
-                return { ...a, dataUrl: match.dataUrl };
-              }
-              return a;
-            });
-          }
-        }
-      }
-    } catch (checkErr) {
-      console.warn('⚠️ [CloudSync] 既存写真チェック警告 (保存は継続):', checkErr);
-    }
-
-    await db.runTransaction(async transaction => {
-      const masterRef = db.collection('shared_network_spots').doc('master');
-      const master = await transaction.get(masterRef);
-      const deleted = master.exists ? (master.data().deleted_ids || []) : [];
-      if (deleted.includes(cleanSpot.spot_id) || getDeletedSpotIds().includes(cleanSpot.spot_id)) {
-        throw new Error('削除済みの店舗は保存できません。');
-      }
-      transaction.set(db.collection('shared_network_spots').doc(cleanSpot.spot_id), cleanSpot, { merge: true });
-    });
-    console.log(`☁️ [CloudSync] Firestore shared_network_spots/${cleanSpot.spot_id} へ個別保存完了（写真保護済）`);
-  } catch (err) {
-    console.warn('⚠️ [CloudSync] Firestore個別保存スキップ/オフライン:', err.message);
-  }
+async function saveSpotToCloud(spot, options = {}) {
+  if (!window.SpotMediaStore) throw new Error('画像保存機能を読み込めません。再読み込みしてください。');
+  const saved = await window.SpotMediaStore.save(spot, options);
+  Object.assign(spot, saved);
+  const index = receivedCloudSpots.findIndex(item => item.spot_id === saved.spot_id);
+  if (index >= 0) receivedCloudSpots[index] = saved; else receivedCloudSpots.push(saved);
+  try { localStorage.setItem('goen_spot_registrations_v1', JSON.stringify(getLocalSpotRegistrations())); } catch (_) {}
+  return saved;
 }
+
 window.saveSpotToCloud = saveSpotToCloud;
 
 /**
@@ -228,33 +170,19 @@ async function saveSpotRegistrationsToCloud(spots) {
     if (!db) return;
     isSavingToCloud = true;
 
-    // master ドキュメントのみ更新（写真Base64を除外した軽量版で1MB制限を回避）
-    const lightSpots = spots.map(s => {
-      if (!s) return s;
-      const { assets, photos, images, ...rest } = s;
-      const lightAssets = Array.isArray(assets) ? assets.map(a => ({ 
-        asset_id: a.asset_id, 
-        original_name: a.original_name, 
-        caption: a.caption,
-        slot: a.slot,
-        comment: a.comment
-      })) : [];
-      return { ...rest, assets: lightAssets };
-    });
-
+    // Store changed records individually; never pack 1,000 complete stores into master.
+    const indexState = await db.collection('shared_network_spots').doc('master').get();
+    const blocked = new Set([...(indexState.exists ? indexState.data().deleted_ids || [] : []), ...getDeletedSpotIds()]);
+    if (window.SpotMediaStore) await window.SpotMediaStore.syncChanged(spots.filter(spot => spot && !blocked.has(spot.spot_id)));
     await db.runTransaction(async transaction => {
       const masterRef = db.collection('shared_network_spots').doc('master');
       const master = await transaction.get(masterRef);
       const data = master.exists ? master.data() : {};
       const deleted = [...new Set([...(data.deleted_ids || []), ...getDeletedSpotIds()])];
-      // 古い端末の一覧で新着店舗を消さず、削除済みIDも復活させない。
-      const entries = new Map((data.spots || []).filter(Boolean).map(spot => [spot.spot_id, spot]));
-      lightSpots.filter(Boolean).forEach(spot => entries.set(spot.spot_id, spot));
-      const spotsToSave = [...entries.values()].filter(spot => !deleted.includes(spot.spot_id));
-      transaction.set(masterRef, JSON.parse(JSON.stringify({
-        spots: spotsToSave, deleted_ids: deleted,
+      transaction.set(masterRef, {
+        index_mode: 'individual_documents', deleted_ids: deleted,
         updated_at: new Date().toISOString(), updated_by: 'goen_network_manager'
-      })), { merge: true });
+      }, { merge: true });
     });
     console.log('☁️ [CloudSync] Firestore shared_network_spots/master へ保存完了 (' + spots.length + ' 件)');
   } catch (err) {
@@ -273,6 +201,8 @@ function mergeSpotRecords(prev, curr) {
   if (!prev) return curr;
   if (!curr) return prev;
   const merged = { ...prev, ...curr };
+  // Verified cloud media references supersede older Base64 device caches.
+  if (curr.media_storage_version === 1 && curr.media_revision) return merged;
 
   const isValidSrc = (str) => Boolean(str && typeof str === 'string' && (str.startsWith('data:image') || str.startsWith('http') || str.startsWith('/assets/') || str.startsWith('blob:')));
 
@@ -349,7 +279,7 @@ async function fetchSpotsFromCloud() {
         if (Array.isArray(d.spots)) masterSpots.push(...d.spots);
       } else {
         const d = doc.data();
-        if (d && d.spot_id) individualMap.set(d.spot_id, d);
+        if (d && d.spot_id) { individualMap.set(d.spot_id, d); window.SpotMediaStore?.track(d); }
       }
     });
 
@@ -449,7 +379,7 @@ function initCloudRealtimeSync() {
         if (Array.isArray(d.spots)) masterSpots.push(...d.spots);
       } else {
         const d = doc.data();
-        if (d && d.spot_id) individualMap.set(d.spot_id, d);
+        if (d && d.spot_id) { individualMap.set(d.spot_id, d); window.SpotMediaStore?.track(d); }
       }
     });
 
@@ -3116,7 +3046,7 @@ function openNewSpotModal() {
 
           <div style="margin-bottom: 18px;">
             <label style="display: block; font-size: 13px; font-weight: 700; color: #172b4d; margin-bottom: 4px;">
-              📸 写真素材の登録（複数可・Base64保存）
+              📸 写真素材の登録（複数可・元画像をクラウド保存）
             </label>
             <input type="file" id="new-spot-photos" accept="image/*" multiple onchange="handleNewSpotPhotoSelect(event)" style="font-size: 12px; margin-bottom: 8px;">
             <div id="new-spot-photo-preview" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
@@ -3178,7 +3108,8 @@ async function handleNewSpotPhotoSelect(e) {
       window._newSpotPendingAssets.push({
         asset_id: 'AST_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
         original_name: file.name,
-        dataUrl
+        dataUrl,
+        _upload_id: window.SpotMediaStore.stageOriginal(file)
       });
       const img = document.createElement('img');
       img.src = dataUrl;
@@ -3215,8 +3146,13 @@ async function handleNewSpotSubmit(e) {
     return;
   }
 
-  const spotId = 'SPOT_' + Date.now();
-  const managementToken = 'tok_' + Math.random().toString(36).substr(2, 10);
+  const saveButton = document.getElementById('btn-save-new-spot');
+  if (saveButton && saveButton.disabled) return;
+  if (saveButton) saveButton.disabled = true;
+  const form = e.target;
+  const spotId = form.dataset.pendingSpotId || ('SPOT_' + crypto.randomUUID());
+  const managementToken = form.dataset.pendingManagementToken || ('tok_' + crypto.randomUUID());
+  form.dataset.pendingSpotId = spotId; form.dataset.pendingManagementToken = managementToken;
   const assets = window._newSpotPendingAssets || [];
 
   const newSpot = {
@@ -3250,14 +3186,11 @@ async function handleNewSpotSubmit(e) {
     assets
   };
 
+  try { Object.assign(newSpot, await saveSpotToCloud(newSpot)); }
+  catch (error) { if (saveButton) saveButton.disabled = false; alert('登録を保存できませんでした。' + error.message); return; }
   const spots = getLocalSpotRegistrations();
-  spots.unshift(newSpot);
+  if (!spots.some(item => item.spot_id === newSpot.spot_id)) spots.unshift(newSpot);
   saveLocalSpotRegistrations(spots);
-  try {
-    await saveSpotToCloud(newSpot);
-  } catch (err) {
-    console.warn('クラウド保存警告:', err);
-  }
 
   // ドリルダウン初期化して新着一覧を表示
   currentDrillPref = null;
