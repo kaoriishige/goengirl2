@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import '../js/spot_media_store.js';
 const api=globalThis.SpotMediaStore;
-function fixture() {
+function fixture(overrides={}) {
   const docs=new Map(),objects=new Map();let transactionFailure=false,uploadFailure=false,puts=0;
   const snap=id=>({exists:docs.has(id),data:()=>structuredClone(docs.get(id))});
   const db={collection:()=>({doc:id=>({id,get:async()=>snap(id)})}),async runTransaction(fn){const writes=[];await fn({get:async ref=>snap(ref.id),set:(ref,data)=>writes.push([ref.id,structuredClone(data)])});if(transactionFailure)throw new Error('Simulated Firestore failure');for(const [id,value] of writes)docs.set(id,value);}};
   const storage={ref:path=>({async getMetadata(){if(!objects.has(path))throw Object.assign(new Error('missing'),{code:'storage/object-not-found'});return objects.get(path).metadata;},async put(blob,metadata){if(uploadFailure)throw Object.assign(new Error('upload denied'),{code:'storage/unauthorized'});puts++;objects.set(path,{bytes:new Uint8Array(await blob.arrayBuffer()),metadata:{...metadata,size:blob.size}});},async getDownloadURL(){return 'memory://'+path;}})};
   const realFetch=globalThis.fetch;
   const fetcher=async (url,init)=>{if(String(url).startsWith('memory://')&&init?.cache==='no-store')throw new TypeError('Load failed (Safari cache-control preflight)');return String(url).startsWith('memory://')?new Response(objects.get(String(url).slice(9)).bytes):realFetch(url);};
-  const store=api.create({db,storage,fetch:fetcher,crypto:webcrypto,retryDelay:0});
+  const store=api.create({db,storage,fetch:fetcher,crypto:webcrypto,retryDelay:0,...overrides});
   return {store,docs,objects,get puts(){return puts;},denyUpload(){uploadFailure=true;},denyTransaction(){transactionFailure=true;}};
 }
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
@@ -51,4 +51,28 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAA
   assert.equal(saved.assets[0].storage_verified,true);assert.equal(f.docs.get('IOS_COMPAT').assets[0].url,saved.assets[0].url);
   console.log('PASS: image upload, readback and database save succeed without AbortSignal.timeout (older iPhone)');
  } finally {Object.defineProperty(AbortSignal,'timeout',descriptor);}
+}
+
+{
+ let f,xhrCalls=0;
+ class SafariXHR {
+  open(method,url){assert.equal(method,'GET');this.url=url;}
+  send(){xhrCalls++;this.status=200;this.response=Uint8Array.from(f.objects.get(this.url.slice(9)).bytes).buffer;queueMicrotask(()=>this.onload());}
+ }
+ f=fixture({fetch:async()=>{throw new TypeError('Load failed');},XMLHttpRequest:SafariXHR});
+ const saved=await f.store.save({spot_id:'SAFARI_XHR',assets:[{asset_id:'A',dataUrl:png}]});
+ assert.equal(saved.assets[0].storage_verified,true);assert.equal(xhrCalls,1);
+ console.log('PASS: Safari fetch failure uses XHR readback, validates bytes, and commits the record; Base64 needs no fetch');
+}
+{
+ let f;
+ class CorruptXHR {open(){}send(){this.status=200;this.response=new Uint8Array([1,2,3]).buffer;queueMicrotask(()=>this.onload());}}
+ f=fixture({fetch:async()=>{throw new TypeError('Load failed');},XMLHttpRequest:CorruptXHR});
+ await assert.rejects(f.store.save({spot_id:'CORRUPT_XHR',assets:[{asset_id:'A',dataUrl:png}]}),e=>e.code==='media/integrity');
+ assert.equal(f.docs.size,0);console.log('PASS: XHR fallback never accepts corrupted image bytes');
+}
+{
+ const f=fixture({fetch:async()=>{throw new TypeError('Load failed');}});
+ await assert.rejects(f.store.save({spot_id:'STAGE_ERROR',assets:[{asset_id:'A',dataUrl:png}]}),e=>e.message.includes('保存画像の再取得')&&e.message.includes('media/network'));
+ assert.equal(f.docs.size,0);console.log('PASS: network error identifies failing stage without reporting success');
 }

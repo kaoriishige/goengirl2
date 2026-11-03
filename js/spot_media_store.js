@@ -22,6 +22,31 @@
     const fetcher=options.fetch||root.fetch?.bind(root);
     const crypt=options.crypto||root.crypto;
     const locks=new Map(),tracked=new Map(),stagedUploads=new Map();
+    async function stage(label,operation) {
+      try{return await operation();}catch(error){const wrapped=fail(error.code||'media/network',label+'に失敗しました。['+(error.code||'media/network')+'] '+(error.message||'通信エラー'));wrapped.cause=error;throw wrapped;}
+    }
+    async function readback(url) {
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),30000);
+      try {
+        try {
+          const response=await fetcher(url,{signal:controller.signal});
+          if(!response.ok)throw fail('media/readback','保存画像を読み戻せません。保存は完了していません。');
+          return await response.arrayBuffer();
+        } catch(error) {
+          // A failed fetch may be transport-specific in embedded Safari. XHR still enforces CORS.
+          const XHR=options.XMLHttpRequest||root.XMLHttpRequest;
+          if(error.code||controller.signal.aborted||!XHR)throw error;
+          return await new Promise((resolve,reject)=>{
+            const request=new XHR();request.open('GET',url,true);request.responseType='arraybuffer';request.timeout=30000;
+            request.onload=()=>request.status>=200&&request.status<300?resolve(request.response):reject(fail('media/readback-http','画像再取得の応答: '+request.status));
+            request.onerror=()=>reject(fail('media/readback-network','画像再取得の通信を確認できません。'));
+            request.ontimeout=()=>reject(fail('media/readback-timeout','画像再取得がタイムアウトしました。'));
+            request.send();
+          });
+        }
+      } finally {clearTimeout(timer);}
+    }
     const bytes=value=>new TextEncoder().encode(JSON.stringify(value)).length;
     async function hash(buffer) {return [...new Uint8Array(await crypt.subtle.digest('SHA-256',buffer))].map(v=>v.toString(16).padStart(2,'0')).join('');}
     async function retry(operation) {let last;for(let n=0;n<3;n++){try{return await operation();}catch(error){last=error;if(/unauthorized|invalid|too-large|not-image/.test(error.code||''))break;if(n<2)await new Promise(r=>setTimeout(r,options.retryDelay??300*(n+1)));}}throw last;}
@@ -35,24 +60,16 @@
       return retry(async()=>{
         const ref=storage.ref(path);
         let metadata;
-        try {metadata=await ref.getMetadata();}catch(error){if(error.code!=='storage/object-not-found')throw error;}
+        try {metadata=await stage('画像保存先の確認',()=>ref.getMetadata());}catch(error){if(error.code!=='storage/object-not-found')throw error;}
         if(!metadata||Number(metadata.size)!==blob.size||metadata.customMetadata?.sha256!==digest) {
           const task=ref.put(blob,{contentType:blob.type,customMetadata:{sha256:digest,spot_id:spotId}});
-          let timer;try {await Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>{task.cancel?.();reject(fail('media/upload-timeout','画像の送信がタイムアウトしました。再試行してください。'));},120000);})]);}finally{clearTimeout(timer);}
+          let timer;try {await stage('画像原本の送信',()=>Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>{task.cancel?.();reject(fail('media/upload-timeout','画像の送信がタイムアウトしました。再試行してください。'));},120000);})]));}finally{clearTimeout(timer);}
         }
-        metadata=await ref.getMetadata();
+        metadata=await stage('画像保存結果の確認',()=>ref.getMetadata());
         if(Number(metadata.size)!==blob.size||metadata.customMetadata?.sha256!==digest)throw fail('media/integrity','画像の保存確認に失敗しました。');
-        const url=await ref.getDownloadURL();
-        // AbortSignal.timeout is unavailable in older iPhone browsers.
-        const controller=new AbortController();
-        const readbackTimer=setTimeout(()=>controller.abort(),30000);
-        try {
-          // Content-addressed URLs are immutable; avoid Safari cache-control preflights.
-          const response=await fetcher(url,{signal:controller.signal});
-          if(!response.ok)throw fail('media/readback','保存画像を読み戻せません。保存は完了していません。');
-          const downloaded=await response.arrayBuffer();
-          if(downloaded.byteLength!==buffer.byteLength||await hash(downloaded)!==digest)throw fail('media/integrity','保存した画像の内容が一致しません。');
-        } finally {clearTimeout(readbackTimer);}
+        const url=await stage('画像URLの取得',()=>ref.getDownloadURL());
+        const downloaded=await stage('保存画像の再取得',()=>readback(url));
+        if(downloaded.byteLength!==buffer.byteLength||await hash(downloaded)!==digest)throw fail('media/integrity','保存した画像の内容が一致しません。');
         return {dataUrl:url,url,storage_path:path,sha256:digest,size:blob.size,content_type:blob.type,storage_verified:true};
       });
     }
@@ -67,7 +84,16 @@
           if(uploadId&&stagedUploads.has(cacheKey)){originals.delete(uploadId);return stagedUploads.get(cacheKey);}
           let blob=uploadId&&originals.get(uploadId);
           if(uploadId&&!blob)throw fail('media/original-unavailable','元画像を再選択してください。保存は完了していません。');
-          if(!blob) {const response=await fetcher(value);if(!response.ok)throw fail('media/read-error','画像を読み込めません。');blob=await response.blob();}
+          if(!blob) {
+            if(/^data:image\/[^;,]+;base64,/i.test(value)) {
+              const separator=value.indexOf(','),mime=value.slice(5,value.indexOf(';'));
+              const binary=root.atob(value.slice(separator+1)),bytes=new Uint8Array(binary.length);
+              for(let n=0;n<binary.length;n++)bytes[n]=binary.charCodeAt(n);
+              blob=new Blob([bytes],{type:mime});
+            } else {
+              blob=await stage('端末内の元画像の読み込み',async()=>{const response=await fetcher(value);if(!response.ok)throw fail('media/read-error','画像を読み込めません。');return response.blob();});
+            }
+          }
           const stored=await upload(record.spot_id,blob);
           if(uploadId){stagedUploads.set(cacheKey,stored);originals.delete(uploadId);}
           return stored;
@@ -102,12 +128,12 @@
     async function saveInner(record, settings) {
       const db=dbFor();if(!db)throw fail('media/database-unavailable','店舗情報の保存先に接続できません。');
       // Check tombstones before uploading, and recheck inside the committing transaction.
-      const before = await db.collection('shared_network_spots').doc('master').get({source:'server'});
+      const before = await stage('登録受付のサーバー確認',()=>db.collection('shared_network_spots').doc('master').get({source:'server'}));
       if ((before.exists ? before.data().deleted_ids || [] : []).includes(record?.spot_id)) throw fail('media/deleted','削除済みの店舗は保存できません。');
       if(!record?.spot_id||!/^[A-Za-z0-9_-]{1,160}$/.test(record.spot_id))throw fail('media/invalid-spot','店舗IDが不正です。');
       const collection=db.collection('shared_network_spots');
       const ref=collection.doc(record.spot_id),master=collection.doc('master');
-      const previous=await ref.get({source:'server'});
+      const previous=await stage('既存店舗情報の取得',()=>ref.get({source:'server'}));
       const previousRecord=previous.exists?previous.data():{};
       const full=await prepare({...previousRecord,...record,assets:mergeAssets(allAssets(previousRecord),allAssets(record))});
       const requestedKeys=new Set(Object.keys(record));
@@ -115,7 +141,7 @@
       const prepared=Object.fromEntries(Object.entries(full).filter(([key])=>requestedKeys.has(key)||mediaFields.has(key)));
       const revision=crypt.randomUUID();
       let committed;
-      await db.runTransaction(async tx=>{
+      await stage('店舗情報の保存',()=>db.runTransaction(async tx=>{
         const masterSnap=await tx.get(master),existingSnap=await tx.get(ref);
         if((masterSnap.exists?(masterSnap.data().deleted_ids||[]):[]).includes(prepared.spot_id))throw fail('media/deleted','削除済みの店舗は保存できません。');
         const existing=existingSnap.exists?existingSnap.data():{};
@@ -155,8 +181,8 @@
         if(bytes(committed)>900000)throw fail('media/document-too-large','既存データを含めた店舗情報が保存上限を超えています。');
         tx.set(ref,clone(committed));
         // Collection documents are the index; no shared master list grows with store count.
-      });
-      const persisted=await ref.get({source:'server'});
+      }));
+      const persisted=await stage('店舗情報の保存結果確認',()=>ref.get({source:'server'}));
       if(!persisted.exists)throw fail('media/record-verification','店舗情報の保存完了を確認できません。再試行してください。');
       const saved=persisted.data();
       if(saved.media_revision!==revision) {
@@ -168,7 +194,7 @@
     function save(record,settings={}) {
       const key=record?.spot_id;
       const previous=locks.get(key)||Promise.resolve();
-      const operation=previous.catch(()=>{}).then(()=>saveInner(record,settings));
+      const operation=previous.catch(()=>{}).then(()=>stage('店舗登録',()=>saveInner(record,settings)));
       locks.set(key,operation);operation.finally(()=>{if(locks.get(key)===operation)locks.delete(key);}).catch(()=>{});return operation;
     }
     return {save,prepare,source,mergeAssets,track(record){if(record?.spot_id)tracked.set(record.spot_id,JSON.stringify(record));},async syncChanged(records){for(const record of records||[])if(record?.spot_id&&tracked.get(record.spot_id)!==JSON.stringify(record))await save(record);}};
