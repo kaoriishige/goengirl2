@@ -25,6 +25,15 @@
     async function stage(label,operation) {
       try{return await operation();}catch(error){const wrapped=fail(error.code||'media/network',label+'に失敗しました。['+(error.code||'media/network')+'] '+(error.message||'通信エラー'));wrapped.cause=error;throw wrapped;}
     }
+    function imageDeliveryUrl(raw) {
+      if(root.location?.origin!=='https://goengirl.com')return raw;
+      const url=new URL(raw,root.location.origin);
+      const prefix='/v0/b/goengirl-95ce6.firebasestorage.app/o/';
+      if(url.protocol!=='https:'||url.hostname!=='firebasestorage.googleapis.com'||!url.pathname.startsWith(prefix))return raw;
+      const path=decodeURIComponent(url.pathname.slice(prefix.length)),token=url.searchParams.get('token');
+      if(!/^spots\/[A-Za-z0-9_-]{1,160}\/assets\/[a-f0-9]{64}\.(jpeg|png|webp|gif|avif|bmp|svg|heic|heif)$/.test(path)||!token)return raw;
+      const local=new URL('/api/spot-media',root.location.origin);local.searchParams.set('path',path);local.searchParams.set('token',token);return local.href;
+    }
     async function readback(url) {
       const controller=new AbortController();
       const timer=setTimeout(()=>controller.abort(),30000);
@@ -67,7 +76,7 @@
         }
         metadata=await stage('画像保存結果の確認',()=>ref.getMetadata());
         if(Number(metadata.size)!==blob.size||metadata.customMetadata?.sha256!==digest)throw fail('media/integrity','画像の保存確認に失敗しました。');
-        const url=await stage('画像URLの取得',()=>ref.getDownloadURL());
+        const url=imageDeliveryUrl(await stage('画像URLの取得',()=>ref.getDownloadURL()));
         const downloaded=await stage('保存画像の再取得',()=>readback(url));
         if(downloaded.byteLength!==buffer.byteLength||await hash(downloaded)!==digest)throw fail('media/integrity','保存した画像の内容が一致しません。');
         return {dataUrl:url,url,storage_path:path,sha256:digest,size:blob.size,content_type:blob.type,storage_verified:true};

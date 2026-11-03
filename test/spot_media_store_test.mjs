@@ -6,7 +6,7 @@ function fixture(overrides={}) {
   const docs=new Map(),objects=new Map();let transactionFailure=false,uploadFailure=false,puts=0;
   const snap=id=>({exists:docs.has(id),data:()=>structuredClone(docs.get(id))});
   const db={collection:()=>({doc:id=>({id,get:async()=>snap(id)})}),async runTransaction(fn){const writes=[];await fn({get:async ref=>snap(ref.id),set:(ref,data)=>writes.push([ref.id,structuredClone(data)])});if(transactionFailure)throw new Error('Simulated Firestore failure');for(const [id,value] of writes)docs.set(id,value);}};
-  const storage={ref:path=>({async getMetadata(){if(!objects.has(path))throw Object.assign(new Error('missing'),{code:'storage/object-not-found'});return objects.get(path).metadata;},async put(blob,metadata){if(uploadFailure)throw Object.assign(new Error('upload denied'),{code:'storage/unauthorized'});puts++;objects.set(path,{bytes:new Uint8Array(await blob.arrayBuffer()),metadata:{...metadata,size:blob.size}});},async getDownloadURL(){return 'memory://'+path;}})};
+  const storage={ref:path=>({async getMetadata(){if(!objects.has(path))throw Object.assign(new Error('missing'),{code:'storage/object-not-found'});return objects.get(path).metadata;},async put(blob,metadata){if(uploadFailure)throw Object.assign(new Error('upload denied'),{code:'storage/unauthorized'});puts++;objects.set(path,{bytes:new Uint8Array(await blob.arrayBuffer()),metadata:{...metadata,size:blob.size}});},async getDownloadURL(){return overrides.downloadURL?overrides.downloadURL(path):'memory://'+path;}})};
   const realFetch=globalThis.fetch;
   const fetcher=async (url,init)=>{if(String(url).startsWith('memory://')&&init?.cache==='no-store')throw new TypeError('Load failed (Safari cache-control preflight)');return String(url).startsWith('memory://')?new Response(objects.get(String(url).slice(9)).bytes):realFetch(url);};
   const store=api.create({db,storage,fetch:fetcher,crypto:webcrypto,retryDelay:0,...overrides});
@@ -75,4 +75,15 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAA
  const f=fixture({fetch:async()=>{throw new TypeError('Load failed');}});
  await assert.rejects(f.store.save({spot_id:'STAGE_ERROR',assets:[{asset_id:'A',dataUrl:png}]}),e=>e.message.includes('保存画像の再取得')&&e.message.includes('media/network'));
  assert.equal(f.docs.size,0);console.log('PASS: network error identifies failing stage without reporting success');
+}
+
+{
+ const originalLocation=globalThis.location;globalThis.location={origin:'https://goengirl.com'};let f,reads=0;
+ try {
+  f=fixture({downloadURL:path=>'https://firebasestorage.googleapis.com/v0/b/goengirl-95ce6.firebasestorage.app/o/'+encodeURIComponent(path)+'?alt=media&token=11111111-2222-4333-8444-555555555555',fetch:async raw=>{
+   const url=new URL(raw);assert.equal(url.origin,'https://goengirl.com','cross-origin requests are unavailable');assert.equal(url.pathname,'/api/spot-media');reads++;return new Response(f.objects.get(url.searchParams.get('path')).bytes);
+  }});
+  const saved=await f.store.save({spot_id:'SAME_ORIGIN',assets:[{asset_id:'A',dataUrl:png}]});assert.equal(reads,1);assert.equal(saved.assets[0].storage_verified,true);assert.ok(saved.assets[0].url.startsWith('https://goengirl.com/api/spot-media?'));assert.equal(f.docs.get('SAME_ORIGIN').assets[0].url,saved.assets[0].url);
+  console.log('PASS: production Firebase image uses same-origin delivery for readback and persisted display URL, even when cross-origin image GET is blocked');
+ }finally{if(originalLocation===undefined)delete globalThis.location;else globalThis.location=originalLocation;}
 }
