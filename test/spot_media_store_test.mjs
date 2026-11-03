@@ -42,3 +42,13 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAA
  const f=fixture();f.docs.set('LEGACY',{spot_id:'LEGACY',name:'existing metadata',private_info:{note:'retained'},assets:[{asset_id:'OLD',original_name:'old.png',dataUrl:png}],photos:[{asset_id:'OLD',dataUrl:png}],scene_slots:{main:{asset_id:'OLD',dataUrl:png}}});
  const saved=await f.store.save({spot_id:'LEGACY',assets:[]});assert.equal(saved.private_info.note,'retained');assert.equal(saved.assets.length,1);assert.ok(!JSON.stringify(saved).includes('data:image'));assert.ok(saved.assets[0].storage_path);console.log('PASS: legacy inline images migrate without dropping private metadata or alias photos');
 }
+
+{
+ const descriptor=Object.getOwnPropertyDescriptor(AbortSignal,'timeout');
+ try {
+  Object.defineProperty(AbortSignal,'timeout',{value:undefined,configurable:true});
+  const f=fixture();const saved=await f.store.save({spot_id:'IOS_COMPAT',assets:[{asset_id:'IOS_PHOTO',dataUrl:png}]});
+  assert.equal(saved.assets[0].storage_verified,true);assert.equal(f.docs.get('IOS_COMPAT').assets[0].url,saved.assets[0].url);
+  console.log('PASS: image upload, readback and database save succeed without AbortSignal.timeout (older iPhone)');
+ } finally {Object.defineProperty(AbortSignal,'timeout',descriptor);}
+}

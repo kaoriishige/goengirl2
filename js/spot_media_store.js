@@ -43,10 +43,15 @@
         metadata=await ref.getMetadata();
         if(Number(metadata.size)!==blob.size||metadata.customMetadata?.sha256!==digest)throw fail('media/integrity','画像の保存確認に失敗しました。');
         const url=await ref.getDownloadURL();
-        const response=await fetcher(url,{signal:AbortSignal.timeout(30000),cache:'no-store'});
-        if(!response.ok)throw fail('media/readback','保存画像を読み戻せません。保存は完了していません。');
-        const downloaded=await response.arrayBuffer();
-        if(downloaded.byteLength!==buffer.byteLength||await hash(downloaded)!==digest)throw fail('media/integrity','保存した画像の内容が一致しません。');
+        // AbortSignal.timeout is unavailable in older iPhone browsers.
+        const controller=new AbortController();
+        const readbackTimer=setTimeout(()=>controller.abort(),30000);
+        try {
+          const response=await fetcher(url,{signal:controller.signal,cache:'no-store'});
+          if(!response.ok)throw fail('media/readback','保存画像を読み戻せません。保存は完了していません。');
+          const downloaded=await response.arrayBuffer();
+          if(downloaded.byteLength!==buffer.byteLength||await hash(downloaded)!==digest)throw fail('media/integrity','保存した画像の内容が一致しません。');
+        } finally {clearTimeout(readbackTimer);}
         return {dataUrl:url,url,storage_path:path,sha256:digest,size:blob.size,content_type:blob.type,storage_verified:true};
       });
     }
