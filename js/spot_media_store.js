@@ -47,7 +47,8 @@
         const controller=new AbortController();
         const readbackTimer=setTimeout(()=>controller.abort(),30000);
         try {
-          const response=await fetcher(url,{signal:controller.signal,cache:'no-store'});
+          // Content-addressed URLs are immutable; avoid Safari cache-control preflights.
+          const response=await fetcher(url,{signal:controller.signal});
           if(!response.ok)throw fail('media/readback','保存画像を読み戻せません。保存は完了していません。');
           const downloaded=await response.arrayBuffer();
           if(downloaded.byteLength!==buffer.byteLength||await hash(downloaded)!==digest)throw fail('media/integrity','保存した画像の内容が一致しません。');

@@ -8,7 +8,7 @@ function fixture() {
   const db={collection:()=>({doc:id=>({id,get:async()=>snap(id)})}),async runTransaction(fn){const writes=[];await fn({get:async ref=>snap(ref.id),set:(ref,data)=>writes.push([ref.id,structuredClone(data)])});if(transactionFailure)throw new Error('Simulated Firestore failure');for(const [id,value] of writes)docs.set(id,value);}};
   const storage={ref:path=>({async getMetadata(){if(!objects.has(path))throw Object.assign(new Error('missing'),{code:'storage/object-not-found'});return objects.get(path).metadata;},async put(blob,metadata){if(uploadFailure)throw Object.assign(new Error('upload denied'),{code:'storage/unauthorized'});puts++;objects.set(path,{bytes:new Uint8Array(await blob.arrayBuffer()),metadata:{...metadata,size:blob.size}});},async getDownloadURL(){return 'memory://'+path;}})};
   const realFetch=globalThis.fetch;
-  const fetcher=async url=>String(url).startsWith('memory://')?new Response(objects.get(String(url).slice(9)).bytes):realFetch(url);
+  const fetcher=async (url,init)=>{if(String(url).startsWith('memory://')&&init?.cache==='no-store')throw new TypeError('Load failed (Safari cache-control preflight)');return String(url).startsWith('memory://')?new Response(objects.get(String(url).slice(9)).bytes):realFetch(url);};
   const store=api.create({db,storage,fetch:fetcher,crypto:webcrypto,retryDelay:0});
   return {store,docs,objects,get puts(){return puts;},denyUpload(){uploadFailure=true;},denyTransaction(){transactionFailure=true;}};
 }
