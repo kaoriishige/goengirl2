@@ -1,0 +1,35 @@
+{
+  "seedance": {
+    "usdPerSecond": 0.02592,
+    "audioUsdPerSecond": 0.05184,
+    "estimatedUsd": 0.1296,
+    "reservedUsd": 0.1944,
+    "source": "https://fal.ai/models/fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
+    "checkedAt": "2026-11-03",
+    "formula": "720×1280×24fps×秒数÷1024×無音USD/100万token",
+    "kind": "推定料金",
+    "reserveExplanation": "公式表示の推定額に50%の予算余裕。実請求額や提供元のハード上限ではない"
+  },
+  "wan": {
+    "usdPerSecond": 0.025,
+    "audioUsdPerSecond": 0.05,
+    "estimatedUsd": 0.125,
+    "reservedUsd": 0.1875,
+    "source": "https://fal.ai/models/wan/v2.6/image-to-video/flash",
+    "checkedAt": "2026-11-03",
+    "formula": "720p音声あり基本単価×1/2（無音。公式Inputのgenerate_audio説明）",
+    "kind": "推定料金",
+    "reserveExplanation": "公式表示の推定額に50%の予算余裕。実請求額や提供元のハード上限ではない"
+  },
+  "kling": {
+    "usdPerSecond": 0.041999999999999996,
+    "audioUsdPerSecond": null,
+    "estimatedUsd": 0.21,
+    "reservedUsd": 0.315,
+    "source": "https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/standard/image-to-video",
+    "checkedAt": "2026-11-03",
+    "formula": "公式5秒料金÷5",
+    "kind": "推定料金",
+    "reserveExplanation": "公式表示の推定額に50%の予算余裕。実請求額や提供元のハード上限ではない"
+  }
+}

@@ -19,9 +19,12 @@ const server = http.createServer(async (req,res) => {
     const url = new URL(req.url, 'http://localhost:9322');
     url.pathname = decodeURIComponent(url.pathname);
     const body = [];
-    for await (const chunk of req) { body.push(chunk); if (body.reduce((sum,item)=>sum+item.length,0)>10000) {res.writeHead(413);res.end();return;} }
+    for await (const chunk of req) { body.push(chunk); if (body.reduce((sum,item)=>sum+item.length,0)>(/^\/admin\/production-api\/manual-sources\/[a-f0-9]{24}\/photos$/.test(url.pathname)?768000:url.pathname.startsWith('/admin/production-api/')?65536:10000)) {res.writeHead(413);res.end();return;} }
     const request = new Request(url, { method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Buffer.concat(body)}:{}) });
     const next = async () => {
+      if(url.pathname.startsWith('/admin/production-api/')){
+        return fetch(new URL(url.pathname+url.search,'http://127.0.0.1:9326'),{method:request.method,headers:request.headers,...(!['GET','HEAD'].includes(request.method)?{body:Buffer.concat(body)}:{}),signal:AbortSignal.timeout(60000)});
+      }
       let file = path.resolve(root,'.'+url.pathname);
       if (!file.startsWith(root+path.sep)) return new Response('Not found',{status:404});
       if (fs.existsSync(file)&&fs.statSync(file).isDirectory()) file=path.join(file,'index.html');

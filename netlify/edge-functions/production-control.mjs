@@ -1,0 +1,10 @@
+import {verifyAdminToken} from './admin-access.mjs';
+export function createProxy({getWorker=()=>(globalThis.Netlify?.env?.get('PRODUCTION_WORKER_URL')||'https://goen-video-api-bygbxplwfa-an.a.run.app'),verify=verifyAdminToken,fetcher=fetch}={}){return async request=>{
+ const url=new URL(request.url);let token=request.headers.get('authorization')?.replace(/^Bearer /,'');if(!token)token=(request.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('__Secure-goen_admin='))?.slice('__Secure-goen_admin='.length);
+ try{await verify(token);}catch(_){return Response.json({error:'管理者ログインが必要です'},{status:401});}
+ const worker=getWorker();if(!worker)return Response.json({error:'クラウド制作ワーカーは未配置です。PRODUCTION_WORKER_URLを設定してください'},{status:503});let base;try{base=new URL(worker);if(base.protocol!=='https:'||!base.hostname.endsWith('.run.app')||base.username||base.password||base.pathname!=='/')throw Error();}catch(_){return Response.json({error:'制作ワーカー設定が不正です'},{status:503});}
+ const headers=new Headers({Authorization:'Bearer '+token});for(const name of ['content-type','origin','x-csrf-token','range'])if(request.headers.get(name))headers.set(name,request.headers.get(name));
+ try{const response=await fetcher(new URL(url.pathname+url.search,base),{method:request.method,headers,body:['GET','HEAD'].includes(request.method)?undefined:request.body,redirect:'error',signal:AbortSignal.timeout(25000),duplex:'half'});const safe=new Headers({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});for(const name of ['content-type','content-length','content-range','accept-ranges'])if(response.headers.get(name))safe.set(name,response.headers.get(name));return new Response(response.body,{status:response.status,headers:safe});}catch(_){return Response.json({error:'制作ワーカーに接続できません。起動操作を自動再送しません'},{status:503});}
+};}
+export default createProxy();
+export const config={path:'/admin/production-api/*',cache:'off',onError:'fail',rateLimit:{windowLimit:120,windowSize:60,aggregateBy:'ip',action:'rate_limit'}};

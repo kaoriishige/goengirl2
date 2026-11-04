@@ -48,8 +48,8 @@ function renderVideoProductionTab() {
 
       <div style="display: flex; align-items: center; gap: 10px;">
         <button type="button" class="btn btn-sm" onclick="document.getElementById('section-admin-partner-requests')?.scrollIntoView({behavior:'smooth'})" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.5); color: #fff; font-weight: 700; height: 36px; padding: 0 12px; border-radius: 6px; cursor: pointer;">✉️ 店舗リクエスト・納品へ ↓</button>
+        <a href="/admin/production.html" class="btn btn-primary btn-sm" style="height:36px;display:inline-flex;align-items:center;">工程別の確認・承認を開く ↗</a>
         <!-- 店舗絞り込み -->
-        <a href="../video-studio/index.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background: linear-gradient(135deg, #ff2e7e, #e11d48); color: #fff; font-weight: 800; font-size: 12px; height: 36px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-radius: 6px; padding: 0 14px; box-shadow: 0 2px 8px rgba(225,29,72,0.35);"><span>⚡</span> AIショート動画制作スタジオを開く (那須ホテル実機) ↗</a>
         <select id="select-video-filter-store" class="form-select" style="background: #fff; color: #0747a6; font-weight: 700; font-size: 12px; height: 36px;" onchange="handleVideoFilterStoreChange(this.value)">
           <option value="ALL" ${currentVideoFilterStore === "ALL" ? "selected" : ""}>🏢 全店舗表示</option>
           ${(() => {
@@ -72,110 +72,20 @@ function renderVideoProductionTab() {
         <!-- 一括AI生成ボタン -->
         <button class="btn btn-warning btn-sm" style="font-weight: 800; background: #ffab00; color: #172b4d; border: none; height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 6px;" onclick="runBatchAIGeneration()">
           <span>⚡</span>
-          <span>今月分AIバッチ生成実行</span>
+          <span>実ジョブ制作画面を開く</span>
         </button>
       </div>
     </div>
 
-    <!-- ⚡ 全14工程 完全自動制作パイプライン ガイド ＆ ステッパー -->
-    <div style="background: linear-gradient(135deg, #0f172a, #1e293b); border: 2px solid #0052cc; border-radius: 12px; padding: 18px 22px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(0, 82, 204, 0.2);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:20px;">⚡</span>
-          <strong style="color: #38bdf8; font-size: 15px; font-weight:800;">
-            ご縁ガール 動画自動制作パイプライン【全14工程 完全連動仕様】
-          </strong>
-        </div>
-        <span style="font-size:11px; font-weight:800; background:rgba(56,189,248,0.15); border:1px solid #38bdf8; color:#38bdf8; padding:3px 10px; border-radius:999px;">
-          全国1,000店舗対応・完全自動化
-        </span>
-      </div>
-
-      <!-- 全14工程 ステッパーフロー -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; font-size: 11.5px;">
-        <!-- ① 登録データ -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">① 登録データ確認</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">店舗情報・写真15〜20枚・PR要望</div>
-        </div>
-        <!-- ② 台本作成 -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">② 動画台本作成</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">ChatGPT(gpt-4o) 40秒構成</div>
-        </div>
-        <!-- ③ 画像抽出 -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">③ 画像4〜5枚抽出</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">外観・店内・名物・こだわり自動選定</div>
-        </div>
-        <!-- ④ キャラ合体 -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">④ キャラ画像合体</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">Python Pillow 1080×1920縦型合成</div>
-        </div>
-        <!-- ⑤ Google Flow -->
-        <div style="background: rgba(168,85,247,0.15); border: 1.5px solid #a855f7; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #c084fc; margin-bottom: 2px;">⑤ Google Flow (Pro)</div>
-          <div style="font-size: 10.5px; color: #d8b4fe;">10秒動画×4〜5本自動生成・DL</div>
-        </div>
-        <!-- ⑥ 動画合体 -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑥ 動画合体</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">ffmpeg concat結合 (40〜50秒)</div>
-        </div>
-        <!-- ⑦ テロップ -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑦ テロップ挿入</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">見出しテロップ ＋ フルセリフ字幕</div>
-        </div>
-        <!-- ⑧ 2秒サムネ -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑧ 2秒サムネ合体</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">最大フック・特大イエロー太文字</div>
-        </div>
-        <!-- ⑨ BGM -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑨ BGM自動調整</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">ナレーション連動ダッキング(0.15)</div>
-        </div>
-        <!-- ⑩ 音声 -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑩ 音声挿入</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">VOICEVOXキャラ話者音声合成</div>
-        </div>
-        <!-- ⑪ キャプション -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑪ キャプション生成</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">SNSレコメンドAI最適化文章</div>
-        </div>
-        <!-- ⑫ ハッシュタグ -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑫ ハッシュタグ作成</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">店舗・地域・公式ハッシュタグ</div>
-        </div>
-        <!-- ⑬ サンプル確認 -->
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #38bdf8; margin-bottom: 2px;">⑬ サンプル表示・送付</div>
-          <div style="font-size: 10.5px; color: #94a3b8;">SAMPLE確認用動画を双方送付</div>
-        </div>
-        <!-- ⑭ 正式本納品 -->
-        <div style="background: rgba(16,185,129,0.15); border: 1.5px solid #10b981; border-radius: 6px; padding: 8px 10px; color: #f1f5f9;">
-          <div style="font-weight: 800; color: #34d399; margin-bottom: 2px;">⑭ ダブル承認・本納品</div>
-          <div style="font-size: 10.5px; color: #6ee7b7;">修正対応・72h自動承認・実績反映</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 17機能サブタブメニューバー -->
-    <div style="background: #fff; border: 1px solid var(--admin-line); border-radius: 8px; padding: 6px; margin-bottom: 20px; overflow-x: auto; white-space: nowrap; display: flex; gap: 4px;" id="video-subtabs-bar">
-      ${VIDEO_SUBTABS.map(tab => `
-        <button class="btn btn-sm ${currentVideoSubtab === tab.id ? "btn-primary" : "btn-secondary"}" 
-                style="font-size: 12px; font-weight: 700; border-radius: 6px; padding: 6px 12px; flex-shrink: 0;"
-                onclick="switchVideoSubtab('${tab.id}')">
-          ${tab.label}
-        </button>
-      `).join("")}
-    </div>
+    <section style="background:#edf5ff;padding:20px;border-radius:12px;margin-bottom:20px">
+      <h3>店舗連携・動画制作・納品管理：工程ごとの確認・承認</h3>
+      <p>① 登録データを確認 → ② 台本を確認・承認 → ③ 写真4枚 → ④ キャラクター合成 → ⑤ 動画制作の開始を承認 → MiniMax H3 Max Turbo 768p → ⑥ 結合 → ⑦ 字幕 → ⑧ 冒頭2秒 → ⑨ BGM → ⑩ VOICEVOX音声・音素口形同期 → ⑪ 完成動画を再生・承認 → ⑫ キャプションを確認・承認 → ハッシュタグを確認・承認 → ⑬ 店舗側・紹介元のサンプル確認 → ⑭ 両者承認後に納品。</p>
+      <p>登録データは紹介先台帳（shared_network_spots）の実保存写真です。従来の企業・店舗制作依頼は端末内台帳のため、制作画面で店舗IDと依頼IDを確認して紐付けます。写真のファイル名だけでは制作できません。</p>
+      <p>台本APIの設定名：OPENAI_API_KEY。現在は工程ごとの承認モードです。各工程で止まり、承認後も次の処理はボタンで開始します。台本API・映像生成の自動課金は停止。通知は下書きまで。72時間経過による自動承認は行いません。口形同期は登録済みのみるく・モーちゃんが対象で、完成動画を確認します。</p>
+      <a class="btn btn-secondary" href="/admin/production.html#manual-input">手動入力で制作する（店舗情報・写真・台本）</a>
+      <a class="btn btn-primary" href="/admin/production.html">① 動画生成登録データを見る・台本・確認動画を開く</a>
+      <p>以下は従来の端末内台帳です。クラウド制作状況・納品判定は上の制作画面で確認してください。</p>
+    </section>
 
     <!-- サブタブコンテンツ表示領域 -->
     <div id="video-subtab-content-area">
@@ -293,7 +203,7 @@ function renderVideoDashboard(container, projects) {
       <div class="kpi-card blue">
         <div class="kpi-title">店舗・運営確認中</div>
         <div class="kpi-value">${reviewing} <small style="font-size:14px;">本</small></div>
-        <div class="kpi-meta">72hサイレント承認自動監視中</div>
+        <div class="kpi-meta">従来台帳・承認状況は制作画面で確認</div>
       </div>
       <div class="kpi-card red">
         <div class="kpi-title">SNS投稿報告完了</div>
@@ -387,7 +297,7 @@ function renderVideoPlans(container, projects) {
         <strong>💡 台本作成からAI動画生成までの流れ：</strong><br>
         1. <strong>企画・台本を作成</strong>：下の「＋ 新規企画・台本を作成」から、店舗・キャラクター・冒頭3秒フック・セリフ台本を登録します。<br>
         2. <strong>音声の紐付け</strong>：声優さんから提出されたMP3音声ファイル（またはAI音声）を指定します。<br>
-        3. <strong>動画生成</strong>：各企画の「🎬 AI動画生成（Veo/標準）」ボタン（または画面上の「⚡ 今月分AIバッチ生成実行」）を押すと、AIエンジン（Veo/標準実写合成）が等身大パネル・立ち絵素材と台本を元に縦型ショート動画を自動生成します。
+        3. <strong>動画生成</strong>：各企画の「🎬 AI動画生成（Veo/標準）」ボタン（または画面上の「⚡ 実ジョブ制作画面を開く」）を押すと、AIエンジン（Veo/標準実写合成）が等身大パネル・立ち絵素材と台本を元に縦型ショート動画を自動生成します。
       </div>
 
       <div style="padding: 20px;">
@@ -769,6 +679,7 @@ function deleteProjectItem(projectId) {
 // 個別 Veo AI 動画生成実行
 // --------------------------------------------------------------------------
 function runSingleVeoGeneration(projectId) {
+  location.href="/admin/production.html";return;
   const p = window.videoStore ? window.videoStore.getProjectById(projectId) : null;
   if (!p) {
     alert("指定された企画が見つかりませんでした。");
@@ -812,6 +723,7 @@ function runSingleVeoGeneration(projectId) {
 let selectedVideoProvider = "google-flow"; // ユーザー指示により Google Flow を公式動画制作エンジンに設定
 
 function renderVideoGenerator(container, projects) {
+  container.innerHTML='<h3>MiniMax H3 Max Turbo 768p ＋ VOICEVOX</h3><p>有料生成は停止中。実ジョブ・台本・口形同期・確認動画は制作画面で管理します。</p><a href="/admin/production.html" class="btn btn-primary">制作画面を開く</a>';return;
   container.innerHTML = `
     <div class="card" style="margin-bottom:24px;">
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -990,7 +902,7 @@ function renderVideoAssets(c, p) { renderSimpleTable(c, "📸 素材提出状況
 function renderVideoStories(c) { renderSimpleTable(c, "📖 回遊ストーリー管理", "全国ストーリー ➔ 都道府県 ➔ 市町村 ➔ 地域キャラ ➔ 店舗ストーリーの階層構造定義。"); }
 function renderVideoJobs(c, p) { renderSimpleTable(c, "⚙️ 制作ジョブ管理", "Google Cloud Tasks / Pub/Sub キュー処理シミュレーション。二重生成防止・冪等性キー管理。"); }
 function renderVideoAdminReview(c, p) { renderSimpleTable(c, "👁️ 運営確認・検査", "AI自動検査（キャラ・衣装・指先）に合格した動画の最終運営プレビューと承認キュー。"); }
-function renderVideoStoreReview(c, p) { renderSimpleTable(c, "🤝 店舗確認・承認状況", "企業・店舗管理ページへの確認通知と72時間サイレント承認タイマーの監視一覧。"); }
+function renderVideoStoreReview(c, p) { renderSimpleTable(c, "🤝 店舗確認・承認状況", "従来台帳です。クラウド制作画面で両者の承認受領を記録します。"); }
 function renderVideoDelivery(c, p) { renderSimpleTable(c, "📦 納品管理", "指定告知URL入りキャプション・推奨投稿日時・MP4ダウンロードパッケージの納品台帳。"); }
 function renderVideoSocial(c, p) { renderSimpleTable(c, "📱 SNS投稿報告", "店舗がInstagramやTikTokへ投稿完了したURLの登録記録と未投稿リマインド。"); }
 function renderVideoAnalytics(c, p) { renderSimpleTable(c, "📈 動画成果分析", "再生数だけでなく、保存、シェア、URLクリック、現地チェックイン数の一元分析。"); }
@@ -1022,6 +934,7 @@ function openProjectDetailModal(projectId) {
 
 // 一括AIバッチ生成実行
 function runBatchAIGeneration() {
+  location.href="/admin/production.html";return;
   const projects = window.videoStore ? window.videoStore.data.projects || [] : [];
   const pendingProjects = projects.filter(p => p.status === "企画前" || p.status === "企画作成中" || p.status === "AI動画生成待ち" || p.status === "台本確定");
 
@@ -1556,6 +1469,7 @@ window.applyVoicePresetToProjectModal = applyVoicePresetToProjectModal;
 
 // 運営側：全自動パイプライン実行
 function runFullAutoMonthlyPipelineAdmin() {
+  location.href="/admin/production.html";return;
   const storeId = currentVideoFilterStore === "ALL" ? "C001" : currentVideoFilterStore;
   const storeName = storeId === "C001" ? "那須ミッドシティホテル" : storeId;
 
@@ -1570,6 +1484,7 @@ function runFullAutoMonthlyPipelineAdmin() {
 
 // 運営側：72時間自動承認シミュレート
 function runAutoApprovalSimulationAdmin() {
+  alert("自動承認は行いません。制作画面で両者の承認受領を記録してください。");return;
   if (!confirm("⏱️ 【72時間自動承認シミュレーション】\n\n店舗確認待ちとなっている動画について、72時間経過による自動承認・本納品への切り替えを実行しますか？")) return;
 
   if (window.videoStore && typeof window.videoStore.simulateAutoApprove72h === "function") {

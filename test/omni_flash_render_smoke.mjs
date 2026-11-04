@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {renderer,findFfmpeg} from '../video_pipeline/omni_flash/render.mjs';
+const dir=path.resolve('scratch/omni_flash_smoke');fs.mkdirSync(dir,{recursive:true});const ffmpeg=findFfmpeg();
+const make=args=>execFileSync(ffmpeg,['-hide_banner','-loglevel','error','-y',...args],{cwd:dir,stdio:['ignore','pipe','pipe'],timeout:300000});
+const info=file=>{try{execFileSync(ffmpeg,['-hide_banner','-i',file],{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']});}catch(error){return String(error.stderr);}};
+fs.copyFileSync('C:/Windows/Fonts/msgothic.ttc',path.join(dir,'font.ttf'));
+make(['-f','lavfi','-i','color=c=teal:s=360x640','-frames:v','1','-update','1','photo.png']);
+make(['-f','lavfi','-i','color=c=orange:s=120x180','-frames:v','1','-update','1','character.png']);
+make(['-f','lavfi','-i','color=c=teal:s=180x320:r=24','-f','lavfi','-i','sine=frequency=1200:duration=10','-t','10','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','raw.mp4']);
+make(['-f','lavfi','-i','sine=frequency=440:duration=2','voice.wav']);make(['-f','lavfi','-i','sine=frequency=110:duration=3','bgm.wav']);
+const r=renderer(dir);r.composite('photo.png','character.png','composite.png');r.silent('raw.mp4','silent.mp4');assert.ok(!info('silent.mp4').includes('Audio:'));
+r.scene('silent.mp4','voice.wav','店舗の紹介','ご縁ガールの検証動画です。',1,'scene.mp4');r.hook('composite.png','まちで見つけるご縁','hook.mp4');r.final(['hook.mp4','scene.mp4'],path.join(dir,'bgm.wav'),'review.mp4');r.thumbnail('review.mp4','thumbnail.png');
+const result=info('review.mp4');assert.match(result,/720x1280/);assert.match(result,/Duration: 00:00:12/);assert.match(result,/Audio: aac/);assert.ok(fs.statSync(path.join(dir,'thumbnail.png')).size>1000);
+console.log('PASS: real FFmpeg composite, generated-audio removal, Japanese captions, 2s hook, narration+BGM, 12s 720x1280 output and thumbnail');console.log(dir);

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "registeredAt": "2026-11-03",
+  "characters": [
+    {
+      "id": "karino-milk",
+      "file": "karino_milk_gray_suit_v1.png",
+      "sha256": "bc59570396e483b4ccddd6eb10e6cb4ce3a5473d33cc4911aae6498dcd3cbafc",
+      "source": "ユーザー添付 狩野みるく (1).png",
+      "preparation": "初回のみ背景透過を作成。各制作時は同じ登録PNGを再利用し、キャラクターを生成し直さない。"
+    },
+    {
+      "id": "moo-chan",
+      "file": "moo_chan_d_v1.png",
+      "sha256": "71bea79a3de636e33e3fd4d7f72764cb40423287a47b1f4b31d630d7dbff171f",
+      "source": "ユーザー添付 もーちゃんD.png と同系列の既存透過素材。元画像と同寸法、透明でないRGBの約97%が一致。",
+      "preparation": "既存素材を別名で登録。元の既存資産は変更しない。"
+    }
+  ]
+}

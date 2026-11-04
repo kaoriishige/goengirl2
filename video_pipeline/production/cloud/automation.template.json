@@ -1,0 +1,41 @@
+{
+  "deploymentState": "NOT_DEPLOYED",
+  "project": "goengirl-95ce6",
+  "region": "asia-northeast1",
+  "runtimeControls": {
+    "PRODUCTION_AUTOMATION": "disabled",
+    "PRODUCTION_SCRIPT_GENERATION": "disabled",
+    "PRODUCTION_PAID_GENERATION": "disabled",
+    "PRODUCTION_MONTHLY_BUDGET_USD": "0",
+    "PRODUCTION_AUTO_JOB_BUDGET_USD": "3",
+    "PRODUCTION_AUTO_MAX_JOBS": "1",
+    "GOEN_PRODUCTION_BUCKET": "goengirl-95ce6-video-private",
+    "PRODUCTION_CLOUD_JOB": "projects/goengirl-95ce6/locations/asia-northeast1/jobs/goen-production"
+  },
+  "autopilotJob": {
+    "name": "goen-video-autopilot",
+    "image": "REPLACE_WITH_TESTED_API_IMAGE_DIGEST",
+    "serviceAccount": "goen-video-api@goengirl-95ce6.iam.gserviceaccount.com",
+    "command": ["node"],
+    "args": ["video_pipeline/production/control/cloud_autopilot.mjs", "--execute"],
+    "taskCount": 1,
+    "parallelism": 1,
+    "maxRetries": 0,
+    "timeoutSeconds": 600,
+    "memory": "512Mi",
+    "cpu": "1"
+  },
+  "schedulerPlan": {
+    "state": "NOT_CREATED",
+    "proposedSchedule": "*/10 * * * *",
+    "timeZone": "Asia/Tokyo",
+    "target": "https://run.googleapis.com/v2/projects/goengirl-95ce6/locations/asia-northeast1/jobs/goen-video-autopilot:run",
+    "method": "POST",
+    "authType": "OAuth access token",
+    "scope": "https://www.googleapis.com/auth/cloud-platform",
+    "serviceAccount": "goen-video-scheduler@goengirl-95ce6.iam.gserviceaccount.com",
+    "role": "roles/run.invoker ONLY on goen-video-autopilot",
+    "retryCount": 0,
+    "activateOnlyAfterBudgetAndDeploymentApproval": true
+  }
+}

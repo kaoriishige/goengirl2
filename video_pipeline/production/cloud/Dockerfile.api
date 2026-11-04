@@ -1,0 +1,15 @@
+FROM node:24-bookworm-slim AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY package.json ./
+COPY video_pipeline ./video_pipeline
+COPY netlify/edge-functions/admin-access.mjs ./netlify/edge-functions/admin-access.mjs
+COPY assets/production_characters ./assets/production_characters
+COPY assets/bgm_default.mp3 ./assets/bgm_default.mp3
+ENV NODE_ENV=production PORT=8080
+USER node
+CMD ["node","video_pipeline/production/control/server.mjs"]

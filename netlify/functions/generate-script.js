@@ -1,6 +1,6 @@
 /**
  * Netlify Function: generate-script
- * Netlify環境変数 (OPEN_AI_API または OPENAI_API_KEY) を安全に使用して
+ * Netlify環境変数 OPENAI_API_KEY（OPEN_AI_API は旧設定の互換名） を安全に使用して
  * OpenAI GPT-4o mini による30秒ショート動画台本を生成するAPIプロキシ
  */
 
@@ -51,12 +51,12 @@ exports.handler = async function(event, context) {
     return { statusCode: 405, headers, body: JSON.stringify({ error: "Method Not Allowed" }) };
   }
 
-  const apiKey = process.env.OPEN_AI_API || process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY || process.env.OPEN_AI_API;
   if (!apiKey) {
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ error: "Netlify環境変数に OPEN_AI_API または OPENAI_API_KEY が設定されていません。" })
+      body: JSON.stringify({ error: "Netlify環境変数 OPENAI_API_KEY が設定されていません。OPEN_AI_API は旧設定の互換名です。" })
     };
   }
 

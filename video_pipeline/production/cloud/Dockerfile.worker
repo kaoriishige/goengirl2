@@ -1,0 +1,20 @@
+# Official VOICEVOX Engine 0.26.0 CPU Ubuntu22.04 image, resolved 2026-11-03.
+FROM ghcr.io/voicevox/voicevox_engine@sha256:28b35b61f8c89a6fd6f1e83bcaff84347bd00f912d61acd0b3dd2748d3e46461 AS voicevox
+RUN find /opt/voicevox_engine -type f -name '*.vvm' ! -name '0.vvm' -delete
+FROM node:24-bookworm-slim AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pil python3-opencv ffmpeg fonts-noto-cjk libsndfile1 libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY --from=voicevox /opt/voicevox_engine /opt/voicevox_engine
+WORKDIR /app
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY package.json ./
+COPY video_pipeline ./video_pipeline
+COPY netlify/edge-functions/admin-access.mjs ./netlify/edge-functions/admin-access.mjs
+COPY assets/production_characters ./assets/production_characters
+COPY assets/bgm_default.mp3 ./assets/bgm_default.mp3
+ENV NODE_ENV=production PYTHON_PATH=/usr/bin/python3 FFMPEG_PATH=/usr/bin/ffmpeg VIDEO_FONT_FILE=/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc VOICEVOX_ENGINE_EXE=/opt/voicevox_engine/run PRODUCTION_OUTPUT_DIR=/tmp/production PRODUCTION_INPUT_CACHE_DIR=/tmp/production_inputs
+USER node
+CMD ["node","video_pipeline/production/control/cloud_job.mjs"]
