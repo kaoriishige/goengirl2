@@ -59,3 +59,18 @@ Worker: asia-northeast1-docker.pkg.dev/goengirl-95ce6/goen-video/worker@sha256:d
 - 更新前構成・ビルド結果・検査結果のローカル記録はscratch/cloud_update_20261104*.json。秘密値やログイン用トークンは出力・コミットしていない。
 
 今回見つかった更新ツールの問題も修正: Cloud Run JobのPATCHにはupdateMaskを付けない。新規ビルド開始時には前回のSUCCESS・イメージ結果を解除し、古い成功結果で誤って反映しない。
+
+
+## 今回限り$5の本番テスト有効化（2026-11-04）
+
+- ユーザー指定: 月間運用予算は本番テスト後に決める。今回の動画・台本APIテスト枠は合計$5。
+- PRODUCTION_BUDGET_MODE=test / PRODUCTION_TEST_BUDGET_USD=5 / PRODUCTION_MONTHLY_BUDGET_USD=0 / PRODUCTION_MAX_JOB_BUDGET_USD=3。
+- 台帳budget_testで動画と台本の予約額を合算し、月次リセットしない。工程別承認と開始の明示操作を必須とする。自動制作はdisabled。
+- API image: asia-northeast1-docker.pkg.dev/goengirl-95ce6/goen-video/api@sha256:a998c7241afcd0dfd72885e2197cc4b3a3d2db9603c2bdafab9e32943b3f6624
+- API ready revision: goen-video-api-00003-27p
+- 動画workerは前回の検証済みイメージのまま。今回はAPI側の予算制御を更新し、既存workerを承認付きで起動する。
+- OpenAIキーのSecret Manager登録と制作API専用アカウントへの参照許可について、ユーザーの明示承認を受領後に設定。secret goen-video-openaiのversion1を参照。キー値は表示・イメージへの埋込み・GitHub保存を行わない。
+- OpenAIモデル情報の取得と、公開しない検証用資料での台本API呼び出し1回に成功。4場面・キャプション・ハッシュタグの形式を確認。入力853/出力410トークン、予算予約$0.05。実請求額とは異なる。動画の有料生成は今回まだ実行していない。
+- 実環境の設定と台帳確認: 総枠$5、予約$0.05、残り予約枠$4.95。healthz200、未認証session/stores/jobs401。月間0・自動制作disabledを維持。
+- 台本は1回$0.05を保守的に予約し、操作IDで二重課金防止。結果不明・エラーでは自動再送しない。動画は承認した上限を予約。予約額はアプリ内の管理額であり、GCP費用や別アプリからのAPI利用は対象外。
+- 検証: production_test_budget_test.mjsとCloud Buildの同じ試験に合格。Chromeでも月間0・今回限り$5の設定で手動入力から順次承認・納品までfixtureで確認。月間本番運用の有効化は未実施。

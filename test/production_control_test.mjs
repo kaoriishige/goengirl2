@@ -41,7 +41,7 @@ console.log('CONTROL_TEST_ROOT='+root);
 if(process.env.GOEN_PRODUCTION_UI_SMOKE==='1'){
  consent=true;
  const uiStore=new LocalStore(path.join(root,'ui'));
- const uiHandler=createControl({store:uiStore,sources,pricing:async()=>pricing,paidEnabled:true,monthlyCap:5,csrfKey:'test-only-ui-secret',verify,origins:['http://localhost:9329'],dispatch:async(id,action)=>{await runJob(uiStore,id,{action,producer});return 'test-ui-operation';}});
+ const uiHandler=createControl({store:uiStore,sources,pricing:async()=>pricing,paidEnabled:true,monthlyCap:process.env.GOEN_PRODUCTION_TEST_MODE_SMOKE==='1'?0:5,...(process.env.GOEN_PRODUCTION_TEST_MODE_SMOKE==='1'?{budgetMode:'test',testBudgetUsd:5}:{}),csrfKey:'test-only-ui-secret',verify,origins:['http://localhost:9329'],dispatch:async(id,action)=>{await runJob(uiStore,id,{action,producer});return 'test-ui-operation';}});
  const {browserSmoke}=await import('./production_control_browser_smoke.mjs');await browserSmoke({handler:uiHandler,token:valid,image,root});
 }
 let targetChecked=false;
