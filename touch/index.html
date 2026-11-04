@@ -2,57 +2,31 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>ご縁ガール — 店頭限定！無料登録で100ptプレゼント</title>
-  <meta name="description" content="店頭等身大パネル限定！スマホをかざして今すぐ無料登録。100ポイント＆デジタルご縁帳を即時プレゼント。地域とあなたを結ぶご縁ガールプロジェクト。">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9f3">
+  <title>推しと歩く、まちと出会う。｜ご縁ガール 無料会員登録</title>
+  <meta name="description" content="GO縁マップで気になるまちへ。狩野みるく、モーちゃんたちの公式キャラクターカードを眺めて、次のおでかけを見つけよう。ご縁ガールの無料登録は公式LINEから。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="touch.css?v=20261008">
+  <link rel="stylesheet" href="touch.css?v=20261104_goen">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
+  <script src="touch.js?v=20261104_goen" defer></script>
 </head>
-<body>
-
-  <!-- 簡易ヘッダー -->
-  <header class="touch-header">
-    <div class="container header-inner">
-      <img src="../assets/goen-girl-logo.png" alt="ご縁ガール" class="header-logo">
-      <span class="header-badge">🌸 店頭限定ウェルカム案内</span>
-    </div>
-  </header>
-
-  <main class="container">
-    
-    <!-- ヒーローセクション -->
-    <section class="hero-section">
-      <div class="hero-tagline">✿ 地域とあなたを結ぶ、新しい旅のカタチ</div>
-      <h1 class="hero-title">
-        旅とお店に、<br><span>新しいご縁</span>を。
-      </h1>
-      <p class="hero-subtitle">
-        店頭の等身大パネルから始まる、<br><strong>地域応援 ＆ デジタルご縁結びプロジェクト</strong>
-      </p>
-
-      <!-- キャラクター並びバナー -->
-      <div class="hero-characters">
-        <img src="../assets/karino-milk.png" alt="狩野みるく" class="char-img left">
-        <img src="../assets/nasuno-tsutsuji.png" alt="那須乃つつじ" class="char-img center">
-        <img src="../assets/otawara-chika.png" alt="大俵ちか" class="char-img right">
-      </div>
-
-      <!-- 特典訴求・損失回避ボックス -->
-      <div class="bonus-box">
-        <span class="bonus-ribbon">🎁 店頭限定・今登録しないと損！</span>
-        <div class="bonus-main-text">
-          今すぐ無料登録で<br><strong>即時 100ポイント</strong> プレゼント！
-        </div>
-        <div class="bonus-sub-points">
-          <span>✔ 登録・会費ずっと0円</span>
-          <span>✔ 入力なし10秒完了</span>
-          <span>✔ すぐ使える</span>
-        </div>
-      </div>
-
+<body class="touch-page">
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="touch-header"><div class="container header-inner">
+    <a href="/touch/" aria-label="ご縁ガール 無料登録ページ"><img src="../assets/goen-girl-logo.png" alt="ご縁ガール" class="header-logo" width="132" height="52"></a>
+    <nav aria-label="ページ内メニュー"><a href="#goen-map">GO縁マップ</a><a href="#cards">キャラクターカード</a><a class="header-join" href="#join">無料ではじめる <span aria-hidden="true">↗</span></a></nav>
+  </div></header>
+  <main id="main">
+    <section class="hero-section container" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">✿</span> ご縁ガールと、まちに出よう。</p>
+        <h1 id="hero-title">推しと歩けば、<br>まちが<span class="pink">好き</span>になる。</h1>
+        <p class="hero-subtitle">いつものお店も、はじめてのまちも。<br>キャラクターと一緒なら、<br class="mobile-only">きっと特別な出会いに。</p>
+        <div class="hero-tags"><span>GO縁マップでまち巡り</span><span>推しのカードをコレクション</span></div>
+        <div id="join" class="join-block"><p class="join-kicker">無料登録で、あなたの街歩きをはじめよう。</p>
       <!-- メインLINE登録ボタン (大型) -->
       <div class="cta-area">
         <a href="https://lin.ee/qWDW1wz" class="btn-line-main">
@@ -68,99 +42,39 @@
           </a>
         </div>
       </div>
+
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="hero-orbit" aria-hidden="true"></div><span class="hero-flower flower-one" aria-hidden="true">✿</span><span class="hero-flower flower-two" aria-hidden="true">✿</span>
+        <p class="hero-hello">新しいご縁、<br>見つけに行こう！</p>
+        <img src="../assets/touch/milk-moo.webp" srcset="../assets/touch/milk-moo-small.webp 600w, ../assets/touch/milk-moo.webp 1000w" sizes="(max-width:600px) 280px, 430px" alt="桜の花と、公式キャラクターの狩野みるく＆モーちゃん" width="1000" height="1347" fetchpriority="high" decoding="async">
+        <span class="character-sign">狩野みるく <span>＆</span> モーちゃん</span>
+      </div>
+      <a class="scroll-cue" href="#goen-map">この先に、あなたの好きが待っている <span aria-hidden="true">↓</span></a>
     </section>
-
-    <!-- ご縁ガールに参加する3つの理由 -->
-    <section class="reasons-section">
-      <div class="section-heading">
-        <span class="section-tag">WHY JOIN GOEN GIRL</span>
-        <h2 class="section-title">ご縁ガールに参加する3つの理由</h2>
-      </div>
-
-      <div class="reason-card">
-        <div class="reason-icon">🗺️</div>
-        <div class="reason-content">
-          <h4>1. 旅・おでかけが何倍も楽しくなる！</h4>
-          <p>全国の寺社や店舗にある等身大パネルにスマホをかざすだけ。「デジタルご縁帳（御朱印）」が集まり、めぐる楽しさが広がります。</p>
-        </div>
-      </div>
-
-      <div class="reason-card">
-        <div class="reason-icon">🎙️</div>
-        <div class="reason-content">
-          <h4>2. ここだけの「限定ボイス＆物語」に出会える</h4>
-          <p>この場所を訪れた人だけのために、キャラクターがあなたに話しかけてくれる特別な録り下ろしボイスをいつでも楽しめます。</p>
-        </div>
-      </div>
-
-      <div class="reason-card">
-        <div class="reason-icon">🤝</div>
-        <div class="reason-content">
-          <h4>3. 楽しむことが、地域とお店の応援になる</h4>
-          <p>あなたがチェックインやお買い物をして楽しむことが、この街を元気にする応援の力（共創）に直接つながります。</p>
-        </div>
-      </div>
+    <section id="goen-map" class="map-section" aria-labelledby="map-title"><div class="container map-layout">
+      <div class="map-copy"><p class="eyebrow">01 <span>｜</span> まちを、冒険しよう。</p><h2 id="map-title">GO縁マップ</h2><p class="section-lead">次の寄り道は、<br>推しが教えてくれるかも。</p><p>お寺、ホテル、観光施設、お店。<br>気になるスポットが、次のおでかけのきっかけに。<br>キャラクターと一緒に、まちの魅力を見つけよう。</p>
+      <ul class="map-features"><li><span aria-hidden="true">⌖</span><div><strong>気になるスポットを見つける</strong><p>見慣れたまちにも、新しい発見。</p></div></li><li><span aria-hidden="true">✿</span><div><strong>キャラクターに出会う</strong><p>あなたの好きから、行き先を探そう。</p></div></li><li><span aria-hidden="true">♡</span><div><strong>思い出をご縁に変える</strong><p>まちを巡るたび、好きな場所を増やして。</p></div></li></ul><a class="text-link" href="#cards">出会えるキャラクターを見る <span aria-hidden="true">→</span></a></div>
+      <figure class="map-figure"><div class="map-poster"><img src="../assets/touch/goen-map.webp" srcset="../assets/touch/goen-map-small.webp 480w, ../assets/touch/goen-map.webp 941w" sizes="(max-width:600px) 300px, 385px" alt="スマートフォンの地図に、お寺・ホテルやキャラクターのスポットマーカーが並ぶ、桜のまちのGO縁マップ参考ビジュアル" width="941" height="1672" loading="lazy" decoding="async"><div class="map-brand" aria-hidden="true"><span>好きなまちと、つながろう。</span><strong><em>GO</em>縁マップ</strong><small>歩くたび、新しいご縁。</small></div></div><figcaption>※アプリ画像はイメージです。</figcaption></figure>
+    </div></section>
+    <section id="cards" class="cards-section container" aria-labelledby="cards-title"><div class="collection-heading"><div><p class="eyebrow">02 <span>｜</span> 出会いを、コレクション。</p><h2 id="cards-title">あなたの推しガールを<br class="mobile-only">集めよう！</h2></div><span class="collection-mark" aria-hidden="true">GOEN<br>COLLECTION</span></div>
+      <p class="collection-description">GO縁スポットを巡って、キャラクターカードをコレクション！お気に入りのキャラクターと一緒に、日本全国のご縁を集めよう！</p>
+      <div class="gallery-toolbar"><p>カードをタップして、大きく見てみよう。</p><div class="gallery-controls"><button type="button" id="cards-prev" aria-label="前のカードへ">←</button><button type="button" id="cards-next" aria-label="次のカードへ">→</button></div></div>
+      <ul class="card-gallery" id="card-gallery" aria-label="公式キャラクターカードのデザインプレビュー">
+        <li class="card-slot"><a class="collection-card card-milk" href="../assets/touch/milk-moo.webp" data-card-preview aria-haspopup="dialog" aria-label="狩野みるく＆モーちゃん・ホテル・桜のカードを拡大"><span class="card-topline">GO縁トレーディングカード</span><h3 class="card-name">狩野みるく＆モーちゃん</h3><span class="card-tagline">ホテルと桜のご縁</span><div class="card-art"><span class="card-ornament" aria-hidden="true"></span><img src="../assets/touch/milk-moo.webp" srcset="../assets/touch/milk-moo-small.webp 600w, ../assets/touch/milk-moo.webp 1000w" sizes="(max-width:600px) 70vw, 220px" alt="桜に囲まれた狩野みるくとモーちゃんの公式画像" width="1000" height="1347" loading="lazy" decoding="async"></div><span class="card-theme">ホテル・桜</span><span class="card-expand" aria-hidden="true">＋ 拡大して見る</span></a></li>
+        <li class="card-slot"><a class="collection-card card-chika" href="../assets/touch/chika.webp" data-card-preview aria-haspopup="dialog" aria-label="大俵ちか・弓・寺社のカードを拡大"><span class="card-topline">GO縁トレーディングカード</span><h3 class="card-name">大俵ちか</h3><span class="card-tagline">弓に込めた、まちへの想い</span><div class="card-art"><span class="card-ornament" aria-hidden="true"></span><img src="../assets/touch/chika.webp" srcset="../assets/touch/chika-small.webp 400w, ../assets/touch/chika.webp 760w" sizes="(max-width:600px) 70vw, 220px" alt="弓を持つ巫女姿の大俵ちかの公式画像" width="760" height="1076" loading="lazy" decoding="async"></div><span class="card-theme">弓・寺社</span><span class="card-expand" aria-hidden="true">＋ 拡大して見る</span></a></li>
+        <li class="card-slot"><a class="collection-card card-tsutsuji" href="../assets/touch/tsutsuji.webp" data-card-preview aria-haspopup="dialog" aria-label="那須乃つつじ・和装・地域文化のカードを拡大"><span class="card-topline">GO縁トレーディングカード</span><h3 class="card-name">那須乃つつじ</h3><span class="card-tagline">和の彩りと、地域の物語</span><div class="card-art"><span class="card-ornament" aria-hidden="true"></span><img src="../assets/touch/tsutsuji.webp" srcset="../assets/touch/tsutsuji-small.webp 400w, ../assets/touch/tsutsuji.webp 760w" sizes="(max-width:600px) 70vw, 220px" alt="和装で扇を持つ那須乃つつじの公式画像" width="760" height="1073" loading="lazy" decoding="async"></div><span class="card-theme">和装・地域文化</span><span class="card-expand" aria-hidden="true">＋ 拡大して見る</span></a></li>
+        <li class="card-slot"><a class="collection-card card-special" href="../assets/touch/milk-special.jpg" data-card-preview aria-haspopup="dialog" aria-label="狩野みるく・特別衣装のカードを拡大"><span class="card-topline">GO縁トレーディングカード</span><h3 class="card-name">狩野みるく</h3><span class="card-tagline">いつもと違う、もうひとつの姿</span><div class="card-art"><span class="card-ornament" aria-hidden="true"></span><img src="../assets/touch/milk-special.jpg" alt="青いナスライガー衣装の狩野みるくの公式画像" width="1076" height="1521" loading="lazy" decoding="async"></div><span class="card-theme">特別衣装</span><span class="card-expand" aria-hidden="true">＋ 拡大して見る</span></a></li>
+      </ul><p class="gallery-note">掲載カードはデザインイメージです。</p>
     </section>
-
-    <!-- 参加の流れ (たった3ステップ・30秒) -->
-    <section class="steps-section">
-      <div class="section-heading">
-        <span class="section-tag">HOW TO START</span>
-        <h2 class="section-title">遊び方はかんたん3ステップ</h2>
-      </div>
-
-      <div class="step-item">
-        <div class="step-number">1</div>
-        <div class="step-text">
-          <h4>公式LINEを友だち追加（10秒）</h4>
-          <p>上の緑のボタンからLINEを追加するだけ。入会金や年会費は一切かかりません。</p>
-        </div>
-      </div>
-
-      <div class="step-item">
-        <div class="step-number">2</div>
-        <div class="step-text">
-          <h4>LINEメニューの「チェックイン」を押す</h4>
-          <p>トーク画面下のメニューから「チェックイン」を押すとカメラ画面が開きます。</p>
-        </div>
-      </div>
-
-      <div class="step-item">
-        <div class="step-number">3</div>
-        <div class="step-text">
-          <h4>パネルにかざして100ptゲット！✨</h4>
-          <p>店頭のパネルにかざすだけで、ご縁成立！初回100ポイントと限定スタンプが届きます。</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- よくある質問 (Q&A) -->
-    <section class="faq-section">
-      <div class="section-heading" style="margin-bottom: 12px;">
-        <span class="section-tag">Q &amp; A</span>
-        <h2 class="section-title" style="font-size: 17px;">よくあるご質問</h2>
-      </div>
-
-      <div class="faq-item">
-        <div class="faq-q"><span>Q.</span> 本当に無料ですか？</div>
-        <div class="faq-a">はい、完全無料（0円）です。入会金や月額費用は一切かかりませんので、安心してお楽しみください。</div>
-      </div>
-
-      <div class="faq-item">
-        <div class="faq-q"><span>Q.</span> アプリのダウンロードは必要ですか？</div>
-        <div class="faq-a">不要です！お使いのLINEだけで、今すぐその場で始められます。</div>
-      </div>
-
-      <div class="faq-item">
-        <div class="faq-q"><span>Q.</span> 集めたポイントは何に使えますか？</div>
-        <div class="faq-a">限定キャラクターボイスやオリジナルデジタル壁紙の解放、提携店舗での特典などにご利用いただけます。</div>
-      </div>
-    </section>
-
+    <section class="walk-section"><div class="container"><p class="eyebrow">03 <span>｜</span> ご縁は、ここから。</p><h2>はじめの一歩は、<br class="mobile-only">公式LINEから。</h2><div class="walk-steps"><div><span class="step-number">01</span><h3>公式LINEを友だち追加</h3><p>いつものLINEで、<br>無料ではじめられます。</p></div><div><span class="step-number">02</span><h3>行きたい場所を見つける</h3><p>推しや気になるスポットから、<br>次のおでかけを考えよう。</p></div><div><span class="step-number">03</span><h3>まちへ、ご縁を探しに</h3><p>店頭のパネルとの出会いが、<br>あなたの旅の思い出に。</p></div></div></div></section>
+    <section class="faq-section container"><p class="eyebrow">Q &amp; A</p><h2>はじめる前に、ちょっと確認。</h2><details><summary>登録は無料ですか？</summary><p>はい。入会金・月額費用はかかりません。公式LINEから無料で参加できます。</p></details><details><summary>アプリのダウンロードは必要ですか？</summary><p>このページの無料登録は、お使いのLINEから始められます。</p></details><details><summary>登録前でもカードを見られますか？</summary><p>はい。このページのカードをタップすると、デザインを大きくご覧いただけます。提供内容は公式LINEからのご案内をご確認ください。</p></details></section>
+    <div class="container closing-join">
     <!-- 最終CTA -->
     <section class="cta-area" style="text-align: center; margin-bottom: 20px;">
       <p style="font-size: 13px; font-weight: 700; color: #8b2520; margin-bottom: 8px;">
-        ＼ 店頭のいま、登録するのが一番お得！ ／
+        ＼ 次のおでかけは、ご縁ガールと。 ／
       </p>
       <a href="https://lin.ee/qWDW1wz" class="btn-line-main">
         <span class="line-badge-icon">L</span>
@@ -174,18 +88,9 @@
       <p style="font-size: 11px; color: #8b7d72; margin-top: 6px;">※ いつでもブロック・解除可能です</p>
     </section>
 
-    <!-- フッター -->
-    <footer class="touch-footer">
-      <div>© ご縁ガール プロジェクト (Goen Girl Project)</div>
-      <div style="margin-top: 4px;">
-        <a href="../privacy.html">プライバシーポリシー</a> | 
-        <a href="../contract-terms.html">利用規約</a> | 
-        <a href="../portal/">公式ポータル</a>
-      </div>
-    </footer>
-
+    </div>
+    <footer class="touch-footer container"><img src="../assets/goen-girl-logo.png" alt="ご縁ガール" width="120" height="48" loading="lazy"><p>推しと歩く。まちと出会う。ご縁がつながる。</p><nav aria-label="フッターメニュー"><a href="../privacy.html">プライバシーポリシー</a><a href="../contract-terms.html">利用規約</a><a href="../portal/">公式ポータル</a></nav><small>© ご縁ガール プロジェクト (Goen Girl Project)</small></footer>
   </main>
-
   <!-- 画面下部 固定フローティングボタン -->
   <div class="floating-cta-bar">
     <div class="floating-inner">
@@ -196,5 +101,6 @@
     </div>
   </div>
 
+  <dialog id="card-preview" aria-labelledby="preview-title"><div class="preview-shell"><button type="button" id="preview-close" aria-label="カードの拡大表示を閉じる">閉じる <span aria-hidden="true">×</span></button><h2 id="preview-title" class="visually-hidden">キャラクターカード</h2><div id="preview-content"></div><p>公式キャラクターカードのデザインプレビュー</p></div></dialog>
 </body>
 </html>

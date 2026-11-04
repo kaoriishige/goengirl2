@@ -1,0 +1,123 @@
+{
+  "note": "Read-only promotional previews. No character regeneration, mirroring, costume or face edits. Number/timestamp-suffixed requested filenames were not present; the available official files listed here are used.",
+  "assets": [
+    {
+      "label": "狩野みるく＆モーちゃん（桜）",
+      "source": "karino_milk_official.png",
+      "sourceSha256": "0aadd28004f5e99625203cae0baa78cfa5645f36b3e50f17f7c13768f8af23f6",
+      "sourceSize": [
+        1520,
+        2048
+      ],
+      "output": "milk-moo.webp",
+      "outputSize": [
+        1000,
+        1347
+      ],
+      "bytes": 555674,
+      "processing": "aspect-preserving resize and lossless WebP encoding; no character redraw"
+    },
+    {
+      "label": "大俵ちか",
+      "source": "otawara-chika.png",
+      "sourceSha256": "b93173c6f19c36a74dc62ad9bffb26576d1dd1b24b5ac3446e3360c33172b59e",
+      "sourceSize": [
+        1054,
+        1492
+      ],
+      "output": "chika.webp",
+      "outputSize": [
+        760,
+        1076
+      ],
+      "bytes": 393104,
+      "processing": "aspect-preserving resize and lossless WebP encoding; no character redraw"
+    },
+    {
+      "label": "那須乃つつじ",
+      "source": "那須乃つつじB.png",
+      "sourceSha256": "d897fd3cc58234155b6c6bcfed792a0ef9f8e2784edb412d767a2591d610fded",
+      "sourceSize": [
+        3000,
+        4236
+      ],
+      "output": "tsutsuji.webp",
+      "outputSize": [
+        760,
+        1073
+      ],
+      "bytes": 463052,
+      "processing": "aspect-preserving resize and lossless WebP encoding; no character redraw"
+    },
+    {
+      "label": "GO縁マップ参考画像",
+      "source": "machiaruki-map-spring-poster.png",
+      "sourceSha256": "bafeb2df77e6979d4db043a065bca9006dccd06bc2d303034d9c76d3441ee4cc",
+      "sourceSize": [
+        941,
+        1672
+      ],
+      "output": "goen-map.webp",
+      "outputSize": [
+        941,
+        1672
+      ],
+      "bytes": 459502,
+      "processing": "WebP quality90, original reference preserved, no redraw"
+    },
+    {
+      "label": "狩野みるく（ナスライガー衣装）",
+      "source": "ナスライガー狩野みるくA.jpg",
+      "sourceSha256": "acbf5ed089b1485e286b8c5382b3e178083e499b744f119d7c7d9ca6f13f90bc",
+      "sourceSize": [
+        1076,
+        1521
+      ],
+      "output": "milk-special.jpg",
+      "outputSize": [
+        1076,
+        1521
+      ],
+      "bytes": 104739,
+      "processing": "byte-identical copy"
+    }
+  ],
+  "responsiveVariants": [
+    {
+      "output": "milk-moo-small.webp",
+      "outputSize": [
+        600,
+        808
+      ],
+      "bytes": 215708,
+      "processing": "aspect-preserving resize, lossless WebP"
+    },
+    {
+      "output": "chika-small.webp",
+      "outputSize": [
+        400,
+        566
+      ],
+      "bytes": 129636,
+      "processing": "aspect-preserving resize, lossless WebP"
+    },
+    {
+      "output": "tsutsuji-small.webp",
+      "outputSize": [
+        400,
+        565
+      ],
+      "bytes": 159200,
+      "processing": "aspect-preserving resize, lossless WebP"
+    },
+    {
+      "output": "goen-map-small.webp",
+      "outputSize": [
+        480,
+        853
+      ],
+      "bytes": 175192,
+      "processing": "aspect-preserving WebP quality90; original reference preserved"
+    }
+  ]
+}
