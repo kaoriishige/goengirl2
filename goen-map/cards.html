@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GO縁カード図鑑｜ご縁でGO!!</title>
+    <meta property="og:title" content="GO縁カード図鑑｜ご縁でGO!!" />
+    <meta property="og:description" content="街を歩こう。ご縁を集めよう。" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://goengirl.com/assets/goen-girl-logo.png"
+    />
+    <link rel="stylesheet" href="map.css" />
+    <script type="module" src="cards.mjs"></script>
+  </head>
+  <body>
+    <header class="map-header">
+      <a class="brand" href="./">ご縁でGO!!</a><a href="history.html">ご縁帳</a
+      ><a href="cards.html">カード</a><a href="/member/">会員</a>
+    </header>
+    <main class="content">
+      <h1>推しガールのカードプレビュー</h1>
+      <p class="notice">
+        ※カード画像はイメージです。カード獲得条件は準備中です。チェックインだけでカードが必ず付与される機能はありません。
+      </p>
+      <div id="cards" class="card-grid"></div>
+      <dialog id="card-dialog">
+        <button id="close-card">閉じる</button>
+        <h2 id="card-title"></h2>
+        <img id="card-image" alt="" />
+      </dialog>
+    </main>
+  </body>
+</html>

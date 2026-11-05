@@ -110,3 +110,24 @@
   [forms.features]
     honeypot = true
     notifications = true
+
+# GO縁マップ only: GPS/camera are requested after an explicit user action.
+[[headers]]
+  for = "/goen-map/*"
+  [headers.values]
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(self)"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://unpkg.com https://www.gstatic.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self' data: https:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self';"
+
+[[redirects]]
+  from = "/goen-map"
+  to = "/goen-map/"
+  status = 301
+
+[[edge_functions]]
+  path = "/api/goen-map/*"
+  function = "goen-map"
+
+[[edge_functions]]
+  path = "/goen-map/store.html"
+  function = "goen-map"

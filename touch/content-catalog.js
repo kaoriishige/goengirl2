@@ -3,16 +3,16 @@ window.GoenContentCatalog = Object.freeze(
   [
     {
       id: "map",
-      name: "ご縁マップ",
+      name: "ご縁でGO!!",
       icon: "map",
       status: "開発中",
-      tagline: "歩けば見つかる、新しいご縁！",
+      tagline: "ご縁マップで、街中を回遊して、ご縁ガール設置店でポイントと壁紙GET!!、紹介店でポイントGET!!",
       href: "#goen-map",
       note: "公開に向けて開発中です。現在利用できるアプリ画面ではありません。",
     },
     {
       id: "cards",
-      name: "ご縁キャラクターカード",
+      name: "ご縁カード",
       icon: "cards",
       status: "開発中",
       tagline: "お気に入りのキャラクターを集めよう！",
@@ -62,7 +62,7 @@ window.GoenContentCatalog = Object.freeze(
       status: "開発中",
       tagline: "スマホを、あなたの推し色に！",
       href: "#wallpaper",
-      note: "既存の壁紙機能をもとに、配布内容・利用条件を準備中です。",
+      note: "お気に入りのキャラクターや、オリジナルのデザインをスマホに。ご縁ガール設置店でチェックインで壁紙GET!!",
     },
     {
       id: "gacha",

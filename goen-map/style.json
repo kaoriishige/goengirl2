@@ -1,0 +1,12 @@
+{
+  "background": "#b9d76c",
+  "water": "#6abfce",
+  "green": "#86bb55",
+  "wood": "#56a660",
+  "grass": "#a4ce62",
+  "residential": "#e7ddb2",
+  "building": "#e6a16d",
+  "road": "#77888b",
+  "roadEdge": "#f7e7b6",
+  "path": "#efd077"
+}

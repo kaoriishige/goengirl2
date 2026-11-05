@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>店舗紹介｜ご縁でGO!!</title>
+    <meta property="og:title" content="店舗紹介｜ご縁でGO!!" />
+    <meta property="og:description" content="街を歩こう。ご縁を集めよう。" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://goengirl.com/assets/goen-girl-logo.png"
+    />
+    <link rel="stylesheet" href="map.css" />
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="/js/firebase_config.js"></script>
+    <script type="module" src="store.mjs"></script>
+  </head>
+  <body>
+    <header class="map-header">
+      <a class="brand" href="./">ご縁でGO!!</a><a href="history.html">ご縁帳</a
+      ><a href="cards.html">カード</a><a href="/member/">会員</a>
+    </header>
+    <main class="content">
+      <div id="store-content"></div>
+      <section id="checkin">
+        <h2>現地でチェックイン</h2>
+        <p id="checkin-status" role="status">準備状況を確認しています…</p>
+        <div class="controls">
+          <button id="checkin-button" disabled>チェックイン</button
+          ><button id="scan-qr" hidden>店頭QRをカメラで読み取る</button>
+        </div>
+        <input
+          id="capture"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+          hidden
+        /><video id="qr-camera" playsinline hidden></video
+        ><button id="stop-camera" hidden>カメラを停止</button>
+      </section>
+    </main>
+  </body>
+</html>

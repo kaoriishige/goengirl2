@@ -2501,3 +2501,27 @@ dialog > p {
   object-fit: contain;
   margin: -12px auto 6px;
 }
+
+/* Portrait card format: width 55 / height 91, including the decorative frame. */
+.collection-card {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 55 / 91;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  justify-items: center;
+  padding: clamp(12px, 2vw, 21px) 13px;
+}
+.collection-card .card-art,
+#preview-content .collection-card .card-art {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  padding: 12px 0;
+}
+.collection-card .card-art img { display: block; object-fit: contain; }
+#preview-content .collection-card {
+  width: min(100%, 340px, 40dvh);
+  margin-inline: auto;
+}

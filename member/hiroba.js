@@ -510,9 +510,9 @@ class HirobaManager {
     if (post.isOfficial) {
       planBadge = `<span class="hiroba-plan-badge official">${isEn ? 'Official Staff' : '公式運営'}</span>`;
     } else if (post.authorPlan === "cocreation") {
-      planBadge = `<span class="hiroba-plan-badge cocreation">${isEn ? 'Co-Creation' : '共創会員'}</span>`;
+      planBadge = `<span class="hiroba-plan-badge cocreation">${isEn ? 'Goen Ambassador' : 'ご縁アンバサダー会員'}</span>`;
     } else if (post.authorPlan === "supporter") {
-      planBadge = `<span class="hiroba-plan-badge supporter">${isEn ? 'Supporter' : '応援会員'}</span>`;
+      planBadge = `<span class="hiroba-plan-badge supporter">${isEn ? 'Goen Mate' : 'ご縁メイト会員'}</span>`;
     } else {
       planBadge = `<span class="hiroba-plan-badge free">${isEn ? 'Free Member' : '無料会員'}</span>`;
     }
@@ -526,7 +526,7 @@ class HirobaManager {
             <img src="${post.images[0]}" alt="限定写真" class="hiroba-post-img" style="filter: blur(12px);">
             <div class="hiroba-lock-overlay">
               <span style="font-size: 20px;">🔒</span>
-              <span style="font-size: 12px; font-weight: 700;">${isEn ? 'Supporter exclusive photo (Click to Preview)' : '応援会員・共創会員限定の写真（タップでプレビュー）'}</span>
+              <span style="font-size: 12px; font-weight: 700;">${isEn ? 'Goen Mate exclusive photo (Click to Preview)' : 'ご縁メイト会員・ご縁アンバサダー会員限定の写真（タップでプレビュー）'}</span>
             </div>
           </div>
         `;
@@ -552,10 +552,10 @@ class HirobaManager {
           <p style="white-space: pre-wrap; margin-bottom: 8px;">${this.escapeHtml(truncated)}</p>
           <div class="hiroba-locked-box">
             <div style="font-weight: 700; font-size: 13px; color: #b01b4c; margin-bottom: 4px;">
-              ${isEn ? '🔒 Exclusive Post for Supporter & Co-Creation Members' : '🔒 応援会員・共創会員 限定公開の投稿です'}
+              ${isEn ? '🔒 Exclusive Post for Goen Mate & Goen Ambassador Members' : '🔒 ご縁メイト会員・ご縁アンバサダー会員 限定公開の投稿です'}
             </div>
             <p style="font-size: 12px; color: #555; margin-bottom: 10px;">
-              ${isEn ? 'Supporter plan exclusive story. You can preview the full post now!' : '会員限定の制作裏話・限定写真です。無料会員様もお試しプレビューで今すぐ全文をご覧いただけます！'}
+              ${isEn ? 'Goen Mate membership exclusive story. You can preview the full post now!' : '会員限定の制作裏話・限定写真です。無料会員様もお試しプレビューで今すぐ全文をご覧いただけます！'}
             </p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button class="btn-primary" style="font-size: 12px; padding: 7px 16px; font-weight: 700;" onclick="hiroba.unlockPostPreview('${post.id}')">

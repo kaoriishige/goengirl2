@@ -1,0 +1,60 @@
+async function fetchWithTimeout(fetcher,url,ms) {
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+  try {return await fetcher(url,{signal:controller.signal});} finally {clearTimeout(timer);}
+}
+export function providerStyle(config) {
+  if (config.provider === "openfreemap")
+    return "https://tiles.openfreemap.org/styles/liberty";
+  if (config.provider === "maptiler") {
+    if (!config.maptilerKey)
+      throw Error("MapTilerの公開キーを設定してください");
+    return (
+      "https://api.maptiler.com/maps/streets-v2/style.json?key=" +
+      encodeURIComponent(config.maptilerKey)
+    );
+  }
+  throw Error("地図配信元が不正です");
+}
+export async function loadStyle(config, fetcher = fetch) {
+  const response = await fetchWithTimeout(fetcher,providerStyle(config),20000);
+  if (!response.ok) throw Error("地図スタイルを読み込めません");
+  const style = await response.json();
+  const theme = await fetchWithTimeout(fetcher,config.style,10000).then((r) => {
+    if (!r.ok) throw Error("地図テーマを読み込めません");
+    return r.json();
+  });
+  for (const layer of style.layers || []) {
+    const type = String(layer["source-layer"] || layer.id);
+    layer.paint ||= {};
+    if (layer.type === "background")
+      layer.paint["background-color"] = theme.background;
+    else if (layer.type === "fill") {
+      const id=layer.id;
+      if (/water/.test(type)) layer.paint["fill-color"] = theme.water;
+      else if (/park/.test(type)) {layer.paint["fill-color"]=theme.green;layer.paint["fill-opacity"]=0.95;}
+      else if (/landcover/.test(type)) {
+        layer.paint["fill-color"]=/wood/.test(id)?theme.wood:/ice/.test(id)?"#eff6e4":/sand/.test(id)?"#ecd28a":theme.grass;
+        layer.paint["fill-opacity"]=1;
+      } else if (/landuse/.test(type)) {
+        layer.paint["fill-color"]=/residential/.test(id)?theme.residential:/hospital/.test(id)?"#ecc3b4":/school/.test(id)?"#f1d285":theme.green;
+        layer.paint["fill-opacity"]=0.85;
+      } else if (/building/.test(type)) {
+        layer.paint["fill-color"]=["match",["%",["to-number",["id"],0],5],0,theme.building,1,"#d77d62",2,"#e8c77b",3,"#83b9b0","#d8a19b"];
+        layer.paint["fill-opacity"]=1;layer.paint["fill-outline-color"]="#af855e";
+      }
+    } else if(layer.type === "fill-extrusion" && /building/.test(type)) {
+      layer.paint["fill-extrusion-color"]=theme.building;
+    } else if(layer.type === "line" && /waterway/.test(type)) layer.paint["line-color"]=theme.water;
+    else if (layer.type === "line" && /transportation|road/.test(type) && !/rail|hatching/.test(layer.id)) {
+      layer.paint["line-color"]=/casing/.test(layer.id)?theme.roadEdge:/path|track/.test(layer.id)?theme.path:theme.road;
+    }
+    if (layer.type === "symbol" && layer.layout?.["text-field"])
+      layer.layout["text-field"] = [
+        "coalesce",
+        ["get", "name:ja"],
+        ["get", "name"],
+        ["get", "name:en"],
+      ];
+  }
+  return style;
+}

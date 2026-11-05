@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>店舗動画ライブラリー｜ご縁でGO!!</title>
+    <meta property="og:title" content="店舗動画ライブラリー｜ご縁でGO!!" />
+    <meta property="og:description" content="街を歩こう。ご縁を集めよう。" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://goengirl.com/assets/goen-girl-logo.png"
+    />
+    <link rel="stylesheet" href="map.css" />
+    <script type="module" src="videos.mjs"></script>
+  </head>
+  <body>
+    <header class="map-header">
+      <a class="brand" href="./">ご縁でGO!!</a><a href="history.html">ご縁帳</a
+      ><a href="cards.html">カード</a><a href="/member/">会員</a>
+    </header>
+    <main class="content">
+      <h1 id="video-title">GO縁動画ライブラリー</h1>
+      <p id="video-status" role="status"></p>
+      <label
+        >並び順
+        <select id="video-sort">
+          <option value="order">表示順</option>
+          <option value="new">新着順</option>
+        </select></label
+      >
+      <div id="video-list" class="video-grid"></div>
+      <button id="more" hidden>もっと見る</button>
+      <p><a id="back-store" href="./">店舗紹介へ戻る</a></p>
+    </main>
+  </body>
+</html>

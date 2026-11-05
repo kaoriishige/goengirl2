@@ -1,0 +1,589 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  canonical,
+  publicStore,
+  fail,
+  id,
+  REGIONS,
+  videoInput,
+  validateGps,
+  award,
+} from "./domain.mjs";
+import { hash } from "./repository.mjs";
+import { verifyMember, isAdmin, canEdit } from "./auth.mjs";
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+function qrMatches(token, digest) {
+  if (
+    typeof token !== "string" ||
+    !/^[a-f0-9]{64}$/.test(token) ||
+    typeof digest !== "string"
+  )
+    return false;
+  const a = Buffer.from(hash(token)),
+    b = Buffer.from(digest);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export function createApi({
+  repo,
+  authenticate = verifyMember,
+  panelVerifier,
+  checkinsEnabled = false,
+  now = Date.now,
+  localDemo = false,
+} = {}) {
+  async function actor(req) {
+    const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+    return authenticate(token);
+  }
+  async function manageable(req, storeId) {
+    const c = await actor(req);
+    if (!isAdmin(c)) {
+      const binding = await repo.get("map_store_owners/" + c.sub);
+      if (
+        binding?.deniedStoreIds?.includes(storeId) ||
+        (!canEdit(c, storeId) && !binding?.storeIds?.includes(storeId))
+      )
+        fail("この店舗を編集する権限がありません", 403);
+    }
+    return c;
+  }
+  async function getStore(storeId) {
+    const s = await canonical(repo, storeId);
+    if (!s) fail("店舗が見つかりません", 404);
+    return s;
+  }
+  async function allSettings() {
+    let after = "",
+      result = [];
+    do {
+      const rows = await repo.list("map_store_settings", { limit: 500, after });
+      result.push(...rows);
+      if (rows.length < 500) break;
+      after = rows.at(-1).id;
+      if (result.length > 50000) fail("検索範囲を絞ってください", 503);
+    } while (true);
+    return result;
+  }
+  async function audit(tx, c, action, storeId, at) {
+    tx.set("map_audit/" + randomBytes(16).toString("hex"), {
+      actor: c.sub,
+      action,
+      storeId,
+      at,
+    });
+  }
+  return async function (req) {
+    try {
+      const u = new URL(req.url),
+        path = u.pathname
+          .replace(/^\/api\/goen-map/, "")
+          .split("/")
+          .filter(Boolean),
+        method = req.method;
+      if (method === "GET" && path[0] === "config")
+        return json({ checkinsEnabled, regions: REGIONS, demo: localDemo });
+      if (method === "GET" && path[0] === "stores" && path.length === 1) {
+        const settings = await allSettings(),
+          items = [],
+          records = new Map();
+        let master = null;
+        for (const collection of ["stores", "shared_network_spots"]) {
+          let cursor = "";
+          do {
+            const rows = await repo.list(collection, {
+              limit: 500,
+              after: cursor,
+            });
+            for (const row of rows) {
+              if (collection === "shared_network_spots" && row.id === "master")
+                master = row;
+              records.set(collection + "/" + row.id, row);
+            }
+            if (rows.length < 500) break;
+            cursor = rows.at(-1).id;
+          } while (true);
+        }
+        for (const setting of settings) {
+          if (
+            setting.sourceCollection === "shared_network_spots" &&
+            master?.deleted_ids?.includes(setting.id)
+          )
+            continue;
+          const record =
+            records.get(setting.sourceCollection + "/" + setting.id) ||
+            (setting.sourceCollection === "shared_network_spots"
+              ? (master?.spots || []).find((x) => x.spot_id === setting.id)
+              : null);
+          if (!record) continue;
+          const s = publicStore({
+            ...setting,
+            storeId: setting.id,
+            name: String(record.name || record.store_name || ""),
+            address: String(record.address || ""),
+            category: String(record.category || ""),
+            canonical: record,
+          });
+          if (
+            s &&
+            (!u.searchParams.get("type") ||
+              s.storeType === u.searchParams.get("type")) &&
+            (!u.searchParams.get("region") ||
+              s.region === u.searchParams.get("region")) &&
+            (!u.searchParams.get("q") ||
+              (s.name + s.address + s.category).includes(
+                u.searchParams.get("q"),
+              ))
+          )
+            items.push(s);
+        }
+        return json({ stores: items });
+      }
+      if (method === "GET" && path[0] === "stores" && path.length === 2) {
+        const s = publicStore(await getStore(id(path[1])));
+        if (!s) fail("店舗は公開されていません", 404);
+        return json(s);
+      }
+      if (method === "GET" && path[0] === "stores" && path[2] === "videos") {
+        const sid = id(path[1]),
+          s = publicStore(await getStore(sid));
+        if (!s) fail("店舗は公開されていません", 404);
+        const limit = 20,
+          after = u.searchParams.get("after") || "";
+        if (after) id(after);
+        const items = await repo.list("map_store_settings/" + sid + "/videos", {
+          limit: limit + 1,
+          after,
+          order: u.searchParams.get("sort") === "new" ? "new" : "order",
+        });
+        return json({
+          videos: items
+            .slice(0, limit)
+            .filter((v) => v.status === "published")
+            .map((v) => ({
+              ...videoInput(v),
+              id: v.id,
+              publishedAt: v.publishedAt,
+            })),
+          next: items.length > limit ? items[limit - 1].id : null,
+          limitPolicy: s.storeType === "referral" ? 3 : null,
+          reviewRequired: s.storeType === "referral" && s.videoCount > 3,
+        });
+      }
+      if (method === "GET" && path[0] === "history") {
+        const c = await actor(req),
+          after = u.searchParams.get("after") || "";
+        if (after) id(after);
+        const entries = await repo.list(
+            "users/" + c.sub + "/point_transactions",
+            { limit: 51, after },
+          ),
+          stamps = await repo.list("users/" + c.sub + "/stamp_book", {
+            limit: 1000,
+          });
+        const user = await repo.get("users/" + c.sub);
+        return json({
+          points: user?.points || 0,
+          history: entries.slice(0, 50),
+          next: entries.length > 50 ? entries[49].id : null,
+          stamps,
+        });
+      }
+      if (path[0] === "admin" && path[1] === "sources" && method === "GET") {
+        const c = await actor(req);
+        if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+        const after = u.searchParams.get("after") || "",
+          collection =
+            u.searchParams.get("type") === "panel"
+              ? "stores"
+              : "shared_network_spots";
+        if (after) id(after);
+        let cursor = "",
+          records = new Map(),
+          master = null;
+        do {
+          const page = await repo.list(collection, {
+            limit: 500,
+            after: cursor,
+          });
+          for (const r of page) {
+            if (r.id === "master") master = r;
+            else records.set(r.id, r);
+          }
+          if (page.length < 500) break;
+          cursor = page.at(-1).id;
+        } while (true);
+        if (collection === "shared_network_spots" && !master)
+          master = await repo.get(collection + "/master");
+        for (const r of master?.spots || [])
+          if (r.spot_id && !records.has(r.spot_id))
+            records.set(r.spot_id, { ...r, id: r.spot_id });
+        const rows = [...records.values()]
+          .filter(
+            (r) =>
+              !master?.deleted_ids?.includes(r.id) && (!after || r.id > after),
+          )
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .slice(0, 101);
+        return json({
+          sources: rows.slice(0, 100).map((r) => ({
+            storeId: r.id,
+            name: r.name || r.store_name || "",
+            address: r.address || "",
+            category: r.category || "",
+          })),
+          next: rows.length > 100 ? rows[99].id : null,
+        });
+      }
+      if (path[0] === "admin" && path[1] === "stores" && path[2]) {
+        const sid = id(path[2]),
+          c = await manageable(req, sid),
+          at = new Date(now()).toISOString();
+        if (method === "GET" && path.length === 3) {
+          const s = await getStore(sid);
+          return json({
+            ...s,
+            canonical: undefined,
+            qrHash: undefined,
+            panelHash: undefined,
+            panelObject: undefined,
+            qrActive: !!s.qrHash,
+            panelReady: !!s.panelHash,
+          });
+        }
+        if (method === "PUT" && path.length === 3) {
+          const body = await req.json(),
+            admin = isAdmin(c);
+          return json(
+            await repo.atomic(async (tx) => {
+              const old = await tx.get("map_store_settings/" + sid);
+              if (!old && !admin) fail("運営による登録が必要です", 403);
+              const source = admin
+                ? body.sourceCollection
+                : old.sourceCollection;
+              if (!["stores", "shared_network_spots"].includes(source))
+                fail("既存台帳を選択してください");
+              const record = await tx.get(source + "/" + sid),
+                master =
+                  source === "shared_network_spots"
+                    ? await tx.get(source + "/master")
+                    : null;
+              if (
+                master?.deleted_ids?.includes(sid) ||
+                (!record &&
+                  !(master?.spots || []).find((s) => s.spot_id === sid))
+              )
+                fail("既存台帳に店舗がありません", 404);
+              const value = {
+                ...(old || { videoCount: 0 }),
+                sourceCollection: source,
+                storeType: admin ? body.storeType : old.storeType,
+                status: admin ? body.status : old.status,
+                latitude: Number(body.latitude),
+                longitude: Number(body.longitude),
+                region: String(body.region || ""),
+                publicDescription: String(body.publicDescription || "").slice(
+                  0,
+                  4000,
+                ),
+                publicPhone: String(body.publicPhone || "").slice(0, 50),
+                businessHours: String(body.businessHours || "").slice(0, 200),
+                closedDays: String(body.closedDays || "").slice(0, 200),
+                mainImageUrl: String(body.mainImageUrl || ""),
+                characterIconUrl: admin
+                  ? String(body.characterIconUrl || "")
+                  : old.characterIconUrl,
+                characterName: admin
+                  ? String(body.characterName || "").slice(0, 80)
+                  : old.characterName,
+                logoUrl: String(body.logoUrl || ""),
+                reservationUrl: String(body.reservationUrl || ""),
+                galleryImages: Array.isArray(body.galleryImages)
+                  ? body.galleryImages.slice(0, 20)
+                  : [],
+                socialLinks: Array.isArray(body.socialLinks)
+                  ? body.socialLinks.slice(0, 8)
+                  : [],
+                features: Array.isArray(body.features)
+                  ? body.features
+                      .slice(0, 8)
+                      .map((x) => String(x).slice(0, 180))
+                  : [],
+                access: String(body.access || "").slice(0, 1000),
+                updatedAt: at,
+              };
+              if (
+                !["panel", "referral"].includes(value.storeType) ||
+                !["draft", "published", "paused"].includes(value.status) ||
+                !Number.isFinite(value.latitude) ||
+                Math.abs(value.latitude) > 90 ||
+                !Number.isFinite(value.longitude) ||
+                Math.abs(value.longitude) > 180
+              )
+                fail("区分・公開状態・座標を確認してください");
+              if (admin) {
+                value.checkinEnabled = body.checkinEnabled === true;
+                value.radius = Math.max(
+                  10,
+                  Math.min(Number(body.radius) || 100, 250),
+                );
+                value.maxAccuracy = Math.max(
+                  5,
+                  Math.min(Number(body.maxAccuracy) || 100, 150),
+                );
+              }
+              if (
+                old?.storeType === "panel" &&
+                value.storeType === "referral" &&
+                old.videoCount > 3 &&
+                body.downgradeAcknowledged !== true
+              )
+                fail(
+                  "3本超の動画は削除しません。表示方針を確認してから区分変更してください",
+                  409,
+                );
+              if (
+                old?.storeType === "panel" &&
+                value.storeType === "referral" &&
+                old.videoCount > 3
+              ) {
+                value.status = "paused";
+                value.reviewRequired = true;
+              }
+              tx.set("map_store_settings/" + sid, value);
+              await audit(tx, c, "update_settings", sid, at);
+              return { ok: true, storeId: sid, status: value.status };
+            }),
+          );
+        }
+        if (method === "GET" && path[3] === "videos") {
+          const after = u.searchParams.get("after") || "";
+          if (after) id(after);
+          const s = await getStore(sid),
+            rows = await repo.list("map_store_settings/" + sid + "/videos", {
+              limit: 21,
+              after,
+            });
+          return json({
+            videos: rows.slice(0, 20).filter((v) => v.status === "published"),
+            next: rows.length > 20 ? rows[19].id : null,
+            limitPolicy: s.storeType === "referral" ? 3 : null,
+          });
+        }
+        if (method === "POST" && path[3] === "owners") {
+          if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+          const body = await req.json(),
+            uid = id(body.uid);
+          await repo.atomic(async (tx) => {
+            const setting = await tx.get("map_store_settings/" + sid),
+              binding = (await tx.get("map_store_owners/" + uid)) || {
+                storeIds: [],
+              };
+            if (!setting) fail("店舗を先に登録してください", 404);
+            const ids = new Set(binding.storeIds),
+              denied = new Set(binding.deniedStoreIds || []);
+            if (body.enabled === true) {
+              ids.add(sid);
+              denied.delete(sid);
+            } else {
+              ids.delete(sid);
+              denied.add(sid);
+            }
+            tx.set("map_store_owners/" + uid, {
+              storeIds: [...ids],
+              deniedStoreIds: [...denied],
+              updatedAt: at,
+            });
+            await audit(
+              tx,
+              c,
+              body.enabled === true
+                ? "grant_store_editor"
+                : "revoke_store_editor",
+              sid,
+              at,
+            );
+          });
+          return json({ ok: true });
+        }
+        if (method === "POST" && path[3] === "qr") {
+          if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+          const token = randomBytes(32).toString("hex"),
+            body = await req.json();
+          await repo.atomic(async (tx) => {
+            const s = await tx.get("map_store_settings/" + sid);
+            if (!s || s.storeType !== "referral")
+              fail("紹介店を指定してください");
+            tx.set("map_store_settings/" + sid, {
+              ...s,
+              qrHash: body.disable ? "" : hash(token),
+            });
+            await audit(
+              tx,
+              c,
+              body.disable ? "disable_qr" : "rotate_qr",
+              sid,
+              at,
+            );
+          });
+          return json(
+            body.disable
+              ? { disabled: true }
+              : {
+                  url:
+                    "https://goengirl.com/goen-map/store.html?id=" +
+                    sid +
+                    "#qr=" +
+                    token,
+                },
+          );
+        }
+        if (method === "POST" && path[3] === "panel") {
+          if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+          const b = await req.json();
+          if (
+            !/^panels\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(b.object || "") ||
+            !b.object.startsWith("panels/" + sid + "/") ||
+            !/^[a-f0-9]{64}$/.test(b.sha256 || "") ||
+            !Array.isArray(b.logoRegions) ||
+            b.logoRegions.length < 2 ||
+            b.logoRegions.some(
+              (r) =>
+                !Array.isArray(r) ||
+                r.length !== 4 ||
+                !r.every(Number.isFinite) ||
+                r.some((v) => v < 0 || v > 1) ||
+                r[0] + r[2] > 1 ||
+                r[1] + r[3] > 1 ||
+                r[2] <= 0 ||
+                r[3] <= 0,
+            )
+          )
+            fail(
+              "非公開パネルの保存先・SHA256・店舗と公式ロゴの範囲が必要です",
+            );
+          await repo.atomic(async (tx) => {
+            const s = await tx.get("map_store_settings/" + sid);
+            if (!s || s.storeType !== "panel")
+              fail("ご縁ガール設置店を指定してください");
+            tx.set("map_store_settings/" + sid, {
+              ...s,
+              panelObject: b.object,
+              panelHash: b.sha256,
+              logoRegions: b.logoRegions,
+            });
+            await audit(tx, c, "register_panel_reference", sid, at);
+          });
+          return json({ ok: true });
+        }
+        if (
+          path[3] === "videos" &&
+          ["POST", "PUT", "DELETE"].includes(method)
+        ) {
+          const vid = path[4] ? id(path[4]) : randomBytes(16).toString("hex"),
+            body = method === "DELETE" ? null : videoInput(await req.json());
+          return json(
+            await repo.atomic(async (tx) => {
+              const s = await tx.get("map_store_settings/" + sid),
+                vpath = "map_store_settings/" + sid + "/videos/" + vid,
+                old = await tx.get(vpath);
+              if (!s) fail("店舗を先に登録してください");
+              const was = old?.status === "published",
+                will = method !== "DELETE",
+                count =
+                  (s.videoCount || 0) +
+                  (will && !was ? 1 : !will && was ? -1 : 0);
+              if (s.storeType === "referral" && will && !was && count > 3)
+                fail("紹介店の動画は最大3本です", 409);
+              if (method === "PUT" && !old) fail("動画がありません", 404);
+              tx.set(
+                vpath,
+                will
+                  ? {
+                      ...body,
+                      publishedAt: old?.publishedAt || at,
+                      updatedAt: at,
+                    }
+                  : { ...old, status: "deleted", updatedAt: at },
+              );
+              tx.set("map_store_settings/" + sid, { ...s, videoCount: count });
+              await audit(tx, c, method.toLowerCase() + "_video", sid, at);
+              return { id: vid, videoCount: count };
+            }),
+          );
+        }
+      }
+      if (method === "POST" && path[0] === "checkin") {
+        const c = await actor(req);
+        if (!checkinsEnabled)
+          fail("チェックインは現地検証が完了するまで停止中です", 503);
+        const body = await req.json(),
+          sid = id(body.storeId),
+          store = await getStore(sid);
+        if (!publicStore(store)) fail("店舗は公開されていません", 404);
+        const at = now(),
+          rateId = hash(c.sub + "|" + Math.floor(at / 60000));
+        await repo.atomic(async (tx) => {
+          const p = "map_rate_limits/" + rateId,
+            r = (await tx.get(p)) || { count: 0 };
+          if (r.count >= 6) fail("しばらく待ってから操作してください", 429);
+          tx.set(p, {
+            count: r.count + 1,
+            expiresAt: new Date(at + 3600000).toISOString(),
+          });
+        });
+        if (store.storeType === "referral") {
+          if (!qrMatches(body.qrToken, store.qrHash))
+            fail("QRコードが無効です。店頭のコードを読み取ってください", 403);
+          return json(
+            await award(repo, {
+              uid: c.sub,
+              storeId: sid,
+              method: "qr",
+              now: at,
+              expectedHash: store.qrHash,
+            }),
+          );
+        }
+        validateGps(body.gps, store, at);
+        if (!panelVerifier || !store.panelObject || !store.panelHash)
+          fail("認識用パネルの準備ができていません", 503);
+        if (typeof body.image !== "string" || body.image.length > 1200000)
+          fail("撮影画像のサイズを確認してください", 413);
+        const result = await panelVerifier(body.image, store);
+        if (!result.verified)
+          fail(
+            "パネルを確認できません。明るい場所で全体とロゴを撮影してください",
+            422,
+          );
+        return json(
+          await award(repo, {
+            uid: c.sub,
+            storeId: sid,
+            method: "panel",
+            now: at,
+            expectedHash: store.panelHash,
+          }),
+        );
+      }
+      return json({ error: "APIが見つかりません" }, 404);
+    } catch (e) {
+      return json(
+        {
+          error: e.status
+            ? e.message
+            : "処理に失敗しました。時間をおいてお試しください。",
+          code: e.status || 500,
+        },
+        e.status || 500,
+      );
+    }
+  };
+}

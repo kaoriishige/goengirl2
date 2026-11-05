@@ -21,8 +21,8 @@ const MEMBER_I18N = {
   ja: {
     // Header & Brand
     planFreeBadge: "無料会員",
-    planSupporterBadge: "応援会員",
-    planCocreateBadge: "共創会員",
+    planSupporterBadge: "ご縁メイト会員",
+    planCocreateBadge: "ご縁アンバサダー会員",
     logoutBtn: "ログアウト",
     portalLink: "← 公式情報ポータルへ戻る",
     lpLink: "企業・店舗様向けご案内",
@@ -30,8 +30,8 @@ const MEMBER_I18N = {
     // Pass Card
     passTitleFirst: "初めてのご縁",
     passPlanFree: "無料会員（0円）",
-    passPlanSupporter: "応援会員（月額480円）",
-    passPlanCocreate: "共創会員（月額980円）",
+    passPlanSupporter: "ご縁メイト会員（月額480円）",
+    passPlanCocreate: "ご縁アンバサダー会員（月額980円）",
     passPilgrimSuffix: " 様",
     passOshiPrefix: "推し: ",
     passSpotsLabel: "巡礼施設",
@@ -102,7 +102,7 @@ const MEMBER_I18N = {
     goodsStockIn: "好評販売中",
     goodsStockLow: "残りわずか",
     goodsReserveBtn: "🎫 現地受取予約",
-    goodsReserveMemberOnly: "※ 応援会員限定",
+    goodsReserveMemberOnly: "※ ご縁メイト会員限定",
     goodsBtnWant: "欲しい ❤️",
     goodsBtnOwn: "持ってる 🎒",
 
@@ -132,8 +132,8 @@ const MEMBER_I18N = {
     hirobaFilterCharAll: "全キャラクター",
     hirobaFilterRegAll: "全地域",
     hirobaSavedBtn: "🔖 保存した投稿を見る",
-    hirobaVoteTitle: "🗳️ 【共創会員限定】新企画アイデア投票",
-    hirobaVoteDesc: "運営が選定した実施可能な次期企画候補です。共創会員の皆様の投票で優先度が決まります。",
+    hirobaVoteTitle: "🗳️ 【ご縁アンバサダー会員限定】新企画アイデア投票",
+    hirobaVoteDesc: "運営が選定した実施可能な次期企画候補です。ご縁アンバサダー会員の皆様の投票で優先度が決まります。",
 
     // Rewards Shop & Ledger
     shopHead: "🎁 ご縁ポイント交換所",
@@ -155,9 +155,9 @@ const MEMBER_I18N = {
     memberPlanFreeF5: "✔ グッズ「持っている/欲しい」登録",
     memberPlanFreeF6: "✔ 旅の投稿・基本交流",
 
-    planSupporterTitle: "応援会員",
+    planSupporterTitle: "ご縁メイト会員",
     planSupporterPrice: "月額 480円 (税込)",
-    planSupporterBtn: "応援会員に変更 (¥480/月)",
+    planSupporterBtn: "ご縁メイト会員に変更 (¥480/月)",
     memberPlanSupporterF1: "✔ 無料会員のすべての機能",
     memberPlanSupporterF2: "✔ 会員向け限定ボイス・壁紙・推し便り",
     memberPlanSupporterF3: "✔ 制作裏話・新企画の先行情報",
@@ -166,10 +166,10 @@ const MEMBER_I18N = {
     memberPlanSupporterF6: "✔ 対象グッズの現地受取予約",
     memberPlanSupporterF7: "✔ 会員向け商品の優先購入機会",
 
-    planCocreateTitle: "共創会員",
+    planCocreateTitle: "ご縁アンバサダー会員",
     planCocreatePrice: "月額 980円 (税込)",
-    planCocreateBtn: "共創会員に変更 (¥980/月)",
-    memberPlanCocreateF1: "✔ 応援会員のすべての機能",
+    planCocreateBtn: "ご縁アンバサダー会員に変更 (¥980/月)",
+    memberPlanCocreateF1: "✔ ご縁メイト会員のすべての機能",
     memberPlanCocreateF2: "✔ 実施可能な企画候補への投票権",
     memberPlanCocreateF3: "✔ 四半期オンライン企画交流会へ参加",
     memberPlanCocreateF4: "✔ 企画検討の裏話レポート",
@@ -194,8 +194,8 @@ const MEMBER_I18N = {
   en: {
     // Header & Brand
     planFreeBadge: "Free Member",
-    planSupporterBadge: "Supporter",
-    planCocreateBadge: "Co-Creation",
+    planSupporterBadge: "Goen Mate",
+    planCocreateBadge: "Goen Ambassador",
     logoutBtn: "Log Out",
     portalLink: "← Back to Official Portal",
     lpLink: "For Businesses & Spots (LP)",
@@ -203,8 +203,8 @@ const MEMBER_I18N = {
     // Pass Card
     passTitleFirst: "First Connection",
     passPlanFree: "Free Member ($0 / ¥0)",
-    passPlanSupporter: "Supporter Plan (¥480/mo)",
-    passPlanCocreate: "Co-Creation Plan (¥980/mo)",
+    passPlanSupporter: "Goen Mate Membership (¥480/mo)",
+    passPlanCocreate: "Goen Ambassador Plan (¥980/mo)",
     passPilgrimSuffix: "",
     passOshiPrefix: "Oshi: ",
     passSpotsLabel: "Spots Visited",
@@ -275,7 +275,7 @@ const MEMBER_I18N = {
     goodsStockIn: "In Stock",
     goodsStockLow: "Low Stock",
     goodsReserveBtn: "🎫 Reserve for Pickup",
-    goodsReserveMemberOnly: "* Supporters Only",
+    goodsReserveMemberOnly: "* Goen Mate Members Only",
     goodsBtnWant: "Want ❤️",
     goodsBtnOwn: "Own 🎒",
 
@@ -305,8 +305,8 @@ const MEMBER_I18N = {
     hirobaFilterCharAll: "All Characters",
     hirobaFilterRegAll: "All Regions",
     hirobaSavedBtn: "🔖 Saved Posts",
-    hirobaVoteTitle: "🗳️ [Co-Creation Only] New Project Voting",
-    hirobaVoteDesc: "Candidate projects curated by the team. Votes from Co-Creation members determine priorities.",
+    hirobaVoteTitle: "🗳️ [Goen Ambassador Only] New Project Voting",
+    hirobaVoteDesc: "Candidate projects curated by the team. Votes from Goen Ambassador members determine priorities.",
 
     // Rewards Shop & Ledger
     shopHead: "🎁 Goen Points Rewards Shop",
@@ -328,21 +328,21 @@ const MEMBER_I18N = {
     memberPlanFreeF5: "✔ Goods 'Have / Want' Collection",
     memberPlanFreeF6: "✔ Share Travel Posts & Community",
 
-    planSupporterTitle: "Supporter Plan",
+    planSupporterTitle: "Goen Mate Membership",
     planSupporterPrice: "¥480 / month (tax incl.)",
-    planSupporterBtn: "Switch to Supporter (¥480/mo)",
+    planSupporterBtn: "Switch to Goen Mate (¥480/mo)",
     memberPlanSupporterF1: "✔ All Free Member Features Included",
     memberPlanSupporterF2: "✔ Exclusive Monthly Voice, Wallpapers & News",
     memberPlanSupporterF3: "✔ Behind-the-scenes & Early Access",
-    memberPlanSupporterF4: "✔ Supporter-only Community Spaces",
+    memberPlanSupporterF4: "✔ Goen Mate member-only Community Spaces",
     memberPlanSupporterF5: "✔ Exclusive Point Redemption Rewards",
     memberPlanSupporterF6: "✔ Guaranteed On-site Goods Reservation",
     memberPlanSupporterF7: "✔ Priority Access for Special Merch",
 
-    planCocreateTitle: "Co-Creation Plan",
+    planCocreateTitle: "Goen Ambassador Plan",
     planCocreatePrice: "¥980 / month (tax incl.)",
-    planCocreateBtn: "Switch to Co-Creation (¥980/mo)",
-    memberPlanCocreateF1: "✔ All Supporter Member Features Included",
+    planCocreateBtn: "Switch to Goen Ambassador (¥980/mo)",
+    memberPlanCocreateF1: "✔ All Goen Mate Member Features Included",
     memberPlanCocreateF2: "✔ Voting Rights on Project & Product Proposals",
     memberPlanCocreateF3: "✔ Quarterly Online Creator Meetups",
     memberPlanCocreateF4: "✔ Secret Development & Planning Reports",
@@ -2211,7 +2211,7 @@ function renderMemberContents() {
   container.innerHTML = contents.map(item => {
     const itemTitle = isEn ? item.titleEn : item.title;
     const itemDesc = isEn ? item.descEn : item.desc;
-    const planBadgeText = item.planReq === 'cocreation' ? (isEn ? 'Co-Creation Special' : '共創会員特典') : (item.planReq === 'supporter' ? (isEn ? 'Supporter Perk' : '応援会員特典') : (isEn ? 'Free Member' : '無料会員特典'));
+    const planBadgeText = item.planReq === 'cocreation' ? (isEn ? 'Goen Ambassador Special' : 'ご縁アンバサダー会員特典') : (item.planReq === 'supporter' ? (isEn ? 'Goen Mate Perk' : 'ご縁メイト会員特典') : (isEn ? 'Free Member' : '無料会員特典'));
 
     return `
       <div class="media-card" style="background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px;">
@@ -2373,8 +2373,8 @@ function switchPlan(newPlan) {
   const isEn = memberCurrentLang === "en";
   const planNames = {
     free: isEn ? "Free Member" : "無料会員",
-    supporter: isEn ? "Supporter Plan (¥480/mo)" : "応援会員 (月額480円)",
-    cocreation: isEn ? "Co-Creation Plan (¥980/mo)" : "共創会員 (月額980円)"
+    supporter: isEn ? "Goen Mate Membership (¥480/mo)" : "ご縁メイト会員 (月額480円)",
+    cocreation: isEn ? "Goen Ambassador Plan (¥980/mo)" : "ご縁アンバサダー会員 (月額980円)"
   };
   if (!confirm(isEn ? `Switch your membership plan to [${planNames[newPlan]}]?` : `会員プランを【${planNames[newPlan]}】に変更しますか？`)) {
     return;
@@ -2674,7 +2674,7 @@ function setupStagingAuthPanel() {
         // 4. プランタグ
         const planVal = (fields.membership_plan && fields.membership_plan.stringValue) ? fields.membership_plan.stringValue : "free";
         if (planTag) {
-          planTag.textContent = planVal === "supporter" ? "応援会員（月額480円）" : (planVal === "cocreation" ? "共創会員（月額980円）" : "無料会員（0円）");
+          planTag.textContent = planVal === "supporter" ? "ご縁メイト会員（月額480円）" : (planVal === "cocreation" ? "ご縁アンバサダー会員（月額980円）" : "無料会員（0円）");
         }
 
         // 5. チェックイン履歴・スタンプの復元
