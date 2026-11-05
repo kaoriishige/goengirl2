@@ -2493,3 +2493,11 @@ dialog > p {
     font-size: 13px;
   }
 }
+
+.phone-heading .phone-app-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  margin: -12px auto 6px;
+}
