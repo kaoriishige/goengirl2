@@ -78,7 +78,7 @@ window.GoenContentCatalog = Object.freeze(
       name: "ご縁ドラマ",
       icon: "drama",
       status: "今後公開予定",
-      tagline: "キャラクターと楽しむ、ご縁の物語！",
+      tagline: "キャラクターと楽しむ、あなたの街のご縁の物語！",
       href: "#drama",
       note: "物語やエピソードの公開を予定しています。現在公開中のドラマはありません。",
     },
