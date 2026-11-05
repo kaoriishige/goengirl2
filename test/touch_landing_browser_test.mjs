@@ -14,9 +14,11 @@ assert.ok(after.includes("※カード画像はイメージです。"));
 assert.ok(after.includes("https://lin.ee/qWDW1wz"));
 assert.ok(!after.includes('href="/member/'));
 const signupLinks = [...after.matchAll(/<a class="cta" href="([^"]+)"/g)];
-assert.equal(signupLinks.length, 6);
+assert.equal(signupLinks.length, 5);
 assert.ok(signupLinks.every((m) => m[1] === "https://lin.ee/qWDW1wz"));
-assert.ok(after.includes("500"));
+assert.ok(after.includes("300"));
+assert.ok(!after.includes("500P"));
+assert.ok(after.includes("友だち追加だけでは正式な会員登録は完了しません。"));
 assert.ok(after.includes("アプリオープンはLINEでお知らせします。"));
 assert.ok(
   !/localStorage|sessionStorage|fetch\(|XMLHttpRequest/.test(
@@ -36,9 +38,12 @@ assert.equal(
     .digest("hex"),
   logoManifest.sourceSha256,
 );
-assert.ok(after.includes("goen-app-logo.webp"));
+assert.ok(after.includes("goen-app-logo-source.jpg"));
+assert.ok(!after.includes("goen-app-logo.webp"));
+assert.match(after, /<title>\s*ご縁アプリ/);
 assert.ok(!after.includes("goen-girl-logo.png"));
 assert.ok(!after.includes("hero-characters"));
+for (const file of ["privacy.html","contract-terms.html","lp/index.html","portal/index.html"]) assert.ok(fs.existsSync(file));
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -171,10 +176,64 @@ try {
       "Page overflow at " + width,
     );
     assert.equal(
-      await evaluate('document.querySelectorAll(".hero-art img").length'),
-      1,
+      await evaluate(
+        'document.querySelectorAll(".floating-character img").length',
+      ),
+      3,
+    );
+    assert.equal(
+      await evaluate(
+        'document.querySelectorAll(".phone-content-grid .mini-content").length',
+      ),
+      9,
+    );
+    assert.ok(await evaluate('[...document.querySelectorAll("a")].filter(a=>a.getAttribute("href")?.startsWith("#")).every(a=>document.getElementById(a.hash.slice(1)))'));
+    assert.equal(
+      await evaluate(
+        'document.querySelectorAll(".content-grid [data-content-id]").length',
+      ),
+      9,
+    );
+    assert.ok(
+      await evaluate(
+        '[...document.querySelectorAll(".content-tile")].every(a=>document.querySelector(a.getAttribute("href"))&&["開発中","今後公開予定","提供中"].includes(a.querySelector(".content-state").textContent))',
+      ),
+    );
+    const names = await evaluate(
+      '[...document.querySelectorAll(".content-tile h3")].map(x=>x.textContent)',
+    );
+    assert.deepEqual(names, [
+      "ご縁マップ",
+      "ご縁キャラクターカード",
+      "ご縁スタンプラリー",
+      "ご縁ひろば",
+      "ご縁トーク",
+      "ご縁アラーム",
+      "ご縁まちうけ",
+      "ご縁がちゃ",
+      "ご縁ドラマ",
+    ]);
+    assert.ok(
+      await evaluate(
+        '!document.body.innerText.includes("GO縁マップ")&&!document.body.innerText.includes("GO縁トレーディングカード")',
+      ),
+    );
+    assert.ok(
+      await evaluate(
+        '[...document.querySelectorAll(".hero-logo img")].every(i=>i.naturalWidth===1717&&i.naturalHeight===916&&getComputedStyle(i).objectFit==="contain")',
+      ),
+    );
+    assert.equal(
+      await evaluate(
+        'getComputedStyle(document.querySelector(".content-grid")).gridTemplateColumns.split(" ").length',
+      ),
+      3,
     );
     await shot(label + "-hero");
+    await evaluate(
+      'document.querySelector("#contents").scrollIntoView({behavior:"instant",block:"start"})',
+    );
+    await shot(label + "-nine-contents");
     await evaluate(
       'document.querySelector("#cards").scrollIntoView({behavior:"instant",block:"start"})',
     );
@@ -241,7 +300,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: all six signup CTAs lead to official LINE; preregistration and 500P messaging; three illustrative read-only cards; 1440/390/320px layouts without page overflow; contain proportions, horizontal navigation, all three modal previews, Escape and focus restore; no runtime errors",
+    "PASS: all five signup CTAs lead to official LINE with no false registration completion; nine exact content names in a 3-column grid and phone; original unmodified logo; 300P first-panel condition; three illustrative read-only cards; 1440/390/320px layouts without page overflow; contain proportions, horizontal navigation, all three modal previews, Escape and focus restore; no runtime errors",
   );
   console.log(art);
 } finally {

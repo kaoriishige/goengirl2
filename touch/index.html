@@ -3,19 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#079bc6" />
-    <title>GO!!縁アプリ｜街を歩こう。ご縁を集めよう。</title>
+    <meta name="theme-color" content="#008bb7" />
+    <title>
+      ご縁アプリ｜無料会員登録・街歩き・キャラクターカード・スタンプラリー
+    </title>
     <meta
       name="description"
-      content="GO!!縁アプリで、お出かけを冒険に。GO縁マップ・店舗の紹介動画・カード・スタンプを楽しむ街歩きアプリを準備中。オープン前のLINE登録で通常300Pから500Pへ。"
+      content="ご縁アプリは、街歩きやキャラクターとの出会いを楽しむ会員サービス。ご縁マップ、キャラクターカード、スタンプラリーなど9つのコンテンツをご紹介。基本機能は無料。各機能は提供準備中です。"
     />
     <meta
       property="og:title"
-      content="GO!!縁アプリ｜街を歩こう。ご縁を集めよう。"
+      content="ご縁アプリ｜ひとつのアプリに、9つのワクワク！"
     />
     <meta
       property="og:description"
-      content="只今アプリは準備中。オープンは公式LINEでお知らせします。オープン前の登録特典 通常300P → 500P。"
+      content="街を歩く。集める。つながる。ご縁ガールの公式キャラクターと、新しい楽しみを見つけよう。公開案内はLINEで受付中。"
     />
     <meta
       property="og:image"
@@ -23,96 +25,269 @@
     />
     <meta property="og:url" content="https://goengirl.com/touch/" />
     <meta property="og:type" content="website" />
-    <link rel="stylesheet" href="touch.css?v=20261105_app" />
-    <link rel="preload" as="image" href="../assets/touch/goen-app-logo.webp" />
-    <script src="touch.js?v=20261105_app" defer></script>
+    <link rel="stylesheet" href="touch.css?v=20261105_nine" />
+    <link
+      rel="preload"
+      as="image"
+      href="../assets/touch/goen-app-logo-source.jpg"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "ご縁アプリ｜無料会員登録のご案内",
+        "url": "https://goengirl.com/touch/",
+        "description": "提供準備中の9コンテンツと、無料会員登録・初回チェックイン特典のご案内。",
+        "about": {
+          "@type": "Brand",
+          "name": "ご縁アプリ",
+          "logo": "https://goengirl.com/assets/touch/goen-app-logo-source.jpg"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "ご縁ガールプロジェクト"
+        }
+      }
+    </script>
+    <script src="content-catalog.js?v=20261105_nine" defer></script>
+    <script src="touch.js?v=20261105_nine" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">本文へスキップ</a>
+    <svg
+      class="icon-sprite"
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <symbol id="icon-map" viewBox="0 0 26 26">
+          <path d="m3 7 6-3 6 3 6-3v16l-6 3-6-3-6 3zM9 4v16m6-13v16" />
+          <path d="m6 11 2 2 4-3 5 3" />
+        </symbol>
+        <symbol id="icon-cards" viewBox="0 0 26 26">
+          <rect x="5" y="4" width="15" height="18" rx="3" />
+          <path d="M3 17V5a3 3 0 0 1 3-3h9" />
+          <path
+            d="m12.5 8 1.2 2.4 2.6.4-1.9 1.9.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.9 2.6-.4zM9 18h7"
+          />
+        </symbol>
+        <symbol id="icon-stamp" viewBox="0 0 26 26">
+          <path
+            d="M8 13c0-3 1.5-3 1.5-6a2.5 2.5 0 0 1 5 0c0 3 1.5 3 1.5 6l3 2v4H5v-4zM5 22h14M8 15h8"
+          />
+        </symbol>
+        <symbol id="icon-hiroba" viewBox="0 0 26 26">
+          <path d="M3 4h14v11H9l-5 4v-4H3zM19 8h3v12h-4l-4 3v-3h-2" />
+          <path d="M7 8h6m-6 3h4" />
+        </symbol>
+        <symbol id="icon-talk" viewBox="0 0 26 26">
+          <path d="M21 11a9 9 0 0 1-9 9H8l-5 3 1-6a9 9 0 1 1 17-6z" />
+          <path d="M8 10c0-3 4-3 4-1 0-2 4-2 4 1 0 2-4 4-4 4s-4-2-4-4z" />
+        </symbol>
+        <symbol id="icon-alarm" viewBox="0 0 26 26">
+          <circle cx="12" cy="13" r="8" />
+          <path d="M12 8v5l3 2M5 3 2 6m17-3 3 3M7 20l-2 3m12-3 2 3" />
+        </symbol>
+        <symbol id="icon-wallpaper" viewBox="0 0 26 26">
+          <rect x="5" y="2" width="14" height="22" rx="3" />
+          <path d="M10 5h4M8 18l4-5 4 5M8 18h8" />
+          <circle cx="10" cy="10" r="1" />
+        </symbol>
+        <symbol id="icon-gacha" viewBox="0 0 26 26">
+          <path d="M8 13c-5-4-2-11 4-11s9 7 4 11M6 14h12l2 9H4zM11 18h2" />
+          <circle cx="10" cy="7" r="1" />
+          <circle cx="15" cy="8" r="1" />
+          <path d="M8 14v-3m8 3v-3M9 21h6" />
+        </symbol>
+        <symbol id="icon-drama" viewBox="0 0 26 26">
+          <rect x="2" y="5" width="20" height="17" rx="3" />
+          <path d="m3 5 3-3m3 3 3-3m3 3 3-3m-8 9 6 4-6 4z" />
+        </symbol>
+      </defs></svg
+    ><a class="skip-link" href="#main">本文へスキップ</a>
     <header class="site-header wrap">
-      <a href="/touch/" aria-label="GO!!縁アプリ トップ"
-        ><img
-          src="../assets/touch/goen-app-logo.webp"
-          alt="GO!!縁アプリ GOENGIRL PROJECT"
-          width="1100"
-          height="381"
-          class="app-logo"
-          decoding="async"
-      /></a>
+      <a class="text-brand" href="/touch/"
+        >ご縁アプリ<small>ご縁ガールプロジェクト</small></a
+      >
       <nav aria-label="ページ内メニュー">
-        <a href="#goen-map">楽しみ方</a><a href="#cards">カード</a
+        <a href="#contents">9つの楽しみ</a><a href="#plans">会員プラン</a
         ><a href="#faq">よくある質問</a>
       </nav>
       <a class="header-line" href="https://lin.ee/qWDW1wz"
-        >LINEで先行登録 <span aria-hidden="true">↗</span></a
+        >LINEで公開案内を受け取る ↗</a
       >
     </header>
     <main id="main">
       <section class="hero wrap">
         <div class="hero-copy">
+          <div class="hero-logo">
+            <img
+              class="app-logo"
+              src="../assets/touch/goen-app-logo-source.jpg"
+              alt="GO!!縁アプリ 公式ロゴ ©GOENGIRL PROJECT"
+              width="1717"
+              height="916"
+              decoding="async"
+            />
+          </div>
           <p class="eyebrow">
             <span class="live-dot" aria-hidden="true"></span>
-            只今アプリは準備中です。
+            ご縁アプリ、公開に向けて準備中。
           </p>
-          <h1>街を歩こう。<br /><em>ご縁を集めよう。</em></h1>
+          <h1>
+            <span>街を歩く。集める。つながる。</span
+            ><em>毎日がもっと楽しくなる！</em>
+          </h1>
           <p class="hero-lead">
-            いつものお出かけが、<br />ワクワクする冒険に変わる！
+            地図も、カードも、スタンプも、仲間との交流も！
           </p>
           <p class="hero-desc">
-            気になるお店も、初めてのまちも。<br />GO縁マップで見つけた場所へ、<br />あなたの「好き」を集めにいこう。
+            あなたの毎日に、ワクワクする新しいご縁を。<br />ご縁アプリで、新しい楽しみを見つけよう！
           </p>
           <div class="reward">
-            <span class="reward-label">オープン前の登録特典</span
+            <span class="reward-label">無料会員の初回チェックイン特典</span
             ><strong
-              ><small>通常 <s>300P</s></small
-              ><span class="reward-arrow">→</span
-              ><span class="reward-number">500<small>P</small></span></strong
+              >初回
+              <span class="reward-number">300<small>P</small></span>
+              プレゼント！</strong
             >
-            <p>公式LINEで、無料先行登録を受付中！</p>
+            <p>
+              無料会員登録後、パネル設置店で<br />最初にチェックインすると300P獲得。
+            </p>
           </div>
           <div class="hero-cta">
             <a class="cta" href="https://lin.ee/qWDW1wz"
               ><span class="line-label" aria-hidden="true">LINE</span
-              ><span>LINEで無料先行登録</span
+              ><span>無料でご縁アプリを始める</span
               ><span aria-hidden="true">→</span></a
-            ><small class="cta-note"
-              >アプリオープンはLINEでお知らせします。</small
-            ><small class="free-note">登録無料・有料プランは希望者のみ</small>
+            >
+            <p class="free-note">
+              入会金0円・基本機能ずっと無料<br />有料プランへの加入は希望者のみ
+            </p>
+            <small class="cta-note"
+              >現在はLINEで公開案内を受付中。<br />友だち追加だけでは正式な会員登録は完了しません。</small
+            >
           </div>
         </div>
         <div class="hero-art">
-          <span class="orbit orbit-one" aria-hidden="true"></span
-          ><span class="orbit orbit-two" aria-hidden="true"></span
-          ><span class="art-kicker"
-            >次の寄り道に、<br /><strong>新しいご縁。</strong></span
+          <span class="orbit orbit-one" aria-hidden="true"></span>
+          <div
+            class="app-phone"
+            aria-label="9コンテンツを並べたご縁アプリの画面イメージ"
           >
-          <figure class="hero-map">
-            <div class="map-poster">
-              <img
-                src="../assets/touch/goen-map.webp"
-                srcset="
-                  ../assets/touch/goen-map-small.webp 480w,
-                  ../assets/touch/goen-map.webp       941w
-                "
-                sizes="(max-width:700px) 190px, 300px"
-                width="941"
-                height="1672"
-                alt="スマートフォンで桜の街のスポットを探すGO縁マップのイメージ"
-                fetchpriority="high"
-                decoding="async"
-              />
-              <div class="map-brand" aria-hidden="true">
-                <small>好きなまちと、つながろう。</small
-                ><strong>GO縁マップ</strong><span>歩くたび、新しいご縁。</span>
-              </div>
+            <div class="phone-camera" aria-hidden="true"></div>
+            <div class="phone-heading">
+              <strong>ご縁アプリ</strong
+              ><small>今日は、どんなご縁に出会う？</small>
             </div>
-            <figcaption>※マップ画像はイメージです。</figcaption>
-          </figure>
-          <span class="art-label label-one"
-            ><b aria-hidden="true">⌖</b> 気になる場所を発見</span
-          ><span class="art-label label-two"
-            ><b aria-hidden="true">✦</b> 好きなカードを集める</span
-          >
+            <div class="phone-content-grid">
+              <a
+                class="mini-content mini-map"
+                href="#goen-map"
+                aria-label="ご縁マップ 開発中"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-map"></use></svg></span
+                ><small>ご縁マップ</small></a
+              ><a
+                class="mini-content mini-cards"
+                href="#cards"
+                aria-label="ご縁キャラクターカード 開発中"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-cards"></use></svg></span
+                ><small>ご縁キャラクターカード</small></a
+              ><a
+                class="mini-content mini-stamps"
+                href="#stamps"
+                aria-label="ご縁スタンプラリー 開発中"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-stamp"></use></svg></span
+                ><small>ご縁スタンプラリー</small></a
+              ><a
+                class="mini-content mini-hiroba"
+                href="#hiroba"
+                aria-label="ご縁ひろば 開発中"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-hiroba"></use></svg></span
+                ><small>ご縁ひろば</small></a
+              ><a
+                class="mini-content mini-talk"
+                href="#talk"
+                aria-label="ご縁トーク 今後公開予定"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-talk"></use></svg></span
+                ><small>ご縁トーク</small></a
+              ><a
+                class="mini-content mini-alarm"
+                href="#alarm"
+                aria-label="ご縁アラーム 今後公開予定"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-alarm"></use></svg></span
+                ><small>ご縁アラーム</small></a
+              ><a
+                class="mini-content mini-wallpaper"
+                href="#wallpaper"
+                aria-label="ご縁まちうけ 開発中"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-wallpaper"></use></svg></span
+                ><small>ご縁まちうけ</small></a
+              ><a
+                class="mini-content mini-gacha"
+                href="#gacha"
+                aria-label="ご縁がちゃ 今後公開予定"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-gacha"></use></svg></span
+                ><small>ご縁がちゃ</small></a
+              ><a
+                class="mini-content mini-drama"
+                href="#drama"
+                aria-label="ご縁ドラマ 今後公開予定"
+                ><span
+                  ><svg aria-hidden="true" viewBox="0 0 26 26">
+                    <use href="#icon-drama"></use></svg></span
+                ><small>ご縁ドラマ</small></a
+              >
+            </div>
+            <div class="phone-footer">あなたの「好き」から、はじめよう。</div>
+          </div>
+          <div class="hero-character-cards">
+            <div class="floating-character float-0">
+              <img
+                src="../assets/touch/milk-moo-small.webp"
+                alt="狩野みるく"
+                loading="eager"
+                width="600"
+                height="808"
+              /><span>狩野みるく</span>
+            </div>
+            <div class="floating-character float-1">
+              <img
+                src="../assets/touch/tsutsuji-small.webp"
+                alt="那須乃つつじ"
+                loading="eager"
+                width="400"
+                height="565"
+              /><span>那須乃つつじ</span>
+            </div>
+            <div class="floating-character float-2">
+              <img
+                src="../assets/touch/chika-small.webp"
+                alt="大俵ちか"
+                loading="eager"
+                width="400"
+                height="566"
+              /><span>大俵ちか</span>
+            </div>
+          </div>
+          <p class="image-note">
+            ※画面・カード画像はイメージです。<br />各コンテンツは開発中・今後公開予定です。
+          </p>
         </div>
       </section>
       <div class="launch-strip">
@@ -122,13 +297,147 @@
           ><span>アプリオープンはLINEでお知らせします。</span>
         </div>
       </div>
+      <section id="about" class="section wrap about-section">
+        <p class="eyebrow">WHAT IS GOEN APP?</p>
+        <h2>あなたの「好き」が、<br />新しいご縁になるアプリ。</h2>
+        <p class="section-intro">
+          街歩きが好き。キャラクターが好き。仲間と話すのが好き。<br />ご縁アプリは、いろいろな楽しみ方で<br />人と街、あなたと誰かをつなぐ会員サービスです。
+        </p>
+        <p class="fine">
+          「GO!!縁アプリ」は公式ロゴの表記です。アプリの正式名称は「ご縁アプリ」。<br />「ご縁ガール」はプロジェクト名・キャラクターブランドです。
+        </p>
+      </section>
+      <section id="contents" class="section contents-section">
+        <div class="wrap">
+          <div class="section-heading">
+            <p class="eyebrow">FIND YOUR FAVORITE</p>
+            <h2>ひとつのアプリに、<br />9つのワクワク！</h2>
+            <p>
+              街歩きも、推し活も、仲間との交流も。<br />気になるアイコンから、楽しみ方を見つけよう。
+            </p>
+          </div>
+          <div class="content-grid" aria-label="ご縁アプリの9コンテンツ">
+            <a
+              class="content-tile tile-map"
+              href="#goen-map"
+              data-content-id="map"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-map"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁マップ</h3>
+              <p>歩けば見つかる、新しいご縁！</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-cards"
+              href="#cards"
+              data-content-id="cards"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-cards"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁キャラクターカード</h3>
+              <p>お気に入りのキャラクターを集めよう！</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-stamps"
+              href="#stamps"
+              data-content-id="stamps"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-stamp"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁スタンプラリー</h3>
+              <p>巡って、集めて、思い出を残そう！</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-hiroba"
+              href="#hiroba"
+              data-content-id="hiroba"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-hiroba"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁ひろば</h3>
+              <p>全国のご縁仲間とつながろう！</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-talk"
+              href="#talk"
+              data-content-id="talk"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-talk"></use></svg></span
+              ><span class="content-state">今後公開予定</span>
+              <h3>ご縁トーク</h3>
+              <p>好きなキャラクターと、もっと身近に。</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-alarm"
+              href="#alarm"
+              data-content-id="alarm"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-alarm"></use></svg></span
+              ><span class="content-state">今後公開予定</span>
+              <h3>ご縁アラーム</h3>
+              <p>好きなキャラクターと、素敵な一日の始まりを！</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-wallpaper"
+              href="#wallpaper"
+              data-content-id="wallpaper"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-wallpaper"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁まちうけ</h3>
+              <p>スマホを、あなたの推し色に！</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-gacha"
+              href="#gacha"
+              data-content-id="gacha"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-gacha"></use></svg></span
+              ><span class="content-state">今後公開予定</span>
+              <h3>ご縁がちゃ</h3>
+              <p>何が出るかは、お楽しみ！</p>
+              <span class="content-more">詳しく見る →</span></a
+            ><a
+              class="content-tile tile-drama"
+              href="#drama"
+              data-content-id="drama"
+              ><span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-drama"></use></svg></span
+              ><span class="content-state">今後公開予定</span>
+              <h3>ご縁ドラマ</h3>
+              <p>キャラクターと楽しむ、ご縁の物語！</p>
+              <span class="content-more">詳しく見る →</span></a
+            >
+          </div>
+          <p class="fine center">
+            各アイコンから、このページ内の紹介へ進みます。<br />公開日は未定です。利用条件は提供開始時にご案内します。
+          </p>
+          <div class="center contents-cta">
+            <a class="cta" href="https://lin.ee/qWDW1wz"
+              ><span class="line-label" aria-hidden="true">LINE</span
+              ><span>無料でご縁アプリを始める</span
+              ><span aria-hidden="true">→</span></a
+            ><small class="cta-note"
+              >現在はLINEで公開案内を受付中。<br />友だち追加だけでは正式な会員登録は完了しません。</small
+            >
+          </div>
+        </div>
+      </section>
       <section id="goen-map" class="section wrap">
         <div class="section-heading">
-          <p class="eyebrow">01 / DISCOVER YOUR TOWN</p>
-          <h2>いつものまちに、<br />まだ知らない「好き」がある。</h2>
-          <p class="section-intro">
-            見つける。巡る。集める。つながる。<br />GO!!縁アプリで、お出かけをもっと楽しく。
-          </p>
+          <p class="eyebrow">01 / ご縁マップ</p>
+          <h2>いつもの街が、冒険の舞台に！</h2>
+          <span class="content-state">開発中</span>
+          <p class="section-intro">歩けば見つかる、新しいご縁！</p>
         </div>
         <div class="map-layout">
           <figure class="map-figure">
@@ -142,81 +451,63 @@
                 sizes="(max-width:700px) 280px, 330px"
                 width="941"
                 height="1672"
-                alt="お寺・ホテル・観光施設や店舗を巡るGO縁マップ参考イメージ"
+                alt="街のお店や観光施設を巡る、ご縁マップのビジュアル参考画像"
                 loading="lazy"
-                decoding="async"
               />
               <div class="map-brand" aria-hidden="true">
-                <small>日本全国が、冒険の舞台。</small
-                ><strong>GO縁マップ</strong
-                ><span>次のご縁を、見つけよう。</span>
+                <small>街歩きで、新しいご縁。</small><strong>ご縁マップ</strong
+                ><span>ご縁アプリのコンテンツ</span>
               </div>
             </div>
             <figcaption>
-              ※マップ画像はイメージです。<br />地図サービスは公開に向けて準備中です。
+              ※マップ画像はイメージです。<br />開発中の地図を操作できる画面ではありません。
             </figcaption>
           </figure>
           <div class="map-copy">
-            <span class="pill">GO縁マップ</span>
-            <h3>行ってみたい。<br />その気持ちが、冒険のはじまり。</h3>
+            <span class="pill">ご縁アプリの、街歩きコンテンツ</span>
+            <h3>気になる場所を見つけて、<br />その街へ出かけよう。</h3>
             <p>
-              お店、寺社、ホテル、観光施設。<br />近くのスポットや旅先の寄り道を、<br />地図から見つけられるアプリを準備しています。
+              道路や公園、建物の位置がわかる地図で、<br />近くのお店や旅先の観光スポットを探す。<br />店舗のアイコンから、写真や紹介動画をチェック。
             </p>
-            <ul class="feature-list">
-              <li>
-                <span aria-hidden="true">⌖</span>
-                <div>
-                  <strong>現在地から、ご縁を探す</strong>
-                  <p>位置情報を使って、気になるスポットへ。</p>
-                </div>
-              </li>
-              <li>
-                <span aria-hidden="true">▶</span>
-                <div>
-                  <strong>動画で、魅力をのぞいてみる</strong>
-                  <p>お店の紹介やおすすめを、訪れる前にチェック。</p>
-                </div>
-              </li>
-              <li>
-                <span aria-hidden="true">♡</span>
-                <div>
-                  <strong>見つけた「好き」を、集めていく</strong>
-                  <p>カードやスタンプで、街歩きの思い出を。</p>
-                </div>
-              </li>
-            </ul>
-            <div class="legend">
-              <span
-                ><i class="panel-dot" aria-hidden="true"></i> パネル設置店</span
-              ><span
-                ><i class="referral-dot" aria-hidden="true"></i>
-                GO縁紹介店</span
-              >
+            <p>現在地表示や、実際に歩いたときの位置更新も準備しています。</p>
+            <div class="store-types">
+              <article>
+                <h4>
+                  <i class="panel-dot" aria-hidden="true"></i> パネル設置店
+                </h4>
+                <p>
+                  店舗専用キャラクター・プロフィール・写真・専用動画ページ。動画の掲載件数に上限はありません。
+                </p>
+                <small>GPS＋現地パネルの画像確認でチェックイン。</small>
+              </article>
+              <article>
+                <h4>
+                  <i class="referral-dot" aria-hidden="true"></i> ご縁紹介店
+                </h4>
+                <p>
+                  プロフィール・写真・最大3本の紹介動画。掲載された動画は何度でも閲覧できます。
+                </p>
+                <small>店頭QRコードでチェックイン。</small>
+              </article>
             </div>
             <p class="fine">
-              パネル設置店だけでなく、無料紹介登録されたお店も掲載対象です。<br />第1期は関東・東北13都県から、全国への展開を目指します。
+              設置店・紹介店の両方が掲載対象です。第1期は関東・東北13都県から、全国への展開を目指します。動画の閲覧に有料会員登録は不要の設計です。
             </p>
-            <a class="cta" href="https://lin.ee/qWDW1wz"
-              ><span class="line-label" aria-hidden="true">LINE</span
-              ><span>LINEで無料先行登録</span
-              ><span aria-hidden="true">→</span></a
-            ><small class="cta-note"
-              >アプリオープンはLINEでお知らせします。</small
-            >
           </div>
         </div>
       </section>
       <section id="cards" class="section collection-section">
         <div class="wrap">
           <div class="section-heading">
-            <p class="eyebrow">02 / YOUR LITTLE COLLECTION</p>
-            <h2>「推し」との出会いを、<br />あなたのコレクションに。</h2>
+            <p class="eyebrow">02 / ご縁キャラクターカード</p>
+            <h2>お気に入りのキャラクターを集めよう！</h2>
+            <span class="content-state">開発中</span>
             <p class="section-intro">
-              GO縁スポットを巡って、キャラクターカードをコレクション！<br />お気に入りのキャラクターや地域の物語を、集める楽しさに。
+              街歩きやイベントで出会う、キャラクターと地域の物語。<br />あなただけのコレクションを楽しむコンテンツを準備中です。
             </p>
           </div>
           <div class="gallery-toolbar">
-            <p>カードをタップして、大きく見てみよう。</p>
+            <p>カードをタップして、デザインを大きく見てみよう。</p>
             <div>
               <button id="cards-prev" type="button" aria-label="前のカードへ">
                 ←</button
@@ -233,7 +524,7 @@
                 data-card-preview
                 aria-haspopup="dialog"
                 aria-label="狩野みるくのカードイメージを拡大"
-                ><span class="card-topline">GOEN CHARACTER COLLECTION</span>
+                ><span class="card-topline">ご縁キャラクターカード</span>
                 <h3 class="card-name">狩野みるく</h3>
                 <div class="card-art">
                   <img
@@ -255,7 +546,7 @@
                 data-card-preview
                 aria-haspopup="dialog"
                 aria-label="那須乃つつじのカードイメージを拡大"
-                ><span class="card-topline">GOEN CHARACTER COLLECTION</span>
+                ><span class="card-topline">ご縁キャラクターカード</span>
                 <h3 class="card-name">那須乃つつじ</h3>
                 <div class="card-art">
                   <img
@@ -277,7 +568,7 @@
                 data-card-preview
                 aria-haspopup="dialog"
                 aria-label="大俵ちかのカードイメージを拡大"
-                ><span class="card-topline">GOEN CHARACTER COLLECTION</span>
+                ><span class="card-topline">ご縁キャラクターカード</span>
                 <h3 class="card-name">大俵ちか</h3>
                 <div class="card-art">
                   <img
@@ -294,208 +585,139 @@
             </li>
           </ul>
           <p class="gallery-note">
-            ※カード画像はイメージです。<br />カード収集機能・獲得条件は準備中です。
+            ※カード画像はイメージです。<br />正式な獲得条件・レアリティ・交換などのルールは未確定です。
           </p>
-          <div class="center collection-cta">
-            <h3>あなたは、どの推しガールから集める？</h3>
-            <a class="cta" href="https://lin.ee/qWDW1wz"
-              ><span class="line-label" aria-hidden="true">LINE</span
-              ><span>LINEで無料先行登録</span
-              ><span aria-hidden="true">→</span></a
-            ><small class="cta-note"
-              >アプリオープンはLINEでお知らせします。</small
-            >
-          </div>
-        </div>
-      </section>
-      <section id="characters" class="section wrap">
-        <div class="section-heading">
-          <p class="eyebrow">MEET THE GOEN GIRLS</p>
-          <h2>一緒にまちを巡る、<br />ご縁ガールたち。</h2>
-          <p>それぞれのまちへの想いを、あなたに。</p>
-        </div>
-        <div class="character-profiles">
-          <article class="character-profile milk">
-            <div class="profile-visual">
-              <img
-                src="../assets/karino-milk.png"
-                alt="那須塩原市のキャラクター、狩野みるく"
-                loading="lazy"
-              />
+          <details class="characters-disclosure">
+            <summary>ご縁ガールの公式キャラクター紹介</summary>
+            <div class="character-profiles">
+              <article class="character-profile milk">
+                <div class="profile-visual">
+                  <img
+                    src="../assets/karino-milk.png"
+                    alt="那須塩原市のキャラクター、狩野みるく"
+                    loading="lazy"
+                  />
+                </div>
+                <span class="region-label">那須塩原市</span>
+                <h3>狩野みるく</h3>
+                <details class="profile-more">
+                  <summary>プロフィールを見る</summary>
+                  <p>
+                    自然豊かで生乳生産量本州一を誇る那須塩原市の守護ガール。牧場のミルクシェイクやチーズケーキ、ヤシオマスのお寿司が好物でどこにでも一人で出掛けてしまうアウトドア派。地元で2年に一度開催される花火大会をはじめ毎年恒例の多くのイベントを楽しみに日々の活動をしています。食や自然の魅力を全力で発信していきます。
+                  </p>
+                  <dl class="profile-details">
+                    <div>
+                      <dt>誕生日</dt>
+                      <dd>9月17日</dd>
+                    </div>
+                    <div>
+                      <dt>趣味</dt>
+                      <dd>イベント巡り、キャンプ、お花観賞</dd>
+                    </div>
+                    <div>
+                      <dt>特技</dt>
+                      <dd>お菓子作り、地元案内</dd>
+                    </div>
+                    <div>
+                      <dt>性格</dt>
+                      <dd>
+                        活発的なアウトドア派。思い立ったらどこにでも出掛けてしまう反面、計画が立てられない。明るいタイプですぐに打ち解けるので友達が多い。
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
+              </article>
+              <article class="character-profile tsutsuji">
+                <div class="profile-visual">
+                  <img
+                    src="../assets/nasuno-tsutsuji.png"
+                    alt="那須町のキャラクター、那須乃つつじ。扇を持った和装の人物"
+                    loading="lazy"
+                  />
+                </div>
+                <span class="region-label">那須町</span>
+                <h3>那須乃つつじ</h3>
+                <details class="profile-more">
+                  <summary>プロフィールを見る</summary>
+                  <p>
+                    九尾の狐伝説や殺生石の物語が語り継がれる歴史の町、那須町の守護少女。豊かな自然が育む絶品の那須和牛や濃厚なチーズ、フレッシュな高原牛乳など美味しいものには目がないグルメ少女。雄大な那須連山の自然と歴史の魅力を温かい笑顔で元気いっぱいお届けします。
+                  </p>
+                  <dl class="profile-details">
+                    <div>
+                      <dt>誕生日</dt>
+                      <dd>8月22日</dd>
+                    </div>
+                    <div>
+                      <dt>趣味</dt>
+                      <dd>歴史探訪、カフェ巡り</dd>
+                    </div>
+                    <div>
+                      <dt>特技</dt>
+                      <dd>天気予報、乗馬</dd>
+                    </div>
+                    <div>
+                      <dt>性格</dt>
+                      <dd>
+                        おっとりしていてマイペース。お嬢様っぽい上品さがあるが、猪突猛進なところがあり周囲を惹きつける愛されキャラ。
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
+              </article>
+              <article class="character-profile chika">
+                <div class="profile-visual">
+                  <img
+                    src="../assets/otawara-chika.png"
+                    alt="大田原市のキャラクター、大俵ちか。弓を持つ巫女姿の人物"
+                    loading="lazy"
+                  />
+                </div>
+                <span class="region-label">大田原市</span>
+                <h3>大俵ちか</h3>
+                <details class="profile-more">
+                  <summary>プロフィールを見る</summary>
+                  <p>
+                    大田原市の歴史を宿す守護少女。明るく一本気な性格で、一矢必中の精神を持つ努力家。地元名産の「お米」と「鮎の塩焼き」が大好物！「とうがらしソフト」を食べてるときは我を忘れて夢中になる。大俵のように皆に福を届けるため大田原市の魅力を元気に発信中。
+                  </p>
+                  <dl class="profile-details">
+                    <div>
+                      <dt>誕生日</dt>
+                      <dd>7月12日</dd>
+                    </div>
+                    <div>
+                      <dt>趣味</dt>
+                      <dd>グルメ旅、コスプレ、鮎釣り</dd>
+                    </div>
+                    <div>
+                      <dt>特技</dt>
+                      <dd>効きとうがらし、早起き</dd>
+                    </div>
+                    <div>
+                      <dt>性格</dt>
+                      <dd>
+                        明るく一本気な努力家。打ち込みやすい反面回りが見えなくなる。
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
+              </article>
             </div>
-            <span class="region-label">那須塩原市</span>
-            <h3>狩野みるく</h3>
-            <details class="profile-more">
-              <summary>プロフィールを見る</summary>
-              <p>
-                自然豊かで生乳生産量本州一を誇る那須塩原市の守護ガール。牧場のミルクシェイクやチーズケーキ、ヤシオマスのお寿司が好物でどこにでも一人で出掛けてしまうアウトドア派。地元で2年に一度開催される花火大会をはじめ毎年恒例の多くのイベントを楽しみに日々の活動をしています。食や自然の魅力を全力で発信していきます。
-              </p>
-              <dl class="profile-details">
-                <div>
-                  <dt>誕生日</dt>
-                  <dd>9月17日</dd>
-                </div>
-                <div>
-                  <dt>趣味</dt>
-                  <dd>イベント巡り、キャンプ、お花観賞</dd>
-                </div>
-                <div>
-                  <dt>特技</dt>
-                  <dd>お菓子作り、地元案内</dd>
-                </div>
-                <div>
-                  <dt>性格</dt>
-                  <dd>
-                    活発的なアウトドア派。思い立ったらどこにでも出掛けてしまう反面、計画が立てられない。明るいタイプですぐに打ち解けるので友達が多い。
-                  </dd>
-                </div>
-              </dl>
-            </details>
-          </article>
-          <article class="character-profile tsutsuji">
-            <div class="profile-visual">
-              <img
-                src="../assets/nasuno-tsutsuji.png"
-                alt="那須町のキャラクター、那須乃つつじ。扇を持った和装の人物"
-                loading="lazy"
-              />
-            </div>
-            <span class="region-label">那須町</span>
-            <h3>那須乃つつじ</h3>
-            <details class="profile-more">
-              <summary>プロフィールを見る</summary>
-              <p>
-                九尾の狐伝説や殺生石の物語が語り継がれる歴史の町、那須町の守護少女。豊かな自然が育む絶品の那須和牛や濃厚なチーズ、フレッシュな高原牛乳など美味しいものには目がないグルメ少女。雄大な那須連山の自然と歴史の魅力を温かい笑顔で元気いっぱいお届けします。
-              </p>
-              <dl class="profile-details">
-                <div>
-                  <dt>誕生日</dt>
-                  <dd>8月22日</dd>
-                </div>
-                <div>
-                  <dt>趣味</dt>
-                  <dd>歴史探訪、カフェ巡り</dd>
-                </div>
-                <div>
-                  <dt>特技</dt>
-                  <dd>天気予報、乗馬</dd>
-                </div>
-                <div>
-                  <dt>性格</dt>
-                  <dd>
-                    おっとりしていてマイペース。お嬢様っぽい上品さがあるが、猪突猛進なところがあり周囲を惹きつける愛されキャラ。
-                  </dd>
-                </div>
-              </dl>
-            </details>
-          </article>
-          <article class="character-profile chika">
-            <div class="profile-visual">
-              <img
-                src="../assets/otawara-chika.png"
-                alt="大田原市のキャラクター、大俵ちか。弓を持つ巫女姿の人物"
-                loading="lazy"
-              />
-            </div>
-            <span class="region-label">大田原市</span>
-            <h3>大俵ちか</h3>
-            <details class="profile-more">
-              <summary>プロフィールを見る</summary>
-              <p>
-                大田原市の歴史を宿す守護少女。明るく一本気な性格で、一矢必中の精神を持つ努力家。地元名産の「お米」と「鮎の塩焼き」が大好物！「とうがらしソフト」を食べてるときは我を忘れて夢中になる。大俵のように皆に福を届けるため大田原市の魅力を元気に発信中。
-              </p>
-              <dl class="profile-details">
-                <div>
-                  <dt>誕生日</dt>
-                  <dd>7月12日</dd>
-                </div>
-                <div>
-                  <dt>趣味</dt>
-                  <dd>グルメ旅、コスプレ、鮎釣り</dd>
-                </div>
-                <div>
-                  <dt>特技</dt>
-                  <dd>効きとうがらし、早起き</dd>
-                </div>
-                <div>
-                  <dt>性格</dt>
-                  <dd>
-                    明るく一本気な努力家。打ち込みやすい反面回りが見えなくなる。
-                  </dd>
-                </div>
-              </dl>
-            </details>
-          </article>
-        </div>
-        <p class="fine center">
-          キャラクター紹介は<a href="/lp/">公式紹介ページ</a
-          >の内容を掲載しています。
-        </p>
-      </section>
-      <section id="points" class="section points-section">
-        <div class="wrap">
-          <div class="section-heading">
-            <p class="eyebrow">03 / EVERY VISIT, A NEW CONNECTION</p>
-            <h2>会いに行く楽しさに、<br />ポイントもプラス。</h2>
-            <p>
-              アプリ公開後のポイント制度をご紹介。<br />新しいお店との出会いを、もっと楽しもう。
+            <p class="fine center">
+              プロフィールは<a href="/lp/">公式紹介ページ</a>より掲載。
             </p>
-          </div>
-          <div class="points-grid">
-            <article class="point-card">
-              <div class="point-card-top">
-                <span class="panel-dot" aria-hidden="true"></span>
-                <h3>パネル設置店</h3>
-              </div>
-              <p>通常の初回特典</p>
-              <strong>300<small>P</small></strong>
-              <p class="early-bonus">オープン前のLINE登録で <b>500P</b> に！</p>
-              <h4>その後は、各店舗1日1回100P</h4>
-              <p>
-                初回特典は1アカウントにつき1回。<br />登録特典との二重付与はありません。
-              </p>
-              <details>
-                <summary>チェックインのルール</summary>
-                <p>
-                  GPSと店頭パネルの確認を利用する予定です。初回特典獲得後は、日本時間で各店舗1日1回100P。同じ日の同一店舗で2回目以降は0Pです。別の設置店や翌日の再訪も、当日の条件に応じて100Pを獲得できます。
-                </p>
-              </details>
-            </article>
-            <article class="point-card referral-card">
-              <div class="point-card-top">
-                <span class="referral-dot" aria-hidden="true"></span>
-                <h3>GO縁紹介店</h3>
-              </div>
-              <p>各店舗の初回チェックインで</p>
-              <strong>50<small>P</small></strong>
-              <p class="early-bonus">はじめてのお店との、ご縁に。</p>
-              <h4>各紹介店で、1会員につき1回</h4>
-              <p>
-                店頭の専用QRコードでチェックイン。<br />パネルがない紹介店も、冒険の行き先に。
-              </p>
-              <details>
-                <summary>チェックインのルール</summary>
-                <p>
-                  同じ紹介店への再訪ではポイントは付きません。別の紹介店なら、そのお店の初回チェックインで50Pを獲得できます。
-                </p>
-              </details>
-            </article>
-          </div>
-          <p class="fine center">
-            ポイント機能は準備中です。利用開始の方法はアプリ公開時にご案内します。
-          </p>
+          </details>
         </div>
       </section>
       <section id="stamps" class="section wrap stamp-layout">
         <div>
-          <p class="eyebrow">04 / MEMORIES OF YOUR WALK</p>
-          <h2>巡ったぶんだけ、<br />思い出が増えていく。</h2>
-          <p class="section-intro">GO縁スタンプラリー</p>
+          <p class="eyebrow">03 / ご縁スタンプラリー</p>
+          <h2>巡って、集めて、<br />思い出を残そう！</h2>
+          <span class="content-state">開発中</span>
           <p>
-            初めて訪れた場所のスタンプを、<br />あなたの「ご縁帳」に。<br />近所のお店も、旅先の一歩も、<br />集めるほどに特別な思い出になる。
+            訪れた場所の記録が、あなただけの思い出に。<br />訪問スタンプや地域別コレクションを、<br />スタンプ帳と訪問履歴で振り返る楽しみを。
           </p>
           <p class="fine">
-            スタンプ帳・訪問記録・地域ごとの進捗表示を準備中。<br />通常のスタンプラリーは無料の基本機能として提供予定です。
+            基本スタンプラリーは無料の継続利用コンテンツとして準備中。<br />表示される達成状況は、提供開始後の実際の訪問記録と連携する予定です。
           </p>
         </div>
         <div class="stamp-book">
@@ -513,32 +735,171 @@
           <small>表示イメージです。実際の獲得記録ではありません。</small>
         </div>
       </section>
-      <section id="steps" class="section steps-section">
+      <section id="points" class="section points-section">
         <div class="wrap">
           <div class="section-heading">
-            <p class="eyebrow">HOW TO START</p>
-            <h2>冒険の準備は、公式LINEから。</h2>
+            <p class="eyebrow">ご縁ポイント</p>
+            <h2>ご縁スポットを巡って、ポイントGET！</h2>
+            <p>提供開始後、現地でチェックインして楽しもう。</p>
           </div>
-          <div class="three steps">
-            <article>
-              <span class="step-number">01</span>
-              <h3>LINEで無料先行登録</h3>
+          <div class="points-grid">
+            <article class="point-card">
+              <div class="point-card-top">
+                <span class="panel-dot" aria-hidden="true"></span>
+                <h3>パネル設置店</h3>
+              </div>
+              <p>会員登録後、最初のパネルチェックインで</p>
+              <strong>300<small>P</small></strong>
+              <h4>2回目以降は、各設置店で1日1回100P</h4>
               <p>
-                公式LINEを友だち追加。<br />オープン前の登録特典もチェック。
+                GPSでの現地確認と、公式パネルのカメラ認識。<br />両方の確認ができたときにチェックイン。
+              </p>
+              <details>
+                <summary>ポイントのルール</summary>
+                <p>
+                  初回300Pは1アカウントにつき1回の特典です。無料会員登録特典と同一のため、別々に加算しません。初回獲得後は、日本時間で各設置店1日1回100P。同じ日の同一店舗で2回目以降は0P。別の設置店や翌日の再訪も条件に応じて100Pです。
+                </p>
+              </details>
+            </article>
+            <article class="point-card referral-card">
+              <div class="point-card-top">
+                <span class="referral-dot" aria-hidden="true"></span>
+                <h3>ご縁紹介店</h3>
+              </div>
+              <p>各店舗の初回チェックインで</p>
+              <strong>50<small>P</small></strong>
+              <h4>1会員につき、各紹介店で1回限り</h4>
+              <p>
+                店頭にある専用QRコードを読み取ってチェックイン。<br />パネルの設置は必要ありません。
+              </p>
+              <details>
+                <summary>ポイントのルール</summary>
+                <p>
+                  同じ紹介店への再訪では0P。別の紹介店なら、その店舗の初回チェックインで50Pを獲得できます。
+                </p>
+              </details>
+            </article>
+          </div>
+          <p class="fine center">
+            登録だけで300Pが付く制度ではありません。ポイント機能は提供準備中です。
+          </p>
+          <div class="center points-cta">
+            <a class="cta" href="https://lin.ee/qWDW1wz"
+              ><span class="line-label" aria-hidden="true">LINE</span
+              ><span>無料でご縁アプリを始める</span
+              ><span aria-hidden="true">→</span></a
+            ><small class="cta-note"
+              >パネル設置店で初回チェックインすると300P！</small
+            ><small class="cta-note"
+              >現在はLINEで公開案内を受付中。<br />友だち追加だけでは正式な会員登録は完了しません。</small
+            >
+          </div>
+        </div>
+      </section>
+      <section id="connect" class="section wrap">
+        <div class="section-heading">
+          <p class="eyebrow">つながる楽しみ</p>
+          <h2>誰かと話すと、<br />「好き」はもっと楽しくなる。</h2>
+        </div>
+        <div class="connection-grid">
+          <article id="hiroba" class="future-card" data-content-detail="hiroba">
+            <span class="content-icon"
+              ><svg aria-hidden="true" viewBox="0 0 26 26">
+                <use href="#icon-hiroba"></use></svg></span
+            ><span class="content-state">開発中</span>
+            <h3>ご縁ひろば</h3>
+            <h4>全国のご縁仲間とつながろう！</h4>
+            <p>
+              地域の話題、推しキャラクター、街歩きの思い出。仲間との交流や公式企画を楽しむコミュニティ。
+            </p>
+            <p class="paid-note">
+              月額480円・980円会員限定。<br />無料会員は参加できません。
+            </p>
+          </article>
+          <article id="talk" class="future-card" data-content-detail="talk">
+            <span class="content-icon"
+              ><svg aria-hidden="true" viewBox="0 0 26 26">
+                <use href="#icon-talk"></use></svg></span
+            ><span class="content-state">今後公開予定</span>
+            <h3>ご縁トーク</h3>
+            <h4>好きなキャラクターと、もっと身近に。</h4>
+            <p>
+              ご縁を感じる会話やメッセージを楽しむ、新しいコミュニケーション体験を構想中。
+            </p>
+            <p class="content-note">
+              会話の仕組み・料金・利用条件は未確定です。現在利用できる会話サービスではありません。
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="entertainment" class="section entertainment-section">
+        <div class="wrap">
+          <div class="section-heading">
+            <p class="eyebrow">毎日の小さな、お楽しみ。</p>
+            <h2>街歩きのない日にも、<br />新しいワクワクを。</h2>
+            <p>
+              こちらは開発・企画中のコンテンツです。<br />提供時期と無料・有料の利用範囲は、決まり次第ご案内します。
+            </p>
+          </div>
+          <div class="future-grid">
+            <article id="alarm" class="future-card" data-content-detail="alarm">
+              <span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-alarm"></use></svg></span
+              ><span class="content-state">今後公開予定</span>
+              <h3>ご縁アラーム</h3>
+              <h4>好きなキャラクターと、素敵な一日の始まりを！</h4>
+              <p>
+                キャラクターの演出で、一日の始まりを楽しく。音声や通知の仕組みを検討しています。端末の状態によって動作が制限される場合があります。
+              </p>
+              <p class="content-note">
+                演出・音声・通知方式・利用条件は検討中です。
               </p>
             </article>
-            <article>
-              <span class="step-number">02</span>
-              <h3>オープンのお知らせを受け取る</h3>
+            <article
+              id="wallpaper"
+              class="future-card"
+              data-content-detail="wallpaper"
+            >
+              <span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-wallpaper"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁まちうけ</h3>
+              <h4>スマホを、あなたの推し色に！</h4>
               <p>
-                只今アプリは準備中です。<br />利用開始のご案内をLINEでお届け。
+                お気に入りのキャラクターや、季節のデザインをスマートフォンに。配布内容と無料・有料の範囲は、決まり次第ご案内します。
+              </p>
+              <p class="content-note">
+                既存の壁紙機能をもとに、配布内容・利用条件を準備中です。
               </p>
             </article>
-            <article>
-              <span class="step-number">03</span>
-              <h3>まちへ、ご縁を探しに</h3>
+            <article id="gacha" class="future-card" data-content-detail="gacha">
+              <span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-gacha"></use></svg></span
+              ><span class="content-state">今後公開予定</span>
+              <h3>ご縁がちゃ</h3>
+              <h4>何が出るかは、お楽しみ！</h4>
               <p>
-                公開後はGO縁マップでスポットを探して、<br />街歩きの冒険へ出かけよう。
+                キャラクターやデジタルアイテムとの新しい出会いを楽しむ構想。景品・確率・必要ポイント・利用回数・料金は決まっていません。
+              </p>
+              <p class="content-note">
+                デジタルアイテムとの出会いを楽しむ構想です。内容・利用条件は未確定です。
+              </p>
+            </article>
+            <article id="drama" class="future-card" data-content-detail="drama">
+              <span class="content-icon"
+                ><svg aria-hidden="true" viewBox="0 0 26 26">
+                  <use href="#icon-drama"></use></svg></span
+              ><span class="content-state">今後公開予定</span>
+              <h3>ご縁ドラマ</h3>
+              <h4>キャラクターと楽しむ、ご縁の物語！</h4>
+              <p>
+                キャラクターが登場する動画や物語を通じて、街や人とのご縁に出会おう。公開エピソードは準備中です。
+              </p>
+              <p class="content-note">
+                物語やエピソードの公開を予定しています。現在公開中のドラマはありません。
               </p>
             </article>
           </div>
@@ -549,77 +910,100 @@
           <span>♡</span><span>✉</span><span>♡</span>
         </div>
         <div>
-          <p class="eyebrow">100万ありがとうの輪プロジェクト</p>
-          <h2>あなたの「ありがとう」が、<br />新しいご縁をつないでいく。</h2>
+          <p class="eyebrow">全国100万ありがとうの輪</p>
+          <h2>ありがとうで、日本をつなごう！</h2>
           <p>
-            家族、友達、お世話になったお店、旅先で出会った人へ。<br />感謝の気持ちを届ける輪を、日本全国へ。
+            人と人、人と街、お店とお客様。<br />大切な人へ感謝を届け、仲間と応援する。<br />ご縁アプリは、新しいご縁を広げるプロジェクトです。
           </p>
           <p class="fine">
-            目標は全国100万のありがとう。実際の投稿数ではありません。<br />ありがとうレターなどの機能は、提供内容を準備中です。
+            全国100万のありがとうを目指します。目標数であり、利用実績ではありません。<br />ありがとうを届ける機能は提供内容を準備中です。
           </p>
         </div>
       </section>
       <section id="plans" class="section plans-section">
         <div class="wrap">
           <div class="section-heading">
-            <p class="eyebrow">START FREE. ENJOY YOUR WAY.</p>
-            <h2>まずは無料で。<br />楽しみ方は、あなたのペースで。</h2>
-            <p>有料プランは希望者のみ。自動で切り替わることはありません。</p>
+            <p class="eyebrow">まずは無料で始めよう！</p>
+            <h2>基本機能はずっと無料。<br />楽しみ方は、あなたのペースで。</h2>
+            <p>入会金0円。有料プランへの加入は希望者のみです。</p>
           </div>
           <div class="three plans">
             <article class="plan-card free">
               <span class="recommended">はじめての方はこちら</span>
               <h3>無料会員</h3>
               <strong>0<small>円</small></strong>
-              <p class="plan-tagline">街歩きの冒険は、ずっと無料！</p>
+              <p class="plan-tagline">基本機能はずっと無料！</p>
               <ul>
-                <li>GO縁マップ・スポット検索</li>
-                <li>店舗紹介・紹介動画の閲覧</li>
-                <li>チェックイン・ポイント</li>
-                <li>スタンプ帳・マイご縁帳</li>
-                <li>通常カード収集（提供準備中）</li>
-                <li>基本デジタル会員証</li>
+                <li>ご縁マップ・店舗紹介ページ</li>
+                <li>店舗紹介動画の閲覧</li>
+                <li>基本キャラクターカード収集</li>
+                <li>基本スタンプラリー</li>
+                <li>チェックイン・ポイント獲得</li>
+                <li>基本会員証</li>
               </ul>
-              <a class="cta" href="https://lin.ee/qWDW1wz"
-                ><span class="line-label" aria-hidden="true">LINE</span
-                ><span>LINEで無料先行登録</span
-                ><span aria-hidden="true">→</span></a
-              ><small class="cta-note"
-                >アプリオープンはLINEでお知らせします。</small
-              >
+              <span class="content-state">各機能は提供開始後に利用可能</span>
             </article>
             <article class="plan-card">
-              <span class="plan-label">もっと楽しみたい方へ</span>
+              <span class="plan-label">もっとご縁を楽しもう！</span>
               <h3>応援会員</h3>
               <strong>480<small>円 / 月・税込</small></strong>
-              <p class="plan-tagline">GO縁仲間と、楽しさを共有。</p>
-              <p>無料会員の機能に加えて</p>
+              <p>無料会員の全機能に加えて</p>
               <ul>
-                <li>GO縁コミュニティ参加</li>
+                <li>ご縁ひろば参加</li>
                 <li>会員限定コンテンツ</li>
-                <li>特別ボイス・壁紙</li>
-                <li>対象グッズの現地受取予約</li>
+                <li>特別なキャラクターコンテンツ</li>
+                <li>現行の応援会員向け特典</li>
               </ul>
               <span class="status">特典の提供内容は準備中</span>
             </article>
             <article class="plan-card">
-              <span class="plan-label">未来を一緒につくる方へ</span>
+              <span class="plan-label">未来を一緒につくろう！</span>
               <h3>共創会員</h3>
               <strong>980<small>円 / 月・税込</small></strong>
-              <p class="plan-tagline">ご縁ガールの未来を、一緒に。</p>
-              <p>応援会員の機能に加えて</p>
+              <p>応援会員の全機能に加えて</p>
               <ul>
+                <li>ご縁ひろば参加</li>
                 <li>新企画への投票</li>
-                <li>共同企画への参加</li>
-                <li>共創会員向けコンテンツ</li>
-                <li>公式活動への参加</li>
+                <li>共同企画</li>
+                <li>現行の共創会員向け特典</li>
               </ul>
               <span class="status">企画・参加機能は準備中</span>
             </article>
           </div>
           <p class="fine center">
-            上記はアプリ公開後の提供予定です。提供開始の詳細は公式LINEでご案内します。<br />GO縁コミュニティは月額480円・980円の有料会員限定。無料会員は参加できません。
+            ご縁トーク・ご縁アラーム・ご縁まちうけ・ご縁がちゃ・ご縁ドラマの<br />料金・利用条件は未確定です。上記プランへの提供を約束するものではありません。
           </p>
+        </div>
+      </section>
+      <section id="steps" class="section steps-section">
+        <div class="wrap">
+          <div class="section-heading">
+            <p class="eyebrow">HOW TO START</p>
+            <h2>ご縁アプリを楽しむ、3ステップ。</h2>
+          </div>
+          <div class="three steps">
+            <article>
+              <span class="step-number">01</span>
+              <h3>無料会員登録</h3>
+              <p>
+                現在はLINEで公開案内を受付中。<br />公開後、案内する正式な登録画面から手続きします。
+              </p>
+            </article>
+            <article>
+              <span class="step-number">02</span>
+              <h3>好きなコンテンツを見つける</h3>
+              <p>
+                地図、カード、スタンプラリー。<br />提供が始まった楽しみ方から選ぼう。
+              </p>
+            </article>
+            <article>
+              <span class="step-number">03</span>
+              <h3>ご縁アプリを楽しむ！</h3>
+              <p>
+                街歩きやキャラクターとの出会いを楽しみ、<br />新しいご縁を広げよう。
+              </p>
+            </article>
+          </div>
         </div>
       </section>
       <section id="faq" class="section wrap faq">
@@ -628,76 +1012,75 @@
           <h2>はじめる前に、ちょっと確認。</h2>
         </div>
         <details>
-          <summary>今すぐアプリを利用できますか？</summary>
+          <summary>ご縁アプリは、もう使えますか？</summary>
           <p>
-            只今アプリは準備中です。公式LINEで無料先行登録を受け付けています。アプリオープンはLINEでお知らせします。
+            只今アプリは準備中です。各コンテンツに「開発中」「今後公開予定」を表示しています。公開日は未定で、アプリオープンはLINEでお知らせします。
           </p>
         </details>
         <details>
-          <summary>先行登録は無料ですか？</summary>
+          <summary>LINEの友だち追加で会員登録が完了しますか？</summary>
           <p>
-            はい。公式LINEの友だち追加による先行登録は無料です。有料プランへの加入は希望者のみです。
+            いいえ。現在のLINEボタンは公開案内を受け取るためのものです。友だち追加だけで正式な会員登録は完了しません。公開後、正式な登録画面と利用開始の手順をご案内します。
           </p>
         </details>
         <details>
-          <summary>オープン前の登録特典は？</summary>
+          <summary>初回300Pは、いつもらえますか？</summary>
           <p>
-            オープン前にLINEで先行登録すると、通常300Pの初回特典が500Pになります。利用開始と特典の受け取り方は、アプリ公開時にLINEでご案内します。
+            提供開始後、無料会員登録を済ませ、パネル設置店で最初にチェックインしたときに獲得します。会員1人につき1回。登録だけで300Pが付くものではなく、会員登録特典と初回パネル特典は同じものです。
           </p>
         </details>
         <details>
-          <summary>GO縁マップには、どんなお店が載りますか？</summary>
+          <summary>その後のチェックインでもポイントをもらえますか？</summary>
           <p>
-            パネル設置店とGO縁紹介店の両方が掲載対象です。お店・寺社・ホテル・観光施設など、関東・東北13都県から全国への展開を目指しています。
+            初回特典の後は、パネル設置店ごとに日本時間の1日1回100P。同日の同一店舗で2回目以降は0Pです。紹介店は各店舗の初回のみ50Pで、同じ紹介店への再訪では0Pです。
           </p>
         </details>
         <details>
-          <summary>ポイントはどうやって集めますか？</summary>
+          <summary>9つのコンテンツは、全部無料ですか？</summary>
           <p>
-            アプリ公開後、パネル設置店では位置情報とパネルの確認、紹介店では店頭QRコードでチェックインする予定です。初回特典獲得後の設置店は各店舗1日1回100P。紹介店は会員1人につき各店舗初回のみ50Pで、同じ紹介店への再訪は0Pです。
+            ご縁マップ・基本カード収集・基本スタンプラリーなどの基本機能は無料の設計です。ご縁ひろばは月額480円・980円会員限定。ご縁トーク・アラーム・まちうけ・がちゃ・ドラマの料金や利用条件は未確定です。
           </p>
         </details>
         <details>
-          <summary>カードは無料会員でも集められますか？</summary>
+          <summary>カードは今すぐ獲得できますか？</summary>
           <p>
-            通常カードは無料会員も収集できる設計です。現在は準備中で、掲載カードはイメージです。獲得できるカードと条件は、サービス提供時にご案内します。
+            現在はデザインのプレビューをご覧いただけます。カード収集・獲得条件は準備中で、掲載画像はイメージです。
           </p>
         </details>
         <details>
-          <summary>有料会員にならないと遊べなくなりますか？</summary>
+          <summary>有料プランに自動で切り替わりますか？</summary>
           <p>
-            いいえ。街歩きの基本機能はずっと無料の設計です。GO縁コミュニティは応援会員（月額480円）・共創会員（月額980円）限定で、無料会員は参加できません。
+            自動で切り替わることはありません。有料プランへの加入は希望者のみです。未提供の特典は、提供開始時に内容をご案内します。
           </p>
         </details>
         <details>
-          <summary>位置情報は、ほかの人にも見えますか？</summary>
+          <summary>ご縁ガールとご縁アプリは、違うものですか？</summary>
           <p>
-            ほかの会員に現在地を公開する設計ではありません。位置情報は利用者の許可を得て使用します。詳しい取り扱いは提供開始時の案内とプライバシーポリシーをご確認ください。
+            ご縁ガールはプロジェクト名・キャラクターブランド。ご縁アプリは、9つのコンテンツを紹介するアプリ全体の正式名称です。公式ロゴには「GO!!縁アプリ」と表記されています。
           </p>
         </details>
       </section>
       <section id="join" class="section closing">
         <div class="wrap center">
-          <span class="pill">LINEで無料先行登録</span>
-          <h2>次のおでかけが、<br />ちょっと楽しみになる。</h2>
-          <p>街を歩こう。ご縁を集めよう。</p>
+          <span class="pill">新しいご縁は、ここから。</span>
+          <h2>毎日に、ひとつ。<br />ワクワクするご縁を。</h2>
+          <p>地図も、カードも、スタンプも、仲間との交流も。</p>
           <div class="closing-reward">
-            <span>オープン前の登録特典</span
-            ><strong
-              >通常 <s>300P</s> <span aria-hidden="true">→</span>
-              <b>500P</b></strong
-            >
+            <span>提供開始後・無料会員の初回特典</span
+            ><strong>初回 <b>300P</b> プレゼント！</strong
+            ><small>パネル設置店で最初にチェックインすると獲得。</small>
           </div>
           <a class="cta" href="https://lin.ee/qWDW1wz"
             ><span class="line-label" aria-hidden="true">LINE</span
-            ><span>LINEで無料先行登録</span><span aria-hidden="true">→</span></a
-          ><small class="cta-note"
-            >アプリオープンはLINEでお知らせします。</small
+            ><span>無料でご縁アプリを始める</span
+            ><span aria-hidden="true">→</span></a
           >
           <p class="free-note">
-            只今アプリは準備中です。登録無料・有料プランは希望者のみ。
+            入会金0円・基本機能ずっと無料<br />有料プランへの加入は希望者のみ
           </p>
-          <a class="official-line-badge" href="https://lin.ee/qWDW1wz"
+          <small class="cta-note"
+            >現在はLINEで公開案内を受付中。<br />友だち追加だけでは正式な会員登録は完了しません。</small
+          ><a class="official-line-badge" href="https://lin.ee/qWDW1wz"
             ><img
               src="https://scdn.line-apps.com/n/line_add_friends/btn/ja.png"
               alt="公式LINEを友だち追加"
@@ -709,16 +1092,16 @@
       </section>
     </main>
     <footer class="site-footer wrap">
-      <a href="/touch/" aria-label="GO!!縁アプリ"
+      <a href="/touch/" aria-label="ご縁アプリ"
         ><img
-          src="../assets/touch/goen-app-logo.webp"
-          alt="GO!!縁アプリ GOENGIRL PROJECT"
-          width="1100"
-          height="381"
           class="app-logo"
+          src="../assets/touch/goen-app-logo-source.jpg"
+          alt="GO!!縁アプリ 公式ロゴ ©GOENGIRL PROJECT"
+          width="1717"
+          height="916"
           decoding="async"
       /></a>
-      <p>見つける。巡る。集める。つながる。</p>
+      <p>ご縁アプリ｜ご縁ガールプロジェクト</p>
       <nav aria-label="フッターメニュー">
         <a href="../privacy.html">プライバシーポリシー</a
         ><a href="../contract-terms.html">利用規約</a
@@ -728,10 +1111,11 @@
       <small>© GOENGIRL PROJECT</small>
     </footer>
     <div class="floating-cta-bar">
-      <span>オープン前登録で <b>500P</b></span
+      <span>会員登録後、初回パネルチェックインで <b>300P</b></span
       ><a class="cta" href="https://lin.ee/qWDW1wz"
         ><span class="line-label" aria-hidden="true">LINE</span
-        ><span>LINEで無料先行登録</span><span aria-hidden="true">→</span></a
+        ><span>無料でご縁アプリを始める</span
+        ><span aria-hidden="true">→</span></a
       >
     </div>
     <dialog id="card-preview" aria-labelledby="preview-title">
@@ -742,7 +1126,7 @@
       >
         閉じる ×
       </button>
-      <h2 id="preview-title">キャラクターカード</h2>
+      <h2 id="preview-title">ご縁キャラクターカード</h2>
       <div id="preview-content"></div>
       <p>※カード画像はイメージです。</p>
     </dialog>
