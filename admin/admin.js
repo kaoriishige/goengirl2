@@ -1312,6 +1312,7 @@ function setupEventListeners() {
 
   // Open New Company Modal (Reset to completely empty)
   function openNewCompanyModal() {
+    window.companyPanelReference?.reset();
     const modalEl = document.getElementById("modal-company");
     const formEl = document.getElementById("form-company");
     if (!modalEl) {
@@ -1600,7 +1601,7 @@ function setupEventListeners() {
 
   // Form Submit Handler
   if (formCompany) {
-    formCompany.addEventListener("submit", (e) => {
+    formCompany.addEventListener("submit", async (e) => {
       e.preventDefault();
 
       // 包括的バリデーション（未入力項目の表示・誘導）
@@ -1608,7 +1609,17 @@ function setupEventListeners() {
         return;
       }
 
-      const editId = document.getElementById("company-edit-id").value;
+      const reference = window.companyPanelReference;
+      const uploadReference = reference?.selected();
+      const submitButton = document.getElementById("btn-submit-company");
+      if (submitButton.disabled) return;
+      if (uploadReference) {
+        try { reference.validate(); }
+        catch (error) { alert(error.message); return; }
+      }
+      const editField = document.getElementById("company-edit-id");
+      const editId = editField.value;
+      let savedId = editId;
       const charName = charInput.value.trim();
       const panelTypeVal = document.getElementById("form-company-panel").value.trim();
       const panelLocationVal = document.getElementById("form-company-panel-location").value.trim();
@@ -1756,6 +1767,7 @@ function setupEventListeners() {
         const existingNums = store.data.companies.map(c => parseInt(c.id.replace(/\D/g, ""), 10)).filter(n => !isNaN(n));
         const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 1;
         const newId = "C" + String(maxNum + 1).padStart(3, "0");
+        savedId = newId;
         
         // deletedIds に万一含まれていた場合は解除
         try {
@@ -1851,6 +1863,21 @@ function setupEventListeners() {
       }
 
       store.save();
+      if (uploadReference) {
+        editField.value = savedId;
+        submitButton.disabled = true;
+        try {
+          await reference.save(savedId);
+        } catch (error) {
+          renderAll();
+          document.getElementById("company-reference-status").textContent =
+            "店舗情報は保存されました。完成パネルは未登録です。 " + error.message;
+          alert("店舗情報は保存されました。完成パネルの登録は再試行してください。 " + error.message);
+          return;
+        } finally {
+          submitButton.disabled = false;
+        }
+      }
       closeModal();
       renderAll();
 
@@ -2192,6 +2219,7 @@ function copyPartnerInviteUrl(companyId) {
 window.copyPartnerInviteUrl = copyPartnerInviteUrl;
 
 function editCompany(id) {
+  window.companyPanelReference?.reset();
   if (typeof clearCompanyFormErrors === "function") clearCompanyFormErrors();
   const c = store.data.companies.find(item => item.id === id);
   if (!c) return;

@@ -547,14 +547,17 @@ export function createApi({
           if (a[0] < b[0]+b[2] && b[0] < a[0]+a[2] &&
               a[1] < b[1]+b[3] && b[1] < a[1]+a[3])
             fail("二つのロゴ範囲が重ならないよう指定してください");
-          if ((await repo.get("map_store_settings/" + sid))?.storeType !== "panel")
-            fail("同じ店舗IDをご縁マップの設置店として先に登録してください", 409);
+          const current = await repo.get("map_store_settings/" + sid);
+          if (current ? current.storeType !== "panel" : !(await repo.get("stores/" + sid)))
+            fail("店舗台帳の同期後に完成パネルを登録してください", 409);
           const {object,digest} = await panelWriter(sid, bytes, match[1]);
           await repo.atomic(async tx => {
             const settings = await tx.get("map_store_settings/" + sid);
-            if (settings?.storeType !== "panel") fail("設置店設定が変更されました", 409);
+            if (settings && settings.storeType !== "panel") fail("設置店設定が変更されました", 409);
+            if (!settings && !(await tx.get("stores/" + sid))) fail("店舗台帳に店舗がありません", 409);
             tx.set("map_store_settings/" + sid, {
-              ...settings, panelObject: object, panelHash: digest, logoRegions: regions,
+              ...(settings || { sourceCollection: "stores", storeType: "panel", status: "draft", videoCount: 0 }),
+              panelObject: object, panelHash: digest, logoRegions: regions,
             });
             await audit(tx, c, "register_panel_reference", sid, at);
           });
