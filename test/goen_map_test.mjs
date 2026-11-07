@@ -681,3 +681,22 @@ test("referral ledger QR email is admin-only, atomic and usable without a map pi
   assert.equal((await checkin()).body.awardedPoints, 50);
   assert.equal((await checkin()).body.awardedPoints, 0);
 });
+
+test("direct panel check-in requires both nearby GPS and a matched panel", async () => {
+  const { repo, call } = setup({
+    now: () => now,
+    panelVerifier: async image => ({ verified: image === "matched" }),
+  });
+  await ready(repo);
+  const path = "map_store_settings/DEMO_0";
+  const setting = await repo.get(path);
+  repo.docs.set(path, { ...setting, panelObject: "test-panel" });
+  const gps = { latitude: setting.latitude, longitude: setting.longitude, accuracy: 10, timestamp: now };
+  const checkin = (image, position = gps) => call("/checkin", {
+    method: "POST", token: "member", body: { gps: position, image },
+  });
+  assert.equal((await checkin("matched", { ...gps, latitude: 0 })).status, 422);
+  assert.equal((await checkin("wrong")).status, 422);
+  assert.equal((await checkin("matched")).body.awardedPoints, 300);
+  assert.equal((await checkin("matched")).body.awardedPoints, 0);
+});

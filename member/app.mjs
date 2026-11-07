@@ -36,7 +36,8 @@ async function refreshRewards() {
  const gallery = $("#earned-wallpapers");
  const setBalance = value => balances.forEach(node => { node.textContent = value; });
  if (!user) {
-  setBalance("ログインして表示");
+  setBalance("0P");
+  $("#checkin-balance-hint").hidden = false;
   status.textContent = "ログインして表示";
   gallery.replaceChildren();
   return;
@@ -51,6 +52,7 @@ async function refreshRewards() {
   if (requestId !== rewardsRequest) return;
   if (!Number.isFinite(data.points)) throw new Error("ポイント残高を確認できませんでした。");
   setBalance(data.points.toLocaleString("ja-JP") + "P");
+  $("#checkin-balance-hint").hidden = true;
   gallery.replaceChildren();
   for (const stamp of data.stamps || []) {
    const wallpaper = stamp.wallpaper;
@@ -66,6 +68,7 @@ async function refreshRewards() {
  } catch {
   if (requestId !== rewardsRequest) return;
   setBalance("取得できませんでした");
+  $("#checkin-balance-hint").hidden = true;
   status.textContent = "獲得した壁紙を取得できませんでした。";
   gallery.replaceChildren();
  }
@@ -147,6 +150,65 @@ function renderCommunityGate(){const locked=!state||state.plan==="free";$("#comm
 async function loadCommunity(){renderCommunityGate();if(!state||state.plan==="free")return;try{const result=await request("/community"),box=$("#community-posts");box.replaceChildren();if(!result.posts.length)box.append(el("p","まだ投稿はありません。最初のご縁を共有してみましょう。",{class:"hint"}));for(const p of result.posts){const article=el("article",undefined,{class:"community-post"});article.append(el("small",p.author+" ｜ "+new Date(p.createdAt).toLocaleString("ja-JP")),el("p",p.text));box.append(article);}}catch(e){notice(e.message);}}
 $("#community-form").onsubmit=async e=>{e.preventDefault();try{await request("/community",{method:"POST",body:{text:$("#community-text").value,agreed:$("#community-agreed").checked}});$("#community-text").value="";await loadCommunity();}catch(err){notice(err.message);}};
 $("#login").onclick=login;$("#billing-portal").onclick=portal;$("#refresh-state").onclick=refresh;$("#image-close").onclick=()=>$("#image-dialog").close();
+const panelPhoto = $("#member-panel-photo");
+const checkinButton = $("#member-checkin");
+const checkinStatus = $("#member-checkin-status");
+checkinButton.onclick = () => {
+ if (!currentUser) {
+  checkinStatus.textContent = "会員ログイン後に、もう一度チェックインを押してください。";
+  $("#login").focus();
+  return;
+ }
+ checkinStatus.textContent = "店頭パネル全体とロゴが入るように撮影してください。";
+ panelPhoto.click();
+};
+panelPhoto.onchange = async () => {
+ const file = panelPhoto.files[0];
+ if (!file || !currentUser) return;
+ const user = currentUser;
+ const generation = authGeneration;
+ checkinButton.disabled = true;
+ $("#member-checkin-wallpaper").hidden = true;
+ try {
+  if (file.size > 12000000) throw new Error("写真は12MB以下で撮影してください。");
+  checkinStatus.textContent = "現在地を取得しています…";
+  if (!navigator.geolocation) throw new Error("このブラウザーでは位置情報を取得できません。");
+  const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
+   resolve, () => reject(new Error("位置情報を許可し、店頭で再度お試しください。")),
+   { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+  ));
+  const { latitude, longitude, accuracy } = position.coords;
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("写真を読み込めません。撮影し直してください。"); });
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const token = await user.getIdToken();
+  if (generation !== authGeneration) return;
+  checkinStatus.textContent = "現在地と登録パネルを照合しています…";
+  const response = await fetch("/api/goen-map/checkin", {
+   method: "POST",
+   headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+   body: JSON.stringify({
+    gps: { latitude, longitude, accuracy, timestamp: position.timestamp },
+    image: canvas.toDataURL("image/jpeg", 0.78),
+   }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "チェックインできませんでした。");
+  if (generation !== authGeneration) return;
+  checkinStatus.textContent = result.duplicate ? "この店舗では本日チェックイン済みです。" : result.awardedPoints + "Pを獲得しました！";
+  $("#member-checkin-wallpaper").hidden = !result.wallpaperAwarded;
+  refreshRewards();
+ } catch (error) {
+  if (generation === authGeneration) checkinStatus.textContent = error.message;
+ } finally {
+  panelPhoto.value = "";
+  checkinButton.disabled = false;
+ }
+};
 window.addEventListener("hashchange",showView);
 window.addEventListener("pageshow",event=>{if(event.persisted)refreshRewards();});
 for(const select of [$("#talk-character"),$("#alarm-character")])for(const c of CHARACTERS)select.append(el("option",c.name,{value:c.name}));
@@ -157,7 +219,7 @@ async function setupAuth(){
  if(!auth){notice("ログイン接続を読み込めません。再読み込みしてください。");return;}
  auth.onAuthStateChanged(async user=>{authGeneration++;currentUser=user;state=null;alarmEnabled=false;sounded.clear();$("#chat-messages").replaceChildren(el("p","好きなキャラクターを選んで、話しかけてみよう。",{class:"chat-guide"}));$("#community-posts").replaceChildren();renderState();$("#earned-wallpapers").replaceChildren();
  $("#earned-wallpaper-status").textContent=user?"確認中":"ログインして表示";
- document.querySelectorAll("[data-point-balance]").forEach(node=>{node.textContent=user?"確認中":"ログインして表示";});
+ document.querySelectorAll("[data-point-balance]").forEach(node=>{node.textContent=user?"確認中":"0P";});
  refreshRewards();if(user)await refresh();if(currentView==="hiroba")loadCommunity();});
 }
 setupAuth();

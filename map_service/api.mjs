@@ -7,6 +7,7 @@ import {
   REGIONS,
   videoInput,
   validateGps,
+  distance,
   safeWallpaperUrl,
   award,
 } from "./domain.mjs";
@@ -573,9 +574,10 @@ export function createApi({
         if (!checkinsEnabled)
           fail("チェックインは現地検証が完了するまで停止中です", 503);
         const body = await req.json(),
-          sid = id(body.storeId),
-          store = await getStore(sid);
-        if (!publicStore(store, { allowQrOnly: true })) fail("店舗は公開されていません", 404);
+          directPanel = body.storeId === undefined,
+          sid = directPanel ? null : id(body.storeId),
+          store = directPanel ? null : await getStore(sid);
+        if (!directPanel && !publicStore(store, { allowQrOnly: true })) fail("店舗は公開されていません", 404);
         const at = now(),
           rateId = hash(c.sub + "|" + Math.floor(at / 60000));
         await repo.atomic(async (tx) => {
@@ -587,6 +589,32 @@ export function createApi({
             expiresAt: new Date(at + 3600000).toISOString(),
           });
         });
+        if (directPanel) {
+          if (!panelVerifier) fail("パネル認識は準備中です", 503);
+          if (typeof body.image !== "string" || body.image.length > 1200000)
+            fail("撮影画像のサイズを確認してください", 413);
+          const gps = body.gps;
+          validateGps(gps, gps || {}, at);
+          const candidates = (await allSettings())
+            .filter(setting => setting.storeType === "panel" &&
+              setting.status === "published" && setting.checkinEnabled &&
+              setting.panelObject && setting.panelHash && safeWallpaperUrl(setting.wallpaperUrl) &&
+              Number.isFinite(setting.latitude) && Number.isFinite(setting.longitude) &&
+              gps.accuracy <= Math.min(setting.maxAccuracy || 100, 150) &&
+              distance(gps, setting) <= Math.min(setting.radius || 100, 250))
+            .sort((a, b) => distance(gps, a) - distance(gps, b));
+          if (!candidates.length) fail("付近にチェックイン可能な設置店が見つかりません", 422);
+          for (const candidate of candidates.slice(0, 3)) {
+            const nearby = await canonical(repo, candidate.id);
+            if (!publicStore(nearby) || !nearby.checkinEnabled || nearby.panelHash !== candidate.panelHash) continue;
+            validateGps(gps, nearby, at);
+            if (!(await panelVerifier(body.image, nearby)).verified) continue;
+            return json(await award(repo, {
+              uid: c.sub, storeId: candidate.id, method: "panel", now: at, expectedHash: nearby.panelHash,
+            }));
+          }
+          fail("パネルを確認できません。店頭で全体とロゴを撮影し直してください", 422);
+        }
         if (store.storeType === "referral") {
           if (!qrMatches(body.qrToken, store.qrHash))
             fail("QRコードが無効です。店頭のコードを読み取ってください", 403);
