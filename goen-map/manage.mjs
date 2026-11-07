@@ -24,6 +24,7 @@ async function sources(append = false) {
     button.style.margin = "5px";
     button.onclick = () =>
       run(async () => {
+        form.elements.wallpaperUrl.value = "";
         form.elements.storeId.value = s.storeId;
         form.elements.sourceCollection.value =
           $("#source-type").value === "panel"
@@ -132,22 +133,6 @@ $("#video-form").onsubmit = (e) => {
     await videos();
   });
 };
-async function qr(disable) {
-  const result = await api("/admin/stores/" + sid() + "/qr", {
-    method: "POST",
-    body: JSON.stringify({ disable }),
-  });
-  $("#qr-output").textContent = result.url || "QRを無効化しました。";
-  $("#qr-canvas").replaceChildren();
-  if (result.url && window.QRCode)
-    new window.QRCode($("#qr-canvas"), {
-      text: result.url,
-      width: 256,
-      height: 256,
-    });
-}
-$("#rotate-qr").onclick = () => run(() => qr(false));
-$("#disable-qr").onclick = () => run(() => qr(true));
 const panelFile = $("#panel-image-file");
 const panelCanvas = $("#panel-image-preview");
 const panelContext = panelCanvas.getContext("2d");

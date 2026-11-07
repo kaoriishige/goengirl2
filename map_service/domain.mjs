@@ -43,6 +43,13 @@ export function safeUrl(value, { media = false } = {}) {
     return "";
   }
 }
+export function safeWallpaperUrl(value) {
+  const url = safeUrl(value, {media: true});
+  if (!url) return "";
+  const parsed = new URL(url);
+  return parsed.origin === "https://goengirl.com" &&
+    /^\/assets\/.+\.(?:png|jpe?g|webp)$/i.test(parsed.pathname) ? url : "";
+}
 export function videoInput(input) {
   const u = safeUrl(input.videoUrl, { media: true });
   if (!u) fail("動画の配信元はご縁ガールまたはYouTubeを指定してください");
@@ -132,14 +139,19 @@ export async function canonical(repo, storeId) {
     canonical: record,
   };
 }
-export function publicStore(store) {
+export function publicStore(store, { allowQrOnly = false } = {}) {
+  const issued = store?.storeType === "referral" && store.referralQrIssued === true;
+  if (issued && (store.canonical?.network_status !== "ACTIVE" || store.canonical?.url_usage_consent !== true)) return null;
+  const qrOnly = allowQrOnly && issued;
   if (
     !store ||
     store.status !== "published" ||
-    !Number.isFinite(store.latitude) ||
-    !Number.isFinite(store.longitude) ||
-    Math.abs(store.latitude) > 90 ||
-    Math.abs(store.longitude) > 180
+    (!qrOnly && (
+      !Number.isFinite(store.latitude) ||
+      !Number.isFinite(store.longitude) ||
+      Math.abs(store.latitude) > 90 ||
+      Math.abs(store.longitude) > 180
+    ))
   )
     return null;
   const r = store.canonical;
@@ -175,6 +187,8 @@ export function publicStore(store) {
     characterName: store.characterName || "",
     videoCount: store.videoCount || 0,
     checkinEnabled: store.checkinEnabled === true,
+    panelReady: store.storeType === "panel" && Boolean(store.panelObject && store.panelHash && store.logoRegions?.length >= 2),
+    wallpaperReady: store.storeType === "panel" && !!safeWallpaperUrl(store.wallpaperUrl),
     cardIds: store.cardIds || [],
   };
 }
@@ -206,6 +220,11 @@ export async function award(
       (!source && !(master?.spots || []).some((s) => s.spot_id === storeId))
     )
       fail("店舗が削除されています", 409);
+    const registration = source || master?.spots?.find(spot => spot.spot_id === storeId);
+    if (method === "qr" && setting.referralQrIssued === true &&
+        (registration?.network_status !== "ACTIVE" || registration?.url_usage_consent !== true)) {
+      fail("この紹介店のチェックインは停止中です", 409);
+    }
     const userPath = "users/" + uid,
       user = (await tx.get(userPath)) || {},
       date = jstDate(now),
@@ -216,7 +235,18 @@ export async function award(
       previous = await tx.get(history),
       stampPath = "users/" + uid + "/stamp_book/" + storeId,
       stamp = await tx.get(stampPath);
-    if (previous) return { ...previous, awardedPoints: 0, duplicate: true };
+    const wallpaperUrl = method === "panel" ? safeWallpaperUrl(setting.wallpaperUrl) : "";
+    if (method === "panel" && !wallpaperUrl) fail("この店舗のチェックイン特典の壁紙は準備中です", 409);
+    const wallpaperAwarded = !!wallpaperUrl && !stamp?.wallpaper;
+    const wallpaper = wallpaperAwarded ? {
+      url: wallpaperUrl,
+      name: setting.characterName || "店舗キャラクター",
+      earnedAt: new Date(now).toISOString(),
+    } : null;
+    if (previous) {
+      if (stamp && wallpaper) tx.set(stampPath, { ...stamp, wallpaper });
+      return { ...previous, awardedPoints: 0, duplicate: true, wallpaperAwarded: !!stamp && wallpaperAwarded };
+    }
     const first = method === "panel" && !user.goenMapFirstPanelAt,
       points = method === "qr" ? 50 : first ? 300 : 100;
     const result = {
@@ -244,13 +274,15 @@ export async function award(
       ...result,
       amount: points,
     });
-    if (!stamp)
+    if (!stamp || wallpaper)
       tx.set(stampPath, {
+        ...stamp,
         uid,
         storeId,
         region: setting.region,
-        firstVisitedAt: result.verifiedAt,
+        firstVisitedAt: stamp?.firstVisitedAt || result.verifiedAt,
+        ...(wallpaper ? { wallpaper } : {}),
       });
-    return result;
+    return { ...result, wallpaperAwarded };
   });
 }

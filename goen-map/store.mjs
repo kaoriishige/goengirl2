@@ -110,14 +110,19 @@ async function start() {
       }),
     );
     root.append(videos);
+    const panelMissing = store.storeType === "panel" && store.panelReady !== true;
+    const wallpaperMissing = store.storeType === "panel" && store.wallpaperReady !== true;
     $("#checkin-status").textContent =
       pointsLabel(store) +
       "。" +
-      (!settings.checkinsEnabled || !store.checkinEnabled
+      (panelMissing
+        ? "照合用の完成パネル画像が未登録です。"
+        : wallpaperMissing ? "チェックイン特典の壁紙は準備中です。"
+        : !settings.checkinsEnabled || !store.checkinEnabled
         ? "チェックインは現地検証完了まで停止中です。"
         : "会員ログイン後に現地で操作してください。");
     $("#checkin-button").disabled =
-      !settings.checkinsEnabled || !store.checkinEnabled;
+      panelMissing || wallpaperMissing || !settings.checkinsEnabled || !store.checkinEnabled;
     $("#scan-qr").hidden =
       store.storeType !== "referral" ||
       !settings.checkinsEnabled ||
@@ -138,6 +143,9 @@ async function submit(body) {
       ? "訪問済みです。ポイントの再付与はありません。"
       : result.awardedPoints +
         "Pを獲得しました！スタンプをご縁帳に記録しました。";
+    if (result.wallpaperAwarded) {
+      $("#checkin-status").append(" 壁紙を獲得しました。 ", el("a", "獲得した壁紙を見る", {href: "/member/#wallpaper", target: "_top"}));
+    }
     qrToken = "";
   } catch (e) {
     $("#checkin-status").textContent =

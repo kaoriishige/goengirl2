@@ -27,6 +27,49 @@ async function request(path,{method="GET",body,publicRequest=false}={}){
 }
 function applyState(data){state={...(state||{}),...data};if(data.config){config=data.config;plans=config.plans;}renderState();}
 async function refresh(){if(!currentUser)return;const generation=authGeneration;try{const data=await request("/me");if(generation===authGeneration)applyState(data);}catch(e){if(generation===authGeneration)notice(e.message);}}
+let rewardsRequest = 0;
+async function refreshRewards() {
+ const requestId = ++rewardsRequest;
+ const user = currentUser;
+ const balances = document.querySelectorAll("[data-point-balance]");
+ const status = $("#earned-wallpaper-status");
+ const gallery = $("#earned-wallpapers");
+ const setBalance = value => balances.forEach(node => { node.textContent = value; });
+ if (!user) {
+  setBalance("ログインして表示");
+  status.textContent = "ログインして表示";
+  gallery.replaceChildren();
+  return;
+ }
+ try {
+  const response = await fetch("/api/goen-map/history", {
+   headers: { Authorization: "Bearer " + await user.getIdToken() },
+   cache: "no-store",
+  });
+  if (!response.ok) throw new Error("ポイント情報を取得できませんでした。");
+  const data = await response.json();
+  if (requestId !== rewardsRequest) return;
+  if (!Number.isFinite(data.points)) throw new Error("ポイント残高を確認できませんでした。");
+  setBalance(data.points.toLocaleString("ja-JP") + "P");
+  gallery.replaceChildren();
+  for (const stamp of data.stamps || []) {
+   const wallpaper = stamp.wallpaper;
+   if (!wallpaper || typeof wallpaper.url !== "string" ||
+       !wallpaper.url.startsWith("https://goengirl.com/assets/")) continue;
+   const name = wallpaper.name || "店舗キャラクター";
+   const link = el("a", undefined, { class: "character-button", href: wallpaper.url, target: "_blank", rel: "noopener" });
+   link.append(el("img", undefined, { src: wallpaper.url, alt: name, loading: "lazy" }),
+    el("strong", name), el("span", "壁紙を開く"));
+   gallery.append(link);
+  }
+  status.textContent = gallery.childElementCount ? "" : "獲得した壁紙はまだありません。";
+ } catch {
+  if (requestId !== rewardsRequest) return;
+  setBalance("取得できませんでした");
+  status.textContent = "獲得した壁紙を取得できませんでした。";
+  gallery.replaceChildren();
+ }
+}
 function renderState(){
  const plan=state?.plan||"free",policy=plans[plan];
  $("#header-plan").textContent=currentUser?(state?policy.name:"確認中"):"無料会員";
@@ -37,7 +80,7 @@ function renderState(){
  $("#alarm-counter").textContent=state?`${state.alarms.length} / ${state.alarmLimit} 件登録`:"無料：3件まで登録";
  $("#profile-name").textContent=currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
  $("#profile-plan").textContent=state?policy.name:currentUser?"会員情報の確認中":"未ログイン";
- $("#profile-status").textContent=state?"認証済みの会員情報です。ポイント・訪問記録の連携は準備中です。":"未取得のポイント・訪問実績は表示しません。";
+ $("#profile-status").textContent=state?"認証済みの会員情報です。":"ログインして会員情報を表示します。";
  $("#login").textContent=currentUser?"ログアウト":"Googleでログイン";
  $("#talk-upgrade").hidden=!state||state.talk.remaining>0;
  $("#alarm-upgrade").hidden=!state||state.alarms.length<state.alarmLimit;
@@ -52,6 +95,7 @@ function showView(){
  for(const a of document.querySelectorAll(".app-bottom a")){if(a.hash==="#"+target)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
  const frame=$("#member-map-frame");if(target==="map"&&frame.getAttribute("src")!=="../goen-map/")frame.src="../goen-map/";else if(old==="map"&&target!=="map")frame.src="about:blank";
  if(target==="hiroba")loadCommunity();
+ if(["home","profile","wallpaper","checkin"].includes(target))refreshRewards();
  window.scrollTo({top:0,behavior:"instant"});
 }
 function imageGallery(container,wallpaper=false){for(const char of CHARACTERS){const b=el("button",undefined,{class:"character-button",type:"button"});b.append(el("strong",char.name),el("img",undefined,{src:char.image,alt:char.name+"の公式キャラクター画像",loading:"lazy"}),el("span",wallpaper?"画像をプレビュー":"カードイメージを見る"));b.onclick=()=>{$("#image-title").textContent=char.name;$("#image-preview").src=char.image;$("#image-preview").alt=char.name;$("#image-dialog").showModal();};$(container).append(b);}}
@@ -104,13 +148,17 @@ async function loadCommunity(){renderCommunityGate();if(!state||state.plan==="fr
 $("#community-form").onsubmit=async e=>{e.preventDefault();try{await request("/community",{method:"POST",body:{text:$("#community-text").value,agreed:$("#community-agreed").checked}});$("#community-text").value="";await loadCommunity();}catch(err){notice(err.message);}};
 $("#login").onclick=login;$("#billing-portal").onclick=portal;$("#refresh-state").onclick=refresh;$("#image-close").onclick=()=>$("#image-dialog").close();
 window.addEventListener("hashchange",showView);
+window.addEventListener("pageshow",event=>{if(event.persisted)refreshRewards();});
 for(const select of [$("#talk-character"),$("#alarm-character")])for(const c of CHARACTERS)select.append(el("option",c.name,{value:c.name}));
 renderTiles();imageGallery("#card-gallery");imageGallery("#wallpaper-gallery",true);renderState();showView();document.body.dataset.appReady="true";
 request("/config",{publicRequest:true}).then(c=>{config=c;plans=c.plans;renderState();}).catch(()=>notice("接続状況を確認できません。マップ・画像プレビューはそのまま利用できます。"));
 async function setupAuth(){
  for(let n=0;n<100;n++){auth=window.GoenFirebase?.auth;if(auth)break;await new Promise(r=>setTimeout(r,100));}
  if(!auth){notice("ログイン接続を読み込めません。再読み込みしてください。");return;}
- auth.onAuthStateChanged(async user=>{authGeneration++;currentUser=user;state=null;alarmEnabled=false;sounded.clear();$("#chat-messages").replaceChildren(el("p","好きなキャラクターを選んで、話しかけてみよう。",{class:"chat-guide"}));$("#community-posts").replaceChildren();renderState();if(user)await refresh();if(currentView==="hiroba")loadCommunity();});
+ auth.onAuthStateChanged(async user=>{authGeneration++;currentUser=user;state=null;alarmEnabled=false;sounded.clear();$("#chat-messages").replaceChildren(el("p","好きなキャラクターを選んで、話しかけてみよう。",{class:"chat-guide"}));$("#community-posts").replaceChildren();renderState();$("#earned-wallpapers").replaceChildren();
+ $("#earned-wallpaper-status").textContent=user?"確認中":"ログインして表示";
+ document.querySelectorAll("[data-point-balance]").forEach(node=>{node.textContent=user?"確認中":"ログインして表示";});
+ refreshRewards();if(user)await refresh();if(currentView==="hiroba")loadCommunity();});
 }
 setupAuth();
 if(new URLSearchParams(location.search).get("checkout")==="success")notice("支払い結果を確認しています。会員ランクが反映されるまで少し待って「契約状況を再確認」を押してください。");

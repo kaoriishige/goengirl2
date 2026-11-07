@@ -97,6 +97,7 @@ export function main() {
       localDemo: demo,
       panelVerifier: createPanelVerifier(),
       panelWriter: cloud ? savePanelReference : undefined,
+      referralMailCollection: cloud ? process.env.GOEN_REFERRAL_MAIL_COLLECTION : undefined,
       checkinsEnabled: cloud && process.env.GOEN_MAP_CHECKINS === "enabled",
     });
   const server = makeServer({ repo, handler, serveStatic: demo });

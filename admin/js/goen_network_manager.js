@@ -1148,6 +1148,7 @@ function renderSpotsTable(spots) {
             <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openSpotDetailModal('${s.spot_id}')">
               詳細・非公開情報
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-referral-qr-mail="${escapeHtml(s.spot_id)}" data-referral-email="${escapeHtml(String(s.contact_email || s.private_info?.contact_email || '').trim())}">店頭QRをメール送信</button>
             <button class="btn btn-secondary btn-sm" style="font-size:11px; color:var(--danger);" onclick="handleSuspendSpot('${s.spot_id}')">
               掲載停止
             </button>
@@ -3646,3 +3647,33 @@ window.copyAdminNetworkInvitationLine = copyAdminNetworkInvitationLine;
 
 
 
+
+document.getElementById("tab-goen-network")?.addEventListener("click", async event => {
+  const button = event.target.closest("[data-referral-qr-mail]");
+  if (!button) return;
+  const confirmedEmail = button.dataset.referralEmail;
+  if (!confirmedEmail) { alert("台帳の連絡先メールアドレスを確認してください。"); return; }
+  if (!confirm(confirmedEmail + " に店頭用QRコードを送信しますか？")) return;
+  button.disabled = true;
+  try {
+    const user = firebase.auth().currentUser;
+    if (!user) throw new Error("管理者でログインしてください。");
+    const response = await fetch("/api/goen-map/admin/stores/" +
+      encodeURIComponent(button.dataset.referralQrMail) + "/qr-mail", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmedEmail }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "QRメールを受け付けられませんでした。");
+    const messages = {
+      SUCCESS: "この店舗にはすでに送信済みです。",
+      ERROR: "メール送信に失敗しています。運営側で配送状態を確認してください。",
+    };
+    alert(messages[result.status] || "QRメールを送信待ちに登録しました。");
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});

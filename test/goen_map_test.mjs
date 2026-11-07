@@ -646,3 +646,38 @@ test("panel image uploads require admin rights and distinct logo regions", async
   assert.equal(saved.panelHash.length, 64);
   assert.equal(writes, 1);
 });
+
+test("referral ledger QR email is admin-only, atomic and usable without a map pin", async () => {
+  let url;
+  const { repo, call } = setup({
+    referralMailCollection: "goen_referral_mail",
+    encodeReferralQr: async value => {
+      url = value;
+      return Buffer.from("test image");
+    },
+  });
+  const storeId = "SPOT_NEW";
+  const email = "shop@example.com";
+  repo.docs.set("shared_network_spots/" + storeId, {
+    name: "Example Store", contact_email: email,
+    network_status: "ACTIVE", url_usage_consent: true,
+  });
+  const path = "/admin/stores/" + storeId + "/qr-mail";
+  const send = (token, confirmedEmail = email) => call(path, {
+    method: "POST", token, body: { confirmedEmail },
+  });
+  assert.equal((await send("member")).status, 403);
+  assert.equal((await send("admin", "other@example.com")).status, 409);
+  const requests = await Promise.all([send("admin"), send("admin")]);
+  assert.deepEqual(requests.map(result => result.status), [200, 200]);
+  const [mail] = await repo.list("goen_referral_mail", { limit: 10 });
+  assert.deepEqual(mail.to, [email]);
+  assert.equal(mail.message.attachments[0].filename, "goengirl-checkin-qr.png");
+  assert.equal((await repo.list("goen_referral_mail", { limit: 10 })).length, 1);
+  assert.equal((await call("/stores/" + storeId)).status, 200);
+  assert.equal((await call("/stores")).body.stores.some(store => store.storeId === storeId), false);
+  const qrToken = new URL(url).hash.slice(4);
+  const checkin = () => call("/checkin", { method: "POST", token: "member", body: { storeId, qrToken } });
+  assert.equal((await checkin()).body.awardedPoints, 50);
+  assert.equal((await checkin()).body.awardedPoints, 0);
+});

@@ -15,10 +15,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
     <script src="/js/firebase_config.js"></script>
-    <script
-      src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
-      defer
-    ></script>
+
     <script type="module" src="manage.mjs"></script>
   </head>
   <body>
@@ -27,16 +24,16 @@
       ><a href="cards.html">カード</a><a href="/member/">会員</a>
     </header>
     <main class="content">
-      <h1>ご縁でGO!! 店舗管理</h1>
+      <h1>ご縁ガール設置店の設定</h1>
       <p class="notice">
-        既存台帳を参照して地図公開設定を管理します。紹介登録フローは変更しません。
+        設置店の地図表示と完成パネルを設定します。紹介店の店頭QRは、運営管理の紹介先台帳から送信できます。
       </p>
       <p id="manage-status" role="status">管理者認証を確認しています…</p>
       <p><a href="/admin/login.html">運営ログイン</a></p>
       <div class="controls">
         <select id="source-type">
           <option value="panel">ご縁ガール設置店の台帳</option>
-          <option value="referral">紹介先台帳</option></select
+          </select
         ><button id="load-sources">台帳を表示</button
         ><button id="more-sources" hidden>台帳を追加読み込み</button>
       </div>
@@ -50,12 +47,12 @@
         ><label
           >参照台帳<select name="sourceCollection">
             <option value="stores">stores</option>
-            <option value="shared_network_spots">shared_network_spots</option>
+
           </select></label
         ><label
           >区分<select name="storeType">
             <option value="panel">ご縁ガール設置店</option>
-            <option value="referral">紹介店</option>
+
           </select></label
         ><label
           >公開状態<select name="status">
@@ -87,7 +84,7 @@
         ><label
           >店舗の公式キャラクター画像URL<input name="characterIconUrl" /></label
         ><label>キャラクター名<input name="characterName" /></label
-        ><label>営業時間<input name="businessHours" /></label
+        ><label>チェックイン特典の壁紙URL<input name="wallpaperUrl" type="url" placeholder="https://goengirl.com/assets/…" /></label><label>営業時間<input name="businessHours" /></label
         ><label>定休日<input name="closedDays" /></label
         ><label>店舗ロゴURL<input name="logoUrl" type="url" /></label
         ><label>予約URL<input name="reservationUrl" type="url" /></label
@@ -159,16 +156,7 @@
           ><button id="revoke-editor">編集権限を解除</button>
         </div>
       </section>
-      <section>
-        <h2>紹介店QR</h2>
-        <button id="rotate-qr">QR用URLを発行・更新</button>
-        <button id="disable-qr">QRを無効化</button>
-        <p id="qr-output" class="qr-output"></p>
-        <div id="qr-canvas" aria-label="店頭用QRコード"></div>
-        <p>
-          発行したコードは店頭専用です。更新すると古いコードは無効になります。
-        </p>
-      </section>
+
       <section>
         <h2>非公開パネル登録（運営専用）</h2>
         <form id="panel-form" class="admin-form">

@@ -7,8 +7,10 @@ import {
   REGIONS,
   videoInput,
   validateGps,
+  safeWallpaperUrl,
   award,
 } from "./domain.mjs";
+import { queueReferralMail } from "./referral-mail.mjs";
 import { hash } from "./repository.mjs";
 import { verifyMember, isAdmin, canEdit } from "./auth.mjs";
 const json = (body, status = 200) =>
@@ -36,6 +38,8 @@ export function createApi({
   authenticate = verifyMember,
   panelVerifier,
   panelWriter,
+  referralMailCollection,
+  encodeReferralQr,
   checkinsEnabled = false,
   now = Date.now,
   localDemo = false,
@@ -148,13 +152,13 @@ export function createApi({
         return json({ stores: items });
       }
       if (method === "GET" && path[0] === "stores" && path.length === 2) {
-        const s = publicStore(await getStore(id(path[1])));
+        const s = publicStore(await getStore(id(path[1])), { allowQrOnly: true });
         if (!s) fail("店舗は公開されていません", 404);
         return json(s);
       }
       if (method === "GET" && path[0] === "stores" && path[2] === "videos") {
         const sid = id(path[1]),
-          s = publicStore(await getStore(sid));
+          s = publicStore(await getStore(sid), { allowQrOnly: true });
         if (!s) fail("店舗は公開されていません", 404);
         const limit = 20,
           after = u.searchParams.get("after") || "";
@@ -304,6 +308,9 @@ export function createApi({
                 characterName: admin
                   ? String(body.characterName || "").slice(0, 80)
                   : old.characterName,
+                wallpaperUrl: admin && Object.hasOwn(body, "wallpaperUrl")
+                  ? safeWallpaperUrl(body.wallpaperUrl)
+                  : old?.wallpaperUrl || "",
                 logoUrl: String(body.logoUrl || ""),
                 reservationUrl: String(body.reservationUrl || ""),
                 galleryImages: Array.isArray(body.galleryImages)
@@ -330,6 +337,7 @@ export function createApi({
               )
                 fail("区分・公開状態・座標を確認してください");
               if (admin) {
+                if (body.wallpaperUrl && !value.wallpaperUrl) fail("ご縁ガールサイトの画像URLを指定してください");
                 value.checkinEnabled = body.checkinEnabled === true;
                 value.radius = Math.max(
                   10,
@@ -413,6 +421,11 @@ export function createApi({
             );
           });
           return json({ ok: true });
+        }
+        if (method === "POST" && path[3] === "qr-mail") {
+          if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+          const { confirmedEmail } = await req.json();
+          return json(await queueReferralMail(repo, sid, referralMailCollection, confirmedEmail, encodeReferralQr));
         }
         if (method === "POST" && path[3] === "qr") {
           if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
@@ -562,7 +575,7 @@ export function createApi({
         const body = await req.json(),
           sid = id(body.storeId),
           store = await getStore(sid);
-        if (!publicStore(store)) fail("店舗は公開されていません", 404);
+        if (!publicStore(store, { allowQrOnly: true })) fail("店舗は公開されていません", 404);
         const at = now(),
           rateId = hash(c.sub + "|" + Math.floor(at / 60000));
         await repo.atomic(async (tx) => {
@@ -588,6 +601,7 @@ export function createApi({
           );
         }
         validateGps(body.gps, store, at);
+        if (!safeWallpaperUrl(store.wallpaperUrl)) fail("この店舗のチェックイン特典の壁紙は準備中です", 409);
         if (!panelVerifier || !store.panelObject || !store.panelHash)
           fail("認識用パネルの準備ができていません", 503);
         if (typeof body.image !== "string" || body.image.length > 1200000)

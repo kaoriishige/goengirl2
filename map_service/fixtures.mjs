@@ -20,6 +20,7 @@ export function fixture() {
       mainImageUrl: "",
       characterIconUrl: type === "panel" ? "/assets/karino-milk.png" : "",
       characterName: type === "panel" ? "狩野みるく" : "",
+      wallpaperUrl: type === "panel" ? "/assets/touch/milk-moo.webp" : "",
       videoCount: 0,
       checkinEnabled: false,
     };
