@@ -1,3 +1,5 @@
+import { createWalker } from "./walker.mjs";
+import { citiesFor, findAddress } from "./locations.mjs";
 import { addIllustratedLandscape } from "./illustration.mjs";
 import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers } from "./landmarks.mjs";
 import { config, regions } from "./config.js";
@@ -8,6 +10,9 @@ const $ = (s) => document.querySelector(s),
 export let map;
 let facilities=[], areas=[], visibleFacilities=[], municipality="";
 let facilityError="";
+let storeConnectionError="";
+let cityRows=[],addressMarker,lookupVersion=0,addressController;
+let is3D=true;
 let stores = [],
   filtered = [],
   sourceReady = false,
@@ -15,7 +20,7 @@ let stores = [],
   following = false,
   watch = null,
   position = null;
-const stateKey = "goen-map-view-v1";
+const stateKey = "goen-map-walk-view-v2";
 let initial = { center: config.initialCenter, zoom: config.initialZoom };
 try {
   const state = JSON.parse(sessionStorage.getItem(stateKey));
@@ -25,6 +30,7 @@ try {
     Number.isFinite(state.zoom)
   ) {
     initial = state;
+    is3D = state.is3D !== false;
     municipality = state.municipality || "";
     $("#search").value = state.q || "";
     $("#store-type").value = state.type || "";
@@ -46,6 +52,7 @@ function remember() {
         region: $("#region").value,
         category: $("#category").value,
         municipality,
+        is3D,
       }),
     );
   } catch {}
@@ -99,8 +106,57 @@ function facilityPreview(f) {
 }
 function cityButtons() {
   const box=$("#municipality-buttons");box.replaceChildren();
-  for(const name of ["",...areas.map(f=>f.properties.name)]) {const button=el("button",name||"3市町全体",{type:"button","aria-pressed":String(name===municipality)});button.onclick=()=>{municipality=name;cityButtons();$("#store-preview").hidden=true;filter();const bounds=areaBounds(areas,name);if(bounds&&map)map.fitBounds(bounds,{padding:{top:innerWidth<600?260:60,bottom:110,left:innerWidth<600?30:410,right:40},duration:600});};box.append(button);}
+  for(const name of ["",...areas.map(f=>f.properties.name)]) {const button=el("button",name||"3市町全体",{type:"button","aria-pressed":String(name===municipality)});button.onclick=()=>{$("#region").value="栃木県";municipality=name;refreshMunicipalities();cityButtons();$("#store-preview").hidden=true;filter();const bounds=areaBounds(areas,name);if(bounds&&map)map.fitBounds(bounds,{padding:{top:40,bottom:50,left:40,right:40},duration:600});};box.append(button);}
 }
+function refreshMunicipalities() {
+ const prefecture=$("#region").value,select=$("#municipality"),rows=citiesFor(cityRows,prefecture);
+ select.replaceChildren(el("option",prefecture?"すべての市町村":"先に都県を選択",{value:""}));
+ for(const row of rows)select.append(el("option",row.name,{value:row.name}));
+ select.disabled=!prefecture;
+ if(!rows.some(r=>r.name===municipality))municipality="";
+ select.value=municipality;
+}
+function updateMode() {
+ $("#view-mode").textContent=is3D?"立体表示 ON（平面に切替）":"平面表示（立体に切替）";
+ $("#view-mode").setAttribute("aria-pressed",String(is3D));
+}
+$("#view-mode").onclick=()=>{is3D=!is3D;updateMode();map?.easeTo({pitch:is3D?48:0,duration:500});remember();};
+function showAddressResult(f,zoom=16,preserveSelection=false) {
+ if(!map){$("#address-status").textContent="地図が読み込まれてから再検索してください。";return;}
+ following=false;
+ if(!preserveSelection) {
+  const title=f.properties.title,prefecture=regions.find(r=>title.startsWith(r))||"";
+  $("#region").value=prefecture;
+  municipality=citiesFor(cityRows,prefecture).filter(r=>title.includes(r.name.replace(/ /g,""))).sort((a,b)=>b.name.length-a.name.length)[0]?.name||"";
+  refreshMunicipalities();cityButtons();filter();
+ }
+ addressMarker?.remove();addressMarker=new maplibregl.Marker({color:"#db8a25"}).setLngLat(f.geometry.coordinates).setPopup(new maplibregl.Popup({offset:25}).setText(f.properties.title)).addTo(map);
+ map.flyTo({center:f.geometry.coordinates,zoom,pitch:is3D?48:0});
+ $("#address-status").textContent=f.properties.title+"へ移動しました。住所の代表位置です。建物・入口の位置は現地で確認してください。";
+}
+async function addressSearch(q,{city=false}={}) {
+ const version=++lookupVersion;addressController?.abort();addressController=new AbortController();
+ $("#address-status").textContent="住所を検索しています…";$("#address-results").replaceChildren();
+ $("#address-submit").disabled=true;
+ try {
+  const results=await findAddress(q,{signal:addressController.signal});if(version!==lookupVersion)return;
+  if(!results.length){$("#address-status").textContent="見つかりませんでした。都県・市町村から入力してください。";return;}
+  if(city||results.length===1){showAddressResult(results[0],city?12:16,city);return;}
+  $("#address-status").textContent=results.length+"件の候補から選んでください。";
+  for(const f of results){const b=el("button",f.properties.title,{type:"button"});b.onclick=()=>showAddressResult(f);$("#address-results").append(b);}
+ } catch(e){if(version===lookupVersion)$("#address-status").textContent=e.message;}
+ finally {if(version===lookupVersion)$("#address-submit").disabled=false;}
+}
+$("#address-form").onsubmit=e=>{e.preventDefault();addressSearch($("#address").value);};
+$("#region").onchange=()=>{municipality="";refreshMunicipalities();cityButtons();filter();};
+$("#municipality").onchange=()=>{
+ municipality=$("#municipality").value;cityButtons();filter();$("#store-preview").hidden=true;
+ const bounds=municipality?areaBounds(areas,municipality):null;
+ if(bounds&&map)map.fitBounds(bounds,{padding:60,duration:600});
+ else if(municipality){$(".address-search").open=true;addressSearch($("#region").value+municipality,{city:true});}
+};
+// Keep the list below the panel on both small phones and desktop displays.
+new ResizeObserver(()=>{const box=$(".search-panel").getBoundingClientRect();$(".store-list").style.top=(box.bottom+10)+"px";}).observe($(".search-panel"));
 function filter() {
   const q = $("#search").value.trim(),
     type = $("#store-type").value,
@@ -161,11 +217,12 @@ $("#search-form").onsubmit = (e) => {
   e.preventDefault();
   filter();
 };
-for (const id of ["store-type", "region", "category"])
+for (const id of ["store-type", "category"])
   $("#" + id).onchange = filter;
 function stopWatch() {
   if (watch !== null) navigator.geolocation?.clearWatch(watch);
   watch = null;
+  userMarker?.pause();
   following = false;
   $("#locate").textContent = "◎ 現在地・追従";
 }
@@ -195,7 +252,7 @@ $("#locate").onclick = () => {
     (p) => {
       position = p.coords;
       $("#gps-status").textContent =
-        "GPS精度 ±" +
+        "あなたの現在地 ／ GPS精度 ±" +
         Math.round(p.coords.accuracy) +
         "m" +
         (p.coords.accuracy > 100
@@ -205,15 +262,8 @@ $("#locate").onclick = () => {
           ? " ／ 方位 " + Math.round(p.coords.heading) + "°"
           : "");
       if (map) {
-        if (!userMarker) {
-          const dot = el("div", undefined, {
-            class: "gps-marker",
-            "aria-label": "自分の現在地",
-          });
-          userMarker = new maplibregl.Marker({ element: dot })
-            .setLngLat([p.coords.longitude, p.coords.latitude])
-            .addTo(map);
-        } else userMarker.setLngLat([p.coords.longitude, p.coords.latitude]);
+        if (!userMarker) userMarker=createWalker(map);
+        userMarker.update(p.coords,p.timestamp);
         if (following)
           map.easeTo({
             center: [p.coords.longitude, p.coords.latitude],
@@ -227,6 +277,7 @@ $("#locate").onclick = () => {
         e.code === 1
           ? "位置情報が許可されていません。地図だけでも閲覧できます。"
           : "現在地を一時的に取得できません。再測位を待っています。地図は閲覧できます。";
+      userMarker?.pause(false);
       if (e.code === 1) stopWatch();
     },
     { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 },
@@ -242,18 +293,20 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", stopWatch);
 async function start() {
   try {
-    const [styleResult, result, settings, facilityResult] = await Promise.all([
+    const [styleResult, result, settings, facilityResult, municipalityResult] = await Promise.all([
       loadStyle(config).then(
         (value) => ({ value }),
         (error) => ({ error }),
       ),
-      api("/stores"),
-      api("/config"),
+      api("/stores").catch(()=>{storeConnectionError="参加店舗は接続準備中です。一般施設の地図をご利用ください。";return {stores:[]};}),
+      api("/config").catch(()=>({demo:false,checkinsEnabled:false})),
       loadFacilities().catch(error=>{facilityError=error.message;return {places:[],areas:[]};}),
+      fetch("/goen-map/data/cities.json").then(r=>{if(!r.ok)throw Error("市町村一覧を読み込めません");return r.json();}),
     ]);
     stores = result.stores;
     facilities=facilityResult.places;areas=facilityResult.areas;
-    if(!areas.some(f=>f.properties.name===municipality))municipality="";
+    cityRows=municipalityResult.municipalities;
+    refreshMunicipalities();updateMode();
     cityButtons();
     $("#demo-label").textContent = settings.demo
       ? "一般施設は実データ／参加店舗は架空テスト"
@@ -271,6 +324,8 @@ async function start() {
       style,
       center: initial.center,
       zoom: initial.zoom,
+      pitch: is3D?48:0,
+      maxPitch:60,
       attributionControl: true,
     });
     map.addControl(new maplibregl.NavigationControl(), "bottom-right");
@@ -286,7 +341,7 @@ async function start() {
     map.on("load", async () => {
       addIllustratedLandscape(map);
       addFacilityLayers(map,facilities,areas,facilityPreview);
-      if(!initial.q && initial.zoom===config.initialZoom) {const bounds=areaBounds(areas,municipality);if(bounds)map.fitBounds(bounds,{padding:{top:innerWidth<600?260:60,bottom:110,left:innerWidth<600?30:410,right:40},duration:0});}
+      if(!initial.q && initial.zoom===config.initialZoom) {const bounds=areaBounds(areas,municipality);if(bounds)map.fitBounds(bounds,{padding:{top:40,bottom:50,left:40,right:40},duration:0});}
       map.addSource("stores", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -424,7 +479,7 @@ async function start() {
       }
       sourceReady = true;
       filter();
-      status.textContent = facilityError || "3市町の一般施設 "+facilities.length+"件。マーカーをタップしてみよう。";
+      status.textContent = facilityError || storeConnectionError || "「現在地・追従」を押すと、あなたの位置と移動を表示します。";
     });
     filter();
   } catch (e) {

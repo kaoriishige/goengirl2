@@ -1,0 +1,116 @@
+const $=s=>document.querySelector(s);
+const CONTENTS=[
+ ["map","ご縁でGO!!","⌖","現在地と一緒に街を歩こう","利用できます","#dff2f6"],
+ ["cards","ご縁カード","▣","お気に入りのカードを見よう","プレビュー","#fbe5ed"],
+ ["stamps","ご縁スタンプラリー","♧","巡って、集めて、思い出に","準備中","#e5f2dc"],
+ ["hiroba","ご縁ひろば","✿","全国の仲間とつながろう","有料会員","#fce8e1"],
+ ["talk","ご縁トーク","♧","推しとの会話を楽しもう","無料5回/日","#eee6fa"],
+ ["alarm","ご縁アラーム","◷","気持ちのよい朝を始めよう","無料3件","#fff0cf"],
+ ["wallpaper","ご縁まちうけ","♙","スマホを推し色に！","プレビュー","#e0f1ed"],
+ ["gacha","ご縁がちゃ","♔","新しいご縁に出会おう","準備中","#fbe9d7"],
+ ["drama","ご縁ドラマ","▷","あなたの街のご縁物語","準備中","#e9e9f8"]
+];
+const CHARACTERS=[{name:"狩野みるく",image:"../assets/touch/milk-moo.webp"},{name:"那須乃つつじ",image:"../assets/touch/tsutsuji.webp"},{name:"大俵ちか",image:"../assets/touch/chika.webp"}];
+let plans={free:{name:"無料会員",price:0,talkDaily:5,alarms:3},supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,alarms:10},cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,alarms:30}};
+let config={plans,talkEnabled:false,billingEnabled:false},currentUser=null,state=null,auth=null,currentView="home",alarmEnabled=false,talkBusy=false,authGeneration=0;
+const sounded=new Set();
+function el(tag,text,attrs={}){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);return n;}
+function notice(message){$("#app-notice").textContent=message;$("#app-notice").hidden=!message;}
+async function request(path,{method="GET",body,publicRequest=false}={}){
+ const user=currentUser,headers={"Content-Type":"application/json"};
+ if(!publicRequest){if(!user)throw Object.assign(Error("Googleアカウントでログインすると利用できます。"),{status:401});headers.Authorization="Bearer "+await user.getIdToken();}
+ const response=await fetch("/api/member-app"+path,{method,headers,...(body?{body:JSON.stringify(body)}:{}),cache:"no-store"});
+ const data=await response.json().catch(()=>({error:"通信を確認してください。"}));
+ if(!publicRequest&&currentUser?.uid!==user.uid)throw Error("ログイン状態が変わりました。再度操作してください。");
+ if(!response.ok)throw Object.assign(Error(data.error||"処理に失敗しました。"),{status:response.status,code:data.code});
+ return data;
+}
+function applyState(data){state={...(state||{}),...data};if(data.config){config=data.config;plans=config.plans;}renderState();}
+async function refresh(){if(!currentUser)return;const generation=authGeneration;try{const data=await request("/me");if(generation===authGeneration)applyState(data);}catch(e){if(generation===authGeneration)notice(e.message);}}
+function renderState(){
+ const plan=state?.plan||"free",policy=plans[plan];
+ $("#header-plan").textContent=currentUser?(state?policy.name:"確認中"):"無料会員";
+ $("#home-user").textContent=currentUser?(currentUser.displayName||"ご縁の仲間")+"さん、こんにちは！":"まずはマップとカードを見てみよう";
+ $("#home-usage").textContent=state?`今日のトーク 残り${state.talk.remaining}/${state.talk.limit}回 ｜ アラーム ${state.alarms.length}/${state.alarmLimit}件` : "無料：トーク1日5回・アラーム登録3件";
+ $("#talk-counter").textContent=state?`本日残り ${state.talk.remaining} / ${state.talk.limit} 回`:"無料：1日5回まで";
+ $("#talk-availability").textContent=config.talkEnabled?"1回の送信につき1回分です。返信失敗時は回数を戻します。":"トークはAPI接続準備中です。接続後に会話できるようになります。";
+ $("#alarm-counter").textContent=state?`${state.alarms.length} / ${state.alarmLimit} 件登録`:"無料：3件まで登録";
+ $("#profile-name").textContent=currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
+ $("#profile-plan").textContent=state?policy.name:currentUser?"会員情報の確認中":"未ログイン";
+ $("#profile-status").textContent=state?"認証済みの会員情報です。ポイント・訪問記録の連携は準備中です。":"未取得のポイント・訪問実績は表示しません。";
+ $("#login").textContent=currentUser?"ログアウト":"Googleでログイン";
+ $("#talk-upgrade").hidden=!state||state.talk.remaining>0;
+ $("#alarm-upgrade").hidden=!state||state.alarms.length<state.alarmLimit;
+ renderAlarms();renderPlans();renderCommunityGate();
+}
+function renderTiles(){const box=$("#content-buttons");for(const [id,name,icon,tagline,status,color]of CONTENTS){const a=el("a",undefined,{href:"#"+id,class:"content-button","data-content":id});a.style.setProperty("--tile-color",color);a.append(el("span",status,{class:"tile-status"}),el("span",icon,{class:"tile-icon","aria-hidden":"true"}),el("strong",name),el("small",tagline));box.append(a);}}
+function showView(){
+ let target=location.hash.slice(1)||"home";target=({"section-goen-map":"map","section-plans":"plans"})[target]||target;
+ if(!document.getElementById("view-"+target))target="home";
+ const old=currentView;currentView=target;
+ for(const section of document.querySelectorAll(".app-view"))section.hidden=section.id!=="view-"+target;
+ for(const a of document.querySelectorAll(".app-bottom a")){if(a.hash==="#"+target)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
+ const frame=$("#member-map-frame");if(target==="map"&&frame.getAttribute("src")!=="../goen-map/")frame.src="../goen-map/";else if(old==="map"&&target!=="map")frame.src="about:blank";
+ if(target==="hiroba")loadCommunity();
+ window.scrollTo({top:0,behavior:"instant"});
+}
+function imageGallery(container,wallpaper=false){for(const char of CHARACTERS){const b=el("button",undefined,{class:"character-button",type:"button"});b.append(el("strong",char.name),el("img",undefined,{src:char.image,alt:char.name+"の公式キャラクター画像",loading:"lazy"}),el("span",wallpaper?"画像をプレビュー":"カードイメージを見る"));b.onclick=()=>{$("#image-title").textContent=char.name;$("#image-preview").src=char.image;$("#image-preview").alt=char.name;$("#image-dialog").showModal();};$(container).append(b);}}
+function renderPlans(){
+ const active=state?.plan||"free",box=$("#plan-grid");box.replaceChildren();
+ const features={free:["マップ・店舗紹介動画","基本キャラクターカード・スタンプラリー","チェックイン・ポイント獲得（準備中）","トーク：1日5回","アラーム：3件まで登録","ご縁まちうけ・ご縁ドラマ・基本会員証"],supporter:["無料会員の全機能","ご縁ひろば参加","会員限定コンテンツ（準備中）","特別なキャラクターコンテンツ（準備中）"],cocreation:["ご縁メイト会員の全機能","新企画への投票（準備中）","共同企画（準備中）","スペシャルキャラクターコンテンツ（準備中）"]};
+ for(const [id,p]of Object.entries(plans)){
+  const card=el("article",undefined,{class:"plan-card"+(state&&id===active?" current":"")}),price=el("div",String(p.price),{class:"plan-price"});price.append(el("small",p.price?"円 / 月・税込":"円"));
+  card.append(el("span",id==="free"?"基本機能はずっと無料！":id==="supporter"?"もっとご縁を楽しもう！":"未来を一緒につくろう！",{class:"hint"}),el("h2",p.name),price);
+  const list=el("ul");for(const feature of features[id])list.append(el("li",feature));card.append(list);
+  if(id!=="free")card.append(el("p",`トーク1日${p.talkDaily}回・アラーム${p.alarms}件（初期設定）`,{class:"hint"}));
+  const button=el("button",state&&id===active?"ご利用中":id==="free"?"無料で楽しむ":currentUser&&active!=="free"?"契約管理で変更":config.billingEnabled?"このプランにランクアップ":"決済接続準備中",{type:"button"});
+  button.disabled=!!state&&id===active;
+  button.onclick=async()=>{if(id==="free"){if(state&&active!=="free")return portal();location.hash="home";return;}if(!currentUser)return login();if(active!=="free")return portal();await checkout(id,button);};
+  card.append(button);box.append(card);
+ }
+ $("#billing-status").textContent=config.billingEnabled?"Stripeの決済画面へ進みます。支払い確認後に会員ランクへ反映されます。":"Stripeのキー・月額商品・Webhook接続後に決済を開始します。現在、請求や有料権限付与は行いません。";
+}
+async function checkout(plan,button){button.disabled=true;try{const result=await request("/checkout",{method:"POST",body:{plan}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("決済URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}finally{button.disabled=false;}}
+async function portal(){try{const result=await request("/portal",{method:"POST",body:{}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="billing.stripe.com")throw Error("契約管理URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}}
+async function login(){if(!auth){notice("ログイン機能を読み込んでいます。少し待って再度お試しください。");return;}try{if(currentUser){await auth.signOut();return;}const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});await auth.signInWithPopup(provider);}catch(e){notice("ログインできませんでした。 "+(e.code||e.message));}}
+function bubble(text,type){$("#chat-messages .chat-guide")?.remove();$("#chat-messages").append(el("p",text,{class:"chat-bubble "+type}));$("#chat-messages").scrollTop=$("#chat-messages").scrollHeight;}
+$("#talk-form").onsubmit=async e=>{
+ e.preventDefault();if(talkBusy)return;if(!currentUser){notice("トークを始めるにはGoogleでログインしてください。");return;}if(!config.talkEnabled){notice("トークは接続準備中です。利用回数は消費しません。");return;}
+ const message=$("#talk-message").value.trim();if(!message)return;
+ talkBusy=true;$("#talk-send").disabled=true;
+ try{const result=await request("/talk",{method:"POST",body:{message,character:$("#talk-character").value,requestId:crypto.randomUUID()}});bubble(message,"user");bubble(result.reply,"assistant");$("#talk-message").value="";applyState(result);notice("");}
+ catch(err){notice(err.message);if(err.code==="talk_limit")$("#talk-upgrade").hidden=false;}
+ finally{talkBusy=false;$("#talk-send").disabled=false;}
+};
+function renderAlarms(){const box=$("#alarm-list");box.replaceChildren();if(!state){box.append(el("p","Googleでログインするとアラームを登録できます。",{class:"hint"}));return;}
+ for(const [index,a]of state.alarms.entries()){const row=el("article",undefined,{class:"alarm-row"}),info=el("div",undefined,{class:"alarm-info"}),available=index<state.alarmLimit;info.append(el("div",a.label),el("small",a.character+(available?"":" ／ 現在のプラン上限外")));
+ const toggle=el("button",a.enabled&&available?"ON":"OFF",{type:"button",class:"secondary"});toggle.disabled=!available;toggle.onclick=()=>alarmAction(async()=>applyState(await request("/alarms",{method:"POST",body:{...a,enabled:!a.enabled}})));
+ const remove=el("button","削除",{type:"button",class:"secondary"});remove.onclick=()=>alarmAction(async()=>applyState(await request("/alarms/"+encodeURIComponent(a.id),{method:"DELETE"})));
+ row.append(el("strong",a.time),info,toggle,remove);box.append(row);
+ }}
+async function alarmAction(fn){try{await fn();notice("");}catch(e){notice(e.message);if(e.code==="alarm_limit")$("#alarm-upgrade").hidden=false;}}
+$("#alarm-form").onsubmit=e=>{e.preventDefault();alarmAction(async()=>{const result=await request("/alarms",{method:"POST",body:{id:crypto.randomUUID(),time:$("#alarm-time").value,label:$("#alarm-label").value,character:$("#alarm-character").value,enabled:true}});applyState(result);$("#alarm-label").value="";});};
+function speak(text){if(!("speechSynthesis"in window)){notice("この端末では読み上げが利用できません。");return;}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ja-JP";speechSynthesis.speak(utterance);}
+$("#alarm-test").onclick=()=>speak("ご縁アラームです。今日も素敵な一日を。");
+$("#alarm-enable").onclick=()=>{alarmEnabled=!alarmEnabled;$("#alarm-active").textContent=alarmEnabled?"この画面を開いている間、登録した時刻に読み上げます。":"アラームは無効です。";$("#alarm-enable").textContent=alarmEnabled?"アラームを無効にする":"この画面でアラームを有効にする";};
+setInterval(()=>{
+ if(!alarmEnabled||!currentUser||!state||document.hidden)return;
+ const now=new Date(),time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),day=now.getFullYear()+"-"+now.getMonth()+"-"+now.getDate();
+ for(const a of state.alarms.slice(0,state.alarmLimit)){const key=day+":"+a.id+":"+time;if(a.enabled&&a.time===time&&!sounded.has(key)){sounded.add(key);speak(a.label+"の時間です。今日も素敵な一日を。");notice(a.label+"の時間です。");}}
+ if(sounded.size>200)sounded.clear();
+},15000);
+function renderCommunityGate(){const locked=!state||state.plan==="free";$("#community-content").hidden=locked;const box=$("#community-gate");box.replaceChildren();if(locked){const panel=el("div",undefined,{class:"upgrade-banner"});panel.append(el("h2","ご縁仲間との交流を、もっと。"),el("p","ご縁ひろばは、ご縁メイト会員・ご縁アンバサダー会員限定です。"),el("a","会員プランを見る",{href:"#plans",class:"button"}));box.append(panel);}}
+async function loadCommunity(){renderCommunityGate();if(!state||state.plan==="free")return;try{const result=await request("/community"),box=$("#community-posts");box.replaceChildren();if(!result.posts.length)box.append(el("p","まだ投稿はありません。最初のご縁を共有してみましょう。",{class:"hint"}));for(const p of result.posts){const article=el("article",undefined,{class:"community-post"});article.append(el("small",p.author+" ｜ "+new Date(p.createdAt).toLocaleString("ja-JP")),el("p",p.text));box.append(article);}}catch(e){notice(e.message);}}
+$("#community-form").onsubmit=async e=>{e.preventDefault();try{await request("/community",{method:"POST",body:{text:$("#community-text").value,agreed:$("#community-agreed").checked}});$("#community-text").value="";await loadCommunity();}catch(err){notice(err.message);}};
+$("#login").onclick=login;$("#billing-portal").onclick=portal;$("#refresh-state").onclick=refresh;$("#image-close").onclick=()=>$("#image-dialog").close();
+window.addEventListener("hashchange",showView);
+for(const select of [$("#talk-character"),$("#alarm-character")])for(const c of CHARACTERS)select.append(el("option",c.name,{value:c.name}));
+renderTiles();imageGallery("#card-gallery");imageGallery("#wallpaper-gallery",true);renderState();showView();document.body.dataset.appReady="true";
+request("/config",{publicRequest:true}).then(c=>{config=c;plans=c.plans;renderState();}).catch(()=>notice("接続状況を確認できません。マップ・画像プレビューはそのまま利用できます。"));
+async function setupAuth(){
+ for(let n=0;n<100;n++){auth=window.GoenFirebase?.auth;if(auth)break;await new Promise(r=>setTimeout(r,100));}
+ if(!auth){notice("ログイン接続を読み込めません。再読み込みしてください。");return;}
+ auth.onAuthStateChanged(async user=>{authGeneration++;currentUser=user;state=null;alarmEnabled=false;sounded.clear();$("#chat-messages").replaceChildren(el("p","好きなキャラクターを選んで、話しかけてみよう。",{class:"chat-guide"}));$("#community-posts").replaceChildren();renderState();if(user)await refresh();if(currentView==="hiroba")loadCommunity();});
+}
+setupAuth();
+if(new URLSearchParams(location.search).get("checkout")==="success")notice("支払い結果を確認しています。会員ランクが反映されるまで少し待って「契約状況を再確認」を押してください。");

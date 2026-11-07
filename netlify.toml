@@ -131,3 +131,12 @@
 [[edge_functions]]
   path = "/goen-map/store.html"
   function = "goen-map"
+
+# Same-origin embedded map: location/camera still require explicit browser permission.
+[[headers]]
+  for = "/member/*"
+  [headers.values]
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=(self)"
+
+[functions."member-app"]
+  node_bundler = "esbuild"

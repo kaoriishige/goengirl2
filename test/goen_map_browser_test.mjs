@@ -112,7 +112,7 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   await wait(
-    'document.querySelector("#status")?.textContent.includes("タップ")',
+    'document.querySelector("#status")?.textContent.includes("住所から")',
   );
   await wait('document.querySelector(".maplibregl-canvas")');
   await evaluate('import("/goen-map/map.mjs").then(m=>{window.testMap=m.map})');
@@ -126,6 +126,15 @@ try {
     await evaluate('document.querySelectorAll("#region option").length'),
     14,
   );
+  await evaluate('document.querySelector("#region").value="宮城県";document.querySelector("#region").dispatchEvent(new Event("change"))');
+  assert.ok(await evaluate('Array.from(document.querySelector("#municipality").options).some(o=>o.textContent.includes("仙台市"))'));
+  await evaluate('document.querySelector("#region").value="栃木県";document.querySelector("#region").dispatchEvent(new Event("change"))');
+  assert.ok(await evaluate('Array.from(document.querySelector("#municipality").options).some(o=>o.value==="那須塩原市")'));
+  assert.equal(await evaluate('document.querySelector("#view-mode").getAttribute("aria-pressed")'),"true");
+  await evaluate('document.querySelector("#view-mode").click()');
+  await wait('window.testMap.getPitch()<1');
+  await evaluate('document.querySelector("#view-mode").click()');
+  await wait('window.testMap.getPitch()>40');
   await wait('window.testMap.queryRenderedFeatures({layers:["landmark-icons"]}).length>0');
   assert.equal(await evaluate('document.querySelectorAll("#municipality-buttons button").length'),4);
   for (const city of ["那須塩原市","大田原市","那須町"]) {
@@ -134,6 +143,13 @@ try {
     assert.ok(await evaluate(`window.testMap.getSource("landmarks")._data.features.every(f=>f.properties.municipality===${JSON.stringify(city)})`));
     assert.ok(await evaluate('window.testMap.getSource("landmarks")._data.features.length>100'));
   }
+  await evaluate('document.querySelector(".address-search").open=true;document.querySelector("#address").value="栃木県那須塩原市共墾社108-2";document.querySelector("#address-form").dispatchEvent(new Event("submit",{cancelable:true}))');
+  await wait('document.querySelector("#address-status").textContent.includes("移動しました")||document.querySelector("#address-results button")');
+  if(await evaluate('!!document.querySelector("#address-results button")'))await evaluate('document.querySelector("#address-results button").click()');
+  await wait('window.testMap.loaded()');
+  assert.ok(await evaluate('Math.abs(window.testMap.getCenter().lat-36.962)<0.03'));
+  await shot("address-3d");
+  await evaluate('document.querySelector(".address-search").open=false');
   await evaluate('document.querySelector("#municipality-buttons button").click();document.querySelector("#store-type").value="landmark";document.querySelector("#store-type").dispatchEvent(new Event("change"));document.querySelector("#search").value="那須どうぶつ王国";document.querySelector("#search-form").dispatchEvent(new Event("submit",{cancelable:true}))');
   await wait('document.querySelectorAll("#results button").length===1');
   await evaluate('document.querySelector("#results button").click()');
@@ -255,7 +271,7 @@ try {
   await shot("mobile-video");
   await send("Page.navigate", { url: "http://127.0.0.1:9337/goen-map/" });
   await wait(
-    'document.querySelector("#status")?.textContent.includes("タップ")',
+    'document.querySelector("#status")?.textContent.includes("住所から")',
   );
   await send("Network.enable");
   await send("Network.setBlockedURLs", {

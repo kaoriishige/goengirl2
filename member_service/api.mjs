@@ -1,0 +1,58 @@
+import {createHash} from "node:crypto";
+import {PLANS,CHARACTERS,fail,currentPlan,publicState,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
+import {userKey} from "./store.mjs";
+import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
+export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
+ const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
+ const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ return async(request)=>{
+  try{
+   const url=new URL(request.url),path=url.pathname.replace(/^.*member-app/,"")||"/",method=request.method;
+   if(path==="/config"&&method==="GET")return json(config());
+   if(!["GET","POST","DELETE"].includes(method))return json({error:"Method not allowed"},405);
+   const raw=method==="GET"?"":await request.text();if(Buffer.byteLength(raw)>20000)fail("送信内容が大きすぎます。",413);
+   if(path==="/webhook"&&method==="POST"){
+    if(!stripe||!env.STRIPE_WEBHOOK_SECRET)fail("決済接続は準備中です。",503);
+    let event;try{event=stripe.webhooks.constructEvent(raw,request.headers.get("stripe-signature"),env.STRIPE_WEBHOOK_SECRET);}catch{fail("Invalid webhook signature",400);}
+    if(event.livemode!==!!production)fail("Webhook mode mismatch",400);
+    let id;if(event.type.startsWith("customer.subscription."))id=event.data.object.id;
+    if(["invoice.paid","invoice.payment_failed"].includes(event.type))id=event.data.object.subscription||event.data.object.parent?.subscription_details?.subscription;
+    if(event.type==="checkout.session.completed")id=event.data.object.subscription;
+    if(typeof id==="string")await applySubscription({repo,stripe,env,id,eventId:event.id,eventCreated:event.created,now:clock()});return json({received:true});
+   }
+   const origin=request.headers.get("origin");if(method!=="GET"&&origin&&origin!==url.origin)fail("Origin not allowed",403);
+   const token=request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+   if(!token)fail("Googleアカウントでログインしてください。",401,"login_required");
+   const claims=await authenticate(token);if(!claims?.sub||claims.email_verified!==true)fail("認証済みGoogleアカウントでログインしてください。",401);
+   const uid=claims.sub,now=clock(),key=userKey(uid);let input={};if(raw){try{input=JSON.parse(raw);}catch{fail("送信データが不正です。");}}
+   if(path==="/me"&&method==="GET")return json({...publicState(await repo.get(key)||{},now),uid,config:config()});
+   if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
+   if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
+   if(path==="/talk"&&method==="POST"){
+    if(!config().talkEnabled||!talk)fail("トークは接続準備中です。",503,"talk_unavailable");
+    if(typeof input.message!=="string"||!input.message.trim()||input.message.length>500)fail("メッセージは1〜500文字で入力してください。");
+    if(!CHARACTERS.includes(input.character)||!/^[a-zA-Z0-9-]{8,80}$/.test(input.requestId||""))fail("送信データが不正です。");
+    const hash=createHash("sha256").update(JSON.stringify([input.message,input.character])).digest("hex"),reservation=await reserveTalk(repo,uid,input.requestId,hash,now);
+    if(reservation.cached)return json({reply:reservation.cached,...publicState(await repo.get(key),now)});
+    try{const reply=await talk({message:input.message,character:input.character});if(typeof reply!=="string"||!reply.trim())throw Error("Empty reply");return json({reply:reply.slice(0,1500),...await finishTalk(repo,uid,input.requestId,{reply:reply.slice(0,1500)},clock())});}
+    catch{await finishTalk(repo,uid,input.requestId,{error:true},clock());fail("返信を取得できませんでした。回数は消費していません。",503,"talk_failed");}
+   }
+   if(path==="/checkout"&&method==="POST")return json(await createCheckout({repo,stripe,env,uid,email:claims.email,plan:input.plan,base:url.origin,now}));
+   if(path==="/portal"&&method==="POST"){
+    if(!billingReady(env)||!stripe)fail("契約管理は接続準備中です。",503);
+    const state=await repo.get(key);if(!state?.customerId)fail("管理する契約はまだありません。",404);
+    const p=await stripe.billingPortal.sessions.create({customer:state.customerId,return_url:url.origin+"/member/#plans"});return json({url:p.url});
+   }
+   if(path==="/community"&&["GET","POST"].includes(method)){
+    if(currentPlan(await repo.get(key),now)==="free")fail("ご縁ひろばは有料会員限定です。",403,"upgrade_required");
+    if(method==="GET")return json({posts:(await repo.get("community/feed"))?.posts||[]});
+    if(typeof input.text!=="string"||!input.text.trim()||input.text.length>500||input.agreed!==true)fail("500文字以内の投稿と、公開内容への同意が必要です。");
+    // Each user's daily posting limit is reserved atomically before writing the shared feed.
+    await repo.atomic(key,s=>{if(s.postUsage?.date!==jstDay(now))s.postUsage={date:jstDay(now),count:0};if(s.postUsage.count>=10)fail("投稿は1日10件までです。",429);s.postUsage.count++;});
+    const post={id:crypto.randomUUID(),author:"ご縁の仲間",text:input.text.trim(),createdAt:now};
+    await repo.atomic("community/feed",s=>{s.posts=[post,...(s.posts||[])].slice(0,100);});return json({post});
+   }
+   fail("見つかりません。",404);
+  }catch(e){return json({error:e.status?e.message:"処理に失敗しました。時間をおいてお試しください。",code:e.code||"unavailable"},e.status||503);}
+ };
+}

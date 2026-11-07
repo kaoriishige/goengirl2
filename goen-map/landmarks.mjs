@@ -19,7 +19,11 @@ export function facilityIcon(category) {
   x.fillStyle="#f9edcbbb";x.beginPath();x.ellipse(48,77,39,10,0,0,Math.PI*2);x.fill();
   x.fillStyle="#a9cf64";x.beginPath();x.ellipse(48,75,32,9,0,0,Math.PI*2);x.fill();
   if(category==="park"||category==="zoo") {for(const [a,b] of [[33,39],[59,30]]) {x.fillStyle="#957252";x.fillRect(a-3,b+17,6,25);x.fillStyle=colors[category];x.beginPath();x.arc(a,b,17,0,Math.PI*2);x.fill();}if(category==="zoo"){x.fillStyle="#fff0bd";x.beginPath();x.arc(60,60,15,0,Math.PI*2);x.fill();x.fillStyle="#50483f";x.fillRect(54,56,3,4);x.fillRect(65,56,3,4);}}
-  else {x.fillStyle="#fff0d1";x.fillRect(25,39,46,34);x.fillStyle=colors[category];x.beginPath();x.moveTo(18,40);x.lineTo(48,19);x.lineTo(78,40);x.closePath();x.fill();x.fillStyle="#70a9bb";x.fillRect(32,47,9,10);x.fillRect(56,47,9,10);x.fillStyle="#987151";x.fillRect(44,58,10,15);
+  else {
+  x.fillStyle="#dec49d";x.beginPath();x.moveTo(65,40);x.lineTo(79,31);x.lineTo(79,64);x.lineTo(65,74);x.closePath();x.fill();
+  x.fillStyle="#fff0d1";x.fillRect(25,39,40,34);
+  x.fillStyle="#945747";x.beginPath();x.moveTo(46,18);x.lineTo(60,10);x.lineTo(85,32);x.lineTo(71,41);x.closePath();x.fill();
+  x.fillStyle=colors[category];x.beginPath();x.moveTo(18,40);x.lineTo(46,18);x.lineTo(72,40);x.closePath();x.fill();x.fillStyle="#70a9bb";x.fillRect(32,47,9,10);x.fillRect(56,47,9,10);x.fillStyle="#987151";x.fillRect(44,58,10,15);
   if(category==="hospital"){x.fillStyle="#c85c65";x.fillRect(44,29,9,4);x.fillRect(47,26,3,10);}
   if(category==="temple"){x.fillStyle="#b85c48";x.fillRect(17,38,62,5);x.fillRect(22,31,52,4);}
   if(category==="station"){x.fillStyle="#fff";x.beginPath();x.arc(48,31,7,0,Math.PI*2);x.fill();x.strokeStyle="#486a75";x.beginPath();x.moveTo(48,26);x.lineTo(48,31);x.lineTo(52,34);x.stroke();}}

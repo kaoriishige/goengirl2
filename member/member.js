@@ -1043,7 +1043,7 @@ function setupNavigation() {
       const nav = item.dataset.nav;
       let targetSectionId = "section-oshi-news";
       if (nav === "home") targetSectionId = "member-pass-card";
-      if (nav === "explore") targetSectionId = "section-next-destinations";
+      if (nav === "explore") targetSectionId = "section-goen-map";
       if (nav === "checkin") targetSectionId = "section-checkin-action";
       if (nav === "collection") targetSectionId = "section-stamp-book";
       if (nav === "community") targetSectionId = "section-community";

@@ -43,7 +43,12 @@ export async function loadStyle(config, fetcher = fetch) {
         layer.paint["fill-opacity"]=1;layer.paint["fill-outline-color"]="#af855e";
       }
     } else if(layer.type === "fill-extrusion" && /building/.test(type)) {
-      layer.paint["fill-extrusion-color"]=theme.building;
+      layer.minzoom=14;
+      layer.paint["fill-extrusion-color"]=["match",["%",["to-number",["id"],0],5],0,theme.building,1,"#d77d62",2,"#e8c77b",3,"#83b9b0","#d8a19b"];
+      layer.paint["fill-extrusion-height"]=["max",4,["to-number",["get","render_height"],6]];
+      layer.paint["fill-extrusion-base"]=["min",["max",0,["to-number",["get","render_min_height"],0]],["max",4,["to-number",["get","render_height"],6]]];
+      layer.paint["fill-extrusion-opacity"]=1;
+      layer.paint["fill-extrusion-vertical-gradient"]=true;
     } else if(layer.type === "line" && /waterway/.test(type)) layer.paint["line-color"]=theme.water;
     else if (layer.type === "line" && /transportation|road/.test(type) && !/rail|hatching/.test(layer.id)) {
       layer.paint["line-color"]=/casing/.test(layer.id)?theme.roadEdge:/path|track/.test(layer.id)?theme.path:theme.road;
@@ -56,5 +61,6 @@ export async function loadStyle(config, fetcher = fetch) {
         ["get", "name:en"],
       ];
   }
+  style.light={anchor:"viewport",position:[1.3,210,45],color:"#fff8e7",intensity:0.45};
   return style;
 }

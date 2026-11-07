@@ -19,21 +19,21 @@
     ></script>
     <script type="module" src="map.mjs"></script>
   </head>
-  <body class="map-page">
+  <body class="map-page walking-map">
     <header class="map-header">
       <a class="brand" href="./"
         >ご縁で<span>GO!!</span><small>街を歩こう。ご縁を集めよう。</small></a
       ><a href="history.html">ご縁帳</a><a href="cards.html">カード</a
-      ><a href="/member/">会員</a>
+      ><a href="/member/" target="_top">会員</a>
     </header>
     <main>
-      <section class="search-panel" aria-label="スポット検索">
+      <section class="search-panel" aria-label="現在地マップの操作">
         <form id="search-form">
           <label class="sr-only" for="search">店舗・施設名・地域・カテゴリー</label
           ><input
             id="search"
             type="search"
-            placeholder="どんなご縁を探す？"
+            placeholder="店舗名・施設名を探す"
           /><button>探す</button>
         </form>
         <div id="municipality-buttons" class="municipality-buttons" aria-label="市町を選ぶ"></div>
@@ -46,15 +46,21 @@
               <option value="landmark">公共・観光施設</option>
             </select></label
           ><label
-            >地域<select id="region">
+            >都県<select id="region">
               <option value="">すべての地域</option>
             </select></label
-          ><label
+          ><label>市町村<select id="municipality" disabled><option value="">先に都県を選択</option></select></label><label
             >業種<select id="category">
               <option value="">すべて</option>
             </select></label
           >
         </div>
+        <details class="address-search"><summary>住所から探す</summary>
+          <form id="address-form"><label class="sr-only" for="address">検索する住所</label><input id="address" type="search" placeholder="例：栃木県那須塩原市共墾社" maxlength="200" /><button id="address-submit">住所検索</button></form>
+          <p class="address-note">入力した住所を国土地理院へ送信して検索します。</p>
+          <p id="address-status" role="status"></p><div id="address-results"></div>
+        </details>
+        <button id="view-mode" type="button" class="view-mode" aria-pressed="true">立体表示 ON（平面に切替）</button>
         <p id="status" role="status">地図と店舗を読み込んでいます…</p>
         <p id="gps-status" role="status">現在地は他の会員に公開されません。</p>
       </section>
