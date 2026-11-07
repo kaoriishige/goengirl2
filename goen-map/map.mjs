@@ -488,3 +488,5 @@ async function start() {
   }
 }
 start();
+
+const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;searchToggle.setAttribute("aria-expanded",String(!expanded));searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});

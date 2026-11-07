@@ -480,7 +480,7 @@ dialog img {
 .search-panel { max-height:calc(100dvh - 230px); overflow-y:auto; scrollbar-width:thin; }
 
 /* GPS-first map: no store/address/prefecture search controls. */
-.walking-map #search-form,.walking-map .municipality-buttons,.walking-map .filters,.walking-map .address-search { display:none !important; }
+
 .walking-map .search-panel { width:300px; }
 .walking-map .view-mode { margin-top:0; }
 .gps-marker.gps-walker { width:58px; height:84px; border:0; background:transparent; box-shadow:none; }
@@ -495,3 +495,6 @@ dialog img {
 @keyframes walker-step { from { transform:rotate(-23deg); } to { transform:rotate(23deg); } }
 @keyframes walker-bob { from { translate:0 0; } to { translate:0 -3px; } }
 @media(prefers-reduced-motion:reduce) { .walking .walker-person,.walking .walker-leg,.walking .walker-arm { animation:none; } }
+
+/* Search can be folded without losing the current filters or GPS follow. */
+#search-controls[hidden]{display:none!important}.search-toggle{width:100%;margin:0 0 10px;border-radius:12px;background:#087eae;color:white;font-weight:bold;padding:9px 12px;cursor:pointer}.search-panel:has(#search-controls[hidden]) .search-toggle{margin-bottom:8px}.map-header .brand img{display:block;width:155px;height:auto;object-fit:contain}.map-header .brand small{font-size:9px}.walking-map .search-panel{width:340px;max-width:calc(100% - 32px)}

@@ -112,9 +112,16 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   await wait(
-    'document.querySelector("#status")?.textContent.includes("住所から")',
+    'document.querySelectorAll("#results button").length > 0',
   );
   await wait('document.querySelector(".maplibregl-canvas")');
+  assert.equal(await evaluate('document.querySelector("#search-controls").hidden'),false);
+  await evaluate('document.querySelector("#search-toggle").click()');
+  assert.equal(await evaluate('document.querySelector("#search-controls").hidden'),true);
+  assert.equal(await evaluate('document.querySelector("#search-toggle").getAttribute("aria-expanded")'),"false");
+  await evaluate('document.querySelector("#search-toggle").click()');
+  assert.equal(await evaluate('document.querySelector("#search-controls").hidden'),false);
+
   await evaluate('import("/goen-map/map.mjs").then(m=>{window.testMap=m.map})');
   await wait(
     'window.testMap.loaded()&&window.testMap.queryRenderedFeatures({layers:["spots","clusters"]}).length>0',
@@ -271,7 +278,7 @@ try {
   await shot("mobile-video");
   await send("Page.navigate", { url: "http://127.0.0.1:9337/goen-map/" });
   await wait(
-    'document.querySelector("#status")?.textContent.includes("住所から")',
+    'document.querySelectorAll("#results button").length > 0',
   );
   await send("Network.enable");
   await send("Network.setBlockedURLs", {
