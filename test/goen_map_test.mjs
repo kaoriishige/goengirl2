@@ -22,7 +22,7 @@ const admin = {
   },
   member = { sub: "member", role: "member" },
   owner = { sub: "owner", role: "store_owner", store_id: "DEMO_1" };
-function setup() {
+function setup(options = {}) {
   const repo = new MemoryRepository(fixture()),
     authenticate = async (t) => {
       if (t === "admin") return admin;
@@ -31,7 +31,7 @@ function setup() {
       throw Object.assign(Error("Login required"), { status: 401 });
     };
   const call = async (path, { method = "GET", token, body } = {}) => {
-    const handler = createApi({ repo, authenticate, checkinsEnabled: true });
+    const handler = createApi({ repo, authenticate, checkinsEnabled: true, ...options });
     const r = await handler(
       new Request("http://localhost/api/goen-map" + path, {
         method,
@@ -619,4 +619,30 @@ test("revocation also overrides an old signed store_owner claim", async () => {
     ).status,
     403,
   );
+});
+
+test("panel image uploads require admin rights and distinct logo regions", async () => {
+  let writes = 0;
+  const {repo, call} = setup({
+    panelWriter: async (id, bytes) => {
+      writes++;
+      return {object: "panels/" + id + "/reference.png", digest: hash(bytes)};
+    },
+  });
+  const image = "data:image/png;base64," + Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(32),
+  ]).toString("base64");
+  const regions = [[.1,.1,.2,.2], [.5,.5,.2,.2]];
+  const path = "/admin/stores/DEMO_0/panel-image";
+  const upload = (token, logoRegions) => call(path, {
+    method: "POST", token, body: {image, logoRegions},
+  });
+  assert.equal((await upload("member", regions)).status, 403);
+  assert.equal((await upload("admin", [regions[0], regions[0]])).status, 400);
+  assert.equal(writes, 0);
+  assert.equal((await upload("admin", regions)).status, 200);
+  const saved = await repo.get("map_store_settings/DEMO_0");
+  assert.deepEqual(saved.logoRegions, regions);
+  assert.equal(saved.panelHash.length, 64);
+  assert.equal(writes, 1);
 });

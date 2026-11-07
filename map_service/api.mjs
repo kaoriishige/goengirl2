@@ -35,6 +35,7 @@ export function createApi({
   repo,
   authenticate = verifyMember,
   panelVerifier,
+  panelWriter,
   checkinsEnabled = false,
   now = Date.now,
   localDemo = false,
@@ -444,6 +445,40 @@ export function createApi({
                     token,
                 },
           );
+        }
+        if (method === "POST" && path[3] === "panel-image" && path.length === 4) {
+          if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+          if (!panelWriter) fail("非公開パネル保管先が未設定です", 503);
+          const body = await req.json();
+          const match = typeof body.image === "string" && body.image.length <= 1200000 &&
+            /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/.exec(body.image);
+          if (!match) fail("JPEGまたはPNGの画像を選択してください");
+          const bytes = Buffer.from(match[2], "base64");
+          const magic = match[1] === "image/png" ? "89504e470d0a1a0a" : "ffd8ff";
+          if (bytes.length < 32 || !bytes.toString("hex", 0, 8).startsWith(magic))
+            fail("画像形式を確認してください");
+          const regions = body.logoRegions;
+          if (!Array.isArray(regions) || regions.length !== 2 || regions.some(r =>
+            !Array.isArray(r) || r.length !== 4 || !r.every(Number.isFinite) ||
+            r[0] < 0 || r[1] < 0 || r[2] < .02 || r[3] < .02 ||
+            r[0]+r[2] > 1 || r[1]+r[3] > 1))
+            fail("店舗ロゴとご縁ガールロゴの範囲を指定してください");
+          const [a,b] = regions;
+          if (a[0] < b[0]+b[2] && b[0] < a[0]+a[2] &&
+              a[1] < b[1]+b[3] && b[1] < a[1]+a[3])
+            fail("二つのロゴ範囲が重ならないよう指定してください");
+          if ((await repo.get("map_store_settings/" + sid))?.storeType !== "panel")
+            fail("同じ店舗IDをご縁マップの設置店として先に登録してください", 409);
+          const {object,digest} = await panelWriter(sid, bytes, match[1]);
+          await repo.atomic(async tx => {
+            const settings = await tx.get("map_store_settings/" + sid);
+            if (settings?.storeType !== "panel") fail("設置店設定が変更されました", 409);
+            tx.set("map_store_settings/" + sid, {
+              ...settings, panelObject: object, panelHash: digest, logoRegions: regions,
+            });
+            await audit(tx, c, "register_panel_reference", sid, at);
+          });
+          return json({ok: true, panelReady: true});
         }
         if (method === "POST" && path[3] === "panel") {
           if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);

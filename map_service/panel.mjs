@@ -87,3 +87,28 @@ export function createPanelVerifier({
     });
   };
 }
+
+// Reference bytes are stored privately and addressed by their digest.
+export async function savePanelReference(storeId, bytes, contentType) {
+  const bucket = process.env.GOEN_PANEL_PRIVATE_BUCKET;
+  if (!bucket || bucket === "goengirl-95ce6.firebasestorage.app")
+    throw Object.assign(Error("専用の非公開パネル保管先が未設定です"), {status: 503});
+  const identity = await fetch(
+    "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+    {headers: {"Metadata-Flavor": "Google"}, signal: AbortSignal.timeout(5000)},
+  );
+  if (!identity.ok) throw Error("Storage identity unavailable");
+  const {access_token} = await identity.json();
+  const digest = hash(bytes);
+  const object = `panels/${storeId}/${digest}.${contentType === "image/png" ? "png" : "jpg"}`;
+  const url = new URL("https://storage.googleapis.com/upload/storage/v1/b/" + encodeURIComponent(bucket) + "/o");
+  url.search = new URLSearchParams({uploadType: "media", name: object, ifGenerationMatch: "0"});
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {Authorization: "Bearer " + access_token, "Content-Type": contentType},
+    body: bytes,
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok && response.status !== 412) throw Error("Reference upload failed");
+  return {object, digest};
+}

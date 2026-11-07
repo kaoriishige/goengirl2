@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createApi } from "./api.mjs";
 import { MemoryRepository, FirestoreRepository } from "./repository.mjs";
 import { fixture } from "./fixtures.mjs";
-import { createPanelVerifier } from "./panel.mjs";
+import { createPanelVerifier, savePanelReference } from "./panel.mjs";
 export function makeServer({ repo, handler, serveStatic = false } = {}) {
   const root = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
   return http.createServer(async (req, res) => {
@@ -96,6 +96,7 @@ export function main() {
       repo,
       localDemo: demo,
       panelVerifier: createPanelVerifier(),
+      panelWriter: cloud ? savePanelReference : undefined,
       checkinsEnabled: cloud && process.env.GOEN_MAP_CHECKINS === "enabled",
     });
   const server = makeServer({ repo, handler, serveStatic: demo });
