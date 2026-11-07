@@ -247,10 +247,12 @@ $("#locate").onclick = () => {
     return;
   }
   following = true;
-  $("#locate").textContent = "◎ 追従中（停止）";
+  $("#locate").textContent = "◎ 現在地を取得中…";
+  $("#gps-status").textContent = "現在地を取得しています。位置情報の確認が出たら許可してください。";
   watch = navigator.geolocation.watchPosition(
     (p) => {
       position = p.coords;
+      $("#locate").textContent = following ? "◎ 現在地を追従中（停止）" : "◎ 現在地へ戻る";
       $("#gps-status").textContent =
         "あなたの現在地 ／ GPS精度 ±" +
         Math.round(p.coords.accuracy) +
@@ -275,10 +277,12 @@ $("#locate").onclick = () => {
     (e) => {
       $("#gps-status").textContent =
         e.code === 1
-          ? "位置情報が許可されていません。地図だけでも閲覧できます。"
+          ? "このサイトの位置情報が許可されていません。iPhoneの設定でSafariの位置情報と、このサイトの位置情報を許可してから「現在地・追従」を押してください。"
           : "現在地を一時的に取得できません。再測位を待っています。地図は閲覧できます。";
       userMarker?.pause(false);
       if (e.code === 1) stopWatch();
+      $("#locate").textContent=e.code===1?"◎ 位置情報を許可して再試行":"◎ 現在地を再取得";
+      $("#search-controls").hidden=false;searchToggle.setAttribute("aria-expanded","true");searchToggle.textContent="検索を閉じる ▲";$(".search-panel").classList.remove("search-collapsed");
     },
     { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 },
   );
@@ -489,4 +493,7 @@ async function start() {
 }
 start();
 
-const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;searchToggle.setAttribute("aria-expanded",String(!expanded));searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
+const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;searchToggle.setAttribute("aria-expanded",String(!expanded));document.querySelector(".search-panel").classList.toggle("search-collapsed",expanded);searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
+
+// Reuse an existing site permission; otherwise keep an explicit, visible GPS button.
+if(navigator.permissions?.query){navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted"&&!document.hidden&&watch===null)document.querySelector("#locate").click();}).catch(()=>{});}
