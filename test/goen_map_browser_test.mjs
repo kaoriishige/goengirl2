@@ -220,6 +220,7 @@ try {
   await wait(
     'document.querySelector("#gps-status").textContent.includes("±15m")',
   );
+  assert.equal(await evaluate('document.querySelector("#locate span").textContent'),"◎ 現在地を表示");
   await shot("mobile-gps");
   await evaluate('document.querySelector("#locate").click()');
   await send("Page.navigate", {

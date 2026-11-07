@@ -503,3 +503,7 @@ dialog img {
 .locate{position:absolute;top:92px;right:12px;bottom:auto!important;z-index:5;padding:10px 13px;background:#087eae;border:2px solid white;box-shadow:0 3px 12px #17495d30;font-size:12px;max-width:calc(100% - 24px)}
 .walking-map .search-panel{top:146px}.search-panel.search-collapsed{width:auto;max-width:calc(100% - 32px);padding:0;background:transparent;box-shadow:none;overflow:visible}.search-collapsed .search-toggle{width:auto;margin:0!important;padding:8px 13px;font-size:12px;box-shadow:0 3px 12px #17495d30;border:2px solid white}.search-collapsed #view-mode,.search-collapsed #status,.search-collapsed #gps-status{display:none}.search-panel #gps-status{font-size:11px;line-height:1.6}.map-header .brand img{width:125px}.map-header{gap:12px}
 @media(max-width:600px){.locate{top:88px;right:10px;font-size:11px}.walking-map .search-panel{top:139px;left:12px}.map-header{padding:6px 12px}.map-header .brand img{width:125px}}
+
+.locate{color:#fff!important;line-height:1.4}.locate span{display:block;font-weight:900}.locate small{display:block;font-size:9px;font-weight:400;color:#fff}.walking-map .search-panel{top:158px}@media(max-width:600px){.walking-map .search-panel{top:151px}}
+
+.store-list[hidden]{display:none!important}
