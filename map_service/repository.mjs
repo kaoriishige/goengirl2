@@ -130,7 +130,35 @@ export class FirestoreRepository {
       });
     return r.json();
   }
+  async companyStores() {
+    if (!this.companyStoresRequest || Date.now() >= this.companyStoresUntil) {
+      this.companyStoresUntil = Date.now() + 60000;
+      this.companyStoresRequest = (async () => {
+        const response = await this.fetcher("https://goengirl.com/data/companies.json", {
+          redirect: "error", signal: AbortSignal.timeout(5000),
+        });
+        if (!response.ok) throw Error("店舗台帳を取得できません");
+        const rows = await response.json();
+        if (!Array.isArray(rows)) throw Error("店舗台帳の形式を確認してください");
+        return rows.filter(row => /^C[0-9]+$/.test(row?.id) && row.name).map(row => ({
+          id: row.id, name: row.name, address: row.address || "",
+          category: row.industry || row.category || "",
+          official_url: row.hp_url || row.official_url || "",
+          characterIconUrl: row.characterImg || "", characterName: row.character || "",
+        }));
+      })().catch(error => {
+        this.companyStoresUntil = 0;
+        throw Object.assign(error, { status: 503 });
+      });
+    }
+    return this.companyStoresRequest;
+  }
   async get(path, transaction) {
+    const record = await this.getDocument(path, transaction);
+    if (record || !/^stores\/C[0-9]+$/.test(path)) return record;
+    return (await this.companyStores()).find(row => "stores/" + row.id === path) || null;
+  }
+  async getDocument(path, transaction) {
     if (transaction) {
       const name =
         this.base.replace("https://firestore.googleapis.com/v1/", "") +

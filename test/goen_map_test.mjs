@@ -756,3 +756,18 @@ test("referral ledger publishes a map pin and hides it independently of the issu
   assert.equal((await repo.get(path)).qrHash, qrHash);
   assert.equal((await call("/stores/" + id)).status, 200);
 });
+
+test("company ledger supplies panel stores by their existing C-prefixed ID", async () => {
+  const { FirestoreRepository } = await import("../map_service/repository.mjs");
+  const repo = new FirestoreRepository({ fetcher: async url => {
+    assert.equal(url, "https://goengirl.com/data/companies.json");
+    return Response.json([{ id: "C001", name: "Hotel", industry: "ホテル", email: "private@example.test" }]);
+  }});
+  repo.getDocument = async () => null;
+  const store = await repo.get("stores/C001");
+  assert.equal(store.name, "Hotel");
+  assert.equal(store.category, "ホテル");
+  assert.equal(store.email, undefined);
+  assert.equal(await repo.get("stores/C999"), null);
+  assert.equal(await repo.get("users/C001"), null);
+});

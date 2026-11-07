@@ -203,7 +203,7 @@ export function publicStore(store, { allowQrOnly = false } = {}) {
       .filter(Boolean),
     characterIconUrl:
       store.storeType === "panel"
-        ? safeUrl(store.characterIconUrl, { media: true })
+        ? safeUrl(store.characterIconUrl || r.characterIconUrl, { media: true })
         : "",
     characterName: store.characterName || "",
     videoCount: store.videoCount || 0,

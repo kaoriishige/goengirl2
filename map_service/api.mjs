@@ -129,7 +129,7 @@ export function createApi({
             records.get(setting.sourceCollection + "/" + setting.id) ||
             (setting.sourceCollection === "shared_network_spots"
               ? (master?.spots || []).find((x) => x.spot_id === setting.id)
-              : null);
+              : null) || (setting.sourceCollection === "stores" ? await repo.get("stores/" + setting.id) : null);
           if (!record) continue;
           const s = publicStore({
             ...setting,
@@ -233,6 +233,11 @@ export function createApi({
         for (const r of master?.spots || [])
           if (r.spot_id && !records.has(r.spot_id))
             records.set(r.spot_id, { ...r, id: r.spot_id });
+        if (collection === "stores" && repo.companyStores) {
+          for (const record of await repo.companyStores()) {
+            if (!records.has(record.id)) records.set(record.id, record);
+          }
+        }
         const rows = [...records.values()]
           .filter(
             (r) =>

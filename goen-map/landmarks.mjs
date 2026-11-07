@@ -25,19 +25,28 @@ export function facilityIcon(category) {
   x.fillStyle="#fff0d1";x.fillRect(25,39,40,34);
   x.fillStyle="#945747";x.beginPath();x.moveTo(46,18);x.lineTo(60,10);x.lineTo(85,32);x.lineTo(71,41);x.closePath();x.fill();
   x.fillStyle=colors[category]||colors.civic;x.beginPath();x.moveTo(18,40);x.lineTo(46,18);x.lineTo(72,40);x.closePath();x.fill();x.fillStyle="#70a9bb";x.fillRect(32,47,9,10);x.fillRect(56,47,9,10);x.fillStyle="#987151";x.fillRect(44,58,10,15);
+  if (category === "panel") {
+    x.fillStyle = "#792d70"; x.fillRect(18, 40, 7, 31); x.fillRect(66, 41, 8, 31);
+    x.fillStyle = "#efc55b"; x.fillRect(18, 69, 56, 5); x.fillRect(28, 60, 4, 9); x.fillRect(61, 60, 4, 9);
+    x.fillStyle = "#a03d75";
+    x.beginPath(); x.moveTo(15, 42); x.lineTo(46, 15); x.lineTo(75, 42); x.closePath(); x.fill();
+    x.strokeStyle = "#efc55b"; x.lineWidth = 3; x.stroke();
+    x.fillStyle = "#fff1aa"; x.beginPath(); x.arc(46, 31, 5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#efc55b"; x.fillRect(43, 57, 12, 3);
+  }
   if(category==="hospital"){x.fillStyle="#c85c65";x.fillRect(44,29,9,4);x.fillRect(47,26,3,10);}
   if(category==="temple"){x.fillStyle="#b85c48";x.fillRect(17,38,62,5);x.fillRect(22,31,52,4);}
   if(category==="station"){x.fillStyle="#fff";x.beginPath();x.arc(48,31,7,0,Math.PI*2);x.fill();x.strokeStyle="#486a75";x.beginPath();x.moveTo(48,26);x.lineTo(48,31);x.lineTo(52,34);x.stroke();}}
   return x.getImageData(0,0,96,96);
 }
 export function addFacilityLayers(map, places, areas, onSelect) {
-  for(const category of Object.keys(facilityLabels)) map.addImage("facility-"+category,facilityIcon(category),{pixelRatio:2});
+  for(const category of ["park", "zoo"]) map.addImage("facility-"+category,facilityIcon(category),{pixelRatio:2});
   map.addSource("municipalities",{type:"geojson",data:{type:"FeatureCollection",features:areas}});
   map.addLayer({id:"municipality-boundaries",type:"line",source:"municipalities",paint:{"line-color":"#a58f68","line-width":1.5,"line-opacity":0.6,"line-dasharray":[3,3]}});
   map.addSource("landmarks",{type:"geojson",data:{type:"FeatureCollection",features:places},attribution:'施設情報 <a href="https://opendata-nasu.opendatastack.jp/" target="_blank" rel="noopener">3市町 / OpenData 那須 (CC BY)</a> · 一般施設 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · 区域 <a href="https://geoshape.ex.nii.ac.jp/city/" target="_blank" rel="noopener">Geoshape/CODH</a>'});
-  map.addLayer({id:"landmark-icons",type:"symbol",source:"landmarks",layout:{"icon-image":["concat","facility-",["get","category"]],"icon-size":["interpolate",["linear"],["zoom"],9,0.75,14,1.3],"symbol-sort-key":["get","rank"],"text-field":["case",["==",["get","official"],true],"",["get","name"]],"text-font":["Noto Sans Regular"],"text-size":12,"text-anchor":"top","text-offset":[0,2.5],"text-optional":true},paint:{"text-color":"#3e554b","text-halo-color":"#fffdf4","text-halo-width":2}});
-  map.addLayer({id:"official-facility-names",type:"symbol",source:"landmarks",minzoom:16,filter:["==",["get","official"],true],layout:{"text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":12,"text-anchor":"top","text-offset":[0,2.7],"text-max-width":12,"text-allow-overlap":true,"text-ignore-placement":true,"symbol-sort-key":["get","rank"]},paint:{"text-color":"#164766","text-halo-color":"#fffdf4","text-halo-width":2}});
-  map.on("click","landmark-icons",e=>{if(map.queryRenderedFeatures(e.point,{layers:["spots","clusters","character-icons"].filter(id=>map.getLayer(id))}).length)return;const f=places.find(f=>f.properties.id===e.features[0].properties.id);if(f)onSelect(f);});
+  map.addLayer({id:"landmark-icons",type:"symbol",source:"landmarks",layout:{"icon-image":["match",["get","category"],"park","facility-park","zoo","facility-zoo",""],"icon-size":["interpolate",["linear"],["zoom"],9,0.75,14,1.3],"symbol-sort-key":["get","rank"],"text-field":["case",["==",["get","official"],true],"",["get","name"]],"text-font":["Noto Sans Regular"],"text-size":12,"text-anchor":"top","text-offset":["match",["get","category"],["park","zoo"],["literal",[0,2.5]],["literal",[0,0]]],"text-optional":true},paint:{"text-color":"#3e554b","text-halo-color":"#fffdf4","text-halo-width":2}});
+  map.addLayer({id:"official-facility-names",type:"symbol",source:"landmarks",minzoom:16,filter:["==",["get","official"],true],layout:{"text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":12,"text-anchor":"top","text-offset":[0,0],"text-max-width":12,"text-allow-overlap":true,"text-ignore-placement":true,"symbol-sort-key":["get","rank"]},paint:{"text-color":"#164766","text-halo-color":"#fffdf4","text-halo-width":2}});
+  map.on("click","landmark-icons",e=>{if(map.queryRenderedFeatures(e.point,{layers:["spots","clusters"].filter(id=>map.getLayer(id))}).length)return;const f=places.find(f=>f.properties.id===e.features[0].properties.id);if(f)onSelect(f);});
   map.on("click","official-facility-names",e=>{const f=places.find(f=>f.properties.id===e.features[0].properties.id);if(f)onSelect(f);});
   map.on("mouseenter","landmark-icons",()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave","landmark-icons",()=>map.getCanvas().style.cursor="");
 }

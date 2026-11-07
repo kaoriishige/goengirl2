@@ -2,7 +2,7 @@ import {addColorfulBuildings} from "./colorful-buildings.mjs";
 import { createWalker } from "./walker.mjs";
 import { citiesFor, findAddress } from "./locations.mjs";
 import { addIllustratedLandscape } from "./illustration.mjs";
-import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers } from "./landmarks.mjs";
+import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers, facilityIcon } from "./landmarks.mjs";
 import { config, regions } from "./config.js";
 import { loadStyle } from "./provider.mjs";
 import { api, el, image, storeLink, pointsLabel } from "./client.mjs";
@@ -209,7 +209,6 @@ function filter() {
             id: s.storeId,
             name: s.name,
             type: s.storeType,
-            icon: "store-" + s.storeId,
           },
         })),
       });
@@ -386,79 +385,18 @@ async function start() {
           "text-size": 14,
         },
       });
+      map.addImage("panel-house", facilityIcon("panel"), { pixelRatio: 2 });
+      map.addImage("referral-house", facilityIcon("shop"), { pixelRatio: 2 });
       map.addLayer({
         id: "spots",
-        type: "circle",
-        source: "stores",
-        filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-color": [
-            "match",
-            ["get", "type"],
-            "panel",
-            "#ce357a",
-            "#168773",
-          ],
-          "circle-radius": 17,
-          "circle-stroke-width": 3,
-          "circle-stroke-color": "#fff",
-        },
-      });
-      map.addLayer({
-        id: "spot-symbols",
         type: "symbol",
         source: "stores",
         filter: ["!", ["has", "point_count"]],
         layout: {
-          "text-font": ["Noto Sans Regular"],
-          "text-field": ["match", ["get", "type"], "panel", "●", "◆"],
-          "text-size": 17,
-        },
-        paint: { "text-color": "#fff" },
-      });
-      const iconStores = stores.filter(
-          (s) => s.storeType === "panel" && s.characterIconUrl,
-        ),
-        iconCache = new Map();
-      await Promise.allSettled(
-        iconStores.map(async (s) => {
-          let pending = iconCache.get(s.characterIconUrl);
-          if (!pending) {
-            pending = map.loadImage(s.characterIconUrl).then((result) => {
-              const canvas = document.createElement("canvas");
-              canvas.width = 64;
-              canvas.height = 64;
-              const ctx = canvas.getContext("2d"),
-                img = result.data,
-                scale = Math.min(64 / img.width, 64 / img.height);
-              ctx.drawImage(
-                img,
-                (64 - img.width * scale) / 2,
-                (64 - img.height * scale) / 2,
-                img.width * scale,
-                img.height * scale,
-              );
-              return ctx.getImageData(0, 0, 64, 64);
-            });
-            iconCache.set(s.characterIconUrl, pending);
-          }
-          map.addImage("store-" + s.storeId, await pending);
-        }),
-      );
-      map.addLayer({
-        id: "character-icons",
-        type: "symbol",
-        source: "stores",
-        filter: [
-          "all",
-          ["!", ["has", "point_count"]],
-          ["==", ["get", "type"], "panel"],
-        ],
-        layout: {
-          "icon-image": ["get", "icon"],
-          "icon-size": 0.8,
-          "icon-allow-overlap": false,
-          "icon-offset": [0, -23],
+          "icon-image": ["match", ["get", "type"], "panel", "panel-house", "referral-house"],
+          "icon-size": ["match", ["get", "type"], "panel", 1.3, 1],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
         },
       });
       map.on("click", "clusters", async (e) => {
@@ -468,20 +406,12 @@ async function start() {
             .getClusterExpansionZoom(f.properties.cluster_id);
         map.easeTo({ center: f.geometry.coordinates, zoom });
       });
-      for (const layer of ["spots", "spot-symbols", "character-icons"]) {
-        map.on("click", layer, (e) => {
-          const s = stores.find(
-            (x) => x.storeId === e.features[0].properties.id,
-          );
-          if (s) location.assign(storeLink(s.storeId));
-        });
-        map.on(
-          "mouseenter",
-          layer,
-          () => (map.getCanvas().style.cursor = "pointer"),
-        );
-        map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
-      }
+      map.on("click", "spots", (e) => {
+        const store = stores.find(item => item.storeId === e.features?.[0]?.properties.id);
+        if (store) location.assign(storeLink(store.storeId));
+      });
+      map.on("mouseenter", "spots", () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", "spots", () => (map.getCanvas().style.cursor = ""));
       sourceReady = true;
       filter();
       status.textContent = facilityError || storeConnectionError || "「現在地を表示」を押すと、あなたの位置と移動を表示します。";
