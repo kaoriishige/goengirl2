@@ -1,15 +1,31 @@
 window.prepareMapEntrancePhoto = async function (file) {
   if (!file) return null;
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024)
-    throw new Error("正面入口写真はJPEG・PNG・WebPの10MB以内で選択してください。");
-  const url = URL.createObjectURL(file);
+  if (!file.size || file.size > 10 * 1024 * 1024)
+    throw new Error("正面入口写真は10MB以内の画像を選択してください。");
+
+  // Some phone file pickers omit or mislabel the MIME type.
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const ascii = String.fromCharCode(...header);
+  let type = "";
+  if (header[0] === 255 && header[1] === 216 && header[2] === 255) type = "image/jpeg";
+  else if (header[0] === 137 && ascii.slice(1, 8) === "PNG\r\n\x1a\n") type = "image/png";
+  else if (ascii.startsWith("RIFF") && ascii.slice(8, 12) === "WEBP") type = "image/webp";
+  if (!type) throw new Error("正面入口写真はJPEG・PNG・WebP形式で保存してください。");
+
+  const photo = file.type === type ? file : file.slice(0, file.size, type);
+  const url = URL.createObjectURL(photo);
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    if (Math.abs(image.naturalWidth - image.naturalHeight * 4 / 3) > 2)
-      throw new Error("正面入口写真は横4:縦3に調整してください（推奨1600×1200px）。");
-    return { _upload_id: window.SpotMediaStore.stageOriginal(file) };
+    const image = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("正面入口写真を開けませんでした。画像ファイルをご確認ください。"));
+      img.src = url;
+    });
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (!height || Math.abs((width / height) / (4 / 3) - 1) > 0.01)
+      throw new Error("選択した正面入口写真は " + width + "×" + height +
+        "px と認識されました。横4:縦3（推奨1600×1200px）で保存してください。");
+    return { _upload_id: window.SpotMediaStore.stageOriginal(photo) };
   } finally {
     URL.revokeObjectURL(url);
   }
