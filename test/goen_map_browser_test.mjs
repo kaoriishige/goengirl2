@@ -221,6 +221,8 @@ try {
     'document.querySelector("#gps-status").textContent.includes("±15m")',
   );
   assert.equal(await evaluate('document.querySelector("#locate span").textContent'),"◎ 現在地を表示");
+  await wait('Math.abs(window.testMap.getCenter().lat-36.961)<0.001');
+  assert.ok(await evaluate('document.querySelector(".map-toolbar").getBoundingClientRect().bottom<=document.querySelector("#map").getBoundingClientRect().top'));
   await shot("mobile-gps");
   await evaluate('document.querySelector("#locate").click()');
   await send("Page.navigate", {

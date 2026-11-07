@@ -228,18 +228,7 @@ function stopWatch() {
   setGpsState("タップしてGPSを開始");
 }
 $("#locate").onclick = () => {
-  if (watch !== null) {
-    {
-      following = true;
-      if (position)
-        map?.easeTo({
-          center: [position.longitude, position.latitude],
-          zoom: 15,
-        });
-      setGpsState("追従中");
-      return;
-    }
-  }
+  if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;}
   if (!navigator.geolocation) {
     $("#gps-status").textContent =
       "このブラウザーでは位置情報を取得できません。地図は閲覧できます。";
@@ -248,8 +237,9 @@ $("#locate").onclick = () => {
   following = true;
   setGpsState("GPS取得中…");
   $("#gps-status").textContent = "現在地を取得しています。位置情報の確認が出たら許可してください。";
-  watch = navigator.geolocation.watchPosition(
-    (p) => {
+  let firstFix=true;
+  const receive = (p) => {
+      if(firstFix){following=true;firstFix=false;}
       position = p.coords;
       setGpsState(following ? "追従中" : "タップして現在地へ");
       $("#gps-status").textContent =
@@ -272,8 +262,8 @@ $("#locate").onclick = () => {
             duration: 700,
           });
       }
-    },
-    (e) => {
+    };
+  const rejected = (e) => {
       $("#gps-status").textContent =
         e.code === 1
           ? "このサイトの位置情報が許可されていません。iPhoneの設定でSafariの位置情報と、このサイトの位置情報を許可してから「現在地を表示」を押してください。"
@@ -282,9 +272,10 @@ $("#locate").onclick = () => {
       if (e.code === 1) stopWatch();
       setGpsState(e.code===1?"◎ 位置情報を許可して再試行":"◎ 現在地を再取得");
       $("#search-controls").hidden=false;searchToggle.setAttribute("aria-expanded","true");searchToggle.textContent="検索を閉じる ▲";$(".search-panel").classList.remove("search-collapsed");
-    },
-    { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 },
-  );
+    };
+  // Request a fresh fix on every tap, even if a previous watch has stalled.
+  navigator.geolocation.getCurrentPosition(receive,rejected,{enableHighAccuracy:false,maximumAge:0,timeout:20000});
+  watch=navigator.geolocation.watchPosition(receive,rejected,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -342,9 +333,10 @@ async function start() {
         "地図の一部を読み込めません。通信を確認してください。店舗一覧も利用できます。";
     });
     map.on("load", async () => {
+      if(position&&following){if(!userMarker)userMarker=createWalker(map);userMarker.update(position,Date.now());map.jumpTo({center:[position.longitude,position.latitude],zoom:15});}
       addIllustratedLandscape(map);
       addFacilityLayers(map,facilities,areas,facilityPreview);
-      if(!initial.q && initial.zoom===config.initialZoom) {const bounds=areaBounds(areas,municipality);if(bounds)map.fitBounds(bounds,{padding:{top:40,bottom:50,left:40,right:40},duration:0});}
+      if(!position && !initial.q && initial.zoom===config.initialZoom) {const bounds=areaBounds(areas,municipality);if(bounds)map.fitBounds(bounds,{padding:{top:40,bottom:50,left:40,right:40},duration:0});}
       map.addSource("stores", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },

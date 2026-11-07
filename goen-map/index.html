@@ -26,9 +26,10 @@
       ><a href="history.html">ご縁帳</a><a href="cards.html">カード</a
       ><a href="/member/" target="_top">会員</a>
     </header>
+    <div class="map-toolbar"><button id="search-toggle" class="search-toggle" type="button" aria-expanded="true" aria-controls="search-controls">検索を閉じる ▲</button><button id="locate" class="locate">◎ 現在地を表示</button></div>
     <main>
       <section class="search-panel" aria-label="現在地マップの操作">
-        <button id="search-toggle" class="search-toggle" type="button" aria-expanded="true" aria-controls="search-controls">検索を閉じる ▲</button><div id="search-controls">
+        <div id="search-controls">
         <form id="search-form">
           <label class="sr-only" for="search">店舗・施設名・地域・カテゴリー</label
           ><input
@@ -66,7 +67,7 @@
         <p id="gps-status" role="status">現在地を表示するには、右上の「現在地を表示」を押して、このサイトの位置情報を許可してください。</p>
       </section>
       <div id="map" aria-label="GO!!縁マップの実地図"></div>
-      <button id="locate" class="locate">◎ 現在地を表示</button>
+
       <aside
         id="store-preview"
         class="store-preview"

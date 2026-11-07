@@ -507,3 +507,6 @@ dialog img {
 .locate{color:#fff!important;line-height:1.4}.locate span{display:block;font-weight:900}.locate small{display:block;font-size:9px;font-weight:400;color:#fff}.walking-map .search-panel{top:158px}@media(max-width:600px){.walking-map .search-panel{top:151px}}
 
 .store-list[hidden]{display:none!important}
+
+/* Search and GPS actions occupy their own row outside the map canvas. */
+.map-toolbar{display:flex;align-items:stretch;gap:8px;padding:10px 12px;background:#fffaf2;position:relative;z-index:5}.map-toolbar .search-toggle,.map-toolbar .locate{position:static;flex:1;width:auto;max-width:none;margin:0!important;padding:9px 10px;box-shadow:none;font-size:12px;border-radius:12px}.map-page main{position:relative}.map-page #map{position:relative;inset:auto;height:72dvh;min-height:450px}.walking-map .search-panel{position:relative;top:auto;left:auto;width:auto;max-width:none;margin:0;padding:12px;border-radius:0;max-height:48dvh;box-shadow:none}.search-panel.search-collapsed{display:none}.map-header .brand small{display:none}.map-header{height:72px}.map-toolbar .locate small{font-size:9px}
