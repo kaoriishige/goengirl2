@@ -21,3 +21,5 @@ body{background:radial-gradient(circle at 0 15%,#fff0cd 0,transparent 34%),radia
 @media(prefers-reduced-motion:reduce){.content-button:hover,.content-button:active{transform:none}}
 
 .map-logo-heading{margin:0 0 12px}.map-logo-heading img{display:block;width:250px;max-width:65vw;height:auto;border-radius:12px}
+
+@media(max-width:650px){#member-map-frame{height:75dvh;min-height:420px}}

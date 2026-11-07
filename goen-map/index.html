@@ -26,10 +26,10 @@
       ><a href="history.html">ご縁帳</a><a href="cards.html">カード</a
       ><a href="/member/" target="_top">会員</a>
     </header>
-    <div class="map-toolbar"><button id="search-toggle" class="search-toggle" type="button" aria-expanded="true" aria-controls="search-controls">検索を閉じる ▲</button><button id="locate" class="locate">◎ 現在地を表示</button></div>
+    <div class="map-toolbar"><button id="search-toggle" class="search-toggle" type="button" aria-expanded="false" aria-controls="search-controls">検索を表示する ▼</button><button id="locate" class="locate">◎ 現在地を表示</button></div>
     <main>
-      <section class="search-panel" aria-label="現在地マップの操作">
-        <div id="search-controls">
+      <section class="search-panel search-collapsed" aria-label="現在地マップの操作">
+        <div id="search-controls" hidden>
         <form id="search-form">
           <label class="sr-only" for="search">店舗・施設名・地域・カテゴリー</label
           ><input

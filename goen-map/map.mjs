@@ -189,7 +189,7 @@ function filter() {
     };
     $("#results").append(button);
   }
-  for(const f of visibleFacilities.slice(0,100)) {const p=f.properties,b=el("button",p.name);b.className="facility-result";b.append(el("small",p.municipality+" ｜ "+facilityLabels[p.category]+" ｜ 一般施設"));b.onclick=()=>{map?.flyTo({center:f.geometry.coordinates,zoom:15});facilityPreview(f);};$("#results").append(b);}
+  for(const f of visibleFacilities.slice(0,100)) {const p=f.properties,b=el("button",p.name);b.className="facility-result";b.append(el("small",p.municipality+" ｜ "+facilityLabels[p.category]+" ｜ 一般施設"));b.onclick=()=>{map?.flyTo({center:f.geometry.coordinates,zoom:17});facilityPreview(f);};$("#results").append(b);}
   if(sourceReady)map.getSource("landmarks").setData({type:"FeatureCollection",features:visibleFacilities});
   if (filtered.length > 100 || visibleFacilities.length > 100)
     $("#results").append(
@@ -258,7 +258,7 @@ $("#locate").onclick = () => {
         if (following)
           map.easeTo({
             center: [p.coords.longitude, p.coords.latitude],
-            zoom: Math.max(map.getZoom(), 14),
+            zoom: Math.max(map.getZoom(), 17),
             duration: 700,
           });
       }
@@ -333,7 +333,7 @@ async function start() {
         "地図の一部を読み込めません。通信を確認してください。店舗一覧も利用できます。";
     });
     map.on("load", async () => {
-      if(position&&following){if(!userMarker)userMarker=createWalker(map);userMarker.update(position,Date.now());map.jumpTo({center:[position.longitude,position.latitude],zoom:15});}
+      if(position&&following){if(!userMarker)userMarker=createWalker(map);userMarker.update(position,Date.now());map.jumpTo({center:[position.longitude,position.latitude],zoom:17});}
       addIllustratedLandscape(map);
       addFacilityLayers(map,facilities,areas,facilityPreview);
       if(!position && !initial.q && initial.zoom===config.initialZoom) {const bounds=areaBounds(areas,municipality);if(bounds)map.fitBounds(bounds,{padding:{top:40,bottom:50,left:40,right:40},duration:0});}

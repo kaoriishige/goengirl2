@@ -115,6 +115,7 @@ try {
     'document.querySelectorAll("#results button").length > 0',
   );
   await wait('document.querySelector(".maplibregl-canvas")');
+  if(await evaluate('document.querySelector("#search-controls").hidden')) await evaluate('document.querySelector("#search-toggle").click()');
   assert.equal(await evaluate('document.querySelector("#search-controls").hidden'),false);
   await evaluate('document.querySelector("#search-toggle").click()');
   assert.equal(await evaluate('document.querySelector("#search-controls").hidden'),true);
