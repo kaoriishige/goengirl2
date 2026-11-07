@@ -486,5 +486,5 @@ start();
 
 const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;searchToggle.setAttribute("aria-expanded",String(!expanded));document.querySelector(".search-panel").classList.toggle("search-collapsed",expanded);searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
 
-// Reuse an existing site permission; otherwise keep an explicit, visible GPS button.
-if(navigator.permissions?.query){navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted"&&!document.hidden&&watch===null)document.querySelector("#locate").click();}).catch(()=>{});}
+// Request the current location on entry, including Safari without Permissions API support.
+if(!document.hidden)$("#locate").click();

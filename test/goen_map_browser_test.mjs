@@ -225,6 +225,10 @@ try {
   assert.ok(await evaluate('document.querySelector(".map-toolbar").getBoundingClientRect().bottom<=document.querySelector("#map").getBoundingClientRect().top'));
   await shot("mobile-gps");
   await evaluate('document.querySelector("#locate").click()');
+  await send("Page.reload");
+  await wait('document.querySelector("#gps-status").textContent.includes("±15m")');
+  await evaluate('import("/goen-map/map.mjs").then(m=>{window.testMap=m.map})');
+  await wait('window.testMap && Math.abs(window.testMap.getCenter().lat-36.961)<0.001 && document.querySelector(".gps-marker")');
   await send("Page.navigate", {
     url: "http://127.0.0.1:9337/goen-map/store.html?id=DEMO_1",
   });
