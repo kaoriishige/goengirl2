@@ -1,3 +1,4 @@
+import {addColorfulBuildings} from "./colorful-buildings.mjs";
 import { createWalker } from "./walker.mjs";
 import { citiesFor, findAddress } from "./locations.mjs";
 import { addIllustratedLandscape } from "./illustration.mjs";
@@ -20,6 +21,7 @@ let stores = [],
   following = false,
   watch = null,
   position = null;
+let gpsDeadline,gpsRequest=0;
 const stateKey = "goen-map-walk-view-v2";
 let initial = { center: config.initialCenter, zoom: config.initialZoom };
 try {
@@ -102,7 +104,7 @@ function preview(store) {
 function facilityPreview(f) {
   const p=f.properties,box=$("#store-preview"),[lon,lat]=f.geometry.coordinates;
   box.replaceChildren();const close=el("button","閉じる");close.style.float="right";close.onclick=()=>box.hidden=true;
-  box.append(close,el("span","一般施設",{class:"badge landmark"}),el("h2",p.name),el("p",p.municipality+" ｜ "+facilityLabels[p.category]),el("p","一般施設の案内です。提携・チェックイン対象の表示ではありません。"),el("small","施設情報：OpenStreetMap。営業・開館状況は公式案内をご確認ください。"),el("a","OpenStreetMapで位置を確認",{href:`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`,target:"_blank",rel:"noopener",class:"button"}));box.hidden=false;
+  box.append(close,el("span","一般施設",{class:"badge landmark"}),el("h2",p.name),el("p",p.municipality+" ｜ "+facilityLabels[p.category]),el("p","一般施設の案内です。提携・チェックイン対象の表示ではありません。"),el("small","施設情報："+(p.source||"OpenStreetMap")+"。営業・開館状況は公式案内をご確認ください。"),el("a","OpenStreetMapで位置を確認",{href:`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`,target:"_blank",rel:"noopener",class:"button"}));if(p.address)box.append(el("p",p.address));if(p.sourceUrl&&p.sourceUrl.startsWith("https://"))box.append(el("a",p.category==="hotel"?"ホテルの公式案内を見る":"掲載元の案内を確認",{href:p.sourceUrl,target:"_blank",rel:"noopener",class:"button"}));box.hidden=false;
 }
 function cityButtons() {
   const box=$("#municipality-buttons");box.replaceChildren();
@@ -228,6 +230,7 @@ function stopWatch() {
   setGpsState("タップしてGPSを開始");
 }
 $("#locate").onclick = () => {
+  const requestId=++gpsRequest;clearTimeout(gpsDeadline);
   if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;}
   if (!navigator.geolocation) {
     $("#gps-status").textContent =
@@ -237,8 +240,10 @@ $("#locate").onclick = () => {
   following = true;
   setGpsState("GPS取得中…");
   $("#gps-status").textContent = "現在地を取得しています。位置情報の確認が出たら許可してください。";
+  gpsDeadline=setTimeout(()=>{if(requestId!==gpsRequest)return;setGpsState("未取得・タップで再試行");$("#gps-status").textContent="現在地を取得できていません。iPhoneのSafariでこのサイトの位置情報を許可してください。埋め込み画面で取得できない場合は、会員画面の「大きく開く」で直接マップを開いてください。";},22000);
   let firstFix=true;
   const receive = (p) => {
+      if(requestId!==gpsRequest)return;clearTimeout(gpsDeadline);
       if(firstFix){following=true;firstFix=false;}
       position = p.coords;
       setGpsState(following ? "追従中" : "タップして現在地へ");
@@ -264,6 +269,8 @@ $("#locate").onclick = () => {
       }
     };
   const rejected = (e) => {
+      if(requestId!==gpsRequest)return;clearTimeout(gpsDeadline);
+      if(position&&e.code!==1){setGpsState("再測位中");$("#gps-status").textContent="GPSを再取得しています。分身は最後に取得できた位置です。";return;}
       $("#gps-status").textContent =
         e.code === 1
           ? "このサイトの位置情報が許可されていません。iPhoneの設定でSafariの位置情報と、このサイトの位置情報を許可してから「現在地を表示」を押してください。"
@@ -271,7 +278,7 @@ $("#locate").onclick = () => {
       userMarker?.pause(false);
       if (e.code === 1) stopWatch();
       setGpsState(e.code===1?"◎ 位置情報を許可して再試行":"◎ 現在地を再取得");
-      $("#search-controls").hidden=false;searchToggle.setAttribute("aria-expanded","true");searchToggle.textContent="検索を閉じる ▲";$(".search-panel").classList.remove("search-collapsed");
+
     };
   // Request a fresh fix on every tap, even if a previous watch has stalled.
   navigator.geolocation.getCurrentPosition(receive,rejected,{enableHighAccuracy:false,maximumAge:0,timeout:20000});
@@ -320,10 +327,12 @@ async function start() {
       zoom: initial.zoom,
       pitch: is3D?48:0,
       maxPitch:60,
-      attributionControl: true,
+      attributionControl: false,
     });
+    map.addControl(new maplibregl.AttributionControl({compact:true}),"bottom-right");
     map.addControl(new maplibregl.NavigationControl(), "bottom-right");
     map.on("dragstart", () => {
+      if(!position)return;
       following = false;
       setGpsState("タップして現在地へ");
     });
@@ -335,6 +344,7 @@ async function start() {
     map.on("load", async () => {
       if(position&&following){if(!userMarker)userMarker=createWalker(map);userMarker.update(position,Date.now());map.jumpTo({center:[position.longitude,position.latitude],zoom:17});}
       addIllustratedLandscape(map);
+      addColorfulBuildings(map);
       addFacilityLayers(map,facilities,areas,facilityPreview);
       if(!position && !initial.q && initial.zoom===config.initialZoom) {const bounds=areaBounds(areas,municipality);if(bounds)map.fitBounds(bounds,{padding:{top:40,bottom:50,left:40,right:40},duration:0});}
       map.addSource("stores", {

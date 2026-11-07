@@ -1,0 +1,2520 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "official-page-168fc3ee6c944753",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.10832089999997,
+          37.0149484
+        ]
+      },
+      "properties": {
+        "id": "official-page-168fc3ee6c944753",
+        "name": "那須町スポーツセンター",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "sports",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字寺子乙2516-36",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000004601-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000004601-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-7d077c0a7e0c440f",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1035228,
+          37.0370904
+        ]
+      },
+      "properties": {
+        "id": "official-page-7d077c0a7e0c440f",
+        "name": "黒田原第1保育園",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "childcare",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "寺子丙71-4",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000001243-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000001243-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-51c0758d025cc1c4",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.11990258280332,
+          37.02070177564791
+        ]
+      },
+      "properties": {
+        "id": "official-page-51c0758d025cc1c4",
+        "name": "黒田原まちなか広場",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字寺子丙３番地１１６",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000002375-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000002375-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-54d6a6ef8b5e51fe",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1130538,
+          37.0170455
+        ]
+      },
+      "properties": {
+        "id": "official-page-54d6a6ef8b5e51fe",
+        "name": "那須スイミングドーム",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "sports",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "栃木県那須郡那須町大字寺子乙2584-6",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000002340-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000002340-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-b17bb8d58e004d6b",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.10945419999996,
+          37.0153817
+        ]
+      },
+      "properties": {
+        "id": "official-page-b17bb8d58e004d6b",
+        "name": "那須町中央テニスコート",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "sports",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字寺子乙2516-38",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000002339-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000002339-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-23c31adc79189802",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.0923486,
+          37.0790759
+        ]
+      },
+      "properties": {
+        "id": "official-page-23c31adc79189802",
+        "name": "千振保育園",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "childcare",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "豊原丙4928",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000001247-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000001247-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-87f1fac9672ffd07",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1580024,
+          36.9583593
+        ]
+      },
+      "properties": {
+        "id": "official-page-87f1fac9672ffd07",
+        "name": "伊王野保育園",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "childcare",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "伊王野1564",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000001245-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000001245-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-564fe27d9e905461",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1105858,
+          37.0330274
+        ]
+      },
+      "properties": {
+        "id": "official-page-564fe27d9e905461",
+        "name": "黒田原第2保育園",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "childcare",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "寺子丙719-3",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000001244-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000001244-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-3d3fe1521c834c74",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.12097800000004,
+          37.0197759
+        ]
+      },
+      "properties": {
+        "id": "official-page-3d3fe1521c834c74",
+        "name": "那須町役場",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "栃木県那須郡那須町大字寺子丙3-13",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000812-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000812-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-a82e771259f3d6e1",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.16432239999995,
+          36.9587259
+        ]
+      },
+      "properties": {
+        "id": "official-page-a82e771259f3d6e1",
+        "name": "伊王野支所(伊王野公民館)",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字伊王野1440",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000789-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000789-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-f0fc82e3d21ad7bc",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1104874,
+          37.0149568
+        ]
+      },
+      "properties": {
+        "id": "official-page-f0fc82e3d21ad7bc",
+        "name": "那須町文化センター",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須郡那須町大字寺子乙2567-10",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000679-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000679-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-a1c6eabc3b57eeb5",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.16050719999998,
+          36.9928636
+        ]
+      },
+      "properties": {
+        "id": "official-page-a1c6eabc3b57eeb5",
+        "name": "那須町役場 芦野支所",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字芦野1867-1",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000756-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000756-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-cad85cd368a49599",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.00125609999998,
+          37.091698
+        ]
+      },
+      "properties": {
+        "id": "official-page-cad85cd368a49599",
+        "name": "那須町役場 湯本支所",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字湯本199-14",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000754-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000754-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-6fe1a236c9962f76",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.10935689999997,
+          37.016476
+        ]
+      },
+      "properties": {
+        "id": "official-page-6fe1a236c9962f76",
+        "name": "ゆめプラザ・那須",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "栃木県那須郡那須町寺子乙2566−1",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000708-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000708-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-4314a80f1aa6a9d2",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.11083180787352,
+          37.02213867780798
+        ]
+      },
+      "properties": {
+        "id": "official-page-4314a80f1aa6a9d2",
+        "name": "那須町中央運動公園",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "sports",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字寺子丙100",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000588-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000588-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-22c30e5d11d0375a",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.16424600000005,
+          36.9891724
+        ]
+      },
+      "properties": {
+        "id": "official-page-22c30e5d11d0375a",
+        "name": "那須歴史探訪館",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "museum",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "栃木県那須郡那須町大字芦野2893番地",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000578-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000578-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-33531d0d56ec06f7",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.14945720000003,
+          37.0075726
+        ]
+      },
+      "properties": {
+        "id": "official-page-33531d0d56ec06f7",
+        "name": "クリーンステーション那須",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "infrastructure",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "栃木県那須郡那須町大字富岡736-1",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000826-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000826-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-page-132e91c31cfa6e3e",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.04137749999995,
+          37.123026
+        ]
+      },
+      "properties": {
+        "id": "official-page-132e91c31cfa6e3e",
+        "name": "那須町共同利用模範牧場",
+        "aliases": [],
+        "municipality": "那須町",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字大島1988",
+        "source": "那須町 公式施設紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000886-1.html",
+        "sources": [
+          {
+            "url": "https://www.town.nasu.lg.jp/0227/info-0000000886-1.html",
+            "title": "那須町 公式施設紹介",
+            "license": "公式公開の施設名称・位置情報"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "landmark-76d5c093dca71d5a",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.12153327465057,
+          37.01916448375211
+        ]
+      },
+      "properties": {
+        "id": "landmark-76d5c093dca71d5a",
+        "name": "那須町立図書館",
+        "municipality": "那須町",
+        "category": "library",
+        "kind": "landmark",
+        "checkinEnabled": false,
+        "source": "那須町 公式施設紹介 / OpenStreetMap",
+        "rank": 0,
+        "official": true,
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000591-1.html",
+        "coordinateSource": "OpenFreeMap / OpenStreetMap",
+        "license": "ODbL-1.0",
+        "aliases": []
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "landmark-3a6150d4302f53e9",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.06350100040436,
+          36.98682850634391
+        ]
+      },
+      "properties": {
+        "id": "landmark-3a6150d4302f53e9",
+        "name": "高久愛宕山公園",
+        "municipality": "那須町",
+        "category": "park",
+        "kind": "landmark",
+        "checkinEnabled": false,
+        "source": "那須町 公式施設紹介 / OpenStreetMap",
+        "rank": 0,
+        "official": true,
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000620-1.html",
+        "coordinateSource": "OpenFreeMap / OpenStreetMap",
+        "license": "ODbL-1.0",
+        "aliases": []
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "landmark-7f2d11025eaee35c",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.15847265720367,
+          36.960780081151924
+        ]
+      },
+      "properties": {
+        "id": "landmark-7f2d11025eaee35c",
+        "name": "伊王野城山公園",
+        "municipality": "那須町",
+        "category": "park",
+        "kind": "landmark",
+        "checkinEnabled": false,
+        "source": "那須町 公式施設紹介 / OpenStreetMap",
+        "rank": 0,
+        "official": true,
+        "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000619-1.html",
+        "coordinateSource": "OpenFreeMap / OpenStreetMap",
+        "license": "ODbL-1.0",
+        "aliases": []
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-ashino-gotenyama",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.16472561341396,
+          36.98904200589697
+        ]
+      },
+      "properties": {
+        "id": "official-ashino-gotenyama",
+        "name": "芦野御殿山公園（芦野氏陣屋跡）",
+        "aliases": [
+          "芦野氏陣屋跡",
+          "芦野御殿山公園",
+          "御殿山"
+        ],
+        "municipality": "那須町",
+        "category": "park",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "那須町大字芦野1039",
+        "source": "那須町 公式文化財紹介",
+        "sourceUrl": "https://www.town.nasu.lg.jp/0000/info-0000003827-1.html"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-kururu",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.057165,
+          36.970422
+        ]
+      },
+      "properties": {
+        "id": "official-kururu",
+        "name": "まちなか交流センター「くるる」",
+        "aliases": [
+          "くるる",
+          "那須塩原市まちなか交流センター"
+        ],
+        "municipality": "那須塩原市",
+        "category": "civic",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "栃木県那須塩原市本町6-32",
+        "source": "那須塩原市 / OpenData 那須",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/12265.html",
+        "coordinateSource": "https://opendata-nasu.opendatastack.jp/dataset/akachannoeki",
+        "license": "CC-BY"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-68186376600628de",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.0584852695465,
+          36.96930101444333
+        ]
+      },
+      "properties": {
+        "id": "official-current-68186376600628de",
+        "name": "那須塩原市図書館「みるる」",
+        "aliases": [
+          "みるる",
+          "那須塩原市図書館"
+        ],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "library",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/soshikikarasagasu/shogaigakushuka_nasushiobaralibrary/15309.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.0584852695465%2F36.96930101444333&zoom=15&baseMap=gsi&layers=or0e03xSEPusSea6I9&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-cd6569b31bd75fe5",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9827343225479,
+          36.882156536924896
+        ]
+      },
+      "properties": {
+        "id": "official-current-cd6569b31bd75fe5",
+        "name": "西那須野図書館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "library",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/soshikikarasagasu/shogaigakushuka_nasushiobaralibrary/15309.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9827343225479%2F36.882156536924896&zoom=15&baseMap=gsi&layers=or0e03xSEPusSea6I9&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-b8e96ce34ac7f792",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.89639401435852,
+          36.94515017689126
+        ]
+      },
+      "properties": {
+        "id": "official-current-b8e96ce34ac7f792",
+        "name": "塩原図書館",
+        "aliases": [
+          "塩原図書館(ハロープラザ内)"
+        ],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "library",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/soshikikarasagasu/shogaigakushuka_nasushiobaralibrary/15309.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.89639401435852%2F36.94515017689126&zoom=14.782221446533892&baseMap=gsi&layers=or0e03xSEPusSea6I9&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-0ecc96d74e40407f",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.04586279392242,
+          36.961564492632135
+        ]
+      },
+      "properties": {
+        "id": "official-current-0ecc96d74e40407f",
+        "name": "那須塩原市役所（本庁舎）",
+        "aliases": [
+          "那須塩原市役所",
+          "那須塩原市役所 本庁",
+          "市役所本庁舎"
+        ],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shiyakusho_shisho_shutchojo/annai.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.04586279392242%2F36.961564492632135&zoom=17.635770482399586&baseMap=gsi&layers=MoG8IgNGgl3sq9Kjj60onoSM6I9XVKv69XPKZRq&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-f1900a1b4fd23354",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.98341023921967,
+          36.88262852848983
+        ]
+      },
+      "properties": {
+        "id": "official-current-f1900a1b4fd23354",
+        "name": "西那須野庁舎",
+        "aliases": [
+          "那須塩原市役所 西那須野支所"
+        ],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shiyakusho_shisho_shutchojo/annai.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.98341023921967%2F36.88262852848983&zoom=16.020671728559538&baseMap=gsi&layers=NGgl3sq9Kjj60onoSM6I9XVKv69XPKZRq&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-7fb161688c4c94e1",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.80934023857117,
+          36.97751672542769
+        ]
+      },
+      "properties": {
+        "id": "official-current-7fb161688c4c94e1",
+        "name": "塩原庁舎",
+        "aliases": [
+          "那須塩原市役所 塩原支所"
+        ],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shiyakusho_shisho_shutchojo/annai.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.80934023857117%2F36.97751672542769&zoom=16.343541540638405&baseMap=gsi&layers=NGgl3sq9Kjj60onoSM6I9XVKv69XPKZRq&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-4ef0ed266c18b909",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.89697337150574,
+          36.94558748057621
+        ]
+      },
+      "properties": {
+        "id": "official-current-4ef0ed266c18b909",
+        "name": "箒根出張所",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shiyakusho_shisho_shutchojo/annai.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.89697337150574%2F36.94558748057621&zoom=15.670527631552444&baseMap=gsi&layers=NGgl3sq9Kjj60onoSM6I9XVKv69XPKZRq&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-3dbdc412eb0792f2",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.81247305870056,
+          36.97069393345902
+        ]
+      },
+      "properties": {
+        "id": "official-current-3dbdc412eb0792f2",
+        "name": "塩原温泉さくら公園墓地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "park",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/bochi_reien/6870.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.81247305870056%2F36.97069393345902&zoom=14.979955526618983&baseMap=gsi&layers=h1Y&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-e988567322ccfe8b",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9522590637207,
+          36.90094812801992
+        ]
+      },
+      "properties": {
+        "id": "official-current-e988567322ccfe8b",
+        "name": "赤田霊園墓地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "infrastructure",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/bochi_reien/8417.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9522590637207%2F36.90094812801992&zoom=14.391864970193833&baseMap=gsi&layers=h1YKg2&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-b911d6b0e3cad158",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9879250975,
+          36.897419501198
+        ]
+      },
+      "properties": {
+        "id": "official-current-b911d6b0e3cad158",
+        "name": "健康長寿センター",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/fukushishisetsu/7830.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9879250975%2F36.897419501198&zoom=15&baseMap=gsi&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-418fd6cb20bfdaf7",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.89644127341,
+          36.946121239404
+        ]
+      },
+      "properties": {
+        "id": "official-current-418fd6cb20bfdaf7",
+        "name": "地域活動支援センター ふれあいの森",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "welfare",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/fukushishisetsu/7968.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.89644127341%2F36.946121239404&zoom=15&baseMap=gsi&layers=e9A&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-1fbb7e382303b461",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.05483746528625,
+          36.96874383969988
+        ]
+      },
+      "properties": {
+        "id": "official-current-1fbb7e382303b461",
+        "name": "黒磯保健センター",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "hospital",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/hokenshisetsu/7828.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.05483746528625%2F36.96874383969988&zoom=17.521983070060834&baseMap=gsi&layers=STSaDxe9Aq9K&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-1599621bd866f8c1",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9881148338318,
+          36.89727597985649
+        ]
+      },
+      "properties": {
+        "id": "official-current-1599621bd866f8c1",
+        "name": "西那須野保健センター",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "hospital",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/hokenshisetsu/7861.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9881148338318%2F36.89727597985649&zoom=17.05018831000895&baseMap=gsi&layers=STSaDxe9Aq9K&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-c9878f434f0a3680",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.93079602718353,
+          37.04969281460885
+        ]
+      },
+      "properties": {
+        "id": "official-current-c9878f434f0a3680",
+        "name": "木の俣園地駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kankoshisetsu/20014.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.93079602718353%2F37.04969281460885&zoom=16.208811227011672&baseMap=gsi&layers=3DvqJ4jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-0847dfe595d3efa6",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9266692125089,
+          37.05489466622478
+        ]
+      },
+      "properties": {
+        "id": "official-current-0847dfe595d3efa6",
+        "name": "臨時駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kankoshisetsu/20014.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9266692125089%2F37.05489466622478&zoom=16.05739903894352&baseMap=gsi&layers=3DvqJ4jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-62dc71d78c3ce9fd",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.89922106266022,
+          36.955516171020605
+        ]
+      },
+      "properties": {
+        "id": "official-current-62dc71d78c3ce9fd",
+        "name": "道の駅「湯の香しおばら」",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kankoshisetsu/7093.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.89922106266022%2F36.955516171020605&zoom=17.4134971569978&baseMap=gsi&layers=AUW3DvEDCqJ47wg&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-7170844bed703fbb",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.0554267707892,
+          36.9765639227392
+        ]
+      },
+      "properties": {
+        "id": "official-current-7170844bed703fbb",
+        "name": "黒磯郷土館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/7615.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.0554267707892%2F36.9765639227392&zoom=18.672406699081684&baseMap=satellite&layers=R20NxZw1D&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-c10b69531055ce17",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9796712398529,
+          36.89888471137333
+        ]
+      },
+      "properties": {
+        "id": "official-current-c10b69531055ce17",
+        "name": "すぎのこ三島幼稚園",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "childcare",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kosodateshisetsu/12922.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9796712398529%2F36.89888471137333&zoom=14.782480325567532&baseMap=gsi&layers=Sea&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-a19e04e4fa152ad5",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.98378574848175,
+          36.88227238967008
+        ]
+      },
+      "properties": {
+        "id": "official-current-a19e04e4fa152ad5",
+        "name": "青少年センター",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kyoikushisetsu_kyoikukanrenshisetsu/7270.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.98378574848175%2F36.88227238967008&zoom=17.047679925974457&baseMap=gsi&layers=MoG8IgNGgl3sq9Kjj60onoSM6I9XVKv69XPKZRq&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-361f3ddcd5a609af",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.78044313453302,
+          36.9666176266452
+        ]
+      },
+      "properties": {
+        "id": "official-current-361f3ddcd5a609af",
+        "name": "八郎ヶ原放牧場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/7095.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.78044313453302%2F36.9666176266452&zoom=16.76427166927541&baseMap=gsi&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-f6c637a58366151b",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.05027770996094,
+          36.94224332977895
+        ]
+      },
+      "properties": {
+        "id": "official-current-f6c637a58366151b",
+        "name": "下厚崎工業団地・下厚崎第2工業団地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/7375.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.05027770996094%2F36.94224332977895&zoom=11.994040947212302&baseMap=gsi&layers=IdU&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-2343dd3443c36a10",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.91114616394043,
+          36.94337521263546
+        ]
+      },
+      "properties": {
+        "id": "official-current-2343dd3443c36a10",
+        "name": "関谷工業団地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/7378.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.91114616394043%2F36.94337521263546&zoom=11.825070563296672&baseMap=gsi&layers=IdU&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-f62404b67818c3d8",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9366807937622,
+          36.905876936964745
+        ]
+      },
+      "properties": {
+        "id": "official-current-f62404b67818c3d8",
+        "name": "四区工業団地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/7379.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9366807937622%2F36.905876936964745&zoom=11.825070563296672&baseMap=gsi&layers=IdU&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-4decc58ee25e3838",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.94916915893555,
+          36.91620538360067
+        ]
+      },
+      "properties": {
+        "id": "official-current-4decc58ee25e3838",
+        "name": "赤田工業団地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/7403.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.94916915893555%2F36.91620538360067&zoom=11.825070563296672&baseMap=gsi&layers=IdU&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-aea8d8f63c0143e1",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.97303009033203,
+          36.96710657954671
+        ]
+      },
+      "properties": {
+        "id": "official-current-aea8d8f63c0143e1",
+        "name": "上郷屋工業団地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/7414.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.97303009033203%2F36.96710657954671&zoom=11.522246187160368&baseMap=gsi&layers=IdU&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-4c2509984d9b7739",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.97667789459229,
+          36.92255273826041
+        ]
+      },
+      "properties": {
+        "id": "official-current-4c2509984d9b7739",
+        "name": "井口工業団地",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sangyoshisetsu/7419.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.97667789459229%2F36.92255273826041&zoom=11.522246187160368&baseMap=gsi&layers=IdU&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-48704963a21205dc",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9971055984497,
+          36.92479134136798
+        ]
+      },
+      "properties": {
+        "id": "official-current-48704963a21205dc",
+        "name": "那須塩原市水防センター",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shobo_bosaishisetsu/8359.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9971055984497%2F36.92479134136798&zoom=17.20294230536449&baseMap=gsi&layers=rW1dfD2Og&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-1bce49476706b0ab",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.01681983470917,
+          36.92915256899484
+        ]
+      },
+      "properties": {
+        "id": "official-current-1bce49476706b0ab",
+        "name": "うぇるる",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sonohokanoshisetsu/12929.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.01681983470917%2F36.92915256899484&zoom=16.72170559937405&baseMap=gsi&layers=8Ig&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-1c2ade09b6d1f4b3",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.04681766033173,
+          36.96225459659644
+        ]
+      },
+      "properties": {
+        "id": "official-current-1c2ade09b6d1f4b3",
+        "name": "那須塩原市農業公社",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sonohokanoshisetsu/7098.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.04681766033173%2F36.96225459659644&zoom=17.99064109213476&baseMap=gsi&layers=8IgNGg&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-b34133a1e188e737",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.03215670585632,
+          36.95194524961116
+        ]
+      },
+      "properties": {
+        "id": "official-current-b34133a1e188e737",
+        "name": "公益財団法人那須塩原市文化振興公社",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sonohokanoshisetsu/8102.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.03215670585632%2F36.95194524961116&zoom=17.591451912308212&baseMap=gsi&layers=AUW3DvEDCqJ47wgoSM6I9XVKXe8v69XPKR20NxZw1DKg2&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-406b87a8ceda4811",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.8489938167,
+          36.9652349411
+        ]
+      },
+      "properties": {
+        "id": "official-current-406b87a8ceda4811",
+        "name": "塩原水処理センター",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "infrastructure",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/sonohokanoshisetsu/8174.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.8489938167%2F36.9652349411&zoom=15&baseMap=gsi&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-d0d9494b67ed6d9b",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.03215670585632,
+          36.95194524961116
+        ]
+      },
+      "properties": {
+        "id": "official-current-d0d9494b67ed6d9b",
+        "name": "大正堂くろいそみるひぃホール（黒磯文化会館）",
+        "aliases": [
+          "黒磯文化会館",
+          "大正堂くろいそみるひぃホール"
+        ],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/bunkakaikan/7173.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.03215670585632%2F36.95194524961116&zoom=17.591451912308212&baseMap=gsi&layers=AUW3DvEDCqJ47wgoSM6I9XVKXe8v69XPKR20NxZw1DKg2&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-56ae41fd4078b5a5",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.0077486038208,
+          36.872153920644436
+        ]
+      },
+      "properties": {
+        "id": "official-current-56ae41fd4078b5a5",
+        "name": "那須野が原ハーモニーホール",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/bunkakaikan/7252.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.0077486038208%2F36.872153920644436&zoom=17.55644900131113&baseMap=gsi&layers=AUW3DvEDCqJ47wgoSM6I9XVKXe8v69XPKR20NxZw1DKg2&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-ba4c294363223c44",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.97057855129242,
+          36.90014593316688
+        ]
+      },
+      "properties": {
+        "id": "official-current-ba4c294363223c44",
+        "name": "三島ホール（三島公民館併設）",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/bunkakaikan/7348.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.97057855129242%2F36.90014593316688&zoom=17.574007197158615&baseMap=gsi&layers=AUW3DvEDCqJ47wgoSM6I9XVKXe8v69XPKR20NxZw1DKg2&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-614d8c66adfd4154",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.968986775813,
+          36.89962328226606
+        ]
+      },
+      "properties": {
+        "id": "official-current-614d8c66adfd4154",
+        "name": "那須野が原博物館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "museum",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/hakubutsukan/13088.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.968986775813%2F36.89962328226606&zoom=18.306425951797745&baseMap=satellite&layers=R20NxZw1D&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-c3869c4bdbd2d40e",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.05177974700928,
+          36.97557537766234
+        ]
+      },
+      "properties": {
+        "id": "official-current-c3869c4bdbd2d40e",
+        "name": "黒磯公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.05177974700928%2F36.97557537766234&zoom=11.084966603101158&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-eda7efc2d9c7b8fd",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.03332614898682,
+          36.95105785181251
+        ]
+      },
+      "properties": {
+        "id": "official-current-eda7efc2d9c7b8fd",
+        "name": "厚崎公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.03332614898682%2F36.95105785181251&zoom=11.084966603101158&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-313926116b575db2",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.03233909606934,
+          36.975849654964534
+        ]
+      },
+      "properties": {
+        "id": "official-current-313926116b575db2",
+        "name": "稲村公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.03233909606934%2F36.975849654964534&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-86e30c8cf7eba692",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.06109237670898,
+          36.96679798206584
+        ]
+      },
+      "properties": {
+        "id": "official-current-86e30c8cf7eba692",
+        "name": "とようら公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.06109237670898%2F36.96679798206584&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-44c594334467ea7a",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1010036468506,
+          36.94567322610243
+        ]
+      },
+      "properties": {
+        "id": "official-current-44c594334467ea7a",
+        "name": "鍋掛公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.1010036468506%2F36.94567322610243&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-6c8c989fe1d61c81",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.02397060394287,
+          36.93082066187445
+        ]
+      },
+      "properties": {
+        "id": "official-current-6c8c989fe1d61c81",
+        "name": "東那須野公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.02397060394287%2F36.93082066187445&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-ef12edfae9bb4274",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9455213546753,
+          37.00618547747763
+        ]
+      },
+      "properties": {
+        "id": "official-current-ef12edfae9bb4274",
+        "name": "高林公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9455213546753%2F37.00618547747763&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-4e559866b9e9f80f",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.97710704803467,
+          36.88470096601324
+        ]
+      },
+      "properties": {
+        "id": "official-current-4e559866b9e9f80f",
+        "name": "西那須野公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.97710704803467%2F36.88470096601324&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-cb54ecc34dc19f27",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.99963760375977,
+          36.90539651006297
+        ]
+      },
+      "properties": {
+        "id": "official-current-cb54ecc34dc19f27",
+        "name": "狩野公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.99963760375977%2F36.90539651006297&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-db8a242bc9932984",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.96968269348145,
+          36.85507220876373
+        ]
+      },
+      "properties": {
+        "id": "official-current-db8a242bc9932984",
+        "name": "南公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.96968269348145%2F36.85507220876373&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-3bd7d9203f0086d6",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.9531602859497,
+          36.8955470919156
+        ]
+      },
+      "properties": {
+        "id": "official-current-3bd7d9203f0086d6",
+        "name": "西公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.9531602859497%2F36.8955470919156&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-2d6f2d337035016a",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.97088432312012,
+          36.900180251835934
+        ]
+      },
+      "properties": {
+        "id": "official-current-2d6f2d337035016a",
+        "name": "三島公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.97088432312012%2F36.900180251835934&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-119f9c7e451b2980",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.0019121170044,
+          36.87337267070066
+        ]
+      },
+      "properties": {
+        "id": "official-current-119f9c7e451b2980",
+        "name": "大山公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.0019121170044%2F36.87337267070066&zoom=11.824469347594444&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-11e05122018a61e5",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.89634037017822,
+          36.94567322610243
+        ]
+      },
+      "properties": {
+        "id": "official-current-11e05122018a61e5",
+        "name": "ハロープラザ",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.89634037017822%2F36.94567322610243&zoom=11.539203167305617&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-0bb37296558d0d9c",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.80939388275146,
+          36.97776956840089
+        ]
+      },
+      "properties": {
+        "id": "official-current-0bb37296558d0d9c",
+        "name": "塩原公民館",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kominkan_bunka_shogaigakushushisetsu/kominkan/7616.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.80939388275146%2F36.97776956840089&zoom=11.539203167305617&baseMap=gsi&layers=l3s&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-f11524e3d02e572b",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.05357146263123,
+          36.96497208804006
+        ]
+      },
+      "properties": {
+        "id": "official-current-f11524e3d02e572b",
+        "name": "ハートフルスペース「ふれあい」",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "civic",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/kyoikushisetsu_kyoikukanrenshisetsu/heatfulspace/8078.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.05357146263123%2F36.96497208804006&zoom=14.025419385226773&baseMap=gsi&layers=wFLlsAl3sxXHCNZ&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-7ecca7396408abf2",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.98724043369293,
+          36.884765326526434
+        ]
+      },
+      "properties": {
+        "id": "official-current-7ecca7396408abf2",
+        "name": "東口栃電工サイクルパーク",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/jitensha_chushajo/7625.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.98724043369293%2F36.884765326526434&zoom=15.046926897007664&baseMap=gsi&layers=0on&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-9b4892b1250c143d",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.05757868289948,
+          36.96834524295792
+        ]
+      },
+      "properties": {
+        "id": "official-current-9b4892b1250c143d",
+        "name": "黒磯駅西口自転車駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/jitensha_chushajo/7629.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.05757868289948%2F36.96834524295792&zoom=14.744102520871355&baseMap=gsi&layers=0on&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-77aa1d71601bd69b",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.06056666374207,
+          36.96920243767029
+        ]
+      },
+      "properties": {
+        "id": "official-current-77aa1d71601bd69b",
+        "name": "黒磯駅東口自転車駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/jitensha_chushajo/7642.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.06056666374207%2F36.96920243767029&zoom=14.744102520871355&baseMap=gsi&layers=0on&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-b1364bcf30d2682a",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.01973807811737,
+          36.93059767984994
+        ]
+      },
+      "properties": {
+        "id": "official-current-b1364bcf30d2682a",
+        "name": "那須塩原駅西口自転車駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/jitensha_chushajo/7649.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.01973807811737%2F36.93059767984994&zoom=15.046926897007664&baseMap=gsi&layers=0on&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-d1a53516e03d7266",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.02084851264954,
+          36.93087211917208
+        ]
+      },
+      "properties": {
+        "id": "official-current-d1a53516e03d7266",
+        "name": "那須塩原駅東口自転車駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/jitensha_chushajo/7656.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.02084851264954%2F36.93087211917208&zoom=15.046926897007664&baseMap=gsi&layers=0on&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-154aa87881dc8148",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.98581886291504,
+          36.883851402154534
+        ]
+      },
+      "properties": {
+        "id": "official-current-154aa87881dc8148",
+        "name": "西那須野駅西口自転車駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/jitensha_chushajo/7658.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.98581886291504%2F36.883851402154534&zoom=15.046926897007664&baseMap=gsi&layers=0on&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-e92f7908eb0c8b51",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.02115428447723,
+          36.931275200135076
+        ]
+      },
+      "properties": {
+        "id": "official-current-e92f7908eb0c8b51",
+        "name": "那須塩原駅東口駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/shieichushajo/7626.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.02115428447723%2F36.931275200135076&zoom=15.734383407902273&baseMap=gsi&layers=jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-45259a01db2f025d",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.98564183712006,
+          36.8836926442236
+        ]
+      },
+      "properties": {
+        "id": "official-current-45259a01db2f025d",
+        "name": "西那須野駅前駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/shieichushajo/7654.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.98564183712006%2F36.8836926442236&zoom=15.449117227613446&baseMap=gsi&layers=jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-b29f474313e8b3ef",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.98239636421204,
+          36.88590235331415
+        ]
+      },
+      "properties": {
+        "id": "official-current-b29f474313e8b3ef",
+        "name": "西大和駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/shieichushajo/7659.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=139.98239636421204%2F36.88590235331415&zoom=15.449117227613446&baseMap=gsi&layers=jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-7b46397c2e144ff5",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.020569562912,
+          36.932261453077544
+        ]
+      },
+      "properties": {
+        "id": "official-current-7b46397c2e144ff5",
+        "name": "那須塩原駅西口駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/shieichushajo/7665.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.020569562912%2F36.932261453077544&zoom=15.734383407902273&baseMap=gsi&layers=jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-7f71978cc9caec48",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.06067395210266,
+          36.96937816139406
+        ]
+      },
+      "properties": {
+        "id": "official-current-7f71978cc9caec48",
+        "name": "黒磯駅東口駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/shieichushajo/8383.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.06067395210266%2F36.96937816139406&zoom=15.314634881449004&baseMap=gsi&layers=jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-current-c3fe992b55d4bd40",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.0577449798584,
+          36.968220948923346
+        ]
+      },
+      "properties": {
+        "id": "official-current-c3fe992b55d4bd40",
+        "name": "黒磯駅西口駐車場",
+        "aliases": [],
+        "municipality": "那須塩原市",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "category": "parking",
+        "checkinEnabled": false,
+        "source": "那須塩原市 現行施設案内",
+        "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/shisetsuannai_shisetsuyoyaku/shieichushajo_jitenshachushajo/shieichushajo/8722.html",
+        "coordinateSource": "https://maps.city.nasushiobara.tochigi.jp/#/?center=140.0577449798584%2F36.968220948923346&zoom=15.314634881449004&baseMap=gsi&layers=jj6&marker=on"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "official-kurobane-gym",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1226678,
+          36.87067766
+        ]
+      },
+      "properties": {
+        "id": "official-kurobane-gym",
+        "name": "黒羽体育館",
+        "aliases": [
+          "大田原市立黒羽体育館"
+        ],
+        "municipality": "大田原市",
+        "category": "sports",
+        "official": true,
+        "rank": 0,
+        "kind": "landmark",
+        "checkinEnabled": false,
+        "address": "大田原市前田1020",
+        "source": "大田原市 公式施設紹介",
+        "sourceUrl": "https://www.city.ohtawara.tochigi.jp/docs/2013090300576/"
+      }
+    }
+  ],
+  "audit": [
+    {
+      "name": "那須町スポーツセンター",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000004601-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "町内保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000242-1.html",
+      "mapped": true,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "大ホール",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000003286-1.html",
+      "mapped": false,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "黒田原第1保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001243-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "黒田原駅前多目的施設（黒田原まちなか広場）～憩いと集いの場として誰もが自由に使用できる広場です～",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000002375-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須スイミングドーム",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000002340-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町中央テニスコート",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000002339-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "千振保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001247-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "伊王野保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001245-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "黒田原第2保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001244-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町役場（本庁）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000812-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "町役場案内",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000811-1.html",
+      "mapped": true,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "伊王野支所（伊王野公民館）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000789-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町文化センター",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000679-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "芦野支所（芦野公民館）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000756-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "湯本支所（高原公民館）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000754-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "ゆめプラザ・那須",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000708-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町立図書館",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000591-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町中央運動公園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000588-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須歴史探訪館について(展示・イベントなど)",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000578-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須いこいの家",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000581-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "クリーンステーション那須",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000826-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町共同利用模範牧場",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000886-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "町立小中学校",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000445-1.html",
+      "mapped": false,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "道の駅那須高原友愛の森の施設利用について",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000617-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "高久愛宕山公園使用許可申請書",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000620-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "伊王野城山公園使用許可申請書",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000619-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "芦野御殿山公園使用許可申請書",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000618-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    }
+  ],
+  "excludedClosed": [
+    {
+      "name": "那須いこいの家",
+      "municipality": "那須町",
+      "sourceUrl": "https://www.town.nasu.lg.jp/0227/info-0000000581-1.html",
+      "reason": "2024-08-30廃止（町公式告知）"
+    },
+    {
+      "name": "黒磯図書館",
+      "municipality": "那須塩原市",
+      "sourceUrl": "https://www.city.nasushiobara.tochigi.jp/soshikikarasagasu/shogaigakushuka_nasushiobaralibrary/15309.html",
+      "reason": "那須塩原市図書館「みるる」への移転前の旧位置を非表示"
+    }
+  ]
+}

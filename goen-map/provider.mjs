@@ -1,3 +1,5 @@
+export const BUILDING_COLORS=["#df6256","#63a6d4","#efc65a","#6eae8c","#c18ecb","#f2dfbe","#e9915c","#7d92bb"];
+export function buildingColorExpression(){return ["match",["%",["%",["to-number",["id"],0],997],BUILDING_COLORS.length],...BUILDING_COLORS.slice(0,-1).flatMap((color,index)=>[index,color]),BUILDING_COLORS.at(-1)];}
 async function fetchWithTimeout(fetcher,url,ms) {
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
   try {return await fetcher(url,{signal:controller.signal});} finally {clearTimeout(timer);}
@@ -39,12 +41,12 @@ export async function loadStyle(config, fetcher = fetch) {
         layer.paint["fill-color"]=/residential/.test(id)?theme.residential:/hospital/.test(id)?"#ecc3b4":/school/.test(id)?"#f1d285":theme.green;
         layer.paint["fill-opacity"]=0.85;
       } else if (/building/.test(type)) {
-        layer.paint["fill-color"]=["match",["%",["to-number",["id"],0],5],0,theme.building,1,"#d77d62",2,"#e8c77b",3,"#83b9b0","#d8a19b"];
-        layer.paint["fill-opacity"]=1;layer.paint["fill-outline-color"]="#af855e";
+        layer.paint["fill-color"]=buildingColorExpression();
+        layer.paint["fill-opacity"]=1;layer.paint["fill-outline-color"]="#f6e2bb";
       }
     } else if(layer.type === "fill-extrusion" && /building/.test(type)) {
       layer.minzoom=14;
-      layer.paint["fill-extrusion-color"]=["match",["%",["to-number",["id"],0],5],0,theme.building,1,"#d77d62",2,"#e8c77b",3,"#83b9b0","#d8a19b"];
+      layer.paint["fill-extrusion-color"]=buildingColorExpression();
       layer.paint["fill-extrusion-height"]=["max",4,["to-number",["get","render_height"],6]];
       layer.paint["fill-extrusion-base"]=["min",["max",0,["to-number",["get","render_min_height"],0]],["max",4,["to-number",["get","render_height"],6]]];
       layer.paint["fill-extrusion-opacity"]=1;
@@ -61,6 +63,6 @@ export async function loadStyle(config, fetcher = fetch) {
         ["get", "name:en"],
       ];
   }
-  style.light={anchor:"viewport",position:[1.3,210,45],color:"#fff8e7",intensity:0.45};
+  style.light={anchor:"viewport",position:[1.3,210,45],color:"#fff8e7",intensity:0.3};
   return style;
 }

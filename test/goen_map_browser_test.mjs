@@ -123,7 +123,9 @@ try {
   await evaluate('document.querySelector("#search-toggle").click()');
   assert.equal(await evaluate('document.querySelector("#search-controls").hidden'),false);
 
-  await evaluate('import("/goen-map/map.mjs").then(m=>{window.testMap=m.map})');
+  await evaluate('import("/goen-map/map.mjs").then(m=>{window.testMapModule=m})');
+  await wait('!!window.testMapModule?.map');
+  await evaluate('window.testMap=window.testMapModule.map;true');
   await wait(
     'window.testMap.loaded()&&window.testMap.queryRenderedFeatures({layers:["spots","clusters"]}).length>0',
   );
@@ -228,8 +230,22 @@ try {
   await evaluate('document.querySelector("#locate").click()');
   await send("Page.reload");
   await wait('document.querySelector("#gps-status").textContent.includes("±15m")');
-  await evaluate('import("/goen-map/map.mjs").then(m=>{window.testMap=m.map})');
+  await evaluate('import("/goen-map/map.mjs").then(m=>{window.testMapModule=m})');
+  await wait('!!window.testMapModule?.map');
+  await evaluate('window.testMap=window.testMapModule.map;true');
   await wait('window.testMap && Math.abs(window.testMap.getCenter().lat-36.961)<0.001 && document.querySelector(".gps-marker")');
+  await send("Emulation.setGeolocationOverride", {latitude:36.970422,longitude:140.057165,accuracy:10});
+  await wait('Math.abs(window.testMap.getCenter().lat-36.970422)<0.0005');
+  await wait('window.testMap.queryRenderedFeatures({layers:["official-facility-names"]}).some(f=>f.properties.name.includes("くるる"))');
+  await wait('window.testMap.loaded()');
+  await shot("mobile-kururu-gps");
+  await send("Emulation.setGeolocationOverride", {latitude:36.93320696,longitude:140.0177304,accuracy:10});
+  await wait('Math.abs(window.testMap.getCenter().lat-36.93320696)<0.0005');
+  await wait('window.testMap.loaded()');
+  await wait('window.testMap.queryRenderedFeatures({layers:["official-facility-names"]}).some(f=>f.properties.name.includes("那須ミッドシティホテル"))');
+  await wait('new Set(window.testMap.getSource("goen-colorful-buildings")._data.features.map(f=>f.properties.color)).size>=4');
+  await wait('window.testMap.queryRenderedFeatures({layers:["goen-colorful-building-3d"]}).length>=4');
+  await shot("mobile-midcity-colorful");
   await send("Page.navigate", {
     url: "http://127.0.0.1:9337/goen-map/store.html?id=DEMO_1",
   });

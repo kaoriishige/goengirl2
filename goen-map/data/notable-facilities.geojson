@@ -1,0 +1,42 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "verifiedAt": "2026-11-07",
+    "source": "各施設公式案内・観光局公式案内",
+    "note": "公開されている施設名・位置のみ。公共施設・提携店とは区別する。"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "notable-nasu-midcity-hotel",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.0177304,
+          36.93320696
+        ]
+      },
+      "properties": {
+        "id": "notable-nasu-midcity-hotel",
+        "name": "那須ミッドシティホテル",
+        "aliases": [
+          "NASU MIDCITY HOTEL",
+          "ミッドシティホテル"
+        ],
+        "municipality": "那須塩原市",
+        "category": "hotel",
+        "kind": "landmark",
+        "official": true,
+        "rank": 0,
+        "checkinEnabled": false,
+        "address": "栃木県那須塩原市方京1-1-10",
+        "source": "那須ミッドシティホテル公式 / 那須塩原市観光局公式観光サイト",
+        "sourceUrl": "https://www.nasu-midcity.com/access",
+        "coordinateSource": "https://nasushiobara-kanko.jp/accommodations/1666/",
+        "website": "https://www.nasu-midcity.com/",
+        "ownership": "private",
+        "note": "一般施設の名称表示。提携区分やチェックイン権限を変更しない。"
+      }
+    }
+  ]
+}

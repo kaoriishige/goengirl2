@@ -1,0 +1,1757 @@
+{
+  "retrievedAt": "2026-11-07T02:40:17.763Z",
+  "catalogUrl": "https://opendata-nasu.opendatastack.jp/api/3/action/package_search?rows=1000",
+  "datasets": [
+    {
+      "dataset": "akachannoeki",
+      "title": "【那須塩原市】赤ちゃんの駅 登録施設一覧",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/akachannoeki",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/f5419919-1d97-4758-8035-1a48d70562c7/070401.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-09T02:32:27.607614",
+      "sourceRows": 58,
+      "acceptedRows": 36,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "hinansho",
+      "title": "【那須町】指定避難所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/hinansho",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/d07e787c-455f-42de-9aa1-7b5c9dfe574a/094072020101.json",
+      "license": "cc-by",
+      "sourceModified": "2021-01-19T08:13:38.877038",
+      "sourceRows": 44,
+      "acceptedRows": 44,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "nasu-shochugakkou",
+      "title": "【那須町】小・中学校総覧",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/nasu-shochugakkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/8e30c2a4-3f7f-497e-9254-78eefe0035d8/094072111102.json",
+      "license": "cc-by",
+      "sourceModified": "2026-06-04T04:06:21.783324",
+      "sourceRows": 9,
+      "acceptedRows": 9,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "nasu-youtien",
+      "title": "【那須町】幼稚園・認定こども園",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/nasu-youtien",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/41bb4625-7dcb-4acc-aa89-47bbaa0b2d19/094072111101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-06-04T04:03:12.186479",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "nasuchominbasu-teiryusho",
+      "title": "【那須町】町民バス停留所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/nasuchominbasu-teiryusho",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/7b1c7ac4-4da0-4edc-8dc2-b6f56787ad45/094072040201.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-10T01:12:55.303604",
+      "sourceRows": 0,
+      "acceptedRows": 0,
+      "excludedReason": "交通の停留所・民間加盟店・宿泊等は公共施設補完の対象外"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "title": "【那須塩原市】AED",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-aed",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/29a8f74f-f46e-4e7c-9c8e-388c89923a65/030101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-25T07:04:53.021295",
+      "sourceRows": 96,
+      "acceptedRows": 74,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-bochi-reienn",
+      "title": "【那須塩原市】墓地・霊園",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-bochi-reienn",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/4453ea36-2b15-4214-ac10-9941a43eb575/011301.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T05:43:41.987003",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-bochi-reienn-ohtawara",
+      "title": "【大田原市】墓地・霊園",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-bochi-reienn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/c2cbda6c-7c29-4ced-a263-54c664c3b526/092100011301.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T05:31:09.083744",
+      "sourceRows": 4,
+      "acceptedRows": 4,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-byouinn-ohtawara",
+      "title": "【大田原市】病院",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-byouinn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/9c2ac681-99e3-43a4-94e9-2bc48e07ae43/092100030301.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T06:10:13.800185",
+      "sourceRows": 3,
+      "acceptedRows": 3,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-chiikigata-hoiku",
+      "title": "【那須塩原市】子育て施設 地域型保育（小規模保育・家庭的保育）",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-chiikigata-hoiku",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/6961a5af-e66e-4701-aedc-3ce31524a58a/010306.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-30T07:44:34.719966",
+      "sourceRows": 7,
+      "acceptedRows": 7,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-chiikigata-hoiku-ohtawara",
+      "title": "【大田原市】子育て施設 地域型保育（小規模保育・家庭的保育）",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-chiikigata-hoiku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/c7c220e6-05ff-4014-803c-20236c870842/092100010306.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T05:10:18.386305",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-cyuugakkou",
+      "title": "【那須塩原市】教育施設・教育関連施設 中学校",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-cyuugakkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/2d33d2d9-7e7e-4eac-a4ad-b276654e6f8f/010402.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-12T01:18:31.965526",
+      "sourceRows": 10,
+      "acceptedRows": 10,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-cyuugakkou-ohtawara",
+      "title": "【大田原市】教育施設・教育関連施設 中学校",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-cyuugakkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/406069df-ce9d-4836-8afc-d8d2494f64c8/092100010402.json",
+      "license": "cc-by",
+      "sourceModified": "2025-01-15T02:08:47.412472",
+      "sourceRows": 9,
+      "acceptedRows": 9,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-cyuurinnjyou",
+      "title": "【那須塩原市】市営駐輪場",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-cyuurinnjyou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/4f0b64e5-486b-44b1-b47d-e1bf5a05c258/011602.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T07:54:43.466245",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-daigaku-ohtawara",
+      "title": "【大田原市】教育施設・教育関連施設 大学",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-daigaku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/6fa68822-7cc9-40ad-a1f5-d17a27025888/092100010408.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T06:07:45.537471",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-fukushi-jyouhouseisaku-ohtawara",
+      "title": "【大田原市】福祉施設 情報政策",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-fukushi-jyouhouseisaku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/033a926a-f306-4b33-aa79-a9034fdc5f02/092100010501-1.json",
+      "license": "cc-by",
+      "sourceModified": "2025-01-15T05:52:50.154250",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-fukushi-kennkouzoushin",
+      "title": "【那須塩原市】福祉施設 健康増進",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-fukushi-kennkouzoushin",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/eba065a0-bc50-41f0-804b-64007f971348/010501.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-12T01:05:05.242968",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-fukushi-koureifukushi",
+      "title": "【那須塩原市】福祉施設 高齢福祉",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-fukushi-koureifukushi",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/6377ca56-71fd-4935-aed1-33666421902b/010501.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-05T07:22:50.199851",
+      "sourceRows": 10,
+      "acceptedRows": 10,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-fukushi-koureisyakoufuku-ohtawara",
+      "title": "【大田原市】福祉施設 高齢者幸福",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-fukushi-koureisyakoufuku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/eff909c6-4007-4072-b086-68b5e4359f65/092100010501.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T05:18:13.475921",
+      "sourceRows": 3,
+      "acceptedRows": 3,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-gakudouhoiku",
+      "title": "【那須塩原市】子育て施設 放課後児童クラブ",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-gakudouhoiku",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/2ee0ece6-e94d-4a2a-a2b4-31d96a9561f6/010305-2.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-30T07:26:09.603201",
+      "sourceRows": 20,
+      "acceptedRows": 20,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-gakudouhoiku-ohtawara",
+      "title": "【大田原市】子育て施設 学童保育施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-gakudouhoiku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/5badae1b-0c3f-4cfc-a0bd-2abafa2a60bf/092100010305.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T05:08:27.353687",
+      "sourceRows": 28,
+      "acceptedRows": 28,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-gomisyori",
+      "title": "【那須塩原市】ごみ処理施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-gomisyori",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/7c182b19-405f-4cc9-9203-7807ce39a2c5/011501.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T05:47:06.371551",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-gomisyori-nasu",
+      "title": "【那須町】ごみ処理施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-gomisyori-nasu",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/ea5c442e-8a48-4964-9f72-3ccc7c6ad310/094072011501.json",
+      "license": "cc-by",
+      "sourceModified": "2017-04-18T13:40:16.676249",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-gomisyori-ohtawara",
+      "title": "【大田原市】ごみ処理施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-gomisyori-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/72d5f798-7308-4dcf-845c-96ee497bd41e/092100011501.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T05:35:56.766922",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-hana-kouyou",
+      "title": "【那須塩原市】花・紅葉ごよみ",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-hana-kouyou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/522a32df-139c-448d-b28f-be003aef1138/050303-2.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:47:18.778869",
+      "sourceRows": 0,
+      "acceptedRows": 0,
+      "excludedReason": "交通の停留所・民間加盟店・宿泊等は公共施設補完の対象外"
+    },
+    {
+      "dataset": "shisetu-hoikuen",
+      "title": "【那須塩原市】子育て施設 保育園",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-hoikuen",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/3c056a68-6218-48c3-934c-08ac3628c933/010301.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-11T01:41:28.090003",
+      "sourceRows": 23,
+      "acceptedRows": 23,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-hoikuen-ohtawara",
+      "title": "【大田原市】子育て施設 保育所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-hoikuen-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/08c7fcba-85ab-455a-a3cd-4303c28307bb/092100010301.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T04:07:45.328164",
+      "sourceRows": 11,
+      "acceptedRows": 11,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-hoken",
+      "title": "【那須塩原市】保健施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-hoken",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/47e69296-f37f-448a-8a03-2beb1d98413a/010201.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-12T01:05:30.820191",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-hokenn-ohtawara-jyouhouseisaku",
+      "title": "【大田原市】保健施設 情報政策",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-hokenn-ohtawara-jyouhouseisaku",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/b0bfd3f6-4caa-4ac6-985e-22d316e907fb/092100010201-1.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T05:58:44.562456",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-hokenn-ohtawara-kennkouseisaku",
+      "title": "【大田原市】保健施設 健康政策",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-hokenn-ohtawara-kennkouseisaku",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/29f71355-a82d-4a20-8d3b-65e227f190c8/092100010201.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T06:05:17.553804",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkou-noumuchikusann",
+      "title": "【那須塩原市】観光施設 農務畜産",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkou-noumuchikusann",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/8a7c22f8-cdff-4c16-b49d-fd5abb2d1d93/010901.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:59:08.026432",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkou-sanngyoukankoukennsetu-siobarasisyo",
+      "title": "【那須塩原市】観光施設 産業観光建設（塩原支所）",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkou-sanngyoukankoukennsetu-siobarasisyo",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/8fe911da-9748-486e-85cd-fa597ef34653/010901.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:38:54.739538",
+      "sourceRows": 7,
+      "acceptedRows": 7,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkou-syoukoukannkou",
+      "title": "【那須塩原市】観光施設 商工観光",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkou-syoukoukannkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/554bab0a-7e11-4c9f-9b03-93b25eecc916/010901.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:48:16.641057",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-bunnkashinnkou-ohtawara",
+      "title": "【大田原市】観光スポットセレクション 文化振興(文化財)",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-bunnkashinnkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/93ec017a-446c-4fb7-ae0e-080c2dc2cc2a/092100050201-3.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-12T02:25:33.577199",
+      "sourceRows": 189,
+      "acceptedRows": 189,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-jyouhouseisaku-ohtawara",
+      "title": "【大田原市】観光スポットセレクション 情報政策",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-jyouhouseisaku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/7ed8baaf-8730-4d6f-bd8a-b1465c430597/092100050201-2.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T06:51:54.439066",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-noumuchikusann",
+      "title": "【那須塩原市】観光スポットセレクション 農務畜産",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-noumuchikusann",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/4e791e5e-4e45-4625-bd31-37caf90e78ea/050202.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:59:38.880643",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-nourinseibi-ohtawara",
+      "title": "【大田原市】観光スポットセレクション 農林整備",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-nourinseibi-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/0701d593-3080-40e2-9be6-f03c0ead5054/092100050201-5.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T08:12:52.329231",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-nousei-ohtawara",
+      "title": "【大田原市】観光スポットセレクション 農政",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-nousei-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/69c10139-a3b4-42a1-8da9-0d3390180705/092100050201-4.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T07:29:25.298435",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-sanngyoukankoukennsetu-siobarasisyo",
+      "title": "【那須塩原市】観光スポットセレクション 産業観光建設（塩原支所）",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-sanngyoukankoukennsetu-siobarasisyo",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/7d36c3a3-bf7f-4cc2-95d9-66b9559bb058/050202.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:40:29.644832",
+      "sourceRows": 13,
+      "acceptedRows": 13,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-shisetsu-bunnkashinnkou-ohtawara",
+      "title": "【大田原市】観光スポットセレクション 文化振興(施設)",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-shisetsu-bunnkashinnkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/93e50714-e105-412f-a363-0fefc0bc68b7/092100050201-6.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-12T02:05:47.998843",
+      "sourceRows": 25,
+      "acceptedRows": 25,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-syougaigakusyuu",
+      "title": "【那須塩原市】観光スポットセレクション 生涯学習",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-syougaigakusyuu",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/cc93291f-bf69-4913-81e9-943ef09d993c/050202.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-17T06:43:38.720801",
+      "sourceRows": 7,
+      "acceptedRows": 7,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-syoukoukannkou",
+      "title": "【那須塩原市】観光スポットセレクション 商工観光",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-syoukoukannkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/b8f091e7-c17b-4b63-b86f-11f76fa04529/050202.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:47:46.671049",
+      "sourceRows": 11,
+      "acceptedRows": 11,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-syoukoukannkou-ohtawara",
+      "title": "【大田原市】観光スポットセレクション 商工観光",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-syoukoukannkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/fffa925b-45b0-4552-a889-1ec391d35294/092100050201.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T07:48:43.497616",
+      "sourceRows": 28,
+      "acceptedRows": 28,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kannkouspot-syukuhaku-syoukoukannkou-ohtawara",
+      "title": "【大田原市】観光スポットセレクション 商工観光(宿泊施設)",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-syukuhaku-syoukoukannkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/88a64019-dee2-49bb-b252-e41f3597ff0f/092100050201-1.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T07:48:16.690674",
+      "sourceRows": 0,
+      "acceptedRows": 0,
+      "excludedReason": "交通の停留所・民間加盟店・宿泊等は公共施設補完の対象外"
+    },
+    {
+      "dataset": "shisetu-kannkouspot-toshisetubi",
+      "title": "【那須塩原市】観光スポットセレクション 都市整備",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kannkouspot-toshisetubi",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/d3bcaadf-a507-4f53-955b-f4b6176b7dde/050202.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T05:11:02.664368",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kosodatesoudan",
+      "title": "【那須塩原市】子育て施設 子育てサポートステーション",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kosodatesoudan",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/b79f068b-5a0f-4e65-96dc-72e4ed85971d/010304.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-30T07:36:34.308048",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kosodatesoudan-ohtawara",
+      "title": "【大田原市】子育て施設 子育て支援センター",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kosodatesoudan-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/d6a58137-ffe4-4cb0-a54e-6b0d2c3f7c36/092100010304.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T04:22:20.366528",
+      "sourceRows": 14,
+      "acceptedRows": 14,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kouenn-nourinseibi-ohtawara",
+      "title": "【大田原市】公園 農林整備",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kouenn-nourinseibi-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/1307c4b8-be9a-4381-b4bc-a9e90e4c215b/092100011201-2.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T08:15:51.463716",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kouenn-sport-shinkou",
+      "title": "【那須塩原市】公園 スポーツ振興",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kouenn-sport-shinkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/9e0e24cb-9f29-4d60-8669-8e3331c1880d/011201.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:36:16.970665",
+      "sourceRows": 5,
+      "acceptedRows": 5,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kouenn-sport-toshikeikaku-ohtawara",
+      "title": "【大田原市】公園 都市計画",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kouenn-sport-toshikeikaku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/bbf4cea0-473b-4923-a92b-30cc251a620a/092100011201-1.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-12T04:29:30.184048",
+      "sourceRows": 119,
+      "acceptedRows": 119,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kouenn-sportsshinnkou-ohtawara",
+      "title": "【大田原市】公園 スポーツ振興",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kouenn-sportsshinnkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/8a453cd3-79fc-4952-bb51-8e1a0cdc1ca1/092100011201.json",
+      "license": "cc-by",
+      "sourceModified": "2025-01-15T05:32:52.856945",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kouenn-tosisetibi",
+      "title": "【那須塩原市】公園 都市整備",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kouenn-tosisetibi",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/d94a1299-e0fb-4c9a-9a9f-aac7dcb97763/011201.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T05:11:29.828675",
+      "sourceRows": 10,
+      "acceptedRows": 10,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kouminkann-hoka-syougaigakusyuu",
+      "title": "【那須塩原市】公民館・文化・生涯学習施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kouminkann-hoka-syougaigakusyuu",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/e2b04e84-995a-4550-9df4-4364634afa4a/010601.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:39:23.609343",
+      "sourceRows": 28,
+      "acceptedRows": 28,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kouminkann-hoka-syougaigakusyuu-syougaigakusyuu-ohtawara",
+      "title": "【大田原市】公民館・文化・生涯学習施設 生涯学習",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kouminkann-hoka-syougaigakusyuu-syougaigakusyuu-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/fca4f34b-8c26-47a4-bc64-a2ef396d74b3/092100010601.json",
+      "license": "cc-by",
+      "sourceModified": "2025-01-15T05:18:34.270628",
+      "sourceRows": 15,
+      "acceptedRows": 15,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "title": "【大田原市】公衆無線LAN",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kousyuu-musenn-lan-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/702f1521-987f-4d35-bf43-d2dcec95eb12/092100070101.json",
+      "license": "cc-by",
+      "sourceModified": "2025-01-15T05:49:45.463003",
+      "sourceRows": 34,
+      "acceptedRows": 17,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan2",
+      "title": "【那須塩原市】公衆無線LAN",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kousyuu-musenn-lan2",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/e2279161-5437-40e2-8c9a-c5414729c068/070101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-04-03T05:14:05.812100",
+      "sourceRows": 12,
+      "acceptedRows": 9,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-koutougakkou-ohtawara",
+      "title": "【大田原市】教育施設・教育関連施設 高等学校",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-koutougakkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/742a872b-cac6-4588-bf96-78a91d4820c7/092100010407.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T06:01:59.026299",
+      "sourceRows": 4,
+      "acceptedRows": 4,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-kyuusyoku-cyourijyou",
+      "title": "【那須塩原市】教育施設・教育関連施設 給食調理場",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-kyuusyoku-cyourijyou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/4bcf0ea5-1cdd-4ec1-bac1-c050f5aeee67/010404.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-12T01:19:01.938073",
+      "sourceRows": 3,
+      "acceptedRows": 3,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-ninnkagaihoiku",
+      "title": "【那須塩原市】子育て施設 認可外保育施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-ninnkagaihoiku",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/8f5813cb-d6ea-4b62-8e4d-0c19e3054ed8/010307.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-30T07:46:15.096210",
+      "sourceRows": 5,
+      "acceptedRows": 5,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-ninnteikodomoenn",
+      "title": "【那須塩原市】子育て施設 認定こども園",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-ninnteikodomoenn",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/a3d3aa63-5a24-4946-9e6e-e6e25c6b2459/010302.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-11T01:42:32.350129",
+      "sourceRows": 7,
+      "acceptedRows": 7,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-ninnteikodomoenn-ohtawara",
+      "title": "【大田原市】子育て施設 認定こども園",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-ninnteikodomoenn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/7ff9547b-7982-42c4-8264-3b3dadc0ca45/092100010302.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T04:11:27.233768",
+      "sourceRows": 7,
+      "acceptedRows": 7,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-onnsenn-ohtawara",
+      "title": "【大田原市】温泉施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-onnsenn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/0291d7cf-ddce-460b-bb2a-5ed87a29596f/092100050102.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T07:47:55.548989",
+      "sourceRows": 8,
+      "acceptedRows": 8,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-onnsenn-sanngyoukankoukennsetu-siobarasisyo",
+      "title": "【那須塩原市】温泉 産業観光建設（塩原支所）",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-onnsenn-sanngyoukankoukennsetu-siobarasisyo",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/cedf1125-f114-4730-80e5-4a3c137d5bc4/050101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:41:58.770188",
+      "sourceRows": 7,
+      "acceptedRows": 7,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-onnsenn-syoukoukannkou",
+      "title": "【那須塩原市】温泉 商工観光",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-onnsenn-syoukoukannkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/d1b45012-9434-459c-bfb0-b898f3e3d217/050101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:48:52.361919",
+      "sourceRows": 11,
+      "acceptedRows": 11,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sanngyou-noumuchikusann",
+      "title": "【那須塩原市】産業施設 農務畜産",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sanngyou-noumuchikusann",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/a7338164-2fff-4705-9528-cb1eab7ac89c/010801.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T08:00:10.767634",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sanngyou-syoukoukankou",
+      "title": "【那須塩原市】産業施設 商工観光",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sanngyou-syoukoukankou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/2ddcbc48-8f48-4475-a6ed-7b67deff935b/010801-2.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:43:23.481758",
+      "sourceRows": 8,
+      "acceptedRows": 8,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-seikatukannrenn",
+      "title": "【那須塩原市】生活関連施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-seikatukannrenn",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/cc6fadc4-6b1e-4eb7-86d3-921bebcd2507/011401.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T07:54:58.502607",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-seikatukannrenn-nasu",
+      "title": "【那須町】生活関連施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-seikatukannrenn-nasu",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/5eaf11f4-ee8a-479f-a2ca-28807973c386/094072011401.json",
+      "license": "cc-by",
+      "sourceModified": "2017-04-18T13:43:13.630485",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-seikatukannrenn-ohtawara",
+      "title": "【大田原市】生活関連施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-seikatukannrenn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/718e3f7f-9d79-48ae-8289-601fa3f209b4/092100011401.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T05:33:28.876638",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-seisyounenncenter",
+      "title": "【那須塩原市】教育施設・教育関連施設 青少年センター",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-seisyounenncenter",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/66e90852-4048-49dd-a21c-d75f6f7a6d03/010403-1.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:39:58.986966",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-seisyounenncenter-ohtawara",
+      "title": "【大田原市】教育施設・教育関連施設 青少年センター",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-seisyounenncenter-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/49d3d4a4-e881-49be-8f9b-3837941986dc/092100010403-1.json",
+      "license": "cc-by",
+      "sourceModified": "2021-06-23T02:39:22.081499",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-shikasinnryoujyo-ohtawara",
+      "title": "【大田原市】歯科診療所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-shikasinnryoujyo-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/184d6935-5c7b-4810-af17-7c54dfa0e2b0/092100030303.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T06:14:26.653293",
+      "sourceRows": 21,
+      "acceptedRows": 21,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-shinnryoujyo-ohtawara",
+      "title": "【大田原市】診療所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-shinnryoujyo-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/5b0b3b4c-3298-4003-afcc-04a37ada8dd9/092100030302.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T06:12:24.285233",
+      "sourceRows": 37,
+      "acceptedRows": 37,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-shiyakusyo-sisyo-syuccyoujyo",
+      "title": "【那須塩原市】市役所・支所・出張所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-shiyakusyo-sisyo-syuccyoujyo",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/67a516fc-0aa6-40bd-90ce-213a079c11c4/010101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-04-03T07:10:45.481940",
+      "sourceRows": 4,
+      "acceptedRows": 4,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-siteihinannjyo",
+      "title": "【那須塩原市】指定避難所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-siteihinannjyo",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/27338628-8dad-4132-b01d-c08cf53f7348/020101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-04-03T07:03:53.424000",
+      "sourceRows": 53,
+      "acceptedRows": 53,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-siteihinannjyo-ohtawara",
+      "title": "【大田原市】指定避難所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-siteihinannjyo-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/d00521b2-02c0-45a7-bcdc-e00f0426cf5c/092100020101.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T04:48:27.862471",
+      "sourceRows": 95,
+      "acceptedRows": 95,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-desidou",
+      "title": "【那須塩原市】その他の施設 下水道",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-desidou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/add34a0a-da2d-4975-8a1a-27f711d5de04/011001.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T04:53:53.413806",
+      "sourceRows": 3,
+      "acceptedRows": 3,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-douroiji-ohtawara",
+      "title": "【大田原市】その他の施設 道路維持",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-douroiji-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/4289f6af-4691-4fac-86a3-f0f4cce1a5f8/092100011001-2.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-12T04:10:09.439219",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-jyouhouseisaku-ohtawara",
+      "title": "【大田原市】その他の施設 情報政策",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-jyouhouseisaku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/7e51727e-05b0-4d5b-9b36-449b23d2dc5b/092100011001-1.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T06:12:08.787719",
+      "sourceRows": 9,
+      "acceptedRows": 9,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-noumuchikusann",
+      "title": "【那須塩原市】その他の施設 農務畜産",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-noumuchikusann",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/76b168ad-f5e4-44f1-98e1-80931a0b5731/011001.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T08:00:46.478565",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-nousei-ohtawara",
+      "title": "【大田原市】その他の施設 農政",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-nousei-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/e6aab909-7e8c-4894-ba1b-6d646f6449ec/092100011001-3.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T07:26:46.370827",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-seikatukannkyou-ohtawara",
+      "title": "【大田原市】その他の施設 生活環境",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-seikatukannkyou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/9e87320a-53c7-47b2-97b9-0474211e2572/092100011001.json",
+      "license": "cc-by",
+      "sourceModified": "2017-03-29T08:20:04.742274",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-syougaigakusyuu",
+      "title": "【那須塩原市】その他の施設 生涯学習",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-syougaigakusyuu",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/a94d9758-d94f-444a-9de5-ad9e03abb58c/011001.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:40:51.059663",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sonota-syoukoukannkou",
+      "title": "【那須塩原市】その他の施設 商工観光",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sonota-syoukoukannkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/07d0ad91-e45d-4496-b36c-90fead6dafed/011001.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T06:44:26.547731",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sports",
+      "title": "【那須塩原市】スポーツ施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sports",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/17b718f7-aa80-4a03-9cec-f7c5385cf679/010701.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:34:55.829512",
+      "sourceRows": 9,
+      "acceptedRows": 9,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sports-nasu",
+      "title": "【那須町】スポーツ施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sports-nasu",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/e1987c82-5123-41b8-bfae-2c5de3cf11e1/094072010701.json",
+      "license": "cc-by",
+      "sourceModified": "2017-04-18T13:37:25.116486",
+      "sourceRows": 4,
+      "acceptedRows": 4,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sports-nourinseibi-ohtawara",
+      "title": "【大田原市】スポーツ施設 農林整備",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sports-nourinseibi-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/a2280d75-acb1-4582-b88c-8ac91eb0b945/092100010701-2.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T08:09:39.414611",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sports-sportsshinnkou-ohtawara",
+      "title": "【大田原市】スポーツ施設 スポーツ振興",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sports-sportsshinnkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/1ae1fa5d-be98-44c6-a5ce-7e312fdc66bb/092100010701.json",
+      "license": "cc-by",
+      "sourceModified": "2025-01-15T05:29:46.208399",
+      "sourceRows": 8,
+      "acceptedRows": 8,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-sports-toshikeikaku-ohtawara",
+      "title": "【大田原市】スポーツ施設 都市計画",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-sports-toshikeikaku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/fe8731b8-31c8-4ec4-9ecd-e16f9803c3f9/092100010701-1.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-12T04:23:32.513868",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-syoubou-bousai",
+      "title": "【那須塩原市】消防、防災施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-syoubou-bousai",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/c82a70dd-68af-4080-9f2a-d56deb684299/011101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-04-03T07:04:41.019610",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-syoubou-bousai-ohtawara",
+      "title": "【大田原市】消防、防災施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-syoubou-bousai-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/dfacd716-9a13-42f8-9110-2749ce42924a/092100011101.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T04:36:59.796602",
+      "sourceRows": 3,
+      "acceptedRows": 3,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-syougakkou",
+      "title": "【那須塩原市】教育施設・教育関連施設 小学校",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-syougakkou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/ab82097a-5c83-4c5c-ad3e-9bbe1255db59/010401.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-12T01:19:29.566492",
+      "sourceRows": 22,
+      "acceptedRows": 22,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-syougakkou-ohtawara",
+      "title": "【大田原市】教育施設・教育関連施設 小学校",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-syougakkou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/b8e3b114-cdb6-425d-97cf-d055b5c421a5/092100010401.json",
+      "license": "cc-by",
+      "sourceModified": "2025-01-15T02:05:02.211075",
+      "sourceRows": 18,
+      "acceptedRows": 18,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-tekiousidoukyoushitu",
+      "title": "【那須塩原市】教育施設・教育関連施設 適応指導教室",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-tekiousidoukyoushitu",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/353f734e-9c93-42b5-a784-5dfdde60132c/010405.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-12T01:20:24.038594",
+      "sourceRows": 4,
+      "acceptedRows": 4,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-tokusannhinn-kameitenn-ohtawara",
+      "title": "【大田原市】市特産品の加盟店情報等",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-tokusannhinn-kameitenn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/fbd3a737-d035-4eeb-b725-54a6d409eb06/092100110101.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-11T07:48:59.709618",
+      "sourceRows": 0,
+      "acceptedRows": 0,
+      "excludedReason": "交通の停留所・民間加盟店・宿泊等は公共施設補完の対象外"
+    },
+    {
+      "dataset": "shisetu-touhyoujyo",
+      "title": "【那須塩原市】投票所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-touhyoujyo",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/d4ed6b1f-3c3d-4ac2-ac31-f05b6cdc47e8/060101.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-16T07:44:39.386346",
+      "sourceRows": 44,
+      "acceptedRows": 44,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-touhyoujyo-ohtawara",
+      "title": "【大田原市】投票所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-touhyoujyo-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/fd1252d3-458a-4b2e-a407-29eec7440e76/092100060101.json",
+      "license": "cc-by",
+      "sourceModified": "2025-06-19T01:52:50.528432",
+      "sourceRows": 21,
+      "acceptedRows": 21,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-yakannkinnkyuu-sinnryoujyo-ohtawara",
+      "title": "【大田原市】夜間急患診療所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-yakannkinnkyuu-sinnryoujyo-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/2c93182f-414d-4e70-98ef-37fde3c3f27f/092100030201.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T06:08:00.666484",
+      "sourceRows": 1,
+      "acceptedRows": 1,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-yakusyo-ohtawara",
+      "title": "【大田原市】役所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-yakusyo-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/3687afc7-edee-4463-9b99-38ab66323c7d/092100010101.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T05:46:49.263362",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "shisetu-youchienn",
+      "title": "【那須塩原市】子育て施設 幼稚園",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/shisetu-youchienn",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/c8128e7f-b9fe-4020-89e1-673024d386f0/010303.json",
+      "license": "cc-by",
+      "sourceModified": "2024-07-11T01:42:58.391870",
+      "sourceRows": 3,
+      "acceptedRows": 3,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "sisetu-cyuusyajyou",
+      "title": "【那須塩原市】市営駐車場",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/sisetu-cyuusyajyou",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/7c5cfbe1-4711-4b4d-ad8f-b4e0c1d628d0/011601.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T07:55:14.688800",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "sisetu-cyuusyajyou-ohtawara",
+      "title": "【大田原市】市営駐車場",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/sisetu-cyuusyajyou-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/c9e5aa2e-213e-47bb-b19a-bcc888ec66e9/092100011601.json",
+      "license": "cc-by",
+      "sourceModified": "2024-12-12T04:29:16.610669",
+      "sourceRows": 2,
+      "acceptedRows": 2,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "sisetu-keisatus-ohtawara",
+      "title": "【大田原市】警察",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/sisetu-keisatus-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/da9b397b-f1c8-4d82-9283-f11d8ff65c57/092100011901.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-14T04:32:53.673018",
+      "sourceRows": 12,
+      "acceptedRows": 12,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "sisetu-kennkannrenn-ohtawara",
+      "title": "【大田原市】県関連施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/sisetu-kennkannrenn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/99c12869-ec63-4624-97fa-cf7e091e221a/092100011801.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T06:46:16.448974",
+      "sourceRows": 6,
+      "acceptedRows": 6,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "sisetu-kunikannrenn-ohtawara",
+      "title": "【大田原市】国関連施設",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/sisetu-kunikannrenn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/e2d0bba0-b3c1-4e25-980d-f95bc346d8b7/092100011701.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T06:43:36.615743",
+      "sourceRows": 11,
+      "acceptedRows": 11,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "sisetu-syoudoubutu-byouinn-ohtawara",
+      "title": "【大田原市】小動物病院",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/sisetu-syoudoubutu-byouinn-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/ec6ba12f-4c06-4f9f-9346-f2779a2bc2ec/092100012101.json",
+      "license": "cc-by",
+      "sourceModified": "2024-11-15T05:38:07.261953",
+      "sourceRows": 0,
+      "acceptedRows": 0,
+      "excludedReason": "交通の停留所・民間加盟店・宿泊等は公共施設補完の対象外"
+    },
+    {
+      "dataset": "sisetu-yuubinnkyoku-ohtawara",
+      "title": "【大田原市】郵便局",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/sisetu-yuubinnkyoku-ohtawara",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/02f6ca02-bec4-4f01-88f4-e233339ca5cf/092100012001.json",
+      "license": "cc-by",
+      "sourceModified": "2024-08-22T06:48:51.288191",
+      "sourceRows": 19,
+      "acceptedRows": 19,
+      "excludedReason": ""
+    },
+    {
+      "dataset": "yu-bus-stop",
+      "title": "【那須塩原市】ゆーバス停留所",
+      "url": "https://opendata-nasu.opendatastack.jp/dataset/yu-bus-stop",
+      "resourceUrl": "https://nasu-ckan.s3.amazonaws.com/ckan/resources/a7881e19-7f10-449f-903b-1caa2be32c47/09213402101.json",
+      "license": "cc-by",
+      "sourceModified": "2026-03-26T07:55:44.057279",
+      "sourceRows": 0,
+      "acceptedRows": 0,
+      "excludedReason": "交通の停留所・民間加盟店・宿泊等は公共施設補完の対象外"
+    }
+  ],
+  "rejected": [
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan2",
+      "index": 7,
+      "name": "田舎ランド鴫内",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan2",
+      "index": 10,
+      "name": "青木ふるさと物産センター(道の駅明治の森・黒磯)",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan2",
+      "index": 11,
+      "name": "地域資源総合管理施設(道の駅湯の香しおばら)",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 5,
+      "name": "シニアセンター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 6,
+      "name": "板室健康のゆグリーングリーン",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 55,
+      "name": "田舎ランド鴫内",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 60,
+      "name": "塩原B&G海洋センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 62,
+      "name": "青木サッカー場",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 64,
+      "name": "青木ふるさと物産センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 65,
+      "name": "アグリパル塩原",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 66,
+      "name": "塩原温泉湯っ歩の里",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 67,
+      "name": "箱の森プレイパーク",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 68,
+      "name": "華の湯",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 69,
+      "name": "塩原もの語り館",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 70,
+      "name": "もみじ谷大吊橋",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 72,
+      "name": "塩原温泉ビジターセンター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 73,
+      "name": "那須塩原クリーンセンター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 75,
+      "name": "適応指導教室あすなろ",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 76,
+      "name": "宿泊体験館メープル",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 89,
+      "name": "塩原幼稚園",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 90,
+      "name": "元気アップデイサービスセンターさくら",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 91,
+      "name": "元気アップデイサービスセンターはつらつ",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 92,
+      "name": "元気アップデイサービスセンターしまかた",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 93,
+      "name": "元気アップデイサービスセンターしおばら",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-aed",
+      "index": 94,
+      "name": "門前交流広場",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 10,
+      "name": "大田原地域職業訓練センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 11,
+      "name": "大田原市ふれあいの丘自然観察館",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 12,
+      "name": "大田原市ふれあいの丘天文館",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 13,
+      "name": "那須与一伝承館",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 14,
+      "name": "子ども未来館(トコトコ大田原)",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 17,
+      "name": "湯津上農村環境改善センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 18,
+      "name": "なす風土記の丘湯津上資料館",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 20,
+      "name": "黒羽農業構造改善センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 21,
+      "name": "両郷地区コミュニティセンター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 23,
+      "name": "黒羽芭蕉の館",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 24,
+      "name": "川上健康増進センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 25,
+      "name": "道の駅那須与一の郷",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 26,
+      "name": "火葬場",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 29,
+      "name": "那須野が原ハーモニーホール",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 30,
+      "name": "湯津上温泉やすらぎの湯",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 31,
+      "name": "五峰の湯",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "shisetu-kousyuu-musenn-lan-ohtawara",
+      "index": 33,
+      "name": "生涯学習センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 1,
+      "name": "いきいきふれあいセンター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 9,
+      "name": "青木サッカー場",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 11,
+      "name": "青木ふるさと物産センター道の駅「明治の森・黒磯」",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 19,
+      "name": "健康長寿センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 21,
+      "name": "観光振興センター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 22,
+      "name": "アグリパル塩原 道の駅「湯の香 しおばら」",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 24,
+      "name": "箱の森プレイパーク",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 25,
+      "name": "塩原もの語り館",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 26,
+      "name": "塩原温泉湯っ歩の里",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 27,
+      "name": "華の湯",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 28,
+      "name": "西那須野幼稚園",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 30,
+      "name": "黒磯いずみ幼稚園認定こども園",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 33,
+      "name": "小さな託児園 りとるぐぅ",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 36,
+      "name": "古民家カフェ 農家の手作りレストラン 城昇の里",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 37,
+      "name": "すぎのこ三島幼稚園",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 40,
+      "name": "すぎのこ幼稚園",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 41,
+      "name": "つどいの広場 ほっぺ",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 42,
+      "name": "つどいの広場 ま~る",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 43,
+      "name": "大野茶店",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 54,
+      "name": "那須塩原市ファミリーサポートセンター",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 55,
+      "name": "認定こども園 黒磯幼稚園",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    },
+    {
+      "dataset": "akachannoeki",
+      "index": 57,
+      "name": "バースデイ黒磯店",
+      "reason": "補助設備一覧の民間施設等（公共施設とは確認できない）"
+    }
+  ],
+  "sourceRows": 1407,
+  "outputRows": 1076,
+  "counts": {
+    "那須塩原市": 308,
+    "大田原市": 702,
+    "那須町": 66
+  },
+  "officialPageAudit": [
+    {
+      "name": "那須町スポーツセンター",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000004601-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "町内保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000242-1.html",
+      "mapped": true,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "大ホール",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000003286-1.html",
+      "mapped": false,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "黒田原第1保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001243-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "黒田原駅前多目的施設（黒田原まちなか広場）～憩いと集いの場として誰もが自由に使用できる広場です～",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000002375-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須スイミングドーム",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000002340-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町中央テニスコート",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000002339-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "千振保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001247-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "伊王野保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001245-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "黒田原第2保育園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000001244-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町役場（本庁）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000812-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "町役場案内",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000811-1.html",
+      "mapped": true,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "伊王野支所（伊王野公民館）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000789-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町文化センター",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000679-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "芦野支所（芦野公民館）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000756-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "湯本支所（高原公民館）",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000754-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "ゆめプラザ・那須",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000708-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町立図書館",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000591-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町中央運動公園",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000588-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須歴史探訪館について(展示・イベントなど)",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000578-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須いこいの家",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000581-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "クリーンステーション那須",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000826-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "那須町共同利用模範牧場",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000886-1.html",
+      "mapped": true,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "町立小中学校",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000445-1.html",
+      "mapped": false,
+      "groupOrDuplicate": true
+    },
+    {
+      "name": "道の駅那須高原友愛の森の施設利用について",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000617-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "高久愛宕山公園使用許可申請書",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000620-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "伊王野城山公園使用許可申請書",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000619-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    },
+    {
+      "name": "芦野御殿山公園使用許可申請書",
+      "url": "https://www.town.nasu.lg.jp/0227/info-0000000618-1.html",
+      "mapped": false,
+      "groupOrDuplicate": false
+    }
+  ]
+}
