@@ -729,11 +729,15 @@ function setupForms() {
 
       const entranceFile = document.getElementById("req-map-entrance")?.files[0];
       const mapDescription = document.getElementById("req-map-description")?.value.trim() || "";
+      let mapSkipped = false;
       if (!isNeighborMode && (entranceFile || mapDescription)) {
         if (formRequest.dataset.savingMap === "true") return;
         formRequest.dataset.savingMap = "true";
         if (submitBtn) submitBtn.disabled = true;
         try {
+          const config = await fetch("/api/goen-map/config", { cache: "no-store" });
+          if (config.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
+          if (!config.ok) throw new Error("マップの接続を確認できませんでした。");
           const user = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
           if (!user) throw new Error("マップ掲載情報の保存には運営または店舗担当者のログインが必要です。");
           const storeId = partnerStore.currentShopId;
@@ -744,11 +748,16 @@ function setupForms() {
             headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
             body: JSON.stringify({ ...(uploaded ? { entrance: uploaded.photo.url } : {}), description: mapDescription, website: hpUrl, sns: snsUrl.split(/\r?\n/) }),
           });
+          if (response.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "マップ掲載情報を保存できませんでした。");
         } catch (error) {
-          alert(error.message);
-          return;
+          if (!error.mapUnavailable) {
+            alert(error.message);
+            return;
+          }
+          mapSkipped = confirm("マップは接続準備中です。正面入口写真とマップ用紹介文は保存されません。動画制作依頼だけを送信しますか？");
+          if (!mapSkipped) return;
         } finally {
           delete formRequest.dataset.savingMap;
           if (submitBtn) submitBtn.disabled = false;
@@ -850,7 +859,9 @@ function setupForms() {
       if (statusEl) {
         statusEl.style.display = "block";
         statusEl.style.color = "var(--success)";
-        statusEl.textContent = "✔ 依頼完了：URLを受け付けました。運営事務局にて動画制作を開始いたします。";
+        statusEl.textContent = mapSkipped
+          ? "✔ 動画制作依頼を受け付けました。マップ掲載情報は接続後に登録してください。"
+          : "✔ 依頼完了：URLを受け付けました。運営事務局にて動画制作を開始いたします。";
       }
 
       if (typeof renderPartnerMonthlyVideoSection === "function") {
