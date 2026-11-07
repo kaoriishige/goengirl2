@@ -4,30 +4,12 @@ const panelFile = $("#company-reference-file");
 const panelCanvas = $("#company-reference-preview");
 const panelContext = panelCanvas.getContext("2d");
 const panelHint = $("#company-reference-status");
-let panelPreview, panelData, panelCorner, logoRegions = [], panelGeneration = 0;
-
-function drawPanelRegions() {
-  if (!panelPreview) return;
-  panelContext.drawImage(panelPreview, 0, 0, panelCanvas.width, panelCanvas.height);
-  logoRegions.forEach(([x, y, w, h], index) => {
-    panelContext.strokeStyle = index ? "#00c4ff" : "#ffcc00";
-    panelContext.lineWidth = 5;
-    panelContext.strokeRect(x * panelCanvas.width, y * panelCanvas.height,
-      w * panelCanvas.width, h * panelCanvas.height);
-  });
-}
-function clearPanelRegions() {
-  panelCorner = null;
-  logoRegions = [];
-  drawPanelRegions();
-  panelHint.textContent = "店舗ロゴを囲む四角形の対角を指定してください。";
-}
-$("#company-reference-reset").onclick = clearPanelRegions;
+let panelData, panelGeneration = 0;
 panelFile.onchange = async () => {
   const generation = ++panelGeneration;
-  panelData = panelPreview = null;
+  panelData = null;
   panelCanvas.hidden = true;
-  clearPanelRegions();
+  panelHint.textContent = "店舗ロゴとご縁ガールロゴが入った完成画像を選んでください。";
   const file = panelFile.files[0];
   if (!file) return;
   if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 16000000) {
@@ -43,38 +25,15 @@ panelFile.onchange = async () => {
     const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
     panelCanvas.width = Math.max(1, Math.round(image.width * scale));
     panelCanvas.height = Math.max(1, Math.round(image.height * scale));
-    panelPreview = image;
-    drawPanelRegions();
+    panelContext.drawImage(image, 0, 0, panelCanvas.width, panelCanvas.height);
     panelData = panelCanvas.toDataURL("image/jpeg", .86);
     panelCanvas.hidden = false;
+    panelHint.textContent = "完成パネル画像を選択しました。店舗情報と一緒に登録できます。";
   } catch {
     if (generation === panelGeneration) panelHint.textContent = "画像を読み込めませんでした。";
   } finally {
     URL.revokeObjectURL(url);
   }
-};
-panelCanvas.onclick = event => {
-  if (!panelData || logoRegions.length === 2) return;
-  const bounds = panelCanvas.getBoundingClientRect();
-  const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
-  const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
-  if (!panelCorner) {
-    panelCorner = [x, y];
-    panelHint.textContent = "同じロゴの反対側の角を押してください。";
-    return;
-  }
-  const [left, top] = panelCorner;
-  panelCorner = null;
-  const width = Math.abs(x-left), height = Math.abs(y-top);
-  if (width < .02 || height < .02) {
-    panelHint.textContent = "範囲が小さすぎます。対角を指定し直してください。";
-    return;
-  }
-  logoRegions.push([Math.min(x,left), Math.min(y,top), width, height]);
-  drawPanelRegions();
-  panelHint.textContent = logoRegions.length === 2
-    ? "二つの範囲を指定しました。パネル画像を登録できます。"
-    : "ご縁ガールロゴを囲む四角形の対角を指定してください。";
 };
 
 window.companyPanelReference = {
@@ -84,13 +43,13 @@ window.companyPanelReference = {
   },
   selected: () => !!panelFile.files.length,
   validate() {
-    if (!panelData || logoRegions.length !== 2) throw Error("完成パネル画像と二つのロゴ範囲を指定してください。");
+    if (!panelData) throw Error("完成パネル画像を選択してください。");
     if (panelData.length > 1200000) throw Error("完成パネル画像の容量が大きすぎます。");
   },
   async save(id) {
     this.validate();
     await api("/admin/stores/" + encodeURIComponent(id) + "/panel-image", {
-      method: "POST", body: JSON.stringify({ image: panelData, logoRegions }),
+      method: "POST", body: JSON.stringify({ image: panelData }),
     });
     this.reset();
   },

@@ -25,9 +25,14 @@ def match(data):
  height,width=ref.shape;corners=np.float32([[0,0],[width,0],[width,height],[0,height]]).reshape(-1,1,2);projected=cv2.perspectiveTransform(corners,matrix)
  area=abs(cv2.contourArea(projected));valid=cv2.isContourConvex(projected.astype(np.float32)) and 0.03*capture.size<area<1.5*capture.size
  logos=[]
- for x,y,w,h in data['logoRegions']:
+ for x,y,w,h in data.get('logoRegions') or []:
   hits=sum(1 for pt,ok in zip(src.reshape(-1,2),inliers) if ok and x*width<=pt[0]<=(x+w)*width and y*height<=pt[1]<=(y+h)*height)
   logos.append(hits>=4)
- return {'verified':bool(valid and count>=25 and ratio>=0.5 and len(logos)>=2 and all(logos)),'inliers':count,'inlierRatio':ratio,'logos':logos}
+ points=src.reshape(-1,2)[inliers]
+ cells={(min(2,int(x*3/width)),min(2,int(y*3/height))) for x,y in points}
+ coverage=abs(cv2.contourArea(cv2.convexHull(points)))/(width*height) if count>=3 else 0
+ whole_panel=count>=35 and len(cells)>=6 and coverage>=0.25
+ details_ok=(len(logos)>=2 and all(logos)) if logos else whole_panel
+ return {'verified':bool(valid and count>=25 and ratio>=0.5 and details_ok),'inliers':count,'inlierRatio':ratio,'logos':logos}
 try:print(json.dumps(match(json.load(sys.stdin))))
 except Exception:print(json.dumps({'verified':False,'error':'invalid_capture'}))

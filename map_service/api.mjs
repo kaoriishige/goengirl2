@@ -537,14 +537,14 @@ export function createApi({
           const magic = match[1] === "image/png" ? "89504e470d0a1a0a" : "ffd8ff";
           if (bytes.length < 32 || !bytes.toString("hex", 0, 8).startsWith(magic))
             fail("画像形式を確認してください");
-          const regions = body.logoRegions;
-          if (!Array.isArray(regions) || regions.length !== 2 || regions.some(r =>
+          const regions = body.logoRegions ?? [];
+          if (!Array.isArray(regions) || (regions.length !== 0 && regions.length !== 2) || regions.some(r =>
             !Array.isArray(r) || r.length !== 4 || !r.every(Number.isFinite) ||
             r[0] < 0 || r[1] < 0 || r[2] < .02 || r[3] < .02 ||
             r[0]+r[2] > 1 || r[1]+r[3] > 1))
             fail("店舗ロゴとご縁ガールロゴの範囲を指定してください");
           const [a,b] = regions;
-          if (a[0] < b[0]+b[2] && b[0] < a[0]+a[2] &&
+          if (a && b && a[0] < b[0]+b[2] && b[0] < a[0]+a[2] &&
               a[1] < b[1]+b[3] && b[1] < a[1]+a[3])
             fail("二つのロゴ範囲が重ならないよう指定してください");
           const current = await repo.get("map_store_settings/" + sid);
