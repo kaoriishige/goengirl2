@@ -254,6 +254,44 @@ export function createApi({
         const sid = id(path[2]),
           c = await manageable(req, sid),
           at = new Date(now()).toISOString();
+        if (path.length === 4 && path[3] === "referral-location" &&
+            ["GET", "POST"].includes(method)) {
+          if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+          const settingPath = "map_store_settings/" + sid;
+          if (method === "GET") {
+            const setting = await repo.get(settingPath);
+            return json({
+              latitude: setting?.latitude ?? null,
+              longitude: setting?.longitude ?? null,
+              published: setting?.status === "published" && setting.mapMarkerHidden !== true &&
+                Number.isFinite(setting.latitude) && Number.isFinite(setting.longitude),
+            });
+          }
+          const { latitude, longitude, published } = await req.json();
+          if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+              !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+              typeof published !== "boolean") fail("緯度・経度と公開状態を確認してください", 422);
+          await repo.atomic(async tx => {
+            const old = await tx.get(settingPath);
+            const master = await tx.get("shared_network_spots/master");
+            const record = await tx.get("shared_network_spots/" + sid) ||
+              master?.spots?.find(spot => spot.spot_id === sid);
+            if (!record || master?.deleted_ids?.includes(sid)) fail("紹介先台帳に店舗がありません", 404);
+            if (old && (old.storeType !== "referral" || old.sourceCollection !== "shared_network_spots"))
+              fail("紹介店を選択してください", 409);
+            if (published && (record.network_status !== "ACTIVE" || record.url_usage_consent !== true ||
+                ["paused", "deleted"].includes(old?.status)))
+              fail("掲載に同意した有効な紹介店を選択してください", 409);
+            tx.set(settingPath, {
+              ...(old || { sourceCollection: "shared_network_spots", storeType: "referral", videoCount: 0 }),
+              latitude, longitude,
+              region: REGIONS.find(region => String(record.address || "").startsWith(region)) || old?.region || "",
+              status: published ? "published" : old?.status || "draft",
+              mapMarkerHidden: !published,
+            });
+          });
+          return json({ ok: true });
+        }
         if (method === "GET" && path.length === 3) {
           const s = await getStore(sid);
           return json({

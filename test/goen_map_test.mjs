@@ -731,3 +731,28 @@ test("map profile uses the designated entrance image and only authorized panel e
   assert.equal(referral.description, "Public intro");
   assert.deepEqual(referral.socialLinks, ["https://instagram.com/example"]);
 });
+
+test("referral ledger publishes a map pin and hides it independently of the issued QR", async () => {
+  const { repo, call } = setup();
+  const id = "SPOT_LOCATION";
+  repo.docs.set("shared_network_spots/" + id, {
+    name: "Example", address: "栃木県那須塩原市", network_status: "ACTIVE", url_usage_consent: true,
+  });
+  const endpoint = "/admin/stores/" + id + "/referral-location";
+  const save = (published, token = "admin", latitude = 36.96) => call(endpoint, {
+    method: "POST", token, body: { latitude, longitude: 139.98, published },
+  });
+  const onMap = async () => (await call("/stores")).body.stores.some(store => store.storeId === id);
+  assert.equal((await save(true, "member")).status, 403);
+  assert.equal((await save(true, "admin", 91)).status, 422);
+  assert.equal((await save(true)).status, 200);
+  assert.equal(await onMap(), true);
+  const path = "map_store_settings/" + id;
+  const old = await repo.get(path);
+  const qrHash = hash("a".repeat(64));
+  repo.docs.set(path, { ...old, checkinEnabled: true, qrHash, referralQrIssued: true });
+  assert.equal((await save(false)).status, 200);
+  assert.equal(await onMap(), false);
+  assert.equal((await repo.get(path)).qrHash, qrHash);
+  assert.equal((await call("/stores/" + id)).status, 200);
+});

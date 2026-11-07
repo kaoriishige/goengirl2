@@ -155,7 +155,10 @@ export async function canonical(repo, storeId) {
 export function publicStore(store, { allowQrOnly = false } = {}) {
   const issued = store?.storeType === "referral" && store.referralQrIssued === true;
   if (issued && (store.canonical?.network_status !== "ACTIVE" || store.canonical?.url_usage_consent !== true)) return null;
-  const qrOnly = allowQrOnly && issued;
+  const qrOnly = allowQrOnly && (issued || !!store?.qrHash && store.storeType === "referral");
+  if (store?.mapMarkerHidden === true && !qrOnly) return null;
+  if (store?.mapMarkerHidden === false &&
+      (store.canonical?.network_status !== "ACTIVE" || store.canonical?.url_usage_consent !== true)) return null;
   if (
     !store ||
     store.status !== "published" ||

@@ -1148,6 +1148,7 @@ function renderSpotsTable(spots) {
             <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openSpotDetailModal('${s.spot_id}')">
               詳細・非公開情報
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-referral-location="${escapeHtml(s.spot_id)}">マップ掲載設定</button>
             <button type="button" class="btn btn-secondary btn-sm" data-referral-qr-mail="${escapeHtml(s.spot_id)}" data-referral-email="${escapeHtml(String(s.contact_email || s.private_info?.contact_email || '').trim())}">店頭QRをメール送信</button>
             <button class="btn btn-secondary btn-sm" style="font-size:11px; color:var(--danger);" onclick="handleSuspendSpot('${s.spot_id}')">
               掲載停止
@@ -3675,5 +3676,57 @@ document.getElementById("tab-goen-network")?.addEventListener("click", async eve
     alert(error.message);
   } finally {
     button.disabled = false;
+  }
+});
+
+const referralMapDialog = document.getElementById("referral-map-dialog");
+const referralMapForm = referralMapDialog?.querySelector("form");
+const referralMapStatus = referralMapDialog?.querySelector("[role=status]");
+async function referralMapRequest(storeId, body) {
+  const user = firebase.auth().currentUser;
+  if (!user) throw new Error("管理者でログインしてください。");
+  const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(storeId) + "/referral-location", {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "マップ掲載設定を処理できませんでした。");
+  return result;
+}
+document.getElementById("tab-goen-network")?.addEventListener("click", async event => {
+  const button = event.target.closest("[data-referral-location]");
+  if (!button || !referralMapDialog || referralMapDialog.open) return;
+  button.disabled = true;
+  try {
+    const id = button.dataset.referralLocation;
+    const setting = await referralMapRequest(id);
+    referralMapForm.dataset.storeId = id;
+    referralMapForm.elements.latitude.value = setting.latitude ?? "";
+    referralMapForm.elements.longitude.value = setting.longitude ?? "";
+    referralMapForm.elements.published.checked = setting.published;
+    referralMapStatus.textContent = "";
+    if (!referralMapDialog.open) referralMapDialog.showModal();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+referralMapDialog?.querySelector("[data-close]").addEventListener("click", () => referralMapDialog.close());
+referralMapForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const { latitude, longitude, published } = referralMapForm.elements;
+  const save = referralMapForm.querySelector("button[type=submit]");
+  save.disabled = true;
+  try {
+    await referralMapRequest(referralMapForm.dataset.storeId, {
+      latitude: latitude.valueAsNumber, longitude: longitude.valueAsNumber, published: published.checked,
+    });
+    referralMapStatus.textContent = published.checked ? "マップ掲載を保存しました。" : "マップのマーカーを非公開にしました。";
+  } catch (error) {
+    referralMapStatus.textContent = error.message;
+  } finally {
+    save.disabled = false;
   }
 });
