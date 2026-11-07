@@ -323,6 +323,16 @@
         </div>
 
         <h2 class="card-title"><span>🏢</span> 施設の基本情報・管理担当者</h2>
+        <fieldset class="form-group">
+          <legend>GO!!縁マップに掲載する店舗情報</legend>
+          <p>マップでお店のマーカーを押すと、店舗紹介ページに表示されます。公開できる情報をご入力ください。</p>
+          <label class="form-label" for="reg-map-entrance">店舗の正面入口写真（横16:縦9）</label>
+          <input class="form-input" id="reg-map-entrance" type="file" accept="image/jpeg,image/png,image/webp">
+          <small>推奨1600×900px・10MB以内。入口と看板が入る写真を1枚選んでください。</small>
+          <label class="form-label" for="reg-map-description">マップに載せる店舗紹介文</label>
+          <textarea class="form-input" id="reg-map-description" rows="3" maxlength="1000" placeholder="お店の特徴やおすすめをご紹介ください。"></textarea>
+          <small>公式ホームページとSNSは、下のURL欄に入力してください。</small>
+        </fieldset>
         <div class="form-group"><label class="form-label">施設・店舗名 <span style="color:var(--danger);">*</span></label><input id="reg-name" class="form-input" required></div>
         <div class="form-group"><label class="form-label">所在地 <span style="color:var(--danger);">*</span></label><input id="reg-address" class="form-input" required></div>
         <div class="form-group"><label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label><input id="reg-category" class="form-input" placeholder="例: 宿泊施設、飲食店、観光施設" required></div>
@@ -1230,8 +1240,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js"></script>
   <script src="../js/spot_media_store.js?v=20261103_same_origin"></script>
+  <script src="../js/map_entrance_photo.js"></script>
   <script src="../js/api_client.js"></script>
-  <script src="spot.js?v=20261102_durable_media"></script>
+  <script src="spot.js?v=20261107_map_profile"></script>
 
   <!-- Modal: 登録完了モーダル -->
   <div class="spot-modal-backdrop" id="modal-registration-complete">

@@ -9,6 +9,8 @@ import {
   validateGps,
   distance,
   safeWallpaperUrl,
+  safeEntrancePhoto,
+  safeUrl,
   award,
 } from "./domain.mjs";
 import { queueReferralMail } from "./referral-mail.mjs";
@@ -263,6 +265,27 @@ export function createApi({
             qrActive: !!s.qrHash,
             panelReady: !!s.panelHash,
           });
+        }
+        if (method === "POST" && path.length === 4 && path[3] === "panel-profile") {
+          const body = await req.json();
+          const entrance = safeEntrancePhoto(body.entrance, sid);
+          if (body.entrance && !entrance) fail("正面入口写真の保存先を確認してください");
+          await repo.atomic(async tx => {
+            const settingPath = "map_store_settings/" + sid;
+            const old = await tx.get(settingPath);
+            const record = await tx.get("stores/" + sid);
+            if (!record || (old && old.sourceCollection !== "stores")) fail("設置店台帳に店舗がありません", 404);
+            if (!old && !isAdmin(c)) fail("運営による店舗設定が必要です", 403);
+            tx.set(settingPath, {
+              ...(old || { sourceCollection: "stores", storeType: "panel", status: "draft", videoCount: 0 }),
+              ...(entrance ? { entrancePhoto: entrance } : {}),
+              ...(body.description ? { publicDescription: String(body.description).slice(0, 1000) } : {}),
+              ...(safeUrl(body.website) ? { profileWebsite: safeUrl(body.website) } : {}),
+              ...(Array.isArray(body.sns) && body.sns.some(value => safeUrl(value)) ?
+                { socialLinks: body.sns.slice(0, 20).map(value => safeUrl(value)).filter(Boolean) } : {}),
+            });
+          });
+          return json({ ok: true });
         }
         if (method === "PUT" && path.length === 3) {
           const body = await req.json(),

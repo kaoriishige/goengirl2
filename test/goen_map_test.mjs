@@ -700,3 +700,34 @@ test("direct panel check-in requires both nearby GPS and a matched panel", async
   assert.equal((await checkin("matched")).body.awardedPoints, 300);
   assert.equal((await checkin("matched")).body.awardedPoints, 0);
 });
+
+test("map profile uses the designated entrance image and only authorized panel edits", async () => {
+  const { repo, call } = setup();
+  const photo = id => "https://goengirl.com/api/spot-media?path=" +
+    encodeURIComponent("spots/" + id + "/assets/" + "a".repeat(64) + ".jpeg") + "&token=test";
+  const submit = (token, entrance) => call("/admin/stores/DEMO_0/panel-profile", {
+    method: "POST", token,
+    body: { entrance, description: "Welcome", website: "https://example.com", sns: ["https://example.com/social"] },
+  });
+  assert.equal((await submit("member", photo("DEMO_0"))).status, 403);
+  assert.equal((await submit("admin", photo("DEMO_1"))).status, 400);
+  assert.equal((await submit("admin", photo("DEMO_0"))).status, 200);
+  const panel = (await call("/stores/DEMO_0")).body;
+  assert.equal(panel.mainImageUrl, photo("DEMO_0"));
+  assert.equal(panel.description, "Welcome");
+  assert.equal(panel.websiteUrl, "https://example.com/");
+  const id = "SPOT_PROFILE";
+  repo.docs.set("shared_network_spots/" + id, {
+    name: "Referral", network_status: "ACTIVE", url_usage_consent: true,
+    map_entrance_photo: { url: photo(id) }, map_public_description: "Public intro",
+    instagram_url: "https://instagram.com/example", assets: [{ url: photo("OTHER") }],
+  });
+  repo.docs.set("map_store_settings/" + id, {
+    sourceCollection: "shared_network_spots", storeType: "referral", status: "published",
+    referralQrIssued: true,
+  });
+  const referral = (await call("/stores/" + id)).body;
+  assert.equal(referral.mainImageUrl, photo(id));
+  assert.equal(referral.description, "Public intro");
+  assert.deepEqual(referral.socialLinks, ["https://instagram.com/example"]);
+});

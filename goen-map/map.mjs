@@ -473,7 +473,7 @@ async function start() {
           const s = stores.find(
             (x) => x.storeId === e.features[0].properties.id,
           );
-          if (s) preview(s);
+          if (s) location.assign(storeLink(s.storeId));
         });
         map.on(
           "mouseenter",

@@ -718,6 +718,34 @@ function setupForms() {
       const targetSpotName = submitBtn?.getAttribute('data-target-spot-name') || '';
       const isNeighborMode = Boolean(targetSpotName);
 
+      const entranceFile = document.getElementById("req-map-entrance")?.files[0];
+      const mapDescription = document.getElementById("req-map-description")?.value.trim() || "";
+      if (!isNeighborMode && (entranceFile || mapDescription)) {
+        if (formRequest.dataset.savingMap === "true") return;
+        formRequest.dataset.savingMap = "true";
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const user = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
+          if (!user) throw new Error("マップ掲載情報の保存には運営または店舗担当者のログインが必要です。");
+          const storeId = partnerStore.currentShopId;
+          const photo = await window.prepareMapEntrancePhoto(entranceFile);
+          const uploaded = photo && await window.SpotMediaStore.prepare({ spot_id: storeId, photo });
+          const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(storeId) + "/panel-profile", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+            body: JSON.stringify({ ...(uploaded ? { entrance: uploaded.photo.url } : {}), description: mapDescription, website: hpUrl, sns: snsUrl.split(/\r?\n/) }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "マップ掲載情報を保存できませんでした。");
+        } catch (error) {
+          alert(error.message);
+          return;
+        } finally {
+          delete formRequest.dataset.savingMap;
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
+
       // 画像スロット1〜6のファイル・コメントを収集
       const imageSlots = [];
       const fileInputs = formRequest.querySelectorAll('.req-image-file');

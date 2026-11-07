@@ -154,17 +154,14 @@ const panelPhoto = $("#member-panel-photo");
 const checkinButton = $("#member-checkin");
 const checkinStatus = $("#member-checkin-status");
 checkinButton.onclick = () => {
- if (!currentUser) {
-  checkinStatus.textContent = "会員ログイン後に、もう一度チェックインを押してください。";
-  $("#login").focus();
-  return;
- }
- checkinStatus.textContent = "店頭パネル全体とロゴが入るように撮影してください。";
+ checkinStatus.textContent = currentUser
+  ? "店頭パネル全体とロゴが入るように撮影してください。"
+  : "テストモードです。店頭パネルを撮影してください。";
  panelPhoto.click();
 };
 panelPhoto.onchange = async () => {
  const file = panelPhoto.files[0];
- if (!file || !currentUser) return;
+ if (!file) return;
  const user = currentUser;
  const generation = authGeneration;
  checkinButton.disabled = true;
@@ -185,6 +182,10 @@ panelPhoto.onchange = async () => {
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
+  if (!user) {
+   checkinStatus.textContent = "撮影と現在地取得のテストが完了しました。パネル照合・ポイント付与は会員チェックインで行います。";
+   return;
+  }
   const token = await user.getIdToken();
   if (generation !== authGeneration) return;
   checkinStatus.textContent = "現在地と登録パネルを照合しています…";

@@ -514,3 +514,13 @@ dialog img {
 .map-page #map{height:calc(100dvh - 155px);min-height:300px}.walker-label{font-weight:900!important}
 
 .gps-feedback{background:#eaf6ff;padding:7px 12px;color:#224f6f;font-size:11px;line-height:1.5}.gps-feedback #gps-status{margin:0}.maplibregl-ctrl-attrib.maplibregl-compact{font-size:10px;max-width:calc(100% - 20px)}
+
+.store-character-icon {
+  display: block;
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff8ee;
+  margin: 12px 0;
+}

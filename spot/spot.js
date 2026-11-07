@@ -1534,6 +1534,8 @@ async function submitInvitationRegistration(event) {
     }
   }
 
+  const mapEntrance = await window.prepareMapEntrancePhoto(document.getElementById('reg-map-entrance')?.files[0]);
+  const mapDescription = document.getElementById('reg-map-description')?.value.trim() || '';
   const finalAssets = mergedAssets;
   const video1Wish = mergedPlans.find(p => p.video_index === 1)?.wish || '';
   const video1Images = mergedPlans.find(p => p.video_index === 1)?.images || [];
@@ -1582,6 +1584,8 @@ async function submitInvitationRegistration(event) {
     },
     // アップロードされた写真（スロット画像＋任意画像すべてを完全保存）
     assets: finalAssets,
+    ...(mapEntrance ? { map_entrance_photo: mapEntrance } : {}),
+    ...(mapDescription ? { map_public_description: mapDescription } : {}),
     network_status: 'ACTIVE',
     category_type: 'STORE_NOMINATED',
     is_video_ready: true, // URLと許諾により即座にAI動画パイプラインで生成可能

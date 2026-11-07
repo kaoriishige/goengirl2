@@ -29,14 +29,25 @@ async function start() {
       }),
       el("h1", store.name),
     );
+    const panel = store.storeType === "panel";
+    const benefits = el("section");
+    benefits.append(el("h2", "アプリでできること"), el("p", panel
+      ? "店頭パネルとGPSでチェックイン。ポイントと店舗キャラクターの壁紙を獲得できます。"
+      : "店頭QRでチェックイン。このお店での初回のみ50Pを獲得できます。"));
+    section.append(benefits);
+    if (panel && store.characterIconUrl) {
+      const icon = image(store.characterIconUrl, store.characterName || "店舗キャラクター", "store-character-icon");
+      section.append(icon);
+    }
     if (store.mainImageUrl)
       section.append(image(store.mainImageUrl, store.name + "の写真", "cover"));
-    if (store.logoUrl) {
-      const logo = image(store.logoUrl, store.name + "のロゴ");
-      logo.style.maxHeight = "100px";
-      section.append(logo);
+    if (store.galleryImages.length) {
+      const gallery = el("section", undefined, { class: "gallery" });
+      for (const u of store.galleryImages)
+        gallery.append(image(u, store.name + "の写真"));
+      section.append(gallery);
     }
-    section.append(el("p", store.description));
+    section.append(el("h2", "お店の紹介"), el("p", store.description || "紹介文は準備中です。"));
     if (store.features?.length) {
       const features = el("ul");
       for (const f of store.features) features.append(el("li", f));
@@ -57,9 +68,10 @@ async function start() {
         dl.append(row);
       }
     section.append(dl);
+    section.append(el("h2", "公式ホームページ・SNS"));
     const links = el("div", undefined, { class: "controls" });
     for (const [label, url] of [
-      ["公式サイト", store.websiteUrl],
+      ["公式ホームページ", store.websiteUrl],
       ["ご予約", store.reservationUrl],
       ...store.socialLinks.map((u, i) => ["SNS " + (i + 1), u]),
     ])
@@ -73,38 +85,23 @@ async function start() {
         );
     section.append(links, el("a", "← ご縁でGO!!に戻る", { href: "./" }));
     root.append(section);
-    if (store.galleryImages.length) {
-      const gallery = el("section", undefined, { class: "gallery" });
-      for (const u of store.galleryImages)
-        gallery.append(image(u, store.name + "の写真"));
-      root.append(gallery);
-    }
-    if (store.characterIconUrl) {
-      const c = el("section", undefined, { class: "character" });
-      c.append(
-        el("h2", store.characterName || "店舗の公式キャラクター"),
-        image(
-          store.characterIconUrl,
-          store.characterName || "公式キャラクター",
-        ),
-      );
-      root.append(c);
-    }
     const videos = el("section"),
       list = el("div", undefined, { class: "video-grid" });
     videos.append(
-      el("h2", "GO縁動画ライブラリー"),
+      el("h2", "制作した動画"),
       el(
         "p",
         store.storeType === "panel"
-          ? "掲載本数の上限なし。動画を少しずつ読み込みます。"
+          ? "制作した動画 " + store.videoCount + "本"
           : "紹介動画は最大3本。何度でも閲覧できます。",
       ),
       list,
     );
     const v = await api("/stores/" + encodeURIComponent(sid) + "/videos");
-    renderVideos(list, v.videos);
-    videos.append(
+    const published = panel ? v.videos : v.videos.slice(0, 3);
+    renderVideos(list, published);
+    if (!published.length) list.append(el("p", "公開動画は準備中です。"));
+    if (panel && v.next) videos.append(
       el("a", "すべての動画を見る", {
         href: "videos.html?id=" + encodeURIComponent(sid),
       }),
@@ -119,14 +116,10 @@ async function start() {
         ? "照合用の完成パネル画像が未登録です。"
         : wallpaperMissing ? "チェックイン特典の壁紙は準備中です。"
         : !settings.checkinsEnabled || !store.checkinEnabled
-        ? "チェックインは現地検証完了まで停止中です。"
+        ? "ログインなしで撮影やQR読み取りを試せます。テストでポイントは付与されません。"
         : "会員ログイン後に現地で操作してください。");
-    $("#checkin-button").disabled =
-      panelMissing || wallpaperMissing || !settings.checkinsEnabled || !store.checkinEnabled;
-    $("#scan-qr").hidden =
-      store.storeType !== "referral" ||
-      !settings.checkinsEnabled ||
-      !store.checkinEnabled;
+    $("#checkin-button").disabled = false;
+    $("#scan-qr").hidden = store.storeType !== "referral";
   } catch (e) {
     $("#checkin-status").textContent = e.message;
   }
@@ -155,15 +148,15 @@ async function submit(body) {
   }
 }
 $("#checkin-button").onclick = async () => {
-  if (!window.GoenFirebase?.auth?.currentUser) {
-    $("#checkin-status").textContent =
-      "会員ログインが必要です。会員ページでログインしてからお戻りください。";
-    return;
-  }
+  if (!store) return;
   if (store.storeType === "referral") {
     if (!qrToken) {
       $("#checkin-status").textContent =
         "店頭QRコードを読み取って、このページを開いてください。";
+      return;
+    }
+    if (!window.GoenFirebase?.auth?.currentUser || !settings.checkinsEnabled) {
+      $("#checkin-status").textContent = "テスト：店頭QRから店舗ページを開けました。ポイントは付与していません。";
       return;
     }
     await submit({ qrToken });
@@ -211,6 +204,10 @@ $("#capture").onchange = async (e) => {
       .getContext("2d")
       .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
+    if (!window.GoenFirebase?.auth?.currentUser || !settings.checkinsEnabled) {
+      $("#checkin-status").textContent = "撮影と現在地取得のテストが完了しました。ポイントは付与していません。";
+      return;
+    }
     await submit({
       gps: window.goenCheckinGps,
       image: canvas.toDataURL("image/jpeg", 0.78),

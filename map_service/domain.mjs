@@ -43,6 +43,19 @@ export function safeUrl(value, { media = false } = {}) {
     return "";
   }
 }
+export function safeEntrancePhoto(value, storeId) {
+  if (!value || !storeId) return "";
+  try {
+    const url = new URL(value);
+    const path = url.searchParams.get("path") || "";
+    return url.origin === "https://goengirl.com" && !url.username && !url.password &&
+      url.pathname === "/api/spot-media" && url.searchParams.has("token") &&
+      path.slice(0, path.lastIndexOf("/") + 1) === "spots/" + storeId + "/assets/" &&
+      /^[a-f0-9]{64}\.(jpeg|png|webp)$/.test(path.split("/").at(-1)) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
 export function safeWallpaperUrl(value) {
   const url = safeUrl(value, {media: true});
   if (!url) return "";
@@ -164,19 +177,24 @@ export function publicStore(store, { allowQrOnly = false } = {}) {
     latitude: store.latitude,
     longitude: store.longitude,
     region: store.region,
-    description: String(store.publicDescription || "").slice(0, 4000),
+    description: String(store.publicDescription ||
+      (store.storeType === "referral" ? r.map_public_description || "" : "")).slice(0, 4000),
     features: store.features || [],
     access: store.access || "",
     logoUrl: safeUrl(store.logoUrl, { media: true }),
     phone: String(store.publicPhone || ""),
     businessHours: String(store.businessHours || ""),
     closedDays: String(store.closedDays || ""),
-    websiteUrl: safeUrl(r.official_url || r.websiteUrl || r.hp_url),
+    websiteUrl: safeUrl(store.profileWebsite || r.official_url || r.websiteUrl || r.hp_url),
     reservationUrl: safeUrl(store.reservationUrl),
-    socialLinks: (store.socialLinks || [])
+    socialLinks: (store.socialLinks?.length ? store.socialLinks : store.storeType === "referral"
+      ? [r.instagram_url, r.x_url, r.tiktok_url, r.youtube_url, ...(Array.isArray(r.other_sns_urls) ? r.other_sns_urls : [])]
+      : [])
       .map((x) => safeUrl(x))
       .filter(Boolean),
-    mainImageUrl: safeUrl(store.mainImageUrl, { media: true }),
+    mainImageUrl: safeEntrancePhoto(store.entrancePhoto ||
+      (store.storeType === "referral" ? r.map_entrance_photo?.url : ""), store.storeId) ||
+      safeUrl(store.mainImageUrl, { media: true }),
     galleryImages: (store.galleryImages || [])
       .map((x) => safeUrl(x, { media: true }))
       .filter(Boolean),
