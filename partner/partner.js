@@ -700,6 +700,15 @@ function setupForms() {
   // 1. 自店の動画を運営へ依頼する（公式HP・Google・SNSのURLのみ）
   const formRequest = document.getElementById("form-video-request");
   if (formRequest) {
+    formRequest.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove-request-image]");
+      if (!button) return;
+      const input = formRequest.querySelector('.req-image-file[data-slot="' + button.dataset.removeRequestImage + '"]');
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+    });
     formRequest.addEventListener("submit", async (e) => {
       e.preventDefault();
       const shop = partnerStore.getCurrentShop();
