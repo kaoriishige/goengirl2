@@ -160,8 +160,8 @@ const DEFAULT_DATA = {
       phone: "0287-67-2000",
       email: "info@nasumidcity.com",
       address: "栃木県那須塩原市方京1-1-10",
-      lat: 36.9312,
-      lng: 139.9834,
+      lat: 36.93320696,
+      lng: 140.0177304,
       character: "狩野みるく",
       characterImg: "../assets/karino-milk.png",
       panelType: "等身大パネル",
@@ -198,8 +198,8 @@ const DEFAULT_DATA = {
       costume: "等身大パネル",
       location: "ロビー特設",
       serial: "GG-C001",
-      lat: 36.9312,
-      lng: 139.9834,
+      lat: 36.93320696,
+      lng: 140.0177304,
       image: "../assets/karino-milk.png",
       status: "稼働中",
       condition: "良好"
@@ -1289,66 +1289,39 @@ function setupEventListeners() {
     });
   }
 
-  // Geocoding via GSI (国土地理院 住所検索API)
+  let addressLookup = 0;
   async function fetchGpsForAddress(addr) {
-    if (!addr || !addr.trim()) {
-      alert("先に所在地（住所）を入力してください。");
-      return;
-    }
-    if (gpsHint) {
-      gpsHint.style.color = "#0066cc";
-      gpsHint.textContent = "国土地理院APIからGPS座標を特定中...";
-    }
+    const address = addr.trim();
+    if (!address) return false;
+    const request = ++addressLookup;
+    gpsHint.style.color = "#0066cc";
+    gpsHint.textContent = "登録住所から地図の位置を検索しています…";
     try {
-      const url = `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(addr.trim())}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data && data.length > 0 && data[0].geometry && data[0].geometry.coordinates) {
-        const [lng, lat] = data[0].geometry.coordinates;
-        if (latInput) latInput.value = Number(lat).toFixed(6);
-        if (lngInput) lngInput.value = Number(lng).toFixed(6);
-        if (gpsHint) {
-          gpsHint.style.color = "#2e7d32";
-          gpsHint.textContent = `✅ GPS座標を特定しました (緯度: ${Number(lat).toFixed(4)}, 経度: ${Number(lng).toFixed(4)})`;
-        }
-      } else {
-        fallbackGeocode(addr);
+      const { findAddress } = await import("../goen-map/locations.mjs");
+      const matches = await findAddress(address);
+      if (request !== addressLookup || addressInput.value.trim() !== address) return false;
+      if (matches.length !== 1) throw new Error("住所から位置を一つに特定できませんでした。");
+      const [lng, lat] = matches[0].geometry.coordinates;
+      latInput.value = lat.toFixed(7);
+      lngInput.value = lng.toFixed(7);
+      gpsHint.style.color = "#2e7d32";
+      gpsHint.textContent = "住所検索の位置を設定しました（" + matches[0].properties.title + "）。";
+      return true;
+    } catch (error) {
+      if (request === addressLookup && addressInput.value.trim() === address) {
+        gpsHint.style.color = "#b45309";
+        gpsHint.textContent = error.message + " 住所を確認してください。";
       }
-    } catch (e) {
-      console.warn("GSI geocode error, using fallback", e);
-      fallbackGeocode(addr);
+      return false;
     }
   }
-
-  function fallbackGeocode(addr) {
-    let lat = 36.9500;
-    let lng = 140.0000;
-    if (addr.includes("那須町") || addr.includes("湯本")) {
-      lat = 37.0800 + (Math.random() - 0.5) * 0.04;
-      lng = 139.9800 + (Math.random() - 0.5) * 0.04;
-    } else if (addr.includes("那須塩原") || addr.includes("塩原") || addr.includes("千本松")) {
-      lat = 36.9300 + (Math.random() - 0.5) * 0.04;
-      lng = 139.9200 + (Math.random() - 0.5) * 0.04;
-    } else if (addr.includes("大田原") || addr.includes("黒羽")) {
-      lat = 36.8600 + (Math.random() - 0.5) * 0.04;
-      lng = 140.0800 + (Math.random() - 0.5) * 0.04;
-    }
-    if (latInput) latInput.value = lat.toFixed(6);
-    if (lngInput) lngInput.value = lng.toFixed(6);
-    if (gpsHint) {
-      gpsHint.style.color = "#d97706";
-      gpsHint.textContent = `📍 地域推定からGPS座標を自動設定しました (手動微調整可能)`;
-    }
-  }
-
   if (btnFetchGps && addressInput) {
-    btnFetchGps.addEventListener("click", () => {
-      fetchGpsForAddress(addressInput.value);
-    });
-    addressInput.addEventListener("blur", () => {
-      if (addressInput.value.trim() && (!latInput.value || !lngInput.value)) {
-        fetchGpsForAddress(addressInput.value);
-      }
+    btnFetchGps.addEventListener("click", () => fetchGpsForAddress(addressInput.value));
+    addressInput.addEventListener("input", () => {
+      addressLookup++;
+      latInput.value = "";
+      lngInput.value = "";
+      gpsHint.textContent = "住所が変わりました。保存時に地図の位置を取得します。";
     });
   }
 
@@ -1669,15 +1642,15 @@ function setupEventListeners() {
       let lngVal = parseFloat(document.getElementById("form-company-lng").value);
       const addrVal = document.getElementById("form-company-address").value.trim();
       
-      // GPSが未入力の場合は住所から自動算出
-      if (isNaN(latVal) || isNaN(lngVal)) {
-        fallbackGeocode(addrVal);
-        latVal = parseFloat(document.getElementById("form-company-lat").value);
-        lngVal = parseFloat(document.getElementById("form-company-lng").value);
-        if (isNaN(latVal) || isNaN(lngVal)) {
-          latVal = 36.933365;
-          lngVal = 140.017654;
+      if (!Number.isFinite(latVal) || !Number.isFinite(lngVal)) {
+        submitStatus.textContent = "登録住所から地図の位置を検索しています…";
+        if (!await fetchGpsForAddress(addrVal)) {
+          submitStatus.textContent = "住所から位置を取得できませんでした。所在地の入力をご確認ください。";
+          scrollToFieldAndFocus("form-company-address");
+          return;
         }
+        latVal = Number(latInput.value);
+        lngVal = Number(lngInput.value);
       }
 
       // Validate / Fallback Panel Image
