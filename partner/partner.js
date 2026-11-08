@@ -162,10 +162,6 @@ class PartnerStore {
             }
           } catch (_) {}
 
-          // 不要な未登録デモ店舗（C002, C003, C004等）をクリーンアップしてPC実データ（C001のみ）に統一
-          delete parsed["C002"];
-          delete parsed["C003"];
-          delete parsed["C004"];
           if (parsed["C001"] && Array.isArray(parsed["C001"].neighbors)) {
             parsed["C001"].neighbors = parsed["C001"].neighbors.filter(n => n && n.name !== "Success Shoken");
             const hasKenkyusha = parsed["C001"].neighbors.some(n => n && n.name === "サクセス研究社");
