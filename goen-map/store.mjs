@@ -1,4 +1,4 @@
-import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=mp4-play";
+import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=inline-video";
 const $ = (s) => document.querySelector(s),
   sid = new URLSearchParams(location.search).get("id");
 let store,
@@ -20,7 +20,7 @@ async function start() {
       api("/stores/" + encodeURIComponent(sid)),
       api("/config"),
     ]);
-    document.title = store.name + "｜ご縁でGO!!";
+    document.title = store.name + "｜GO!!縁マップ";
     const root = $("#store-content"),
       section = el("section", undefined, { class: "profile" });
     const panel = store.storeType === "panel";
@@ -91,7 +91,7 @@ async function start() {
             rel: "noopener noreferrer",
           }),
         );
-    section.append(links, el("a", "← ご縁でGO!!に戻る", { href: "./" }));
+    section.append(links, el("a", "← GO!!縁マップに戻る", { href: "./" }));
     root.append(section);
     const videos = el("section", undefined, { id: "store-videos", class: "oshi-videos" }),
       list = el("div", undefined, { class: "video-grid" });
@@ -108,7 +108,7 @@ async function start() {
     );
     const v = await api("/stores/" + encodeURIComponent(sid) + "/videos");
     const published = panel ? v.videos : v.videos.slice(0, 3);
-    renderVideos(list, published);
+    renderVideos(list, published, { inline: true });
     if (!published.length) list.append(el("p", "公開動画は準備中です。"));
     if (panel && v.next) videos.append(
       el("a", "すべての動画を見る", {

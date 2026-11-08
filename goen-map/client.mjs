@@ -39,11 +39,30 @@ export function pointsLabel(store) {
     ? "初回300P・その後は各店舗1日1回100P"
     : "各店舗の初回チェックイン50P";
 }
-export function renderVideos(target, videos) {
+export function renderVideos(target, videos, { inline = false } = {}) {
   for (const v of videos) {
     const card = el("article"),
       heading = el("h3", v.title);
     card.append(heading);
+    if (inline && v.provider !== "youtube") {
+      const video = el("video", undefined, {
+        src: v.videoUrl,
+        controls: "",
+        playsinline: "",
+        preload: "none",
+        "aria-label": v.title,
+        ...(v.thumbnailUrl ? { poster: v.thumbnailUrl } : {}),
+      });
+      const fallback = el("a", "再生できない場合は別画面で開く", {
+        href: v.videoUrl, target: "_blank", rel: "noopener noreferrer",
+      });
+      fallback.hidden = true;
+      video.addEventListener("error", () => { fallback.hidden = false; });
+      card.append(video, fallback);
+      if (v.description) card.append(el("p", v.description));
+      target.append(card);
+      continue;
+    }
     if (v.thumbnailUrl) {
       const img = image(v.thumbnailUrl, v.title + "のサムネイル");
       img.style.width = "100%";
