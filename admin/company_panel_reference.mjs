@@ -63,12 +63,24 @@ window.companyPanelReference = {
   },
   async save(id, company) {
     this.validate();
-    await api("/admin/stores/" + encodeURIComponent(id) + "/panel-image", {
-      method: "POST", signal: AbortSignal.timeout(45000), body: JSON.stringify({
-        image: panelData,
-        registration: { name: company.name, address: company.address, category: company.industry },
-      }),
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+      await api("/admin/stores/" + encodeURIComponent(id) + "/panel-image", {
+        method: "POST",
+        signal: controller.signal,
+        body: JSON.stringify({
+          image: panelData,
+          registration: { name: company.name, address: company.address, category: company.industry },
+        }),
+      });
+    } catch (error) {
+      if (controller.signal.aborted)
+        throw new Error("画像の送信結果を確認できませんでした。時間をおいて再試行してください。");
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
     this.reset();
   },
 };
