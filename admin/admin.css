@@ -892,3 +892,27 @@ body {
   #modal-company .modal-card { width: calc(100% - 20px); }
   #form-company .modal-footer { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); }
 }
+
+@media (max-width: 600px) {
+  #modal-company { overflow-x: hidden; }
+  #form-company .modal-body {
+    padding: 14px;
+    overflow-x: hidden;
+    overflow-wrap: anywhere;
+  }
+  #form-company .form-section,
+  #form-company .form-group {
+    min-width: 0;
+  }
+  #form-company .modal-body [style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #form-company input:not([type="checkbox"]):not([type="radio"]),
+  #form-company select,
+  #form-company textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #form-company table { table-layout: fixed; }
+  #form-company td { white-space: normal; }
+}
