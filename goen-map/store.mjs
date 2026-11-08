@@ -1,4 +1,4 @@
-import { api, el, image, renderVideos, pointsLabel } from "./client.mjs";
+import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=mp4-play";
 const $ = (s) => document.querySelector(s),
   sid = new URLSearchParams(location.search).get("id");
 let store,
@@ -23,22 +23,30 @@ async function start() {
     document.title = store.name + "｜ご縁でGO!!";
     const root = $("#store-content"),
       section = el("section", undefined, { class: "profile" });
-    section.append(
-      el("span", store.storeType === "panel" ? "ご縁ガール設置店" : "紹介店", {
-        class: "badge " + store.storeType,
-      }),
+    const panel = store.storeType === "panel";
+    const hero = el("div", undefined, { class: "oshi-hero" });
+    const heroCopy = el("div");
+    heroCopy.append(
+      el("p", panel ? "推しに会える、ご縁スポット" : "街で見つけた、ご縁スポット", { class: "oshi-kicker" }),
+      el("span", panel ? "ご縁ガール設置店" : "紹介店", { class: "badge " + store.storeType }),
       el("h1", store.name),
     );
-    const panel = store.storeType === "panel";
+    hero.append(heroCopy);
+    if (panel && store.characterIconUrl) {
+      const character = el("figure", undefined, { class: "oshi-character" });
+      character.append(
+        image(store.characterIconUrl, store.characterName || "店舗キャラクター", "store-character-icon"),
+        el("figcaption", store.characterName || "店舗キャラクター"),
+      );
+      hero.append(character);
+    }
+    heroCopy.append(el("a", "▶ 紹介動画を見る", { href: "#store-videos", class: "button oshi-cta" }));
+    section.append(hero);
     const benefits = el("section");
     benefits.append(el("h2", "アプリでできること"), el("p", panel
       ? "店頭パネルとGPSでチェックイン。ポイントと店舗キャラクターの壁紙を獲得できます。"
       : "店頭QRでチェックイン。このお店での初回のみ50Pを獲得できます。"));
     section.append(benefits);
-    if (panel && store.characterIconUrl) {
-      const icon = image(store.characterIconUrl, store.characterName || "店舗キャラクター", "store-character-icon");
-      section.append(icon);
-    }
     if (store.mainImageUrl)
       section.append(image(store.mainImageUrl, store.name + "の写真", "cover"));
     if (store.galleryImages.length) {
@@ -85,9 +93,10 @@ async function start() {
         );
     section.append(links, el("a", "← ご縁でGO!!に戻る", { href: "./" }));
     root.append(section);
-    const videos = el("section"),
+    const videos = el("section", undefined, { id: "store-videos", class: "oshi-videos" }),
       list = el("div", undefined, { class: "video-grid" });
     videos.append(
+      el("p", "OSHI MOVIES", { class: "oshi-kicker" }),
       el("h2", "制作した動画"),
       el(
         "p",

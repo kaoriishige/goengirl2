@@ -524,3 +524,37 @@ dialog img {
   background: #fff8ee;
   margin: 12px 0;
 }
+
+.oshi-store {
+  background: radial-gradient(ellipse at 8% 5%, #ffe1ee, transparent 40%),
+    radial-gradient(ellipse at 95% 15%, #dff3ff, transparent 45%), #fff8fb;
+}
+.oshi-store .content { max-width: 960px; }
+.oshi-store .profile, .oshi-store .oshi-videos, .oshi-store #checkin {
+  background: #fff; border: 1px solid #f2cfe0; border-radius: 24px;
+  padding: clamp(14px, 4vw, 30px); margin: 16px 0;
+  box-shadow: 0 10px 24px #8c3d6314;
+}
+.oshi-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: clamp(14px, 4vw, 32px); border-radius: 20px; color: #552344;
+  background: linear-gradient(120deg, #ffdbe8, #fff0d8 60%, #e1f3ff);
+}
+.oshi-hero > div { min-width: 0; }
+.oshi-hero h1 { font-size: clamp(1.35rem, 4.8vw, 2.55rem); line-height: 1.35; margin: 8px 0 14px; overflow-wrap: anywhere; }
+.oshi-kicker { margin: 0 0 8px; color: #93265f; font-size: .8rem; font-weight: 800; letter-spacing: .08em; }
+.oshi-store .oshi-cta, .oshi-store .oshi-videos button { background: #94295f; color: #fff; }
+.oshi-character { margin: 0; text-align: center; flex: 0 0 auto; color: #652344; font-weight: bold; }
+.oshi-character .store-character-icon {
+  width: clamp(80px, 25vw, 152px); height: clamp(80px, 25vw, 152px);
+  padding: 6px; margin: 0 0 6px; background: #fff9fc; border: 3px solid #fff;
+  box-shadow: 0 4px 18px #9e3a6140;
+}
+.oshi-character figcaption { font-size: .8rem; }
+.oshi-store .cover { border-radius: 16px; background: #fff5fa; }
+.oshi-videos { scroll-margin-top: 12px; }
+.oshi-videos .video-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.oshi-videos .video-grid article { min-width: 0; background: linear-gradient(155deg, #fff2f7, #edf7ff); border: 1px solid #f0d4e3; }
+.oshi-videos .video-grid article h3 { margin-top: 0; }
+.oshi-videos .video-grid article button { display: block; margin-top: 8px; }
+.oshi-videos .video-grid video { display: block; }

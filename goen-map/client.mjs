@@ -68,7 +68,22 @@ export function renderVideos(target, videos) {
           playsinline: "",
           preload: "metadata",
         });
-        play.replaceWith(video);
+        const feedback = el("p", "", { role: "status" });
+        const fallback = el("a", "別画面で動画を開く", {
+          href: v.videoUrl, target: "_blank", rel: "noopener noreferrer",
+        });
+        fallback.hidden = true;
+        video.addEventListener("error", () => {
+          feedback.textContent = "動画を再生できませんでした。別画面でお試しください。";
+          fallback.hidden = false;
+        });
+        play.replaceWith(video, feedback, fallback);
+        video.play().catch(() => {
+          if (video.error) return;
+          feedback.textContent = "動画の再生ボタンを押してください。";
+          fallback.hidden = false;
+        });
+        video.addEventListener("playing", () => { feedback.textContent = ""; });
       }
     });
     card.append(
