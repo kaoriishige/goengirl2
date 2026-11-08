@@ -1878,7 +1878,7 @@ function setupEventListeners() {
           submitButton.disabled = false;
         }
       }
-      closeModal();
+      closeCompanyModal();
       renderAll();
 
       // スマホへのデータ反映のため、JSONを自動ダウンロード
@@ -2219,7 +2219,7 @@ function copyPartnerInviteUrl(companyId) {
 window.copyPartnerInviteUrl = copyPartnerInviteUrl;
 
 function editCompany(id) {
-  window.companyPanelReference?.reset();
+  window.companyPanelReference?.showSavedStatus(id);
   if (typeof clearCompanyFormErrors === "function") clearCompanyFormErrors();
   const c = store.data.companies.find(item => item.id === id);
   if (!c) return;

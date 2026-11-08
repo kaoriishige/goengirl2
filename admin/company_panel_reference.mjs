@@ -41,6 +41,21 @@ window.companyPanelReference = {
     panelFile.value = "";
     panelFile.onchange();
   },
+  async showSavedStatus(id) {
+    this.reset();
+    const generation = panelGeneration;
+    panelHint.textContent = "完成パネルの登録状態を確認しています…";
+    try {
+      const result = await api("/admin/stores/" + encodeURIComponent(id));
+      if (generation !== panelGeneration) return;
+      panelHint.textContent = result.panelReady
+        ? "完成パネル画像は登録済みです。差し替える場合だけ新しい画像を選んでください。"
+        : "完成パネル画像は未登録です。登録する画像を選んでください。";
+    } catch {
+      if (generation === panelGeneration) panelHint.textContent =
+        "登録状態を確認できませんでした。差し替える場合は画像を選んでください。";
+    }
+  },
   selected: () => !!panelFile.files.length,
   validate() {
     if (!panelData) throw Error("完成パネル画像を選択してください。");
