@@ -3671,7 +3671,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    formDeliv.addEventListener("submit", (e) => {
+    formDeliv.addEventListener("submit", async (e) => {
       e.preventDefault();
       const targetShopId = document.getElementById("deliv-target-shop").value;
       const vType = document.getElementById("deliv-video-type").value;
@@ -3680,7 +3680,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const title = document.getElementById("deliv-title").value.trim();
       const caption = document.getElementById("deliv-caption").value.trim();
       let hashtags = document.getElementById("deliv-hashtags").value.trim();
-      const videoSrc = document.getElementById("deliv-videosrc").value;
+      const videoFile = document.getElementById("deliv-video-file").files[0];
+      const statusEl = document.getElementById("deliv-upload-status");
+      const submitButton = formDeliv.querySelector('button[type="submit"]');
+      if (submitButton.disabled) return;
+      statusEl.textContent = "";
+      if (!videoFile || !/\.mp4$/i.test(videoFile.name) || !videoFile.size || videoFile.size > 100 * 1024 * 1024) {
+        statusEl.textContent = "100MB以内のMP4ファイルを選んでください。";
+        return;
+      }
 
       // 紹介動画の場合はハッシュタグに紹介店舗名を必ず含める
       if (vType === "neighbor" && neighborName) {
@@ -3691,13 +3699,31 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const db = getPartnerDb();
-      if (db && db[targetShopId]) {
+      if (!db?.[targetShopId]) {
+        statusEl.textContent = "納品先の店舗を選び直してください。";
+        return;
+      }
+      const storage = window.GoenFirebase?.storage;
+      if (!storage || !window.GoenFirebase?.auth?.currentUser) {
+        statusEl.textContent = "運営アカウントでログインしてから納品してください。";
+        return;
+      }
+      submitButton.disabled = true;
+      const deliveryId = "DELIV_" + crypto.randomUUID();
+      try {
+        statusEl.textContent = "MP4をアップロードしています…";
+        const fileHeader = new Uint8Array(await videoFile.slice(0, 12).arrayBuffer());
+        if (String.fromCharCode(...fileHeader.slice(4, 8)) !== "ftyp")
+          throw new Error("MP4ファイルの形式を確認してください。");
+        const ref = storage.ref("stores/" + targetShopId + "/deliveries/" + deliveryId + ".mp4");
+        await ref.put(videoFile, { contentType: "video/mp4" });
+        const videoSrc = await ref.getDownloadURL();
         if (!db[targetShopId].deliveries) db[targetShopId].deliveries = [];
         const now = new Date();
         const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
 
         db[targetShopId].deliveries.unshift({
-          id: "DELIV_" + Date.now(),
+          id: deliveryId,
           type: vType,
           targetShop: vType === "neighbor" ? neighborName : "",
           targetSns: vType === "neighbor" ? neighborSns : "",
@@ -3713,7 +3739,12 @@ document.addEventListener("DOMContentLoaded", () => {
         closeAdminDeliveryModal();
         formDeliv.reset();
         renderAdminDeliveries();
-        alert(`✅ 【${db[targetShopId].info?.name}】へ新しい動画を納品登録しました！\nSNS AI＆人に選ばれるキャプション、およびハッシュタグ（${vType === "neighbor" && neighborName ? '紹介店舗タグ【#' + neighborName + '】収録' : '最適化済'}）が店舗側管理画面に即座に反映されました。`);
+        statusEl.textContent = "";
+        alert("MP4のアップロードと納品登録が完了しました。");
+      } catch (error) {
+        statusEl.textContent = "納品を完了できませんでした。 " + error.message;
+      } finally {
+        submitButton.disabled = false;
       }
     });
   }

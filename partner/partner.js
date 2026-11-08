@@ -722,6 +722,8 @@ function setupForms() {
       const submitBtn = formRequest.querySelector('button[type="submit"]');
       const targetSpotName = submitBtn?.getAttribute('data-target-spot-name') || '';
       const isNeighborMode = Boolean(targetSpotName);
+      const requestType = isNeighborMode ? "spot" : "self";
+      const requestTheme = isNeighborMode ? `【近隣紹介】${targetSpotName} 様の紹介動画制作` : "自店の魅力PR動画制作";
 
       const entranceFile = document.getElementById("req-map-entrance")?.files[0];
       const mapDescription = document.getElementById("req-map-description")?.value.trim() || "";
