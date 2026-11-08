@@ -14,6 +14,7 @@ let facilityError="";
 let storeConnectionError="";
 let cityRows=[],addressMarker,lookupVersion=0,addressController;
 let is3D=true;
+const storeMarkers = new Map();
 let stores = [],
   filtered = [],
   sourceReady = false,
@@ -159,6 +160,36 @@ $("#municipality").onchange=()=>{
 };
 // Keep the list below the panel on both small phones and desktop displays.
 new ResizeObserver(()=>{const box=$(".search-panel").getBoundingClientRect();$(".store-list").style.top=(box.bottom+10)+"px";}).observe($(".search-panel"));
+function updateStoreMarkers() {
+  if (!sourceReady) return;
+  const useMarkers = map.getZoom() > 13 || filtered.length === 1;
+  const bounds = map.getBounds();
+  const visible = new Set();
+  if (useMarkers) for (const store of filtered) {
+    const coordinates = [store.longitude, store.latitude];
+    if (!bounds.contains(coordinates)) continue;
+    visible.add(store.storeId);
+    if (storeMarkers.has(store.storeId)) continue;
+    const panel = store.storeType === "panel";
+    const link = el("a", undefined, { href: storeLink(store.storeId), "aria-label": store.name });
+    link.title = store.name;
+    link.style.display = "block";
+    const icon = document.createElement("canvas");
+    icon.width = icon.height = 96;
+    icon.style.display = "block";
+    icon.style.width = icon.style.height = panel ? "60px" : "48px";
+    icon.getContext("2d").putImageData(facilityIcon(panel ? "panel" : "shop"), 0, 0);
+    link.append(icon);
+    const marker = new maplibregl.Marker({ element: link, anchor: "bottom" }).setLngLat(coordinates).addTo(map);
+    storeMarkers.set(store.storeId, marker);
+  }
+  for (const [id, marker] of storeMarkers) {
+    if (visible.has(id)) continue;
+    marker.remove();
+    storeMarkers.delete(id);
+  }
+  map.setLayoutProperty("spots", "visibility", useMarkers ? "none" : "visible");
+}
 function filter() {
   const q = $("#search").value.trim(),
     type = $("#store-type").value,
@@ -212,11 +243,24 @@ function filter() {
           },
         })),
       });
+  updateStoreMarkers();
   remember();
 }
 $("#search-form").onsubmit = (e) => {
   e.preventDefault();
   filter();
+  const query = $("#search").value.trim();
+  const result = $("#results button");
+  const list = $(".store-list");
+  list.hidden = !query || !result;
+  list.open = !list.hidden;
+  $("#name-search-status").textContent = !query
+    ? "店舗名または施設名を入力してください。"
+    : result ? $("#result-count").textContent : "一致する店舗・施設がありません。";
+  if (query && result && map) {
+    stopWatch();
+    result.click();
+  }
 };
 for (const id of ["store-type", "category"])
   $("#" + id).onchange = filter;
@@ -413,6 +457,7 @@ async function start() {
       map.on("mouseenter", "spots", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "spots", () => (map.getCanvas().style.cursor = ""));
       sourceReady = true;
+      map.on("moveend", updateStoreMarkers);
       filter();
       status.textContent = facilityError || storeConnectionError || "「現在地を表示」を押すと、あなたの位置と移動を表示します。";
     });
@@ -424,7 +469,7 @@ async function start() {
 }
 start();
 
-const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;searchToggle.setAttribute("aria-expanded",String(!expanded));document.querySelector(".search-panel").classList.toggle("search-collapsed",expanded);searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
+const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;if(expanded){$(".store-list").hidden=true;$(".store-list").open=false;}searchToggle.setAttribute("aria-expanded",String(!expanded));document.querySelector(".search-panel").classList.toggle("search-collapsed",expanded);searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
 
 // Request the current location on entry, including Safari without Permissions API support.
 if(!document.hidden)$("#locate").click();
