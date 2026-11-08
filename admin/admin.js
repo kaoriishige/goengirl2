@@ -1877,22 +1877,6 @@ function setupEventListeners() {
       closeCompanyModal();
       renderAll();
 
-      // スマホへのデータ反映のため、JSONを自動ダウンロード
-      (function autoExportJson() {
-        try {
-          const json = JSON.stringify(store.data.companies, null, 2);
-          const blob = new Blob([json], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "companies.json";
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        } catch(e) {}
-      })();
-
       alert(`✅「${formData.name}」の契約登録が完了しました！\n\n【初年度お支払い総額（合計）】\n・税別合計: ¥${annualTotalTaxExcluded.toLocaleString()}\n・税込合計: ¥${annualTotalTaxIncluded.toLocaleString()}\n\n【内訳】\n・パネル導入: ${panelFee === 0 ? '無料 (¥0)' : `¥${panelFeeTax.toLocaleString()} (税込 / 請求書一括)`}\n${goodsEnabled ? `・グッズ発注: ¥${goodsAmountTax.toLocaleString()} (税込 / 請求書一括)\n` : ''}${snsEnabled ? `・PR動画制作: ${snsBillingType === '一括清算' ? '¥110,000 (税込 / 年払い一括)' : '¥132,000 (税込 / 11,000円×12ヶ月)'} (${snsBillingType})\n` : ''}`);
     }
     const button = document.getElementById("btn-submit-company");
