@@ -3602,10 +3602,43 @@ function toggleDelivTargetShopGroup(type) {
   }
 }
 
-function deleteDeliveryVideo(shopId, delivId) {
+async function syncManualDelivery(shopId, item, method = "PUT") {
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (!user) throw new Error("運営アカウントでログインしてください。");
+  const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(shopId) +
+    "/deliveries/" + encodeURIComponent(item.id), {
+    method,
+    headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+    ...(method === "PUT" ? { body: JSON.stringify(item) } : {}),
+  });
+  if (!response.ok) throw new Error((await response.json()).error || "納品一覧を同期できませんでした。");
+}
+async function syncSavedManualDeliveries() {
+  const db = getPartnerDb();
+  let count = 0;
+  try {
+    for (const [shopId, shop] of Object.entries(db || {})) {
+      for (const item of shop.deliveries || []) {
+        if (!/^DELIV_[0-9a-f-]{36}$/.test(item.id)) continue;
+        await syncManualDelivery(shopId, item);
+        count++;
+      }
+    }
+    alert(count + "本の納品情報をクラウドに同期しました。");
+  } catch (error) {
+    alert(count + "本同期しました。残りは同期できませんでした。 " + error.message);
+  }
+}
+window.syncSavedManualDeliveries = syncSavedManualDeliveries;
+
+async function deleteDeliveryVideo(shopId, delivId) {
   if (!confirm("この納品動画データを削除しますか？\n（店舗側の管理画面からも削除されます）")) return;
   const db = getPartnerDb();
   if (db && db[shopId]) {
+    if (/^DELIV_[0-9a-f-]{36}$/.test(delivId)) {
+      try { await syncManualDelivery(shopId, { id: delivId }, "DELETE"); }
+      catch (error) { alert(error.message); return; }
+    }
     db[shopId].deliveries = (db[shopId].deliveries || []).filter(x => x.id !== delivId);
     savePartnerDb(db);
     renderAdminDeliveries();
@@ -3722,7 +3755,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const now = new Date();
         const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
 
-        db[targetShopId].deliveries.unshift({
+        const delivery = {
           id: deliveryId,
           type: vType,
           targetShop: vType === "neighbor" ? neighborName : "",
@@ -3733,9 +3766,10 @@ document.addEventListener("DOMContentLoaded", () => {
           videoSrc,
           deliveryDate: dateStr,
           posted: false
-        });
-
+        };
+        db[targetShopId].deliveries.unshift(delivery);
         savePartnerDb(db);
+        await syncManualDelivery(targetShopId, delivery);
         closeAdminDeliveryModal();
         formDeliv.reset();
         renderAdminDeliveries();

@@ -289,6 +289,42 @@ export function createApi({
         const sid = id(path[2]),
           c = await manageable(req, sid),
           at = new Date(now()).toISOString();
+        if (path[3] === "deliveries") {
+          const collection = "map_company_deliveries/" + sid + "/items";
+          if (method === "GET" && path.length === 4) {
+            const after = u.searchParams.get("after") || "";
+            if (after) id(after);
+            const rows = await repo.list(collection, { limit: 51, after });
+            return json({ rows: rows.slice(0, 50), next: rows.length > 50 ? rows[49].id : null });
+          }
+          if (path.length === 5 && ["PUT", "DELETE"].includes(method)) {
+            if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);
+            const deliveryId = id(path[4]);
+            if (!/^DELIV_[0-9a-f-]{36}$/.test(deliveryId)) fail("納品IDが不正です");
+            const body = method === "PUT" ? await req.json() : null;
+            let delivery;
+            if (body) {
+              let url;
+              try { url = new URL(body.videoSrc); } catch { fail("納品動画のURLが不正です"); }
+              const object = "stores/" + sid + "/deliveries/" + deliveryId + ".mp4";
+              if (url.origin !== "https://firebasestorage.googleapis.com" ||
+                  decodeURIComponent(url.pathname) !== "/v0/b/goengirl-95ce6.firebasestorage.app/o/" + object ||
+                  !url.searchParams.get("token")) fail("対象店舗の納品MP4を指定してください");
+              delivery = Object.fromEntries(["title", "caption", "hashtags", "targetShop", "targetSns", "deliveryDate"]
+                .map(key => [key, String(body[key] || "").slice(0, 4000)]));
+              delivery.videoSrc = url.href;
+              delivery.type = body.type === "neighbor" ? "neighbor" : "self";
+              delivery.posted = false;
+            }
+            await repo.atomic(async tx => {
+              const key = collection + "/" + deliveryId;
+              const old = await tx.get(key);
+              if (delivery && old?.deleted) fail("削除済みの納品です", 409);
+              if (!delivery || !old) tx.set(key, delivery || { deleted: true });
+            });
+            return json({ ok: true });
+          }
+        }
         if (path.length === 4 && path[3] === "referral-location" &&
             ["GET", "POST"].includes(method)) {
           if (!isAdmin(c)) fail("運営管理者のみ操作できます", 403);

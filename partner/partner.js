@@ -575,6 +575,7 @@ function switchTab(tabId) {
   if ((tabId === "request" || tabId === "monthly-videos") && window.renderPartnerMonthlyVideoSection) {
     renderPartnerMonthlyVideoSection();
     renderDeliveries();
+    loadCloudDeliveries();
   }
   if (tabId === "partner-goen-network" && window.renderPartnerGoenNetworkTab) {
     renderPartnerGoenNetworkTab();
@@ -1585,12 +1586,47 @@ window.simulateShipmentReady = simulateShipmentReady;
 
 
 // 2. 納品動画リスト
+const cloudDeliveries = new Map();
+async function loadCloudDeliveries() {
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (!user) return;
+  const shopId = partnerStore.currentShopId;
+  try {
+    let after = "";
+    const rows = [];
+    do {
+      const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(shopId) +
+        "/deliveries" + (after ? "?after=" + encodeURIComponent(after) : ""), {
+        headers: { Authorization: "Bearer " + await user.getIdToken() }, cache: "no-store",
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      rows.push(...data.rows);
+      after = data.next;
+    } while (after);
+    if (window.GoenFirebase?.auth?.currentUser?.uid !== user.uid) return;
+    cloudDeliveries.set(shopId, rows);
+    if (shopId === partnerStore.currentShopId) renderDeliveries();
+  } catch (error) {
+    console.warn("納品一覧の同期に失敗しました", error);
+  }
+}
+window.GoenFirebase?.auth?.onAuthStateChanged(user => {
+  cloudDeliveries.clear();
+  renderDeliveries();
+  if (user) loadCloudDeliveries();
+});
+window.addEventListener("focus", loadCloudDeliveries);
+
 function renderDeliveries() {
   const container = document.getElementById("video-delivery-container");
   if (!container) return;
 
   const shop = partnerStore.getCurrentShop();
-  const list = shop.deliveries || [];
+  const local = shop.deliveries || [];
+  const remote = cloudDeliveries.get(partnerStore.currentShopId) || [];
+  const remoteIds = new Set(remote.map(item => item.id));
+  const list = [...local.filter(item => !remoteIds.has(item.id)), ...remote.filter(item => !item.deleted)];
 
   if (list.length === 0) {
     container.innerHTML = `
