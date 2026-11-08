@@ -879,3 +879,16 @@ body {
   margin: 2px 0;
   white-space: nowrap;
 }
+
+#company-submit-status {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#company-submit-status:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  #modal-company .modal-card { width: calc(100% - 20px); }
+  #form-company .modal-footer { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); }
+}

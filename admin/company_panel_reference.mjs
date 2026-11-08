@@ -64,7 +64,7 @@ window.companyPanelReference = {
   async save(id, company) {
     this.validate();
     await api("/admin/stores/" + encodeURIComponent(id) + "/panel-image", {
-      method: "POST", body: JSON.stringify({
+      method: "POST", signal: AbortSignal.timeout(45000), body: JSON.stringify({
         image: panelData,
         registration: { name: company.name, address: company.address, category: company.industry },
       }),

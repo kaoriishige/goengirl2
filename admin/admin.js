@@ -1601,18 +1601,16 @@ function setupEventListeners() {
 
   // Form Submit Handler
   if (formCompany) {
-    formCompany.addEventListener("submit", async (e) => {
-      e.preventDefault();
-
-      // 包括的バリデーション（未入力項目の表示・誘導）
+    const submitStatus = document.getElementById("company-submit-status");
+    async function submitCompany() {
+      submitStatus.textContent = "";
       if (!validateCompanyForm()) {
+        submitStatus.textContent = "入力欄の赤い案内をご確認ください。";
         return;
       }
 
       const reference = window.companyPanelReference;
       const uploadReference = reference?.selected();
-      const submitButton = document.getElementById("btn-submit-company");
-      if (submitButton.disabled) return;
       if (uploadReference) {
         try { reference.validate(); }
         catch (error) { alert(error.message); return; }
@@ -1862,20 +1860,18 @@ function setupEventListeners() {
         }
       }
 
+      editField.value = savedId;
       store.save();
       if (uploadReference) {
-        editField.value = savedId;
-        submitButton.disabled = true;
+        submitStatus.textContent = "店舗情報を保存しました。完成パネル画像を登録中です…";
         try {
           await reference.save(savedId, formData);
         } catch (error) {
           renderAll();
           document.getElementById("company-reference-status").textContent =
             "店舗情報は保存されました。完成パネルは未登録です。 " + error.message;
-          alert("店舗情報は保存されました。完成パネルの登録は再試行してください。 " + error.message);
+          submitStatus.textContent = "完成パネル画像を登録できませんでした。 " + error.message;
           return;
-        } finally {
-          submitButton.disabled = false;
         }
       }
       closeCompanyModal();
@@ -1898,6 +1894,22 @@ function setupEventListeners() {
       })();
 
       alert(`✅「${formData.name}」の契約登録が完了しました！\n\n【初年度お支払い総額（合計）】\n・税別合計: ¥${annualTotalTaxExcluded.toLocaleString()}\n・税込合計: ¥${annualTotalTaxIncluded.toLocaleString()}\n\n【内訳】\n・パネル導入: ${panelFee === 0 ? '無料 (¥0)' : `¥${panelFeeTax.toLocaleString()} (税込 / 請求書一括)`}\n${goodsEnabled ? `・グッズ発注: ¥${goodsAmountTax.toLocaleString()} (税込 / 請求書一括)\n` : ''}${snsEnabled ? `・PR動画制作: ${snsBillingType === '一括清算' ? '¥110,000 (税込 / 年払い一括)' : '¥132,000 (税込 / 11,000円×12ヶ月)'} (${snsBillingType})\n` : ''}\n📱【スマホ反映手順】\nダウンロードされた companies.json を\nご縁ガールのフォルダ内 data/ に上書き保存し、\nGitHubへプッシュ（または担当者へ転送）してください。`);
+    }
+    const button = document.getElementById("btn-submit-company");
+    formCompany.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        await submitCompany();
+      } catch (error) {
+        console.error("Company registration failed", error);
+        submitStatus.textContent = error.name === "QuotaExceededError"
+          ? "この端末の保存容量を超えました。公開用キャラクター画像を小さくして再度お試しください。"
+          : "登録処理を完了できませんでした。 " + error.message;
+      } finally {
+        button.disabled = false;
+      }
     });
   }
 }
