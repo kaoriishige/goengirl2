@@ -17,7 +17,7 @@
       src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       defer
     ></script>
-    <script type="module" src="map.mjs?v=store-markers"></script>
+    <script type="module" src="map.mjs?v=store-location"></script>
   </head>
   <body class="map-page walking-map">
     <header class="map-header">
@@ -27,6 +27,7 @@
       ><a href="/member/" target="_top">会員</a>
     </header>
     <div class="map-toolbar"><button id="search-toggle" class="search-toggle" type="button" aria-expanded="false" aria-controls="search-controls">検索を表示する ▼</button><button id="locate" class="locate">◎ 現在地を表示</button></div>
+    <button id="single-store-location" type="button" hidden style="display:block;margin:0 12px 8px;max-width:calc(100% - 24px)"></button>
     <div class="gps-feedback"><p id="gps-status" role="status">現在地を自動取得します。位置情報の確認が出たら許可してください。取得できない場合は「現在地を表示」で再試行できます。</p></div>
     <main>
       <section class="search-panel search-collapsed" aria-label="現在地マップの操作">

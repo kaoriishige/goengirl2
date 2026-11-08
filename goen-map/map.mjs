@@ -167,7 +167,7 @@ function updateStoreMarkers() {
   const visible = new Set();
   if (useMarkers) for (const store of filtered) {
     const coordinates = [store.longitude, store.latitude];
-    if (!bounds.contains(coordinates)) continue;
+    if (filtered.length !== 1 && !bounds.contains(coordinates)) continue;
     visible.add(store.storeId);
     if (storeMarkers.has(store.storeId)) continue;
     const panel = store.storeType === "panel";
@@ -457,6 +457,26 @@ async function start() {
       map.on("mouseenter", "spots", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "spots", () => (map.getCanvas().style.cursor = ""));
       sourceReady = true;
+      const shortcut = $("#single-store-location");
+      if (stores.length === 1) {
+        const store = stores[0];
+        shortcut.textContent = "🏠 " + store.name + "を地図で表示";
+        shortcut.hidden = false;
+        shortcut.onclick = () => {
+          stopWatch();
+          $("#search").value = "";
+          $("#store-type").value = "";
+          $("#region").value = "";
+          $("#category").value = "";
+          municipality = "";
+          refreshMunicipalities();
+          cityButtons();
+          filter();
+          map.resize();
+          map.jumpTo({ center: [store.longitude, store.latitude], zoom: 16 });
+          $("#map").scrollIntoView({ block: "nearest" });
+        };
+      }
       map.on("moveend", updateStoreMarkers);
       filter();
       status.textContent = facilityError || storeConnectionError || "「現在地を表示」を押すと、あなたの位置と移動を表示します。";

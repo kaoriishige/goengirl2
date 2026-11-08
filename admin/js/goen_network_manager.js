@@ -1148,7 +1148,7 @@ function renderSpotsTable(spots) {
             <button class="btn btn-secondary btn-sm" style="font-size:11px;" onclick="openSpotDetailModal('${s.spot_id}')">
               詳細・非公開情報
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" data-referral-location="${escapeHtml(s.spot_id)}">マップ掲載設定</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-referral-location="${escapeHtml(s.spot_id)}" data-referral-address="${escapeHtml(s.address)}">マップ掲載設定</button>
             <button type="button" class="btn btn-secondary btn-sm" data-referral-qr-mail="${escapeHtml(s.spot_id)}" data-referral-email="${escapeHtml(String(s.contact_email || s.private_info?.contact_email || '').trim())}">店頭QRをメール送信</button>
             <button class="btn btn-secondary btn-sm" style="font-size:11px; color:var(--danger);" onclick="handleSuspendSpot('${s.spot_id}')">
               掲載停止
@@ -3682,6 +3682,18 @@ document.getElementById("tab-goen-network")?.addEventListener("click", async eve
 const referralMapDialog = document.getElementById("referral-map-dialog");
 const referralMapForm = referralMapDialog?.querySelector("form");
 const referralMapStatus = referralMapDialog?.querySelector("[role=status]");
+async function referralAddressCoordinates(address) {
+  if (!address.trim()) throw new Error("紹介先台帳に店舗の住所を登録してください。");
+  const { findAddress } = await import("../goen-map/locations.mjs");
+  const normalize = value => value.normalize("NFKC").replace(/\s/g, "")
+    .replace(/丁目|番地?|号/g, "-").replace(/[‐−ー]/g, "-").replace(/-+$/g, "");
+  const matches = (await findAddress(address)).filter(item =>
+    normalize(item.properties.title) === normalize(address));
+  if (matches.length !== 1)
+    throw new Error("登録住所に一致する位置を特定できません。都道府県から番地まで確認してください。");
+  const [longitude, latitude] = matches[0].geometry.coordinates;
+  return { latitude, longitude };
+}
 async function referralMapRequest(storeId, body) {
   const user = firebase.auth().currentUser;
   if (!user) throw new Error("管理者でログインしてください。");
@@ -3702,6 +3714,9 @@ document.getElementById("tab-goen-network")?.addEventListener("click", async eve
     const id = button.dataset.referralLocation;
     const setting = await referralMapRequest(id);
     referralMapForm.dataset.storeId = id;
+    referralMapForm.dataset.address = button.dataset.referralAddress || "";
+    referralMapDialog.querySelector("[data-registered-address]").textContent =
+      referralMapForm.dataset.address || "住所未登録";
     referralMapForm.elements.latitude.value = setting.latitude ?? "";
     referralMapForm.elements.longitude.value = setting.longitude ?? "";
     referralMapForm.elements.published.checked = setting.published;
@@ -3720,9 +3735,18 @@ referralMapForm?.addEventListener("submit", async event => {
   const save = referralMapForm.querySelector("button[type=submit]");
   save.disabled = true;
   try {
+    let coordinates = { latitude: latitude.valueAsNumber, longitude: longitude.valueAsNumber };
+    let resolvedAddress;
+    if (published.checked && (!Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude))) {
+      referralMapStatus.textContent = "登録住所から地図の位置を確認しています…";
+      resolvedAddress = referralMapForm.dataset.address;
+      coordinates = await referralAddressCoordinates(resolvedAddress);
+    }
     await referralMapRequest(referralMapForm.dataset.storeId, {
-      latitude: latitude.valueAsNumber, longitude: longitude.valueAsNumber, published: published.checked,
+      ...coordinates, published: published.checked, ...(resolvedAddress ? { resolvedAddress } : {}),
     });
+    latitude.value = coordinates.latitude ?? "";
+    longitude.value = coordinates.longitude ?? "";
     referralMapStatus.textContent = published.checked ? "マップ掲載を保存しました。" : "マップのマーカーを非公開にしました。";
   } catch (error) {
     referralMapStatus.textContent = error.message;

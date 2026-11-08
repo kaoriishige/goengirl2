@@ -2532,16 +2532,19 @@
   <dialog id="referral-map-dialog">
     <form>
       <h2>紹介店のマップ掲載設定</h2>
-      <p>地図で店舗の位置を確認し、店舗入口の緯度・経度を入力してください。</p>
-      <p><label>緯度 <input name="latitude" type="number" inputmode="decimal" step="any" min="-90" max="90" required></label></p>
-      <p><label>経度 <input name="longitude" type="number" inputmode="decimal" step="any" min="-180" max="180" required></label></p>
+      <p>「GO!!縁マップに掲載する」にチェックして保存すると、登録住所から位置を取得します。</p>
+      <p>登録住所 <strong data-registered-address></strong></p>
+      <details><summary>座標を手動で調整する</summary>
+      <p><label>緯度 <input name="latitude" type="number" inputmode="decimal" step="any" min="-90" max="90"></label></p>
+      <p><label>経度 <input name="longitude" type="number" inputmode="decimal" step="any" min="-180" max="180"></label></p>
+      </details>
       <p><label><input name="published" type="checkbox"> GO!!縁マップに掲載する</label></p>
       <p role="status"></p>
       <button type="submit" class="btn btn-primary">保存する</button>
       <button type="button" class="btn btn-secondary" data-close>閉じる</button>
     </form>
   </dialog>
-  <script src="js/goen_network_manager.js?v=20261107_referral_location"></script>
+  <script src="js/goen_network_manager.js?v=20261108_referral_address"></script>
   <script src="js/illustrator_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/municipality_character_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/ai_costume_studio.js?v=20261026_video_fix_v9"></script>

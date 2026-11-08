@@ -338,16 +338,19 @@ export function createApi({
                 Number.isFinite(setting.latitude) && Number.isFinite(setting.longitude),
             });
           }
-          const { latitude, longitude, published } = await req.json();
-          if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
-              !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
-              typeof published !== "boolean") fail("緯度・経度と公開状態を確認してください", 422);
+          const { latitude, longitude, published, resolvedAddress } = await req.json();
+          const noCoordinates = latitude == null && longitude == null;
+          if (typeof published !== "boolean" || ((published || !noCoordinates) &&
+              (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+               !Number.isFinite(longitude) || Math.abs(longitude) > 180))) fail("緯度・経度と公開状態を確認してください", 422);
           await repo.atomic(async tx => {
             const old = await tx.get(settingPath);
             const master = await tx.get("shared_network_spots/master");
             const record = await tx.get("shared_network_spots/" + sid) ||
               master?.spots?.find(spot => spot.spot_id === sid);
             if (!record || master?.deleted_ids?.includes(sid)) fail("紹介先台帳に店舗がありません", 404);
+            if (resolvedAddress !== undefined && resolvedAddress !== record.address)
+              fail("登録住所が変わりました。台帳を再読み込みしてください", 409);
             if (old && (old.storeType !== "referral" || old.sourceCollection !== "shared_network_spots"))
               fail("紹介店を選択してください", 409);
             if (published && (record.network_status !== "ACTIVE" || record.url_usage_consent !== true ||
@@ -355,7 +358,7 @@ export function createApi({
               fail("掲載に同意した有効な紹介店を選択してください", 409);
             tx.set(settingPath, {
               ...(old || { sourceCollection: "shared_network_spots", storeType: "referral", videoCount: 0 }),
-              latitude, longitude,
+              ...(!noCoordinates ? { latitude, longitude } : {}),
               region: REGIONS.find(region => String(record.address || "").startsWith(region)) || old?.region || "",
               status: published ? "published" : old?.status || "draft",
               mapMarkerHidden: !published,
