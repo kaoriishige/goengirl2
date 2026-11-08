@@ -70,9 +70,22 @@ service firebase.storage {
     // =================================================================
     // 4. 納品済み動画・配布パッケージ (自店舗のみダウンロード可)
     // =================================================================
+    function isDeliveryAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'goengirl.ipc@gmail.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
     match /stores/{storeId}/deliveries/{deliveryFile} {
       allow read: if isStoreOwner(storeId);
+      allow get: if isDeliveryAdmin() && deliveryFile.matches('DELIV_[a-f0-9-]+[.]mp4');
       allow write: if isProducer();
+      allow create: if isDeliveryAdmin()
+        && deliveryFile.matches('DELIV_[a-f0-9-]+[.]mp4')
+        && request.resource.contentType == 'video/mp4'
+        && request.resource.size > 0
+        && request.resource.size <= 100 * 1024 * 1024;
     }
 
     // 5. 中間生成ファイル・音声・シーン動画 (Cloud Run 内部生成専用)
