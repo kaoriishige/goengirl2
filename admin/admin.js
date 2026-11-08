@@ -1867,7 +1867,7 @@ function setupEventListeners() {
         editField.value = savedId;
         submitButton.disabled = true;
         try {
-          await reference.save(savedId);
+          await reference.save(savedId, formData);
         } catch (error) {
           renderAll();
           document.getElementById("company-reference-status").textContent =

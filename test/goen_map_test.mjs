@@ -771,3 +771,23 @@ test("company ledger supplies panel stores by their existing C-prefixed ID", asy
   assert.equal(await repo.get("stores/C999"), null);
   assert.equal(await repo.get("users/C001"), null);
 });
+
+test("admin can register a complete panel before the company ledger is published", async () => {
+  const { repo, call } = setup({
+    panelWriter: async (id, bytes) => ({ object: "panels/" + id + "/reference.png", digest: hash(bytes) }),
+  });
+  const image = "data:image/png;base64," + Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(32),
+  ]).toString("base64");
+  const registration = { name: "New Store", address: "栃木県", category: "ホテル" };
+  const save = (token, company) => call("/admin/stores/C999/panel-image", {
+    method: "POST", token, body: { image, registration: company },
+  });
+  assert.equal((await save("member", registration)).status, 403);
+  assert.equal((await save("admin", registration)).status, 200);
+  assert.equal((await repo.get("stores/C999")).name, registration.name);
+  const settings = await repo.get("map_store_settings/C999");
+  assert.equal(settings.status, "draft");
+  assert.deepEqual(settings.logoRegions, []);
+  assert.equal((await save("admin", { ...registration, name: "Different Store" })).status, 409);
+});

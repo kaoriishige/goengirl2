@@ -46,10 +46,13 @@ window.companyPanelReference = {
     if (!panelData) throw Error("完成パネル画像を選択してください。");
     if (panelData.length > 1200000) throw Error("完成パネル画像の容量が大きすぎます。");
   },
-  async save(id) {
+  async save(id, company) {
     this.validate();
     await api("/admin/stores/" + encodeURIComponent(id) + "/panel-image", {
-      method: "POST", body: JSON.stringify({ image: panelData }),
+      method: "POST", body: JSON.stringify({
+        image: panelData,
+        registration: { name: company.name, address: company.address, category: company.industry },
+      }),
     });
     this.reset();
   },
