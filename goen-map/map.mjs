@@ -32,15 +32,11 @@ try {
     state.center.every(Number.isFinite) &&
     Number.isFinite(state.zoom)
   ) {
-    initial = state;
+    initial = { center: state.center, zoom: state.zoom };
     is3D = state.is3D !== false;
-    municipality = state.municipality || "";
-    $("#search").value = state.q || "";
-    $("#store-type").value = state.type || "";
   }
 } catch {}
 for (const r of regions) $("#region").append(el("option", r, { value: r }));
-if (initial.region) $("#region").value = initial.region;
 function remember() {
   if (!map) return;
   const c = map.getCenter();
@@ -50,11 +46,6 @@ function remember() {
       JSON.stringify({
         center: [c.lng, c.lat],
         zoom: map.getZoom(),
-        q: $("#search").value,
-        type: $("#store-type").value,
-        region: $("#region").value,
-        category: $("#category").value,
-        municipality,
         is3D,
       }),
     );
@@ -361,7 +352,6 @@ async function start() {
     ];
     for (const c of categories)
       $("#category").append(el("option", c, { value: c }));
-    if (initial.category) $("#category").value = initial.category;
     if (styleResult.error) throw styleResult.error;
     const style = styleResult.value;
     map = new maplibregl.Map({
@@ -390,7 +380,7 @@ async function start() {
       addIllustratedLandscape(map);
       addColorfulBuildings(map);
       addFacilityLayers(map,facilities,areas,facilityPreview);
-      if (!position && !initial.q && stores.length === 1 && !initial.type && !municipality) {
+      if (!position && stores.length === 1) {
         const store = stores[0];
         map.jumpTo({ center: [store.longitude, store.latitude], zoom: 15 });
       } else if (!position && !initial.q && initial.zoom === config.initialZoom) {
@@ -476,7 +466,18 @@ async function start() {
 }
 start();
 
-const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;if(expanded){$(".store-list").hidden=true;$(".store-list").open=false;}searchToggle.setAttribute("aria-expanded",String(!expanded));document.querySelector(".search-panel").classList.toggle("search-collapsed",expanded);searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
+const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;if(expanded){
+  $(".store-list").hidden=true;
+  $(".store-list").open=false;
+  $("#search").value="";
+  $("#store-type").value="";
+  $("#region").value="";
+  $("#category").value="";
+  municipality="";
+  refreshMunicipalities();
+  cityButtons();
+  filter();
+}searchToggle.setAttribute("aria-expanded",String(!expanded));document.querySelector(".search-panel").classList.toggle("search-collapsed",expanded);searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
 
 // Request the current location on entry, including Safari without Permissions API support.
 if(!document.hidden)$("#locate").click();
