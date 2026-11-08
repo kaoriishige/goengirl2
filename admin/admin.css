@@ -865,3 +865,17 @@ body {
   flex-shrink: 0;
   flex-wrap: wrap;
 }
+
+#tab-companies .data-table th:last-child,
+#tab-companies .company-row-actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  min-width: 120px;
+  background: #fff;
+  border-left: 1px solid var(--admin-border);
+}
+#tab-companies .company-row-actions .btn {
+  margin: 2px 0;
+  white-space: nowrap;
+}

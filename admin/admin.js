@@ -2161,7 +2161,7 @@ function renderCompanies() {
           <div>${c.startDate}</div>
           <small style="color: #6b778c;">更新: ${c.nextRenewal}</small>
         </td>
-        <td style="white-space: nowrap;">
+        <td class="company-row-actions">
           <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}')" title="店舗専用招待URLをコピー" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">🔑 招待URL</button>
           <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">編集</button>
           <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">削除</button>
