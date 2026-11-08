@@ -791,3 +791,18 @@ test("admin can register a complete panel before the company ledger is published
   assert.deepEqual(settings.logoRegions, []);
   assert.equal((await save("admin", { ...registration, name: "Different Store" })).status, 409);
 });
+
+test("company ledger shares saved registrations only with admins and keeps deletion markers", async () => {
+  const { call } = setup();
+  const path = "/admin/company-ledger";
+  const record = { company: { id: "C999", name: "Phone registration" }, panels: [], payments: [] };
+  const save = (token, body = record) => call(path + "/C999", { method: "PUT", token, body });
+  assert.equal((await save("member")).status, 403);
+  assert.equal((await save("admin")).status, 200);
+  assert.equal((await call(path, { token: "member" })).status, 403);
+  assert.deepEqual((await call(path, { token: "admin" })).body.rows[0].company, record.company);
+  assert.equal((await save("admin", { ...record, company: { ...record.company, name: "Conflicting store" } })).status, 409);
+  assert.equal((await call(path + "/C999", { method: "DELETE", token: "admin" })).status, 200);
+  assert.equal((await call(path, { token: "admin" })).body.rows[0].deleted, true);
+  assert.equal((await save("admin")).status, 409);
+});

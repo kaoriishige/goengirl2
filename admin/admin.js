@@ -736,12 +736,54 @@ class AdminStore {
 
 const store = new AdminStore();
 
+async function companyLedgerRequest(path = "", method = "GET", body) {
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (!user) throw new Error("管理者でログインしてください。");
+  const response = await fetch("/api/goen-map/admin/company-ledger" + path, {
+    method, cache: "no-store",
+    headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "店舗台帳を同期できませんでした。");
+  return result;
+}
+async function loadCompanyLedger() {
+  if (!window.GoenFirebase?.auth?.currentUser) return;
+  try {
+    let after = "";
+    const rows = [];
+    do {
+      const page = await companyLedgerRequest(after ? "?after=" + encodeURIComponent(after) : "");
+      rows.push(...page.rows);
+      after = page.next;
+    } while (after);
+    if (!rows.length) return;
+    const ids = new Set(rows.map(row => row.id));
+    const active = rows.filter(row => !row.deleted);
+    store.data.companies = [...store.data.companies.filter(row => !ids.has(row.id)), ...active.map(row => row.company)];
+    store.data.panels = [...store.data.panels.filter(row => !ids.has(row.companyId)), ...active.flatMap(row => row.panels)];
+    store.data.payments = [...store.data.payments.filter(row => !ids.has(row.companyId)), ...active.flatMap(row => row.payments)];
+    const deleted = new Set(JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]"));
+    for (const row of rows) {
+      if (row.deleted) deleted.add(row.id);
+      else deleted.delete(row.id);
+    }
+    localStorage.setItem("goen_girl_deleted_company_ids", JSON.stringify([...deleted]));
+    localStorage.setItem(store.storageKey, JSON.stringify(store.data));
+    renderAll();
+  } catch (error) {
+    console.warn("店舗台帳を取得できませんでした", error);
+  }
+}
+
 // App Logic
 document.addEventListener("DOMContentLoaded", () => {
   setupNavigation();
   setupEventListeners();
   renderAll();
   initGhTokenUI();
+  window.GoenFirebase?.auth?.onAuthStateChanged(user => { if (user) loadCompanyLedger(); });
 });
 
 function initGhTokenUI() {
@@ -1618,6 +1660,7 @@ function setupEventListeners() {
       const editField = document.getElementById("company-edit-id");
       const editId = editField.value;
       let savedId = editId;
+      const previousName = store.data.companies.find(company => company.id === editId)?.name;
       const charName = charInput.value.trim();
       const panelTypeVal = document.getElementById("form-company-panel").value.trim();
       const panelLocationVal = document.getElementById("form-company-panel-location").value.trim();
@@ -1762,7 +1805,9 @@ function setupEventListeners() {
       } else {
         // Create new company
         // 既存IDと絶対に重複しないよう、数値最大値+1で安全採番
-        const existingNums = store.data.companies.map(c => parseInt(c.id.replace(/\D/g, ""), 10)).filter(n => !isNaN(n));
+        const deletedIds = JSON.parse(localStorage.getItem("goen_girl_deleted_company_ids") || "[]");
+        const existingNums = [...store.data.companies.map(c => c.id), ...deletedIds]
+          .map(id => parseInt(id.replace(/\D/g, ""), 10)).filter(Number.isFinite);
         const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 1;
         const newId = "C" + String(maxNum + 1).padStart(3, "0");
         savedId = newId;
@@ -1862,6 +1907,19 @@ function setupEventListeners() {
 
       editField.value = savedId;
       store.save();
+      submitStatus.textContent = "店舗情報をクラウドに保存しています…";
+      try {
+        await companyLedgerRequest("/" + encodeURIComponent(savedId), "PUT", {
+          previousName,
+          company: store.data.companies.find(company => company.id === savedId),
+          panels: store.data.panels.filter(panel => panel.companyId === savedId),
+          payments: store.data.payments.filter(payment => payment.companyId === savedId),
+        });
+      } catch (error) {
+        renderAll();
+        submitStatus.textContent = "この端末には保存しましたが、クラウド同期に失敗しました。 " + error.message;
+        return;
+      }
       if (uploadReference) {
         submitStatus.textContent = "店舗情報を保存しました。完成パネル画像を登録中です…";
         try {
@@ -2311,8 +2369,14 @@ function editCompany(id) {
   }
 }
 
-function deleteCompany(id) {
+async function deleteCompany(id) {
   if (confirm("この企業・店舗データを削除しますか？関連するパネルおよび未入金請求書データも整理されます。")) {
+    try {
+      await companyLedgerRequest("/" + encodeURIComponent(id), "DELETE");
+    } catch (error) {
+      alert("店舗の削除を完了できませんでした。 " + error.message);
+      return;
+    }
     store.data.companies = store.data.companies.filter(c => c.id !== id);
     store.data.panels = store.data.panels.filter(p => p.companyId !== id);
     store.data.payments = store.data.payments.filter(p => p.companyId !== id);

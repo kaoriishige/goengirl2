@@ -255,6 +255,36 @@ export function createApi({
           next: rows.length > 100 ? rows[99].id : null,
         });
       }
+      if (path[0] === "admin" && path[1] === "company-ledger") {
+        if (!isAdmin(await actor(req))) fail("運営管理者のみ操作できます", 403);
+        const collection = "admin_company_ledger";
+        if (method === "GET" && path.length === 2) {
+          const after = u.searchParams.get("after") || "";
+          if (after) id(after);
+          const rows = await repo.list(collection, { limit: 21, after });
+          return json({ rows: rows.slice(0, 20), next: rows.length > 20 ? rows[19].id : null });
+        }
+        if (path.length === 3 && ["PUT", "DELETE"].includes(method)) {
+          const sid = id(path[2]);
+          const row = method === "PUT" ? await req.json() : null;
+          if (row && (row.company?.id !== sid || typeof row.company.name !== "string" ||
+              !row.company.name.trim() || !Array.isArray(row.panels) || !Array.isArray(row.payments) ||
+              !row.panels.every(item => item?.companyId === sid) ||
+              !row.payments.every(item => item?.companyId === sid) ||
+              Buffer.byteLength(JSON.stringify(row)) > 850000))
+            fail("登録情報または画像の容量を確認してください", 422);
+          await repo.atomic(async tx => {
+            const key = collection + "/" + sid;
+            const previous = await tx.get(key);
+            if (row && previous?.deleted) fail("削除済みの店舗IDです", 409);
+            if (row && previous?.company && previous.company.name !== row.company.name &&
+                row.previousName !== previous.company.name)
+              fail("別の端末で同じ店舗IDが使用されています。一覧を再読み込みしてください", 409);
+            tx.set(key, row ? { company: row.company, panels: row.panels, payments: row.payments } : { deleted: true });
+          });
+          return json({ ok: true });
+        }
+      }
       if (path[0] === "admin" && path[1] === "stores" && path[2]) {
         const sid = id(path[2]),
           c = await manageable(req, sid),
