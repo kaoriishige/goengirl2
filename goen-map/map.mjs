@@ -174,6 +174,7 @@ function updateStoreMarkers() {
     const link = el("a", undefined, { href: storeLink(store.storeId), "aria-label": store.name });
     link.title = store.name;
     link.style.display = "block";
+    link.style.zIndex = "2";
     const icon = document.createElement("canvas");
     icon.width = icon.height = 96;
     icon.style.display = "block";
@@ -389,7 +390,13 @@ async function start() {
       addIllustratedLandscape(map);
       addColorfulBuildings(map);
       addFacilityLayers(map,facilities,areas,facilityPreview);
-      if(!position && !initial.q && initial.zoom===config.initialZoom) {const bounds=areaBounds(areas,municipality);if(bounds)map.fitBounds(bounds,{padding:{top:40,bottom:50,left:40,right:40},duration:0});}
+      if (!position && !initial.q && stores.length === 1 && !initial.type && !municipality) {
+        const store = stores[0];
+        map.jumpTo({ center: [store.longitude, store.latitude], zoom: 15 });
+      } else if (!position && !initial.q && initial.zoom === config.initialZoom) {
+        const bounds = areaBounds(areas, municipality);
+        if (bounds) map.fitBounds(bounds, { padding: { top: 40, bottom: 50, left: 40, right: 40 }, duration: 0 });
+      }
       map.addSource("stores", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
