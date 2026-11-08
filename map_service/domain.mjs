@@ -63,8 +63,22 @@ export function safeWallpaperUrl(value) {
   return parsed.origin === "https://goengirl.com" &&
     /^\/assets\/.+\.(?:png|jpe?g|webp)$/i.test(parsed.pathname) ? url : "";
 }
-export function videoInput(input) {
-  const u = safeUrl(input.videoUrl, { media: true });
+function deliveryVideoUrl(value, storeId) {
+  if (!storeId) return "";
+  try {
+    const url = new URL(value);
+    const path = decodeURIComponent(url.pathname);
+    const prefix = "/v0/b/goengirl-95ce6.firebasestorage.app/o/stores/" + storeId + "/deliveries/";
+    return url.origin === "https://firebasestorage.googleapis.com" && !url.username && !url.password &&
+      path.startsWith(prefix) && /^DELIV_[a-f0-9-]{36}[.]mp4$/.test(path.slice(prefix.length)) &&
+      url.searchParams.get("alt") === "media" && url.searchParams.get("token") ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+export function videoInput(input, storeId) {
+  const delivery = deliveryVideoUrl(input.videoUrl, storeId);
+  const u = delivery || safeUrl(input.videoUrl, { media: true });
   if (!u) fail("動画の配信元はご縁ガールまたはYouTubeを指定してください");
   const url = new URL(u);
   let provider = "file",
@@ -82,8 +96,7 @@ export function videoInput(input) {
     videoUrl = "https://www.youtube-nocookie.com/embed/" + code;
     provider = "youtube";
   } else if (
-    !url.pathname.startsWith("/assets/") ||
-    !url.pathname.endsWith(".mp4")
+    !delivery && (!url.pathname.startsWith("/assets/") || !url.pathname.endsWith(".mp4"))
   )
     fail("公開承認済みの動画URLを指定してください");
   const title = String(input.title || "").trim();

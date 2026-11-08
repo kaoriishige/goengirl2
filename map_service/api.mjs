@@ -176,7 +176,7 @@ export function createApi({
             .slice(0, limit)
             .filter((v) => v.status === "published")
             .map((v) => ({
-              ...videoInput(v),
+              ...videoInput(v, sid),
               id: v.id,
               publishedAt: v.publishedAt,
             })),
@@ -687,7 +687,7 @@ export function createApi({
           ["POST", "PUT", "DELETE"].includes(method)
         ) {
           const vid = path[4] ? id(path[4]) : randomBytes(16).toString("hex"),
-            body = method === "DELETE" ? null : videoInput(await req.json());
+            body = method === "DELETE" ? null : videoInput(await req.json(), sid);
           return json(
             await repo.atomic(async (tx) => {
               const s = await tx.get("map_store_settings/" + sid),
