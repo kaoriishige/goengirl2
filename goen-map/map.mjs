@@ -378,7 +378,7 @@ $("#locate").onclick = () => {
   following = true;
   setGpsState("GPS取得中…");
   $("#gps-status").textContent = "現在地を取得しています。位置情報の確認が出たら許可してください。";
-  gpsDeadline=setTimeout(()=>{if(requestId!==gpsRequest)return;setGpsState("未取得・タップで再試行");$("#gps-status").textContent="現在地を取得できていません。iPhoneのSafariでこのサイトの位置情報を許可してください。埋め込み画面で取得できない場合は、会員画面の「大きく開く」で直接マップを開いてください。";},22000);
+  gpsDeadline=setTimeout(()=>{if(requestId!==gpsRequest)return;setGpsState("未取得・タップで再試行");$("#gps-status").textContent="現在地を取得できていません。iPhoneのSafariでこのサイトの位置情報を許可してください。";},22000);
   const receive = (p) => {
       if(requestId!==gpsRequest)return;clearTimeout(gpsDeadline);
       position = p.coords;
@@ -465,7 +465,19 @@ async function start() {
       maxPitch:60,
       attributionControl: false,
     });
-    map.addControl(new maplibregl.AttributionControl({compact:true}),"bottom-right");
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    const attribution = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
+    if (attribution) {
+      const collapseInitially = () => {
+        if (!attribution.classList.contains("maplibregl-compact")) return;
+        observer.disconnect();
+        attribution.classList.remove("maplibregl-compact-show");
+      };
+      const observer = new MutationObserver(collapseInitially);
+      observer.observe(attribution, { attributes: true, attributeFilter: ["class"] });
+      map.once("remove", () => observer.disconnect());
+      collapseInitially();
+    }
     map.addControl(new maplibregl.NavigationControl(), "bottom-right");
     map.on("dragstart", () => {
       if(!position)return;
