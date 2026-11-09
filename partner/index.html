@@ -683,6 +683,11 @@
               <input type="url" class="form-input" id="req-hp-url" placeholder="例: https://your-shop.com" style="font-size: 13.5px; padding: 10px 12px;">
               <small style="color: #64748b; font-size: 11.5px;">貴店の公式サイトやオンラインショップのURL</small>
             </div>
+        <div class="form-group">
+          <label class="form-label" for="req-map-entrance-portrait">店舗の正面入口写真（縦9:16・必須）</label>
+          <input class="form-input" id="req-map-entrance-portrait" type="file" accept="image/jpeg,image/png,image/webp">
+          <small>推奨900×1600px・10MB以内。入口と看板が入る縦長の写真を1枚選んでください。</small>
+        </div>
 
             <!-- 2. GoogleページのURL -->
             <div class="form-group" style="margin-bottom: 18px;">
@@ -1081,7 +1086,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js?v=20261026_video_fix_v6"></script>
   <script src="../js/spot_media_store.js?v=20261103_same_origin"></script>
-  <script src="../js/map_entrance_photo.js?v=4x3-photo-tolerance"></script>
+  <script src="../js/map_entrance_photo.js?v=entrance-portrait"></script>
 
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
   <script src="../js/goen_cloud_client.js?v=20261026_video_fix_v9"></script>
@@ -1093,7 +1098,7 @@
   <script src="js/partner_goen_network.js?v=20261026_video_fix_v9"></script>
   <script src="js/partner_self_network_listing.js?v=20261026_video_fix_v9"></script>
   <script src="js/partner_spots_list.js?v=20261102_durable_media"></script>
-  <script src="partner.js?v=20261108_delivery_sync"></script>
+  <script src="partner.js?v=required-portrait"></script>
   <script>
   (function purgeObsoletePartnerSpots() {
     try {

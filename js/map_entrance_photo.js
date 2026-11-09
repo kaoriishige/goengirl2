@@ -1,4 +1,4 @@
-window.prepareMapEntrancePhoto = async function (file) {
+window.prepareMapEntrancePhoto = async function (file, { portrait = false } = {}) {
   if (!file) return null;
   if (!file.size || file.size > 10 * 1024 * 1024)
     throw new Error("正面入口写真は10MB以内の画像を選択してください。");
@@ -22,9 +22,10 @@ window.prepareMapEntrancePhoto = async function (file) {
       img.src = url;
     });
     const { naturalWidth: width, naturalHeight: height } = image;
-    if (!height || Math.abs((width / height) / (4 / 3) - 1) > 0.01)
+    const ratio = portrait ? 9 / 16 : 4 / 3;
+    if (!height || Math.abs((width / height) / ratio - 1) > 0.01)
       throw new Error("選択した正面入口写真は " + width + "×" + height +
-        "px と認識されました。横4:縦3（推奨1600×1200px）で保存してください。");
+        "px と認識されました。" + (portrait ? "縦9:16（推奨900×1600px）" : "横4:3（推奨1600×1200px）") + "で保存してください。");
     return { _upload_id: window.SpotMediaStore.stageOriginal(photo) };
   } finally {
     URL.revokeObjectURL(url);

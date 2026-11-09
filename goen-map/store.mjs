@@ -40,8 +40,14 @@ async function start() {
       );
       hero.append(character);
     }
-    if (store.mainImageUrl)
-      section.append(image(store.mainImageUrl, store.name + "の写真", "cover place-cover"));
+    if (store.mainImageUrl || store.entrancePortraitUrl) {
+      const photos = el("div", undefined, { class: "place-entrance-photos" });
+      const landscape = image(store.mainImageUrl, store.name + "の正面入口（横写真）", "cover place-cover");
+      const portrait = image(store.entrancePortraitUrl, store.name + "の正面入口（縦写真）", "cover place-portrait");
+      if (landscape) photos.append(landscape);
+      if (portrait) photos.append(portrait);
+      section.append(photos);
+    }
     section.append(hero);
     const actions = el("nav", undefined, { class: "place-actions", "aria-label": "店舗の操作" });
     for (const [label, href] of [

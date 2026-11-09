@@ -727,9 +727,15 @@ function setupForms() {
       const requestTheme = isNeighborMode ? `【近隣紹介】${targetSpotName} 様の紹介動画制作` : "自店の魅力PR動画制作";
 
       const entranceFile = document.getElementById("req-map-entrance")?.files[0];
+      const portraitFile = document.getElementById("req-map-entrance-portrait")?.files[0];
       const mapDescription = document.getElementById("req-map-description")?.value.trim() || "";
+      if (!isNeighborMode && !portraitFile) {
+        alert("縦長の正面入口写真（推奨900×1600px）を選択してください。");
+        document.getElementById("req-map-entrance-portrait")?.focus();
+        return;
+      }
       let mapSkipped = false;
-      if (!isNeighborMode && (entranceFile || mapDescription)) {
+      if (!isNeighborMode && (entranceFile || portraitFile || mapDescription)) {
         if (formRequest.dataset.savingMap === "true") return;
         formRequest.dataset.savingMap = "true";
         if (submitBtn) submitBtn.disabled = true;
@@ -741,17 +747,20 @@ function setupForms() {
           if (!user) throw new Error("マップ掲載情報の保存には運営または店舗担当者のログインが必要です。");
           const storeId = partnerStore.currentShopId;
           const photo = await window.prepareMapEntrancePhoto(entranceFile);
-          const uploaded = photo && await window.SpotMediaStore.prepare({ spot_id: storeId, photo });
+          const portrait = await window.prepareMapEntrancePhoto(portraitFile, { portrait: true });
+          const uploaded = (photo || portrait) && await window.SpotMediaStore.prepare({
+            spot_id: storeId, ...(photo ? { photo } : {}), ...(portrait ? { portrait } : {}),
+          });
           const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(storeId) + "/panel-profile", {
             method: "POST",
             headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
-            body: JSON.stringify({ ...(uploaded ? { entrance: uploaded.photo.url } : {}), description: mapDescription, website: hpUrl, sns: snsUrl.split(/\r?\n/) }),
+            body: JSON.stringify({ ...(uploaded?.photo ? { entrance: uploaded.photo.url } : {}), ...(uploaded?.portrait ? { entrancePortrait: uploaded.portrait.url } : {}), description: mapDescription, website: hpUrl, sns: snsUrl.split(/\r?\n/) }),
           });
           if (response.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "マップ掲載情報を保存できませんでした。");
         } catch (error) {
-          if (!error.mapUnavailable) {
+          if (portraitFile || !error.mapUnavailable) {
             alert(error.message);
             return;
           }

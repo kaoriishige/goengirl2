@@ -626,3 +626,9 @@ body.map-fullscreen { overflow: hidden; }
 #checkin-reader label { display: block; margin: 12px 0; }
 #checkin-reader [hidden] { display: none; }
 #checkin-reader input { display: block; max-width: 100%; margin-top: 6px; }
+
+.place-entrance-photos { display: flex; align-items: flex-start; gap: 8px; }
+.place-store .place-entrance-photos .cover { min-width: 0; height: auto; max-height: none; object-fit: contain; margin: 0; }
+.place-store .place-entrance-photos .place-cover { flex: 64 1 0; aspect-ratio: 4 / 3; }
+.place-store .place-entrance-photos .place-portrait { flex: 27 1 0; width: 100%; aspect-ratio: 9 / 16; }
+.place-store .place-entrance-photos .place-portrait:only-child { flex: 0 1 40%; }

@@ -211,9 +211,9 @@ export function publicStore(store, { allowQrOnly = false } = {}) {
     mainImageUrl: safeEntrancePhoto(store.entrancePhoto ||
       (store.storeType === "referral" ? r.map_entrance_photo?.url : ""), store.storeId) ||
       safeUrl(store.mainImageUrl, { media: true }),
-    galleryImages: (store.galleryImages || [])
-      .map((x) => safeUrl(x, { media: true }))
-      .filter(Boolean),
+    entrancePortraitUrl: safeEntrancePhoto(store.entrancePhotoPortrait ||
+      (store.storeType === "referral" ? r.map_entrance_photo_portrait?.url : ""), store.storeId),
+    galleryImages: (store.galleryImages || []).map(x => safeUrl(x, { media: true })).filter(Boolean),
     characterIconUrl:
       store.storeType === "panel"
         ? safeUrl(store.characterIconUrl || r.characterIconUrl, { media: true })

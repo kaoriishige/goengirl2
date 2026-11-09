@@ -1534,6 +1534,9 @@ async function submitInvitationRegistration(event) {
     }
   }
 
+  const entrancePortraitFile = document.getElementById('reg-map-entrance-portrait')?.files[0];
+  if (!entrancePortraitFile) throw new Error('縦長の正面入口写真（推奨900×1600px）を選択してください。');
+  const mapEntrancePortrait = await window.prepareMapEntrancePhoto(entrancePortraitFile, { portrait: true });
   const mapEntrance = await window.prepareMapEntrancePhoto(document.getElementById('reg-map-entrance')?.files[0]);
   const mapDescription = document.getElementById('reg-map-description')?.value.trim() || '';
   const finalAssets = mergedAssets;
@@ -1584,6 +1587,7 @@ async function submitInvitationRegistration(event) {
     },
     // アップロードされた写真（スロット画像＋任意画像すべてを完全保存）
     assets: finalAssets,
+    ...(mapEntrancePortrait ? { map_entrance_photo_portrait: mapEntrancePortrait } : {}),
     ...(mapEntrance ? { map_entrance_photo: mapEntrance } : {}),
     ...(mapDescription ? { map_public_description: mapDescription } : {}),
     network_status: 'ACTIVE',

@@ -443,6 +443,8 @@ export function createApi({
         if (method === "POST" && path.length === 4 && path[3] === "panel-profile") {
           const body = await req.json();
           const entrance = safeEntrancePhoto(body.entrance, sid);
+          const portrait = safeEntrancePhoto(body.entrancePortrait, sid);
+          if (body.entrancePortrait && !portrait) fail("縦長の正面入口写真の保存先を確認してください");
           if (body.entrance && !entrance) fail("正面入口写真の保存先を確認してください");
           await repo.atomic(async tx => {
             const settingPath = "map_store_settings/" + sid;
@@ -453,6 +455,7 @@ export function createApi({
             tx.set(settingPath, {
               ...(old || { sourceCollection: "stores", storeType: "panel", status: "draft", videoCount: 0 }),
               ...(entrance ? { entrancePhoto: entrance } : {}),
+              ...(portrait ? { entrancePhotoPortrait: portrait } : {}),
               ...(body.description ? { publicDescription: String(body.description).slice(0, 1000) } : {}),
               ...(safeUrl(body.website) ? { profileWebsite: safeUrl(body.website) } : {}),
               ...(Array.isArray(body.sns) && body.sns.some(value => safeUrl(value)) ?

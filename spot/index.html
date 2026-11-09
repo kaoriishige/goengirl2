@@ -334,6 +334,11 @@
           <small>公式ホームページとSNSは、下のURL欄に入力してください。</small>
         </fieldset>
         <div class="form-group"><label class="form-label">施設・店舗名 <span style="color:var(--danger);">*</span></label><input id="reg-name" class="form-input" required></div>
+        <div class="form-group">
+          <label class="form-label" for="reg-map-entrance-portrait">店舗の正面入口写真（縦9:16・必須）</label>
+          <input class="form-input" id="reg-map-entrance-portrait" type="file" required accept="image/jpeg,image/png,image/webp">
+          <small>推奨900×1600px・10MB以内。入口と看板が入る縦長の写真を1枚選んでください。</small>
+        </div>
         <div class="form-group"><label class="form-label">所在地 <span style="color:var(--danger);">*</span></label><input id="reg-address" class="form-input" required></div>
         <div class="form-group"><label class="form-label">業種・カテゴリー <span style="color:var(--danger);">*</span></label><input id="reg-category" class="form-input" placeholder="例: 宿泊施設、飲食店、観光施設" required></div>
 
@@ -1240,9 +1245,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js"></script>
   <script src="../js/spot_media_store.js?v=20261103_same_origin"></script>
-  <script src="../js/map_entrance_photo.js?v=4x3-photo-tolerance"></script>
+  <script src="../js/map_entrance_photo.js?v=entrance-portrait"></script>
   <script src="../js/api_client.js"></script>
-  <script src="spot.js?v=20261107_map_profile"></script>
+  <script src="spot.js?v=required-portrait"></script>
 
   <!-- Modal: 登録完了モーダル -->
   <div class="spot-modal-backdrop" id="modal-registration-complete">
