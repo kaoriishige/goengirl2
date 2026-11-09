@@ -568,3 +568,8 @@ dialog img {
   margin: 0;
 }
 .oshi-videos .inline-video-preview button[hidden] { display: none; }
+
+#municipal-store-results { display: grid; gap: 6px; }
+#municipal-store-results button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+#municipal-store-results small { display: block; font-size: 0.85em; }
+.store-preview a + a { margin-inline-start: 8px; }

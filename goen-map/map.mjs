@@ -36,7 +36,11 @@ try {
     is3D = state.is3D !== false;
   }
 } catch {}
-for (const r of regions) $("#region").append(el("option", r, { value: r }));
+for (const [label, prefectures] of [["関東", regions.slice(0, 7)], ["東北", regions.slice(7)]]) {
+  const group = el("optgroup", undefined, { label });
+  for (const prefecture of prefectures) group.append(el("option", prefecture, { value: prefecture }));
+  $("#region").append(group);
+}
 function remember() {
   if (!map) return;
   const c = map.getCenter();
@@ -51,6 +55,65 @@ function remember() {
     );
   } catch {}
 }
+let routeRequest;
+let positionTime = 0;
+const emptyRoute = { type: "FeatureCollection", features: [] };
+
+function stopRoute() {
+  routeRequest?.abort();
+  routeRequest = undefined;
+  map?.getSource("store-route")?.setData(emptyRoute);
+  $("#route-panel").hidden = true;
+}
+$("#route-stop").onclick = stopRoute;
+
+async function startStoreRoute(store, mode) {
+  stopRoute();
+  const status = $("#route-status");
+  $("#route-panel").hidden = false;
+  const label = store.name + "まで（" + (mode === "walking" ? "徒歩" : "車") + "）";
+  if (!position || Date.now() - positionTime > 60000 || position.accuracy > 150) {
+    status.textContent = "現在地を取得できません。「現在地を表示」を押してから再試行してください。";
+    return;
+  }
+  const source = map?.getSource("store-route");
+  if (!source) {
+    status.textContent = "地図の読み込み後に再試行してください。";
+    return;
+  }
+  const controller = new AbortController();
+  routeRequest = controller;
+  status.textContent = label + "のルートを検索しています…";
+  try {
+    const response = await fetch("/.netlify/functions/store-route", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        mode,
+        origin: [position.longitude, position.latitude],
+        destination: [store.longitude, store.latitude],
+      }),
+    });
+    const route = await response.json();
+    if (controller.signal.aborted) return;
+    if (!response.ok) throw Error(route.error || "経路を取得できませんでした。");
+    source.setData({ type: "Feature", properties: {}, geometry: route.geometry });
+    const bounds = new maplibregl.LngLatBounds();
+    for (const point of route.geometry.coordinates) bounds.extend(point);
+    map.fitBounds(bounds, { padding: 45, maxZoom: 17, duration: 0 });
+    following = true;
+    setGpsState("追従中");
+    $("#store-preview").hidden = true;
+    const distance = route.distance < 1000
+      ? Math.round(route.distance) + " m" : (route.distance / 1000).toFixed(1) + " km";
+    status.textContent = label + " " + distance + "・約" +
+      Math.max(1, Math.round(route.duration / 60)) + "分（検索時点）";
+  } catch (error) {
+    if (!controller.signal.aborted) status.textContent = error.message;
+  }
+}
+
 function preview(store) {
   const box = $("#store-preview");
   box.replaceChildren();
@@ -85,6 +148,23 @@ function preview(store) {
       class: "button",
     }),
   );
+  if (Number.isFinite(store.latitude) && Number.isFinite(store.longitude)) {
+    const directions = new URL("https://www.google.com/maps/dir/");
+    directions.search = new URLSearchParams({
+      api: "1",
+      destination: store.latitude + "," + store.longitude,
+      dir_action: "navigate",
+    });
+    for (const [mode, label] of [["walking", "徒歩ルート"], ["driving", "車ルート"]]) {
+      const button = el("button", label, { type: "button" });
+      button.onclick = () => startStoreRoute(store, mode);
+      box.append(button);
+    }
+    box.append(el("small", "ルート検索時に現在地と目的地の座標をOpenRouteServiceへ送信します。"));
+    box.append(el("a", "Google マップでナビ", {
+      href: directions.href, target: "_blank", rel: "noopener", class: "button",
+    }));
+  }
   const check = el("a", "チェックイン", {
     href: storeLink(store.storeId) + "#checkin",
     class: "button",
@@ -192,9 +272,32 @@ function filter() {
       (!municipality || (s.address || "").includes(municipality) || s.municipality===municipality) &&
       (!q || (s.name + s.address + s.category).includes(q)) &&
       (!type || s.storeType === type) &&
-      (!region || s.region === region) &&
+      (!region || s.region === region || (s.address || "").trim().startsWith(region)) &&
       (!category || s.category === category),
   );
+  const municipalPanel = $("#municipal-stores");
+  municipalPanel.hidden = !municipality;
+  $("#municipal-store-count").textContent = municipality
+    ? municipality + "の設置店・紹介店（" + filtered.length + "件）"
+    : "";
+  const municipalResults = $("#municipal-store-results");
+  municipalResults.replaceChildren();
+  if (municipality) {
+    for (const store of filtered) {
+      const button = el("button", store.name, { type: "button" });
+      button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + " ｜ " + store.address));
+      button.addEventListener("click", () => {
+        following = false;
+        setGpsState("タップして現在地へ");
+        lookupVersion++;
+        addressController?.abort();
+        searchToggle.click();
+        map?.flyTo({ center: [store.longitude, store.latitude], zoom: 17 });
+        preview(store);
+      });
+      municipalResults.append(button);
+    }
+  }
   visibleFacilities=selectFacilities(facilities,{q,type,region,category,municipality});
   $("#result-count").textContent = "スポット一覧（" + (filtered.length+visibleFacilities.length) + "件）";
   $("#results").replaceChildren();
@@ -276,11 +379,10 @@ $("#locate").onclick = () => {
   setGpsState("GPS取得中…");
   $("#gps-status").textContent = "現在地を取得しています。位置情報の確認が出たら許可してください。";
   gpsDeadline=setTimeout(()=>{if(requestId!==gpsRequest)return;setGpsState("未取得・タップで再試行");$("#gps-status").textContent="現在地を取得できていません。iPhoneのSafariでこのサイトの位置情報を許可してください。埋め込み画面で取得できない場合は、会員画面の「大きく開く」で直接マップを開いてください。";},22000);
-  let firstFix=true;
   const receive = (p) => {
       if(requestId!==gpsRequest)return;clearTimeout(gpsDeadline);
-      if(firstFix){following=true;firstFix=false;}
       position = p.coords;
+      positionTime = p.timestamp;
       setGpsState(following ? "追従中" : "タップして現在地へ");
       $("#gps-status").textContent =
         "あなたの現在地 ／ GPS精度 ±" +
@@ -387,6 +489,12 @@ async function start() {
         const bounds = areaBounds(areas, municipality);
         if (bounds) map.fitBounds(bounds, { padding: { top: 40, bottom: 50, left: 40, right: 40 }, duration: 0 });
       }
+      map.addSource("store-route", { type: "geojson", data: emptyRoute });
+      map.addLayer({
+        id: "store-route-line", type: "line", source: "store-route",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#145cff", "line-width": 6 },
+      });
       map.addSource("stores", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },

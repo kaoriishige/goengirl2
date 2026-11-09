@@ -12,12 +12,12 @@
       rel="stylesheet"
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
     />
-    <link rel="stylesheet" href="map.css" />
+    <link rel="stylesheet" href="map.css?v=store-navigation" />
     <script
       src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       defer
     ></script>
-    <script type="module" src="map.mjs?v=clear-hidden-filters"></script>
+    <script type="module" src="map.mjs?v=inline-routes"></script>
   </head>
   <body class="map-page walking-map">
     <header class="map-header">
@@ -59,6 +59,10 @@
             </select></label
           >
         </div>
+        <section id="municipal-stores" hidden aria-label="市町村の設置店・紹介店">
+          <p id="municipal-store-count" role="status"></p>
+          <div id="municipal-store-results"></div>
+        </section>
         <details class="address-search"><summary>住所から探す</summary>
           <form id="address-form"><label class="sr-only" for="address">検索する住所</label><input id="address" type="search" placeholder="例：栃木県那須塩原市共墾社" maxlength="200" /><button id="address-submit">住所検索</button></form>
           <p class="address-note">入力した住所を国土地理院へ送信して検索します。</p>
@@ -67,6 +71,10 @@
         </div><button id="view-mode" type="button" class="view-mode" aria-pressed="true">立体表示 ON（平面に切替）</button>
         <p id="status" role="status">地図と店舗を読み込んでいます…</p>
 
+      </section>
+      <section id="route-panel" class="gps-feedback" hidden aria-label="店舗までの経路">
+        <p id="route-status" role="status"></p>
+        <button id="route-stop" type="button">ルートを終了</button>
       </section>
       <div id="map" aria-label="GO!!縁マップの実地図"></div>
 
