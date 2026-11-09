@@ -12,12 +12,12 @@
       rel="stylesheet"
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
     />
-    <link rel="stylesheet" href="map.css?v=map-fullscreen" />
+    <link rel="stylesheet" href="map.css?v=automatic-location" />
     <script
       src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       defer
     ></script>
-    <script type="module" src="map.mjs?v=collapsed-attribution"></script>
+    <script type="module" src="map.mjs?v=automatic-location"></script>
   </head>
   <body class="map-page walking-map">
     <header class="map-header">
@@ -26,10 +26,10 @@
       ><a href="history.html">ご縁帳</a><a href="cards.html">カード</a
       ><a href="/member/" target="_top">会員</a>
     </header>
-    <div class="map-toolbar"><button id="search-toggle" class="search-toggle" type="button" aria-expanded="false" aria-controls="search-controls">検索を表示する ▼</button><button id="locate" class="locate">◎ 現在地を表示</button></div>
-    <div class="gps-feedback"><p id="gps-status" role="status">現在地を自動取得します。位置情報の確認が出たら許可してください。取得できない場合は「現在地を表示」で再試行できます。</p></div>
-    <section class="municipal-picker" aria-label="地域から店舗を探す">
-      <strong>地域から店舗を探す</strong>
+    <div class="map-toolbar" id="gps-retry" hidden><button id="locate" class="locate" type="button">位置情報を再取得</button></div>
+    <div class="gps-feedback"><p id="gps-status" role="status">現在地を自動取得します。位置情報の確認が出たら許可してください。</p></div>
+    <section class="municipal-picker" aria-label="地域からパネル設置店、紹介店を探す">
+      <strong>地域からパネル設置店、紹介店を探す</strong>
       <div class="municipal-fields">
         <label>都県<select id="region"><option value="">都県を選択</option></select></label>
         <label>市町村<select id="municipality" disabled><option value="">先に都県を選択</option></select></label>

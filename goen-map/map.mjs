@@ -73,7 +73,7 @@ async function startStoreRoute(store, mode) {
   $("#route-panel").hidden = false;
   const label = store.name + "まで（" + (mode === "walking" ? "徒歩" : "車") + "）";
   if (!position || Date.now() - positionTime > 60000 || position.accuracy > 150) {
-    status.textContent = "現在地を取得できません。「現在地を表示」を押してから再試行してください。";
+    status.textContent = "現在地を取得できません。位置情報を再取得してからお試しください。";
     return;
   }
   const source = map?.getSource("store-route");
@@ -291,7 +291,6 @@ function filter() {
         setGpsState("タップして現在地へ");
         lookupVersion++;
         addressController?.abort();
-        if (searchToggle.getAttribute("aria-expanded") === "true") searchToggle.click();
         map?.flyTo({ center: [store.longitude, store.latitude], zoom: 17 });
         preview(store);
       });
@@ -359,7 +358,10 @@ $("#search-form").onsubmit = (e) => {
 };
 for (const id of ["store-type", "category"])
   $("#" + id).onchange = filter;
-function setGpsState(text){const button=$("#locate");button.replaceChildren(el("span","◎ 現在地を表示"),el("small",text.replace(/^◎\s*/,"")));}
+function setGpsState(text, retry = false) {
+  $("#gps-retry").hidden = !retry;
+  if (retry) $("#locate").textContent = text;
+}
 function stopWatch() {
   if (watch !== null) navigator.geolocation?.clearWatch(watch);
   watch = null;
@@ -378,7 +380,7 @@ $("#locate").onclick = () => {
   following = true;
   setGpsState("GPS取得中…");
   $("#gps-status").textContent = "現在地を取得しています。位置情報の確認が出たら許可してください。";
-  gpsDeadline=setTimeout(()=>{if(requestId!==gpsRequest)return;setGpsState("未取得・タップで再試行");$("#gps-status").textContent="現在地を取得できていません。iPhoneのSafariでこのサイトの位置情報を許可してください。";},22000);
+  gpsDeadline=setTimeout(()=>{if(requestId!==gpsRequest)return;setGpsState("位置情報を再取得", true);$("#gps-status").textContent="現在地を取得できていません。iPhoneのSafariでこのサイトの位置情報を許可してください。";},22000);
   const receive = (p) => {
       if(requestId!==gpsRequest)return;clearTimeout(gpsDeadline);
       position = p.coords;
@@ -410,11 +412,11 @@ $("#locate").onclick = () => {
       if(position&&e.code!==1){setGpsState("再測位中");$("#gps-status").textContent="GPSを再取得しています。分身は最後に取得できた位置です。";return;}
       $("#gps-status").textContent =
         e.code === 1
-          ? "このサイトの位置情報が許可されていません。iPhoneの設定でSafariの位置情報と、このサイトの位置情報を許可してから「現在地を表示」を押してください。"
+          ? "このサイトの位置情報が許可されていません。iPhoneの設定でSafariの位置情報と、このサイトの位置情報を許可してから「位置情報を再取得」を押してください。"
           : "現在地を一時的に取得できません。再測位を待っています。地図は閲覧できます。";
       userMarker?.pause(false);
       if (e.code === 1) stopWatch();
-      setGpsState(e.code===1?"◎ 位置情報を許可して再試行":"◎ 現在地を再取得");
+      setGpsState("位置情報を再取得", true);
 
     };
   // Request a fresh fix on every tap, even if a previous watch has stalled.
@@ -576,7 +578,7 @@ async function start() {
       sourceReady = true;
       map.on("moveend", updateStoreMarkers);
       filter();
-      status.textContent = facilityError || storeConnectionError || "「現在地を表示」を押すと、あなたの位置と移動を表示します。";
+      status.textContent = facilityError || storeConnectionError || "位置情報を許可すると、あなたの位置と移動を表示します。";
     });
     filter();
   } catch (e) {
@@ -585,17 +587,6 @@ async function start() {
   }
 }
 start();
-
-const searchToggle=document.querySelector("#search-toggle");searchToggle.addEventListener("click",()=>{const controls=document.querySelector("#search-controls"),expanded=searchToggle.getAttribute("aria-expanded")==="true";controls.hidden=expanded;if(expanded){
-  $(".store-list").hidden=true;
-  $(".store-list").open=false;
-  $("#search").value="";
-  $("#store-type").value="";
-  $("#category").value="";
-  refreshMunicipalities();
-  cityButtons();
-  filter();
-}searchToggle.setAttribute("aria-expanded",String(!expanded));document.querySelector(".search-panel").classList.toggle("search-collapsed",expanded);searchToggle.textContent=expanded?"検索を表示する ▼":"検索を閉じる ▲";});
 
 // Request the current location on entry, including Safari without Permissions API support.
 if(!document.hidden)$("#locate").click();
