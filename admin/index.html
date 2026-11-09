@@ -2907,6 +2907,7 @@ function findSpotInAllLocalStorage(spotId) {
         });
       }
       const spotAssets = filterDummySpotAssets(window.GoenSpotPhotos.collect({ ...s, assets: collectedAssets }));
+      const entrancePhoto = window.GoenSpotPhotos.source(s.map_entrance_photo?.url);
       const availablePhotoCount = spotAssets.filter(ast => window.GoenSpotPhotos.source(ast)).length;
       const missingPhotoCount = spotAssets.length - availablePhotoCount;
 
@@ -2957,6 +2958,17 @@ function findSpotInAllLocalStorage(spotId) {
                   </div>
                 </div>
               </div>
+
+              ${entrancePhoto ? `
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:16px;">
+                <strong>店舗の正面入口写真（GO!!縁マップ掲載用）</strong>
+                <button type="button" style="display:block;max-width:100%;padding:0;margin-top:8px;border:0;background:none;cursor:zoom-in;"
+                  onclick="window.previewSpotPhotoModal(this.querySelector('img').src, '店舗の正面入口写真', '')">
+                  <img src="${escapeHtmlSafe(entrancePhoto)}" alt="店舗の正面入口写真を拡大" style="display:block;width:360px;max-width:100%;height:auto;"
+                    onerror="this.closest('button').hidden=true; this.closest('button').style.display='none'; this.closest('button').nextElementSibling.hidden=false;">
+                </button>
+                <p hidden>正面入口写真を読み込めませんでした。</p>
+              </div>` : ''}
 
               <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
               <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
