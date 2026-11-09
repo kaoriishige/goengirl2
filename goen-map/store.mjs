@@ -1,4 +1,4 @@
-import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=video-gallery";
+import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=video-thumbnails";
 const $ = (s) => document.querySelector(s),
   sid = new URLSearchParams(location.search).get("id");
 let store,
@@ -95,17 +95,7 @@ async function start() {
     root.append(section);
     const videos = el("section", undefined, { id: "store-videos", class: "oshi-videos" }),
       list = el("div", undefined, { class: "video-grid" });
-    videos.append(
-      el("p", "OSHI MOVIES", { class: "oshi-kicker" }),
-      el("h2", "制作した動画"),
-      el(
-        "p",
-        store.storeType === "panel"
-          ? "制作した動画 " + store.videoCount + "本"
-          : "紹介動画は最大3本。何度でも閲覧できます。",
-      ),
-      list,
-    );
+    videos.append(list);
     const v = await api("/stores/" + encodeURIComponent(sid) + "/videos");
     const published = panel ? v.videos : v.videos.slice(0, 3);
     renderVideos(list, published, { inline: true });

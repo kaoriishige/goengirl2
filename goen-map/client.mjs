@@ -43,14 +43,14 @@ export function renderVideos(target, videos, { inline = false } = {}) {
   for (const v of videos) {
     const card = el("article"),
       heading = el("h3", v.title);
-    card.append(heading);
+    if (!inline) card.append(heading);
     if (inline) {
       target.classList.add("store-video-gallery");
       const open = el("button", undefined, {
         type: "button", class: "store-video-thumb", "aria-label": v.title + "を拡大して再生",
       });
       if (v.thumbnailUrl) open.append(image(v.thumbnailUrl, ""));
-      open.append(el("span", "▶", { "aria-hidden": "true" }));
+      if (!v.thumbnailUrl) open.append(el("span", "▶", { "aria-hidden": "true" }));
       open.onclick = () => openStoreVideo(v, open);
       card.prepend(open);
       target.append(card);
