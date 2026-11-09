@@ -4,6 +4,7 @@ const panelFile = $("#company-reference-file");
 const panelCanvas = $("#company-reference-preview");
 const panelContext = panelCanvas.getContext("2d");
 const panelHint = $("#company-reference-status");
+const maxPanelDataLength = 1200000;
 let panelData, panelGeneration = 0;
 panelFile.onchange = async () => {
   const generation = ++panelGeneration;
@@ -12,8 +13,8 @@ panelFile.onchange = async () => {
   panelHint.textContent = "店舗ロゴとご縁ガールロゴが入った完成画像を選んでください。";
   const file = panelFile.files[0];
   if (!file) return;
-  if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 16000000) {
-    panelHint.textContent = "16MB以下のJPEGまたはPNGを選択してください。";
+  if (!["image/jpeg", "image/png"].includes(file.type)) {
+    panelHint.textContent = "JPEGまたはPNGを選択してください。";
     return;
   }
   const url = URL.createObjectURL(file);
@@ -26,9 +27,19 @@ panelFile.onchange = async () => {
     panelCanvas.width = Math.max(1, Math.round(image.width * scale));
     panelCanvas.height = Math.max(1, Math.round(image.height * scale));
     panelContext.drawImage(image, 0, 0, panelCanvas.width, panelCanvas.height);
-    panelData = panelCanvas.toDataURL("image/jpeg", .86);
+    for (const quality of [.86, .76, .66, .56, .46, .36]) {
+      const compressed = panelCanvas.toDataURL("image/jpeg", quality);
+      if (compressed.length <= maxPanelDataLength) {
+        panelData = compressed;
+        break;
+      }
+    }
+    if (!panelData) {
+      panelHint.textContent = "画像を登録できる容量まで自動調整できませんでした。";
+      return;
+    }
     panelCanvas.hidden = false;
-    panelHint.textContent = "完成パネル画像を選択しました。店舗情報と一緒に登録できます。";
+    panelHint.textContent = "完成パネル画像を自動調整しました。店舗情報と一緒に登録できます。";
   } catch {
     if (generation === panelGeneration) panelHint.textContent = "画像を読み込めませんでした。";
   } finally {
@@ -59,7 +70,6 @@ window.companyPanelReference = {
   selected: () => !!panelFile.files.length,
   validate() {
     if (!panelData) throw Error("完成パネル画像を選択してください。");
-    if (panelData.length > 1200000) throw Error("完成パネル画像の容量が大きすぎます。");
   },
   async save(id, company) {
     this.validate();
