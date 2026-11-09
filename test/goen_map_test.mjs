@@ -790,6 +790,12 @@ test("admin can register a complete panel before the company ledger is published
   assert.equal(settings.status, "draft");
   assert.deepEqual(settings.logoRegions, []);
   assert.equal((await save("admin", { ...registration, name: "Different Store" })).status, 409);
+  const renamed = { ...registration, name: "Updated Store" };
+  repo.docs.set("admin_company_ledger/C999", { company: { id: "C999", ...renamed } });
+  assert.equal((await save("admin", renamed)).status, 200);
+  assert.equal((await save("admin", registration)).status, 409);
+  repo.docs.set("admin_company_ledger/C999", { deleted: true });
+  assert.equal((await save("admin", renamed)).status, 409);
 });
 
 test("company ledger shares saved registrations only with admins and keeps deletion markers", async () => {

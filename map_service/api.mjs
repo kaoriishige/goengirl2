@@ -622,19 +622,24 @@ export function createApi({
             Object.fromEntries(["name", "address", "category"].map(key => [
               key, typeof registration[key] === "string" ? registration[key].trim().slice(0, 300) : "",
             ]));
+          async function verifyRegistration(reader, store) {
+            const ledger = company ? await reader.get("admin_company_ledger/" + sid) : null;
+            if (ledger?.deleted) fail("削除済みの店舗IDです", 409);
+            const expectedName = ledger?.company?.name || store?.name;
+            if (company?.name && expectedName && expectedName.trim() !== company.name)
+              fail("店舗IDと店舗名が一致しません。台帳を再読み込みしてください", 409);
+          }
           const record = await repo.get("stores/" + sid);
           if (current && current.storeType !== "panel") fail("設置店を指定してください", 409);
           if (!record && !current && !(company?.name && company.address && company.category))
             fail("店舗情報を入力してから完成パネルを登録してください", 409);
-          if (record && company?.name && record.name && record.name.trim() !== company.name)
-            fail("店舗IDと店舗名が一致しません。台帳を再読み込みしてください", 409);
+          await verifyRegistration(repo, record);
           const {object,digest} = await panelWriter(sid, bytes, match[1]);
           await repo.atomic(async tx => {
             const settings = await tx.get("map_store_settings/" + sid);
             if (settings && settings.storeType !== "panel") fail("設置店設定が変更されました", 409);
             const savedStore = await tx.get("stores/" + sid);
-            if (savedStore && company?.name && savedStore.name && savedStore.name.trim() !== company.name)
-              fail("店舗IDと店舗名が一致しません。台帳を再読み込みしてください", 409);
+            await verifyRegistration(tx, savedStore);
             if (!settings && !savedStore) {
               if (!(company?.name && company.address && company.category)) fail("店舗台帳に店舗がありません", 409);
               tx.set("stores/" + sid, company);
