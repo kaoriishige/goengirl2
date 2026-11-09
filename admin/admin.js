@@ -1910,13 +1910,6 @@ function setupEventListeners() {
       }
 
       editField.value = savedId;
-      let cachedOnDevice = true;
-      try {
-        store.save();
-      } catch (error) {
-        if (error.name !== "QuotaExceededError") throw error;
-        cachedOnDevice = false;
-      }
       submitStatus.textContent = "店舗情報をクラウドに保存しています…";
       try {
         await companyLedgerRequest("/" + encodeURIComponent(savedId), "PUT", {
@@ -1927,10 +1920,14 @@ function setupEventListeners() {
         });
       } catch (error) {
         renderAll();
-        submitStatus.textContent = (cachedOnDevice
-          ? "この端末には保存しましたが、クラウド同期に失敗しました。 "
-          : "クラウド保存を確認できませんでした。この画面から再試行してください。 ") + error.message;
+        submitStatus.textContent = "クラウド保存を確認できませんでした。この画面から再試行してください。 " + error.message;
         return;
+      }
+      // The cloud ledger is authoritative. Browser storage is only a local copy.
+      try {
+        store.save();
+      } catch (error) {
+        console.warn("店舗台帳の端末内コピーを更新できませんでした", error);
       }
       if (uploadReference) {
         submitStatus.textContent = "店舗情報を保存しました。完成パネル画像を登録中です…";
@@ -1960,9 +1957,7 @@ function setupEventListeners() {
         await submitCompany();
       } catch (error) {
         console.error("Company registration failed", error);
-        submitStatus.textContent = error.name === "QuotaExceededError"
-          ? "この端末の保存容量を超えました。公開用キャラクター画像を小さくして再度お試しください。"
-          : "登録処理を完了できませんでした。 " + error.message;
+        submitStatus.textContent = "登録処理を完了できませんでした。 " + error.message;
       } finally {
         button.disabled = false;
         button.textContent = label;
