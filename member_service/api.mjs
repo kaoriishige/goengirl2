@@ -1,7 +1,9 @@
+import cityData from "../goen-map/data/cities.json" with { type: "json" };
 import {createHash} from "node:crypto";
 import {PLANS,CHARACTERS,fail,currentPlan,publicState,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
+const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
  const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
@@ -22,10 +24,22 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    }
    const origin=request.headers.get("origin");if(method!=="GET"&&origin&&origin!==url.origin)fail("Origin not allowed",403);
    const token=request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
-   if(!token)fail("Googleアカウントでログインしてください。",401,"login_required");
-   const claims=await authenticate(token);if(!claims?.sub||claims.email_verified!==true)fail("認証済みGoogleアカウントでログインしてください。",401);
+   if(!token)fail("LINEでログインしてください。",401,"login_required");
+   const claims=await authenticate(token);if(!claims?.sub||(claims.email_verified!==true&&!(claims.goen_line_member===true&&claims.firebase?.sign_in_provider==="custom"&&claims.sub.startsWith("line_"))))fail("認証済みLINEでログインしてください。",401);
    const uid=claims.sub,now=clock(),key=userKey(uid);let input={};if(raw){try{input=JSON.parse(raw);}catch{fail("送信データが不正です。");}}
    if(path==="/me"&&method==="GET")return json({...publicState(await repo.get(key)||{},now),uid,config:config()});
+   if(path==="/profile"&&method==="POST"){
+    const nickname=typeof input.nickname==="string"?input.nickname.trim():"";
+    const city=cities.get(input.municipalityCode);
+    if(!nickname||[...nickname].length>24||/[\u0000-\u001f\u007f]/u.test(nickname))fail("ニックネームは1〜24文字で入力してください。");
+    if(!city||city.prefecture!==input.prefecture)fail("都道府県と市町村を選択してください。");
+    return json(await repo.atomic(key, state=>{
+     state.profile={nickname,prefecture:city.prefecture,municipality:city.name,municipalityCode:city.code};
+     return publicState(state,now);
+    }));
+   }
+   if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
+    fail("先に無料会員登録を完了してください。",403,"profile_required");
    if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
    if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
    if(path==="/talk"&&method==="POST"){

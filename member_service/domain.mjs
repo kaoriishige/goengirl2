@@ -6,7 +6,7 @@ export const jstDay=time=>new Date(time+9*3600000).toISOString().slice(0,10);
 export function currentPlan(state,now=Date.now()) {const s=state?.subscription;return s?.status==="active"&&s.paidUntil>now&&["supporter","cocreation"].includes(s.plan)?s.plan:"free";}
 export function publicState(state={},now=Date.now()){
  const plan=currentPlan(state,now),limit=PLANS[plan],used=state.usage?.date===jstDay(now)?state.usage.talk||0:0;
- return {plan,planName:limit.name,talk:{used,limit:limit.talkDaily,remaining:Math.max(0,limit.talkDaily-used),resetTimeZone:"Asia/Tokyo"},alarms:state.alarms||[],alarmLimit:limit.alarms,subscription:state.subscription?{status:state.subscription.status,paidUntil:state.subscription.paidUntil,cancelAtPeriodEnd:!!state.subscription.cancelAtPeriodEnd}:null};
+ return {profile:state.profile||null,plan,planName:limit.name,talk:{used,limit:limit.talkDaily,remaining:Math.max(0,limit.talkDaily-used),resetTimeZone:"Asia/Tokyo"},alarms:state.alarms||[],alarmLimit:limit.alarms,subscription:state.subscription?{status:state.subscription.status,paidUntil:state.subscription.paidUntil,cancelAtPeriodEnd:!!state.subscription.cancelAtPeriodEnd}:null};
 }
 export async function saveAlarm(repo,uid,input,now=Date.now()){
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time||""))fail("時刻を選択してください。");

@@ -17,7 +17,7 @@ export async function createCheckout({repo,stripe,env,uid,email,plan,base,now=Da
  if(reservation.url)return reservation;
  try{
   let customer=reservation.customer;
-  if(!customer){customer=(await stripe.customers.create({email,metadata:{uid}},{idempotencyKey:"member-customer-"+createHash("sha256").update(uid).digest("hex")})).id;await repo.atomic(key,s=>{s.customerId=customer;});}
+  if(!customer){customer=(await stripe.customers.create({...(email?{email}:{}),metadata:{uid}},{idempotencyKey:"member-customer-"+createHash("sha256").update(uid).digest("hex")})).id;await repo.atomic(key,s=>{s.customerId=customer;});}
   // A subscription may already exist even if its webhook has not reached us yet.
   const existing=await stripe.subscriptions.list({customer,status:"all",limit:100});
   if(existing.data.some(s=>["active","trialing","past_due","unpaid","incomplete","paused"].includes(s.status)))fail("既存の契約があります。契約管理をご確認ください。",409,"existing_subscription");
