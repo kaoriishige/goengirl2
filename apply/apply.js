@@ -421,27 +421,23 @@ function handleFormalApplySubmit(event) {
     // 即時アクションエリアの構築
     const actionBox = document.getElementById("success-instant-action-box");
     if (actionBox) {
-      const isCreditCard = quote.paymentInit === "credit_card" || quote.paymentVideo === "credit_card";
+      const videoCard = quote.videoPlan === "monthly" && quote.paymentVideo === "credit_card";
+      const otherCard = quote.paymentInit === "credit_card" ||
+        (quote.videoPlan !== "monthly" && quote.paymentVideo === "credit_card");
       const isInvoice = quote.paymentInit === "invoice" || quote.paymentVideo === "invoice";
 
       let actionHtml = "";
-      if (isCreditCard) {
+      if (videoCard) {
         actionHtml += `
-          <div style="background: #eef2ff; border: 2px solid #6366f1; border-radius: 10px; padding: 16px; margin-bottom: 12px; text-align: center;">
-            <div style="font-weight: 800; color: #3730a3; font-size: 15px; margin-bottom: 6px;">
-              💳 クレジットカード決済（Stripeオンライン決済）
-            </div>
-            <p style="font-size: 12.5px; color: #4338ca; margin: 0 0 12px; line-height: 1.5;">
-              初回お支払い額 <strong>${formatYen(quote.firstPaymentAmount)}</strong>（税込）のカード決済を今すぐ完了いただけます。<br>
-              ※決済完了と同時に適格請求書・領収書PDFが自動発行されます。
-            </p>
-            <button type="button" class="btn btn-primary" onclick="simulateStripeCheckout('${newShopId}', ${quote.firstPaymentAmount})" style="background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff; font-weight: 800; font-size: 14px; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(79,70,229,0.35);">
-              💳 今すぐオンラインカード決済を完了する ➔
-            </button>
-            <div id="stripe-checkout-status-${newShopId}" style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #166534;"></div>
-          </div>
-        `;
+          <div style="background:#eef2ff;border:2px solid #6366f1;border-radius:10px;padding:16px;margin-bottom:12px;">
+            <strong>動画制作サービスのカード決済</strong>
+            <p>月額11,000円（税込）の継続契約をStripeで申し込みます。初期費用や投稿代行費はこの決済に含まれません。</p>
+            <p><strong>カード決済について</strong><br>お支払いはStripe（ストライプ）の決済画面で行います。カード番号やセキュリティコードは暗号化された通信でStripeに直接送られ、当サービスでは受け取らず、保存もしません。お支払いの際に、カード会社による本人確認が求められる場合があります。<br>お支払いのお問い合わせ（ティーズデリー運営事務局）：<a href="mailto:goengirl.ipc@gmail.com">goengirl.ipc@gmail.com</a></p>
+            <button type="button" class="btn btn-primary" id="video-stripe-checkout">月額11,000円のカード決済へ</button>
+            <p id="video-stripe-status" role="status"></p>
+          </div>`;
       }
+      if (otherCard) actionHtml += "<p>初期費用・年額契約のカード決済は、運営からのご案内をお待ちください。</p>";
 
       if (isInvoice) {
         actionHtml += `
@@ -461,6 +457,11 @@ function handleFormalApplySubmit(event) {
       }
 
       actionBox.innerHTML = actionHtml;
+      if (videoCard) {
+        const attempt = crypto.randomUUID();
+        const button = document.getElementById("video-stripe-checkout");
+        button.onclick = () => startVideoCheckout(newShopId, attempt, button);
+      }
     }
 
     const btnGoto = document.getElementById("btn-goto-partner-portal");
@@ -472,20 +473,29 @@ function handleFormalApplySubmit(event) {
   }
 }
 
-/**
- * Stripeオンライン決済シミュレーション
- */
-function simulateStripeCheckout(shopId, amount) {
-  const statusEl = document.getElementById(`stripe-checkout-status-${shopId}`);
-  if (statusEl) {
-    statusEl.innerHTML = `⏳ Stripe決済セッションに接続中...`;
-    setTimeout(() => {
-      statusEl.innerHTML = `✅ クレジットカード決済が正常に完了しました！（決済ID: ch_${Date.now().toString(36)}）<br>適格領収書をメールへ自動送付いたしました。`;
-      alert(`🎉 クレジットカード決済（${formatYen(amount)}）が正常に完了いたしました！\n\n運営事務局にて入金確認が即時完了いたしました。\n続いて管理画面にて自社公式URLの登録にお進みください。`);
-    }, 800);
+async function startVideoCheckout(applicationId, attempt, button) {
+  const status = document.getElementById("video-stripe-status");
+  button.disabled = true;
+  status.textContent = "Stripeの決済画面を開いています…";
+  try {
+    const response = await fetch("/.netlify/functions/video-production-checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ applicationId, attempt }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.url?.startsWith("https://checkout.stripe.com/"))
+      throw new Error(data.error || "決済画面を開けませんでした。");
+    window.location.assign(data.url);
+  } catch (error) {
+    status.textContent = error.message;
+    button.disabled = false;
   }
 }
-window.simulateStripeCheckout = simulateStripeCheckout;
+window.addEventListener("pageshow", () => {
+  const button = document.getElementById("video-stripe-checkout");
+  if (button) button.disabled = false;
+});
 
 /**
  * 適格請求書（インボイス）モーダルを開いてプレビュー描画
@@ -505,7 +515,8 @@ function openInvoiceModal(shopId) {
 
   // 10%税込から税抜小計と税額を逆算
   const taxRate = 0.10;
-  const grandTotal = quote.firstPaymentAmount;
+  const grandTotal = (quote.paymentInit === "invoice" ? quote.initialTotal + quote.postData.monthly : 0) +
+    (quote.paymentVideo === "invoice" ? quote.videoData.annualTotal : 0);
   const subtotal = Math.round(grandTotal / (1 + taxRate));
   const taxAmount = grandTotal - subtotal;
 
@@ -558,6 +569,7 @@ function openInvoiceModal(shopId) {
           </tr>
         </thead>
         <tbody>
+          ${quote.paymentInit === "invoice" ? `
           <tr style="border-bottom: 1px solid #e2e8f0;">
             <td style="padding: 8px;"><strong>${escapeHtml(quote.panelData.name)}</strong>（製造・着手費用）</td>
             <td style="padding: 8px; text-align: center;">1 式</td>
@@ -572,6 +584,8 @@ function openInvoiceModal(shopId) {
             <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.goodsTotalCost / 1.1))}</td>
             <td style="padding: 8px; text-align: center;">10%</td>
           </tr>
+          ` : ""}
+          ${quote.paymentVideo === "invoice" ? `
           <tr style="border-bottom: 1px solid #e2e8f0;">
             <td style="padding: 8px;"><strong>${escapeHtml(quote.videoData.name)}</strong>（初月または年間一括）</td>
             <td style="padding: 8px; text-align: center;">1 式</td>
@@ -579,7 +593,8 @@ function openInvoiceModal(shopId) {
             <td style="padding: 8px; text-align: right;">${formatYen(Math.round((quote.videoPlan === "annual" ? quote.videoData.annualTotal : quote.videoData.monthlyCost) / 1.1))}</td>
             <td style="padding: 8px; text-align: center;">10%</td>
           </tr>
-          ${quote.postData.setup > 0 ? `
+          ` : ""}
+          ${quote.paymentInit === "invoice" && quote.postData.setup > 0 ? `
             <tr style="border-bottom: 1px solid #e2e8f0;">
               <td style="padding: 8px;">投稿代行 初期アカウント連携料金</td>
               <td style="padding: 8px; text-align: center;">1 式</td>
@@ -588,6 +603,15 @@ function openInvoiceModal(shopId) {
               <td style="padding: 8px; text-align: center;">10%</td>
             </tr>
           ` : ''}
+          ${quote.paymentInit === "invoice" && quote.postData.monthly > 0 ? `
+            <tr>
+              <td style="padding: 8px;">投稿代行 初月分</td>
+              <td style="text-align: center;">1 式</td>
+              <td style="text-align: right;">${formatYen(Math.round(quote.postData.monthly / 1.1))}</td>
+              <td style="text-align: right;">${formatYen(Math.round(quote.postData.monthly / 1.1))}</td>
+              <td style="text-align: center;">10%</td>
+            </tr>
+          ` : ""}
         </tbody>
         <tfoot>
           <tr>
@@ -634,6 +658,15 @@ window.openInvoiceModal = openInvoiceModal;
 
 // 初期化
 document.addEventListener("DOMContentLoaded", () => {
+  const checkout = new URLSearchParams(location.search).get("video_checkout");
+  if (checkout === "returned" || checkout === "cancelled") {
+    const notice = document.createElement("p");
+    notice.setAttribute("role", "status");
+    notice.textContent = checkout === "returned"
+      ? "Stripeの決済画面から戻りました。決済結果はStripeからのメールでご確認ください。"
+      : "カード決済は中断されました。再開する場合は、ブラウザで申込完了画面に戻ってください。";
+    document.getElementById("form-formal-apply")?.before(notice);
+  }
   // 申し込み日の初期値を本日の日付に設定
   const applyDateEl = document.getElementById("app-apply-date");
   if (applyDateEl && !applyDateEl.value) {
