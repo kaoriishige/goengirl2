@@ -600,3 +600,17 @@ body.map-fullscreen { overflow: hidden; }
 .store-video-dialog::backdrop { background: #102033cc; }
 .store-video-dialog video, .store-video-dialog iframe { display: block; width: 100%; max-height: 68dvh; }
 .store-video-dialog iframe { aspect-ratio: 16 / 9; border: 0; }
+
+.place-store { background: #f1f4f6; color: #202124; }
+.place-store .profile, .place-store .oshi-videos, .place-store #checkin {
+  background: #fff; border: 1px solid #dfe3e7; box-shadow: none;
+}
+.place-store .place-cover { display: block; width: 100%; max-height: 320px; aspect-ratio: 16 / 9; object-fit: cover; }
+.place-store .oshi-hero { background: #fff; border: 0; padding: 16px 0 8px; }
+.place-store .oshi-hero h1 { color: #202124; margin-bottom: 4px; }
+.place-store .place-meta { color: #4d5963; margin: 0; overflow-wrap: anywhere; }
+.place-store .oshi-character .store-character-icon { background: #eff5fa; box-shadow: none; }
+.place-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 16px; border-bottom: 1px solid #dfe3e7; }
+.place-store .place-actions .button { border-radius: 999px; background: #e8f1fb; color: #174b78; margin: 0; }
+.place-store .place-actions .button:first-child { background: #176698; color: #fff; }
+.place-store .store-video-gallery article { background: #fff; border-color: #dfe3e7; }

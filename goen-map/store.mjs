@@ -27,9 +27,9 @@ async function start() {
     const hero = el("div", undefined, { class: "oshi-hero" });
     const heroCopy = el("div");
     heroCopy.append(
-      el("p", panel ? "推しに会える、ご縁スポット" : "街で見つけた、ご縁スポット", { class: "oshi-kicker" }),
       el("span", panel ? "ご縁ガール設置店" : "紹介店", { class: "badge " + store.storeType }),
       el("h1", store.name),
+      el("p", [store.category, store.address].filter(Boolean).join(" ・ "), { class: "place-meta" }),
     );
     hero.append(heroCopy);
     if (panel && store.characterIconUrl) {
@@ -40,15 +40,24 @@ async function start() {
       );
       hero.append(character);
     }
-    heroCopy.append(el("a", "▶ 紹介動画を見る", { href: "#store-videos", class: "button oshi-cta" }));
+    if (store.mainImageUrl)
+      section.append(image(store.mainImageUrl, store.name + "の写真", "cover place-cover"));
     section.append(hero);
+    const actions = el("nav", undefined, { class: "place-actions", "aria-label": "店舗の操作" });
+    for (const [label, href] of [
+      ["地図に戻る", "./"], ["チェックイン", "#checkin"], ["動画", "#store-videos"],
+      ["公式サイト", store.websiteUrl],
+    ]) {
+      if (href) actions.append(el("a", label, {
+        href, class: "button", ...(href === store.websiteUrl ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+      }));
+    }
+    section.append(actions);
     const benefits = el("section");
     benefits.append(el("h2", "アプリでできること"), el("p", panel
       ? "店頭パネルとGPSでチェックイン。ポイントと店舗キャラクターの壁紙を獲得できます。"
       : "店頭QRでチェックイン。このお店での初回のみ50Pを獲得できます。"));
     section.append(benefits);
-    if (store.mainImageUrl)
-      section.append(image(store.mainImageUrl, store.name + "の写真", "cover"));
     if (store.galleryImages.length) {
       const gallery = el("section", undefined, { class: "gallery" });
       for (const u of store.galleryImages)
@@ -91,7 +100,7 @@ async function start() {
             rel: "noopener noreferrer",
           }),
         );
-    section.append(links, el("a", "← GO!!縁マップに戻る", { href: "./" }));
+    section.append(links);
     root.append(section);
     const videos = el("section", undefined, { id: "store-videos", class: "oshi-videos" }),
       list = el("div", undefined, { class: "video-grid" });
