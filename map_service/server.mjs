@@ -83,6 +83,27 @@ export function makeServer({ repo, handler, serveStatic = false } = {}) {
     }
   });
 }
+async function resolveReferralAddress(address) {
+  const normalize = value => value.normalize("NFKC").replace(/\s/g, "")
+    .replace(/丁目|番地?|号/g, "-").replace(/[‐−ー]/g, "-").replace(/-+$/g, "");
+  const url = new URL("https://msearch.gsi.go.jp/address-search/AddressSearch");
+  url.searchParams.set("q", address.trim());
+  const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
+  if (!response.ok) return null;
+  const rows = await response.json();
+  if (!Array.isArray(rows)) return null;
+  const points = new Map();
+  for (const row of rows) {
+    if (row?.geometry?.type !== "Point" || typeof row.properties?.title !== "string" ||
+        normalize(row.properties.title) !== normalize(address)) continue;
+    const [longitude, latitude] = row.geometry.coordinates || [];
+    if (Number.isFinite(longitude) && longitude >= 122 && longitude <= 154 &&
+        Number.isFinite(latitude) && latitude >= 20 && latitude <= 46)
+      points.set(longitude + ":" + latitude, { longitude, latitude });
+  }
+  return points.size === 1 ? points.values().next().value : null;
+}
+
 export function main() {
   const cloud = !!process.env.K_SERVICE,
     demo = process.env.GOEN_MAP_DEMO === "1";
@@ -95,6 +116,7 @@ export function main() {
     handler = createApi({
       repo,
       localDemo: demo,
+      resolveReferralAddress: cloud ? resolveReferralAddress : undefined,
       panelVerifier: createPanelVerifier(),
       panelWriter: cloud ? savePanelReference : undefined,
       referralMailCollection: cloud ? process.env.GOEN_REFERRAL_MAIL_COLLECTION : undefined,

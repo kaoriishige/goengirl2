@@ -2684,6 +2684,7 @@ function normalizeSpotObject(raw) {
     business_hours: raw.business_hours || raw.hours || '未設定',
     holiday: raw.holiday || '未設定',
     is_video_ready: Boolean((assets && assets.length > 0) || raw.is_video_ready || official_url || google_maps_url || sns_general),
+    map_entrance_photo: raw.map_entrance_photo || info.map_entrance_photo,
     assets: assets,
     official_url,
     google_maps_url,

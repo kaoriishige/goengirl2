@@ -812,3 +812,34 @@ test("company ledger shares saved registrations only with admins and keeps delet
   assert.equal((await call(path, { token: "admin" })).body.rows[0].deleted, true);
   assert.equal((await save("admin")).status, 409);
 });
+
+test("eligible referral registration gets a map pin and public detail automatically", async () => {
+  const { repo, call } = setup({
+    resolveReferralAddress: async address => address === "栃木県那須塩原市方京1-1-10"
+      ? { latitude: 36.93, longitude: 140.01 } : null,
+  });
+  const entry = {
+    name: "Referral Store", address: "栃木県那須塩原市方京1-1-10",
+    network_status: "ACTIVE", url_usage_consent: true,
+  };
+  const source = "shared_network_spots/";
+  repo.docs.set(source + "AUTO_REF", entry);
+  repo.docs.set(source + "NO_CONSENT", { ...entry, url_usage_consent: false });
+  repo.docs.set(source + "HIDDEN", entry);
+  repo.docs.set(source + "DELETED", entry);
+  repo.docs.set(source + "UNKNOWN", { ...entry, address: "不明" });
+  repo.docs.set(source + "master", { deleted_ids: ["DELETED"] });
+  repo.docs.set("map_store_settings/HIDDEN", {
+    sourceCollection: "shared_network_spots", storeType: "referral",
+    status: "draft", mapMarkerHidden: true,
+  });
+
+  const map = await call("/stores?type=referral");
+  assert.equal(map.status, 200);
+  assert.ok(map.body.stores.some(store => store.storeId === "AUTO_REF" && store.latitude === 36.93));
+  assert.equal((await call("/stores/AUTO_REF")).body.name, entry.name);
+  for (const id of ["NO_CONSENT", "HIDDEN", "DELETED", "UNKNOWN"]) {
+    assert.ok(!map.body.stores.some(store => store.storeId === id));
+    assert.equal((await call("/stores/" + id)).status, 404);
+  }
+});

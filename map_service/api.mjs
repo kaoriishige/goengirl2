@@ -46,6 +46,7 @@ export function createApi({
   checkinsEnabled = false,
   now = Date.now,
   localDemo = false,
+  resolveReferralAddress,
 } = {}) {
   async function actor(req) {
     const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
@@ -79,6 +80,66 @@ export function createApi({
       if (result.length > 50000) fail("検索範囲を絞ってください", 503);
     } while (true);
     return result;
+  }
+  const referralAttempts = new Map();
+  async function publishNewReferrals(settings, records, master) {
+    if (!resolveReferralAddress) return;
+    const byId = new Map(settings.map(setting => [setting.id, setting]));
+    const candidates = new Map((master?.spots || []).map(record => [record.spot_id, record]));
+    for (const [key, record] of records) {
+      if (key.startsWith("shared_network_spots/") && record.id !== "master")
+        candidates.set(record.id, record);
+    }
+    const eligible = (record, setting) =>
+      record?.network_status === "ACTIVE" && record.url_usage_consent === true &&
+      typeof record.address === "string" && record.address.trim() &&
+      (!setting || (setting.storeType === "referral" &&
+        setting.sourceCollection === "shared_network_spots" &&
+        setting.mapMarkerHidden !== true && setting.status === "published" &&
+        !Number.isFinite(setting.latitude) && !Number.isFinite(setting.longitude)));
+    for (const [sid, attempt] of referralAttempts)
+      if (attempt.until <= now()) referralAttempts.delete(sid);
+    const jobs = [];
+    for (const [sid, record] of candidates) {
+      if (jobs.length >= 8) break;
+      if (typeof sid !== "string" || !/^[A-Za-z0-9_-]{1,160}$/.test(sid) || sid === "master" ||
+          master?.deleted_ids?.includes(sid) || !eligible(record, byId.get(sid))) continue;
+      const attempt = referralAttempts.get(sid);
+      if (attempt?.address === record.address) continue;
+      if (referralAttempts.size >= 4096) referralAttempts.delete(referralAttempts.keys().next().value);
+      referralAttempts.set(sid, { address: record.address, until: now() + 600000 });
+      jobs.push((async () => {
+        try {
+          const coordinates = await resolveReferralAddress(record.address);
+          if (!coordinates || !Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude) ||
+              Math.abs(coordinates.latitude) > 90 || Math.abs(coordinates.longitude) > 180) return;
+          const path = "map_store_settings/" + sid;
+          const setting = await repo.atomic(async tx => {
+            const latestMaster = await tx.get("shared_network_spots/master");
+            const latest = await tx.get("shared_network_spots/" + sid) ||
+              latestMaster?.spots?.find(spot => spot.spot_id === sid);
+            const old = await tx.get(path);
+            if (latestMaster?.deleted_ids?.includes(sid) || !eligible(latest, old) ||
+                latest.address !== record.address) return null;
+            const value = {
+              ...(old || { sourceCollection: "shared_network_spots", storeType: "referral", videoCount: 0 }),
+              latitude: coordinates.latitude,
+              longitude: coordinates.longitude,
+              region: REGIONS.find(region => latest.address.trim().startsWith(region)) || "",
+              status: "published",
+              mapMarkerHidden: false,
+            };
+            tx.set(path, value);
+            return { ...value, id: sid };
+          });
+          if (setting) byId.set(sid, setting);
+        } catch (error) {
+          console.warn("紹介店の自動掲載を保留しました", sid, error.name);
+        }
+      })());
+    }
+    await Promise.all(jobs);
+    settings.splice(0, settings.length, ...byId.values());
   }
   async function audit(tx, c, action, storeId, at) {
     tx.set("map_audit/" + randomBytes(16).toString("hex"), {
@@ -119,6 +180,7 @@ export function createApi({
             cursor = rows.at(-1).id;
           } while (true);
         }
+        await publishNewReferrals(settings, records, master);
         for (const setting of settings) {
           if (
             setting.sourceCollection === "shared_network_spots" &&
