@@ -1,4 +1,4 @@
-import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=video-thumbnails";
+import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=video-fit-close";
 const $ = (s) => document.querySelector(s),
   sid = new URLSearchParams(location.search).get("id");
 let store,
@@ -155,12 +155,38 @@ async function submit(body) {
     button.disabled = false;
   }
 }
+const reader = $("#checkin-reader");
+const checkinStatus = $("#checkin-status");
+const statusHome = checkinStatus.parentElement;
+let readerGeneration = 0;
+
+function openReader(title) {
+  $("#reader-title").textContent = title;
+  $("#reader-status").append(checkinStatus);
+  if (!reader.open) reader.showModal();
+  return ++readerGeneration;
+}
+
+function closeReader() {
+  readerGeneration++;
+  stop();
+  $("#capture-panel").hidden = true;
+  $("#capture-qr").hidden = true;
+  $("#capture").value = "";
+  $("#qr-image").value = "";
+  delete window.goenCheckinGps;
+  statusHome.insertBefore(checkinStatus, statusHome.querySelector(".controls"));
+}
+reader.addEventListener("close", closeReader);
+$("#stop-camera").onclick = () => {
+  closeReader();
+  reader.close();
+};
 $("#checkin-button").onclick = async () => {
   if (!store) return;
   if (store.storeType === "referral") {
     if (!qrToken) {
-      $("#checkin-status").textContent =
-        "店頭QRコードを読み取って、このページを開いてください。";
+      $("#scan-qr").click();
       return;
     }
     if (!window.GoenFirebase?.auth?.currentUser || !settings.checkinsEnabled) {
@@ -175,28 +201,32 @@ $("#checkin-button").onclick = async () => {
       "位置情報に対応したブラウザーで操作してください。";
     return;
   }
-  $("#checkin-status").textContent = "位置情報を確認しています…";
+  const generation = openReader("店頭のパネルを読み取る");
+  checkinStatus.textContent = "位置情報を確認しています…";
   navigator.geolocation.getCurrentPosition(
     (p) => {
+      if (generation !== readerGeneration || !reader.open) return;
       window.goenCheckinGps = {
         latitude: p.coords.latitude,
         longitude: p.coords.longitude,
         accuracy: p.coords.accuracy,
         timestamp: p.timestamp,
       };
-      $("#capture").hidden = false;
+      $("#capture-panel").hidden = false;
       $("#capture").setAttribute("aria-label", "店頭のパネルを撮影");
       $("#checkin-status").textContent =
         "位置情報を確認しました。下の写真選択から店頭パネル全体とロゴを撮影してください。";
     },
-    () =>
-      ($("#checkin-status").textContent =
-        "位置情報を許可し、店舗の近くでお試しください。"),
+    () => {
+      if (generation === readerGeneration && reader.open)
+        checkinStatus.textContent = "位置情報を許可し、店舗の近くでお試しください。";
+    },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
   );
 };
 $("#capture").onchange = async (e) => {
   const file = e.target.files[0];
+  const generation = readerGeneration;
   if (!file) return;
   if (file.size > 12000000) {
     $("#checkin-status").textContent = "写真は12MB以下にしてください。";
@@ -212,6 +242,7 @@ $("#capture").onchange = async (e) => {
       .getContext("2d")
       .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
+    if (generation !== readerGeneration || !reader.open) return;
     if (!window.GoenFirebase?.auth?.currentUser || !settings.checkinsEnabled) {
       $("#checkin-status").textContent = "撮影と現在地取得のテストが完了しました。ポイントは付与していません。";
       return;
@@ -225,70 +256,92 @@ $("#capture").onchange = async (e) => {
       "写真を読み込めません。JPEGまたはPNGで撮影し直してください。";
   } finally {
     e.target.value = "";
-    e.target.hidden = true;
-    delete window.goenCheckinGps;
+
   }
 };
 function stop() {
   clearTimeout(scanTimer);
-  stream?.getTracks().forEach((t) => t.stop());
+  stream?.getTracks().forEach(track => track.stop());
   stream = null;
-  $("#qr-camera").hidden = true;
-  $("#stop-camera").hidden = true;
+  const video = $("#qr-camera");
+  video.srcObject = null;
+  video.hidden = true;
 }
-$("#stop-camera").onclick = stop;
 window.addEventListener("pagehide", stop);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stop();
+  if (document.hidden && stream) stop();
 });
-$("#scan-qr").onclick = async () => {
-  if (!window.BarcodeDetector) {
-    $("#checkin-status").textContent =
-      "スマートフォン標準カメラで店頭QRを読み取り、リンクを開いてください。";
-    return;
-  }
+
+function acceptQr(raw) {
+  let url;
+  try { url = new URL(raw); } catch { return false; }
+  if (url.origin !== "https://goengirl.com" || url.pathname !== "/goen-map/store.html" ||
+      url.searchParams.get("id") !== sid || !/^#qr=[a-f0-9]{64}$/.test(url.hash)) return false;
+  qrToken = url.hash.slice(4);
+  closeReader();
+  reader.close();
+  checkinStatus.textContent = "店頭QRを確認しました。「現地でチェックイン」で確定してください。";
+  return true;
+}
+
+const qrCanvas = document.createElement("canvas");
+function decodeQr(source, width, height) {
+  if (!window.jsQR || !width || !height) return "";
+  const scale = Math.min(1, 1280 / Math.max(width, height));
+  qrCanvas.width = Math.max(1, Math.round(width * scale));
+  qrCanvas.height = Math.max(1, Math.round(height * scale));
+  const context = qrCanvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(source, 0, 0, qrCanvas.width, qrCanvas.height);
+  const pixels = context.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+  return window.jsQR(pixels.data, pixels.width, pixels.height)?.data || "";
+}
+$("#qr-image").onchange = async event => {
+  const file = event.target.files[0];
+  const generation = readerGeneration;
+  if (!file) return;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },
-      audio: false,
+    const bitmap = await createImageBitmap(file);
+    let raw;
+    try { raw = decodeQr(bitmap, bitmap.width, bitmap.height); }
+    finally { bitmap.close(); }
+    if (generation === readerGeneration && reader.open && !acceptQr(raw))
+      checkinStatus.textContent = "この店舗のQRを読み取れませんでした。画像をご確認ください。";
+  } catch {
+    if (generation === readerGeneration && reader.open)
+      checkinStatus.textContent = "QR画像を開けませんでした。";
+  } finally {
+    event.target.value = "";
+  }
+};
+
+$("#scan-qr").onclick = async () => {
+  const generation = openReader("店頭のQRを読み取る");
+  $("#capture-qr").hidden = false;
+  checkinStatus.textContent = "QRをカメラに映すか、QR画像を選んでください。";
+  if (!navigator.mediaDevices?.getUserMedia) return;
+  try {
+    const camera = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } }, audio: false,
     });
+    if (!reader.open || generation !== readerGeneration) {
+      camera.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = camera;
     const video = $("#qr-camera");
-    video.srcObject = stream;
+    video.srcObject = camera;
     video.hidden = false;
-    $("#stop-camera").hidden = false;
     await video.play();
-    const detector = new BarcodeDetector({ formats: ["qr_code"] });
     async function scan() {
-      if (!stream) return;
-      try {
-        const codes = await detector.detect(video);
-        for (const code of codes) {
-          const u = new URL(code.rawValue);
-          if (
-            u.origin === "https://goengirl.com" &&
-            u.pathname === "/goen-map/store.html" &&
-            u.searchParams.get("id") === sid &&
-            /^#qr=[a-f0-9]{64}$/.test(u.hash)
-          ) {
-            qrToken = u.hash.slice(4);
-            stop();
-            $("#checkin-status").textContent =
-              "店頭QRを確認しました。チェックインボタンで確定してください。";
-            return;
-          }
-        }
-        scanTimer = setTimeout(scan, 350);
-      } catch {
-        stop();
-        $("#checkin-status").textContent =
-          "QRを読み取れません。標準カメラでお試しください。";
-      }
+      if (stream !== camera || generation !== readerGeneration) return;
+      if (video.readyState >= 2 && acceptQr(decodeQr(video, video.videoWidth, video.videoHeight))) return;
+      scanTimer = setTimeout(scan, 350);
     }
     scan();
   } catch {
+    if (generation !== readerGeneration) return;
     stop();
-    $("#checkin-status").textContent =
-      "カメラを利用できません。許可設定を確認してください。";
+    checkinStatus.textContent = "カメラを利用できません。QR画像を選ぶこともできます。";
   }
 };
 start();

@@ -115,17 +115,32 @@ export function renderVideos(target, videos, { inline = false } = {}) {
 function openStoreVideo(video, trigger) {
   const dialog = el("dialog", undefined, { class: "store-video-dialog", "aria-label": video.title });
   const close = el("button", "閉じる", { type: "button", autofocus: "" });
-  close.onclick = () => dialog.close();
-  dialog.append(close, el("h2", video.title));
-  if (video.description) dialog.append(el("p", video.description));
+  const toolbar = el("div", undefined, { class: "store-video-toolbar" });
+  toolbar.append(close);
+  dialog.append(toolbar);
   let player;
+  let frame;
+  const stop = () => {
+    if (player) {
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+      player = undefined;
+    }
+    frame?.remove();
+  };
+  close.onclick = () => {
+    stop();
+    dialog.close();
+  };
   if (video.provider === "youtube") {
     const url = new URL(video.videoUrl);
     url.searchParams.set("autoplay", "1");
-    dialog.append(el("iframe", undefined, {
+    frame = el("iframe", undefined, {
       src: url.href, title: video.title, allow: "autoplay; fullscreen; picture-in-picture",
       allowfullscreen: "", referrerpolicy: "strict-origin-when-cross-origin",
-    }));
+    });
+    dialog.append(frame);
   } else {
     player = el("video", undefined, {
       src: video.videoUrl, controls: "", playsinline: "", poster: video.thumbnailUrl || undefined,
@@ -142,7 +157,7 @@ function openStoreVideo(video, trigger) {
     dialog.append(player, status, fallback);
   }
   dialog.addEventListener("close", () => {
-    player?.pause();
+    stop();
     dialog.remove();
     trigger.focus();
   }, { once: true });
