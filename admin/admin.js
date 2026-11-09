@@ -1276,6 +1276,24 @@ function setupEventListeners() {
     }
   }
 
+  async function compactCompanyCharacterImage(src) {
+    if (!src.startsWith("data:image/") || src.length <= 90000) return src;
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    for (const maxSide of [640, 480, 320, 240, 160, 120]) {
+      const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const compact = canvas.toDataURL("image/webp", 0.82);
+      if (compact.length <= 90000) return compact;
+    }
+    throw new Error("公開用キャラクター画像を自動調整できませんでした。");
+  }
+
   // Handle File Upload from User PC
   if (panelFileInput) {
     panelFileInput.addEventListener("change", (e) => {
@@ -1667,7 +1685,7 @@ function setupEventListeners() {
       }
 
       // Validate / Fallback Panel Image
-      let charImg = panelImgDataInput.value;
+      let charImg = await compactCompanyCharacterImage(panelImgDataInput.value);
       if (!charImg) {
         // 画像未選択時はキャラクターに応じた公式立ち絵画像を自動補完
         if (charName.includes("みるく")) {
@@ -1892,7 +1910,13 @@ function setupEventListeners() {
       }
 
       editField.value = savedId;
-      store.save();
+      let cachedOnDevice = true;
+      try {
+        store.save();
+      } catch (error) {
+        if (error.name !== "QuotaExceededError") throw error;
+        cachedOnDevice = false;
+      }
       submitStatus.textContent = "店舗情報をクラウドに保存しています…";
       try {
         await companyLedgerRequest("/" + encodeURIComponent(savedId), "PUT", {
@@ -1903,7 +1927,9 @@ function setupEventListeners() {
         });
       } catch (error) {
         renderAll();
-        submitStatus.textContent = "この端末には保存しましたが、クラウド同期に失敗しました。 " + error.message;
+        submitStatus.textContent = (cachedOnDevice
+          ? "この端末には保存しましたが、クラウド同期に失敗しました。 "
+          : "クラウド保存を確認できませんでした。この画面から再試行してください。 ") + error.message;
         return;
       }
       if (uploadReference) {
