@@ -739,14 +739,24 @@ const store = new AdminStore();
 async function companyLedgerRequest(path = "", method = "GET", body) {
   const user = window.GoenFirebase?.auth?.currentUser;
   if (!user) throw new Error("管理者でログインしてください。");
-  const response = await fetch("/api/goen-map/admin/company-ledger" + path, {
-    method, cache: "no-store",
-    headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "店舗台帳を同期できませんでした。");
-  return result;
+  const token = await user.getIdToken();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch("/api/goen-map/admin/company-ledger" + path, {
+      method, cache: "no-store", signal: controller.signal,
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "店舗台帳を同期できませんでした。");
+    return result;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("通信がタイムアウトしました。同じ画面から再試行してください。");
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 async function loadCompanyLedger() {
   if (!window.GoenFirebase?.auth?.currentUser) return;
@@ -1618,7 +1628,7 @@ function setupEventListeners() {
   if (formCompany) {
     const submitStatus = document.getElementById("company-submit-status");
     async function submitCompany() {
-      submitStatus.textContent = "";
+      submitStatus.textContent = "入力内容を確認しています…";
       if (!validateCompanyForm()) {
         submitStatus.textContent = "入力欄の赤い案内をご確認ください。";
         return;
@@ -1628,7 +1638,10 @@ function setupEventListeners() {
       const uploadReference = reference?.selected();
       if (uploadReference) {
         try { reference.validate(); }
-        catch (error) { alert(error.message); return; }
+        catch (error) {
+          submitStatus.textContent = document.getElementById("company-reference-status")?.textContent || error.message;
+          return;
+        }
       }
       const editField = document.getElementById("company-edit-id");
       const editId = editField.value;
@@ -1914,7 +1927,9 @@ function setupEventListeners() {
     formCompany.addEventListener("submit", async event => {
       event.preventDefault();
       if (button.disabled) return;
+      const label = button.textContent;
       button.disabled = true;
+      button.textContent = "登録処理中…";
       try {
         await submitCompany();
       } catch (error) {
@@ -1924,6 +1939,7 @@ function setupEventListeners() {
           : "登録処理を完了できませんでした。 " + error.message;
       } finally {
         button.disabled = false;
+        button.textContent = label;
       }
     });
   }
