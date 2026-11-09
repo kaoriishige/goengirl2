@@ -12,12 +12,12 @@
       rel="stylesheet"
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
     />
-    <link rel="stylesheet" href="map.css?v=store-navigation" />
+    <link rel="stylesheet" href="map.css?v=visible-region-picker" />
     <script
       src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       defer
     ></script>
-    <script type="module" src="map.mjs?v=inline-routes"></script>
+    <script type="module" src="map.mjs?v=visible-region-picker"></script>
   </head>
   <body class="map-page walking-map">
     <header class="map-header">
@@ -28,6 +28,17 @@
     </header>
     <div class="map-toolbar"><button id="search-toggle" class="search-toggle" type="button" aria-expanded="false" aria-controls="search-controls">検索を表示する ▼</button><button id="locate" class="locate">◎ 現在地を表示</button></div>
     <div class="gps-feedback"><p id="gps-status" role="status">現在地を自動取得します。位置情報の確認が出たら許可してください。取得できない場合は「現在地を表示」で再試行できます。</p></div>
+    <section class="municipal-picker" aria-label="地域から店舗を探す">
+      <strong>地域から店舗を探す</strong>
+      <div class="municipal-fields">
+        <label>都県<select id="region"><option value="">都県を選択</option></select></label>
+        <label>市町村<select id="municipality" disabled><option value="">先に都県を選択</option></select></label>
+      </div>
+        <section id="municipal-stores" hidden aria-label="市町村の設置店・紹介店">
+          <p id="municipal-store-count" role="status"></p>
+          <div id="municipal-store-results"></div>
+        </section>
+    </section>
     <main>
       <section class="search-panel search-collapsed" aria-label="現在地マップの操作">
         <div id="search-controls" hidden>
@@ -50,19 +61,11 @@
               <option value="landmark">公共・観光施設</option>
             </select></label
           ><label
-            >都県<select id="region">
-              <option value="">すべての地域</option>
-            </select></label
-          ><label>市町村<select id="municipality" disabled><option value="">先に都県を選択</option></select></label><label
             >業種<select id="category">
               <option value="">すべて</option>
             </select></label
           >
         </div>
-        <section id="municipal-stores" hidden aria-label="市町村の設置店・紹介店">
-          <p id="municipal-store-count" role="status"></p>
-          <div id="municipal-store-results"></div>
-        </section>
         <details class="address-search"><summary>住所から探す</summary>
           <form id="address-form"><label class="sr-only" for="address">検索する住所</label><input id="address" type="search" placeholder="例：栃木県那須塩原市共墾社" maxlength="200" /><button id="address-submit">住所検索</button></form>
           <p class="address-note">入力した住所を国土地理院へ送信して検索します。</p>

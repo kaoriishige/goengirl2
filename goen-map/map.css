@@ -573,3 +573,8 @@ dialog img {
 #municipal-store-results button { width: 100%; text-align: left; overflow-wrap: anywhere; }
 #municipal-store-results small { display: block; font-size: 0.85em; }
 .store-preview a + a { margin-inline-start: 8px; }
+
+.municipal-picker { padding: 8px 12px; background: #fffaf2; }
+.municipal-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.municipal-fields select { display: block; width: 100%; min-width: 0; }
+#municipal-store-results { max-height: 120px; overflow: auto; }

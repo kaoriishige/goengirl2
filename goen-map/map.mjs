@@ -291,7 +291,7 @@ function filter() {
         setGpsState("タップして現在地へ");
         lookupVersion++;
         addressController?.abort();
-        searchToggle.click();
+        if (searchToggle.getAttribute("aria-expanded") === "true") searchToggle.click();
         map?.flyTo({ center: [store.longitude, store.latitude], zoom: 17 });
         preview(store);
       });
@@ -579,9 +579,7 @@ const searchToggle=document.querySelector("#search-toggle");searchToggle.addEven
   $(".store-list").open=false;
   $("#search").value="";
   $("#store-type").value="";
-  $("#region").value="";
   $("#category").value="";
-  municipality="";
   refreshMunicipalities();
   cityButtons();
   filter();
