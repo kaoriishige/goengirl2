@@ -2907,7 +2907,7 @@ function findSpotInAllLocalStorage(spotId) {
         });
       }
       const spotAssets = filterDummySpotAssets(window.GoenSpotPhotos.collect({ ...s, assets: collectedAssets }));
-      const entrancePhoto = window.GoenSpotPhotos.source(s.map_entrance_photo?.url);
+      const entrancePhoto = window.GoenSpotPhotos.source(s.map_entrance_photo);
       const availablePhotoCount = spotAssets.filter(ast => window.GoenSpotPhotos.source(ast)).length;
       const missingPhotoCount = spotAssets.length - availablePhotoCount;
 
@@ -2959,16 +2959,15 @@ function findSpotInAllLocalStorage(spotId) {
                 </div>
               </div>
 
-              ${entrancePhoto ? `
-              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:16px;">
+              <div id="goen-entrance-photo" ${entrancePhoto ? '' : 'hidden'} style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:16px;">
                 <strong>店舗の正面入口写真（GO!!縁マップ掲載用）</strong>
                 <button type="button" style="display:block;max-width:100%;padding:0;margin-top:8px;border:0;background:none;cursor:zoom-in;"
                   onclick="window.previewSpotPhotoModal(this.querySelector('img').src, '店舗の正面入口写真', '')">
-                  <img src="${escapeHtmlSafe(entrancePhoto)}" alt="店舗の正面入口写真を拡大" style="display:block;width:360px;max-width:100%;height:auto;"
+                  <img ${entrancePhoto ? `src="${escapeHtmlSafe(entrancePhoto)}"` : ''} alt="店舗の正面入口写真を拡大" style="display:block;width:360px;max-width:100%;height:auto;"
                     onerror="this.closest('button').hidden=true; this.closest('button').style.display='none'; this.closest('button').nextElementSibling.hidden=false;">
                 </button>
                 <p hidden>正面入口写真を読み込めませんでした。</p>
-              </div>` : ''}
+              </div>
 
               <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
               <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
@@ -3151,6 +3150,21 @@ function findSpotInAllLocalStorage(spotId) {
           </div>
         </div>
       `;
+
+      const entranceSection = modalArea.querySelector("#goen-entrance-photo");
+      if (!entrancePhoto && entranceSection && s.spot_id) {
+        const db = window.GoenFirebase?.db ||
+          (typeof firebase !== "undefined" ? firebase.firestore?.() : null);
+        db?.collection("shared_network_spots").doc(s.spot_id).get({ source: "server" })
+          .then(snapshot => {
+            if (!entranceSection.isConnected || !snapshot.exists) return;
+            const url = window.GoenSpotPhotos.source(snapshot.data().map_entrance_photo);
+            if (!url) return;
+            entranceSection.querySelector("img").src = url;
+            entranceSection.hidden = false;
+          })
+          .catch(error => console.warn("正面入口写真の取得に失敗しました", error));
+      }
 
       // 🛡️【写真即時復元フォールバック】もし写真データ（dataUrl）が未ロード状態の場合、Firestore個別ドキュメントから直接写真を取得して自動更新
       const hasAnyValidPhoto = availablePhotoCount > 0;
