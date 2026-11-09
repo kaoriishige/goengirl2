@@ -23,3 +23,17 @@ body{background:radial-gradient(circle at 0 15%,#fff0cd 0,transparent 34%),radia
 .map-logo-heading{margin:0 0 12px}.map-logo-heading img{display:block;width:250px;max-width:65vw;height:auto;border-radius:12px}
 
 @media(max-width:650px){#member-map-frame{height:75dvh;min-height:420px}}
+
+.member-map-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+body.member-map-expanded { overflow: hidden; }
+#view-map.map-expanded {
+ position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+ background: #f5faf7; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+#view-map.map-expanded .view-heading { margin: 0; padding: 8px 12px; }
+#view-map.map-expanded .view-heading > div:first-child,
+#view-map.map-expanded .member-map-actions a,
+#view-map.map-expanded > .hint { display: none; }
+#view-map.map-expanded #member-map-frame {
+ flex: 1; height: auto; min-height: 0; border: 0; border-radius: 0;
+}

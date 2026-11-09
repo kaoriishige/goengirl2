@@ -96,6 +96,7 @@ function showView(){
  const old=currentView;currentView=target;
  for(const section of document.querySelectorAll(".app-view"))section.hidden=section.id!=="view-"+target;
  for(const a of document.querySelectorAll(".app-bottom a")){if(a.hash==="#"+target)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
+ if(old==="map"&&target!=="map")setMemberMapExpanded(false);
  const frame=$("#member-map-frame");if(target==="map"&&frame.getAttribute("src")!=="../goen-map/")frame.src="../goen-map/";else if(old==="map"&&target!=="map")frame.src="about:blank";
  if(target==="hiroba")loadCommunity();
  if(["home","profile","wallpaper","checkin"].includes(target))refreshRewards();
@@ -225,3 +226,21 @@ async function setupAuth(){
 }
 setupAuth();
 if(new URLSearchParams(location.search).get("checkout")==="success")notice("支払い結果を確認しています。会員ランクが反映されるまで少し待って「契約状況を再確認」を押してください。");
+
+function setMemberMapExpanded(expanded) {
+ const view = $("#view-map");
+ const button = $("#member-map-expand");
+ view.classList.toggle("map-expanded", expanded);
+ document.body.classList.toggle("member-map-expanded", expanded);
+ button.setAttribute("aria-pressed", String(expanded));
+ button.textContent = expanded ? "元の表示に戻す" : "マップを拡大";
+}
+$("#member-map-expand").addEventListener("click", event => {
+ setMemberMapExpanded(event.currentTarget.getAttribute("aria-pressed") !== "true");
+});
+document.addEventListener("keydown", event => {
+ if (event.key === "Escape" && $("#view-map").classList.contains("map-expanded")) {
+  setMemberMapExpanded(false);
+  $("#member-map-expand").focus();
+ }
+});
