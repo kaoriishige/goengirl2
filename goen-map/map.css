@@ -558,3 +558,13 @@ dialog img {
 .oshi-videos .video-grid article h3 { margin-top: 0; }
 .oshi-videos .video-grid article button { display: block; margin-top: 8px; }
 .oshi-videos .video-grid video { display: block; }
+
+.inline-video-preview { position: relative; }
+.oshi-videos .inline-video-preview button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+.oshi-videos .inline-video-preview button[hidden] { display: none; }

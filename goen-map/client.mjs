@@ -47,7 +47,6 @@ export function renderVideos(target, videos, { inline = false } = {}) {
     if (inline && v.provider !== "youtube") {
       const video = el("video", undefined, {
         src: v.videoUrl,
-        controls: "",
         playsinline: "",
         preload: "none",
         "aria-label": v.title,
@@ -56,9 +55,35 @@ export function renderVideos(target, videos, { inline = false } = {}) {
       const fallback = el("a", "再生できない場合は別画面で開く", {
         href: v.videoUrl, target: "_blank", rel: "noopener noreferrer",
       });
+      const preview = el("div", undefined, { class: "inline-video-preview" });
+      const play = el("button", "▶ 再生", { type: "button", "aria-label": v.title + "を再生" });
+      const status = el("p", "", { role: "status" });
+      let timer;
+      const failed = () => {
+        clearTimeout(timer);
+        play.disabled = false;
+        play.textContent = "▶ 再試行";
+        status.textContent = "動画を読み込めませんでした。再試行するか、別画面でお試しください。";
+        fallback.hidden = false;
+      };
       fallback.hidden = true;
-      video.addEventListener("error", () => { fallback.hidden = false; });
-      card.append(video, fallback);
+      video.addEventListener("error", failed);
+      video.addEventListener("playing", () => {
+        clearTimeout(timer);
+        video.controls = true;
+        play.hidden = true;
+        status.textContent = "";
+        fallback.hidden = true;
+      });
+      play.addEventListener("click", () => {
+        play.disabled = true;
+        status.textContent = "動画を読み込んでいます…";
+        if (video.error) video.load();
+        timer = setTimeout(failed, 15000);
+        video.play().catch(failed);
+      });
+      preview.append(video, play);
+      card.append(preview, status, fallback);
       if (v.description) card.append(el("p", v.description));
       target.append(card);
       continue;
