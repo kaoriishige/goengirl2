@@ -587,3 +587,22 @@ const searchToggle=document.querySelector("#search-toggle");searchToggle.addEven
 
 // Request the current location on entry, including Safari without Permissions API support.
 if(!document.hidden)$("#locate").click();
+
+const fullscreenButton = $("#map-fullscreen");
+function setMapFullscreen(expanded) {
+  document.body.classList.toggle("map-fullscreen", expanded);
+  fullscreenButton.setAttribute("aria-pressed", String(expanded));
+  fullscreenButton.textContent = expanded ? "元に戻す" : "⛶ 全画面";
+  if (window.parent !== window)
+    window.parent.postMessage({ type: "goen-map-fullscreen", expanded }, location.origin);
+  requestAnimationFrame(() => map?.resize());
+}
+fullscreenButton.addEventListener("click", () => {
+  setMapFullscreen(fullscreenButton.getAttribute("aria-pressed") !== "true");
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("map-fullscreen")) {
+    setMapFullscreen(false);
+    fullscreenButton.focus();
+  }
+});

@@ -12,12 +12,12 @@
       rel="stylesheet"
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
     />
-    <link rel="stylesheet" href="map.css?v=visible-region-picker" />
+    <link rel="stylesheet" href="map.css?v=map-fullscreen" />
     <script
       src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       defer
     ></script>
-    <script type="module" src="map.mjs?v=visible-region-picker"></script>
+    <script type="module" src="map.mjs?v=map-fullscreen"></script>
   </head>
   <body class="map-page walking-map">
     <header class="map-header">
@@ -79,7 +79,10 @@
         <p id="route-status" role="status"></p>
         <button id="route-stop" type="button">ルートを終了</button>
       </section>
-      <div id="map" aria-label="GO!!縁マップの実地図"></div>
+      <div class="map-viewport">
+        <div id="map" aria-label="GO!!縁マップの実地図"></div>
+        <button id="map-fullscreen" type="button" aria-controls="map" aria-pressed="false">⛶ 全画面</button>
+      </div>
 
       <aside
         id="store-preview"

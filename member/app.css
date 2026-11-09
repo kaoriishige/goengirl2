@@ -30,9 +30,7 @@ body.member-map-expanded { overflow: hidden; }
  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
  background: #f5faf7; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
-#view-map.map-expanded .view-heading { margin: 0; padding: 8px 12px; }
-#view-map.map-expanded .view-heading > div:first-child,
-#view-map.map-expanded .member-map-actions a,
+#view-map.map-expanded .view-heading,
 #view-map.map-expanded > .hint { display: none; }
 #view-map.map-expanded #member-map-frame {
  flex: 1; height: auto; min-height: 0; border: 0; border-radius: 0;
