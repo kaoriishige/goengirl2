@@ -1,4 +1,4 @@
-import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=inline-playback";
+import { api, el, image, renderVideos, pointsLabel } from "./client.mjs?v=video-gallery";
 const $ = (s) => document.querySelector(s),
   sid = new URLSearchParams(location.search).get("id");
 let store,

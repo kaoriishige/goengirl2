@@ -44,47 +44,15 @@ export function renderVideos(target, videos, { inline = false } = {}) {
     const card = el("article"),
       heading = el("h3", v.title);
     card.append(heading);
-    if (inline && v.provider !== "youtube") {
-      const video = el("video", undefined, {
-        src: v.videoUrl,
-        playsinline: "",
-        preload: "none",
-        "aria-label": v.title,
-        ...(v.thumbnailUrl ? { poster: v.thumbnailUrl } : {}),
+    if (inline) {
+      target.classList.add("store-video-gallery");
+      const open = el("button", undefined, {
+        type: "button", class: "store-video-thumb", "aria-label": v.title + "を拡大して再生",
       });
-      const fallback = el("a", "再生できない場合は別画面で開く", {
-        href: v.videoUrl, target: "_blank", rel: "noopener noreferrer",
-      });
-      const preview = el("div", undefined, { class: "inline-video-preview" });
-      const play = el("button", "▶ 再生", { type: "button", "aria-label": v.title + "を再生" });
-      const status = el("p", "", { role: "status" });
-      let timer;
-      const failed = () => {
-        clearTimeout(timer);
-        play.disabled = false;
-        play.textContent = "▶ 再試行";
-        status.textContent = "動画を読み込めませんでした。再試行するか、別画面でお試しください。";
-        fallback.hidden = false;
-      };
-      fallback.hidden = true;
-      video.addEventListener("error", failed);
-      video.addEventListener("playing", () => {
-        clearTimeout(timer);
-        video.controls = true;
-        play.hidden = true;
-        status.textContent = "";
-        fallback.hidden = true;
-      });
-      play.addEventListener("click", () => {
-        play.disabled = true;
-        status.textContent = "動画を読み込んでいます…";
-        if (video.error) video.load();
-        timer = setTimeout(failed, 15000);
-        video.play().catch(failed);
-      });
-      preview.append(video, play);
-      card.append(preview, status, fallback);
-      if (v.description) card.append(el("p", v.description));
+      if (v.thumbnailUrl) open.append(image(v.thumbnailUrl, ""));
+      open.append(el("span", "▶", { "aria-hidden": "true" }));
+      open.onclick = () => openStoreVideo(v, open);
+      card.prepend(open);
       target.append(card);
       continue;
     }
@@ -142,4 +110,43 @@ export function renderVideos(target, videos, { inline = false } = {}) {
     );
     target.append(card);
   }
+}
+
+function openStoreVideo(video, trigger) {
+  const dialog = el("dialog", undefined, { class: "store-video-dialog", "aria-label": video.title });
+  const close = el("button", "閉じる", { type: "button", autofocus: "" });
+  close.onclick = () => dialog.close();
+  dialog.append(close, el("h2", video.title));
+  if (video.description) dialog.append(el("p", video.description));
+  let player;
+  if (video.provider === "youtube") {
+    const url = new URL(video.videoUrl);
+    url.searchParams.set("autoplay", "1");
+    dialog.append(el("iframe", undefined, {
+      src: url.href, title: video.title, allow: "autoplay; fullscreen; picture-in-picture",
+      allowfullscreen: "", referrerpolicy: "strict-origin-when-cross-origin",
+    }));
+  } else {
+    player = el("video", undefined, {
+      src: video.videoUrl, controls: "", playsinline: "", poster: video.thumbnailUrl || undefined,
+    });
+    const status = el("p", "", { role: "status" });
+    const fallback = el("a", "別画面で動画を開く", {
+      href: video.videoUrl, target: "_blank", rel: "noopener noreferrer",
+    });
+    fallback.hidden = true;
+    player.addEventListener("error", () => {
+      status.textContent = "動画を読み込めませんでした。";
+      fallback.hidden = false;
+    });
+    dialog.append(player, status, fallback);
+  }
+  dialog.addEventListener("close", () => {
+    player?.pause();
+    dialog.remove();
+    trigger.focus();
+  }, { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  player?.play().catch(() => {});
 }
