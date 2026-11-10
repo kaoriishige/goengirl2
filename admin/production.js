@@ -12,11 +12,11 @@ const currentStore=()=>stores.find(store=>store.id===$('store').value);const cha
 function changed(){intent=crypto.randomUUID();}
 function showSource(){const source=currentStore();$('photos').replaceChildren();$('scenes').replaceChildren();$('save').disabled=true;$('build').disabled=!source;$('store-info').replaceChildren();if(!source)return;$('hashtags').value='';$('hook').value=source.name+'をご案内';$('caption').value=source.name+'を、ご縁ガールのキャラクターがご紹介します。';$('store-info').append(node('p',source.address),node('p','① データ元：'+(source.origin==='manual'?'手動入力 / 非公開保存':'紹介先台帳 / '+(source.origin||'shared_network_spots'))+' / 店舗ID：'+source.id+' / 閲覧可能写真：'+source.photos.length+'枚'),node('p','登録時の紹介元：'+(source.sourceStoreName||'未登録')+' / 企業ID：'+(source.sourceCompanyId||'未登録')),node('p','登録要望：'+(source.videoWish||'未登録')),node('p','特徴：'+source.features.join(' / ')),node('p',source.consented?'画像・URL利用許諾：登録あり':'画像・URL利用許諾を確認してください','hint'));
  renderLinks();$('openai-script').disabled=!session?.scriptEnabled;source.photos.forEach((photo,index)=>{const label=node('label',undefined,'photo'),check=document.createElement('input');check.type='checkbox';check.value=photo.id;check.checked=index===0;check.addEventListener('change',()=>{changed();$('save').disabled=true;});const img=document.createElement('img');img.src=photo.previewUrl||photo.url;img.alt=photo.caption||'店舗写真';label.append(check,img,node('span',photo.caption||'写真'+(index+1)));$('photos').append(label);});changed();}
-function scenes(){const source=currentStore(),photos=photoIds(),actors=characters(),mode=$('mode').value;if(!source||!actors.length||photos.length<(mode==='40s'?4:1))throw Error('店舗・出演者・必要枚数の写真を選択してください');if(mode==='40s'&&source.origin!=='manual'&&source.features.length<2)throw Error('40秒の台本には登録済みの特徴が2項目以上必要です');$('scenes').replaceChildren();
+function scenes(manual=false){const source=currentStore(),photos=photoIds(),actors=characters(),mode=$('mode').value;if(!source||!actors.length||photos.length<(mode==='40s'?4:1))throw Error('店舗・出演者・必要枚数の写真を選択してください');if(mode==='40s'&&source.origin!=='manual'&&source.features.length<2)throw Error('40秒の台本には登録済みの特徴が2項目以上必要です');$('scenes').replaceChildren();
  const count=mode==='40s'?4:1;for(let index=0;index<count;index++){const card=node('div',undefined,'scene');card.dataset.index=index;card.append(node('h3','シーン'+(index+1)+'（'+(mode==='40s'?10:5)+'秒）'));
- const titleLabel=node('label','見出し'),title=document.createElement('input');title.className='scene-title';title.maxLength=60;title.value=index===0?source.name:index===count-1?'素敵なご縁を':'お店の魅力';titleLabel.append(title);card.append(titleLabel);
+ const titleLabel=node('label','見出し'),title=document.createElement('input');title.className='scene-title';title.maxLength=60;title.value=manual?'':index===0?source.name:index===count-1?'素敵なご縁を':'お店の魅力';titleLabel.append(title);card.append(titleLabel);
  const imageLabel=node('label','使用する写真'),image=document.createElement('select');image.className='scene-photo';photos.forEach((id,i)=>{const option=node('option','写真'+(i+1));option.value=i;image.append(option);});image.value=Math.min(index,photos.length-1);imageLabel.append(image);card.append(imageLabel);
- const lines=count===1?actors:[index===count-1?actors.at(-1):actors[0]];lines.forEach(id=>{const label=node('label',id==='karino-milk'?'狩野みるくの台詞':'モーちゃんの台詞'),text=document.createElement('textarea');text.dataset.character=id;text.maxLength=120;text.rows=2;text.value=count===1?(id==='karino-milk'?'みるくです！':'もーちゃんだよ、よろしくもん！'):index===0?source.name+'をご紹介します。':index===count-1?'みんなも素敵なご縁を見つけてね！':(source.features[index-1]||'').slice(0,100);label.append(text);card.append(label);});$('scenes').append(card);
+ const lines=count===1?actors:[index===count-1?actors.at(-1):actors[0]];lines.forEach(id=>{const label=node('label',id==='karino-milk'?'狩野みるくの台詞':'モーちゃんの台詞'),text=document.createElement('textarea');text.dataset.character=id;text.maxLength=120;text.rows=2;text.value=manual?'':count===1?(id==='karino-milk'?'みるくです！':'もーちゃんだよ、よろしくもん！'):index===0?source.name+'をご紹介します。':index===count-1?'みんなも素敵なご縁を見つけてね！':(source.features[index-1]||'').slice(0,100);label.append(text);card.append(label);});$('scenes').append(card);
  }$('save').disabled=session?.workflowMode!=='stage-review';changed();}
 function sceneInput(){return [...document.querySelectorAll('#scenes .scene')].map(card=>({title:card.querySelector('.scene-title').value,imageIndex:Number(card.querySelector('.scene-photo').value),duration:$('mode').value==='40s'?10:5,dialogue:[...card.querySelectorAll('textarea')].map(t=>({characterId:t.dataset.character,text:t.value}))}));}
 async function refresh(){const result=await call('/jobs');$('jobs').replaceChildren();for(const job of result.jobs){const button=node('button',(job.deliveryKind==='self'?'自社動画':job.deliveryKind==='referral'?'他店紹介動画':'既存案件')+' ｜ '+job.name+' / '+(statusNames[job.status]||job.status));button.type='button';if(job.id===selectedJob?.id)button.classList.add('selected');button.onclick=()=>loadJob(job.id).catch(error);$('jobs').append(button);}if(selectedJob)await loadJob(selectedJob.id,false);}
@@ -48,6 +48,7 @@ function showJob(job){const container=$('job-detail');container.replaceChildren(
  if(job.deliveryReady){const final=node('a','承認済みの本納品動画を保存','download primary');final.href=BASE+'/jobs/'+job.id+'/media/delivery.mp4';final.download='delivery.mp4';container.append(final);const social=node('a','承認したキャプション・ハッシュタグを保存','download');social.href=BASE+'/jobs/'+job.id+'/media/caption.txt';social.download='caption.txt';container.append(social);}}
 }
 let receivedProductionRequest;
+let productionMode='manual';
 let requestPhotoFiles=[];
 async function showReceivedRequest() {
  const query=new URLSearchParams(location.search),shop=query.get('shop'),requestId=query.get('request');
@@ -117,13 +118,14 @@ async function showReceivedRequest() {
   const source=stores.find(item=>item.id===match.shopId);
   if(source){$('store').value=source.id;showSource();}
   const automatic=node('button','自動制作：写真から台本を作る');
-  const manual=node('button','写真を追加して制作に使う');
+  const manual=node('button','手動制作：写真・台詞を自分で選ぶ');
   automatic.type=manual.type='button';
   const result=node('p','','hint');
   result.setAttribute('role','status');
   automatic.onclick=()=>{
    result.textContent='';
-   if(receivedFiles.length){manual.click();return;}
+   productionMode='automatic';
+   if(receivedFiles.length){prepareRequestPhotos();return;}
    try{
     const selected=currentStore()||source;
     if(!selected||!selected.photos.length)
@@ -137,13 +139,15 @@ async function showReceivedRequest() {
     $('scenes').scrollIntoView({behavior:'smooth',block:'start'});
    }catch(e){result.textContent=e.message;}
   };
-  manual.onclick=()=>{
+  manual.onclick=()=>{productionMode='manual';prepareRequestPhotos();};
+  function prepareRequestPhotos(){
+   $('manual-save').textContent=productionMode==='automatic'?'写真を保存して台本の下書きを作る':'写真を保存して手動編集へ';
    section.append($('manual-input'));
    $('manual-input').open=true;
    requestPhotoFiles=receivedFiles.slice(0,5);
    if(requestPhotoFiles.length&&!$('manual-photos').files.length){
     renderManualPhotoPreviews(requestPhotoFiles);
-    $('manual-status').textContent='依頼の写真'+requestPhotoFiles.length+'枚を選択しました。利用権限を確認し、「写真を保存して台本編集へ」を押してください。';
+    $('manual-status').textContent='依頼の写真'+requestPhotoFiles.length+'枚を選択しました。利用権限を確認し、下の保存ボタンを押してください。';
    }
    $('manual-input').scrollIntoView({behavior:'smooth',block:'start'});
    $('manual-name').focus({preventScroll:true});
@@ -175,11 +179,12 @@ $('manual-save').onclick=async()=>{const button=$('manual-save');button.disabled
 }
 $('manual-status').textContent='写真を保存し、制作素材として選択しました。';
 if(characters().length){
- scenes();
+ scenes(productionMode==='manual');
+ $('manual-status').textContent=productionMode==='automatic'?'依頼写真から台本の下書きを作りました。':'写真を保存しました。場面ごとの見出し・写真・台詞を入力してください。';
  $('scenes').scrollIntoView({behavior:'smooth',block:'start'});
 }else $('store-info').scrollIntoView({behavior:'smooth'});}catch(e){error(e);$('manual-status').textContent='保存が完了していません。表示されたエラーを確認して再試行してください。';}finally{button.disabled=!session?.manualInputEnabled;}};
 $('auto-scan').onclick=async()=>{const b=$('auto-scan');b.disabled=true;try{const result=await call('/automation/preview');$('auto-result').replaceChildren();for(const item of result.items){$('auto-result').append(node('p',item.name+'：'+(item.status==='ready'?'制作可能 / 映像見積 $'+item.estimatedUsd.toFixed(2):item.status==='existing'?'既存の制作があります：'+(statusNames[item.jobStatus]||item.jobStatus||'確認してください'):item.reason||item.status)));}if(!result.items.length)$('auto-result').append(node('p','対象店舗がありません'));}catch(e){error(e);}finally{b.disabled=false;}};
-$('store').onchange=showSource;$('mode').onchange=()=>{changed();$('save').disabled=true;};$('build').onclick=()=>{try{scenes();}catch(e){error(e);}};$('refresh').onclick=()=>refresh().catch(error);$('save').onclick=async()=>{const button=$('save');button.disabled=true;try{const source=currentStore();if(!source)throw Error('店舗を選択してください');const result=await call('/jobs',{method:'POST',body:{intentId:intent,deliveryKind:$('delivery-kind').value,sourceLinkId:$('source-link').value||undefined,hashtags:$('hashtags').value.trim()?$('hashtags').value.trim().split(/\s+/):undefined,spotId:source.id,mode:$('mode').value,photoIds:photoIds(),characterIds:characters(),scenes:sceneInput(),hook:$('hook').value,caption:$('caption').value,edition:$('edition').value}});selectedJob=result.job;showJob(selectedJob);await refresh();}catch(e){error(e);}finally{button.disabled=false;}};
+$('store').onchange=showSource;$('mode').onchange=()=>{changed();$('save').disabled=true;};$('build').onclick=()=>{try{scenes(false);}catch(e){error(e);}};$('refresh').onclick=()=>refresh().catch(error);$('save').onclick=async()=>{const button=$('save');button.disabled=true;try{const source=currentStore();if(!source)throw Error('店舗を選択してください');const result=await call('/jobs',{method:'POST',body:{intentId:intent,deliveryKind:$('delivery-kind').value,sourceLinkId:$('source-link').value||undefined,hashtags:$('hashtags').value.trim()?$('hashtags').value.trim().split(/\s+/):undefined,spotId:source.id,mode:$('mode').value,photoIds:photoIds(),characterIds:characters(),scenes:sceneInput(),hook:$('hook').value,caption:$('caption').value,edition:$('edition').value}});selectedJob=result.job;showJob(selectedJob);await refresh();}catch(e){error(e);}finally{button.disabled=false;}};
 for(const id of ['edition','hook','caption','hashtags','scenes'])$(id).addEventListener('input',changed);for(const checkbox of document.querySelectorAll('input[name=character]'))checkbox.addEventListener('change',()=>{$('save').disabled=true;changed();});
 const auth=window.GoenFirebase?.auth;if(auth)auth.onAuthStateChanged(user=>{if(user){showReceivedRequest();initialize().catch(error);}else $('connection').textContent='管理者ログインが必要です。管理者ログイン画面から入り直してください。';});else error(Error('Firebase認証を読み込めません'));
 
