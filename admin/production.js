@@ -87,17 +87,24 @@ async function showReceivedRequest() {
     const path='/api/goen-map/admin/stores/'+encodeURIComponent(shop)+'/production-requests/'+encodeURIComponent(requestId)+'/photo/'+photo.slot;
     try{
      const response=await fetch(path,{headers,cache:'no-store'});
-     if(!response.ok)throw Error('画像の取得に失敗しました');
+     if(!response.ok){
+      const failure=await response.json().catch(()=>({}));
+      throw Error('写真を取得できません（'+response.status+'）'+(failure.error?'：'+failure.error:''));
+     }
      const blob=await response.blob();
      receivedFiles.push(new File([blob],photo.fileName,{type:'image/jpeg'}));
      const img=node('img');img.alt=photo.fileName;img.style.cssText='display:block;max-width:100%;max-height:180px;object-fit:contain';
      const imageUrl=URL.createObjectURL(blob);
      img.addEventListener('load',()=>URL.revokeObjectURL(imageUrl),{once:true});
+     img.addEventListener('error',()=>{
+      URL.revokeObjectURL(imageUrl);
+      item.append(node('p','画像を表示できませんでした。','hint'));
+     },{once:true});
      img.src=imageUrl;item.append(img);
     }catch(e){item.append(node('p',e.message,'hint'));}
    }
    content.append(photos);
-   if(receivedFiles.length<req.images.length)content.append(node('p','画像本体が届いていない写真は、元画像を追加してください。','hint'));
+   if(req.images.some(photo=>!photo.photoSaved))content.append(node('p','画像本体が届いていない写真は、元画像を追加してください。','hint'));
   }
   $('delivery-kind').value='self';
   $('company-id').value=match.shopId;
@@ -145,7 +152,10 @@ async function showReceivedRequest() {
   content.append(actions);
  }catch(e){content.textContent=e.message;}
 }
-async function initialize(){session=await call('/session');$('manual-save').disabled=!session.manualInputEnabled;$('manual-status').textContent=session.manualInputEnabled?'手動入力に対応しています。写真は非公開で保存します。':'制作APIの更新待ちです。手動入力機能はまだ本番で利用できません。';$('connection').textContent='管理者: '+session.email+' / '+session.model+' '+session.resolution+' / '+(session.paidEnabled?'制作ワーカー接続済み':'準備・閲覧モード')+(session.budgetMode==='test'?' / 今回の本番テスト総枠 $'+session.testBudgetUsd+'（動画・台本の予約額合算、月次更新なし）':' / 月間予算上限 $'+session.monthlyCap)+' / 残り予約枠 $'+Number(session.budgetRemainingUsd??session.activeBudgetCap??session.monthlyCap).toFixed(2)+' / 1本上限 $'+(session.maxJobBudgetUsd||3);$('auto-status').textContent='工程ごとの承認モードです。対象確認は資料を調べるだけで、制作・課金は始まりません。';$('auto-scan').disabled=session.workflowMode!=='stage-review';if(session.workflowMode!=='stage-review')$('connection').textContent+=' / 制作API更新待ち：新しい制作操作は停止しています';sourceLinks=session.workflowMode==='stage-review'?(await call('/source-links')).links:[];loadLocalRequests();const data=await call('/stores');stores=data.stores;$('store').replaceChildren(node('option','店舗を選択してください'));$('store').firstChild.value='';for(const source of stores){const option=node('option',source.name);option.value=source.id;$('store').append(option);}$('store').disabled=false;await showReceivedRequest();await refresh();clearInterval(poll);poll=setInterval(()=>{if(selectedJob)loadJob(selectedJob.id,false).catch(error);},5000);}
+async function initialize(){session=await call('/session');$('manual-save').disabled=!session.manualInputEnabled;$('manual-status').textContent=session.manualInputEnabled?'手動入力に対応しています。写真は非公開で保存します。':'制作APIの更新待ちです。手動入力機能はまだ本番で利用できません。';$('connection').textContent='管理者: '+session.email+' / '+session.model+' '+session.resolution+' / '+(session.paidEnabled?'制作ワーカー接続済み':'準備・閲覧モード')+(session.budgetMode==='test'?' / 今回の本番テスト総枠 $'+session.testBudgetUsd+'（動画・台本の予約額合算、月次更新なし）':' / 月間予算上限 $'+session.monthlyCap)+' / 残り予約枠 $'+Number(session.budgetRemainingUsd??session.activeBudgetCap??session.monthlyCap).toFixed(2)+' / 1本上限 $'+(session.maxJobBudgetUsd||3);$('auto-status').textContent='工程ごとの承認モードです。対象確認は資料を調べるだけで、制作・課金は始まりません。';$('auto-scan').disabled=session.workflowMode!=='stage-review';if(session.workflowMode!=='stage-review')$('connection').textContent+=' / 制作API更新待ち：新しい制作操作は停止しています';sourceLinks=session.workflowMode==='stage-review'?(await call('/source-links')).links:[];loadLocalRequests();const data=await call('/stores');stores=data.stores;$('store').replaceChildren(node('option','店舗を選択してください'));$('store').firstChild.value='';for(const source of stores){const option=node('option',source.name);option.value=source.id;$('store').append(option);}$('store').disabled=false;
+ const source=stores.find(item=>item.id===receivedProductionRequest?.shopId);
+ if(source&&!currentStore()){$('store').value=source.id;showSource();}
+ await refresh();clearInterval(poll);poll=setInterval(()=>{if(selectedJob)loadJob(selectedJob.id,false).catch(error);},5000);}
 function renderLinks(){const selected=$('source-link').value;$('source-link').replaceChildren(node('option','照合なし'));$('source-link').firstChild.value='';for(const link of sourceLinks.filter(x=>x.spotId===currentStore()?.id)){const o=node('option',link.companyName+' / '+link.requestId);o.value=link.id;$('source-link').append(o);}if(sourceLinks.some(x=>x.id===selected&&x.spotId===currentStore()?.id))$('source-link').value=selected;}
 function loadLocalRequests(){try{const db=JSON.parse(localStorage.getItem('goen_girl_video_production_db_v1')||'{}');localRequests=Array.isArray(db.requests)?db.requests:[];}catch{localRequests=[];}$('local-request').replaceChildren(node('option','選択または下にIDを入力'));$('local-request').firstChild.value='';localRequests.forEach((r,i)=>{const o=node('option',(r.store_name||r.store_id||'店舗')+' / '+(r.theme||r.id));o.value=String(i);$('local-request').append(o);});}
 $('local-request').onchange=()=>{const r=localRequests[Number($('local-request').value)];if($('local-request').value===''||!r)return;$('company-id').value=r.store_id||'';$('company-name').value=r.store_name||'';$('request-id').value=r.id||'';$('request-wish').value=[r.theme,r.appeal_points].filter(Boolean).join(' / ');$('link-status').textContent='端末内の依頼を読み込みました。写真ファイル名はクラウドの写真として扱いません。';$('link-confirm').checked=false;};
@@ -170,7 +180,7 @@ if(characters().length){
 $('auto-scan').onclick=async()=>{const b=$('auto-scan');b.disabled=true;try{const result=await call('/automation/preview');$('auto-result').replaceChildren();for(const item of result.items){$('auto-result').append(node('p',item.name+'：'+(item.status==='ready'?'制作可能 / 映像見積 $'+item.estimatedUsd.toFixed(2):item.status==='existing'?'既存の制作があります：'+(statusNames[item.jobStatus]||item.jobStatus||'確認してください'):item.reason||item.status)));}if(!result.items.length)$('auto-result').append(node('p','対象店舗がありません'));}catch(e){error(e);}finally{b.disabled=false;}};
 $('store').onchange=showSource;$('mode').onchange=()=>{changed();$('save').disabled=true;};$('build').onclick=()=>{try{scenes();}catch(e){error(e);}};$('refresh').onclick=()=>refresh().catch(error);$('save').onclick=async()=>{const button=$('save');button.disabled=true;try{const source=currentStore();if(!source)throw Error('店舗を選択してください');const result=await call('/jobs',{method:'POST',body:{intentId:intent,deliveryKind:$('delivery-kind').value,sourceLinkId:$('source-link').value||undefined,hashtags:$('hashtags').value.trim()?$('hashtags').value.trim().split(/\s+/):undefined,spotId:source.id,mode:$('mode').value,photoIds:photoIds(),characterIds:characters(),scenes:sceneInput(),hook:$('hook').value,caption:$('caption').value,edition:$('edition').value}});selectedJob=result.job;showJob(selectedJob);await refresh();}catch(e){error(e);}finally{button.disabled=false;}};
 for(const id of ['edition','hook','caption','hashtags','scenes'])$(id).addEventListener('input',changed);for(const checkbox of document.querySelectorAll('input[name=character]'))checkbox.addEventListener('change',()=>{$('save').disabled=true;changed();});
-const auth=window.GoenFirebase?.auth;if(auth)auth.onAuthStateChanged(user=>{if(user)initialize().catch(error);else $('connection').textContent='管理者ログインが必要です。管理者ログイン画面から入り直してください。';});else error(Error('Firebase認証を読み込めません'));
+const auth=window.GoenFirebase?.auth;if(auth)auth.onAuthStateChanged(user=>{if(user){showReceivedRequest();initialize().catch(error);}else $('connection').textContent='管理者ログインが必要です。管理者ログイン画面から入り直してください。';});else error(Error('Firebase認証を読み込めません'));
 })();
 
 let manualPhotoUrls = [];
