@@ -2685,6 +2685,7 @@ function normalizeSpotObject(raw) {
     holiday: raw.holiday || '未設定',
     is_video_ready: Boolean((assets && assets.length > 0) || raw.is_video_ready || official_url || google_maps_url || sns_general),
     map_entrance_photo: raw.map_entrance_photo || info.map_entrance_photo,
+    map_entrance_photo_portrait: raw.map_entrance_photo_portrait || info.map_entrance_photo_portrait,
     assets: assets,
     official_url,
     google_maps_url,
@@ -2908,7 +2909,10 @@ function findSpotInAllLocalStorage(spotId) {
         });
       }
       const spotAssets = filterDummySpotAssets(window.GoenSpotPhotos.collect({ ...s, assets: collectedAssets }));
-      const entrancePhoto = window.GoenSpotPhotos.source(s.map_entrance_photo);
+      const entrancePhotos = [
+        { field: "map_entrance_photo", label: "横4:3" },
+        { field: "map_entrance_photo_portrait", label: "縦9:16" },
+      ].map(photo => ({ ...photo, url: window.GoenSpotPhotos.source(s[photo.field]) }));
       const availablePhotoCount = spotAssets.filter(ast => window.GoenSpotPhotos.source(ast)).length;
       const missingPhotoCount = spotAssets.length - availablePhotoCount;
 
@@ -2960,15 +2964,17 @@ function findSpotInAllLocalStorage(spotId) {
                 </div>
               </div>
 
-              <div id="goen-entrance-photo" ${entrancePhoto ? '' : 'hidden'} style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:16px;">
-                <strong>店舗の正面入口写真（GO!!縁マップ掲載用）</strong>
+              ${entrancePhotos.map(({ field, label, url }) => `
+              <div data-entrance-photo="${field}" ${url ? '' : 'hidden'} style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:16px;">
+                <strong>店舗の正面入口写真（${label}・GO!!縁マップ掲載用）</strong>
                 <button type="button" style="display:block;max-width:100%;padding:0;margin-top:8px;border:0;background:none;cursor:zoom-in;"
                   onclick="window.previewSpotPhotoModal(this.querySelector('img').src, '店舗の正面入口写真', '')">
-                  <img ${entrancePhoto ? `src="${escapeHtmlSafe(entrancePhoto)}"` : ''} alt="店舗の正面入口写真を拡大" style="display:block;width:360px;max-width:100%;height:auto;"
+                  <img ${url ? `src="${escapeHtmlSafe(url)}"` : ''} alt="店舗の正面入口写真を拡大" style="display:block;width:360px;max-width:100%;height:auto;"
                     onerror="this.closest('button').hidden=true; this.closest('button').style.display='none'; this.closest('button').nextElementSibling.hidden=false;">
                 </button>
                 <p hidden>正面入口写真を読み込めませんでした。</p>
               </div>
+              `).join("")}
 
               <!-- 📸 施設・店舗の写真素材（ショート動画制作用） -->
               <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
@@ -3152,17 +3158,23 @@ function findSpotInAllLocalStorage(spotId) {
         </div>
       `;
 
-      const entranceSection = modalArea.querySelector("#goen-entrance-photo");
-      if (!entrancePhoto && entranceSection && s.spot_id) {
+      const missingEntrancePhotos = entrancePhotos.filter(photo => !photo.url);
+      if (missingEntrancePhotos.length && s.spot_id) {
         const db = window.GoenFirebase?.db ||
           (typeof firebase !== "undefined" ? firebase.firestore?.() : null);
+        const sections = missingEntrancePhotos.map(({ field }) =>
+          [field, modalArea.querySelector('[data-entrance-photo="' + field + '"]')]);
         db?.collection("shared_network_spots").doc(s.spot_id).get({ source: "server" })
           .then(snapshot => {
-            if (!entranceSection.isConnected || !snapshot.exists) return;
-            const url = window.GoenSpotPhotos.source(snapshot.data().map_entrance_photo);
-            if (!url) return;
-            entranceSection.querySelector("img").src = url;
-            entranceSection.hidden = false;
+            if (!snapshot.exists) return;
+            const record = snapshot.data();
+            for (const [field, section] of sections) {
+              if (!section?.isConnected) continue;
+              const url = window.GoenSpotPhotos.source(record[field] || record.info?.[field]);
+              if (!url) continue;
+              section.querySelector("img").src = url;
+              section.hidden = false;
+            }
           })
           .catch(error => console.warn("正面入口写真の取得に失敗しました", error));
       }
