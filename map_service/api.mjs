@@ -317,6 +317,13 @@ export function createApi({
           next: rows.length > 100 ? rows[99].id : null,
         });
       }
+      if (path[0] === "admin" && path[1] === "production-requests" && path.length === 2 && method === "GET") {
+        if (!isAdmin(await actor(req))) fail("運営管理者のみ操作できます", 403);
+        const after = u.searchParams.get("after") || "";
+        if (after) id(after);
+        const rows = await repo.list("map_production_requests", { limit: 101, after });
+        return json({ requests: rows.slice(0, 100), next: rows.length > 100 ? rows[99].id : null });
+      }
       if (path[0] === "admin" && path[1] === "company-ledger") {
         if (!isAdmin(await actor(req))) fail("運営管理者のみ操作できます", 403);
         const collection = "admin_company_ledger";
@@ -351,6 +358,35 @@ export function createApi({
         const sid = id(path[2]),
           c = await manageable(req, sid),
           at = new Date(now()).toISOString();
+        if (path[3] === "production-requests" && path.length === 5 && method === "PUT") {
+          const requestId = path[4];
+          if (!/^REQ_(?:[0-9]{6}|[a-f0-9-]{36})$/.test(requestId)) fail("依頼IDが不正です");
+          const input = await req.json();
+          const record = await repo.get("stores/" + sid);
+          if (!record) fail("設置店台帳に店舗がありません", 404);
+          const str = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
+          const website = safeUrl(input?.hp_url) || "";
+          const google = safeUrl(input?.google_url) || "";
+          const sns = str(input?.sns_url, 3000).split(/\r?\n/).map(value => safeUrl(value)).filter(Boolean).join("\n");
+          if (!website && !google && !sns) fail("公式サイト・Google・SNSのURLを入力してください");
+          const created = new Date(input.created_at);
+          const createdAt = Number.isFinite(created.getTime()) ? created.toISOString() : at;
+          const request = {
+            id: requestId, type: "self", date: createdAt, created_at: createdAt, status: "依頼受付済み",
+            hp_url: website, google_url: google, sns_url: sns,
+            theme: str(input.theme, 150), video_wish: str(input.video_wish, 3000),
+            description: [website, google, sns].filter(Boolean).join("\n"),
+            images: (Array.isArray(input.images) ? input.images : []).slice(0, 6).map((image, index) => ({
+              slot: index + 1, fileName: str(image?.fileName, 200), comment: str(image?.comment, 500),
+            })),
+          };
+          const key = "map_production_requests/" + sid + "_" + requestId;
+          await repo.atomic(async tx => {
+            if (await tx.get(key)) return;
+            tx.set(key, { shopId: sid, shopName: str(record.name || record.store_name, 200) || sid, req: request });
+          });
+          return json({ ok: true });
+        }
         if (path[3] === "deliveries") {
           const collection = "map_company_deliveries/" + sid + "/items";
           if (method === "GET" && path.length === 4) {

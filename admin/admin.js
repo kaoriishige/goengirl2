@@ -793,7 +793,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupEventListeners();
   renderAll();
   initGhTokenUI();
-  window.GoenFirebase?.auth?.onAuthStateChanged(user => { if (user) loadCompanyLedger(); });
+  window.GoenFirebase?.auth?.onAuthStateChanged(user => { if (user) { loadCompanyLedger(); loadCloudProductionRequests(user); } else { cloudProductionRequests = []; renderAdminPartnerRequests(); } });
 });
 
 function initGhTokenUI() {
@@ -3381,6 +3381,33 @@ function renderAdminPartnerInquiries() {
 }
 
 // 2. 近隣紹介・素材リクエスト一覧
+let cloudProductionRequests = [];
+async function loadCloudProductionRequests(user) {
+  try {
+    const token = await user.getIdToken();
+    const rows = [];
+    let next = "";
+    do {
+      const response = await fetch("/api/goen-map/admin/production-requests" +
+        (next ? "?after=" + encodeURIComponent(next) : ""), {
+        headers: { Authorization: "Bearer " + token }, cache: "no-store",
+      });
+      if (!response.ok) throw Error("運営のクラウド依頼一覧を取得できませんでした。");
+      const data = await response.json();
+      rows.push(...data.requests);
+      next = data.next;
+    } while (next);
+    if (window.GoenFirebase?.auth?.currentUser?.uid !== user.uid) return;
+    cloudProductionRequests = rows;
+    renderAdminPartnerRequests();
+  } catch (error) {
+    console.warn(error.message);
+  }
+}
+window.addEventListener("focus", () => {
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (user) loadCloudProductionRequests(user);
+});
 function renderAdminPartnerRequests() {
   const tbody = document.getElementById("table-admin-partner-requests");
   const countBadge = document.getElementById("admin-partner-req-count");
@@ -3407,6 +3434,9 @@ function renderAdminPartnerRequests() {
     });
   });
 
+  const cloudKeys = new Set(cloudProductionRequests.map(item => item.shopId + "/" + item.req.id));
+  allRequests = allRequests.filter(item => !cloudKeys.has(item.shopId + "/" + item.req.id));
+  allRequests.push(...cloudProductionRequests.map(item => ({ ...item, cloud: true })));
   allRequests.sort((a, b) => (b.req.date || "").localeCompare(a.req.date || ""));
 
   if (countBadge) {
@@ -3461,12 +3491,14 @@ function renderAdminPartnerRequests() {
         <td style="vertical-align: middle; text-align: center;">
           <span style="font-size:11.5px; color:#065f46; font-weight:800; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
           <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
+            ${item.cloud ? '<a class="btn btn-primary btn-sm" href="/admin/production.html">制作画面を開く</a>' : `
             <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
               <span>🎬</span> 制作実行
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="deleteAdminPartnerRequest('${item.shopId}', ${item.reqIndex})" style="color: #dc2626; border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; display:inline-flex; align-items:center; gap:3px;" title="このリクエストを削除">
               <span>🗑️</span> 削除
             </button>
+            `}
           </div>
         </td>
       </tr>

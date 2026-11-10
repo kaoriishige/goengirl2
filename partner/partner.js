@@ -798,7 +798,7 @@ function setupForms() {
         }
       }
 
-      const requestId = "REQ_" + Date.now().toString().slice(-6);
+      const requestId = "REQ_" + (isNeighborMode ? Date.now().toString().slice(-6) : crypto.randomUUID());
       const newRequest = {
         id: requestId,
         date: new Date().toLocaleString("ja-JP"),
@@ -816,6 +816,21 @@ function setupForms() {
         created_at: new Date().toISOString()
       };
 
+      if (!isNeighborMode) {
+        if (formRequest.dataset.savingRequest === "true") return;
+        formRequest.dataset.savingRequest = "true";
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          await saveCloudProductionRequest(partnerStore.currentShopId, newRequest);
+          newRequest.cloudReceived = true;
+        } catch (error) {
+          alert(error.message + " 依頼の送信は完了していません。");
+          return;
+        } finally {
+          delete formRequest.dataset.savingRequest;
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
       if (!shop.requests) shop.requests = [];
       shop.requests.push(newRequest);
       partnerStore.save(partnerStore.data);
@@ -1601,6 +1616,36 @@ window.simulateShipmentReady = simulateShipmentReady;
 
 // 2. 納品動画リスト
 const cloudDeliveries = new Map();
+async function saveCloudProductionRequest(shopId, request) {
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (!user) throw new Error("運営または店舗担当者のログインが必要です。");
+  const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(shopId) +
+    "/production-requests/" + encodeURIComponent(request.id), {
+    method: "PUT",
+    headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "運営への送信を確認できませんでした。");
+  }
+}
+
+async function syncSavedProductionRequests() {
+  const shopId = partnerStore.currentShopId;
+  const requests = partnerStore.getCurrentShop()?.requests || [];
+  for (const request of requests) {
+    if (request.type !== "self" || request.cloudReceived || !/^REQ_(?:[0-9]{6}|[a-f0-9-]{36})$/.test(request.id)) continue;
+    try {
+      await saveCloudProductionRequest(shopId, request);
+      request.cloudReceived = true;
+      partnerStore.save(partnerStore.data);
+    } catch (error) {
+      console.warn("制作依頼の同期に失敗しました", error.message);
+    }
+  }
+}
+
 async function loadCloudDeliveries() {
   const user = window.GoenFirebase?.auth?.currentUser;
   if (!user) return;
@@ -1628,7 +1673,7 @@ async function loadCloudDeliveries() {
 window.GoenFirebase?.auth?.onAuthStateChanged(user => {
   cloudDeliveries.clear();
   renderDeliveries();
-  if (user) loadCloudDeliveries();
+  if (user) { loadCloudDeliveries(); syncSavedProductionRequests(); }
 });
 window.addEventListener("focus", loadCloudDeliveries);
 

@@ -33,67 +33,16 @@ function renderVideoProductionTab() {
   if (!container) return;
 
   container.innerHTML = `
-    <!-- ヘッダーバナー＆プロバイダー状態 -->
-    <div style="background: linear-gradient(135deg, #0747a6, #0052cc); border-radius: 12px; padding: 18px 24px; color: #fff; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(7,71,166,0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-      <div>
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 24px;">🎬</span>
-          <h2 style="margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">全国1,000店舗対応・動画制作統合管理システム</h2>
-          <span style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">全国提携店舗・キャラクター動画制作</span>
+    <section class="card" aria-label="動画制作の操作">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">動画制作・納品管理</h2>
+          <p class="card-subtitle">依頼を確認 → 制作 → 仮納品 → 修正・承認 → 本納品</p>
         </div>
-        <p style="margin: 6px 0 0; font-size: 12px; opacity: 0.9;">
-          全動画に店舗専用衣装のキャラクターが必ず登場 | 1テーマ1体験1行動 | Google無断取得ゼロ・許諾素材100%管理
-        </p>
+        <a href="/admin/production.html" class="btn btn-primary btn-sm">制作・仮納品を開く</a>
       </div>
-
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <button type="button" class="btn btn-sm" onclick="document.getElementById('section-admin-partner-requests')?.scrollIntoView({behavior:'smooth'})" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.5); color: #fff; font-weight: 700; height: 36px; padding: 0 12px; border-radius: 6px; cursor: pointer;">✉️ 店舗リクエスト・納品へ ↓</button>
-        <a href="/admin/production.html" class="btn btn-primary btn-sm" style="height:36px;display:inline-flex;align-items:center;">工程別の確認・承認を開く ↗</a>
-        <!-- 店舗絞り込み -->
-        <select id="select-video-filter-store" class="form-select" style="background: #fff; color: #0747a6; font-weight: 700; font-size: 12px; height: 36px;" onchange="handleVideoFilterStoreChange(this.value)">
-          <option value="ALL" ${currentVideoFilterStore === "ALL" ? "selected" : ""}>🏢 全店舗表示</option>
-          ${(() => {
-            const shopsMap = new Map();
-            if (typeof getPartnerDb === "function") {
-              const pdb = getPartnerDb();
-              if (pdb) Object.keys(pdb).forEach(id => shopsMap.set(id, pdb[id]?.info?.name || id));
-            }
-            if (window.store && Array.isArray(window.store.data?.companies)) {
-              window.store.data.companies.forEach(c => { if (c && c.id) shopsMap.set(c.id, c.name || c.id); });
-            }
-            let html = "";
-            shopsMap.forEach((name, id) => {
-              html += `<option value="${escapeHtml(id)}" ${currentVideoFilterStore === id ? "selected" : ""}>${escapeHtml(name)} (${escapeHtml(id)})</option>`;
-            });
-            return html;
-          })()}
-        </select>
-
-        <!-- 一括AI生成ボタン -->
-        <button class="btn btn-warning btn-sm" style="font-weight: 800; background: #ffab00; color: #172b4d; border: none; height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 6px;" onclick="runBatchAIGeneration()">
-          <span>⚡</span>
-          <span>実ジョブ制作画面を開く</span>
-        </button>
-      </div>
-    </div>
-
-    <section style="background:#edf5ff;padding:20px;border-radius:12px;margin-bottom:20px">
-      <h3>店舗連携・動画制作・納品管理：工程ごとの確認・承認</h3>
-      <p>① 登録データを確認 → ② 台本を確認・承認 → ③ 写真4枚 → ④ キャラクター合成 → ⑤ 動画制作の開始を承認 → MiniMax H3 Max Turbo 768p → ⑥ 結合 → ⑦ 字幕 → ⑧ 冒頭2秒 → ⑨ BGM → ⑩ VOICEVOX音声・音素口形同期 → ⑪ 完成動画を再生・承認 → ⑫ キャプションを確認・承認 → ハッシュタグを確認・承認 → ⑬ 店舗側・紹介元のサンプル確認 → ⑭ 両者承認後に納品。</p>
-      <p>登録データは紹介先台帳（shared_network_spots）の実保存写真です。従来の企業・店舗制作依頼は端末内台帳のため、制作画面で店舗IDと依頼IDを確認して紐付けます。写真のファイル名だけでは制作できません。</p>
-      <p>台本APIの設定名：OPENAI_API_KEY。現在は工程ごとの承認モードです。各工程で止まり、承認後も次の処理はボタンで開始します。台本API・映像生成の自動課金は停止。通知は下書きまで。72時間経過による自動承認は行いません。口形同期は登録済みのみるく・モーちゃんが対象で、完成動画を確認します。</p>
-      <a class="btn btn-secondary" href="/admin/production.html#manual-input">手動入力で制作する（店舗情報・写真・台本）</a>
-      <a class="btn btn-primary" href="/admin/production.html">① 動画生成登録データを見る・台本・確認動画を開く</a>
-      <p>以下は従来の端末内台帳です。クラウド制作状況・納品判定は上の制作画面で確認してください。</p>
     </section>
-
-    <!-- サブタブコンテンツ表示領域 -->
-    <div id="video-subtab-content-area">
-      <!-- 動的レンダリング -->
-    </div>
   `;
-
-  renderCurrentVideoSubtab();
 }
 
 function switchVideoSubtab(tabId) {

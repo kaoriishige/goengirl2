@@ -1196,34 +1196,8 @@
 
         <!-- 2. 店舗リクエスト・コンソール・納品管理・サポート -->
         <div id="section-admin-partner-requests" style="margin-top: 24px;">
-        <!-- 🎬 店舗連携・動画制作・納品 一体化ヘッダーバナー -->
-        <div style="background: linear-gradient(135deg, #0052cc, #0747a6); color: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 14px rgba(0, 82, 204, 0.25);">
-          <div>
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-              <span style="font-size: 24px;">🎬</span>
-              <h2 style="margin: 0; font-size: 19px; font-weight: 800; color: #fff;">
-                店舗連携・動画制作・納品管理（サポート ＆ 制作パイプライン）
-              </h2>
-              <span style="font-size: 11px; font-weight: 700; background: #10b981; color: #fff; padding: 3px 10px; border-radius: 12px;">台本→制作開始→動画確認→投稿文を工程ごとに承認</span>
-            </div>
-            <p style="margin: 0; font-size: 13px; opacity: 0.95; line-height: 1.5; color: #e6f0ff;">
-              新しい制作画面では<strong>登録データ・店舗IDと依頼IDの照合・MiniMax 768p映像・VOICEVOX音声と音素口形同期・投稿文</strong>を管理します。台本・制作開始・完成動画・キャプション・ハッシュタグを工程ごとに確認・承認し、両者の承認受領後に本納品できます。各工程で止まります。自動課金・店舗への自動通知は停止中です。以下は端末内の従来台帳です。
-            </p>
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <button class="btn btn-sm" onclick="switchAdminTab('video-production')" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 700; padding: 9px 14px; border-radius: 6px; cursor: pointer;">
-              ① 動画生成登録データを見る・制作画面 ↗
-            </button>
-            <a href="../partner/?admin=true" class="btn btn-sm" target="_blank" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; font-weight: 700; padding: 9px 14px; text-decoration: none; border-radius: 6px;">
-              🏢 従来の店舗ページ（端末内台帳）↗
-            </a>
-            <button class="btn btn-sm" onclick="openAdminAddDeliveryModal()" style="background: #10b981; color: #fff; font-weight: 800; font-size: 12.5px; padding: 9px 16px; border: none; border-radius: 6px; box-shadow: 0 2px 8px rgba(16,185,129,0.35); cursor: pointer;">
-              ＋ 手動で新規動画を納品
-            </button>
-            <button type="button" class="btn btn-secondary" onclick="syncSavedManualDeliveries()">保存済み納品を同期</button>
-          </div>
-        </div>
-
+        <details style="margin-bottom:16px;">
+          <summary>旧確認ツール（保存済みの動画・台本・素材）</summary>
         <!-- 🎬 【最重要】ショート動画 リアルタイム確認・再生・台本・写真・納品コンソール -->
         <div class="card" style="border: 2px solid #0052cc; background: #ffffff; box-shadow: 0 8px 24px rgba(0, 82, 204, 0.12); margin-bottom: 28px; padding: 0; overflow: hidden;">
           <!-- コンソール ヘッダーバー -->
@@ -1364,11 +1338,13 @@
           </div>
         </div>
 
+        </details>
+
         <!-- 1. 近隣紹介・素材リクエスト（全幅カードで視認性・操作性を最大化） -->
         <div class="card" style="margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border-radius: 8px;">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div>
-              <h3 class="card-title">✉️ 店舗からの動画素材・近隣紹介リクエスト</h3>
+              <h3 class="card-title">店舗からの制作依頼</h3>
               <p class="card-subtitle">店舗から提出された撮影写真（3〜5枚）と企画テーマ・近隣紹介要望の一覧</p>
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
@@ -1393,6 +1369,44 @@
           </div>
         </div>
 
+        <!-- 3. 現在の納品済み動画一覧（店舗別管理） -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">納品済みの動画</h3>
+              <p class="card-subtitle">月4本のPR動画（自店動画＋近隣紹介動画）の納品データ・タイトル・キャプション・タグ</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <select id="select-filter-delivery-shop" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;">
+                <option value="ALL">すべての店舗</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openAdminAddDeliveryModal()">完成MP4を納品</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="syncSavedManualDeliveries()">旧納品を同期</button>
+              <button class="btn btn-secondary btn-sm" onclick="renderAdminDeliveries()">🔄 更新</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>対象店舗</th>
+                  <th>動画種別</th>
+                  <th>タイトル</th>
+                  <th>紹介先店舗 / アカウント</th>
+                  <th>納品日</th>
+                  <th>店舗投稿</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-admin-deliveries-body">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <details style="margin-top:20px;">
+          <summary>店舗サポート・お知らせ</summary>
         <!-- 2. 店舗からの問い合わせ対応キュー（独立カード） -->
         <div class="card" style="margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border-radius: 8px;">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -1413,40 +1427,6 @@
                 </tr>
               </thead>
               <tbody id="table-admin-partner-inquiries">
-                <!-- Rendered by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 3. 現在の納品済み動画一覧（店舗別管理） -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">🎬 納品動画マスター管理（店舗別）</h3>
-              <p class="card-subtitle">月4本のPR動画（自店動画＋近隣紹介動画）の納品データ・タイトル・キャプション・タグ</p>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <select id="select-filter-delivery-shop" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;">
-                <option value="ALL">すべての店舗</option>
-              </select>
-              <button class="btn btn-secondary btn-sm" onclick="renderAdminDeliveries()">🔄 更新</button>
-            </div>
-          </div>
-          <div class="table-container">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>対象店舗</th>
-                  <th>動画種別</th>
-                  <th>タイトル</th>
-                  <th>紹介先店舗 / アカウント</th>
-                  <th>納品日</th>
-                  <th>店舗投稿</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="table-admin-deliveries-body">
                 <!-- Rendered by JS -->
               </tbody>
             </table>
@@ -1479,6 +1459,7 @@
             </table>
           </div>
         </div>
+        </details>
         </div>
       </section>
 
@@ -2528,7 +2509,7 @@
   <script src="../js/video_engine/provider.js?v=20261026_video_fix_v9"></script>
   <script src="js/character_binding.js?v=20261026_video_fix_v9"></script>
   <script src="js/video_constants.js?v=20261026_video_fix_v9"></script>
-  <script src="js/video_manager.js?v=20261026_video_fix_v9"></script>
+  <script src="js/video_manager.js?v=production-overview"></script>
   <script src="js/voice_talent_manager.js?v=20261026_video_fix_v9"></script>
   <dialog id="referral-map-dialog">
     <form>
@@ -2554,7 +2535,7 @@
   <script src="js/goen_qr_engine.js?v=20261026_video_fix_v9"></script>
   <script src="js/panel_design_studio.js?v=20261026_video_fix_v9"></script>
   <script type="module" src="company_panel_reference.mjs?v=auto-compress"></script>
-  <script src="admin.js?v=company-cloud-first"></script>
+  <script src="admin.js?v=cloud-production-requests"></script>
 
   
   <!-- ======================================================== -->
