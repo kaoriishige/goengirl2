@@ -47,7 +47,79 @@ function showJob(job){const container=$('job-detail');container.replaceChildren(
  if(job.previewReady){container.append(node('h3','仮納品：サンプル動画・画像・投稿文'));if(!job.workflow){const legacyVideo=node('video');legacyVideo.controls=true;legacyVideo.playsInline=true;legacyVideo.src=BASE+'/jobs/'+job.id+'/media/review.mp4';container.append(node('p','保存済み動画の閲覧です。工程別の制作・承認には制作APIの更新が必要です。','hint'),legacyVideo);}const download=node('a','仮納品用のサンプル動画を保存','download');download.href=BASE+'/jobs/'+job.id+'/media/review.mp4';download.download='review.mp4';const message=node('a','確認依頼文を保存（動画を添付して手動送付）','download');message.href=BASE+'/jobs/'+job.id+'/media/review-message.txt';message.download='review-message.txt';const sample=node('a','サンプル画像を保存','download');sample.href=BASE+'/jobs/'+job.id+'/media/thumbnail.png';sample.download='thumbnail.png';const post=node('a','キャプション・ハッシュタグを保存','download');post.href=BASE+'/jobs/'+job.id+'/media/caption.txt';post.download='caption.txt';container.append(download,sample,post,message,node('p','修正依頼があれば「この台本を修正して新しい版を作る」から再制作し、新しいサンプルを仮納品してください。','hint'));for(const [role,title]of (job.deliveryKind==='self'?[['participant','依頼した設置店']]:[['participant','紹介先店舗'],['referrer','依頼した設置店']])){const box=node('div',undefined,'approval'),old=job.approvals[role];box.append(node('h3',title+'の承認受領記録'));if(old){box.append(node('p',old.reviewer+' / '+old.receivedAt));}else{const name=document.createElement('input');name.placeholder='承認を受け取った確認者名';name.maxLength=80;const received=node('label'),check=document.createElement('input');check.type='checkbox';received.append(check,document.createTextNode('この版の動画・投稿文の承認を受領しました'));box.append(name,received,actionButton('承認受領を記録','approve',()=>({role,reviewer:name.value,received:check.checked,reviewSha256:job.reviewSha256,packageHash:job.workflow?.packageHash}),!job.workflow?.complete));}container.append(box);}
  if(job.deliveryReady){const final=node('a','承認済みの本納品動画を保存','download primary');final.href=BASE+'/jobs/'+job.id+'/media/delivery.mp4';final.download='delivery.mp4';container.append(final);const social=node('a','承認したキャプション・ハッシュタグを保存','download');social.href=BASE+'/jobs/'+job.id+'/media/caption.txt';social.download='caption.txt';container.append(social);}}
 }
-async function initialize(){session=await call('/session');$('manual-save').disabled=!session.manualInputEnabled;$('manual-status').textContent=session.manualInputEnabled?'手動入力に対応しています。写真は非公開で保存します。':'制作APIの更新待ちです。手動入力機能はまだ本番で利用できません。';$('connection').textContent='管理者: '+session.email+' / '+session.model+' '+session.resolution+' / '+(session.paidEnabled?'制作ワーカー接続済み':'準備・閲覧モード')+(session.budgetMode==='test'?' / 今回の本番テスト総枠 $'+session.testBudgetUsd+'（動画・台本の予約額合算、月次更新なし）':' / 月間予算上限 $'+session.monthlyCap)+' / 残り予約枠 $'+Number(session.budgetRemainingUsd??session.activeBudgetCap??session.monthlyCap).toFixed(2)+' / 1本上限 $'+(session.maxJobBudgetUsd||3);$('auto-status').textContent='工程ごとの承認モードです。対象確認は資料を調べるだけで、制作・課金は始まりません。';$('auto-scan').disabled=session.workflowMode!=='stage-review';if(session.workflowMode!=='stage-review')$('connection').textContent+=' / 制作API更新待ち：新しい制作操作は停止しています';sourceLinks=session.workflowMode==='stage-review'?(await call('/source-links')).links:[];loadLocalRequests();const data=await call('/stores');stores=data.stores;$('store').replaceChildren(node('option','店舗を選択してください'));$('store').firstChild.value='';for(const source of stores){const option=node('option',source.name);option.value=source.id;$('store').append(option);}$('store').disabled=false;await refresh();clearInterval(poll);poll=setInterval(()=>{if(selectedJob)loadJob(selectedJob.id,false).catch(error);},5000);}
+async function showReceivedRequest() {
+ const query=new URLSearchParams(location.search),shop=query.get('shop'),requestId=query.get('request');
+ if(!shop||!requestId)return;
+ const section=$('received-request'),content=$('received-request-content');
+ section.hidden=false;
+ content.textContent='店舗からの依頼を読み込んでいます…';
+ try{
+  const headers={Authorization:'Bearer '+await token()};
+  let next='',match;
+  do{
+   const response=await fetch('/api/goen-map/admin/production-requests'+(next?'?after='+encodeURIComponent(next):''),{headers,cache:'no-store'});
+   if(!response.ok)throw Error('制作依頼を取得できませんでした。');
+   const data=await response.json();
+   match=data.requests.find(item=>item.shopId===shop&&item.req.id===requestId);
+   next=data.next;
+  }while(!match&&next);
+  if(!match)throw Error('選んだ制作依頼が見つかりませんでした。');
+  const req=match.req;
+  content.replaceChildren(node('h3',match.shopName),node('p','依頼ID：'+req.id),node('p','企画：'+(req.theme||'未指定')),node('p','制作要望：'+(req.video_wish||'未指定')));
+  for(const [label,value] of [['公式サイト',req.hp_url],['Google',req.google_url],['SNS',req.sns_url]]){
+   for(const raw of String(value||'').split(/\r?\n/).filter(Boolean)){
+    const url=new URL(raw);
+    if(!['https:','http:'].includes(url.protocol))continue;
+    const link=node('a',label+'：'+url.href);
+    link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+    const line=node('p');line.append(link);content.append(line);
+   }
+  }
+  if(req.images?.length){
+   const photos=node('ul');
+   for(const photo of req.images)photos.append(node('li',photo.fileName+'：'+photo.comment));
+   content.append(photos,node('p','この依頼に保存されているのは写真名とコメントです。制作に使う画像本体は、写真が保存済みの店舗データを選ぶか、手動入力で追加してください。','hint'));
+  }
+  $('delivery-kind').value='self';
+  $('company-id').value=match.shopId;
+  $('company-name').value=match.shopName;
+  $('request-id').value=req.id;
+  $('request-wish').value=[req.theme,req.video_wish].filter(Boolean).join(' / ').slice(0,1500);
+  $('manual-name').value=match.shopName;
+  $('manual-wish').value=$('request-wish').value;
+  const source=stores.find(item=>item.id===match.shopId);
+  if(source){$('store').value=source.id;showSource();}
+  const automatic=node('button','自動制作：写真から台本を作る');
+  const manual=node('button','手動制作：素材・台本を入力');
+  automatic.type=manual.type='button';
+  const result=node('p','','hint');
+  result.setAttribute('role','status');
+  automatic.onclick=()=>{
+   result.textContent='';
+   try{
+    const selected=currentStore()||source;
+    if(!selected||!selected.photos.length)
+     throw Error('制作に使える写真がありません。手動制作で画像を追加するか、制作元データを選んでください。');
+    $('store').value=selected.id;
+    showSource();
+    const needed=$('mode').value==='40s'?4:1;
+    [...document.querySelectorAll('#photos input[type="checkbox"]')].slice(0,needed).forEach(input=>input.checked=true);
+    scenes();
+    result.textContent='台本の下書きを作りました。内容を確認し、必要なら修正してから制作データを保存してください。';
+    $('scenes').scrollIntoView({behavior:'smooth',block:'start'});
+   }catch(e){result.textContent=e.message;}
+  };
+  manual.onclick=()=>{
+   $('manual-input').open=true;
+   $('manual-input').scrollIntoView({behavior:'smooth',block:'start'});
+   $('manual-name').focus({preventScroll:true});
+  };
+  const actions=node('div',undefined,'approval');
+  actions.append(automatic,manual,result);
+  content.append(actions);
+ }catch(e){content.textContent=e.message;}
+}
+async function initialize(){session=await call('/session');$('manual-save').disabled=!session.manualInputEnabled;$('manual-status').textContent=session.manualInputEnabled?'手動入力に対応しています。写真は非公開で保存します。':'制作APIの更新待ちです。手動入力機能はまだ本番で利用できません。';$('connection').textContent='管理者: '+session.email+' / '+session.model+' '+session.resolution+' / '+(session.paidEnabled?'制作ワーカー接続済み':'準備・閲覧モード')+(session.budgetMode==='test'?' / 今回の本番テスト総枠 $'+session.testBudgetUsd+'（動画・台本の予約額合算、月次更新なし）':' / 月間予算上限 $'+session.monthlyCap)+' / 残り予約枠 $'+Number(session.budgetRemainingUsd??session.activeBudgetCap??session.monthlyCap).toFixed(2)+' / 1本上限 $'+(session.maxJobBudgetUsd||3);$('auto-status').textContent='工程ごとの承認モードです。対象確認は資料を調べるだけで、制作・課金は始まりません。';$('auto-scan').disabled=session.workflowMode!=='stage-review';if(session.workflowMode!=='stage-review')$('connection').textContent+=' / 制作API更新待ち：新しい制作操作は停止しています';sourceLinks=session.workflowMode==='stage-review'?(await call('/source-links')).links:[];loadLocalRequests();const data=await call('/stores');stores=data.stores;$('store').replaceChildren(node('option','店舗を選択してください'));$('store').firstChild.value='';for(const source of stores){const option=node('option',source.name);option.value=source.id;$('store').append(option);}$('store').disabled=false;await showReceivedRequest();await refresh();clearInterval(poll);poll=setInterval(()=>{if(selectedJob)loadJob(selectedJob.id,false).catch(error);},5000);}
 function renderLinks(){const selected=$('source-link').value;$('source-link').replaceChildren(node('option','照合なし'));$('source-link').firstChild.value='';for(const link of sourceLinks.filter(x=>x.spotId===currentStore()?.id)){const o=node('option',link.companyName+' / '+link.requestId);o.value=link.id;$('source-link').append(o);}if(sourceLinks.some(x=>x.id===selected&&x.spotId===currentStore()?.id))$('source-link').value=selected;}
 function loadLocalRequests(){try{const db=JSON.parse(localStorage.getItem('goen_girl_video_production_db_v1')||'{}');localRequests=Array.isArray(db.requests)?db.requests:[];}catch{localRequests=[];}$('local-request').replaceChildren(node('option','選択または下にIDを入力'));$('local-request').firstChild.value='';localRequests.forEach((r,i)=>{const o=node('option',(r.store_name||r.store_id||'店舗')+' / '+(r.theme||r.id));o.value=String(i);$('local-request').append(o);});}
 $('local-request').onchange=()=>{const r=localRequests[Number($('local-request').value)];if($('local-request').value===''||!r)return;$('company-id').value=r.store_id||'';$('company-name').value=r.store_name||'';$('request-id').value=r.id||'';$('request-wish').value=[r.theme,r.appeal_points].filter(Boolean).join(' / ');$('link-status').textContent='端末内の依頼を読み込みました。写真ファイル名はクラウドの写真として扱いません。';$('link-confirm').checked=false;};

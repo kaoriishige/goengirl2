@@ -3491,7 +3491,7 @@ function renderAdminPartnerRequests() {
         <td style="vertical-align: middle; text-align: center;">
           <span style="font-size:11.5px; color:#065f46; font-weight:800; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
           <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
-            ${item.cloud ? '<a class="btn btn-primary btn-sm" href="/admin/production.html">制作画面を開く</a>' : `
+            ${item.cloud ? `<a class="btn btn-primary btn-sm" href="/admin/production.html?shop=${encodeURIComponent(item.shopId)}&amp;request=${encodeURIComponent(req.id)}">依頼を見て制作する</a>` : `
             <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
               <span>🎬</span> 制作実行
             </button>
