@@ -40,7 +40,8 @@ export default async function (request, context) {
         if (Number(request.headers.get("content-length")) > 1400000)
           return new Response("Too large", { status: 413 });
       }
-      const headers = new Headers({ "Content-Type": "application/json" }),
+      const photoPath = /^\/api\/goen-map\/admin\/stores\/[A-Za-z0-9_-]+\/production-requests\/REQ_[A-Za-z0-9-]+\/photo\/[1-6]$/.test(u.pathname);
+      const headers = new Headers({ "Content-Type": photoPath && request.method === "PUT" ? "image/jpeg" : "application/json" }),
         auth = request.headers.get("authorization");
       if (auth) headers.set("Authorization", auth);
       const response = await fetch(base + u.pathname + u.search, {
@@ -55,7 +56,7 @@ export default async function (request, context) {
       return new Response(response.body, {
         status: response.status,
         headers: {
-          "Content-Type": "application/json; charset=utf-8",
+          "Content-Type": photoPath && request.method === "GET" && response.ok && response.headers.get("content-type") === "image/jpeg" ? "image/jpeg" : "application/json; charset=utf-8",
           "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff",
         },
