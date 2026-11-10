@@ -4,7 +4,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {atomic,readJson} from '../plan.mjs';
 export const COLLECTION='goen_production_control';
 export const fileAllowed=name=>/^(?:state\.json|manual-photo-[a-f0-9]{20}\.jpg|phonemes-\d+\.json|lipsync-\d+\.(?:json|mp4)|composite-\d+\.(?:png(?:\.json)?|json)|line-\d+-\d+\.wav|narration-\d+\.wav|raw-\d+\.mp4|scene-\d+\.mp4|(?:review|delivery|hook)\.mp4|thumbnail\.png|caption\.txt|social\.json|review\.html|production_report\.md|font\.ttf|hook\.txt|title-\d+\.txt|sub-\d+-\d+\.txt|parts\.txt)$/.test(name);
-export const mediaAllowed=name=>/^(?:review\.mp4|delivery\.mp4|thumbnail\.png|composite-\d+\.png|caption\.txt|review-message\.txt|social\.json)$/.test(name);
+export const mediaAllowed=name=>/^(?:review\.mp4|delivery\.mp4|thumbnail\.png|composite-\d+\.png|scene-\d+\.mp4|caption\.txt|review-message\.txt|social\.json)$/.test(name);
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const validId=id=>{if(!/^(?:[a-f0-9]{24}|budget_(?:\d{4}-\d{2}|test))$/.test(id))throw Error('Invalid document id');return id;};
 export class LocalStore{

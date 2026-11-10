@@ -323,7 +323,19 @@ export function createApi({
         const after = u.searchParams.get("after") || "";
         if (after) id(after);
         const rows = await repo.list("map_production_requests", { limit: 101, after });
-        return json({ requests: rows.slice(0, 100), next: rows.length > 100 ? rows[99].id : null });
+        return json({ requests: rows.slice(0, 100).filter(row => !row.deleted), next: rows.length > 100 ? rows[99].id : null });
+      }
+      if (path[0] === "admin" && path[1] === "production-requests" && path.length === 4 && method === "DELETE") {
+        if (!isAdmin(await actor(req))) fail("運営管理者のみ操作できます", 403);
+        const sid = id(path[2]), requestId = path[3];
+        if (!/^REQ_(?:[0-9]{6}|[a-f0-9-]{36})$/.test(requestId)) fail("依頼IDが不正です");
+        const key = "map_production_requests/" + sid + "_" + requestId;
+        await repo.atomic(async tx => {
+          const row = await tx.get(key);
+          if (!row) fail("依頼が見つかりません", 404);
+          if (!row.deleted) tx.set(key, { deleted: true });
+        });
+        return json({ ok: true });
       }
       if (path[0] === "admin" && path[1] === "company-ledger") {
         if (!isAdmin(await actor(req))) fail("運営管理者のみ操作できます", 403);
@@ -380,6 +392,7 @@ export function createApi({
           await productionPhotoStorage(object,bytes);
           await repo.atomic(async tx => {
             const current = await tx.get(key);
+            if (!current?.req) fail("依頼が見つかりません", 404);
             tx.set(key,{...current,req:{...current.req,images:current.req.images.map(image =>
               image.slot===slot ? {...image,photoSaved:true} : image)}});
           });

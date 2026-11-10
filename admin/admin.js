@@ -3491,7 +3491,8 @@ function renderAdminPartnerRequests() {
         <td style="vertical-align: middle; text-align: center;">
           <span style="font-size:11.5px; color:#065f46; font-weight:800; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
           <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
-            ${item.cloud ? `<a class="btn btn-primary btn-sm" href="/admin/production.html?shop=${encodeURIComponent(item.shopId)}&amp;request=${encodeURIComponent(req.id)}">依頼を見て制作する</a>` : `
+            ${item.cloud ? `<a class="btn btn-primary btn-sm" href="/admin/production.html?shop=${encodeURIComponent(item.shopId)}&amp;request=${encodeURIComponent(req.id)}">依頼を見て制作する</a>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="deleteCloudProductionRequest(this)" data-shop="${escapeHtml(item.shopId)}" data-request="${escapeHtml(req.id)}">削除</button>` : `
             <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
               <span>🎬</span> 制作実行
             </button>
@@ -3505,6 +3506,30 @@ function renderAdminPartnerRequests() {
     `;
   }).join("");
 }
+
+window.deleteCloudProductionRequest = async function(button) {
+  if (!confirm("この制作依頼を削除しますか？納品済みの動画は残ります。")) return;
+  button.disabled = true;
+  try {
+    const { shop, request } = button.dataset;
+    const user = window.GoenFirebase?.auth?.currentUser;
+    if (!user) throw Error("運営管理者としてログインしてください。");
+    const response = await fetch("/api/goen-map/admin/production-requests/" +
+      encodeURIComponent(shop) + "/" + encodeURIComponent(request), {
+      method: "DELETE", headers: { Authorization: "Bearer " + await user.getIdToken() },
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw Error(data.error || "制作依頼を削除できませんでした。");
+    }
+    cloudProductionRequests = cloudProductionRequests.filter(row => row.shopId !== shop || row.req.id !== request);
+    renderAdminPartnerRequests();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
+};
 
 // リクエスト削除ハンドラ
 window.deleteAdminPartnerRequest = function(shopId, reqIndex) {
