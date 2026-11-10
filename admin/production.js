@@ -48,6 +48,7 @@ function showJob(job){const container=$('job-detail');container.replaceChildren(
  if(job.deliveryReady){const final=node('a','承認済みの本納品動画を保存','download primary');final.href=BASE+'/jobs/'+job.id+'/media/delivery.mp4';final.download='delivery.mp4';container.append(final);const social=node('a','承認したキャプション・ハッシュタグを保存','download');social.href=BASE+'/jobs/'+job.id+'/media/caption.txt';social.download='caption.txt';container.append(social);}}
 }
 let receivedProductionRequest;
+let requestPhotoFiles=[];
 async function showReceivedRequest() {
  const query=new URLSearchParams(location.search),shop=query.get('shop'),requestId=query.get('request');
  if(!shop||!requestId)return;
@@ -122,6 +123,7 @@ async function showReceivedRequest() {
   result.setAttribute('role','status');
   automatic.onclick=()=>{
    result.textContent='';
+   if(receivedFiles.length){manual.click();return;}
    try{
     const selected=currentStore()||source;
     if(!selected||!selected.photos.length)
@@ -138,11 +140,10 @@ async function showReceivedRequest() {
   manual.onclick=()=>{
    section.append($('manual-input'));
    $('manual-input').open=true;
-   if(receivedFiles.length&&!$('manual-photos').files.length){
-    const selection=new DataTransfer();
-    receivedFiles.slice(0,5).forEach(file=>selection.items.add(file));
-    $('manual-photos').files=selection.files;
-    $('manual-photos').dispatchEvent(new Event('change'));
+   requestPhotoFiles=receivedFiles.slice(0,5);
+   if(requestPhotoFiles.length&&!$('manual-photos').files.length){
+    renderManualPhotoPreviews(requestPhotoFiles);
+    $('manual-status').textContent='依頼の写真'+requestPhotoFiles.length+'枚を選択しました。利用権限を確認し、「写真を保存して台本編集へ」を押してください。';
    }
    $('manual-input').scrollIntoView({behavior:'smooth',block:'start'});
    $('manual-name').focus({preventScroll:true});
@@ -165,7 +166,7 @@ $('delivery-kind').onchange=changed;
 $('openai-script').onclick=async()=>{const button=$('openai-script');button.disabled=true;try{if(!$('script-paid').checked)throw Error('台本APIの料金を確認してチェックしてください');if($('mode').value!=='40s')throw Error('40秒を選び、写真4枚を選択してください');const {script}=await call('/scripts',{method:'POST',body:{intentId:intent,confirmPaid:$('script-paid').checked,spotId:currentStore()?.id,sourceLinkId:$('source-link').value||undefined,photoIds:photoIds(),characterIds:characters()}});scenes();const cards=[...document.querySelectorAll('#scenes .scene')];script.scenes.forEach((s,i)=>{const card=cards[i];card.querySelector('.scene-title').value=s.title;card.querySelector('.scene-photo').value=s.imageIndex;card.querySelectorAll('textarea').forEach(t=>t.parentElement.remove());for(const line of s.dialogue){const label=node('label',line.characterId==='karino-milk'?'狩野みるくの台詞':'モーちゃんの台詞'),text=node('textarea');text.dataset.character=line.characterId;text.value=line.text;text.maxLength=120;label.append(text);card.append(label);}});$('hook').value=script.hook;$('caption').value=script.caption;$('hashtags').value=script.hashtags.join(' ');changed();}catch(e){error(e);}finally{button.disabled=!session?.scriptEnabled;}};
 async function compressedPhoto(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024)throw Error('写真は20MB以内のJPEG・PNG・WebPで指定してください');const bitmap=await createImageBitmap(file);try{if(bitmap.width<64||bitmap.height<64)throw Error('写真は縦横64px以上で指定してください');const ratio=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(64,Math.round(bitmap.width*ratio));canvas.height=Math.max(64,Math.round(bitmap.height*ratio));const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.86,.72,.58,.42]){const data=canvas.toDataURL('image/jpeg',quality);if((data.length-data.indexOf(',')-1)*.75<=450000)return data;}throw Error('写真を450KB以内に圧縮できませんでした。写真を小さくして選び直してください');}finally{bitmap.close();}}
 $('manual-input').addEventListener('input',()=>{manualIntent=crypto.randomUUID();});if(location.hash==='#manual-input')$('manual-input').open=true;
-$('manual-save').onclick=async()=>{const button=$('manual-save');button.disabled=true;try{if(!session?.manualInputEnabled)throw Error('手動入力に対応した制作APIの更新が必要です');if(!$('manual-name').reportValidity())return;const files=[...$('manual-photos').files];if(files.length<1||files.length>5)throw Error('写真を1〜5枚選択してください');if(!$('manual-rights').checked)throw Error('情報・写真の利用権限を確認してください');const features=$('manual-features').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),captions=$('manual-photo-captions').value.split(/\r?\n/);if(features.some(x=>x.length>200)||features.length>10||captions.some(x=>x.length>200))throw Error('特徴・写真説明は各200文字以内、特徴は10項目以内で入力してください');const images=[];for(let i=0;i<files.length;i++){$('manual-status').textContent='写真を準備しています '+(i+1)+'/'+files.length;images.push(await compressedPhoto(files[i]));}let {source}=await call('/manual-sources',{method:'POST',body:{intentId:manualIntent,name:$('manual-name').value,address:$('manual-address').value,category:$('manual-category').value,features,videoWish:$('manual-wish').value,rightsConfirmed:true}});for(let i=0;i<images.length;i++){$('manual-status').textContent='写真を非公開保存・再取得確認しています '+(i+1)+'/'+images.length;({source}=await call('/manual-sources/'+source.id.slice(7)+'/photos',{method:'POST',body:{dataUrl:images[i],caption:captions[i]||files[i].name.slice(0,200)}}));}stores=stores.filter(x=>x.id!==source.id).concat(source);if(!$('store').querySelector('option[value="'+source.id+'"]')){const option=node('option',source.name+'（手動入力）');option.value=source.id;$('store').append(option);}$('store').disabled=false;$('store').value=source.id;$('mode').value=source.photos.length>=4?'40s':'5s';showSource();for(const checkbox of document.querySelectorAll('#photos input'))checkbox.checked=true;if(receivedProductionRequest){
+$('manual-save').onclick=async()=>{const button=$('manual-save');button.disabled=true;try{if(!session?.manualInputEnabled)throw Error('手動入力に対応した制作APIの更新が必要です');if(!$('manual-name').reportValidity())return;const chosen=[...$('manual-photos').files];const files=chosen.length?chosen:requestPhotoFiles;if(files.length<1||files.length>5)throw Error('写真を1〜5枚選択してください');if(!$('manual-rights').checked)throw Error('情報・写真の利用権限を確認してください');const features=$('manual-features').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),captions=$('manual-photo-captions').value.split(/\r?\n/);if(features.some(x=>x.length>200)||features.length>10||captions.some(x=>x.length>200))throw Error('特徴・写真説明は各200文字以内、特徴は10項目以内で入力してください');const images=[];for(let i=0;i<files.length;i++){$('manual-status').textContent='写真を準備しています '+(i+1)+'/'+files.length;images.push(await compressedPhoto(files[i]));}let {source}=await call('/manual-sources',{method:'POST',body:{intentId:manualIntent,name:$('manual-name').value,address:$('manual-address').value,category:$('manual-category').value,features,videoWish:$('manual-wish').value,rightsConfirmed:true}});for(let i=0;i<images.length;i++){$('manual-status').textContent='写真を非公開保存・再取得確認しています '+(i+1)+'/'+images.length;({source}=await call('/manual-sources/'+source.id.slice(7)+'/photos',{method:'POST',body:{dataUrl:images[i],caption:captions[i]||files[i].name.slice(0,200)}}));}stores=stores.filter(x=>x.id!==source.id).concat(source);if(!$('store').querySelector('option[value="'+source.id+'"]')){const option=node('option',source.name+'（手動入力）');option.value=source.id;$('store').append(option);}$('store').disabled=false;$('store').value=source.id;$('mode').value=source.photos.length>=4?'40s':'5s';showSource();for(const checkbox of document.querySelectorAll('#photos input'))checkbox.checked=true;if(receivedProductionRequest){
  const {shopId,shopName,req}=receivedProductionRequest;
  const {link}=await call('/source-links',{method:'POST',body:{spotId:source.id,companyId:shopId,companyName:shopName,requestId:req.id,requestWish:$('request-wish').value,confirmed:true}});
  sourceLinks=sourceLinks.filter(x=>x.id!==link.id).concat(link);
@@ -181,15 +182,14 @@ $('auto-scan').onclick=async()=>{const b=$('auto-scan');b.disabled=true;try{cons
 $('store').onchange=showSource;$('mode').onchange=()=>{changed();$('save').disabled=true;};$('build').onclick=()=>{try{scenes();}catch(e){error(e);}};$('refresh').onclick=()=>refresh().catch(error);$('save').onclick=async()=>{const button=$('save');button.disabled=true;try{const source=currentStore();if(!source)throw Error('店舗を選択してください');const result=await call('/jobs',{method:'POST',body:{intentId:intent,deliveryKind:$('delivery-kind').value,sourceLinkId:$('source-link').value||undefined,hashtags:$('hashtags').value.trim()?$('hashtags').value.trim().split(/\s+/):undefined,spotId:source.id,mode:$('mode').value,photoIds:photoIds(),characterIds:characters(),scenes:sceneInput(),hook:$('hook').value,caption:$('caption').value,edition:$('edition').value}});selectedJob=result.job;showJob(selectedJob);await refresh();}catch(e){error(e);}finally{button.disabled=false;}};
 for(const id of ['edition','hook','caption','hashtags','scenes'])$(id).addEventListener('input',changed);for(const checkbox of document.querySelectorAll('input[name=character]'))checkbox.addEventListener('change',()=>{$('save').disabled=true;changed();});
 const auth=window.GoenFirebase?.auth;if(auth)auth.onAuthStateChanged(user=>{if(user){showReceivedRequest();initialize().catch(error);}else $('connection').textContent='管理者ログインが必要です。管理者ログイン画面から入り直してください。';});else error(Error('Firebase認証を読み込めません'));
-})();
 
 let manualPhotoUrls = [];
-$('manual-photos').addEventListener('change', event => {
+function renderManualPhotoPreviews(files) {
  for(const url of manualPhotoUrls) URL.revokeObjectURL(url);
  manualPhotoUrls = [];
  const previews = $('manual-photo-previews');
  previews.replaceChildren();
- for(const file of [...event.target.files].slice(0,5)){
+ for(const file of [...files].slice(0,5)){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type))continue;
   const url=URL.createObjectURL(file);
   manualPhotoUrls.push(url);
@@ -202,4 +202,6 @@ $('manual-photos').addEventListener('change', event => {
   card.append(photo,node('figcaption',file.name));
   previews.append(card);
  }
-});
+ }
+$('manual-photos').addEventListener('change', event => renderManualPhotoPreviews(event.target.files));
+})();
