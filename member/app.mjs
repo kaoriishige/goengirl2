@@ -115,11 +115,16 @@ function renderPlans(){
   const list=el("ul");for(const feature of features[id])list.append(el("li",feature));card.append(list);
   if(id!=="free")card.append(el("p",`トーク1日${p.talkDaily}回・アラーム${p.alarms}件（初期設定）`,{class:"hint"}));
   const button=el("button",state&&id===active?"ご利用中":id==="free"?"無料で楽しむ":currentUser&&active!=="free"?"契約管理で変更":config.billingEnabled?"このプランにランクアップ":"決済接続準備中",{type:"button"});
-  button.disabled=!!state&&id===active;
+  button.disabled=(!!state&&id===active)||(id!=="free"&&!config.billingEnabled);
   button.onclick=async()=>{if(id==="free"){if(state&&active!=="free")return portal();location.hash="home";return;}if(!currentUser)return login();if(active!=="free")return portal();await checkout(id,button);};
-  card.append(button);box.append(card);
+  if(id!=="free"&&location.origin==="https://goengirl.com"&&!config.billingEnabled){
+   const form=el("form",undefined,{method:"post",action:"https://deploy-preview-1--goen-girl.netlify.app/api/member-app/test-checkout"});
+   form.append(el("button","月額"+p.price+"円のテスト決済へ",{type:"submit",name:"plan",value:id}));
+   card.append(form);
+  }else card.append(button);
+  box.append(card);
  }
- $("#billing-status").textContent=config.billingEnabled?"Stripeの決済画面へ進みます。支払い確認後に会員ランクへ反映されます。":"Stripeのキー・月額商品・Webhook接続後に決済を開始します。現在、請求や有料権限付与は行いません。";
+ $("#billing-status").textContent=config.billingEnabled?"Stripeの決済画面へ進みます。支払い確認後に会員ランクへ反映されます。":"テスト決済では請求や会員ランクの変更はありません。";
 }
 async function checkout(plan,button){button.disabled=true;try{const result=await request("/checkout",{method:"POST",body:{plan}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("決済URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}finally{button.disabled=false;}}
 async function portal(){try{const result=await request("/portal",{method:"POST",body:{}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="billing.stripe.com")throw Error("契約管理URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}}
