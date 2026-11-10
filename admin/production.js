@@ -135,3 +135,24 @@ $('store').onchange=showSource;$('mode').onchange=()=>{changed();$('save').disab
 for(const id of ['edition','hook','caption','hashtags','scenes'])$(id).addEventListener('input',changed);for(const checkbox of document.querySelectorAll('input[name=character]'))checkbox.addEventListener('change',()=>{$('save').disabled=true;changed();});
 const auth=window.GoenFirebase?.auth;if(auth)auth.onAuthStateChanged(user=>{if(user)initialize().catch(error);else $('connection').textContent='管理者ログインが必要です。管理者ログイン画面から入り直してください。';});else error(Error('Firebase認証を読み込めません'));
 })();
+
+let manualPhotoUrls = [];
+$('manual-photos').addEventListener('change', event => {
+ for(const url of manualPhotoUrls) URL.revokeObjectURL(url);
+ manualPhotoUrls = [];
+ const previews = $('manual-photo-previews');
+ previews.replaceChildren();
+ for(const file of [...event.target.files].slice(0,5)){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))continue;
+  const url=URL.createObjectURL(file);
+  manualPhotoUrls.push(url);
+  const photo=node('img');
+  photo.src=url;
+  photo.alt=file.name;
+  photo.style.cssText='width:100%;max-height:180px;object-fit:contain';
+  const card=node('figure');
+  card.style.margin='0';
+  card.append(photo,node('figcaption',file.name));
+  previews.append(card);
+ }
+});
