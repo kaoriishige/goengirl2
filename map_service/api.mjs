@@ -41,6 +41,7 @@ export function createApi({
   authenticate = verifyMember,
   panelVerifier,
   panelWriter,
+  productionPhotoStorage,
   referralMailCollection,
   encodeReferralQr,
   checkinsEnabled = false,
@@ -358,6 +359,32 @@ export function createApi({
         const sid = id(path[2]),
           c = await manageable(req, sid),
           at = new Date(now()).toISOString();
+        if (path[3] === "production-requests" && path.length === 7 && path[5] === "photo" &&
+            ["GET","PUT"].includes(method)) {
+          const requestId = path[4], slot = Number(path[6]);
+          if (!/^REQ_(?:[0-9]{6}|[a-f0-9-]{36})$/.test(requestId) ||
+              !/^[1-6]$/.test(path[6])) fail("写真の指定が不正です");
+          const key = "map_production_requests/" + sid + "_" + requestId;
+          const row = await repo.get(key);
+          if (!row?.req?.images?.some(image => image.slot === slot)) fail("依頼の写真欄が見つかりません",404);
+          if (!productionPhotoStorage) fail("画像保存は準備中です",503);
+          const object = "production-requests/" + sid + "/" + requestId + "/" + slot + ".jpg";
+          if (method === "GET") {
+            const media = await productionPhotoStorage(object);
+            if (!media.ok) fail("画像が保存されていません",404);
+            return new Response(media.body,{headers:{"Content-Type":"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+          }
+          const bytes = Buffer.from(await req.arrayBuffer());
+          if (bytes.length < 4 || bytes.length > 900000 || bytes[0]!==255 || bytes[1]!==216 || bytes[2]!==255)
+            fail("JPEG画像を確認してください",422);
+          await productionPhotoStorage(object,bytes);
+          await repo.atomic(async tx => {
+            const current = await tx.get(key);
+            tx.set(key,{...current,req:{...current.req,images:current.req.images.map(image =>
+              image.slot===slot ? {...image,photoSaved:true} : image)}});
+          });
+          return json({ok:true});
+        }
         if (path[3] === "production-requests" && path.length === 5 && method === "PUT") {
           const requestId = path[4];
           if (!/^REQ_(?:[0-9]{6}|[a-f0-9-]{36})$/.test(requestId)) fail("依頼IDが不正です");
@@ -377,7 +404,7 @@ export function createApi({
             theme: str(input.theme, 150), video_wish: str(input.video_wish, 3000),
             description: [website, google, sns].filter(Boolean).join("\n"),
             images: (Array.isArray(input.images) ? input.images : []).slice(0, 6).map((image, index) => ({
-              slot: index + 1, fileName: str(image?.fileName, 200), comment: str(image?.comment, 500),
+              slot: Number.isInteger(image?.slot) && image.slot >= 1 && image.slot <= 6 ? image.slot : index + 1, fileName: str(image?.fileName, 200), comment: str(image?.comment, 500),
             })),
           };
           const key = "map_production_requests/" + sid + "_" + requestId;

@@ -112,3 +112,25 @@ export async function savePanelReference(storeId, bytes, contentType) {
   if (!response.ok && response.status !== 412) throw Error("Reference upload failed");
   return {object, digest};
 }
+
+// Production photos share the private bucket, but never a check-in reference path.
+export async function productionPhoto(object, bytes) {
+  const bucket = process.env.GOEN_PANEL_PRIVATE_BUCKET;
+  if (!bucket || bucket === "goengirl-95ce6.firebasestorage.app")
+    throw Object.assign(Error("非公開画像の保管先が未設定です"), {status:503});
+  const identity = await fetch(
+    "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+    {headers:{"Metadata-Flavor":"Google"},signal:AbortSignal.timeout(5000)},
+  );
+  if (!identity.ok) throw Error("Storage identity unavailable");
+  const {access_token} = await identity.json();
+  const headers = {Authorization:"Bearer "+access_token};
+  const base = "https://storage.googleapis.com";
+  if (!bytes) return fetch(base+"/storage/v1/b/"+encodeURIComponent(bucket)+"/o/"+
+    encodeURIComponent(object)+"?alt=media",{headers,signal:AbortSignal.timeout(12000)});
+  const url = new URL(base+"/upload/storage/v1/b/"+encodeURIComponent(bucket)+"/o");
+  url.search = new URLSearchParams({uploadType:"media",name:object});
+  const response = await fetch(url,{method:"POST",headers:{...headers,"Content-Type":"image/jpeg"},
+    body:bytes,signal:AbortSignal.timeout(12000)});
+  if (!response.ok) throw Error("制作画像を保存できませんでした");
+}

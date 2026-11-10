@@ -77,10 +77,27 @@ async function showReceivedRequest() {
     const line=node('p');line.append(link);content.append(line);
    }
   }
+  const receivedFiles=[];
   if(req.images?.length){
    const photos=node('ul');
-   for(const photo of req.images)photos.append(node('li',photo.fileName+'：'+photo.comment));
-   content.append(photos,node('p','この依頼に保存されているのは写真名とコメントです。制作に使う画像本体は、写真が保存済みの店舗データを選ぶか、手動入力で追加してください。','hint'));
+   for(const photo of req.images){
+    const item=node('li',photo.fileName+'：'+photo.comment);
+    photos.append(item);
+    if(!photo.photoSaved)continue;
+    const path='/api/goen-map/admin/stores/'+encodeURIComponent(shop)+'/production-requests/'+encodeURIComponent(requestId)+'/photo/'+photo.slot;
+    try{
+     const response=await fetch(path,{headers,cache:'no-store'});
+     if(!response.ok)throw Error('画像の取得に失敗しました');
+     const blob=await response.blob();
+     receivedFiles.push(new File([blob],photo.fileName,{type:'image/jpeg'}));
+     const img=node('img');img.alt=photo.fileName;img.style.cssText='display:block;max-width:100%;max-height:180px;object-fit:contain';
+     const imageUrl=URL.createObjectURL(blob);
+     img.addEventListener('load',()=>URL.revokeObjectURL(imageUrl),{once:true});
+     img.src=imageUrl;item.append(img);
+    }catch(e){item.append(node('p',e.message,'hint'));}
+   }
+   content.append(photos);
+   if(receivedFiles.length<req.images.length)content.append(node('p','画像本体が届いていない写真は、元画像を追加してください。','hint'));
   }
   $('delivery-kind').value='self';
   $('company-id').value=match.shopId;
@@ -114,6 +131,12 @@ async function showReceivedRequest() {
   manual.onclick=()=>{
    section.append($('manual-input'));
    $('manual-input').open=true;
+   if(receivedFiles.length&&!$('manual-photos').files.length){
+    const selection=new DataTransfer();
+    receivedFiles.slice(0,5).forEach(file=>selection.items.add(file));
+    $('manual-photos').files=selection.files;
+    $('manual-photos').dispatchEvent(new Event('change'));
+   }
    $('manual-input').scrollIntoView({behavior:'smooth',block:'start'});
    $('manual-name').focus({preventScroll:true});
   };

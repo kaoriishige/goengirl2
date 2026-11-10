@@ -779,6 +779,7 @@ function setupForms() {
 
       // 画像スロット1〜6のファイル・コメントを収集
       const imageSlots = [];
+      const requestPhotos = [];
       const fileInputs = formRequest.querySelectorAll('.req-image-file');
       const commentInputs = formRequest.querySelectorAll('.req-image-comment');
 
@@ -789,6 +790,7 @@ function setupForms() {
         const comment = commentInput ? commentInput.value.trim() : "";
         const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : "";
 
+        if (file && !isNeighborMode) requestPhotos.push({ slot: slotNum, file: fileInput.files[0] });
         if (file || comment) {
           imageSlots.push({
             slot: slotNum,
@@ -798,7 +800,7 @@ function setupForms() {
         }
       }
 
-      const requestId = "REQ_" + (isNeighborMode ? Date.now().toString().slice(-6) : crypto.randomUUID());
+      const requestId = "REQ_" + (isNeighborMode ? Date.now().toString().slice(-6) : (formRequest.dataset.cloudRequestId ||= crypto.randomUUID()));
       const newRequest = {
         id: requestId,
         date: new Date().toLocaleString("ja-JP"),
@@ -822,6 +824,8 @@ function setupForms() {
         if (submitBtn) submitBtn.disabled = true;
         try {
           await saveCloudProductionRequest(partnerStore.currentShopId, newRequest);
+          for (const photo of requestPhotos) await saveCloudProductionPhoto(partnerStore.currentShopId, newRequest.id, photo);
+          delete formRequest.dataset.cloudRequestId;
           newRequest.cloudReceived = true;
         } catch (error) {
           alert(error.message + " 依頼の送信は完了していません。");
@@ -1628,6 +1632,33 @@ async function saveCloudProductionRequest(shopId, request) {
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
     throw new Error(result.error || "運営への送信を確認できませんでした。");
+  }
+}
+
+async function saveCloudProductionPhoto(shopId, requestId, { slot, file }) {
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (!user) throw Error("店舗担当者のログインが必要です。");
+  const bitmap = await createImageBitmap(file);
+  let jpeg;
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .75));
+  } finally { bitmap.close(); }
+  if (!jpeg || jpeg.size > 900000) throw Error("制作写真を自動調整できませんでした。");
+  const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(shopId) +
+    "/production-requests/" + encodeURIComponent(requestId) + "/photo/" + slot, {
+    method:"PUT", headers:{Authorization:"Bearer "+await user.getIdToken(),"Content-Type":"image/jpeg"},body:jpeg,
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw Error(result.error || "制作写真を送信できませんでした。");
   }
 }
 
