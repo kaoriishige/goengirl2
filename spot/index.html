@@ -326,8 +326,8 @@
         <fieldset class="form-group">
           <legend>GO!!縁マップに掲載する店舗情報</legend>
           <p>マップでお店のマーカーを押すと、店舗紹介ページに表示されます。公開できる情報をご入力ください。</p>
-          <label class="form-label" for="reg-map-entrance">店舗の正面入口写真（横4:縦3）</label>
-          <input class="form-input" id="reg-map-entrance" type="file" accept="image/jpeg,image/png,image/webp">
+          <label class="form-label" for="reg-map-entrance">店舗の正面入口写真（横4:縦3・必須）</label>
+          <input class="form-input" id="reg-map-entrance" type="file" required accept="image/jpeg,image/png,image/webp">
           <small>推奨1600×1200px・10MB以内。入口と看板が入る写真を1枚選んでください。</small>
         <div class="form-group">
           <label class="form-label" for="reg-map-entrance-portrait">店舗の正面入口写真（縦9:16・必須）</label>
@@ -1247,7 +1247,7 @@
   <script src="../js/spot_media_store.js?v=20261103_same_origin"></script>
   <script src="../js/map_entrance_photo.js?v=entrance-portrait"></script>
   <script src="../js/api_client.js"></script>
-  <script src="spot.js?v=required-portrait"></script>
+  <script src="spot.js?v=required-entrance-photos"></script>
 
   <!-- Modal: 登録完了モーダル -->
   <div class="spot-modal-backdrop" id="modal-registration-complete">

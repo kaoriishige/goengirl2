@@ -1537,7 +1537,9 @@ async function submitInvitationRegistration(event) {
   const entrancePortraitFile = document.getElementById('reg-map-entrance-portrait')?.files[0];
   if (!entrancePortraitFile) throw new Error('縦長の正面入口写真（推奨900×1600px）を選択してください。');
   const mapEntrancePortrait = await window.prepareMapEntrancePhoto(entrancePortraitFile, { portrait: true });
-  const mapEntrance = await window.prepareMapEntrancePhoto(document.getElementById('reg-map-entrance')?.files[0]);
+  const entranceFile = document.getElementById('reg-map-entrance')?.files[0];
+  if (!entranceFile) throw new Error('横長の正面入口写真（推奨1600×1200px）を選択してください。');
+  const mapEntrance = await window.prepareMapEntrancePhoto(entranceFile);
   const mapDescription = document.getElementById('reg-map-description')?.value.trim() || '';
   const finalAssets = mergedAssets;
   const video1Wish = mergedPlans.find(p => p.video_index === 1)?.wish || '';

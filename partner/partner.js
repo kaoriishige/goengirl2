@@ -729,6 +729,11 @@ function setupForms() {
       const entranceFile = document.getElementById("req-map-entrance")?.files[0];
       const portraitFile = document.getElementById("req-map-entrance-portrait")?.files[0];
       const mapDescription = document.getElementById("req-map-description")?.value.trim() || "";
+      if (!isNeighborMode && !entranceFile) {
+        alert("横長の正面入口写真（推奨1600×1200px）を選択してください。");
+        document.getElementById("req-map-entrance")?.focus();
+        return;
+      }
       if (!isNeighborMode && !portraitFile) {
         alert("縦長の正面入口写真（推奨900×1600px）を選択してください。");
         document.getElementById("req-map-entrance-portrait")?.focus();
