@@ -52,6 +52,17 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return publicState(state,now,uid);
     }));
    }
+   if(path==="/cancel-membership"&&method==="POST"){
+    return json(await repo.atomic(key,state=>{
+     delete state.profile;
+     delete state.subscription;
+     delete state.pendingCheckout;
+     state.alarms=[];
+     return {canceled:true,...publicState(state,now,uid),uid,config:config()};
+    }));
+   }
+   if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
+    fail("先に無料会員登録を完了してください。",403,"profile_required");
    if(path==="/checkout-complete"&&method==="POST"){
     const plan=input.plan,sessionId=typeof input.sessionId==="string"?input.sessionId.trim():"";
     if(!["supporter","cocreation"].includes(plan))fail("プランが不正です。");
@@ -90,17 +101,6 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return {...publicState(state,now,uid),uid,config:config()};
     }));
    }
-   if(path==="/cancel-membership"&&method==="POST"){
-    return json(await repo.atomic(key,state=>{
-     delete state.profile;
-     delete state.subscription;
-     delete state.pendingCheckout;
-     state.alarms=[];
-     return {canceled:true,...publicState(state,now,uid),uid,config:config()};
-    }));
-   }
-   if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
-    fail("先に無料会員登録を完了してください。",403,"profile_required");
    if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
    if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
    if(path==="/talk"&&method==="POST"){

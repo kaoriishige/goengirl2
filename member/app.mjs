@@ -13,6 +13,7 @@ const CONTENTS=[
 const CHARACTERS=[{name:"狩野みるく",image:"../assets/touch/milk-moo.webp"},{name:"那須乃つつじ",image:"../assets/touch/tsutsuji.webp"},{name:"大俵ちか",image:"../assets/touch/chika.webp"}];
 let plans={free:{name:"無料会員",price:0,talkDaily:5,alarms:3},supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,alarms:10},cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,alarms:30}};
 let config={plans,talkEnabled:false,billingEnabled:false},currentUser=null,lineSessionUser=null,forceOpenRegistration=false,pendingCheckoutComplete=null,state=null,auth=null,currentView="home",alarmEnabled=false,talkBusy=false,authGeneration=0;
+const isAdminPreview=new URLSearchParams(location.search).get("admin_preview")==="goen_staff_only";
 const sounded=new Set();
 function parseLineSessionToken(token){
  if(typeof token!=="string"||!token.startsWith("goen_line."))return null;
@@ -38,6 +39,9 @@ async function request(path,{method="GET",body,publicRequest=false}={}){
 function applyState(data){
  state={...(state||{}),...data};
  if(data.config){config=data.config;plans=config.plans;}
+ if(state?.profile){
+  try{localStorage.setItem("goen_member_registered","1");}catch{}
+ }
  const memberId=state?.memberId||state?.profile?.memberId;
  if(memberId){
   const url=new URL(location.href);
@@ -48,12 +52,21 @@ function applyState(data){
  }
  renderState();
 }
-async function completeCheckoutAndReturn(plan,sessionId=""){
- if(!["supporter","cocreation"].includes(plan))return;
- if(!currentUser){
-  await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
-  currentUser=lineSessionUser||auth?.currentUser||null;
+function syncAccessGate(){
+ const gate=$("#unregistered-gate"),form=$("#registration-form");
+ if(!gate||!form)return;
+ const isProd=location.origin==="https://goengirl.com";
+ if(isProd&&!isAdminPreview&&!currentUser&&!forceOpenRegistration){
+  document.documentElement.classList.add("registration-first");
+  gate.hidden=false;
+  form.hidden=true;
+ }else{
+  gate.hidden=true;
+  form.hidden=false;
  }
+}
+async function completeCheckoutAndReturn(plan,sessionId=""){
+ if(!["supporter","cocreation"].includes(plan)||!currentUser)return;
  const completed=await request("/checkout-complete",{method:"POST",body:{plan,sessionId}});
  try{localStorage.removeItem("goen_pending_checkout_plan");}catch{}
  applyState(completed);
@@ -74,9 +87,12 @@ async function refresh(){if(!currentUser)return;const generation=authGeneration;
  if(userNeedsRegistration(data)||forceOpenRegistration){
   forceOpenRegistration=false;
   document.documentElement.classList.add("registration-first");
+  syncAccessGate();
   openRegistration(generation);
+ }else if(data.profile){
+  document.documentElement.classList.remove("registration-first");
  }
-}}catch(e){if(generation===authGeneration){notice(e.message);if(forceOpenRegistration){forceOpenRegistration=false;document.documentElement.classList.add("registration-first");openRegistration(generation);}}}}
+}}catch(e){if(generation===authGeneration){notice(e.message);if(forceOpenRegistration){forceOpenRegistration=false;document.documentElement.classList.add("registration-first");syncAccessGate();openRegistration(generation);}}}}
 let rewardsRequest = 0;
 async function refreshRewards() {
  const requestId = ++rewardsRequest;
@@ -219,14 +235,16 @@ function renderMembershipControls(){
  }
 }
 async function changePlan(targetPlan,button){
+ if(!currentUser||userNeedsRegistration(state||{})){
+  document.documentElement.classList.add("registration-first");
+  syncAccessGate();
+  openRegistration(authGeneration);
+  return;
+ }
  const label=targetPlan==="supporter"?"ご縁メイト会員（月額480円）":"無料会員（0円）";
  if(!confirm(`「${label}」へランクダウンしますか？`))return;
  if(button)button.disabled=true;
  try{
-  if(!currentUser&&location.origin==="https://goengirl.com"){
-   await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
-   currentUser=lineSessionUser||auth?.currentUser||null;
-  }
   const result=await request("/plan-change",{method:"POST",body:{targetPlan}});
   applyState(result);
   location.hash="home";
@@ -242,7 +260,7 @@ async function cancelMembership(button){
   if(currentUser){
    await request("/cancel-membership",{method:"POST",body:{}}).catch(()=>{});
   }
-  try{localStorage.removeItem("goen_pending_checkout_plan");}catch{}
+  try{localStorage.removeItem("goen_pending_checkout_plan");localStorage.removeItem("goen_member_registered");}catch{}
   await logoutUser();
   location.hash="home";
   showView();
@@ -251,14 +269,16 @@ async function cancelMembership(button){
  finally{if(button)button.disabled=false;}
 }
 async function checkout(plan,button){
+ if(!currentUser||userNeedsRegistration(state||{})){
+  document.documentElement.classList.add("registration-first");
+  syncAccessGate();
+  openRegistration(authGeneration);
+  return;
+ }
  button.disabled=true;
  try{
   try{localStorage.setItem("goen_pending_checkout_plan",plan);}catch{}
   if(location.origin==="https://goengirl.com"){
-   if(!currentUser){
-    await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
-    currentUser=lineSessionUser||auth?.currentUser||null;
-   }
    const testRes=await fetch("/api/member-app/test-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan})});
    const data=await testRes.json().catch(()=>({}));
    if(testRes.ok&&data.url?.startsWith("https://checkout.stripe.com/")){
@@ -277,11 +297,12 @@ async function portal(){try{const result=await request("/portal",{method:"POST",
 async function logoutUser(){
  lineSessionUser=null;
  forceOpenRegistration=false;
- try{localStorage.removeItem("goen_line_session_token");}catch{}
+ try{localStorage.removeItem("goen_line_session_token");localStorage.removeItem("goen_member_registered");}catch{}
  const url=new URL(location.href);
  if(url.searchParams.has("member_id")){url.searchParams.delete("member_id");history.replaceState(null,"",url);}
  if(auth)await auth.signOut().catch(()=>{});
  if(currentUser)await handleAuthUser(null);
+ syncAccessGate();
 }
 async function login(){
  if(!auth&&!currentUser){notice("ログイン機能を読み込んでいます。少し待って再度お試しください。");return;}
@@ -436,18 +457,18 @@ async function openRegistration(generation){
   registrationSave.disabled=false;
  }catch(error){registrationStatus.textContent=error.message;}
 }
-registrationForm.onsubmit=async event=>{
+ registrationForm.onsubmit=async event=>{
  event.preventDefault();
  registrationSave.disabled=true;
  registrationStatus.textContent="";
  try{
   if(!currentUser){
-   await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
-   currentUser=lineSessionUser||auth?.currentUser||null;
+   throw Error("先に公式LINE（/touch/）から無料登録手続きを行ってください。");
   }
   const result=await request("/profile",{method:"POST",body:{
    nickname:$("#registration-nickname").value,prefecture:prefecturePicker.value,municipalityCode:cityPicker.value,
   }});
+  try{localStorage.setItem("goen_member_registered","1");}catch{}
   document.documentElement.classList.remove("registration-first");
   if(registration.open)registration.close();
   applyState(result);
@@ -471,6 +492,8 @@ async function handleAuthUser(firebaseUser){
  state=null;
  alarmEnabled=false;
  sounded.clear();
+ syncAccessGate();
+ if(isAdminPreview)notice("🔒 【運営確認プレビュー（社外秘）】このURLは運営確認専用です。一般会員様には必ず公開用URL（https://goengirl.com/touch/）をご案内ください。");
  $("#chat-messages").replaceChildren(el("p","好きなキャラクターを選んで、話しかけてみよう。",{class:"chat-guide"}));
  $("#community-posts").replaceChildren();
  renderState();
@@ -540,7 +563,7 @@ async function setupAuth(){
  }
  auth.onAuthStateChanged(handleAuthUser);
 }
-if(document.documentElement.classList.contains("registration-first"))openRegistration(authGeneration);
+if(document.documentElement.classList.contains("registration-first")){syncAccessGate();openRegistration(authGeneration);}
 setupAuth();
 
 function setMemberMapExpanded(expanded) {

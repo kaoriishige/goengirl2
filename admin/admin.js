@@ -852,6 +852,8 @@ function switchAdminTab(tabId) {
     goods: "🪧 パネル、グッズ在庫 ＆ 就労支援サプライチェーン（パネル直送 ＆ 13品目在庫 ＆ 福祉包装・配送管理）",
     analytics: "会員・ファン回遊KPI分析（要件20）",
     reservations: "対象グッズ 現地受取予約管理（要件11）",
+    "public-urls": "🟢 外部に出していいURL一覧（一般公開・店舗案内・LINE設定用）",
+    "internal-urls": "🔒 外部に出せないURL一覧（社外秘・運営管理専用・直リンク配布厳禁）",
     hiroba: "ご縁ひろば・通報モデレーション管理",
     "video-production": "🤝 店舗連携・動画制作・納品管理（サポート ＆ 制作パイプライン）",
     "voice-talents": "声優・音声登録管理（実装前の運用設計）",
