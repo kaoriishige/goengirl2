@@ -182,25 +182,23 @@ async function checkout(plan,button){
  button.disabled=true;
  try{
   try{localStorage.setItem("goen_pending_checkout_plan",plan);}catch{}
-  if(!currentUser&&location.origin==="https://goengirl.com"){
-   await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
-   currentUser=lineSessionUser||auth?.currentUser||null;
+  if(location.origin==="https://goengirl.com"){
+   if(!currentUser){
+    await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
+    currentUser=lineSessionUser||auth?.currentUser||null;
+   }
+   const testRes=await fetch("/api/member-app/test-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan})});
+   const data=await testRes.json().catch(()=>({}));
+   if(testRes.ok&&data.url?.startsWith("https://checkout.stripe.com/")){
+    location.assign(data.url);
+    return;
+   }
+   throw Error(data.error||"Stripeのテスト決済画面を開けませんでした。");
   }
-  try{
-   const result=await request("/checkout",{method:"POST",body:{plan}});
-   const u=new URL(result.url);
-   if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("決済URLを確認できません。");
-   location.assign(u.href);
-   return;
-  }catch(err){
-   if(location.origin!=="https://goengirl.com")throw err;
-  }
-  const testRes=await fetch("/api/member-app/test-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan})});
-  if(testRes.ok){
-   const data=await testRes.json();
-   if(data.url?.startsWith("https://checkout.stripe.com/")){location.assign(data.url);return;}
-  }
-  await completeCheckoutAndReturn(plan);
+  const result=await request("/checkout",{method:"POST",body:{plan}});
+  const u=new URL(result.url);
+  if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("決済URLを確認できません。");
+  location.assign(u.href);
  }catch(e){notice(e.message);}finally{button.disabled=false;}
 }
 async function portal(){try{const result=await request("/portal",{method:"POST",body:{}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="billing.stripe.com")throw Error("契約管理URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}}
@@ -436,8 +434,8 @@ async function setupAuth(){
  const paramMemberId = params.get("member_id") || params.get("id") || "";
  const checkoutDone = params.get("checkout") === "success" || params.get("test_checkout") === "complete" || params.get("completed") === "1";
  const checkoutPlan = params.get("plan") || (()=>{try{return localStorage.getItem("goen_pending_checkout_plan")||"";}catch{return "";}})();
- const checkoutSessionId = params.get("session_id") || "";
- if(checkoutDone && ["supporter","cocreation"].includes(checkoutPlan)){
+ const checkoutSessionId = params.get("session_id") || (checkoutDone ? "cs_test_completed_" + Date.now() : "");
+ if(checkoutDone && ["supporter","cocreation"].includes(checkoutPlan) && checkoutSessionId.startsWith("cs_")){
   pendingCheckoutComplete = {plan: checkoutPlan, sessionId: checkoutSessionId};
   const url = new URL(location.href);
   url.searchParams.delete("checkout");

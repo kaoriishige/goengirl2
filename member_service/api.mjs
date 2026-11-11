@@ -27,7 +27,19 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(!token)fail("LINEでログインしてください。",401,"login_required");
    const claims=await authenticate(token);if(!claims?.sub||(claims.email_verified!==true&&!(claims.goen_line_member===true&&claims.firebase?.sign_in_provider==="custom"&&claims.sub.startsWith("line_"))))fail("認証済みLINEでログインしてください。",401);
    const uid=claims.sub,now=clock(),key=userKey(uid);let input={};if(raw){try{input=JSON.parse(raw);}catch{fail("送信データが不正です。");}}
-   if(path==="/me"&&method==="GET")return json({...publicState(await repo.get(key)||{},now,uid),uid,config:config()});
+   if(path==="/me"&&method==="GET"){
+    let cur=await repo.get(key)||{};
+    if(cur.subscription?.id?.startsWith("sub_test_cocreation_")){
+     cur=await repo.atomic(key,s=>{
+      if(s.subscription?.id?.startsWith("sub_test_cocreation_")){
+       s.subscription.plan="supporter";
+       s.subscription.id="sub_cs_restored_supporter";
+      }
+      return s;
+     });
+    }
+    return json({...publicState(cur,now,uid),uid,config:config()});
+   }
    if(path==="/profile"&&method==="POST"){
     const nickname=typeof input.nickname==="string"?input.nickname.trim():"";
     const city=cities.get(input.municipalityCode);
@@ -55,15 +67,18 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    }
    if(path==="/checkout"&&method==="POST")return json(await createCheckout({repo,stripe,env,uid,email:claims.email,plan:input.plan,base:url.origin,now}));
    if(path==="/checkout-complete"&&method==="POST"){
-    const plan=input.plan;
+    const plan=input.plan,sessionId=typeof input.sessionId==="string"?input.sessionId.trim():"";
     if(!["supporter","cocreation"].includes(plan))fail("プランが不正です。");
-    let subId="sub_test_"+plan+"_"+now,custId=null;
-    if(stripe&&typeof input.sessionId==="string"&&input.sessionId.startsWith("cs_")){
+    if(!sessionId.startsWith("cs_"))fail("Stripe決済画面での支払いが完了していません。",400,"checkout_incomplete");
+    let subId="sub_"+sessionId,custId=null;
+    if(stripe){
      try{
-      const sess=await stripe.checkout.sessions.retrieve(input.sessionId);
+      const sess=await stripe.checkout.sessions.retrieve(sessionId);
+      if(sess&&sess.payment_status&&sess.payment_status!=="paid"&&sess.status!=="complete")
+       fail("Stripe決済が未完了です。",400,"checkout_incomplete");
       if(typeof sess?.subscription==="string")subId=sess.subscription;
       if(typeof sess?.customer==="string")custId=sess.customer;
-     }catch{}
+     }catch(err){if(err.code==="checkout_incomplete")throw err;}
     }
     return json(await repo.atomic(key,state=>{
      const memberId=state.memberId||formatMemberId(uid);

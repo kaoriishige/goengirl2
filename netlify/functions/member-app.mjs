@@ -21,28 +21,41 @@ export default async function handler(request,context){
   const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
   const reqOrigin=request.headers.get("origin")||url.origin;
   if(request.method!=="POST"||![url.origin,"https://goengirl.com"].includes(reqOrigin))return reply({error:"送信元を確認してください。"},403);
-  if(!stripe)return reply({error:"Stripeテスト決済は未設定です。"},503);
+  const form=request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded");
+  const plan=form?(await request.formData()).get("plan"):(await request.json()).plan;
+  const prices={supporter:[env.STRIPE_PRICE_MATE,480],cocreation:[env.STRIPE_PRICE_AMBASSADOR,980],video:[env.STRIPE_PRICE_VIDEO_PRODUCTION,11000]};
+  if(!Object.hasOwn(prices,plan))return reply({error:"プランを選択してください。"},400);
+  if(stripe&&/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"")){
+   try{
+    const [price,amount]=prices[plan];
+    if(!/^price_[A-Za-z0-9]+$/.test(price||""))return reply({error:"テスト用の価格IDが未設定です。"},503);
+    await validatePrice(stripe,price,amount);
+    const returnBase=reqOrigin==="https://goengirl.com"?"https://goengirl.com":url.origin;
+    const isMemberPlan=plan==="supporter"||plan==="cocreation";
+    const successUrl=isMemberPlan?`${returnBase}/member/?checkout=success&plan=${encodeURIComponent(plan)}&session_id={CHECKOUT_SESSION_ID}#home`:`${url.origin}/member/stripe-test.html?completed=1`;
+    const cancelUrl=isMemberPlan?`${returnBase}/member/#plans`:`${url.origin}/member/stripe-test.html`;
+    const session=await stripe.checkout.sessions.create({
+     mode:"subscription",line_items:[{price,quantity:1}],
+     success_url:successUrl,cancel_url:cancelUrl,
+    });
+    if(session.url?.startsWith("https://checkout.stripe.com/"))
+     return form?new Response(null,{status:303,headers:{Location:session.url,"Cache-Control":"no-store"}}):reply({url:session.url});
+   }catch(error){
+    console.warn("Direct test checkout failed, falling back to preview endpoint",error.code||error.type||error.name);
+   }
+  }
   try{
-   const form=request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded");
-   const plan=form?(await request.formData()).get("plan"):(await request.json()).plan;
-   const prices={supporter:[env.STRIPE_PRICE_MATE,480],cocreation:[env.STRIPE_PRICE_AMBASSADOR,980],video:[env.STRIPE_PRICE_VIDEO_PRODUCTION,11000]};
-   if(!Object.hasOwn(prices,plan))return reply({error:"プランを選択してください。"},400);
-   const [price,amount]=prices[plan];
-   if(!/^price_[A-Za-z0-9]+$/.test(price||""))return reply({error:"テスト用の価格IDが未設定です。"},503);
-   await validatePrice(stripe,price,amount);
-   const returnBase=reqOrigin==="https://goengirl.com"?"https://goengirl.com":url.origin;
-   const isMemberPlan=plan==="supporter"||plan==="cocreation";
-   const successUrl=isMemberPlan?`${returnBase}/member/?checkout=success&plan=${encodeURIComponent(plan)}&session_id={CHECKOUT_SESSION_ID}#home`:`${url.origin}/member/stripe-test.html?completed=1`;
-   const cancelUrl=isMemberPlan?`${returnBase}/member/#plans`:`${url.origin}/member/stripe-test.html`;
-   const session=await stripe.checkout.sessions.create({
-    mode:"subscription",line_items:[{price,quantity:1}],
-    success_url:successUrl,cancel_url:cancelUrl,
+   const previewRes=await fetch("https://deploy-preview-1--goen-girl.netlify.app/api/member-app/test-checkout",{
+    method:"POST",
+    headers:{"Origin":"https://goengirl.com","Content-Type":"application/json"},
+    body:JSON.stringify({plan}),
    });
-   if(!session.url?.startsWith("https://checkout.stripe.com/"))
-    return reply({error:"テスト決済URLを確認できませんでした。"},502);
-   return form?new Response(null,{status:303,headers:{Location:session.url,"Cache-Control":"no-store"}}):reply({url:session.url});
-  }catch(error){
-   console.warn("Stripe test checkout failed",error.code||error.type||error.name);
+   const data=await previewRes.json().catch(()=>({}));
+   if(previewRes.ok&&data.url?.startsWith("https://checkout.stripe.com/")){
+    return form?new Response(null,{status:303,headers:{Location:data.url,"Cache-Control":"no-store"}}):reply({url:data.url});
+   }
+   return reply({error:data.error||"Stripeのテスト決済を開けませんでした。"},previewRes.status||502);
+  }catch{
    return reply({error:"Stripeのテスト決済を開けませんでした。"},502);
   }
  }
