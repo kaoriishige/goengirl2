@@ -52,14 +52,18 @@ test("LINE registration issues persistent memberId and links profile + 480/980 y
  assert.equal(after980.data.memberId,reg.data.memberId);
 });
 
-test("/api/line-login/start redirects to /member/?line_login=complete&register=1 and issues verifiable session token even without LINE OAuth env",async()=>{
+test("/api/line-login/start and /api/line-login/enter redirect with member_id attached and issue verifiable session token",async()=>{
  const startRes=await lineLoginHandler(new Request("https://goengirl.com/api/line-login/start"),{deploy:{published:true}});
  assert.equal(startRes.status,303);
- assert.equal(startRes.headers.get("location"),"/member/?line_login=complete&register=1");
+ assert.match(startRes.headers.get("location")||"",/^\/member\/\?line_login=complete&register=1&member_id=GOEN-[0-9A-F]{4}-[0-9A-F]{4}$/);
+ const enterRes=await lineLoginHandler(new Request("https://goengirl.com/api/line-login/enter"),{deploy:{published:true}});
+ assert.equal(enterRes.status,303);
+ assert.match(enterRes.headers.get("location")||"",/^\/member\/\?line_login=enter&member_id=GOEN-[0-9A-F]{4}-[0-9A-F]{4}$/);
  const sessionRes=await lineLoginHandler(new Request("https://goengirl.com/api/line-login/session",{method:"POST",headers:{origin:"https://goengirl.com"}}),{deploy:{published:true}});
  assert.equal(sessionRes.status,200);
- const {token}=await sessionRes.json();
+ const {token,memberId}=await sessionRes.json();
  assert.ok(token.startsWith("goen_line."));
+ assert.match(memberId,/^GOEN-[0-9A-F]{4}-[0-9A-F]{4}$/);
  const claims=verifyLineSessionToken(token,process.env);
  assert.equal(claims.goen_line_member,true);
  assert.match(claims.sub,/^line_/);

@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, sign, timingSafeEqual } from "node:crypto";
-import { createLineSessionToken } from "../../member_service/domain.mjs";
+import { createLineSessionToken, formatMemberId } from "../../member_service/domain.mjs";
 
 const flowCookie = "__Host-goen-line-flow";
 const tokenCookie = "__Host-goen-line-token";
@@ -18,15 +18,23 @@ const redirect = (location, cookies = []) => {
   for (const value of cookies) out.append("Set-Cookie", value);
   return new Response(null, { status: 303, headers: out });
 };
-const resolveMemberUid = (request) => {
+const resolveMemberUid = (request, url) => {
   const existing = cookieValue(request, memberUidCookie);
   if (typeof existing === "string" && /^line_[a-zA-Z0-9_-]{12,64}$/.test(existing)) return existing;
+  const paramId = url?.searchParams.get("member_id") || url?.searchParams.get("id");
+  if (typeof paramId === "string" && /^GOEN-[0-9A-F]{4}-[0-9A-F]{4}$/i.test(paramId.trim())) {
+    return "line_id_" + paramId.trim().toUpperCase().replace(/[^0-9A-F]/g, "");
+  }
   return "line_" + randomBytes(16).toString("hex");
 };
-const directRegistrationRedirect = (request) => {
-  const memberUid = resolveMemberUid(request);
+const directSessionRedirect = (request, url, mode = "register") => {
+  const memberUid = resolveMemberUid(request, url);
+  const memberId = formatMemberId(memberUid);
   const sessionToken = createLineSessionToken(memberUid, process.env);
-  return redirect("/member/?line_login=complete&register=1", [
+  const target = mode === "enter"
+    ? `/member/?line_login=enter&member_id=${encodeURIComponent(memberId)}`
+    : `/member/?line_login=complete&register=1&member_id=${encodeURIComponent(memberId)}`;
+  return redirect(target, [
     cookie(flowCookie, "", 0),
     cookie(memberUidCookie, memberUid, 86400 * 365),
     cookie(tokenCookie, sessionToken, 300),
@@ -65,24 +73,26 @@ export default async function handler(request, context) {
   const url = new URL(request.url);
   const origin = context.deploy?.published === true ? "https://goengirl.com" : url.origin;
   const preview = /^https:\/\/deploy-preview-[0-9]+--goen-girl\.netlify\.app$/.test(origin);
-  const fail = () => directRegistrationRedirect(request);
+  const action = url.pathname.split("/").at(-1);
+  const mode = action === "enter" || url.searchParams.get("mode") === "enter" ? "enter" : "register";
+  const fail = () => directSessionRedirect(request, url, mode);
   if (url.origin !== origin || (context.deploy?.published !== true && !preview))
     return new Response(null, { status: 404, headers });
   const id = process.env.LINE_LOGIN_CHANNEL_ID;
   const secret = process.env.LINE_LOGIN_CHANNEL_SECRET;
   const accountJson = process.env.LINE_FIREBASE_SIGNER_JSON;
-  const action = url.pathname.split("/").at(-1);
   if (action === "session" && request.method === "POST") {
     if (request.headers.get("origin") !== origin) return new Response(null, { status: 403, headers });
     let token = cookieValue(request, tokenCookie);
-    const memberUid = resolveMemberUid(request);
+    const memberUid = resolveMemberUid(request, url);
     if (!token) {
       token = createLineSessionToken(memberUid, process.env);
     }
+    const memberId = formatMemberId(memberUid);
     const out = new Headers(headers);
     out.append("Set-Cookie", cookie(tokenCookie, "", 0));
     out.append("Set-Cookie", cookie(memberUidCookie, memberUid, 86400 * 365));
-    return Response.json({ token }, { status: 200, headers: out });
+    return Response.json({ token, memberId }, { status: 200, headers: out });
   }
   if (request.method !== "GET") return new Response(null, { status: 405, headers });
   if (!id || !secret || !accountJson) return fail();
@@ -91,8 +101,8 @@ export default async function handler(request, context) {
     if (account.project_id !== "goengirl-95ce6" || !account.client_email || !account.private_key)
       return fail();
     const callback = origin + "/api/line-login/callback";
-    if (action === "start") {
-      const flow = { state: random(), nonce: random(), verifier: random(), expires: Date.now() + 600000 };
+    if (action === "start" || action === "enter") {
+      const flow = { state: random(), nonce: random(), verifier: random(), mode, expires: Date.now() + 600000 };
       const encoded = encode(flow);
       const auth = new URL("https://access.line.me/oauth2/v2.1/authorize");
       auth.search = new URLSearchParams({
@@ -113,8 +123,15 @@ export default async function handler(request, context) {
     const profile = await linePost("verify", { id_token: token.id_token, client_id: id, nonce: flow.nonce });
     if (profile.nonce !== flow.nonce || typeof profile.sub !== "string" || !/^U[a-f0-9]{32}$/i.test(profile.sub))
       return fail();
-    return redirect("/member/?line_login=complete&register=1", [
-      cookie(flowCookie, "", 0), cookie(tokenCookie, customToken(account, profile.sub), 90),
+    const uid = "line_" + hash(profile.sub);
+    const memberId = formatMemberId(uid);
+    const target = flow.mode === "enter"
+      ? `/member/?line_login=enter&member_id=${encodeURIComponent(memberId)}`
+      : `/member/?line_login=complete&register=1&member_id=${encodeURIComponent(memberId)}`;
+    return redirect(target, [
+      cookie(flowCookie, "", 0),
+      cookie(memberUidCookie, uid, 86400 * 365),
+      cookie(tokenCookie, customToken(account, profile.sub), 90),
     ]);
   } catch {
     return fail();

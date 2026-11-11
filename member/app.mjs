@@ -35,7 +35,19 @@ async function request(path,{method="GET",body,publicRequest=false}={}){
  if(!response.ok)throw Object.assign(Error(data.error||"処理に失敗しました。"),{status:response.status,code:data.code});
  return data;
 }
-function applyState(data){state={...(state||{}),...data};if(data.config){config=data.config;plans=config.plans;}renderState();}
+function applyState(data){
+ state={...(state||{}),...data};
+ if(data.config){config=data.config;plans=config.plans;}
+ const memberId=state?.memberId||state?.profile?.memberId;
+ if(memberId){
+  const url=new URL(location.href);
+  if(url.searchParams.get("member_id")!==memberId){
+   url.searchParams.set("member_id",memberId);
+   history.replaceState(null,"",url);
+  }
+ }
+ renderState();
+}
 async function refresh(){if(!currentUser)return;const generation=authGeneration;try{const data=await request("/me");if(generation===authGeneration){
  applyState(data);
  if(userNeedsRegistration(data)||forceOpenRegistration){forceOpenRegistration=false;openRegistration(generation);}
@@ -96,6 +108,10 @@ function renderState(){
  $("#alarm-counter").textContent=state?`${state.alarms.length} / ${state.alarmLimit} 件登録`:"無料：3件まで登録";
  $("#profile-name").textContent=state?.profile?.nickname||currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
  if($("#profile-member-id"))$("#profile-member-id").textContent=memberId?"会員ID："+memberId:currentUser?"会員ID：確認中":"会員ID：未発行（LINE無料登録で付与）";
+ if($("#profile-member-url")){
+  $("#profile-member-url").hidden=!memberId;
+  $("#profile-member-url").textContent=memberId?`会員入室URL：https://goengirl.com/member/?member_id=${memberId}`:"";
+ }
  if($("#profile-location"))$("#profile-location").textContent=state?.profile?`登録地域：${state.profile.prefecture} ${state.profile.municipality}`:currentUser?"登録地域：未設定（下のボタンから登録できます）":"登録地域：未設定";
  if($("#profile-edit"))$("#profile-edit").hidden=!currentUser;
  $("#profile-plan").textContent=state?policy.name:currentUser?"会員情報の確認中":"未ログイン";
@@ -146,6 +162,8 @@ async function logoutUser(){
  lineSessionUser=null;
  forceOpenRegistration=false;
  try{localStorage.removeItem("goen_line_session_token");}catch{}
+ const url=new URL(location.href);
+ if(url.searchParams.has("member_id")){url.searchParams.delete("member_id");history.replaceState(null,"",url);}
  if(auth)await auth.signOut().catch(()=>{});
  if(currentUser)await handleAuthUser(null);
 }
@@ -334,8 +352,9 @@ async function handleAuthUser(firebaseUser){
  if(currentView==="hiroba")loadCommunity();
 }
 
-async function claimLineSession(){
- const response=await fetch("/api/line-login/session",{method:"POST"});
+async function claimLineSession(memberIdParam=""){
+ const q=memberIdParam?`?member_id=${encodeURIComponent(memberIdParam)}`:"";
+ const response=await fetch("/api/line-login/session"+q,{method:"POST"});
  if(!response.ok)throw Error("LINEのログイン情報を取得できませんでした。");
  const {token}=await response.json();
  if(!token)throw Error("LINEのログイン情報を取得できませんでした。");
@@ -353,15 +372,18 @@ async function setupAuth(){
  const params = new URLSearchParams(location.search);
  const lineLogin = params.get("line_login");
  const wantRegister = params.get("register") === "1";
- if(lineLogin || wantRegister){
-  forceOpenRegistration = true;
+ const isEnter = lineLogin === "enter" || params.get("line_enter") === "1";
+ const paramMemberId = params.get("member_id") || params.get("id") || "";
+ if(lineLogin || wantRegister || isEnter || (paramMemberId && !lineSessionUser)){
+  if(wantRegister || (lineLogin && lineLogin !== "enter")) forceOpenRegistration = true;
   const url = new URL(location.href);
   url.searchParams.delete("line_login");
   url.searchParams.delete("register");
+  url.searchParams.delete("line_enter");
   history.replaceState(null,"",url);
-  if(!lineSessionUser){
+  if(!lineSessionUser || lineLogin){
    try{
-    await claimLineSession();
+    await claimLineSession(paramMemberId);
    }catch(e){
     notice("LINEでログインできませんでした。再度お試しください。");
    }
