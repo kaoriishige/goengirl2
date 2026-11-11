@@ -12,12 +12,12 @@
       rel="stylesheet"
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
     />
-    <link rel="stylesheet" href="map.css?v=automatic-location" />
+    <link rel="stylesheet" href="map.css?v=20261111_pins" />
     <script
       src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       defer
     ></script>
-    <script type="module" src="map.mjs?v=automatic-location"></script>
+    <script type="module" src="map.mjs?v=20261111_pins"></script>
   </head>
   <body class="map-page walking-map">
     <header class="map-header">
@@ -95,8 +95,11 @@
         <div id="results"></div>
       </details>
       <div class="map-note">
-        🏰 ご縁ガール設置店　🏠 紹介店 <span id="demo-label"></span>
-        <small>家マークを押すと、お店の紹介ページが開きます。</small>
+        <span class="map-legend-item"><img src="../assets/touch/map-pin-panel.png" width="20" height="20" alt="設"> 設置店</span>
+        <span class="map-legend-item"><img src="../assets/touch/map-pin-referral.png" width="20" height="20" alt="紹"> 紹介店</span>
+        <span class="map-legend-item"><img src="../assets/touch/map-pin-public.png" width="20" height="20" alt="公"> 公共施設</span>
+        <span id="demo-label"></span>
+        <small>マークを押すと、お店・施設の案内が開きます。</small>
       </div>
     </main>
   </body>

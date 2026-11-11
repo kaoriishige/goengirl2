@@ -2,7 +2,7 @@ import {addColorfulBuildings} from "./colorful-buildings.mjs";
 import { createWalker } from "./walker.mjs";
 import { citiesFor, findAddress } from "./locations.mjs";
 import { addIllustratedLandscape } from "./illustration.mjs";
-import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers, facilityIcon } from "./landmarks.mjs";
+import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers, facilityIcon, loadPinIcons, pinIconUrls } from "./landmarks.mjs";
 import { config, regions } from "./config.js";
 import { loadStyle } from "./provider.mjs";
 import { api, el, image, storeLink, pointsLabel } from "./client.mjs";
@@ -246,11 +246,15 @@ function updateStoreMarkers() {
     link.title = store.name;
     link.style.display = "block";
     link.style.zIndex = "2";
-    const icon = document.createElement("canvas");
-    icon.width = icon.height = 96;
+    const icon = el("img", undefined, {
+      src: panel ? pinIconUrls.panel : pinIconUrls.shop,
+      alt: panel ? "設置店" : "紹介店",
+      width: panel ? 58 : 50,
+      height: panel ? 58 : 50,
+    });
     icon.style.display = "block";
-    icon.style.width = icon.style.height = panel ? "60px" : "48px";
-    icon.getContext("2d").putImageData(facilityIcon(panel ? "panel" : "shop"), 0, 0);
+    icon.style.width = icon.style.height = panel ? "58px" : "50px";
+    icon.style.objectFit = "contain";
     link.append(icon);
     const marker = new maplibregl.Marker({ element: link, anchor: "bottom" }).setLngLat(coordinates).addTo(map);
     storeMarkers.set(store.storeId, marker);
@@ -442,6 +446,7 @@ async function start() {
       api("/config").catch(()=>({demo:false,checkinsEnabled:false})),
       loadFacilities().catch(error=>{facilityError=error.message;return {places:[],areas:[]};}),
       fetch("/goen-map/data/cities.json").then(r=>{if(!r.ok)throw Error("市町村一覧を読み込めません");return r.json();}),
+      loadPinIcons(),
     ]);
     stores = result.stores;
     facilities=facilityResult.places;areas=facilityResult.areas;
@@ -557,7 +562,8 @@ async function start() {
         filter: ["!", ["has", "point_count"]],
         layout: {
           "icon-image": ["match", ["get", "type"], "panel", "panel-house", "referral-house"],
-          "icon-size": ["match", ["get", "type"], "panel", 1.3, 1],
+          "icon-size": ["match", ["get", "type"], "panel", 1.15, 0.98],
+          "icon-anchor": "bottom",
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
         },

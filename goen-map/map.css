@@ -632,3 +632,6 @@ body.map-fullscreen { overflow: hidden; }
 .place-store .place-entrance-photos .place-cover { flex: 64 1 0; aspect-ratio: 4 / 3; }
 .place-store .place-entrance-photos .place-portrait { flex: 27 1 0; width: 100%; aspect-ratio: 9 / 16; }
 .place-store .place-entrance-photos .place-portrait:only-child { flex: 0 1 40%; }
+
+.map-legend-item { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; font-weight: 700; vertical-align: middle; }
+.map-legend-item img { width: 20px; height: 20px; object-fit: contain; display: inline-block; }
