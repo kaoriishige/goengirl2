@@ -52,20 +52,6 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return publicState(state,now,uid);
     }));
    }
-   if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
-    fail("先に無料会員登録を完了してください。",403,"profile_required");
-   if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
-   if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
-   if(path==="/talk"&&method==="POST"){
-    if(!config().talkEnabled||!talk)fail("トークは接続準備中です。",503,"talk_unavailable");
-    if(typeof input.message!=="string"||!input.message.trim()||input.message.length>500)fail("メッセージは1〜500文字で入力してください。");
-    if(!CHARACTERS.includes(input.character)||!/^[a-zA-Z0-9-]{8,80}$/.test(input.requestId||""))fail("送信データが不正です。");
-    const hash=createHash("sha256").update(JSON.stringify([input.message,input.character])).digest("hex"),reservation=await reserveTalk(repo,uid,input.requestId,hash,now);
-    if(reservation.cached)return json({reply:reservation.cached,...publicState(await repo.get(key),now,uid)});
-    try{const reply=await talk({message:input.message,character:input.character});if(typeof reply!=="string"||!reply.trim())throw Error("Empty reply");return json({reply:reply.slice(0,1500),...await finishTalk(repo,uid,input.requestId,{reply:reply.slice(0,1500)},clock())});}
-    catch{await finishTalk(repo,uid,input.requestId,{error:true},clock());fail("返信を取得できませんでした。回数は消費していません。",503,"talk_failed");}
-   }
-   if(path==="/checkout"&&method==="POST")return json(await createCheckout({repo,stripe,env,uid,email:claims.email,plan:input.plan,base:url.origin,now}));
    if(path==="/checkout-complete"&&method==="POST"){
     const plan=input.plan,sessionId=typeof input.sessionId==="string"?input.sessionId.trim():"";
     if(!["supporter","cocreation"].includes(plan))fail("プランが不正です。");
@@ -89,6 +75,44 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return {...publicState(state,now,uid),uid,config:config()};
     }));
    }
+   if(path==="/plan-change"&&method==="POST"){
+    const targetPlan=input.targetPlan||input.plan;
+    if(!["free","supporter"].includes(targetPlan))fail("ランクアップは決済画面からお手続きください。",400);
+    return json(await repo.atomic(key,state=>{
+     const cur=currentPlan(state,now);
+     if(targetPlan==="supporter"){
+      if(cur!=="cocreation")fail("ご縁アンバサダー会員からのみご縁メイト会員へランクダウンできます。",403);
+      state.subscription={id:state.subscription?.id||"sub_downgrade_"+now,plan:"supporter",status:"active",paidUntil:state.subscription?.paidUntil||(now+31*86400000),cancelAtPeriodEnd:false};
+     }else{
+      state.subscription={id:state.subscription?.id||"sub_canceled_"+now,plan:"free",status:"canceled",paidUntil:0,cancelAtPeriodEnd:true};
+     }
+     delete state.pendingCheckout;
+     return {...publicState(state,now,uid),uid,config:config()};
+    }));
+   }
+   if(path==="/cancel-membership"&&method==="POST"){
+    return json(await repo.atomic(key,state=>{
+     delete state.profile;
+     delete state.subscription;
+     delete state.pendingCheckout;
+     state.alarms=[];
+     return {canceled:true,...publicState(state,now,uid),uid,config:config()};
+    }));
+   }
+   if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
+    fail("先に無料会員登録を完了してください。",403,"profile_required");
+   if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
+   if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
+   if(path==="/talk"&&method==="POST"){
+    if(!config().talkEnabled||!talk)fail("トークは接続準備中です。",503,"talk_unavailable");
+    if(typeof input.message!=="string"||!input.message.trim()||input.message.length>500)fail("メッセージは1〜500文字で入力してください。");
+    if(!CHARACTERS.includes(input.character)||!/^[a-zA-Z0-9-]{8,80}$/.test(input.requestId||""))fail("送信データが不正です。");
+    const hash=createHash("sha256").update(JSON.stringify([input.message,input.character])).digest("hex"),reservation=await reserveTalk(repo,uid,input.requestId,hash,now);
+    if(reservation.cached)return json({reply:reservation.cached,...publicState(await repo.get(key),now,uid)});
+    try{const reply=await talk({message:input.message,character:input.character});if(typeof reply!=="string"||!reply.trim())throw Error("Empty reply");return json({reply:reply.slice(0,1500),...await finishTalk(repo,uid,input.requestId,{reply:reply.slice(0,1500)},clock())});}
+    catch{await finishTalk(repo,uid,input.requestId,{error:true},clock());fail("返信を取得できませんでした。回数は消費していません。",503,"talk_failed");}
+   }
+   if(path==="/checkout"&&method==="POST")return json(await createCheckout({repo,stripe,env,uid,email:claims.email,plan:input.plan,base:url.origin,now}));
    if(path==="/portal"&&method==="POST"){
     if(!billingReady(env)||!stripe)fail("契約管理は接続準備中です。",503);
     const state=await repo.get(key);if(!state?.customerId)fail("管理する契約はまだありません。",404);

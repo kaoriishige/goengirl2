@@ -163,20 +163,92 @@ function imageGallery(container,wallpaper=false){for(const char of CHARACTERS){c
 function renderPlans(){
  const active=state?.plan||"free",box=$("#plan-grid");box.replaceChildren();
  const features={free:["マップ・店舗紹介動画","基本キャラクターカード・スタンプラリー","チェックイン・ポイント獲得（準備中）","トーク：1日5回","アラーム：3件まで登録","ご縁まちうけ・ご縁ドラマ・基本会員証"],supporter:["無料会員の全機能","ご縁ひろば参加","会員限定コンテンツ（準備中）","特別なキャラクターコンテンツ（準備中）"],cocreation:["ご縁メイト会員の全機能","新企画への投票（準備中）","共同企画（準備中）","スペシャルキャラクターコンテンツ（準備中）"]};
+ const isProd=location.origin==="https://goengirl.com";
  for(const [id,p]of Object.entries(plans)){
   const card=el("article",undefined,{class:"plan-card"+(state&&id===active?" current":"")}),price=el("div",String(p.price),{class:"plan-price"});price.append(el("small",p.price?"円 / 月・税込":"円"));
   card.append(el("span",id==="free"?"基本機能はずっと無料！":id==="supporter"?"もっとご縁を楽しもう！":"未来を一緒につくろう！",{class:"hint"}),el("h2",p.name),price);
   const list=el("ul");for(const feature of features[id])list.append(el("li",feature));card.append(list);
   if(id!=="free")card.append(el("p",`トーク1日${p.talkDaily}回・アラーム${p.alarms}件（初期設定）`,{class:"hint"}));
-  const isProd=location.origin==="https://goengirl.com";
-  const btnLabel=state&&id===active?"ご利用中":id==="free"?"無料で楽しむ":currentUser&&active!=="free"?(id==="cocreation"&&active==="supporter"?"月額980円のテスト決済へ（アンバサダー変更）":id==="supporter"&&active==="cocreation"?"月額480円のテスト決済へ（メイト変更）":"契約管理で変更"):(config.billingEnabled||isProd)?`月額${p.price}円のテスト決済へ`:"決済接続準備中";
-  const button=el("button",btnLabel,{type:"button"});
+  const isRankDown=(id==="free"&&active!=="free")||(id==="supporter"&&active==="cocreation");
+  const btnLabel=state&&id===active?"ご利用中":id==="free"?(active!=="free"?"⬇ 無料会員（0円）へランクダウン":"無料で楽しむ"):isRankDown?"⬇ ご縁メイト会員（480円）へランクダウン":(config.billingEnabled||isProd)?`⬆ ${p.name}（月額${p.price}円）へランクアップ`:"決済接続準備中";
+  const button=el("button",btnLabel,{type:"button",class:isRankDown?"btn-rank-down":""});
   button.disabled=!!(state&&id===active);
-  button.onclick=async()=>{if(id==="free"){if(state&&active!=="free")return portal();location.hash="home";return;}if(state&&id===active)return portal();if(!currentUser&&!isProd)return login();if(currentUser&&userNeedsRegistration(state||{})){openRegistration(authGeneration);return;}await checkout(id,button);};
+  button.onclick=async()=>{
+   if(state&&id===active)return;
+   if(isRankDown){await changePlan(id,button);return;}
+   if(id==="free"){location.hash="home";return;}
+   if(!currentUser&&!isProd)return login();
+   if(currentUser&&userNeedsRegistration(state||{})){openRegistration(authGeneration);return;}
+   await checkout(id,button);
+  };
   card.append(button);
   box.append(card);
  }
- $("#billing-status").textContent="480円決済でご縁メイト会員、980円決済でご縁アンバサダー会員としてアプリへ戻ります。";
+ $("#billing-status").textContent="480円決済でご縁メイト会員、980円決済でご縁アンバサダー会員としてアプリへ戻ります。ランクダウン・会員取消もいつでも行えます。";
+ renderMembershipControls();
+}
+function renderMembershipControls(){
+ const active=state?.plan||"free";
+ for(const containerId of ["#membership-controls","#profile-membership-controls"]){
+  const box=$(containerId);if(!box)continue;
+  box.replaceChildren();
+  if(active==="free"){
+   const up480=el("button","⬆ ご縁メイト会員（480円）へランクアップ",{type:"button",class:"btn-rank-up"});
+   up480.onclick=()=>checkout("supporter",up480);
+   const up980=el("button","⬆ ご縁アンバサダー会員（980円）へランクアップ",{type:"button",class:"btn-rank-up"});
+   up980.onclick=()=>checkout("cocreation",up980);
+   box.append(up480,up980);
+  }else if(active==="supporter"){
+   const up980=el("button","⬆ ご縁アンバサダー会員（980円）へランクアップ",{type:"button",class:"btn-rank-up"});
+   up980.onclick=()=>checkout("cocreation",up980);
+   const downFree=el("button","⬇ 無料会員（0円）へランクダウン",{type:"button",class:"btn-rank-down"});
+   downFree.onclick=()=>changePlan("free",downFree);
+   box.append(up980,downFree);
+  }else if(active==="cocreation"){
+   const down480=el("button","⬇ ご縁メイト会員（480円）へランクダウン",{type:"button",class:"btn-rank-down"});
+   down480.onclick=()=>changePlan("supporter",down480);
+   const downFree=el("button","⬇ 無料会員（0円）へランクダウン",{type:"button",class:"btn-rank-down"});
+   downFree.onclick=()=>changePlan("free",downFree);
+   box.append(down480,downFree);
+  }
+  if(currentUser||state?.profile){
+   const cancelBtn=el("button","✕ 会員取消（退会・登録リセット）",{type:"button",class:"btn-cancel-member"});
+   cancelBtn.onclick=()=>cancelMembership(cancelBtn);
+   box.append(cancelBtn);
+  }
+ }
+}
+async function changePlan(targetPlan,button){
+ const label=targetPlan==="supporter"?"ご縁メイト会員（月額480円）":"無料会員（0円）";
+ if(!confirm(`「${label}」へランクダウンしますか？`))return;
+ if(button)button.disabled=true;
+ try{
+  if(!currentUser&&location.origin==="https://goengirl.com"){
+   await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
+   currentUser=lineSessionUser||auth?.currentUser||null;
+  }
+  const result=await request("/plan-change",{method:"POST",body:{targetPlan}});
+  applyState(result);
+  location.hash="home";
+  showView();
+  notice(`⬇ 「${label}」へ変更しました！（会員ID: ${result.memberId||result.profile?.memberId||"連携済"}）`);
+ }catch(e){notice(e.message);}
+ finally{if(button)button.disabled=false;}
+}
+async function cancelMembership(button){
+ if(!confirm("会員取消（退会・登録情報と有料プランのリセット）を行いますか？"))return;
+ if(button)button.disabled=true;
+ try{
+  if(currentUser){
+   await request("/cancel-membership",{method:"POST",body:{}}).catch(()=>{});
+  }
+  try{localStorage.removeItem("goen_pending_checkout_plan");}catch{}
+  await logoutUser();
+  location.hash="home";
+  showView();
+  notice("会員登録を取り消しました（退会・初期状態へリセット完了）。");
+ }catch(e){notice(e.message);}
+ finally{if(button)button.disabled=false;}
 }
 async function checkout(plan,button){
  button.disabled=true;

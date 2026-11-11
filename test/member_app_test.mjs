@@ -68,6 +68,25 @@ test("/checkout-complete activates 480 yen supporter (ご縁メイト会員) and
  assert.equal(amb.data.talk.limit,100);
  assert.equal(amb.data.alarmLimit,30);
  assert.equal(amb.data.memberId,reg.data.memberId);
+ // Rank down from cocreation (980) -> supporter (480)
+ const downMate=await call(api,"/plan-change",{method:"POST",token:"line_tok",body:{targetPlan:"supporter"}});
+ assert.equal(downMate.status,200);
+ assert.equal(downMate.data.plan,"supporter");
+ assert.equal(downMate.data.talk.limit,30);
+ // Rank down from supporter (480) -> free (0)
+ const downFree=await call(api,"/plan-change",{method:"POST",token:"line_tok",body:{targetPlan:"free"}});
+ assert.equal(downFree.status,200);
+ assert.equal(downFree.data.plan,"free");
+ assert.equal(downFree.data.talk.limit,5);
+ // Cannot rank up from free without checkout
+ const badUp=await call(api,"/plan-change",{method:"POST",token:"line_tok",body:{targetPlan:"supporter"}});
+ assert.equal(badUp.status,403);
+ // Cancel membership resets profile and subscription
+ const canceled=await call(api,"/cancel-membership",{method:"POST",token:"line_tok",body:{}});
+ assert.equal(canceled.status,200);
+ assert.equal(canceled.data.canceled,true);
+ assert.equal(canceled.data.profile,null);
+ assert.equal(canceled.data.plan,"free");
 });
 
 test("/api/line-login/start and /api/line-login/enter redirect with member_id attached and issue verifiable session token",async()=>{

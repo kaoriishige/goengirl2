@@ -50,3 +50,8 @@ html.registration-first #registration-dialog { display: block; position: static;
 #registration-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #173e61; }
 #registration-save { width: 100%; padding: 14px; font-size: 15px; border-radius: 999px; background: linear-gradient(115deg, #0579c8, #069ed5); box-shadow: 0 6px 16px rgba(5, 121, 200, 0.25); }
 html.registration-first #registration-logout { display: none; }
+.membership-controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.membership-controls button { font-size: 13px; padding: 10px 16px; border-radius: 12px; }
+.btn-rank-up { background: linear-gradient(115deg, #0579c8, #069ed5); color: #fff; }
+.btn-rank-down { background: #fff3da; color: #805b10; border: 1px solid #e6c883; }
+.btn-cancel-member { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
