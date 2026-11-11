@@ -55,15 +55,8 @@ function applyState(data){
 function syncAccessGate(){
  const gate=$("#unregistered-gate"),form=$("#registration-form");
  if(!gate||!form)return;
- const isProd=location.origin==="https://goengirl.com";
- if(isProd&&!isAdminPreview&&!currentUser&&!forceOpenRegistration){
-  document.documentElement.classList.add("registration-first");
-  gate.hidden=false;
-  form.hidden=true;
- }else{
-  gate.hidden=true;
-  form.hidden=false;
- }
+ gate.hidden=true;
+ form.hidden=false;
 }
 async function completeCheckoutAndReturn(plan,sessionId=""){
  if(!["supporter","cocreation"].includes(plan)||!currentUser)return;
@@ -84,7 +77,7 @@ async function refresh(){if(!currentUser)return;const generation=authGeneration;
  }
  const data=await request("/me");if(generation===authGeneration){
  applyState(data);
- if(userNeedsRegistration(data)||forceOpenRegistration){
+ if(forceOpenRegistration){
   forceOpenRegistration=false;
   document.documentElement.classList.add("registration-first");
   syncAccessGate();
@@ -338,7 +331,7 @@ setInterval(()=>{
 function renderCommunityGate(){const locked=!state||state.plan==="free";$("#community-content").hidden=locked;const box=$("#community-gate");box.replaceChildren();if(locked){const panel=el("div",undefined,{class:"upgrade-banner"});panel.append(el("h2","ご縁仲間との交流を、もっと。"),el("p","ご縁ひろばは、ご縁メイト会員・ご縁アンバサダー会員限定です。"),el("a","会員プランを見る",{href:"#plans",class:"button"}));box.append(panel);}}
 async function loadCommunity(){renderCommunityGate();if(!state||state.plan==="free")return;try{const result=await request("/community"),box=$("#community-posts");box.replaceChildren();if(!result.posts.length)box.append(el("p","まだ投稿はありません。最初のご縁を共有してみましょう。",{class:"hint"}));for(const p of result.posts){const article=el("article",undefined,{class:"community-post"});article.append(el("small",p.author+" ｜ "+new Date(p.createdAt).toLocaleString("ja-JP")),el("p",p.text));box.append(article);}}catch(e){notice(e.message);}}
 $("#community-form").onsubmit=async e=>{e.preventDefault();try{await request("/community",{method:"POST",body:{text:$("#community-text").value,agreed:$("#community-agreed").checked}});$("#community-text").value="";await loadCommunity();}catch(err){notice(err.message);}};
-$("#login").onclick=login;$("#billing-portal").onclick=portal;$("#refresh-state").onclick=refresh;$("#image-close").onclick=()=>$("#image-dialog").close();
+$("#login").onclick=login;if($("#billing-portal"))$("#billing-portal").onclick=portal;if($("#refresh-state"))$("#refresh-state").onclick=refresh;$("#image-close").onclick=()=>$("#image-dialog").close();
 const panelPhoto = $("#member-panel-photo");
 const checkinButton = $("#member-checkin");
 const checkinStatus = $("#member-checkin-status");
@@ -521,7 +514,6 @@ async function claimLineSession(memberIdParam=""){
 
 async function setupAuth(){
  try{lineSessionUser=parseLineSessionToken(localStorage.getItem("goen_line_session_token"));}catch{}
- for(let n=0;n<100;n++){auth=window.GoenFirebase?.auth;if(auth)break;await new Promise(r=>setTimeout(r,100));}
  const params = new URLSearchParams(location.search);
  const lineLogin = params.get("line_login");
  const wantRegister = params.get("register") === "1";
@@ -556,8 +548,12 @@ async function setupAuth(){
    }
   }
  }
+ if(lineSessionUser){
+  await handleAuthUser(null);
+  return;
+ }
+ for(let n=0;n<100;n++){auth=window.GoenFirebase?.auth;if(auth)break;await new Promise(r=>setTimeout(r,100));}
  if(!auth){
-  if(lineSessionUser){await handleAuthUser(null);return;}
   notice("ログイン接続を読み込めません。再読み込みしてください。");
   return;
  }
@@ -565,6 +561,33 @@ async function setupAuth(){
 }
 if(document.documentElement.classList.contains("registration-first")){syncAccessGate();openRegistration(authGeneration);}
 setupAuth();
+
+// Prevent LINE in-app browser sheet pull-to-close / swipe-back while scrolling
+(function preventLineWebViewDismissOnScroll(){
+ let startX=0,startY=0;
+ window.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1)return;
+  startX=e.touches[0].clientX;
+  startY=e.touches[0].clientY;
+ },{passive:true});
+ window.addEventListener("touchmove",e=>{
+  if(e.touches.length!==1)return;
+  const dx=e.touches[0].clientX-startX;
+  const dy=e.touches[0].clientY-startY;
+  // Block left/right edge swipe-back gesture in LINE WebView
+  if(startX<24&&Math.abs(dx)>Math.abs(dy)&&dx>10){
+   e.preventDefault();
+   return;
+  }
+  // Block pull-down-to-close sheet gesture when at top of page in LINE WebView
+  if(window.scrollY<=0&&dy>6){
+   const scrollable=e.target?.closest?.(".chat-messages, dialog, select, textarea");
+   if(!scrollable||scrollable.scrollTop<=0){
+    e.preventDefault();
+   }
+  }
+ },{passive:false});
+})();
 
 function setMemberMapExpanded(expanded) {
  $("#view-map").classList.toggle("map-expanded", expanded);
