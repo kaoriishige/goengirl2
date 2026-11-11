@@ -832,6 +832,10 @@ function switchAdminTab(tabId) {
   if (tabId === "partner-portal") {
     tabId = "video-production";
   }
+  const scrollToSalesOnDashboard = (tabId === "sales");
+  if (tabId === "sales") {
+    tabId = "dashboard";
+  }
   const navItems = document.querySelectorAll(".nav-item[data-tab]");
   navItems.forEach(n => n.classList.toggle("active", n.dataset.tab === tabId));
   
@@ -867,7 +871,16 @@ function switchAdminTab(tabId) {
     window.CloudDataManager.renderTable();
   }
   if (tabId === "analytics") renderAnalytics();
-  if (tabId === "dashboard") { renderKPIs(); renderDashboard(); }
+  if (tabId === "dashboard") {
+    renderKPIs();
+    renderDashboard();
+    renderSales();
+    if (scrollToSalesOnDashboard) {
+      setTimeout(() => {
+        document.getElementById("dashboard-sales-subscription-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  }
   if (tabId === "companies") renderCompanies();
   if (tabId === "sales") renderSales();
   if (tabId === "payments") renderPayments();

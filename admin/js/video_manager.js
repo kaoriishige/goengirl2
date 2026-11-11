@@ -55,6 +55,12 @@ function renderVideoProductionTab() {
           <button type="button" class="btn btn-secondary btn-sm" onclick="resetManualStudioState()" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); font-weight: 700;">
             🔄 新規リセット
           </button>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('vprod-review-approval-section')?.scrollIntoView({behavior:'smooth', block:'start'})" style="background: #16a34a; color: #fff; border: none; font-weight: 800;">
+            🎬 完成動画の確認・公開承認 ↓
+          </button>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('vprod-stop-publication-section')?.scrollIntoView({behavior:'smooth', block:'start'})" style="background: #dc2626; color: #fff; border: none; font-weight: 800;">
+            🛑 紹介動画の掲載停止・取り消し ↓
+          </button>
           <button type="button" class="btn btn-sm" onclick="document.getElementById('section-admin-partner-requests')?.scrollIntoView({behavior:'smooth'})" style="background: #0284c7; color: #fff; border: none; font-weight: 700;">
             📩 店舗からの制作依頼一覧へ ↓
           </button>
@@ -778,12 +784,161 @@ function renderVideoProductionTab() {
                     </td>
                     <td>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="loadProjectIntoManualStudio('${escapeHtml(p.project_id)}')" style="font-size: 11px; padding: 4px 10px;">📂 読込・修正・納品</button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="selectProjectForInlineReview('${escapeHtml(p.project_id)}')" style="font-size: 11px; padding: 4px 8px; color: #16a34a; border-color: #86efac;">🎬 確認・承認</button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="selectProjectForInlineStop('${escapeHtml(p.project_id)}')" style="font-size: 11px; padding: 4px 8px; color: #b91c1c; border-color: #fca5a5;">🛑 掲載停止</button>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="deleteProjectItem('${escapeHtml(p.project_id)}')" style="font-size: 11px; padding: 4px 8px; color: #dc2626;">削除</button>
                     </td>
                   </tr>
                 `).join("")}
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- 統合機能①：完成動画の確認・公開承認（旧サイドバーメニュー統合） -->
+        <!-- ======================================================= -->
+        <div id="vprod-review-approval-section" style="border: 2px solid #16a34a; border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 0 4px 12px rgba(22,163,74,0.08);">
+          <div style="background: linear-gradient(90deg, #f0fdf4 0%, #dcfce7 100%); padding: 14px 18px; border-bottom: 1px solid #bbf7d0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <div style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 2px;">
+                <span style="background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">統合機能</span>
+                <span style="font-size: 11px; font-weight: 700; color: #166534;">店舗連携・動画制作・納品管理 統合パネル</span>
+              </div>
+              <div style="font-weight: 800; color: #14532d; font-size: 16px;">🎬 完成動画の確認・公開承認（プレビュー・修正反映・ワンクリック公開承認）</div>
+              <div style="font-size: 12px; color: #15803d; margin-top: 2px;">完成した紹介動画のプレビュー確認、店名・テロップの軽微修正メモ反映、および公開承認をこの画面で直接実行できます。</div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="../spot/review.html" target="_blank" class="btn btn-secondary btn-sm" style="background: #fff; color: #166534; border: 1px solid #86efac; font-weight: 700;">
+                🔗 店舗様向け確認ページ（spot/review.html）を開く ↗
+              </a>
+            </div>
+          </div>
+          <div style="padding: 18px;">
+            <div class="grid-2" style="gap: 18px; align-items: start;">
+              <div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                  <label style="font-size: 12px; font-weight: 800; color: #14532d;">① 確認・公開承認する対象プロジェクト / 店舗を選択</label>
+                  <select id="vprod-inline-review-select" class="form-control" onchange="handleInlineReviewProjectChange(this.value)" style="font-weight: 700; border: 2px solid #86efac;">
+                    <option value="">-- 制作プロジェクトを選択（または現在編集中のスタジオ案件） --</option>
+                    ${projects.map(p => `<option value="${escapeHtml(p.project_id)}" ${p.project_id === st.projectId ? "selected" : ""}>[${escapeHtml(p.status || "制作中")}] ${escapeHtml(p.store_name || "名称未設定")} ${p.target_spot ? `→ ${escapeHtml(p.target_spot)}` : ""} (${escapeHtml(p.title || p.project_id)})</option>`).join("")}
+                  </select>
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
+                  <div style="font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 8px;">📺 完成動画プレビュー確認</div>
+                  <video id="vprod-inline-review-video" src="${escapeHtml(st.finalVideoUrl || "../assets/nasu-midcity-demo-01-web.mp4")}" controls playsinline style="width: 100%; max-height: 250px; background: #000; border-radius: 8px; display: block;"></video>
+                  <div style="margin-top: 8px; display: flex; gap: 6px; align-items: center;">
+                    <input type="text" id="vprod-inline-review-video-url" class="form-control" value="${escapeHtml(st.finalVideoUrl || "../assets/nasu-midcity-demo-01-web.mp4")}" placeholder="完成動画URLまたはMP4パス" style="font-size: 12px;" onchange="const v=document.getElementById('vprod-inline-review-video'); if(v){v.src=this.value;}">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="const u=document.getElementById('vprod-inline-review-video-url')?.value; const v=document.getElementById('vprod-inline-review-video'); if(v&&u){v.src=u; v.play().catch(()=>{});}" style="white-space: nowrap;">▶ 再生確認</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 14px;">
+                  <div style="font-size: 13px; font-weight: 800; color: #166534; margin-bottom: 6px;">② 店名・テロップの軽微修正メモ（任意）</div>
+                  <textarea id="vprod-inline-review-note" class="form-control" rows="2" placeholder="例：テロップの表記修正、営業時間の追記など（修正がない場合は空欄のまま公開承認できます）" style="font-size: 12px; margin-bottom: 10px;">${escapeHtml(st.spotFeedbackNote || "")}</textarea>
+
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #14532d; background: #fff; padding: 6px 12px; border-radius: 8px; border: 1px solid #86efac; cursor: pointer;">
+                      <input type="checkbox" id="vprod-inline-chk-partner" checked style="width: 16px; height: 16px; accent-color: #16a34a;">
+                      🏢 参加企業（出稿元）の公開承認済みにする
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #14532d; background: #fff; padding: 6px 12px; border-radius: 8px; border: 1px solid #86efac; cursor: pointer;">
+                      <input type="checkbox" id="vprod-inline-chk-spot" checked style="width: 16px; height: 16px; accent-color: #16a34a;">
+                      🏪 紹介企業（提携先店舗）の公開承認済みにする
+                    </label>
+                  </div>
+
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-primary" onclick="handleAdminInlineVideoApprove('approve')" style="background: #16a34a; border: none; font-weight: 800; flex: 1; padding: 10px 14px;">
+                      ✔ この内容で完成動画を公開承認する
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="handleAdminInlineVideoApprove('revision')" style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-weight: 800; padding: 10px 14px;">
+                      📝 軽微修正メモを保存して再編集へ反映
+                    </button>
+                  </div>
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px;">
+                  <div style="font-size: 11.5px; font-weight: 800; color: #475569; margin-bottom: 6px;">📩 店舗様へ送付する完成動画確認・公開承認URL</div>
+                  <div style="display: flex; gap: 6px;">
+                    <input type="text" id="vprod-inline-review-share-url" class="form-control" readonly value="${escapeHtml(window.location.origin + '/spot/review.html?id=' + encodeURIComponent(st.projectId))}" style="font-size: 11.5px; background: #fff;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="navigator.clipboard?.writeText(document.getElementById('vprod-inline-review-share-url')?.value || ''); alert('店舗様用の完成動画確認・公開承認URLをコピーしました！');" style="white-space: nowrap; font-weight: 700;">📋 URLコピー</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- 統合機能②：紹介動画の掲載停止・取り消し（旧サイドバーメニュー統合） -->
+        <!-- ======================================================= -->
+        <div id="vprod-stop-publication-section" style="border: 2px solid #dc2626; border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 0 4px 12px rgba(220,38,38,0.08);">
+          <div style="background: linear-gradient(90deg, #fef2f2 0%, #fee2e2 100%); padding: 14px 18px; border-bottom: 1px solid #fecaca; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <div style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 2px;">
+                <span style="background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">統合機能</span>
+                <span style="font-size: 11px; font-weight: 700; color: #991b1b;">店舗連携・動画制作・納品管理 統合パネル</span>
+              </div>
+              <div style="font-weight: 800; color: #7f1d1d; font-size: 16px;">🛑 紹介動画の掲載停止・取り消し（即時非公開・承諾取り消し・再開管理）</div>
+              <div style="font-size: 12px; color: #b91c1c; margin-top: 2px;">店舗様からの掲載停止・取り消し申し出、または運営判断による紹介動画の公開停止・再開をこの画面で即座に処理できます。</div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="../spot/stop.html" target="_blank" class="btn btn-secondary btn-sm" style="background: #fff; color: #991b1b; border: 1px solid #fca5a5; font-weight: 700;">
+                🔗 店舗様向け停止窓口（spot/stop.html）を開く ↗
+              </a>
+            </div>
+          </div>
+          <div style="padding: 18px;">
+            <div class="grid-2" style="gap: 18px; align-items: start;">
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="form-group" style="margin: 0;">
+                  <label style="font-size: 12px; font-weight: 800; color: #7f1d1d;">① 掲載停止・取り消しを行う対象プロジェクトを選択</label>
+                  <select id="vprod-inline-stop-select" class="form-control" onchange="handleInlineStopProjectChange(this.value)" style="font-weight: 700; border: 2px solid #fca5a5;">
+                    <option value="">-- 制作プロジェクトから選択 --</option>
+                    ${projects.map(p => `<option value="${escapeHtml(p.project_id)}" ${p.project_id === st.projectId ? "selected" : ""}>[${escapeHtml(p.status || "制作中")}] ${escapeHtml(p.store_name || "名称未設定")} ${p.target_spot ? `→ ${escapeHtml(p.target_spot)}` : ""} (${escapeHtml(p.title || p.project_id)})</option>`).join("")}
+                  </select>
+                </div>
+
+                <div class="form-group" style="margin: 0;">
+                  <label style="font-size: 12px; font-weight: 800; color: #7f1d1d;">または 店舗名・電話番号・メールアドレス・管理IDで指定</label>
+                  <input type="text" id="vprod-inline-stop-keyword" class="form-control" value="${escapeHtml(st.spotStoreName || st.participantStoreName || "")}" placeholder="例：那須高原 ○○カフェ / 0287-XX-XXXX / info@example.com">
+                </div>
+
+                <div class="form-group" style="margin: 0;">
+                  <label style="font-size: 12px; font-weight: 800; color: #7f1d1d;">停止・取り消し理由区分</label>
+                  <select id="vprod-inline-stop-reason" class="form-control" style="font-size: 12.5px;">
+                    <option value="店舗様からの掲載停止・取り消し申し出">店舗様からの掲載停止・取り消し申し出（無条件即時停止）</option>
+                    <option value="店舗情報の変更・リニューアルに伴う一時停止">店舗情報の変更・リニューアルに伴う一時停止</option>
+                    <option value="季節限定メニュー・キャンペーン終了に伴う停止">季節限定メニュー・キャンペーン終了に伴う停止</option>
+                    <option value="運営コンプライアンス・品質確認による停止">運営コンプライアンス・品質確認による停止</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+                <div style="font-size: 12.5px; color: #7f1d1d; line-height: 1.6;">
+                  <strong>【即時反映内容】</strong><br>
+                  ・選択された紹介動画プロジェクトのステータスを <code>掲載停止（非公開）</code> に変更します。<br>
+                  ・店舗レジストリ（<code>goen_spots_registry</code>）の該当店舗ステータスを <code>PAUSED</code>（紹介動画の配信停止）に更新します。<br>
+                  ・いつでも右下の「掲載停止を解除（再公開）」ボタンから復帰可能です。
+                </div>
+
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-primary" onclick="handleAdminInlineVideoStop()" style="background: #dc2626; border: none; font-weight: 800; flex: 1; padding: 10px 14px;">
+                    🛑 紹介動画の掲載停止・取り消しを確定する
+                  </button>
+                  <button type="button" class="btn btn-secondary" onclick="handleAdminInlineVideoResume()" style="background: #fff; color: #0f766e; border: 1px solid #5eead4; font-weight: 800; padding: 10px 14px;">
+                    🔄 掲載停止を解除（再公開）
+                  </button>
+                </div>
+
+                <div id="vprod-inline-stop-result-msg" style="display: none; background: #fff; border-left: 4px solid #dc2626; padding: 10px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #7f1d1d;"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -3557,6 +3712,282 @@ function loadProjectIntoManualStudio(projectId) {
   document.getElementById("mstudio-step-1")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 window.loadProjectIntoManualStudio = loadProjectIntoManualStudio;
+
+// --------------------------------------------------------------------------
+// 統合機能：完成動画の確認・公開承認 & 紹介動画の掲載停止・取り消し ハンドラー
+// --------------------------------------------------------------------------
+function openVideoProdReviewSection() {
+  if (typeof switchAdminTab === "function") {
+    switchAdminTab("video-production");
+  }
+  setTimeout(() => {
+    renderVideoProductionTab();
+    const el = document.getElementById("vprod-review-approval-section");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, 80);
+}
+window.openVideoProdReviewSection = openVideoProdReviewSection;
+
+function openVideoProdStopSection() {
+  if (typeof switchAdminTab === "function") {
+    switchAdminTab("video-production");
+  }
+  setTimeout(() => {
+    renderVideoProductionTab();
+    const el = document.getElementById("vprod-stop-publication-section");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, 80);
+}
+window.openVideoProdStopSection = openVideoProdStopSection;
+
+function selectProjectForInlineReview(projectId) {
+  if (projectId) {
+    handleInlineReviewProjectChange(projectId);
+  }
+  const el = document.getElementById("vprod-review-approval-section");
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+window.selectProjectForInlineReview = selectProjectForInlineReview;
+
+function selectProjectForInlineStop(projectId) {
+  if (projectId) {
+    handleInlineStopProjectChange(projectId);
+  }
+  const el = document.getElementById("vprod-stop-publication-section");
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+window.selectProjectForInlineStop = selectProjectForInlineStop;
+
+function handleInlineReviewProjectChange(projectId) {
+  const sel = document.getElementById("vprod-inline-review-select");
+  if (sel && sel.value !== projectId) sel.value = projectId;
+
+  const p = window.videoStore && projectId ? window.videoStore.getProjectById(projectId) : null;
+  const videoEl = document.getElementById("vprod-inline-review-video");
+  const urlInput = document.getElementById("vprod-inline-review-video-url");
+  const shareInput = document.getElementById("vprod-inline-review-share-url");
+  const chkPartner = document.getElementById("vprod-inline-chk-partner");
+  const chkSpot = document.getElementById("vprod-inline-chk-spot");
+
+  if (p) {
+    const vUrl = p.video_url || p.studio_snapshot?.finalVideoUrl || "../assets/nasu-midcity-demo-01-web.mp4";
+    if (videoEl) videoEl.src = vUrl;
+    if (urlInput) urlInput.value = vUrl;
+    if (shareInput) shareInput.value = `${window.location.origin}/spot/review.html?id=${encodeURIComponent(p.project_id)}`;
+    if (chkPartner) chkPartner.checked = p.partner_approved !== false;
+    if (chkSpot) chkSpot.checked = p.spot_approved !== false;
+  }
+}
+window.handleInlineReviewProjectChange = handleInlineReviewProjectChange;
+
+function handleInlineStopProjectChange(projectId) {
+  const sel = document.getElementById("vprod-inline-stop-select");
+  if (sel && sel.value !== projectId) sel.value = projectId;
+
+  const p = window.videoStore && projectId ? window.videoStore.getProjectById(projectId) : null;
+  const kwInput = document.getElementById("vprod-inline-stop-keyword");
+  if (p && kwInput) {
+    kwInput.value = p.target_spot || p.store_name || p.project_id || "";
+  }
+}
+window.handleInlineStopProjectChange = handleInlineStopProjectChange;
+
+function handleAdminInlineVideoApprove(mode) {
+  const st = getManualStudioState();
+  const selId = document.getElementById("vprod-inline-review-select")?.value || st.projectId;
+  const videoUrl = document.getElementById("vprod-inline-review-video-url")?.value?.trim() || st.finalVideoUrl;
+  const note = document.getElementById("vprod-inline-review-note")?.value?.trim() || "";
+  const partnerApproved = !!document.getElementById("vprod-inline-chk-partner")?.checked;
+  const spotApproved = !!document.getElementById("vprod-inline-chk-spot")?.checked;
+
+  const p = window.videoStore && selId ? window.videoStore.getProjectById(selId) : null;
+
+  if (mode === "revision") {
+    st.spotFeedbackNote = note;
+    st.partnerFeedbackNote = note;
+    st.revisionCount = (st.revisionCount || 1) + 1;
+    st.deliveryPhase = "revising";
+    saveManualStudioState();
+
+    if (p && window.videoStore) {
+      window.videoStore.updateProject(p.project_id, {
+        status: "差戻し・修正中",
+        revision_count: (p.revision_count || 1) + 1
+      });
+      window.videoStore.addAuditLog("修正要望反映", `[${p.project_id}] 完成動画の軽微修正メモを保存: ${note || "テロップ調整"}`);
+    }
+    renderVideoProductionTab();
+    alert(`📝 軽微修正メモを反映しました！\n\n修正内容：${note || "（店名・テロップ調整）"}\nスタジオの工程7（テロップ）または工程14からすぐに再編集・再出力できます。`);
+    return;
+  }
+
+  // 公開承認モード
+  st.participantApproved = partnerApproved;
+  st.spotApproved = spotApproved;
+  if (videoUrl) st.finalVideoUrl = videoUrl;
+  if (note) st.spotFeedbackNote = note;
+  saveManualStudioState();
+
+  const targetName = p ? (p.target_spot || p.store_name || p.title) : (st.spotStoreName || st.participantStoreName || "対象店舗");
+
+  if (window.videoStore) {
+    if (p) {
+      window.videoStore.updateProject(p.project_id, {
+        video_url: videoUrl || p.video_url,
+        status: "公開承認済み（納品可）",
+        partner_approved: partnerApproved,
+        spot_approved: spotApproved,
+        approved_at: new Date().toISOString()
+      });
+      window.videoStore.addAuditLog("完成動画・公開承認", `[${p.project_id}] ${targetName} の完成動画を公開承認しました`);
+    } else {
+      window.videoStore.addProject({
+        project_id: st.projectId,
+        store_id: st.participantStoreId || "C_MANUAL",
+        store_name: st.participantStoreName || "参加企業",
+        target_spot: st.spotStoreName || "",
+        type: st.videoKind,
+        title: st.projectTitle || `${targetName} 紹介ショート動画`,
+        hook_3sec: st.hookMainText || "",
+        video_url: videoUrl || "",
+        status: "公開承認済み（納品可）",
+        partner_approved: partnerApproved,
+        spot_approved: spotApproved,
+        revision_count: st.revisionCount || 1,
+        created_at: new Date().toISOString(),
+        studio_snapshot: JSON.parse(JSON.stringify(st))
+      });
+    }
+  }
+
+  renderVideoProductionTab();
+  alert(`🎉 完成動画の公開承認が完了しました！\n\n・対象：${targetName}\n・ステータス：公開承認済み（納品可）\n\nそのまま工程14の「本納品を実行する」ボタンから正式納品も行えます。`);
+}
+window.handleAdminInlineVideoApprove = handleAdminInlineVideoApprove;
+
+async function handleAdminInlineVideoStop() {
+  const st = getManualStudioState();
+  const selId = document.getElementById("vprod-inline-stop-select")?.value || "";
+  const keyword = document.getElementById("vprod-inline-stop-keyword")?.value?.trim() || "";
+  const reason = document.getElementById("vprod-inline-stop-reason")?.value || "店舗様からの掲載停止・取り消し申し出";
+
+  const p = window.videoStore && selId ? window.videoStore.getProjectById(selId) : null;
+  const targetLabel = p ? `${p.store_name || ""}${p.target_spot ? " / " + p.target_spot : ""}` : (keyword || st.spotStoreName || st.participantStoreName || "指定店舗");
+
+  if (!p && !keyword) {
+    alert("掲載停止・取り消しを行う対象プロジェクトを選択するか、店舗名・電話番号・メールアドレスを入力してください。");
+    return;
+  }
+
+  // 1. videoStore のプロジェクトステータスを「掲載停止（非公開）」に更新
+  if (p && window.videoStore) {
+    window.videoStore.updateProject(p.project_id, {
+      status: "掲載停止（非公開）",
+      partner_approved: false,
+      spot_approved: false,
+      stopped_reason: reason,
+      stopped_at: new Date().toISOString()
+    });
+    window.videoStore.addAuditLog("紹介動画・掲載停止", `[${p.project_id}] ${targetLabel} の紹介動画を掲載停止（理由: ${reason}）`);
+  }
+
+  // 2. goen_spots_registry 内の該当店舗の公開状態を PAUSED に更新（spot/stop.html と同一仕様）
+  try {
+    if (window.goenApi && typeof window.goenApi.pausePublication === "function" && (selId || keyword)) {
+      await window.goenApi.pausePublication(selId || keyword).catch(() => {});
+    }
+    const raw = localStorage.getItem("goen_spots_registry");
+    if (raw) {
+      const list = JSON.parse(raw);
+      const kwLower = (keyword || targetLabel).toLowerCase();
+      let updated = false;
+      list.forEach(s => {
+        const nameMatch = s.spot_name && kwLower && s.spot_name.toLowerCase().includes(kwLower);
+        const emailMatch = s.contact_email && kwLower && s.contact_email.toLowerCase() === kwLower;
+        const phoneMatch = s.phone && kwLower && s.phone.replace(/[-\s]/g, "") === kwLower.replace(/[-\s]/g, "");
+        const idMatch = selId && (s.spot_id === selId || s.management_token === selId);
+        if (nameMatch || emailMatch || phoneMatch || idMatch) {
+          s.network_status = "PAUSED";
+          s.is_video_ready = false;
+          s.updated_at = new Date().toISOString();
+          updated = true;
+        }
+      });
+      if (updated) {
+        localStorage.setItem("goen_spots_registry", JSON.stringify(list));
+      }
+    }
+  } catch (e) {
+    console.warn("goen_spots_registry pause sync warning:", e);
+  }
+
+  renderVideoProductionTab();
+  const msgEl = document.getElementById("vprod-inline-stop-result-msg");
+  if (msgEl) {
+    msgEl.style.display = "block";
+    msgEl.innerHTML = `🛑 <strong>${escapeHtml(targetLabel)}</strong> の紹介動画を「掲載停止（非公開）」に更新しました。（理由：${escapeHtml(reason)}）`;
+  }
+  alert(`🛑 紹介動画の掲載停止・取り消し処理を完了しました。\n\n・対象：${targetLabel}\n・ステータス：掲載停止（非公開）\n・理由：${reason}`);
+}
+window.handleAdminInlineVideoStop = handleAdminInlineVideoStop;
+
+function handleAdminInlineVideoResume() {
+  const selId = document.getElementById("vprod-inline-stop-select")?.value || "";
+  const keyword = document.getElementById("vprod-inline-stop-keyword")?.value?.trim() || "";
+  const p = window.videoStore && selId ? window.videoStore.getProjectById(selId) : null;
+  const targetLabel = p ? `${p.store_name || ""}${p.target_spot ? " / " + p.target_spot : ""}` : (keyword || "指定店舗");
+
+  if (!p && !keyword) {
+    alert("再開する対象プロジェクトを選択するか、店舗名を入力してください。");
+    return;
+  }
+
+  if (p && window.videoStore) {
+    window.videoStore.updateProject(p.project_id, {
+      status: "公開承認済み（納品可）",
+      partner_approved: true,
+      spot_approved: true,
+      resumed_at: new Date().toISOString()
+    });
+    window.videoStore.addAuditLog("紹介動画・掲載再開", `[${p.project_id}] ${targetLabel} の紹介動画の掲載停止を解除（再公開）`);
+  }
+
+  try {
+    const raw = localStorage.getItem("goen_spots_registry");
+    if (raw) {
+      const list = JSON.parse(raw);
+      const kwLower = (keyword || targetLabel).toLowerCase();
+      let updated = false;
+      list.forEach(s => {
+        const nameMatch = s.spot_name && kwLower && s.spot_name.toLowerCase().includes(kwLower);
+        const idMatch = selId && (s.spot_id === selId || s.management_token === selId);
+        if (nameMatch || idMatch) {
+          s.network_status = "PUBLISHED";
+          s.is_video_ready = true;
+          s.updated_at = new Date().toISOString();
+          updated = true;
+        }
+      });
+      if (updated) {
+        localStorage.setItem("goen_spots_registry", JSON.stringify(list));
+      }
+    }
+  } catch (e) {
+    console.warn("goen_spots_registry resume sync warning:", e);
+  }
+
+  renderVideoProductionTab();
+  alert(`🔄 紹介動画の掲載停止を解除し、再公開可能状態に戻しました！\n\n・対象：${targetLabel}`);
+}
+window.handleAdminInlineVideoResume = handleAdminInlineVideoResume;
 
 document.addEventListener("DOMContentLoaded", () => {
   const container = document.getElementById("tab-video-production-pipeline");

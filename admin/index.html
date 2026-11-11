@@ -41,19 +41,9 @@
         <span class="nav-icon">🤝</span> 近隣店舗の新規登録・動画許可 <span class="nav-badge" id="badge-spot-registrations" style="background:#0284c7; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:4px;">1</span>
       </button>
 
-      <a class="nav-item" href="../spot/stop.html" target="_blank" style="background: rgba(244, 63, 94, 0.12); border-left: 3px solid #f43f5e; font-weight: 700; color: #fda4af; text-decoration: none; padding-left: 28px; font-size: 12px; display: flex; align-items: center;">
-        <span class="nav-icon">🛑</span> 紹介動画の掲載停止・取り消し ↗
-      </a>
-      <a class="nav-item" href="../spot/review.html" target="_blank" style="background: rgba(16, 185, 129, 0.15); border-left: 3px solid #10b981; font-weight: 800; color: #6ee7b7; text-decoration: none; padding-left: 28px; font-size: 12px; display: flex; align-items: center;">
-        <span class="nav-icon">🎬</span> 完成動画の確認・公開承認 ↗
-      </a>
-
       <div class="nav-section-title">MANAGEMENT</div>
       <button class="nav-item" data-tab="companies">
         <span class="nav-icon">🏢</span> 登録企業・店舗管理
-      </button>
-      <button class="nav-item" data-tab="sales">
-        <span class="nav-icon">📈</span> 売上・サブスクデータ
       </button>
       <button class="nav-item" data-tab="payments">
         <span class="nav-icon">💳</span> 決済・請求ステータス
@@ -113,13 +103,6 @@
       </a>
       <a class="nav-item" href="../spot/" target="_blank">
         <span class="nav-icon">📩</span> 紹介先企業・店舗へのご案内・登録 ↗
-      </a>
-      <a class="nav-item" href="../spot/review.html" target="_blank" style="color: #15803d; font-weight: 800; background: rgba(22, 163, 74, 0.08); border-left: 3px solid #16a34a;">
-        <span class="nav-icon">🎬</span> 完成動画の確認・公開承認 ↗
-      </a>
-
-      <a class="nav-item" href="../spot/stop.html" target="_blank" style="color: #e11d48; font-weight: 700;">
-        <span class="nav-icon">🛑</span> 紹介動画の掲載停止・取り消し ↗
       </a>
       <a class="nav-item" href="../lp/" target="_blank">
         <span class="nav-icon">🌐</span> 企業・店舗向けLP ↗
@@ -205,12 +188,12 @@
               <span style="font-size: 11.5px; color: #64748b;">紹介先店舗の登録情報変更・配信停止・完成動画承認。</span>
             </div>
             <div style="display: flex; gap: 6px; white-space: nowrap;">
-              <a href="../spot/stop.html" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 11.5px; font-weight: 700; color: #e11d48; border-color: #cbd5e1; background: #fff; text-decoration: none; padding: 6px 10px;">
-                🛑 停止
-              </a>
-              <a href="../spot/review.html" target="_blank" class="btn btn-primary btn-sm" style="font-size: 11.5px; font-weight: 800; background: #16a34a; border-color: #16a34a; color: #fff; text-decoration: none; padding: 6px 12px;">
-                🎬 承認 ↗
-              </a>
+              <button type="button" onclick="if(typeof openVideoProdStopSection === 'function') openVideoProdStopSection(); else switchAdminTab('video-production');" class="btn btn-secondary btn-sm" style="font-size: 11.5px; font-weight: 700; color: #e11d48; border-color: #cbd5e1; background: #fff; padding: 6px 10px; cursor: pointer;">
+                🛑 停止（動画管理へ）
+              </button>
+              <button type="button" onclick="if(typeof openVideoProdReviewSection === 'function') openVideoProdReviewSection(); else switchAdminTab('video-production');" class="btn btn-primary btn-sm" style="font-size: 11.5px; font-weight: 800; background: #16a34a; border-color: #16a34a; color: #fff; padding: 6px 12px; cursor: pointer;">
+                🎬 承認（動画管理へ）
+              </button>
             </div>
           </div>
         </div>
@@ -246,8 +229,8 @@
               <strong style="font-size: 14.5px; color: #0f172a; font-weight: 800;">参加企業・提携店舗 売上統計（B2B）</strong>
               <span style="background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">公式パートナー</span>
             </div>
-            <button class="btn btn-sm btn-secondary" onclick="document.querySelector('.nav-item[data-tab=sales]')?.click()" style="font-size: 11.5px; font-weight: 700; color: #0052cc;">
-              売上詳細台帳を開く →
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('dashboard-sales-subscription-card')?.scrollIntoView({behavior:'smooth', block:'start'})" style="font-size: 11.5px; font-weight: 700; color: #0052cc;">
+              売上・サブスク台帳へ移動 ↓
             </button>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
@@ -306,6 +289,35 @@
                 売上: <span id="sales-kpi-cocreation-sales">¥0/月</span>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- 📈 売上・サブスクデータ（企業別 サブスクリプション & 売上台帳：クラウド統括ダッシュボード統合） -->
+        <div class="card-panel" id="dashboard-sales-subscription-card" style="margin-bottom: 18px; border: 1.5px solid #cbd5e1; border-radius: 12px;">
+          <div class="card-panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">📈</span>
+              <div class="card-panel-title">売上・サブスクデータ（企業別 サブスクリプション &amp; 売上台帳）</div>
+            </div>
+            <span style="font-size: 12.5px; color: var(--admin-text-muted); font-weight: 700;">1年契約（自動更新 / 30日前予告）</span>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>企業・店舗名</th>
+                  <th>契約サービス内訳</th>
+                  <th>初期清算 (パネル+グッズ)</th>
+                  <th>月額PR配信料</th>
+                  <th>決済方法</th>
+                  <th>累計売上高</th>
+                  <th>次回契約更新日</th>
+                </tr>
+              </thead>
+              <tbody id="table-sales-body">
+                <!-- Rendered by admin.js -->
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -519,32 +531,9 @@
         </div>
       </section>
 
-      <!-- 3. SALES & SUBSCRIPTION TAB -->
-      <section class="tab-pane" id="tab-sales">
-        <div class="card-panel">
-          <div class="card-panel-header">
-            <div class="card-panel-title">企業別 サブスクリプション &amp; 売上台帳</div>
-            <span style="font-size: 13px; color: var(--admin-text-muted);">1年契約（自動更新 / 30日前予告）</span>
-          </div>
-          <div class="data-table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>企業・店舗名</th>
-                  <th>契約サービス内訳</th>
-                  <th>初期清算 (パネル+グッズ)</th>
-                  <th>月額PR配信料</th>
-                  <th>決済方法</th>
-                  <th>累計売上高</th>
-                  <th>次回契約更新日</th>
-                </tr>
-              </thead>
-              <tbody id="table-sales-body">
-                <!-- Rendered by admin.js -->
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <!-- 旧 3. SALES & SUBSCRIPTION TAB（tab-dashboard クラウド統括ダッシュボードへ統合済み） -->
+      <section class="tab-pane" id="tab-sales" style="display:none !important;" aria-hidden="true">
+        <!-- 統合先: tab-dashboard (#dashboard-sales-subscription-card) -->
       </section>
 
       <!-- 4. PAYMENTS TAB -->
