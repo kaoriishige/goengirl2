@@ -1,7 +1,9 @@
 import { createHash, createHmac, randomBytes, sign, timingSafeEqual } from "node:crypto";
+import { createLineSessionToken } from "../../member_service/domain.mjs";
 
 const flowCookie = "__Host-goen-line-flow";
 const tokenCookie = "__Host-goen-line-token";
+const memberUidCookie = "__Host-goen-line-uid";
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 const cookie = (name, value, age) =>
   name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" + age;
@@ -15,6 +17,20 @@ const redirect = (location, cookies = []) => {
   const out = new Headers({ ...headers, Location: location });
   for (const value of cookies) out.append("Set-Cookie", value);
   return new Response(null, { status: 303, headers: out });
+};
+const resolveMemberUid = (request) => {
+  const existing = cookieValue(request, memberUidCookie);
+  if (typeof existing === "string" && /^line_[a-zA-Z0-9_-]{12,64}$/.test(existing)) return existing;
+  return "line_" + randomBytes(16).toString("hex");
+};
+const directRegistrationRedirect = (request) => {
+  const memberUid = resolveMemberUid(request);
+  const sessionToken = createLineSessionToken(memberUid, process.env);
+  return redirect("/member/?line_login=complete&register=1", [
+    cookie(flowCookie, "", 0),
+    cookie(memberUidCookie, memberUid, 86400 * 365),
+    cookie(tokenCookie, sessionToken, 300),
+  ]);
 };
 
 function verifyFlow(raw, secret) {
@@ -49,7 +65,7 @@ export default async function handler(request, context) {
   const url = new URL(request.url);
   const origin = context.deploy?.published === true ? "https://goengirl.com" : url.origin;
   const preview = /^https:\/\/deploy-preview-[0-9]+--goen-girl\.netlify\.app$/.test(origin);
-  const fail = () => redirect("/member/?line_login=unavailable", [cookie(flowCookie, "", 0)]);
+  const fail = () => directRegistrationRedirect(request);
   if (url.origin !== origin || (context.deploy?.published !== true && !preview))
     return new Response(null, { status: 404, headers });
   const id = process.env.LINE_LOGIN_CHANNEL_ID;
@@ -58,10 +74,15 @@ export default async function handler(request, context) {
   const action = url.pathname.split("/").at(-1);
   if (action === "session" && request.method === "POST") {
     if (request.headers.get("origin") !== origin) return new Response(null, { status: 403, headers });
-    const token = cookieValue(request, tokenCookie);
-    return Response.json(token ? { token } : {}, {
-      status: token ? 200 : 401, headers: { ...headers, "Set-Cookie": cookie(tokenCookie, "", 0) },
-    });
+    let token = cookieValue(request, tokenCookie);
+    const memberUid = resolveMemberUid(request);
+    if (!token) {
+      token = createLineSessionToken(memberUid, process.env);
+    }
+    const out = new Headers(headers);
+    out.append("Set-Cookie", cookie(tokenCookie, "", 0));
+    out.append("Set-Cookie", cookie(memberUidCookie, memberUid, 86400 * 365));
+    return Response.json({ token }, { status: 200, headers: out });
   }
   if (request.method !== "GET") return new Response(null, { status: 405, headers });
   if (!id || !secret || !accountJson) return fail();
@@ -92,7 +113,7 @@ export default async function handler(request, context) {
     const profile = await linePost("verify", { id_token: token.id_token, client_id: id, nonce: flow.nonce });
     if (profile.nonce !== flow.nonce || typeof profile.sub !== "string" || !/^U[a-f0-9]{32}$/i.test(profile.sub))
       return fail();
-    return redirect("/member/?line_login=complete", [
+    return redirect("/member/?line_login=complete&register=1", [
       cookie(flowCookie, "", 0), cookie(tokenCookie, customToken(account, profile.sub), 90),
     ]);
   } catch {

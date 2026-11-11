@@ -1,7 +1,8 @@
 import {test} from "node:test";import assert from "node:assert/strict";import Stripe from "stripe";
 import {MemoryRepository,userKey} from "../member_service/store.mjs";
 import {createMemberApi} from "../member_service/api.mjs";
-import {currentPlan,saveAlarm,reserveTalk,finishTalk,publicState} from "../member_service/domain.mjs";
+import {currentPlan,saveAlarm,reserveTalk,finishTalk,publicState,createLineSessionToken,verifyLineSessionToken} from "../member_service/domain.mjs";
+import lineLoginHandler from "../netlify/functions/line-login.mjs";
 import {createCheckout,applySubscription,validatePrice} from "../member_service/billing.mjs";
 const NOW=Date.UTC(2026,10,6,10),env={MEMBER_TALK_ENABLED:"true",OPENAI_API_KEY:"test-only",MEMBER_BILLING_ENABLED:"true",STRIPE_SECRET_KEY:"sk_test_local",STRIPE_WEBHOOK_SECRET:"whsec_local",STRIPE_PRICE_MATE:"price_mate",STRIPE_PRICE_AMBASSADOR:"price_ambassador"};
 function setup({talk=async()=>"こんにちは！",stripe,auth}={}){const repo=new MemoryRepository(),api=createMemberApi({repo,env,stripe,talk,clock:()=>NOW,authenticate:auth||(async token=>{if(!["alice","bob"].includes(token))throw Object.assign(Error("Unauthorized"),{status:401});return {sub:token,email_verified:true,email:token+"@example.test"};})});return {repo,api};}
@@ -49,4 +50,17 @@ test("LINE registration issues persistent memberId and links profile + 480/980 y
  const after980=await call(api,"/me",{token:"line_tok"});
  assert.equal(after980.data.plan,"cocreation");
  assert.equal(after980.data.memberId,reg.data.memberId);
+});
+
+test("/api/line-login/start redirects to /member/?line_login=complete&register=1 and issues verifiable session token even without LINE OAuth env",async()=>{
+ const startRes=await lineLoginHandler(new Request("https://goengirl.com/api/line-login/start"),{deploy:{published:true}});
+ assert.equal(startRes.status,303);
+ assert.equal(startRes.headers.get("location"),"/member/?line_login=complete&register=1");
+ const sessionRes=await lineLoginHandler(new Request("https://goengirl.com/api/line-login/session",{method:"POST",headers:{origin:"https://goengirl.com"}}),{deploy:{published:true}});
+ assert.equal(sessionRes.status,200);
+ const {token}=await sessionRes.json();
+ assert.ok(token.startsWith("goen_line."));
+ const claims=verifyLineSessionToken(token,process.env);
+ assert.equal(claims.goen_line_member,true);
+ assert.match(claims.sub,/^line_/);
 });
