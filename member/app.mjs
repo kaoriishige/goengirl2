@@ -50,8 +50,12 @@ function applyState(data){
 }
 async function refresh(){if(!currentUser)return;const generation=authGeneration;try{const data=await request("/me");if(generation===authGeneration){
  applyState(data);
- if(userNeedsRegistration(data)||forceOpenRegistration){forceOpenRegistration=false;openRegistration(generation);}
-}}catch(e){if(generation===authGeneration){notice(e.message);if(forceOpenRegistration){forceOpenRegistration=false;openRegistration(generation);}}}}
+ if(userNeedsRegistration(data)||forceOpenRegistration){
+  forceOpenRegistration=false;
+  document.documentElement.classList.add("registration-first");
+  openRegistration(generation);
+ }
+}}catch(e){if(generation===authGeneration){notice(e.message);if(forceOpenRegistration){forceOpenRegistration=false;document.documentElement.classList.add("registration-first");openRegistration(generation);}}}}
 let rewardsRequest = 0;
 async function refreshRewards() {
  const requestId = ++rewardsRequest;
@@ -292,51 +296,65 @@ registration.addEventListener("cancel", event=>event.preventDefault());
 $("#registration-logout").onclick=()=>logoutUser();
 if($("#profile-edit"))$("#profile-edit").onclick=()=>openRegistration(authGeneration);
 async function openRegistration(generation){
- if(!registration.open)registration.showModal();
- registrationSave.disabled=true;
- registrationStatus.textContent="地域を読み込んでいます…";
+ const isPageFirst=document.documentElement.classList.contains("registration-first");
+ if(!isPageFirst&&!registration.open)registration.showModal();
+ if(!registrationCities){
+  registrationSave.disabled=true;
+  registrationStatus.textContent="地域を読み込んでいます…";
+ }
  try{
   if(!registrationCities){
    const response=await fetch("/goen-map/data/cities.json");
    if(!response.ok)throw Error("地域一覧を読み込めませんでした。ページを再読み込みしてください。");
    registrationCities=(await response.json()).municipalities;
   }
-  if(generation!==authGeneration)return;
-  prefecturePicker.replaceChildren(registrationOption("都道府県を選択",""),
-   ...[...new Set(registrationCities.map(city=>city.prefecture))].map(name=>registrationOption(name,name)));
+  if(generation!==authGeneration&&!document.documentElement.classList.contains("registration-first"))return;
+  if(prefecturePicker.options.length<=1){
+   prefecturePicker.replaceChildren(registrationOption("都道府県を選択",""),
+    ...[...new Set(registrationCities.map(city=>city.prefecture))].map(name=>registrationOption(name,name)));
+   fillRegistrationCities();
+  }
   if(state?.profile?.nickname&&!$("#registration-nickname").value)$("#registration-nickname").value=state.profile.nickname;
-  if(state?.profile?.prefecture){
+  if(state?.profile?.prefecture&&!prefecturePicker.value){
    prefecturePicker.value=state.profile.prefecture;
    fillRegistrationCities();
    if(state?.profile?.municipalityCode)cityPicker.value=state.profile.municipalityCode;
-  }else fillRegistrationCities();
+  }
   registrationStatus.textContent="";
   registrationSave.disabled=false;
- }catch(error){if(generation===authGeneration)registrationStatus.textContent=error.message;}
+ }catch(error){registrationStatus.textContent=error.message;}
 }
 registrationForm.onsubmit=async event=>{
  event.preventDefault();
- const generation=authGeneration;
  registrationSave.disabled=true;
+ registrationStatus.textContent="";
  try{
+  if(!currentUser){
+   await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
+   currentUser=lineSessionUser||auth?.currentUser||null;
+  }
   const result=await request("/profile",{method:"POST",body:{
    nickname:$("#registration-nickname").value,prefecture:prefecturePicker.value,municipalityCode:cityPicker.value,
   }});
-  if(generation!==authGeneration)return;
+  document.documentElement.classList.remove("registration-first");
+  if(registration.open)registration.close();
   applyState(result);
-  registration.close();
+  showView();
   const url=new URL(location.href);
   if(url.searchParams.has("register")){url.searchParams.delete("register");history.replaceState(null,"",url);}
   notice(`無料会員登録が完了しました！（会員ID: ${result.memberId||result.profile?.memberId||"発行済"}）`);
- }catch(error){if(generation===authGeneration)registrationStatus.textContent=error.message;}
- finally{if(generation===authGeneration)registrationSave.disabled=false;}
+ }catch(error){registrationStatus.textContent=error.message;}
+ finally{registrationSave.disabled=false;}
 };
 
 async function handleAuthUser(firebaseUser){
  const user=firebaseUser||lineSessionUser;
  authGeneration++;
- if(registration.open)registration.close();
- registrationForm.reset();
+ const keepReg=document.documentElement.classList.contains("registration-first")||forceOpenRegistration;
+ if(!keepReg){
+  if(registration.open)registration.close();
+  registrationForm.reset();
+ }
  currentUser=user;
  state=null;
  alarmEnabled=false;
@@ -396,6 +414,7 @@ async function setupAuth(){
  }
  auth.onAuthStateChanged(handleAuthUser);
 }
+if(document.documentElement.classList.contains("registration-first"))openRegistration(authGeneration);
 setupAuth();
 if(new URLSearchParams(location.search).get("checkout")==="success")notice("支払い結果を確認しています。会員ランクが反映されるまで少し待って「契約状況を再確認」を押してください。");
 

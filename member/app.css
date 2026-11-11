@@ -35,3 +35,18 @@ body.member-map-expanded { overflow: hidden; }
 #view-map.map-expanded #member-map-frame {
  flex: 1; height: auto; min-height: 0; border: 0; border-radius: 0;
 }
+
+html.registration-first .app-header,
+html.registration-first .app-wrap,
+html.registration-first .app-bottom { display: none !important; }
+html.registration-first body { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+html.registration-first #registration-dialog { display: block; position: static; width: min(460px, 100%); max-width: 460px; max-height: none; margin: auto; padding: 28px 22px; border-radius: 24px; background: #fff; box-shadow: 0 14px 36px rgba(15, 70, 110, 0.14); border: 2px solid #d9edfb; }
+#registration-dialog { width: min(460px, 92vw); padding: 26px 22px; border-radius: 24px; background: #fff; box-shadow: 0 14px 36px rgba(15, 70, 110, 0.18); }
+#registration-form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+#registration-form .registration-logo { display: block; width: 155px; height: auto; margin: 0 auto 2px; }
+#registration-form .eyebrow { text-align: center; margin: 0; }
+#registration-form h2 { margin: 0; font-size: 22px; text-align: center; color: #173e61; }
+#registration-form p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #47667d; text-align: center; }
+#registration-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #173e61; }
+#registration-save { width: 100%; padding: 14px; font-size: 15px; border-radius: 999px; background: linear-gradient(115deg, #0579c8, #069ed5); box-shadow: 0 6px 16px rgba(5, 121, 200, 0.25); }
+html.registration-first #registration-logout { display: none; }
