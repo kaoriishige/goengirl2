@@ -1,6 +1,6 @@
 import cityData from "../goen-map/data/cities.json" with { type: "json" };
 import {createHash} from "node:crypto";
-import {PLANS,CHARACTERS,fail,currentPlan,publicState,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
+import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
@@ -27,15 +27,17 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(!token)fail("LINEでログインしてください。",401,"login_required");
    const claims=await authenticate(token);if(!claims?.sub||(claims.email_verified!==true&&!(claims.goen_line_member===true&&claims.firebase?.sign_in_provider==="custom"&&claims.sub.startsWith("line_"))))fail("認証済みLINEでログインしてください。",401);
    const uid=claims.sub,now=clock(),key=userKey(uid);let input={};if(raw){try{input=JSON.parse(raw);}catch{fail("送信データが不正です。");}}
-   if(path==="/me"&&method==="GET")return json({...publicState(await repo.get(key)||{},now),uid,config:config()});
+   if(path==="/me"&&method==="GET")return json({...publicState(await repo.get(key)||{},now,uid),uid,config:config()});
    if(path==="/profile"&&method==="POST"){
     const nickname=typeof input.nickname==="string"?input.nickname.trim():"";
     const city=cities.get(input.municipalityCode);
     if(!nickname||[...nickname].length>24||/[\u0000-\u001f\u007f]/u.test(nickname))fail("ニックネームは1〜24文字で入力してください。");
     if(!city||city.prefecture!==input.prefecture)fail("都道府県と市町村を選択してください。");
     return json(await repo.atomic(key, state=>{
-     state.profile={nickname,prefecture:city.prefecture,municipality:city.name,municipalityCode:city.code};
-     return publicState(state,now);
+     const memberId=state.memberId||formatMemberId(uid);
+     state.memberId=memberId;
+     state.profile={memberId,nickname,prefecture:city.prefecture,municipality:city.name,municipalityCode:city.code,registeredAt:state.profile?.registeredAt||now,updatedAt:now};
+     return publicState(state,now,uid);
     }));
    }
    if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
@@ -47,7 +49,7 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     if(typeof input.message!=="string"||!input.message.trim()||input.message.length>500)fail("メッセージは1〜500文字で入力してください。");
     if(!CHARACTERS.includes(input.character)||!/^[a-zA-Z0-9-]{8,80}$/.test(input.requestId||""))fail("送信データが不正です。");
     const hash=createHash("sha256").update(JSON.stringify([input.message,input.character])).digest("hex"),reservation=await reserveTalk(repo,uid,input.requestId,hash,now);
-    if(reservation.cached)return json({reply:reservation.cached,...publicState(await repo.get(key),now)});
+    if(reservation.cached)return json({reply:reservation.cached,...publicState(await repo.get(key),now,uid)});
     try{const reply=await talk({message:input.message,character:input.character});if(typeof reply!=="string"||!reply.trim())throw Error("Empty reply");return json({reply:reply.slice(0,1500),...await finishTalk(repo,uid,input.requestId,{reply:reply.slice(0,1500)},clock())});}
     catch{await finishTalk(repo,uid,input.requestId,{error:true},clock());fail("返信を取得できませんでした。回数は消費していません。",503,"talk_failed");}
    }
@@ -62,8 +64,9 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     if(method==="GET")return json({posts:(await repo.get("community/feed"))?.posts||[]});
     if(typeof input.text!=="string"||!input.text.trim()||input.text.length>500||input.agreed!==true)fail("500文字以内の投稿と、公開内容への同意が必要です。");
     // Each user's daily posting limit is reserved atomically before writing the shared feed.
-    await repo.atomic(key,s=>{if(s.postUsage?.date!==jstDay(now))s.postUsage={date:jstDay(now),count:0};if(s.postUsage.count>=10)fail("投稿は1日10件までです。",429);s.postUsage.count++;});
-    const post={id:crypto.randomUUID(),author:"ご縁の仲間",text:input.text.trim(),createdAt:now};
+    let authorName="ご縁の仲間",memberId=formatMemberId(uid);
+    await repo.atomic(key,s=>{if(s.postUsage?.date!==jstDay(now))s.postUsage={date:jstDay(now),count:0};if(s.postUsage.count>=10)fail("投稿は1日10件までです。",429);s.postUsage.count++;if(s.profile?.nickname)authorName=s.profile.nickname;if(s.memberId)memberId=s.memberId;});
+    const post={id:crypto.randomUUID(),author:authorName,memberId,text:input.text.trim(),createdAt:now};
     await repo.atomic("community/feed",s=>{s.posts=[post,...(s.posts||[])].slice(0,100);});return json({post});
    }
    fail("見つかりません。",404);

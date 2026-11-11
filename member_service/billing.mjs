@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from "node:crypto";
 import {userKey} from "./store.mjs";
-import {PLANS,currentPlan,fail} from "./domain.mjs";
+import {PLANS,currentPlan,formatMemberId,fail} from "./domain.mjs";
 const priceId=(env,plan)=>plan==="supporter"?env.STRIPE_PRICE_MATE:plan==="cocreation"?env.STRIPE_PRICE_AMBASSADOR:null;
 export function billingReady(env){return !!(env.STRIPE_SECRET_KEY&&env.STRIPE_WEBHOOK_SECRET&&env.STRIPE_PRICE_MATE&&env.STRIPE_PRICE_AMBASSADOR&&env.MEMBER_BILLING_ENABLED==="true");}
 export async function validatePrice(stripe,id,amount){const p=await stripe.prices.retrieve(id);if(!p.active||p.currency!=="jpy"||p.unit_amount!==amount||p.recurring?.interval!=="month"||p.recurring.interval_count!==1)fail("月額料金の決済設定を確認中です。",503,"billing_configuration");return p;}
@@ -12,16 +12,18 @@ export async function createCheckout({repo,stripe,env,uid,email,plan,base,now=Da
  const reservation=await repo.atomic(key,s=>{
   if(currentPlan(s,now)!=="free")fail("契約済みのプラン変更・解約は「契約管理」からお手続きください。",409,"existing_subscription");
   if(s.pendingCheckout&&now-s.pendingCheckout.at<30*60000){if(s.pendingCheckout.plan!==plan)fail("別のプランの決済を処理中です。先の決済画面から戻ってください。",409);if(s.pendingCheckout.url)return {url:s.pendingCheckout.url};fail("決済画面を準備しています。しばらくお待ちください。",409);}
-  s.pendingCheckout={nonce,plan,at:now};return {customer:s.customerId};
+  const memberId=s.memberId||formatMemberId(uid);s.memberId=memberId;
+  s.pendingCheckout={nonce,plan,at:now};return {customer:s.customerId,memberId};
  });
  if(reservation.url)return reservation;
  try{
+  const memberId=reservation.memberId||formatMemberId(uid);
   let customer=reservation.customer;
-  if(!customer){customer=(await stripe.customers.create({...(email?{email}:{}),metadata:{uid}},{idempotencyKey:"member-customer-"+createHash("sha256").update(uid).digest("hex")})).id;await repo.atomic(key,s=>{s.customerId=customer;});}
+  if(!customer){customer=(await stripe.customers.create({...(email?{email}:{}),metadata:{uid,memberId}},{idempotencyKey:"member-customer-"+createHash("sha256").update(uid).digest("hex")})).id;await repo.atomic(key,s=>{s.customerId=customer;});}
   // A subscription may already exist even if its webhook has not reached us yet.
   const existing=await stripe.subscriptions.list({customer,status:"all",limit:100});
   if(existing.data.some(s=>["active","trialing","past_due","unpaid","incomplete","paused"].includes(s.status)))fail("既存の契約があります。契約管理をご確認ください。",409,"existing_subscription");
-  const session=await stripe.checkout.sessions.create({mode:"subscription",customer,line_items:[{price:priceId(env,plan),quantity:1}],client_reference_id:uid,subscription_data:{metadata:{uid}},metadata:{uid},success_url:base+"/member/?checkout=success#plans",cancel_url:base+"/member/#plans",expires_at:Math.floor(now/1000)+1800},{idempotencyKey:"member-checkout-"+nonce});
+  const session=await stripe.checkout.sessions.create({mode:"subscription",customer,line_items:[{price:priceId(env,plan),quantity:1}],client_reference_id:uid,subscription_data:{metadata:{uid,memberId,plan}},metadata:{uid,memberId,plan},success_url:base+"/member/?checkout=success#plans",cancel_url:base+"/member/#plans",expires_at:Math.floor(now/1000)+1800},{idempotencyKey:"member-checkout-"+nonce});
   if(!session.url?.startsWith("https://checkout.stripe.com/"))throw Error("Missing hosted checkout URL");
   await repo.atomic(key,s=>{if(s.pendingCheckout?.nonce===nonce)s.pendingCheckout.url=session.url;});return {url:session.url};
  }catch(e){await repo.atomic(key,s=>{if(s.pendingCheckout?.nonce===nonce)delete s.pendingCheckout;});throw e;}
@@ -37,6 +39,7 @@ export async function applySubscription({repo,stripe,env,id,eventId,eventCreated
  return repo.atomic(userKey(uid),s=>{
   if(s.billingEvents?.includes(eventId)||eventCreated<(s.billingEventCreated||0))return;
   if(eventCreated===s.billingEventCreated&&s.subscription?.status!=="active"&&active)return;
+  s.memberId=s.memberId||sub.metadata?.memberId||formatMemberId(uid);
   s.subscription={id:sub.id,plan:plan||"free",status:active?"active":sub.status==="active"?"unverified":sub.status,paidUntil:active?end:0,cancelAtPeriodEnd:!!sub.cancel_at_period_end};
   s.customerId=typeof sub.customer==="string"?sub.customer:sub.customer.id;
   s.billingEventCreated=eventCreated;s.billingEvents=[...(s.billingEvents||[]).slice(-39),eventId];delete s.pendingCheckout;

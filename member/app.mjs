@@ -77,16 +77,19 @@ async function refreshRewards() {
  }
 }
 function renderState(){
- const plan=state?.plan||"free",policy=plans[plan];
+ const plan=state?.plan||"free",policy=plans[plan],memberId=state?.memberId||state?.profile?.memberId||null;
  $("#header-plan").textContent=currentUser?(state?policy.name:"確認中"):"無料会員";
- $("#home-user").textContent=currentUser?(state?.profile?.nickname||currentUser.displayName||"ご縁の仲間")+"さん、こんにちは！":"まずはマップとカードを見てみよう";
+ $("#home-user").textContent=currentUser?(state?.profile?.nickname||currentUser.displayName||"ご縁の仲間")+"さん"+(memberId?`（会員ID: ${memberId}）`:"")+"、こんにちは！":"まずはマップとカードを見てみよう";
  $("#home-usage").textContent=state?`今日のトーク 残り${state.talk.remaining}/${state.talk.limit}回 ｜ アラーム ${state.alarms.length}/${state.alarmLimit}件` : "無料：トーク1日5回・アラーム登録3件";
  $("#talk-counter").textContent=state?`本日残り ${state.talk.remaining} / ${state.talk.limit} 回`:"無料：1日5回まで";
  $("#talk-availability").textContent=config.talkEnabled?"1回の送信につき1回分です。返信失敗時は回数を戻します。":"トークはAPI接続準備中です。接続後に会話できるようになります。";
  $("#alarm-counter").textContent=state?`${state.alarms.length} / ${state.alarmLimit} 件登録`:"無料：3件まで登録";
  $("#profile-name").textContent=state?.profile?.nickname||currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
+ if($("#profile-member-id"))$("#profile-member-id").textContent=memberId?"会員ID："+memberId:currentUser?"会員ID：確認中":"会員ID：未発行（LINE無料登録で付与）";
+ if($("#profile-location"))$("#profile-location").textContent=state?.profile?`登録地域：${state.profile.prefecture} ${state.profile.municipality}`:currentUser?"登録地域：未設定（下のボタンから登録できます）":"登録地域：未設定";
+ if($("#profile-edit"))$("#profile-edit").hidden=!currentUser;
  $("#profile-plan").textContent=state?policy.name:currentUser?"会員情報の確認中":"未ログイン";
- $("#profile-status").textContent=state?"認証済みの会員情報です。":"ログインして会員情報を表示します。";
+ $("#profile-status").textContent=state?(state.profile?`認証済みの会員情報です。（${memberId||"会員ID連携済"}）`:"ニックネーム・都道府県・市町村を登録すると会員証が完成します。"):"ログインして会員情報を表示します。";
  $("#login").textContent=currentUser?"ログアウト":"LINEで無料登録・ログイン";
  $("#talk-upgrade").hidden=!state||state.talk.remaining>0;
  $("#alarm-upgrade").hidden=!state||state.alarms.length<state.alarmLimit;
@@ -114,9 +117,10 @@ function renderPlans(){
   card.append(el("span",id==="free"?"基本機能はずっと無料！":id==="supporter"?"もっとご縁を楽しもう！":"未来を一緒につくろう！",{class:"hint"}),el("h2",p.name),price);
   const list=el("ul");for(const feature of features[id])list.append(el("li",feature));card.append(list);
   if(id!=="free")card.append(el("p",`トーク1日${p.talkDaily}回・アラーム${p.alarms}件（初期設定）`,{class:"hint"}));
-  const button=el("button",state&&id===active?"ご利用中":id==="free"?"無料で楽しむ":currentUser&&active!=="free"?"契約管理で変更":config.billingEnabled?"このプランにランクアップ":"決済接続準備中",{type:"button"});
-  button.disabled=(!!state&&id===active)||(id!=="free"&&!config.billingEnabled);
-  button.onclick=async()=>{if(id==="free"){if(state&&active!=="free")return portal();location.hash="home";return;}if(!currentUser)return login();if(active!=="free")return portal();await checkout(id,button);};
+  const btnLabel=state&&id===active?"ご利用中":id==="free"?"無料で楽しむ":currentUser&&active!=="free"?(id==="cocreation"&&active==="supporter"?"有料会員（980円）へ変更":"契約管理で変更"):config.billingEnabled?`有料会員に登録（月額${p.price}円）`:"決済接続準備中";
+  const button=el("button",btnLabel,{type:"button"});
+  button.disabled=!!(state&&id===active);
+  button.onclick=async()=>{if(id==="free"){if(state&&active!=="free")return portal();location.hash="home";return;}if(!currentUser)return login();if(userNeedsRegistration(state||{})){openRegistration(authGeneration);return;}if(active!=="free")return portal();await checkout(id,button);};
   if(id!=="free"&&location.origin==="https://goengirl.com"&&!config.billingEnabled){
    const form=el("form",undefined,{method:"post",action:"https://deploy-preview-1--goen-girl.netlify.app/api/member-app/test-checkout"});
    form.append(el("button","月額"+p.price+"円のテスト決済へ",{type:"submit",name:"plan",value:id}));
@@ -124,7 +128,7 @@ function renderPlans(){
   }else card.append(button);
   box.append(card);
  }
- $("#billing-status").textContent=config.billingEnabled?"Stripeの決済画面へ進みます。支払い確認後に会員ランクへ反映されます。":"テスト決済では請求や会員ランクの変更はありません。";
+ $("#billing-status").textContent=config.billingEnabled?"Stripeの決済画面へ進みます。支払い確認後に会員IDへ会員ランクが自動反映されます。":"テスト決済では請求や会員ランクの変更はありません。";
 }
 async function checkout(plan,button){button.disabled=true;try{const result=await request("/checkout",{method:"POST",body:{plan}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("決済URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}finally{button.disabled=false;}}
 async function portal(){try{const result=await request("/portal",{method:"POST",body:{}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="billing.stripe.com")throw Error("契約管理URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}}
@@ -237,7 +241,8 @@ const registrationSave = $("#registration-save");
 let registrationCities;
 
 function userNeedsRegistration(data) {
- return currentUser?.uid.startsWith("line_") && !data.profile;
+ const forceReg = new URLSearchParams(location.search).get("register") === "1";
+ return (currentUser?.uid.startsWith("line_") || forceReg) && !data.profile;
 }
 function registrationOption(label,value){
  return el("option",label,{value});
@@ -250,6 +255,7 @@ function fillRegistrationCities(){
 prefecturePicker.onchange=fillRegistrationCities;
 registration.addEventListener("cancel", event=>event.preventDefault());
 $("#registration-logout").onclick=()=>auth.signOut();
+if($("#profile-edit"))$("#profile-edit").onclick=()=>openRegistration(authGeneration);
 async function openRegistration(generation){
  if(!registration.open)registration.showModal();
  registrationSave.disabled=true;
@@ -263,7 +269,12 @@ async function openRegistration(generation){
   if(generation!==authGeneration)return;
   prefecturePicker.replaceChildren(registrationOption("都道府県を選択",""),
    ...[...new Set(registrationCities.map(city=>city.prefecture))].map(name=>registrationOption(name,name)));
-  fillRegistrationCities();
+  if(state?.profile?.nickname&&!$("#registration-nickname").value)$("#registration-nickname").value=state.profile.nickname;
+  if(state?.profile?.prefecture){
+   prefecturePicker.value=state.profile.prefecture;
+   fillRegistrationCities();
+   if(state?.profile?.municipalityCode)cityPicker.value=state.profile.municipalityCode;
+  }else fillRegistrationCities();
   registrationStatus.textContent="";
   registrationSave.disabled=false;
  }catch(error){if(generation===authGeneration)registrationStatus.textContent=error.message;}
@@ -279,7 +290,9 @@ registrationForm.onsubmit=async event=>{
   if(generation!==authGeneration)return;
   applyState(result);
   registration.close();
-  notice("無料会員登録が完了しました。");
+  const url=new URL(location.href);
+  if(url.searchParams.has("register")){url.searchParams.delete("register");history.replaceState(null,"",url);}
+  notice(`無料会員登録が完了しました！（会員ID: ${result.memberId||result.profile?.memberId||"発行済"}）`);
  }catch(error){if(generation===authGeneration)registrationStatus.textContent=error.message;}
  finally{if(generation===authGeneration)registrationSave.disabled=false;}
 };
@@ -287,7 +300,9 @@ registrationForm.onsubmit=async event=>{
 async function setupAuth(){
  for(let n=0;n<100;n++){auth=window.GoenFirebase?.auth;if(auth)break;await new Promise(r=>setTimeout(r,100));}
  if(!auth){notice("ログイン接続を読み込めません。再読み込みしてください。");return;}
- const lineLogin = new URLSearchParams(location.search).get("line_login");
+ const params = new URLSearchParams(location.search);
+ const lineLogin = params.get("line_login");
+ const wantRegister = params.get("register") === "1";
  if(lineLogin){
   const url = new URL(location.href);
   url.searchParams.delete("line_login");
@@ -304,6 +319,7 @@ async function setupAuth(){
  auth.onAuthStateChanged(async user=>{authGeneration++;if(registration.open)registration.close();registrationForm.reset();currentUser=user;state=null;alarmEnabled=false;sounded.clear();$("#chat-messages").replaceChildren(el("p","好きなキャラクターを選んで、話しかけてみよう。",{class:"chat-guide"}));$("#community-posts").replaceChildren();renderState();$("#earned-wallpapers").replaceChildren();
  $("#earned-wallpaper-status").textContent=user?"確認中":"ログインして表示";
  document.querySelectorAll("[data-point-balance]").forEach(node=>{node.textContent=user?"確認中":"0P";});
+ if(!user&&wantRegister&&!lineLogin){location.assign("/api/line-login/start");return;}
  refreshRewards();if(user)await refresh();if(currentView==="hiroba")loadCommunity();});
 }
 setupAuth();

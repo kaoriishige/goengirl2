@@ -1,12 +1,20 @@
+import {createHash} from "node:crypto";
 import {userKey} from "./store.mjs";
 export const CHARACTERS=["狩野みるく","那須乃つつじ","大俵ちか"];
 export const PLANS={free:{name:"無料会員",price:0,talkDaily:5,alarms:3},supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,alarms:10},cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,alarms:30}};
 export const fail=(message,status=400,code="invalid_request")=>{throw Object.assign(Error(message),{status,code});};
 export const jstDay=time=>new Date(time+9*3600000).toISOString().slice(0,10);
+export function formatMemberId(uid=""){
+ if(typeof uid!=="string"||!uid)return null;
+ const hex=createHash("sha256").update("goen-member-id:"+uid).digest("hex").slice(0,8).toUpperCase();
+ return `GOEN-${hex.slice(0,4)}-${hex.slice(4,8)}`;
+}
 export function currentPlan(state,now=Date.now()) {const s=state?.subscription;return s?.status==="active"&&s.paidUntil>now&&["supporter","cocreation"].includes(s.plan)?s.plan:"free";}
-export function publicState(state={},now=Date.now()){
+export function publicState(state={},now=Date.now(),uid=null){
  const plan=currentPlan(state,now),limit=PLANS[plan],used=state.usage?.date===jstDay(now)?state.usage.talk||0:0;
- return {profile:state.profile||null,plan,planName:limit.name,talk:{used,limit:limit.talkDaily,remaining:Math.max(0,limit.talkDaily-used),resetTimeZone:"Asia/Tokyo"},alarms:state.alarms||[],alarmLimit:limit.alarms,subscription:state.subscription?{status:state.subscription.status,paidUntil:state.subscription.paidUntil,cancelAtPeriodEnd:!!state.subscription.cancelAtPeriodEnd}:null};
+ const memberId=state.memberId||state.profile?.memberId||(uid?formatMemberId(uid):null);
+ const profile=state.profile?{...state.profile,...(memberId?{memberId}:{})}:null;
+ return {memberId,profile,plan,planName:limit.name,talk:{used,limit:limit.talkDaily,remaining:Math.max(0,limit.talkDaily-used),resetTimeZone:"Asia/Tokyo"},alarms:state.alarms||[],alarmLimit:limit.alarms,subscription:state.subscription?{status:state.subscription.status,paidUntil:state.subscription.paidUntil,cancelAtPeriodEnd:!!state.subscription.cancelAtPeriodEnd}:null};
 }
 export async function saveAlarm(repo,uid,input,now=Date.now()){
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time||""))fail("時刻を選択してください。");
@@ -18,10 +26,10 @@ export async function saveAlarm(repo,uid,input,now=Date.now()){
   if(index<0&&alarms.length>=limit)fail("アラームの登録上限です。ランクアップで登録数を増やせます。",429,"alarm_limit");
   const alarm={id:input.id,time:input.time,character:input.character,label:input.label.trim()||"ご縁アラーム",enabled:input.enabled!==false};
   if(index<0)alarms.push(alarm);else alarms[index]=alarm;state.alarms=alarms;
-  return publicState(state,now);
+  return publicState(state,now,uid);
  });
 }
-export async function removeAlarm(repo,uid,id,now=Date.now()){return repo.atomic(userKey(uid),s=>{s.alarms=(s.alarms||[]).filter(a=>a.id!==id);return publicState(s,now);});}
+export async function removeAlarm(repo,uid,id,now=Date.now()){return repo.atomic(userKey(uid),s=>{s.alarms=(s.alarms||[]).filter(a=>a.id!==id);return publicState(s,now,uid);});}
 export async function reserveTalk(repo,uid,id,hash,now=Date.now()){
  return repo.atomic(userKey(uid),s=>{
   const requests=s.talkRequests||{};
@@ -34,8 +42,8 @@ export async function reserveTalk(repo,uid,id,hash,now=Date.now()){
  });
 }
 export async function finishTalk(repo,uid,id,{reply,error},now=Date.now()){
- return repo.atomic(userKey(uid),s=>{const req=s.talkRequests?.[id];if(!req||req.status!=="pending")return publicState(s,now);
+ return repo.atomic(userKey(uid),s=>{const req=s.talkRequests?.[id];if(!req||req.status!=="pending")return publicState(s,now,uid);
   if(error){if(s.usage?.date===req.date)s.usage.talk=Math.max(0,s.usage.talk-1);delete s.talkRequests[id];}
-  else{req.status="done";req.reply=reply;}return publicState(s,now);
+  else{req.status="done";req.reply=reply;}return publicState(s,now,uid);
  });
 }

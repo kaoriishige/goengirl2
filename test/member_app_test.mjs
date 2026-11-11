@@ -21,3 +21,32 @@ test("webhook rejects unsigned, wrong mode, and accepts SDK-signed test events",
 test("checkout uses server price, locks concurrent sessions and prevents duplicate existing subscription",async()=>{const repo=new MemoryRepository();let sessions=0;const stripe={prices:{retrieve:async()=>price},customers:{create:async()=>({id:"cus_alice"})},subscriptions:{list:async()=>({data:[]})},checkout:{sessions:{create:async()=>{sessions++;await new Promise(r=>setTimeout(r,15));return {url:"https://checkout.stripe.com/test_session"};}}}};const args={repo,stripe,env,uid:"alice",email:"alice@example.test",plan:"supporter",base:"https://example.test",now:NOW};const results=await Promise.allSettled([createCheckout(args),createCheckout(args)]);assert.equal(sessions,1);assert.equal(results.filter(r=>r.status==="fulfilled").length,1);assert.equal((await createCheckout(args)).url,"https://checkout.stripe.com/test_session");const b={...stripe,subscriptions:{list:async()=>({data:[{status:"active"}]})}};await assert.rejects(createCheckout({...args,uid:"bob",stripe:b}),/既存/);});
 
 test("a subscription changed to an unknown price revokes the previous paid entitlement",async()=>{const repo=new MemoryRepository();let sub=subscription();const stripe={subscriptions:{retrieve:async()=>sub}};await applySubscription({repo,stripe,env,id:sub.id,eventId:"known",eventCreated:1,now:NOW});sub={...subscription(),items:{data:[{price:{...price,id:"price_unknown"},quantity:1,current_period_end:Math.floor(NOW/1000)+86400}]}};await applySubscription({repo,stripe,env,id:sub.id,eventId:"unknown",eventCreated:2,now:NOW});assert.equal(currentPlan(await repo.get(userKey("alice")),NOW),"free");});
+
+test("LINE registration issues persistent memberId and links profile + 480/980 yen paid subscriptions",async()=>{
+ const {repo,api}=setup({auth:async token=>{if(token==="line_tok")return {sub:"line_u123456",goen_line_member:true,firebase:{sign_in_provider:"custom"}};throw Object.assign(Error("Unauthorized"),{status:401});}});
+ const before=await call(api,"/me",{token:"line_tok"});
+ assert.equal(before.status,200);
+ assert.equal(before.data.profile,null);
+ assert.match(before.data.memberId,/^GOEN-[0-9A-F]{4}-[0-9A-F]{4}$/);
+ const reg=await call(api,"/profile",{method:"POST",token:"line_tok",body:{nickname:"ご縁花子",prefecture:"栃木県",municipalityCode:"09213"}});
+ assert.equal(reg.status,200);
+ assert.equal(reg.data.memberId,before.data.memberId);
+ assert.equal(reg.data.profile.nickname,"ご縁花子");
+ assert.equal(reg.data.profile.prefecture,"栃木県");
+ assert.equal(reg.data.profile.municipality,"那須塩原市");
+ assert.equal(reg.data.profile.memberId,before.data.memberId);
+ // Upgrade to 480 yen supporter plan
+ let sub480={...subscription(),metadata:{uid:"line_u123456",memberId:reg.data.memberId}};
+ const stripe={subscriptions:{retrieve:async()=>sub480}};
+ await applySubscription({repo,stripe,env,id:sub480.id,eventId:"evt_480",eventCreated:10,now:NOW});
+ const after480=await call(api,"/me",{token:"line_tok"});
+ assert.equal(after480.data.plan,"supporter");
+ assert.equal(after480.data.memberId,reg.data.memberId);
+ // Upgrade to 980 yen ambassador plan
+ const price980={...price,id:"price_ambassador",unit_amount:980};
+ sub480={...sub480,items:{data:[{price:price980,quantity:1,current_period_end:Math.floor(NOW/1000)+86400}]}};
+ await applySubscription({repo,stripe,env,id:sub480.id,eventId:"evt_980",eventCreated:20,now:NOW});
+ const after980=await call(api,"/me",{token:"line_tok"});
+ assert.equal(after980.data.plan,"cocreation");
+ assert.equal(after980.data.memberId,reg.data.memberId);
+});

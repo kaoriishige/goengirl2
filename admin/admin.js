@@ -848,7 +848,7 @@ function switchAdminTab(tabId) {
     companies: "登録企業・店舗管理",
     sales: "売上・サブスクリプションデータ",
     payments: "決済・請求ステータス",
-    panels: "パネル設置情報管理",
+    panels: "パネルデザイン＆設置情報",
     goods: "🪧 パネル、グッズ在庫 ＆ 就労支援サプライチェーン（パネル直送 ＆ 13品目在庫 ＆ 福祉包装・配送管理）",
     analytics: "会員・ファン回遊KPI分析（要件20）",
     reservations: "対象グッズ 現地受取予約管理（要件11）",
