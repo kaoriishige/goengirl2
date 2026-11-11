@@ -32,17 +32,768 @@ function renderVideoProductionTab() {
   const container = document.getElementById("tab-video-production-pipeline") || document.getElementById("tab-video-production");
   if (!container) return;
 
+  const st = getManualStudioState();
+  const regList = collectRegisteredStoreSources();
+  const projects = window.videoStore ? window.videoStore.getProjects("ALL") : [];
+
   container.innerHTML = `
-    <section class="card" aria-label="動画制作の操作">
-      <div class="card-header">
+    <!-- 上部ヘッダー＆プロセス案内 -->
+    <section class="card" aria-label="動画制作の操作" style="border: 2px solid #4f46e5; box-shadow: 0 8px 24px rgba(79, 70, 229, 0.12); margin-bottom: 24px;">
+      <div class="card-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; padding: 18px 22px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
-          <h2 class="card-title">動画制作・納品管理</h2>
-          <p class="card-subtitle">依頼を確認 → 制作 → 仮納品 → 修正・承認 → 本納品</p>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span style="background: #f59e0b; color: #1e1b4b; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">依頼なしでも制作可能</span>
+            <span style="background: rgba(255,255,255,0.18); color: #e0e7ff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;">全14工程プロセス対応</span>
+          </div>
+          <h2 class="card-title" style="color: #fff; font-size: 18px; margin: 0;">🛠️ 手動動画制作ツール（14工程プロセス統合スタジオ）</h2>
+          <p class="card-subtitle" style="color: #c7d2fe; font-size: 12px; margin: 4px 0 0;">
+            店舗からの制作依頼がなくても、登録データまたは手動入力から「14の動画制作プロセス」に沿って制作・サンプル確認送付・承認・本納品までこのページで完結できます。<br>
+            （※店舗からの制作依頼が届いた場合は、ページ下部の「店舗からの制作依頼」一覧から制作するシステムもそのまま稼働しています）
+          </p>
         </div>
-        <a href="/admin/production.html" class="btn btn-primary btn-sm">制作・仮納品を開く</a>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="resetManualStudioState()" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); font-weight: 700;">
+            🔄 新規リセット
+          </button>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('section-admin-partner-requests')?.scrollIntoView({behavior:'smooth'})" style="background: #0284c7; color: #fff; border: none; font-weight: 700;">
+            📩 店舗からの制作依頼一覧へ ↓
+          </button>
+          <a href="/admin/production.html" class="btn btn-primary btn-sm" style="background: #f59e0b; color: #0f172a; border: none; font-weight: 800;">
+            制作・仮納品（別画面）を開く ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- 14工程プロセス・ナビゲーションバー -->
+      <div style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+        <div style="font-size: 11.5px; font-weight: 800; color: #334155; margin-bottom: 8px;">
+          📋 動画制作プロセス（クリックで各工程へ移動）：
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          ${[
+            [1, "1.登録データを見る"],
+            [2, "2.動画台本を作成"],
+            [3, "3.画像を4〜5枚抽出"],
+            [4, "4.背景とキャラ合体"],
+            [5, "5.MiniMax H3 Max Turbo・768p"],
+            [6, "6.動画を1本に合体"],
+            [7, "7.テロップを入れる"],
+            [8, "8.2秒サムネイル合体"],
+            [9, "9.BGMを入れる"],
+            [10, "10.音声を入れる"],
+            [11, "11.キャプション生成"],
+            [12, "12.ハッシュタグ作成"],
+            [13, "13.サンプル表示・確認送付"],
+            [14, "14.承認・修正・本納品"]
+          ].map(([num, label]) => `
+            <a href="#mstudio-step-${num}" onclick="event.preventDefault(); document.getElementById('mstudio-step-${num}')?.scrollIntoView({behavior:'smooth', block:'start'});" style="text-decoration: none; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;">
+              ${label}
+            </a>
+          `).join("")}
+        </div>
+      </div>
+
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+
+        <!-- ======================================================= -->
+        <!-- プロセス 1：まずは、動画生成登録データを見る -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-1" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+          <div style="background: #f1f5f9; padding: 12px 16px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 1</span>
+              <strong style="font-size: 15px; color: #0f172a;">まずは、動画生成登録データを見る（店舗選択 または 依頼なし手動入力）</strong>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="refreshManualStudioSources()" style="font-size: 11.5px; font-weight: 700;">
+              🔄 登録データを最新化
+            </button>
+          </div>
+          <div style="padding: 16px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px;">
+              <div>
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">
+                  📂 登録済み店舗・紹介先台帳から読み込む（任意）
+                </label>
+                <select id="mstudio-source-select" onchange="onManualStudioSelectSource(this.value)" style="width: 100%; height: 38px; font-size: 13px; border: 1px solid #94a3b8; border-radius: 6px; padding: 0 10px; font-weight: 700; background: #f8fafc;">
+                  <option value="">-- 手動で直接入力する（または下から登録店舗を選択） --</option>
+                  ${regList.map(item => `
+                    <option value="${escapeHtml(item.key)}" ${st.selectedSourceKey === item.key ? "selected" : ""}>
+                      [${escapeHtml(item.badge)}] ${escapeHtml(item.name)} ${item.area ? `(${escapeHtml(item.area)})` : ""} - 写真${item.photos.length}枚
+                    </option>
+                  `).join("")}
+                </select>
+              </div>
+              <div>
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">
+                  🎬 動画の種類（納品・確認先区分）
+                </label>
+                <select id="mstudio-video-kind" onchange="updateManualStudioField('videoKind', this.value); renderVideoProductionTab();" style="width: 100%; height: 38px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; font-weight: 700;">
+                  <option value="neighbor" ${st.videoKind === "neighbor" ? "selected" : ""}>🤝 紹介動画（参加企業・店舗 ＋ 紹介企業・店舗の両方へ確認送付）</option>
+                  <option value="self" ${st.videoKind === "self" ? "selected" : ""}>🏢 自店動画（参加企業・店舗へ確認送付）</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 登録データ詳細・手動入力フォーム -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+              <div style="font-size: 12px; font-weight: 800; color: #1e40af; margin-bottom: 10px;">
+                📋 動画生成登録データの内容（制作依頼がない場合もここで自由に入力・編集できます）
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">参加企業・店舗名（設置店 / 依頼元）*</label>
+                  <input type="text" id="mstudio-participant-name" value="${escapeHtml(st.participantStoreName)}" oninput="updateManualStudioField('participantStoreName', this.value)" placeholder="例: 那須高原カフェ / 参加店舗名" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; box-sizing: border-box;">
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">紹介企業・店舗名（紹介先スポット）</label>
+                  <input type="text" id="mstudio-spot-name" value="${escapeHtml(st.spotStoreName)}" oninput="updateManualStudioField('spotStoreName', this.value)" placeholder="例: 森のベーカリー（自店動画の場合は空欄可）" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; box-sizing: border-box;">
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">業種・カテゴリ / エリア</label>
+                  <input type="text" id="mstudio-category" value="${escapeHtml(st.category)}" oninput="updateManualStudioField('category', this.value)" placeholder="例: カフェ・スイーツ / 那須塩原市" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; box-sizing: border-box;">
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">公式URL / SNSアカウント</label>
+                  <input type="text" id="mstudio-url" value="${escapeHtml(st.officialUrl)}" oninput="updateManualStudioField('officialUrl', this.value)" placeholder="例: https://... または @nasu_cafe" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; box-sizing: border-box;">
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">店舗の特徴・おすすめポイント（改行で複数入力）</label>
+                  <textarea id="mstudio-features" rows="3" oninput="updateManualStudioField('featuresText', this.value)" placeholder="・朝焼き立ての自家製クロワッサンが人気&#10;・那須の自然を一望できるテラス席&#10;・ご縁ガールパネル設置スポット" style="width: 100%; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; box-sizing: border-box;">${escapeHtml(st.featuresText)}</textarea>
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">動画制作の要望・PRプラン（プラン1〜3等）</label>
+                  <textarea id="mstudio-wish" rows="3" oninput="updateManualStudioField('videoWish', this.value)" placeholder="例: 看板メニューのシズル感と店内の温かい雰囲気を伝えて、週末の来店につなげたい" style="width: 100%; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; box-sizing: border-box;">${escapeHtml(st.videoWish)}</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 2：動画台本を作成 -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-2" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+          <div style="background: #f1f5f9; padding: 12px 16px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 2</span>
+              <strong style="font-size: 15px; color: #0f172a;">動画台本を作成（4〜5シーン構成）</strong>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <label style="font-size: 12px; font-weight: 700; color: #334155;">
+                シーン数:
+                <select onchange="changeManualStudioSceneCount(Number(this.value))" style="height: 30px; font-size: 12px; font-weight: 700; border-radius: 4px; border: 1px solid #cbd5e1; padding: 0 6px;">
+                  <option value="4" ${st.scenes.length === 4 ? "selected" : ""}>4シーン（4枚抽出）</option>
+                  <option value="5" ${st.scenes.length === 5 ? "selected" : ""}>5シーン（5枚抽出）</option>
+                </select>
+              </label>
+              <button type="button" class="btn btn-primary btn-sm" onclick="generateManualStudioScriptFromData()" style="background: #4f46e5; border: none; font-weight: 700;">
+                ✨ 1の登録データから動画台本を自動作成
+              </button>
+            </div>
+          </div>
+          <div style="padding: 16px;">
+            <div style="margin-bottom: 12px;">
+              <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">企画タイトル</label>
+              <input type="text" value="${escapeHtml(st.projectTitle)}" oninput="updateManualStudioField('projectTitle', this.value)" placeholder="例: 【那須の隠れ家】焼き立てパンと絶景テラスをご紹介！" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; box-sizing: border-box;">
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+              ${st.scenes.map((sc, idx) => `
+                <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #f8fafc;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="background: #312e81; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 4px;">シーン ${idx + 1}（${sc.duration || 8}秒）</span>
+                    <small style="color: #64748b; font-weight: 700;">画像 #${(sc.photoIndex ?? idx) + 1} を使用</small>
+                  </div>
+                  <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 2px;">場面見出し</label>
+                  <input type="text" value="${escapeHtml(sc.title)}" oninput="updateManualStudioScene(${idx}, 'title', this.value)" placeholder="場面見出し" style="width: 100%; height: 32px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0 8px; margin-bottom: 8px; box-sizing: border-box;">
+                  <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 2px;">セリフ（台本・ナレーション）</label>
+                  <textarea rows="3" oninput="updateManualStudioScene(${idx}, 'dialogue', this.value)" placeholder="キャラクターが話すセリフを入力" style="width: 100%; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 8px; box-sizing: border-box;">${escapeHtml(sc.dialogue)}</textarea>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 3：台本に合わせた画像を4〜5枚抽出 -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-3" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+          <div style="background: #f1f5f9; padding: 12px 16px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 3</span>
+              <strong style="font-size: 15px; color: #0f172a;">台本に合わせた画像を4～5枚抽出（現在 ${st.extractedPhotos.length} 枚選択中）</strong>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <label class="btn btn-primary btn-sm" style="background: #0284c7; border: none; font-weight: 700; cursor: pointer; margin: 0;">
+                📁 PC・スマホから画像を追加（4〜5枚）
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="handleManualStudioPhotoUpload(this)" style="display: none;">
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="autoExtractPhotosForScript()" style="font-size: 11.5px; font-weight: 700;">
+                ✨ 登録データ/サンプルから4〜5枚を自動抽出
+              </button>
+            </div>
+          </div>
+          <div style="padding: 16px;">
+            ${st.extractedPhotos.length === 0 ? `
+              <div style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 24px; text-align: center; color: #64748b; background: #f8fafc;">
+                <p style="margin: 0 0 8px; font-weight: 700;">まだ背景用の画像（4〜5枚）が抽出されていません。</p>
+                <p style="margin: 0; font-size: 12px;">上の「📁 PC・スマホから画像を追加」から写真を4〜5枚選ぶか、「✨ 登録データ/サンプルから4〜5枚を自動抽出」を押してください。</p>
+              </div>
+            ` : `
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                ${st.extractedPhotos.map((ph, idx) => `
+                  <div style="border: 2px solid #0284c7; border-radius: 8px; padding: 8px; background: #f8fafc; position: relative;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                      <span style="background: #0284c7; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 4px;">抽出画像 #${idx + 1}（シーン${idx + 1}）</span>
+                      <button type="button" onclick="removeManualStudioPhoto(${idx})" style="border: none; background: #fee2e2; color: #b91c1c; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; padding: 2px 6px;">削除</button>
+                    </div>
+                    <div style="width: 100%; height: 140px; background: #0f172a; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 6px;">
+                      <img src="${escapeHtml(ph.dataUrl || ph.url)}" alt="抽出画像${idx + 1}" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <input type="text" value="${escapeHtml(ph.caption || "")}" oninput="updateManualStudioPhotoCaption(${idx}, this.value)" placeholder="画像の説明・場面メモ" style="width: 100%; height: 28px; font-size: 11.5px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0 6px; box-sizing: border-box;">
+                  </div>
+                `).join("")}
+              </div>
+            `}
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 4：背景画像と、今回使用するキャラクターの画像を合体させる -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-4" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+          <div style="background: #f1f5f9; padding: 12px 16px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 4</span>
+              <strong style="font-size: 15px; color: #0f172a;">背景画像と、今回使用するキャラクターの画像を合体させる</strong>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="compositeManualStudioScenes()" style="background: #16a34a; border: none; font-weight: 800;">
+              🎨 背景画像とキャラクター画像を合体する（全シーン一括生成）
+            </button>
+          </div>
+          <div style="padding: 16px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+              <div>
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">今回使用するキャラクター</label>
+                <select id="mstudio-char-select" onchange="updateManualStudioField('characterId', this.value); renderVideoProductionTab();" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; font-weight: 700;">
+                  <option value="CHAR_MILK" ${st.characterId === "CHAR_MILK" ? "selected" : ""}>狩野みるく（那須塩原市）</option>
+                  <option value="CHAR_CHIKA" ${st.characterId === "CHAR_CHIKA" ? "selected" : ""}>大俵ちか（大田原市）</option>
+                  <option value="CHAR_TSUTSUJI" ${st.characterId === "CHAR_TSUTSUJI" ? "selected" : ""}>那須乃つつじ（那須町）</option>
+                  <option value="CHAR_MOO" ${st.characterId === "CHAR_MOO" ? "selected" : ""}>モーちゃん（マスコット）</option>
+                  ${st.customCharDataUrl ? `<option value="CHAR_CUSTOM" ${st.characterId === "CHAR_CUSTOM" ? "selected" : ""}>カスタム追加キャラ（${escapeHtml(st.customCharName || "専用衣装")}）</option>` : ""}
+                </select>
+              </div>
+              <div>
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">キャラクター立ち絵位置</label>
+                <select onchange="updateManualStudioField('charPosition', this.value)" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px;">
+                  <option value="right" ${st.charPosition === "right" ? "selected" : ""}>右下配置（標準・背景が見やすい）</option>
+                  <option value="left" ${st.charPosition === "left" ? "selected" : ""}>左下配置</option>
+                  <option value="center" ${st.charPosition === "center" ? "selected" : ""}>中央下配置（存在感重視）</option>
+                </select>
+              </div>
+              <div>
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">店舗専用衣装・別立ち絵PNGを使う場合（任意）</label>
+                <input type="file" accept="image/png,image/webp" onchange="handleManualStudioCustomCharUpload(this)" style="font-size: 11.5px; width: 100%;">
+              </div>
+            </div>
+
+            <!-- 合体済み画像プレビュー一覧 -->
+            <div id="mstudio-composite-gallery">
+              ${st.compositedImages && st.compositedImages.length > 0 ? `
+                <div style="font-size: 12px; font-weight: 800; color: #166534; margin-bottom: 8px;">
+                  ✔ 合体完了！背景画像 × キャラクター合体画像（768p 縦型 9:16）：
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
+                  ${st.compositedImages.map((imgUrl, idx) => `
+                    <div style="border: 2px solid #16a34a; border-radius: 8px; padding: 8px; background: #f0fdf4; text-align: center;">
+                      <div style="font-size: 11px; font-weight: 800; color: #166534; margin-bottom: 4px;">シーン ${idx + 1} 合体画像</div>
+                      <img src="${imgUrl}" alt="合体画像${idx + 1}" style="width: 100%; max-height: 220px; object-fit: contain; border-radius: 6px; background: #000;">
+                      <div style="margin-top: 6px;">
+                        <a href="${imgUrl}" download="scene_${idx + 1}_composite_768p.png" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; text-decoration: none;">📥 PNG保存</a>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : `
+                <div style="padding: 16px; border: 1px dashed #cbd5e1; border-radius: 8px; text-align: center; color: #64748b; font-size: 12px;">
+                  「🎨 背景画像とキャラクター画像を合体する」ボタンを押すと、ここに4〜5枚の合体画像（768p縦型）が生成・表示されます。
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 5：MiniMax H3 Max Turbo・768p -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-5" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+          <div style="background: #f1f5f9; padding: 12px 16px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 5</span>
+              <strong style="font-size: 15px; color: #0f172a;">MiniMax H3 Max Turbo・768p（映像生成・モーション付与）</strong>
+            </div>
+            <span style="background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
+              指定モデル: MiniMax H3 Max Turbo / 解像度: 768p (9:16)
+            </span>
+          </div>
+          <div style="padding: 16px;">
+            <p style="font-size: 12px; color: #475569; margin: 0 0 12px; line-height: 1.6;">
+              工程4で作成した「背景＋キャラクター合体画像」をもとに、<strong>MiniMax H3 Max Turbo・768p</strong>で各シーンの動画を生成します。<br>
+              MiniMax用の最適化モーションプロンプトをコピーして生成したMP4を読み込むか、下のボタンから768pモーション映像を即時生成できます。
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 12px;">
+              ${st.scenes.map((sc, idx) => {
+                const promptText = `[MiniMax H3 Max Turbo 768p] Vertical 9:16, gentle cinematic camera zoom-in on "${sc.title}", anime mascot girl in foreground smiling and speaking naturally with subtle hand gesture, warm inviting lighting, high quality 768p.`;
+                return `
+                  <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; background: #f8fafc;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                      <strong style="font-size: 12px; color: #0f172a;">シーン ${idx + 1}（MiniMax 768p）</strong>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="navigator.clipboard?.writeText('${escapeHtml(promptText)}'); alert('シーン${idx + 1}のMiniMax H3 Max Turbo 768pプロンプトをコピーしました！');" style="font-size: 10.5px; padding: 2px 6px;">📋 プロンプト</button>
+                    </div>
+                    <div style="font-size: 11px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px; margin-bottom: 6px;">
+                      ${escapeHtml(promptText)}
+                    </div>
+                    <label style="display: block; font-size: 11px; font-weight: 700; color: #334155;">
+                      シーン${idx + 1} MP4読込（任意）:
+                      <input type="file" accept="video/mp4,video/webm,video/quicktime" onchange="handleManualStudioSceneVideoUpload(${idx}, this)" style="font-size: 11px; width: 100%; margin-top: 2px;">
+                    </label>
+                    ${sc.clipUrl ? `<div style="font-size: 11px; color: #16a34a; font-weight: 700; margin-top: 4px;">✔ シーン${idx + 1}映像セット済</div>` : ""}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 6〜10：動画合体・テロップ・2秒サムネイル・BGM・音声 -->
+        <!-- ======================================================= -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+
+          <!-- プロセス 6：動画を合体して、1本の動画にする -->
+          <div id="mstudio-step-6" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+            <div style="background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;">プロセス 6</span>
+              <strong style="font-size: 14px; color: #0f172a;">動画を合体して、1本の動画にする</strong>
+            </div>
+            <div style="padding: 14px; font-size: 12px; color: #334155;">
+              <label style="display: block; font-weight: 700; margin-bottom: 6px;">
+                シーン切替トランジション:
+                <select onchange="updateManualStudioField('transitionType', this.value)" style="width: 100%; height: 34px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; margin-top: 4px;">
+                  <option value="fade" ${st.transitionType === "fade" ? "selected" : ""}>クロスフェード合体（滑らかな場面転換）</option>
+                  <option value="cut" ${st.transitionType === "cut" ? "selected" : ""}>テンポ重視カット結合</option>
+                </select>
+              </label>
+              <label style="display: block; font-weight: 700; margin-top: 10px;">
+                外部で合体済みのMP4動画がある場合はここで直接指定（任意）:
+                <input type="file" accept="video/mp4,video/webm,video/quicktime" onchange="handleManualStudioMergedVideoUpload(this)" style="width: 100%; font-size: 11.5px; margin-top: 4px;">
+              </label>
+              <p style="margin: 8px 0 0; color: #64748b; font-size: 11.5px;">
+                ※ファイル未指定でも、下の統合レンダラーで「2秒サムネイル＋全シーン合体＋テロップ＋BGM＋音声」を1本の動画として自動合成・再生できます。
+              </p>
+            </div>
+          </div>
+
+          <!-- プロセス 7：テロップを入れる -->
+          <div id="mstudio-step-7" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+            <div style="background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;">プロセス 7</span>
+              <strong style="font-size: 14px; color: #0f172a;">テロップを入れる</strong>
+            </div>
+            <div style="padding: 14px; font-size: 12px; color: #334155;">
+              <label style="display: block; font-weight: 700; margin-bottom: 8px;">
+                テロップデザイン・配置スタイル:
+                <select onchange="updateManualStudioField('telopStyle', this.value)" style="width: 100%; height: 34px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; margin-top: 4px;">
+                  <option value="box-bottom" ${st.telopStyle === "box-bottom" ? "selected" : ""}>下部・高視認性濃紺帯＋白太文字＋黄色見出し（推奨）</option>
+                  <option value="pink-pop" ${st.telopStyle === "pink-pop" ? "selected" : ""}>ご縁ガール風ポップ枠＋白太文字</option>
+                  <option value="clean-outline" ${st.telopStyle === "clean-outline" ? "selected" : ""}>黒縁取りシネマ字幕スタイル</option>
+                </select>
+              </label>
+              <label style="display: flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer;">
+                <input type="checkbox" ${st.telopEnabled !== false ? "checked" : ""} onchange="updateManualStudioField('telopEnabled', this.checked)">
+                工程2の台本セリフと場面見出しを動画テロップとして自動挿入する
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 8：2秒のサムネイルを作って合体（最大に興味をひくもの） -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-8" style="border: 1.5px solid #f59e0b; border-radius: 10px; background: #fffdf5; overflow: hidden;">
+          <div style="background: #fef3c7; padding: 12px 16px; border-bottom: 1px solid #fcd34d; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #d97706; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 8</span>
+              <strong style="font-size: 15px; color: #78350f;">2秒のサムネイルを作って合体（最大に興味をひくもの）</strong>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="suggestManualStudioHook()" style="font-size: 11.5px; font-weight: 700;">
+                💡 最大に興味をひく見出しを自動提案
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="generateManualStudioThumbnail2Sec()" style="background: #d97706; border: none; font-weight: 800;">
+                ⚡ 2秒サムネイルを生成して冒頭に合体
+              </button>
+            </div>
+          </div>
+          <div style="padding: 16px; display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: center;">
+            <div>
+              <div style="margin-bottom: 10px;">
+                <label style="display: block; font-size: 12px; font-weight: 800; color: #78350f; margin-bottom: 4px;">
+                  🔥 冒頭2秒・最大に興味をひくメインコピー（スクロールを止める一言）
+                </label>
+                <input type="text" id="mstudio-hook-main" value="${escapeHtml(st.hookMainText)}" oninput="updateManualStudioField('hookMainText', this.value)" placeholder="例: 【那須で話題】知らないと損する絶品スポット知ってる？" style="width: 100%; height: 38px; font-size: 13.5px; font-weight: 800; border: 1.5px solid #f59e0b; border-radius: 6px; padding: 0 10px; box-sizing: border-box;">
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #78350f; margin-bottom: 4px;">サブ見出し（店舗名・地域名）</label>
+                  <input type="text" value="${escapeHtml(st.hookSubText)}" oninput="updateManualStudioField('hookSubText', this.value)" placeholder="例: 那須塩原 × ご縁ガール特別紹介" style="width: 100%; height: 34px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; box-sizing: border-box;">
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #78350f; margin-bottom: 4px;">サムネイルに使用する背景画像</label>
+                  <select onchange="updateManualStudioField('thumbPhotoIndex', Number(this.value))" style="width: 100%; height: 34px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px;">
+                    ${(st.extractedPhotos.length ? st.extractedPhotos : [{}, {}, {}, {}]).map((_, idx) => `
+                      <option value="${idx}" ${Number(st.thumbPhotoIndex || 0) === idx ? "selected" : ""}>抽出画像 #${idx + 1} を使用</option>
+                    `).join("")}
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div style="text-align: center;">
+              ${st.thumbnailDataUrl ? `
+                <img src="${st.thumbnailDataUrl}" alt="2秒サムネイル" style="width: 140px; height: 248px; object-fit: cover; border-radius: 8px; border: 2px solid #d97706; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                <div style="margin-top: 6px;">
+                  <a href="${st.thumbnailDataUrl}" download="thumbnail_2sec_768p.png" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; text-decoration: none;">📥 サムネ保存</a>
+                </div>
+              ` : `
+                <div style="width: 140px; height: 220px; margin: 0 auto; border: 2px dashed #fcd34d; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #92400e; padding: 8px; background: #fff;">
+                  「⚡ 2秒サムネイルを生成」を押すとここに表示されます
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 9 ＆ プロセス 10：BGMを入れる ＆ 音声を入れる -->
+        <!-- ======================================================= -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+
+          <!-- プロセス 9：BGMを入れる -->
+          <div id="mstudio-step-9" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+            <div style="background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; display: flex; align-items: center; gap: 8px;">
+              <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;">プロセス 9</span>
+              <strong style="font-size: 14px; color: #0f172a;">BGMを入れる</strong>
+            </div>
+            <div style="padding: 14px; font-size: 12px; color: #334155;">
+              <label style="display: block; font-weight: 700; margin-bottom: 8px;">
+                BGMトラック選択:
+                <select onchange="updateManualStudioField('bgmPreset', this.value)" style="width: 100%; height: 34px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; margin-top: 4px;">
+                  <option value="bright_pop" ${st.bgmPreset === "bright_pop" ? "selected" : ""}>🎵 明るく楽しい街歩き・お出かけポップ（標準内蔵シンセBGM）</option>
+                  <option value="cafe_acoustic" ${st.bgmPreset === "cafe_acoustic" ? "selected" : ""}>☕ おしゃれカフェ・癒やしのアコースティック風</option>
+                  <option value="japanese_warm" ${st.bgmPreset === "japanese_warm" ? "selected" : ""}>🌸 和風・地域の温もりメロディ</option>
+                  <option value="none" ${st.bgmPreset === "none" ? "selected" : ""}>🔇 BGMなし（元動画の音声のみ）</option>
+                </select>
+              </label>
+              <label style="display: block; font-weight: 700; margin-bottom: 6px;">
+                任意のBGM音楽ファイル（MP3/WAV）を指定する場合:
+                <input type="file" accept="audio/*" onchange="handleManualStudioAudioUpload('bgmCustomUrl', this)" style="width: 100%; font-size: 11.5px; margin-top: 4px;">
+              </label>
+              <label style="display: block; font-weight: 700;">
+                BGM音量バランス: <span id="mstudio-bgm-vol-label">${st.bgmVolume ?? 25}%</span>
+                <input type="range" min="0" max="100" value="${st.bgmVolume ?? 25}" oninput="updateManualStudioField('bgmVolume', Number(this.value)); document.getElementById('mstudio-bgm-vol-label').textContent = this.value + '%';" style="width: 100%;">
+              </label>
+            </div>
+          </div>
+
+          <!-- プロセス 10：音声を入れる -->
+          <div id="mstudio-step-10" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+            <div style="background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;">プロセス 10</span>
+                <strong style="font-size: 14px; color: #0f172a;">音声を入れる（ナレーション・声優・VOICEVOX）</strong>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openSelectVoiceTalentModalForStudio()" style="font-size: 11px; padding: 2px 8px; color: #4f46e5; font-weight: 700;">
+                🎧 登録声優から選ぶ
+              </button>
+            </div>
+            <div style="padding: 14px; font-size: 12px; color: #334155;">
+              <label style="display: block; font-weight: 700; margin-bottom: 8px;">
+                音声モード:
+                <select onchange="updateManualStudioField('voiceMode', this.value)" style="width: 100%; height: 34px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; margin-top: 4px;">
+                  <option value="voicevox_tts" ${st.voiceMode === "voicevox_tts" ? "selected" : ""}>🗣️ キャラクター音声読み上げ（VOICEVOX / ブラウザ音声合成連動）</option>
+                  <option value="uploaded_voice" ${st.voiceMode === "uploaded_voice" ? "selected" : ""}>🎙️ アップロード・選択した声優MP3音声を使用</option>
+                </select>
+              </label>
+              <label style="display: block; font-weight: 700; margin-bottom: 6px;">
+                音声ファイル（MP3/WAV）を直接指定:
+                <input type="file" accept="audio/*" onchange="handleManualStudioAudioUpload('voiceCustomUrl', this)" style="width: 100%; font-size: 11.5px; margin-top: 4px;">
+              </label>
+              ${st.voiceFileName ? `<div style="font-size: 11.5px; color: #166534; font-weight: 700;">✔ 設定中の音声: ${escapeHtml(st.voiceFileName)}</div>` : ""}
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 11 ＆ プロセス 12：キャプション生成 ＆ ハッシュタグ作成 -->
+        <!-- ======================================================= -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+
+          <!-- プロセス 11：キャプション生成（SNSのAIにピックアップされるように） -->
+          <div id="mstudio-step-11" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+            <div style="background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;">プロセス 11</span>
+                <strong style="font-size: 14px; color: #0f172a;">キャプション生成（SNSのAIにピックアップされるように）</strong>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="generateManualStudioCaption()" style="background: #4f46e5; border: none; font-size: 11.5px; font-weight: 700;">
+                ✨ SNS AI最適化キャプション生成
+              </button>
+            </div>
+            <div style="padding: 14px;">
+              <textarea id="mstudio-caption" rows="6" oninput="updateManualStudioField('caption', this.value)" placeholder="「✨ SNS AI最適化キャプション生成」ボタンを押すと、Instagram/TikTok/ShortsのAIアルゴリズムにピックアップされやすい構成（検索キーワード・魅力箇条書き・保存誘導・店舗案内）で自動生成されます。" style="width: 100%; font-size: 12.5px; line-height: 1.6; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; box-sizing: border-box;">${escapeHtml(st.caption)}</textarea>
+            </div>
+          </div>
+
+          <!-- プロセス 12：ハッシュタグを書く（店舗、ご縁ガール、動画の内容から書く） -->
+          <div id="mstudio-step-12" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+            <div style="background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;">プロセス 12</span>
+                <strong style="font-size: 14px; color: #0f172a;">ハッシュタグを書く（店舗・ご縁ガール・動画内容から）</strong>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="generateManualStudioHashtags()" style="background: #4f46e5; border: none; font-size: 11.5px; font-weight: 700;">
+                🏷️ ハッシュタグ自動作成
+              </button>
+            </div>
+            <div style="padding: 14px;">
+              <textarea id="mstudio-hashtags" rows="6" oninput="updateManualStudioField('hashtags', this.value)" placeholder="#店舗名 #紹介店舗名 #ご縁ガール #狩野みるく #動画の内容タグ などが自動生成されます。" style="width: 100%; font-size: 12.5px; line-height: 1.6; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; box-sizing: border-box;">${escapeHtml(st.hashtags)}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 13：完成したら、サンプル表示をして、参加企業・店舗、紹介企業・店舗に確認のため動画を送る -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-13" style="border: 2px solid #0284c7; border-radius: 10px; background: #f0f9ff; overflow: hidden;">
+          <div style="background: linear-gradient(135deg, #0369a1, #0284c7); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #fff; color: #0369a1; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 13</span>
+              <strong style="font-size: 15px; color: #fff;">完成したら、サンプル表示をして、参加企業・店舗、紹介企業・店舗に確認のため動画を送る</strong>
+            </div>
+            <button type="button" class="btn btn-warning btn-sm" onclick="buildManualStudioSampleVideo()" style="background: #fbbf24; color: #0f172a; border: none; font-weight: 800; padding: 6px 14px;">
+              🎬 全工程を合体して完成サンプル動画を生成・プレビュー表示
+            </button>
+          </div>
+          <div style="padding: 18px; display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start;">
+            <!-- 左：スマホ型サンプル表示プレイヤー -->
+            <div style="display: flex; flex-direction: column; align-items: center;">
+              <div style="width: 270px; background: #0f172a; border: 8px solid #1e293b; border-radius: 28px; overflow: hidden; box-shadow: 0 10px 28px rgba(0,0,0,0.28); position: relative;">
+                <div style="background: #1e293b; color: #cbd5e1; font-size: 10px; text-align: center; padding: 4px 0; font-weight: 700;">
+                  📱 サンプル確認プレビュー（Ver.${st.revisionCount || 1}）
+                </div>
+                <div style="position: relative; width: 100%; height: 460px; background: #000; display: flex; align-items: center; justify-content: center;">
+                  <canvas id="mstudio-preview-canvas" width="768" height="1365" style="width: 100%; height: 100%; object-fit: contain; display: ${st.finalVideoUrl ? "none" : "block"};"></canvas>
+                  <video id="mstudio-preview-video" controls playsinline src="${escapeHtml(st.finalVideoUrl || "")}" style="width: 100%; height: 100%; object-fit: contain; display: ${st.finalVideoUrl ? "block" : "none"};"></video>
+                  ${st.deliveryPhase !== "final_delivered" ? `
+                    <div id="mstudio-sample-watermark" style="position: absolute; top: 14px; right: 12px; background: rgba(220, 38, 38, 0.85); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; pointer-events: none;">
+                      確認用 SAMPLE（Ver.${st.revisionCount || 1}）
+                    </div>
+                  ` : `
+                    <div style="position: absolute; top: 14px; right: 12px; background: rgba(22, 163, 74, 0.9); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; pointer-events: none;">
+                      ✔ 本納品マスター
+                    </div>
+                  `}
+                </div>
+              </div>
+              <div style="margin-top: 10px; display: flex; gap: 8px; width: 270px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="playManualStudioInteractivePreview()" style="flex: 1; font-weight: 700; font-size: 12px;">
+                  ▶ 通し再生（2秒サムネ＋本編）
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportManualStudioVideoFile()" style="font-weight: 700; font-size: 12px;">
+                  🎥 1本の動画ファイル書き出し
+                </button>
+                ${st.finalVideoUrl ? `
+                  <a href="${escapeHtml(st.finalVideoUrl)}" download="${escapeHtml((st.participantStoreName || 'goen_video') + '_v' + (st.revisionCount || 1) + '.webm')}" class="btn btn-success btn-sm" style="width: 100%; font-weight: 700; font-size: 12px; text-decoration: none; text-align: center;">
+                    📥 完成した動画ファイルを保存
+                  </a>
+                ` : ""}
+              </div>
+              <div id="mstudio-render-progress" style="font-size: 11.5px; color: #0369a1; font-weight: 700; margin-top: 6px; text-align: center;"></div>
+            </div>
+
+            <!-- 右：確認送付パッケージ＆送付ボタン -->
+            <div style="background: #fff; border: 1px solid #bae6fd; border-radius: 8px; padding: 16px;">
+              <h4 style="margin: 0 0 8px; font-size: 14.5px; color: #0f172a;">
+                📤 参加企業・店舗、紹介企業・店舗へのサンプル確認送付（仮納品）
+              </h4>
+              <p style="font-size: 12px; color: #475569; margin: 0 0 12px; line-height: 1.5;">
+                完成したサンプル動画・2秒サムネイル・キャプション・ハッシュタグをセットにして、<strong>参加企業・店舗（${escapeHtml(st.participantStoreName || "未入力")}）</strong>${st.videoKind === "neighbor" ? ` および <strong>紹介企業・店舗（${escapeHtml(st.spotStoreName || "未入力")}）</strong>` : ""} の確認画面へ送ります。
+              </p>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                <button type="button" class="btn btn-primary" onclick="sendManualStudioSampleForReview()" style="background: #0284c7; border: none; font-weight: 800; padding: 10px 18px; font-size: 13px;">
+                  📩 サンプル動画を参加企業・紹介企業へ確認送付する（仮納品登録）
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="copyManualStudioReviewMessage()" style="font-weight: 700;">
+                  📋 確認依頼メッセージ＋キャプション・タグをコピー
+                </button>
+              </div>
+
+              <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">
+                確認送付用メッセージ（LINE・メール・パートナー通知用）：
+              </label>
+              <textarea id="mstudio-review-message" rows="6" readonly style="width: 100%; font-size: 12px; line-height: 1.5; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; box-sizing: border-box;">${escapeHtml(buildManualStudioReviewMessageText(st))}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- プロセス 14：承認されたら、本納品、修正があったら、修正して、サンプルを送って承認後、本納品 -->
+        <!-- ======================================================= -->
+        <div id="mstudio-step-14" style="border: 2px solid #16a34a; border-radius: 10px; background: #f0fdf4; overflow: hidden;">
+          <div style="background: linear-gradient(135deg, #15803d, #16a34a); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: #fff; color: #15803d; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 14</span>
+              <strong style="font-size: 15px; color: #fff;">承認されたら、本納品 ／ 修正があったら、修正してサンプルを再送し承認後、本納品</strong>
+            </div>
+            <span style="background: rgba(255,255,255,0.2); color: #fff; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;">
+              現在の状態: ${escapeHtml(getManualStudioPhaseLabel(st.deliveryPhase))}（Ver.${st.revisionCount || 1}）
+            </span>
+          </div>
+
+          <div style="padding: 18px;">
+            <!-- 参加企業・紹介企業の承認チェック欄 -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 16px;">
+              <div style="background: #fff; border: 1.5px solid ${st.participantApproved ? "#16a34a" : "#cbd5e1"}; border-radius: 8px; padding: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <strong style="font-size: 13px; color: #0f172a;">🏢 参加企業・店舗の承認確認</strong>
+                  <span class="badge ${st.participantApproved ? "badge-success" : "badge-warning"}" style="font-size: 11px;">
+                    ${st.participantApproved ? "✔ 承認済み" : "⏳ 確認待ち"}
+                  </span>
+                </div>
+                <div style="font-size: 12px; color: #475569; margin-bottom: 8px;">
+                  対象: <strong>${escapeHtml(st.participantStoreName || "未設定")}</strong>
+                </div>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #166534; cursor: pointer;">
+                  <input type="checkbox" ${st.participantApproved ? "checked" : ""} onchange="updateManualStudioField('participantApproved', this.checked); renderVideoProductionTab();">
+                  参加企業・店舗からサンプルOK（承認）を受領した
+                </label>
+              </div>
+
+              ${st.videoKind === "neighbor" ? `
+                <div style="background: #fff; border: 1.5px solid ${st.spotApproved ? "#16a34a" : "#cbd5e1"}; border-radius: 8px; padding: 14px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="font-size: 13px; color: #0f172a;">🤝 紹介企業・店舗の承認確認</strong>
+                    <span class="badge ${st.spotApproved ? "badge-success" : "badge-warning"}" style="font-size: 11px;">
+                      ${st.spotApproved ? "✔ 承認済み" : "⏳ 確認待ち"}
+                    </span>
+                  </div>
+                  <div style="font-size: 12px; color: #475569; margin-bottom: 8px;">
+                    対象: <strong>${escapeHtml(st.spotStoreName || "未設定")}</strong>
+                  </div>
+                  <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #166534; cursor: pointer;">
+                    <input type="checkbox" ${st.spotApproved ? "checked" : ""} onchange="updateManualStudioField('spotApproved', this.checked); renderVideoProductionTab();">
+                    紹介企業・店舗からサンプルOK（承認）を受領した
+                  </label>
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- 修正があった場合の修正・再サンプル送付ブロック -->
+            <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+              <div style="font-size: 13px; font-weight: 800; color: #92400e; margin-bottom: 6px;">
+                ✏️ 修正があった場合（修正してサンプルを再送付 → 承認後に本納品）
+              </div>
+              <div style="display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap;">
+                <input type="text" id="mstudio-revision-note" value="${escapeHtml(st.revisionNote || "")}" oninput="updateManualStudioField('revisionNote', this.value)" placeholder="店舗からの修正要望メモ（例: シーン2のテロップの営業時間を10:00〜に変更、サムネイル文言を変更など）" style="flex: 1; min-width: 260px; height: 36px; font-size: 12.5px; border: 1px solid #f59e0b; border-radius: 6px; padding: 0 10px;">
+                <button type="button" class="btn btn-warning btn-sm" onclick="applyManualStudioRevisionAndResend()" style="background: #f59e0b; color: #0f172a; border: none; font-weight: 800; height: 36px; padding: 0 14px;">
+                  🔁 修正版（Ver.${(st.revisionCount || 1) + 1}）として再編集・サンプル再送付
+                </button>
+              </div>
+              ${(st.revisionHistory && st.revisionHistory.length > 0) ? `
+                <div style="margin-top: 8px; font-size: 11.5px; color: #78350f;">
+                  <strong>修正履歴：</strong>
+                  ${st.revisionHistory.map(h => `<span style="display:inline-block; background:#fef3c7; padding:2px 8px; border-radius:4px; margin-right:6px; margin-top:4px;">Ver.${h.version}: ${escapeHtml(h.note)} (${escapeHtml(h.at)})</span>`).join("")}
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- 本納品アクション -->
+            <div style="background: #fff; border: 2px solid #16a34a; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #14532d;">
+                  🎊 承認完了後の「本納品」実行
+                </div>
+                <div style="font-size: 12px; color: #475569; margin-top: 2px;">
+                  参加企業・紹介企業の承認が揃ったら本納品を実行します。下の「納品済みの動画」台帳および店舗画面に正式納品されます。
+                </div>
+              </div>
+              <button type="button" class="btn btn-success" onclick="executeManualStudioFinalDelivery()" style="background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; border: none; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);">
+                🎉 承認完了・本納品を実行する
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- 制作中・サンプル確認待ち・本納品済みの手動プロジェクト一覧 -->
+        <!-- ======================================================= -->
+        <div style="border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
+          <div style="background: #f8fafc; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+            <strong style="font-size: 14px; color: #0f172a;">📂 このツールで保存した動画プロジェクト台帳（${projects.length}件）</strong>
+            <small style="color: #64748b;">クリックでいつでも再読込・修正・本納品できます</small>
+          </div>
+          <div class="table-container" style="padding: 12px;">
+            <table class="data-table" style="width: 100%;">
+              <thead>
+                <tr>
+                  <th>参加企業 / 紹介企業</th>
+                  <th>タイトル / 冒頭2秒サムネ文言</th>
+                  <th>版数 / ステータス</th>
+                  <th>承認状況</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${projects.length === 0 ? `
+                  <tr><td colspan="5" style="text-align: center; padding: 20px; color: #64748b;">まだ保存されたプロジェクトはありません。上の工程1〜13からサンプル送付するとここに記録されます。</td></tr>
+                ` : projects.map(p => `
+                  <tr>
+                    <td>
+                      <strong>${escapeHtml(p.store_name || "-")}</strong>
+                      ${p.target_spot ? `<br><small style="color:#0284c7;">紹介先: ${escapeHtml(p.target_spot)}</small>` : ""}
+                    </td>
+                    <td>
+                      <div style="font-weight:700;">${escapeHtml(p.title || "-")}</div>
+                      <small style="color:#d97706;">冒頭2秒: ${escapeHtml(p.hook_3sec || "-")}</small>
+                    </td>
+                    <td>
+                      <span class="badge badge-${getStatusBadgeClass(p.status)}">${escapeHtml(p.status || "編集中")}</span>
+                      <small style="display:block; color:#64748b; margin-top:2px;">Ver.${p.revision_count || 1}</small>
+                    </td>
+                    <td style="font-size: 11.5px;">
+                      参加店: ${p.partner_approved ? '<strong style="color:#16a34a;">✔承認</strong>' : '<span style="color:#d97706;">確認中</span>'}
+                      ${p.type === "neighbor" || p.target_spot ? `<br>紹介店: ${p.spot_approved ? '<strong style="color:#16a34a;">✔承認</strong>' : '<span style="color:#d97706;">確認中</span>'}` : ""}
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="loadProjectIntoManualStudio('${escapeHtml(p.project_id)}')" style="font-size: 11px; padding: 4px 10px;">📂 読込・修正・納品</button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="deleteProjectItem('${escapeHtml(p.project_id)}')" style="font-size: 11px; padding: 4px 8px; color: #dc2626;">削除</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
       </div>
     </section>
   `;
+
+  setTimeout(() => {
+    drawManualStudioPreviewCanvas();
+  }, 50);
 }
 
 function switchVideoSubtab(tabId) {
@@ -621,6 +1372,7 @@ function deleteProjectItem(projectId) {
     window.videoStore.deleteProject(projectId);
     window.videoStore.addAuditLog("企画削除", `企画ID [${projectId}] を削除`);
     renderCurrentVideoSubtab();
+    renderVideoProductionTab();
   }
 }
 
@@ -1446,3 +2198,1369 @@ function runAutoApprovalSimulationAdmin() {
 
 window.runFullAutoMonthlyPipelineAdmin = runFullAutoMonthlyPipelineAdmin;
 window.runAutoApprovalSimulationAdmin = runAutoApprovalSimulationAdmin;
+
+// ============================================================================
+// 🛠️ 14工程プロセス完全対応：手動動画制作ツール（依頼なしでも制作可能）
+// ============================================================================
+const MANUAL_STUDIO_STORAGE_KEY = "goen_manual_video_studio_state_v1";
+
+function createDefaultManualStudioState() {
+  return {
+    projectId: "PROJ_MANUAL_" + Date.now().toString().slice(-6),
+    selectedSourceKey: "",
+    videoKind: "neighbor", // "neighbor" | "self"
+    participantStoreId: "",
+    participantStoreName: "",
+    spotStoreId: "",
+    spotStoreName: "",
+    category: "",
+    officialUrl: "",
+    featuresText: "",
+    videoWish: "",
+    projectTitle: "",
+    scenes: [
+      { title: "お店の入り口・第一印象", duration: 8, dialogue: "こんにちは！今日ご紹介する素敵なお店はこちらだよ！", photoIndex: 0, clipUrl: "" },
+      { title: "看板メニュー・一番の魅力", duration: 8, dialogue: "ここでしか味わえない看板メニューが本当に絶品なの！", photoIndex: 1, clipUrl: "" },
+      { title: "店内の雰囲気・こだわり", duration: 8, dialogue: "居心地抜群の空間で、ゆったり特別な時間を過ごせるよ！", photoIndex: 2, clipUrl: "" },
+      { title: "アクセス・来店メッセージ", duration: 8, dialogue: "みんなもぜひ遊びに来て、素敵なご縁を見つけてね！", photoIndex: 3, clipUrl: "" }
+    ],
+    extractedPhotos: [],
+    characterId: "CHAR_MILK",
+    charPosition: "right",
+    customCharName: "",
+    customCharDataUrl: "",
+    compositedImages: [],
+    transitionType: "fade",
+    telopStyle: "box-bottom",
+    telopEnabled: true,
+    hookMainText: "",
+    hookSubText: "",
+    thumbPhotoIndex: 0,
+    thumbnailDataUrl: "",
+    bgmPreset: "bright_pop",
+    bgmVolume: 25,
+    bgmCustomUrl: "",
+    voiceMode: "voicevox_tts",
+    voiceCustomUrl: "",
+    voiceFileName: "",
+    caption: "",
+    hashtags: "",
+    finalVideoUrl: "",
+    deliveryPhase: "draft", // "draft" | "sample_sent" | "revising" | "final_delivered"
+    revisionCount: 1,
+    revisionNote: "",
+    revisionHistory: [],
+    participantApproved: false,
+    spotApproved: false
+  };
+}
+
+let _manualStudioState = null;
+let _manualStudioPreviewTimer = null;
+
+function getManualStudioState() {
+  if (_manualStudioState) return _manualStudioState;
+  try {
+    const raw = localStorage.getItem(MANUAL_STUDIO_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.scenes)) {
+        _manualStudioState = { ...createDefaultManualStudioState(), ...parsed };
+        return _manualStudioState;
+      }
+    }
+  } catch (_) {}
+  _manualStudioState = createDefaultManualStudioState();
+  return _manualStudioState;
+}
+
+function saveManualStudioState() {
+  if (!_manualStudioState) return;
+  try {
+    // 大容量のDataURLでlocalStorage上限を超えないよう安全に保存
+    const slim = {
+      ..._manualStudioState,
+      compositedImages: (_manualStudioState.compositedImages || []).slice(0, 5)
+    };
+    localStorage.setItem(MANUAL_STUDIO_STORAGE_KEY, JSON.stringify(slim));
+  } catch (_) {
+    try {
+      const fallback = {
+        ..._manualStudioState,
+        compositedImages: [],
+        thumbnailDataUrl: ""
+      };
+      localStorage.setItem(MANUAL_STUDIO_STORAGE_KEY, JSON.stringify(fallback));
+    } catch (_e) {}
+  }
+}
+
+function resetManualStudioState() {
+  if (!confirm("現在の入力内容をクリアして、新しい動画制作プロジェクトを開始しますか？")) return;
+  _manualStudioState = createDefaultManualStudioState();
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.resetManualStudioState = resetManualStudioState;
+
+function updateManualStudioField(key, value) {
+  const st = getManualStudioState();
+  st[key] = value;
+  saveManualStudioState();
+}
+window.updateManualStudioField = updateManualStudioField;
+
+function updateManualStudioScene(idx, field, value) {
+  const st = getManualStudioState();
+  if (st.scenes && st.scenes[idx]) {
+    st.scenes[idx][field] = value;
+    saveManualStudioState();
+  }
+}
+window.updateManualStudioScene = updateManualStudioScene;
+
+function changeManualStudioSceneCount(count) {
+  const st = getManualStudioState();
+  const targetCount = count === 5 ? 5 : 4;
+  while (st.scenes.length < targetCount) {
+    const n = st.scenes.length + 1;
+    st.scenes.push({
+      title: `おすすめポイント・場面 ${n}`,
+      duration: 8,
+      dialogue: "さらに見逃せないおすすめポイントもチェックしてね！",
+      photoIndex: n - 1,
+      clipUrl: ""
+    });
+  }
+  if (st.scenes.length > targetCount) {
+    st.scenes = st.scenes.slice(0, targetCount);
+  }
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.changeManualStudioSceneCount = changeManualStudioSceneCount;
+
+// ----------------------------------------------------------------------------
+// プロセス1：動画生成登録データの収集・読み込み（読み取り専用）
+// ----------------------------------------------------------------------------
+let _cloudRegisteredStoreSources = [];
+
+function collectRegisteredStoreSources() {
+  const list = [..._cloudRegisteredStoreSources];
+  const seenNames = new Set(list.map(x => (x.kind === "neighbor" ? "spot:" : "comp:") + x.name));
+
+  // 1. 紹介先店舗台帳 (localStorage のキャッシュ等を読み取り専用で参照)
+  try {
+    const spotKeys = ["goen_shared_network_spots_v1", "goen_network_spots_db"];
+    for (const k of spotKeys) {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      const arr = Array.isArray(parsed) ? parsed : (parsed?.spots || []);
+      arr.forEach((s, i) => {
+        if (!s || !s.name || seenNames.has("spot:" + s.name)) return;
+        seenNames.add("spot:" + s.name);
+        const photos = [];
+        if (Array.isArray(s.photos)) {
+          s.photos.forEach((p, pi) => {
+            const url = typeof p === "string" ? p : (p?.url || p?.dataUrl || "");
+            if (url) photos.push({ url, caption: p?.caption || `${s.name} 写真${pi + 1}` });
+          });
+        }
+        if (s.image && photos.length === 0) {
+          photos.push({ url: s.image, caption: `${s.name} メイン写真` });
+        }
+        const features = [s.prPlan1, s.prPlan2, s.prPlan3, s.description, s.appealPoints].filter(Boolean);
+        list.push({
+          key: `spot_${s.id || i}`,
+          badge: "紹介先登録データ",
+          kind: "neighbor",
+          id: s.id || `SPOT_${i}`,
+          name: s.name,
+          participantName: s.referrerStore || s.sourceStoreName || "",
+          spotName: s.name,
+          area: s.area || s.address || "",
+          category: s.category || s.genre || "",
+          officialUrl: s.officialUrl || s.snsUrl || s.url || "",
+          featuresText: features.join("\n"),
+          videoWish: [s.prPlan1, s.prPlan2, s.prPlan3, s.videoWish].filter(Boolean).join(" / "),
+          photos
+        });
+      });
+    }
+  } catch (_) {}
+
+  // 2. 参加企業・店舗台帳 (window.store.data.companies)
+  try {
+    const companies = window.store?.data?.companies || [];
+    companies.forEach((c, i) => {
+      if (!c || !c.name || seenNames.has("comp:" + c.name)) return;
+      seenNames.add("comp:" + c.name);
+      const photos = [];
+      if (c.entrancePhotoUrl) photos.push({ url: c.entrancePhotoUrl, caption: "店舗外観・入口" });
+      if (Array.isArray(c.photos)) {
+        c.photos.forEach((p, pi) => {
+          const url = typeof p === "string" ? p : (p?.url || "");
+          if (url) photos.push({ url, caption: `${c.name} 写真${pi + 1}` });
+        });
+      }
+      list.push({
+        key: `comp_${c.id || i}`,
+        badge: "参加企業・設置店",
+        kind: "self",
+        id: c.id || `C_${i}`,
+        name: c.name,
+        participantName: c.name,
+        spotName: "",
+        area: c.address || "",
+        category: c.industry || "",
+        officialUrl: c.website || c.snsUrl || "",
+        featuresText: [c.industry ? `業種: ${c.industry}` : "", c.panelLocation ? `パネル設置: ${c.panelLocation}` : "", c.notes || ""].filter(Boolean).join("\n"),
+        videoWish: c.notes || "店舗の魅力とご縁ガールパネル設置スポットをPR",
+        photos
+      });
+    });
+  } catch (_) {}
+
+  // 3. パートナーDB (getPartnerDb)
+  try {
+    if (typeof getPartnerDb === "function") {
+      const pdb = getPartnerDb() || {};
+      Object.keys(pdb).forEach(shopId => {
+        const shop = pdb[shopId];
+        const name = shop?.info?.name || shopId;
+        if (!name || seenNames.has("comp:" + name)) return;
+        seenNames.add("comp:" + name);
+        list.push({
+          key: `pdb_${shopId}`,
+          badge: "パートナー店舗",
+          kind: "self",
+          id: shopId,
+          name,
+          participantName: name,
+          spotName: "",
+          area: shop?.info?.address || "",
+          category: shop?.info?.category || "",
+          officialUrl: shop?.info?.sns || "",
+          featuresText: shop?.info?.description || "",
+          videoWish: "",
+          photos: []
+        });
+      });
+    }
+  } catch (_) {}
+
+  return list;
+}
+
+async function refreshManualStudioSources() {
+  try {
+    const db = window.GoenFirebase?.db;
+    if (db) {
+      const doc = await db.collection("shared_network_spots").doc("master").get();
+      if (doc.exists) {
+        const data = doc.data() || {};
+        const deletedIds = new Set(Array.isArray(data.deleted_ids) ? data.deleted_ids : []);
+        const spots = Array.isArray(data.spots) ? data.spots : [];
+        const loaded = [];
+        spots.forEach((s, idx) => {
+          if (!s || !s.name || (s.id && deletedIds.has(s.id))) return;
+          const photos = [];
+          if (Array.isArray(s.photos)) {
+            s.photos.forEach((p, pi) => {
+              const url = typeof p === "string" ? p : (p?.url || p?.dataUrl || "");
+              if (url) photos.push({ url, caption: p?.caption || `${s.name} 写真${pi + 1}` });
+            });
+          }
+          if (s.image && photos.length === 0) {
+            photos.push({ url: s.image, caption: `${s.name} メイン写真` });
+          }
+          loaded.push({
+            key: `cloud_spot_${s.id || idx}`,
+            badge: "クラウド紹介先台帳",
+            kind: "neighbor",
+            id: s.id || `SPOT_${idx}`,
+            name: s.name,
+            participantName: s.referrerStore || s.sourceStoreName || "",
+            spotName: s.name,
+            area: s.area || s.address || "",
+            category: s.category || s.genre || "",
+            officialUrl: s.officialUrl || s.snsUrl || s.url || "",
+            featuresText: [s.prPlan1, s.prPlan2, s.prPlan3, s.description].filter(Boolean).join("\n"),
+            videoWish: [s.prPlan1, s.prPlan2, s.prPlan3].filter(Boolean).join(" / "),
+            photos
+          });
+        });
+        _cloudRegisteredStoreSources = loaded;
+      }
+    }
+  } catch (e) {
+    console.warn("クラウド登録データの取得スキップ:", e);
+  }
+  renderVideoProductionTab();
+}
+window.refreshManualStudioSources = refreshManualStudioSources;
+
+function onManualStudioSelectSource(sourceKey) {
+  const st = getManualStudioState();
+  st.selectedSourceKey = sourceKey;
+  if (!sourceKey) {
+    saveManualStudioState();
+    renderVideoProductionTab();
+    return;
+  }
+  const sources = collectRegisteredStoreSources();
+  const found = sources.find(x => x.key === sourceKey);
+  if (found) {
+    st.videoKind = found.kind || "neighbor";
+    st.participantStoreId = found.id || "";
+    st.participantStoreName = found.participantName || found.name || "";
+    st.spotStoreName = found.spotName || (found.kind === "neighbor" ? found.name : "");
+    st.category = [found.category, found.area].filter(Boolean).join(" / ");
+    st.officialUrl = found.officialUrl || "";
+    st.featuresText = found.featuresText || "";
+    st.videoWish = found.videoWish || "";
+    if (found.area && found.area.includes("大田原")) st.characterId = "CHAR_CHIKA";
+    else if (found.area && found.area.includes("那須町")) st.characterId = "CHAR_TSUTSUJI";
+    else st.characterId = "CHAR_MILK";
+
+    if (found.photos && found.photos.length > 0) {
+      st.extractedPhotos = found.photos.slice(0, 5).map((p, idx) => ({
+        url: p.url,
+        dataUrl: p.url,
+        caption: p.caption || `抽出画像 #${idx + 1}`
+      }));
+    }
+  }
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.onManualStudioSelectSource = onManualStudioSelectSource;
+
+// ----------------------------------------------------------------------------
+// プロセス2：動画台本を作成（登録データ・要望から4〜5シーン自動生成）
+// ----------------------------------------------------------------------------
+function generateManualStudioScriptFromData() {
+  const st = getManualStudioState();
+  const targetName = (st.videoKind === "neighbor" && st.spotStoreName) ? st.spotStoreName : (st.participantStoreName || "那須のおすすめスポット");
+  const partnerName = st.participantStoreName || targetName;
+  const charId = st.characterId || "CHAR_MILK";
+
+  const features = (st.featuresText || "")
+    .split(/\r?\n/)
+    .map(l => l.replace(/^[・\-*\s]+/, "").trim())
+    .filter(Boolean);
+  const wish = (st.videoWish || "").trim();
+
+  const f1 = features[0] || wish || `${targetName}ならではの特別な体験とこだわり`;
+  const f2 = features[1] || "素材の良さと職人の丁寧な手仕事が光る自慢の逸品";
+  const f3 = features[2] || "居心地抜群の空間で、初めての方も安心して楽しめるおもてなし";
+
+  let introLine = "";
+  let line2 = "";
+  let line3 = "";
+  let line4 = "";
+  let line5 = "";
+
+  if (charId === "CHAR_CHIKA") {
+    introLine = `大俵ちかでございます！本日は${partnerName}様からのご紹介で、『${targetName}』様の魅力をご案内いたします！`;
+    line2 = `まずご注目いただきたいのがこちら！${f1.slice(0, 55)}。まさに逸品でございます！`;
+    line3 = `さらに、${f2.slice(0, 55)}。細部まで真心が込められております。`;
+    line4 = `${f3.slice(0, 55)}。ご家族や大切な方とのひとときにぴったりでございます。`;
+    line5 = `ぜひ『${targetName}』様へ足をお運びくださいませ！素敵なご縁が皆様を待っております！`;
+  } else if (charId === "CHAR_TSUTSUJI") {
+    introLine = `那須乃つつじですわ。本日は『${targetName}』様の素敵な魅力をたっぷりとお届けいたしますね。`;
+    line2 = `ご覧くださいませ。${f1.slice(0, 55)}。心が華やぐ素晴らしい体験ですわ。`;
+    line3 = `そして、${f2.slice(0, 55)}。とても贅沢なひとときをお過ごしいただけますの。`;
+    line4 = `${f3.slice(0, 55)}。癒やしの空間が広がっておりますわ。`;
+    line5 = `那須へお越しの際は、ぜひ『${targetName}』様へいらしてくださいね。素敵なご縁がつながりますように。`;
+  } else {
+    introLine = `みるくだよ！今日は${st.videoKind === "neighbor" && st.participantStoreName ? `${st.participantStoreName}さんおすすめの` : ""}『${targetName}』をご紹介するよ！`;
+    line2 = `一番の注目ポイントはこちら！${f1.slice(0, 55)}！一度体験したら忘れられないよ！`;
+    line3 = `しかもね、${f2.slice(0, 55)}！こだわりがいっぱい詰まっているんだ！`;
+    line4 = `${f3.slice(0, 55)}！写真映えもバッチリでワクワクしちゃうね！`;
+    line5 = `みんなもぜひ『${targetName}』に遊びに来てね！動画の保存とフォローもよろしくね！`;
+  }
+
+  st.projectTitle = `【${targetName}】${(f1 || "地域の魅力発見").slice(0, 28)}！`;
+  st.hookMainText = `【保存版】${targetName}のこれ知ってる？`;
+  st.hookSubText = st.videoKind === "neighbor" && st.participantStoreName
+    ? `${st.participantStoreName} × ${targetName}`
+    : `${targetName} × ご縁ガール`;
+
+  const count = st.scenes.length === 5 ? 5 : 4;
+  if (count === 5) {
+    st.scenes = [
+      { title: `${targetName}へようこそ！`, duration: 8, dialogue: introLine, photoIndex: 0, clipUrl: st.scenes[0]?.clipUrl || "" },
+      { title: "一番の注目・看板ポイント", duration: 8, dialogue: line2, photoIndex: 1, clipUrl: st.scenes[1]?.clipUrl || "" },
+      { title: "こだわりの魅力・秘密", duration: 8, dialogue: line3, photoIndex: 2, clipUrl: st.scenes[2]?.clipUrl || "" },
+      { title: "空間・体験の楽しみ方", duration: 8, dialogue: line4, photoIndex: 3, clipUrl: st.scenes[3]?.clipUrl || "" },
+      { title: "アクセス・来店のご案内", duration: 8, dialogue: line5, photoIndex: 4, clipUrl: st.scenes[4]?.clipUrl || "" }
+    ];
+  } else {
+    st.scenes = [
+      { title: `${targetName}へようこそ！`, duration: 8, dialogue: introLine, photoIndex: 0, clipUrl: st.scenes[0]?.clipUrl || "" },
+      { title: "一番の注目・看板ポイント", duration: 8, dialogue: line2, photoIndex: 1, clipUrl: st.scenes[1]?.clipUrl || "" },
+      { title: "こだわりの魅力と空間", duration: 8, dialogue: line3, photoIndex: 2, clipUrl: st.scenes[2]?.clipUrl || "" },
+      { title: "アクセス・来店のご案内", duration: 8, dialogue: line5, photoIndex: 3, clipUrl: st.scenes[3]?.clipUrl || "" }
+    ];
+  }
+
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.generateManualStudioScriptFromData = generateManualStudioScriptFromData;
+
+// ----------------------------------------------------------------------------
+// プロセス3：台本に合わせた画像を4〜5枚抽出・アップロード
+// ----------------------------------------------------------------------------
+async function handleManualStudioPhotoUpload(input) {
+  if (!input.files || input.files.length === 0) return;
+  const st = getManualStudioState();
+  const files = Array.from(input.files);
+
+  for (const file of files) {
+    if (st.extractedPhotos.length >= 5) break;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 1080, 0.85);
+      const idx = st.extractedPhotos.length;
+      st.extractedPhotos.push({
+        url: dataUrl,
+        dataUrl,
+        caption: st.scenes[idx]?.title || file.name.replace(/\.[^.]+$/, "")
+      });
+    } catch (e) {
+      console.warn("画像の読み込みに失敗:", e);
+    }
+  }
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.handleManualStudioPhotoUpload = handleManualStudioPhotoUpload;
+
+function removeManualStudioPhoto(idx) {
+  const st = getManualStudioState();
+  st.extractedPhotos.splice(idx, 1);
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.removeManualStudioPhoto = removeManualStudioPhoto;
+
+function updateManualStudioPhotoCaption(idx, val) {
+  const st = getManualStudioState();
+  if (st.extractedPhotos[idx]) {
+    st.extractedPhotos[idx].caption = val;
+    saveManualStudioState();
+  }
+}
+window.updateManualStudioPhotoCaption = updateManualStudioPhotoCaption;
+
+async function autoExtractPhotosForScript() {
+  const st = getManualStudioState();
+  const needed = st.scenes.length || 4;
+  const sources = collectRegisteredStoreSources();
+  const matched = sources.find(s => s.key === st.selectedSourceKey);
+
+  if (matched && matched.photos && matched.photos.length > 0) {
+    st.extractedPhotos = matched.photos.slice(0, needed).map((p, idx) => ({
+      url: p.url,
+      dataUrl: p.url,
+      caption: st.scenes[idx]?.title || p.caption || `シーン${idx + 1}画像`
+    }));
+  } else {
+    // 登録画像がない場合でも即座に台本に合わせた高品質グラデーション背景カード（4〜5枚）を生成
+    const palettes = [
+      ["#1e3a8a", "#0284c7"],
+      ["#7c2d12", "#ea580c"],
+      ["#14532d", "#16a34a"],
+      ["#4c1d95", "#7c3aed"],
+      ["#831843", "#db2777"]
+    ];
+    const targetName = st.spotStoreName || st.participantStoreName || "ご縁ガール紹介店舗";
+    const generated = [];
+    for (let i = 0; i < needed; i++) {
+      const sc = st.scenes[i] || { title: `シーン ${i + 1}` };
+      const canvas = document.createElement("canvas");
+      canvas.width = 768;
+      canvas.height = 1365;
+      const ctx = canvas.getContext("2d");
+      const [c1, c2] = palettes[i % palettes.length];
+      const grad = ctx.createLinearGradient(0, 0, 768, 1365);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 768, 1365);
+
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.arc(384, 480, 260, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.font = "bold 38px sans-serif";
+      ctx.fillText(targetName.slice(0, 16), 384, 430);
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillStyle = "#fde047";
+      ctx.fillText(`SCENE ${i + 1}: ${sc.title.slice(0, 18)}`, 384, 500);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      generated.push({
+        url: dataUrl,
+        dataUrl,
+        caption: sc.title || `シーン${i + 1}`
+      });
+    }
+    st.extractedPhotos = generated;
+  }
+
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.autoExtractPhotosForScript = autoExtractPhotosForScript;
+
+function resizeImageFileToDataUrl(file, maxEdge = 1080, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ----------------------------------------------------------------------------
+// プロセス4：背景画像と今回使用するキャラクターの画像を合体させる
+// ----------------------------------------------------------------------------
+function getCharacterStandingAssetPath(characterId, customDataUrl) {
+  if (characterId === "CHAR_CUSTOM" && customDataUrl) return customDataUrl;
+  const map = {
+    CHAR_MILK: "../assets/karino_milk_clean_transparent.png",
+    CHAR_CHIKA: "../assets/otawara-chika.png",
+    CHAR_TSUTSUJI: "../assets/nasuno-tsutsuji.png",
+    CHAR_MOO: "../assets/moo_chan_clean_transparent.png"
+  };
+  return map[characterId] || "../assets/karino-milk.png";
+}
+
+function handleManualStudioCustomCharUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = () => {
+    const st = getManualStudioState();
+    st.customCharName = file.name.replace(/\.[^.]+$/, "");
+    st.customCharDataUrl = reader.result;
+    st.characterId = "CHAR_CUSTOM";
+    saveManualStudioState();
+    renderVideoProductionTab();
+  };
+  reader.readAsDataURL(file);
+}
+window.handleManualStudioCustomCharUpload = handleManualStudioCustomCharUpload;
+
+function loadImageElement(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function compositeManualStudioScenes() {
+  const st = getManualStudioState();
+  if (!st.extractedPhotos || st.extractedPhotos.length === 0) {
+    await autoExtractPhotosForScript();
+  }
+  const charPath = getCharacterStandingAssetPath(st.characterId, st.customCharDataUrl);
+  const charImg = await loadImageElement(charPath) || await loadImageElement("../assets/karino-milk.png");
+
+  const composited = [];
+  const sceneCount = st.scenes.length;
+
+  for (let i = 0; i < sceneCount; i++) {
+    const ph = st.extractedPhotos[i % st.extractedPhotos.length];
+    const bgImg = await loadImageElement(ph?.dataUrl || ph?.url);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 768;
+    canvas.height = 1365;
+    const ctx = canvas.getContext("2d");
+
+    // 背景描画（9:16 768x1365 センターカバー）
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, 768, 1365);
+
+    if (bgImg) {
+      const scale = Math.max(768 / bgImg.width, 1365 / bgImg.height);
+      const dw = bgImg.width * scale;
+      const dh = bgImg.height * scale;
+      const dx = (768 - dw) / 2;
+      const dy = (1365 - dh) / 2;
+      ctx.drawImage(bgImg, dx, dy, dw, dh);
+    }
+
+    // 上部・下部の視認性グラデーション
+    const grad = ctx.createLinearGradient(0, 900, 0, 1365);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, "rgba(15,23,42,0.65)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 900, 768, 465);
+
+    // キャラクター立ち絵を合体描画
+    if (charImg) {
+      const targetH = 620;
+      const targetW = (charImg.width / charImg.height) * targetH;
+      let cx = 768 - targetW - 16;
+      if (st.charPosition === "left") cx = 16;
+      if (st.charPosition === "center") cx = (768 - targetW) / 2;
+      const cy = 1365 - targetH - 40;
+      ctx.drawImage(charImg, cx, cy, targetW, targetH);
+    }
+
+    composited.push(canvas.toDataURL("image/jpeg", 0.88));
+  }
+
+  st.compositedImages = composited;
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.compositeManualStudioScenes = compositeManualStudioScenes;
+
+// ----------------------------------------------------------------------------
+// プロセス5・6・9・10：動画クリップ・BGM・音声ファイルの読み込み
+// ----------------------------------------------------------------------------
+function handleManualStudioSceneVideoUpload(idx, input) {
+  if (!input.files || !input.files[0]) return;
+  const st = getManualStudioState();
+  if (st.scenes[idx]) {
+    st.scenes[idx].clipUrl = URL.createObjectURL(input.files[0]);
+    saveManualStudioState();
+    renderVideoProductionTab();
+  }
+}
+window.handleManualStudioSceneVideoUpload = handleManualStudioSceneVideoUpload;
+
+function handleManualStudioMergedVideoUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  const st = getManualStudioState();
+  st.finalVideoUrl = URL.createObjectURL(input.files[0]);
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.handleManualStudioMergedVideoUpload = handleManualStudioMergedVideoUpload;
+
+function handleManualStudioAudioUpload(field, input) {
+  if (!input.files || !input.files[0]) return;
+  const st = getManualStudioState();
+  const file = input.files[0];
+  st[field] = URL.createObjectURL(file);
+  if (field === "voiceCustomUrl") {
+    st.voiceFileName = file.name;
+    st.voiceMode = "uploaded_voice";
+  }
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.handleManualStudioAudioUpload = handleManualStudioAudioUpload;
+
+function openSelectVoiceTalentModalForStudio() {
+  if (typeof openSelectVoiceTalentModal === "function") {
+    openSelectVoiceTalentModal();
+  }
+}
+window.openSelectVoiceTalentModalForStudio = openSelectVoiceTalentModalForStudio;
+
+// ----------------------------------------------------------------------------
+// プロセス8：2秒のサムネイルを作って合体（最大に興味をひくもの）
+// ----------------------------------------------------------------------------
+function suggestManualStudioHook() {
+  const st = getManualStudioState();
+  const target = st.spotStoreName || st.participantStoreName || "那須の名店";
+  const hooks = [
+    `【保存必須】${target}のこれ、もう体験した？`,
+    `知らないと損！${target}の絶品スポット大公開！`,
+    `【地元民おすすめ】${target}が最高すぎた…！`,
+    `那須に行ったら絶対立ち寄りたい『${target}』！`
+  ];
+  const idx = Math.floor(Math.random() * hooks.length);
+  st.hookMainText = hooks[idx];
+  if (!st.hookSubText) {
+    st.hookSubText = st.videoKind === "neighbor" && st.participantStoreName
+      ? `${st.participantStoreName} × ${target}`
+      : `${target} × ご縁ガール`;
+  }
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.suggestManualStudioHook = suggestManualStudioHook;
+
+async function generateManualStudioThumbnail2Sec() {
+  const st = getManualStudioState();
+  if (!st.extractedPhotos || st.extractedPhotos.length === 0) {
+    await autoExtractPhotosForScript();
+  }
+  if (!st.hookMainText) {
+    suggestManualStudioHook();
+  }
+
+  const photoIdx = Number(st.thumbPhotoIndex || 0);
+  const ph = st.extractedPhotos[photoIdx] || st.extractedPhotos[0];
+  const bgImg = await loadImageElement(ph?.dataUrl || ph?.url);
+  const charPath = getCharacterStandingAssetPath(st.characterId, st.customCharDataUrl);
+  const charImg = await loadImageElement(charPath) || await loadImageElement("../assets/karino-milk.png");
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 768;
+  canvas.height = 1365;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, 768, 1365);
+
+  if (bgImg) {
+    const scale = Math.max(768 / bgImg.width, 1365 / bgImg.height);
+    const dw = bgImg.width * scale;
+    const dh = bgImg.height * scale;
+    ctx.drawImage(bgImg, (768 - dw) / 2, (1365 - dh) / 2, dw, dh);
+  }
+
+  // 上下暗幕グラデーションで文字を最大化して際立たせる
+  const topGrad = ctx.createLinearGradient(0, 0, 0, 480);
+  topGrad.addColorStop(0, "rgba(15,23,42,0.88)");
+  topGrad.addColorStop(1, "rgba(15,23,42,0)");
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, 768, 480);
+
+  const botGrad = ctx.createLinearGradient(0, 780, 0, 1365);
+  botGrad.addColorStop(0, "rgba(15,23,42,0)");
+  botGrad.addColorStop(1, "rgba(15,23,42,0.9)");
+  ctx.fillStyle = botGrad;
+  ctx.fillRect(0, 780, 768, 585);
+
+  if (charImg) {
+    const targetH = 680;
+    const targetW = (charImg.width / charImg.height) * targetH;
+    ctx.drawImage(charImg, (768 - targetW) / 2, 1365 - targetH - 40, targetW, targetH);
+  }
+
+  // 上部リボン（ご縁ガール注目バッジ）
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(64, 70, 640, 64);
+  ctx.fillStyle = "#0f172a";
+  ctx.textAlign = "center";
+  ctx.font = "bold 32px sans-serif";
+  ctx.fillText(st.hookSubText || "🌸 ご縁ガール 特別ご紹介スポット 🌸", 384, 114);
+
+  // 最大に興味をひくメインコピー（2段折り返し描画）
+  const mainText = st.hookMainText || "【注目】一度は行きたい絶品スポット！";
+  const line1 = mainText.slice(0, 14);
+  const line2 = mainText.slice(14, 28);
+
+  ctx.font = "900 48px sans-serif";
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = "#0f172a";
+  ctx.fillStyle = "#fde047";
+  ctx.strokeText(line1, 384, 220);
+  ctx.fillText(line1, 384, 220);
+
+  if (line2) {
+    ctx.strokeText(line2, 384, 288);
+    ctx.fillText(line2, 384, 288);
+  }
+
+  st.thumbnailDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.generateManualStudioThumbnail2Sec = generateManualStudioThumbnail2Sec;
+
+// ----------------------------------------------------------------------------
+// プロセス11：キャプション生成（SNSのAIにピックアップされるように）
+// ----------------------------------------------------------------------------
+function generateManualStudioCaption() {
+  const st = getManualStudioState();
+  const targetName = (st.videoKind === "neighbor" && st.spotStoreName) ? st.spotStoreName : (st.participantStoreName || "おすすめ店舗");
+  const partnerName = st.participantStoreName || targetName;
+  const charDisp = getCharacterDisplayName(st.characterId).replace(/\s*\(.*?\)/, "");
+  const category = st.category || "那須エリア話題スポット";
+  const hook = st.hookMainText || `【${targetName}】ここもう行った？✨`;
+
+  const sceneHighlights = st.scenes
+    .slice(0, 3)
+    .map(s => `✅ ${s.title}：${(s.dialogue || "").slice(0, 36)}`)
+    .join("\n");
+
+  const referralLine = (st.videoKind === "neighbor" && st.spotStoreName && st.participantStoreName)
+    ? `\n🤝 今回は【${partnerName}】様からのご縁で、【${targetName}】様をご紹介しました🌸`
+    : `\n🏢 【${targetName}】様の魅力をご縁ガール『${charDisp}』がお届けしました🌸`;
+
+  st.caption = [
+    `${hook}`,
+    `「あとで行きたい！」と思ったら右下の【保存】がおすすめです📌`,
+    ``,
+    `📍 今回ご紹介するのは『${targetName}』（${category}）✨`,
+    sceneHighlights,
+    referralLine,
+    st.officialUrl ? `🔗 詳細・最新情報はこちら：${st.officialUrl}` : "",
+    ``,
+    `気になった方はぜひ『いいね♡』＆コメントで教えてくださいね！`
+  ].filter(v => v !== "").join("\n");
+
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.generateManualStudioCaption = generateManualStudioCaption;
+
+// ----------------------------------------------------------------------------
+// プロセス12：ハッシュタグを書く（店舗、ご縁ガール、動画の内容から書く）
+// ----------------------------------------------------------------------------
+function generateManualStudioHashtags() {
+  const st = getManualStudioState();
+  const cleanTag = str => "#" + String(str || "").replace(/[#\s・/()（）「」『』【】、。！!？?]+/g, "");
+  const charDisp = getCharacterDisplayName(st.characterId).replace(/\s*\(.*?\)/, "");
+
+  const tags = new Set();
+  if (st.participantStoreName) tags.add(cleanTag(st.participantStoreName));
+  if (st.spotStoreName) tags.add(cleanTag(st.spotStoreName));
+  tags.add("#ご縁ガール");
+  tags.add(cleanTag(charDisp));
+
+  if (st.category) {
+    st.category.split(/[/・,\s]+/).filter(Boolean).forEach(part => tags.add(cleanTag(part)));
+  }
+
+  // 台本・要望から主要キーワードタグを追加
+  tags.add("#那須観光");
+  tags.add("#那須塩原");
+  tags.add("#地域活性化");
+  tags.add("#おすすめスポット");
+  if (st.videoKind === "neighbor") tags.add("#ご縁ネットワーク");
+
+  st.hashtags = Array.from(tags).filter(t => t.length > 1).join(" ");
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.generateManualStudioHashtags = generateManualStudioHashtags;
+
+// ----------------------------------------------------------------------------
+// プロセス13：サンプル表示＆動画合成レンダリング・参加企業/紹介企業への確認送付
+// ----------------------------------------------------------------------------
+async function drawManualStudioPreviewCanvas(sceneIdx = -1) {
+  const canvas = document.getElementById("mstudio-preview-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const st = getManualStudioState();
+
+  // sceneIdx === -1 のとき、サムネイルがあればサムネイルを表示
+  if (sceneIdx === -1 && st.thumbnailDataUrl) {
+    const thumbImg = await loadImageElement(st.thumbnailDataUrl);
+    if (thumbImg) {
+      ctx.drawImage(thumbImg, 0, 0, 768, 1365);
+      return;
+    }
+  }
+
+  const targetSceneIdx = Math.max(0, sceneIdx);
+  const compSrc = (st.compositedImages && st.compositedImages[targetSceneIdx])
+    || (st.extractedPhotos && st.extractedPhotos[targetSceneIdx]?.dataUrl);
+  const baseImg = await loadImageElement(compSrc);
+
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, 768, 1365);
+
+  if (baseImg) {
+    const scale = Math.max(768 / baseImg.width, 1365 / baseImg.height);
+    const dw = baseImg.width * scale;
+    const dh = baseImg.height * scale;
+    ctx.drawImage(baseImg, (768 - dw) / 2, (1365 - dh) / 2, dw, dh);
+  } else {
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 0, 768, 1365);
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "center";
+    ctx.font = "bold 32px sans-serif";
+    ctx.fillText(st.spotStoreName || st.participantStoreName || "サンプル動画プレビュー", 384, 580);
+  }
+
+  // テロップ描画（プロセス7の設定を反映）
+  const sc = st.scenes[targetSceneIdx] || st.scenes[0];
+  if (st.telopEnabled !== false && sc) {
+    renderTelopOnCanvas(ctx, sc.title, sc.dialogue, st.telopStyle);
+  }
+}
+
+function renderTelopOnCanvas(ctx, title, dialogue, style) {
+  const boxY = 1040;
+  const boxH = 260;
+
+  if (style === "pink-pop") {
+    ctx.fillStyle = "rgba(190, 24, 93, 0.88)";
+    ctx.fillRect(32, boxY, 704, boxH);
+    ctx.strokeStyle = "#fbcfe8";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(32, boxY, 704, boxH);
+  } else if (style === "clean-outline") {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.fillRect(32, boxY, 704, boxH);
+  } else {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.fillRect(32, boxY, 704, boxH);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(32, boxY, 704, boxH);
+  }
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText((title || "").slice(0, 22), 384, boxY + 52);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 26px sans-serif";
+  const text = String(dialogue || "");
+  const lines = [text.slice(0, 22), text.slice(22, 44), text.slice(44, 66)].filter(Boolean);
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, 384, boxY + 110 + idx * 44);
+  });
+}
+
+async function buildManualStudioSampleVideo() {
+  const st = getManualStudioState();
+  const progressEl = document.getElementById("mstudio-render-progress");
+  if (progressEl) progressEl.textContent = "⏳ 工程1〜12を統合しています（画像抽出・キャラ合体・2秒サムネ・キャプション・ハッシュタグ）…";
+
+  if (!st.projectTitle) generateManualStudioScriptFromData();
+  if (!st.extractedPhotos || st.extractedPhotos.length === 0) await autoExtractPhotosForScript();
+  if (!st.compositedImages || st.compositedImages.length === 0) await compositeManualStudioScenes();
+  if (!st.thumbnailDataUrl) await generateManualStudioThumbnail2Sec();
+  if (!st.caption) generateManualStudioCaption();
+  if (!st.hashtags) generateManualStudioHashtags();
+
+  saveManualStudioState();
+  renderVideoProductionTab();
+
+  setTimeout(() => {
+    playManualStudioInteractivePreview();
+  }, 150);
+}
+window.buildManualStudioSampleVideo = buildManualStudioSampleVideo;
+
+async function playManualStudioInteractivePreview() {
+  const st = getManualStudioState();
+  const videoEl = document.getElementById("mstudio-preview-video");
+  const canvas = document.getElementById("mstudio-preview-canvas");
+  const progressEl = document.getElementById("mstudio-render-progress");
+
+  if (st.finalVideoUrl && videoEl) {
+    videoEl.style.display = "block";
+    if (canvas) canvas.style.display = "none";
+    videoEl.play().catch(() => {});
+    return;
+  }
+
+  if (!canvas) return;
+  canvas.style.display = "block";
+  if (videoEl) videoEl.style.display = "none";
+
+  if (_manualStudioPreviewTimer) {
+    clearInterval(_manualStudioPreviewTimer);
+    _manualStudioPreviewTimer = null;
+  }
+
+  // 音声読み上げ（プロセス10）連動
+  try {
+    if (st.voiceMode === "uploaded_voice" && st.voiceCustomUrl) {
+      const a = new Audio(st.voiceCustomUrl);
+      a.play().catch(() => {});
+    } else if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const fullSpeech = st.scenes.map(s => s.dialogue).join("。");
+      const utter = new SpeechSynthesisUtterance(fullSpeech);
+      utter.lang = "ja-JP";
+      utter.rate = 1.1;
+      window.speechSynthesis.speak(utter);
+    }
+  } catch (_) {}
+
+  // 最初に冒頭2秒サムネイルを表示
+  if (progressEl) progressEl.textContent = "▶ 再生中: 冒頭2秒サムネイル（最大に興味をひくフック）";
+  await drawManualStudioPreviewCanvas(-1);
+
+  let step = 0;
+  const totalScenes = st.scenes.length;
+  _manualStudioPreviewTimer = setInterval(async () => {
+    if (step < totalScenes) {
+      if (progressEl) progressEl.textContent = `▶ 再生中: シーン ${step + 1} / ${totalScenes}（背景＋キャラ合体＋テロップ＋BGM＋音声）`;
+      await drawManualStudioPreviewCanvas(step);
+      step++;
+    } else {
+      clearInterval(_manualStudioPreviewTimer);
+      _manualStudioPreviewTimer = null;
+      if (progressEl) progressEl.textContent = "✔ 全工程プレビュー再生完了！（工程13から参加企業・紹介企業へ確認送付できます）";
+    }
+  }, 2200);
+}
+window.playManualStudioInteractivePreview = playManualStudioInteractivePreview;
+
+async function exportManualStudioVideoFile() {
+  const st = getManualStudioState();
+  const canvas = document.getElementById("mstudio-preview-canvas");
+  const progressEl = document.getElementById("mstudio-render-progress");
+  if (!canvas || typeof MediaRecorder === "undefined") {
+    alert("お使いのブラウザは動画書き出しに対応していません。");
+    return;
+  }
+
+  if (!st.extractedPhotos || st.extractedPhotos.length === 0) await autoExtractPhotosForScript();
+  if (!st.compositedImages || st.compositedImages.length === 0) await compositeManualStudioScenes();
+  if (!st.thumbnailDataUrl) await generateManualStudioThumbnail2Sec();
+
+  const stream = canvas.captureStream(30);
+  const chunks = [];
+  const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+    ? "video/webm;codecs=vp9"
+    : "video/webm";
+  const recorder = new MediaRecorder(stream, { mimeType });
+
+  recorder.ondataavailable = e => {
+    if (e.data && e.data.size > 0) chunks.push(e.data);
+  };
+
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: mimeType });
+    st.finalVideoUrl = URL.createObjectURL(blob);
+    saveManualStudioState();
+    renderVideoProductionTab();
+    if (progressEl) progressEl.textContent = "✔ 1本の動画ファイル（2秒サムネ＋全シーン合体＋テロップ）の書き出しが完了しました！";
+  };
+
+  recorder.start();
+  if (progressEl) progressEl.textContent = "🎥 録画中: 冒頭2秒サムネイルを合体しています…";
+  await drawManualStudioPreviewCanvas(-1);
+
+  let step = 0;
+  const total = st.scenes.length;
+  const recTimer = setInterval(async () => {
+    if (step < total) {
+      if (progressEl) progressEl.textContent = `🎥 録画中: シーン ${step + 1} / ${total} を合体中…`;
+      await drawManualStudioPreviewCanvas(step);
+      step++;
+    } else {
+      clearInterval(recTimer);
+      recorder.stop();
+    }
+  }, 2000);
+}
+window.exportManualStudioVideoFile = exportManualStudioVideoFile;
+
+function buildManualStudioReviewMessageText(st) {
+  const partner = st.participantStoreName || "参加企業・店舗";
+  const spot = st.spotStoreName || "";
+  const toLine = (st.videoKind === "neighbor" && spot)
+    ? `${partner} ご担当者様 / ${spot} ご担当者様`
+    : `${partner} ご担当者様`;
+
+  return [
+    `${toLine}`,
+    ``,
+    `いつもお世話になっております。ご縁ガール運営事務局です。`,
+    `今回のショート動画サンプル（Ver.${st.revisionCount || 1}）が完成いたしましたので、確認用サンプル動画・キャプション・ハッシュタグをお送りいたします。`,
+    ``,
+    `■ 企画タイトル：${st.projectTitle || "店舗PRショート動画"}`,
+    `■ 冒頭2秒サムネイル見出し：${st.hookMainText || "-"}`,
+    `■ 使用キャラクター：${getCharacterDisplayName(st.characterId)}`,
+    ``,
+    `【SNS投稿用キャプション案】`,
+    st.caption || "（未作成）",
+    ``,
+    `【ハッシュタグ案】`,
+    st.hashtags || "#ご縁ガール",
+    ``,
+    `内容をご確認いただき、「承認（OK）」または「修正のご希望」をご返信ください。`,
+    `承認いただき次第、本納品とさせていただきます。`
+  ].join("\n");
+}
+
+function copyManualStudioReviewMessage() {
+  const st = getManualStudioState();
+  const text = buildManualStudioReviewMessageText(st);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text);
+  }
+  alert("📋 参加企業・店舗、紹介企業・店舗への確認依頼メッセージ（キャプション・ハッシュタグ付き）をコピーしました！");
+}
+window.copyManualStudioReviewMessage = copyManualStudioReviewMessage;
+
+function sendManualStudioSampleForReview() {
+  const st = getManualStudioState();
+  if (!st.participantStoreName && !st.spotStoreName) {
+    alert("⚠️ プロセス1で「参加企業・店舗名」または「紹介企業・店舗名」を入力してください。");
+    return;
+  }
+  if (!st.projectTitle) generateManualStudioScriptFromData();
+  if (!st.caption) generateManualStudioCaption();
+  if (!st.hashtags) generateManualStudioHashtags();
+
+  st.deliveryPhase = "sample_sent";
+  st.participantApproved = false;
+  st.spotApproved = false;
+  saveManualStudioState();
+
+  const storeName = st.participantStoreName || st.spotStoreName;
+  const scriptFull = st.scenes.map((s, i) => `【シーン${i + 1}: ${s.title}】\n${s.dialogue}`).join("\n\n");
+
+  const projectRecord = {
+    project_id: st.projectId,
+    store_id: st.participantStoreId || "C_MANUAL",
+    store_name: storeName,
+    target_spot: st.videoKind === "neighbor" ? st.spotStoreName : "",
+    type: st.videoKind,
+    character_id: st.characterId,
+    character_name: getCharacterDisplayName(st.characterId),
+    theme_category: st.category || "手動制作プロジェクト",
+    title: st.projectTitle,
+    hook_3sec: st.hookMainText,
+    script_body: scriptFull,
+    script_summary: scriptFull.slice(0, 100),
+    caption: st.caption,
+    hashtags: st.hashtags,
+    video_url: st.finalVideoUrl || "../assets/karino-milk-reference-web.mp4",
+    thumbnail_url: st.thumbnailDataUrl || "",
+    production_mode: "manual",
+    model: "MiniMax H3 Max Turbo 768p",
+    status: st.videoKind === "neighbor" ? "ダブル承認待ち" : "店舗確認待ち",
+    is_demo_delivery: true,
+    delivery_type: "PREVIEW_DEMO",
+    revision_count: st.revisionCount || 1,
+    partner_approved: false,
+    spot_approved: false,
+    studio_snapshot: JSON.parse(JSON.stringify(st)),
+    updated_at: new Date().toISOString()
+  };
+
+  if (window.videoStore) {
+    const existing = window.videoStore.getProjectById(st.projectId);
+    if (existing) {
+      window.videoStore.updateProject(st.projectId, projectRecord);
+    } else {
+      projectRecord.created_at = new Date().toISOString();
+      window.videoStore.addProject(projectRecord);
+    }
+    window.videoStore.addAuditLog(
+      "サンプル確認送付",
+      `[${st.projectId}] ${storeName} ${st.spotStoreName ? "× " + st.spotStoreName : ""} へサンプル動画(Ver.${st.revisionCount || 1})を確認送付`
+    );
+  }
+
+  renderVideoProductionTab();
+  alert(
+    `✅ 完成サンプル（Ver.${st.revisionCount || 1}）を登録し、確認送付ステータス（仮納品）へ更新しました！\n\n` +
+    `・参加企業・店舗：${st.participantStoreName || "未指定"}\n` +
+    (st.videoKind === "neighbor" ? `・紹介企業・店舗：${st.spotStoreName || "未指定"}\n` : "") +
+    `\nプロセス14で承認受領を記録すると「本納品」を実行できます。修正がある場合はプロセス14から修正・再サンプル送付が可能です。`
+  );
+}
+window.sendManualStudioSampleForReview = sendManualStudioSampleForReview;
+
+// ----------------------------------------------------------------------------
+// プロセス14：承認・修正して再サンプル送付・本納品
+// ----------------------------------------------------------------------------
+function getManualStudioPhaseLabel(phase) {
+  const map = {
+    draft: "制作・編集中",
+    sample_sent: "サンプル送付済（承認待ち）",
+    revising: "修正対応中",
+    final_delivered: "✔ 本納品完了"
+  };
+  return map[phase] || "制作中";
+}
+
+function applyManualStudioRevisionAndResend() {
+  const st = getManualStudioState();
+  const note = (st.revisionNote || "").trim() || "店舗確認後の微調整・テロップ/構成修正";
+  st.revisionCount = (st.revisionCount || 1) + 1;
+  st.revisionHistory = st.revisionHistory || [];
+  st.revisionHistory.unshift({
+    version: st.revisionCount,
+    note,
+    at: new Date().toLocaleString("ja-JP")
+  });
+  st.revisionNote = "";
+  st.deliveryPhase = "sample_sent";
+  st.participantApproved = false;
+  st.spotApproved = false;
+  saveManualStudioState();
+
+  if (window.videoStore) {
+    window.videoStore.updateProject(st.projectId, {
+      status: st.videoKind === "neighbor" ? "ダブル承認待ち" : "店舗確認待ち",
+      revision_count: st.revisionCount,
+      partner_approved: false,
+      spot_approved: false,
+      studio_snapshot: JSON.parse(JSON.stringify(st))
+    });
+    window.videoStore.addAuditLog("修正・サンプル再送付", `[${st.projectId}] Ver.${st.revisionCount} 修正内容: ${note}`);
+  }
+
+  renderVideoProductionTab();
+  alert(`🔁 修正内容を記録し、Ver.${st.revisionCount} のサンプルとして再送付（承認待ち）に更新しました！\nプロセス2〜12の内容を手直しした場合も即座に反映されています。`);
+}
+window.applyManualStudioRevisionAndResend = applyManualStudioRevisionAndResend;
+
+function executeManualStudioFinalDelivery() {
+  const st = getManualStudioState();
+  if (!st.participantApproved) {
+    if (!confirm("参加企業・店舗の承認チェックが未入力です。承認受領済みとしてチェックを入れて本納品に進みますか？")) return;
+    st.participantApproved = true;
+  }
+  if (st.videoKind === "neighbor" && !st.spotApproved) {
+    if (!confirm("紹介企業・店舗の承認チェックが未入力です。承認受領済みとしてチェックを入れて本納品に進みますか？")) return;
+    st.spotApproved = true;
+  }
+
+  st.deliveryPhase = "final_delivered";
+  saveManualStudioState();
+
+  const storeName = st.participantStoreName || st.spotStoreName || "提携店舗";
+
+  // 1. videoStore プロジェクトを「納品済み（本納品）」へ更新
+  if (window.videoStore) {
+    const existing = window.videoStore.getProjectById(st.projectId);
+    const updates = {
+      store_name: storeName,
+      target_spot: st.videoKind === "neighbor" ? st.spotStoreName : "",
+      type: st.videoKind,
+      title: st.projectTitle || `${storeName} PRショート動画`,
+      hook_3sec: st.hookMainText,
+      caption: st.caption,
+      hashtags: st.hashtags,
+      status: "納品済み",
+      is_demo_delivery: false,
+      delivery_type: "FINAL",
+      partner_approved: true,
+      spot_approved: st.videoKind === "neighbor" ? true : false,
+      revision_count: st.revisionCount || 1,
+      delivered_at: new Date().toISOString(),
+      studio_snapshot: JSON.parse(JSON.stringify(st))
+    };
+    if (existing) {
+      window.videoStore.updateProject(st.projectId, updates);
+    } else {
+      window.videoStore.addProject({
+        project_id: st.projectId,
+        store_id: st.participantStoreId || "C_MANUAL",
+        character_id: st.characterId,
+        created_at: new Date().toISOString(),
+        ...updates
+      });
+    }
+    window.videoStore.addAuditLog("本納品完了", `[${st.projectId}] ${storeName} へ正式本納品完了 (Ver.${st.revisionCount || 1})`);
+  }
+
+  // 2. 同ページの「納品済みの動画」台帳 (getPartnerDb / renderAdminDeliveries) へも自動登録
+  try {
+    if (typeof getPartnerDb === "function" && typeof savePartnerDb === "function") {
+      const pdb = getPartnerDb() || {};
+      let targetShopKey = Object.keys(pdb).find(k => pdb[k]?.info?.name === st.participantStoreName || k === st.participantStoreId);
+      if (!targetShopKey) {
+        targetShopKey = st.participantStoreId || ("SHOP_" + Date.now().toString().slice(-4));
+        if (!pdb[targetShopKey]) {
+          pdb[targetShopKey] = {
+            info: { name: storeName, category: st.category || "" },
+            deliveries: [],
+            requests: [],
+            inquiries: []
+          };
+        }
+      }
+      if (!Array.isArray(pdb[targetShopKey].deliveries)) {
+        pdb[targetShopKey].deliveries = [];
+      }
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const delivId = "DELIV_" + st.projectId;
+      const existingIdx = pdb[targetShopKey].deliveries.findIndex(d => d.id === delivId);
+      const delivRecord = {
+        id: delivId,
+        type: st.videoKind === "neighbor" ? "neighbor" : "self",
+        targetShop: st.videoKind === "neighbor" ? (st.spotStoreName || "") : "",
+        targetSns: st.officialUrl || "",
+        title: st.projectTitle || `${storeName} PR動画`,
+        caption: st.caption || "",
+        hashtags: st.hashtags || "#ご縁ガール",
+        videoSrc: st.finalVideoUrl || `manual_studio_${st.projectId}_768p.mp4`,
+        deliveryDate: dateStr,
+        posted: false
+      };
+      if (existingIdx >= 0) {
+        pdb[targetShopKey].deliveries[existingIdx] = delivRecord;
+      } else {
+        pdb[targetShopKey].deliveries.unshift(delivRecord);
+      }
+      savePartnerDb(pdb);
+      if (typeof renderAdminDeliveries === "function") {
+        renderAdminDeliveries();
+      }
+    }
+  } catch (e) {
+    console.warn("納品台帳への連携エラー:", e);
+  }
+
+  renderVideoProductionTab();
+  alert(`🎊 本納品が完了しました！\n\n・対象店舗：${storeName}\n・企画タイトル：${st.projectTitle || "ショート動画"}\n・ステータス：本納品完了（Ver.${st.revisionCount || 1}）\n\nこのページ下部の「納品済みの動画」一覧およびパートナー管理画面に正式反映されました！`);
+}
+window.executeManualStudioFinalDelivery = executeManualStudioFinalDelivery;
+
+function loadProjectIntoManualStudio(projectId) {
+  if (!window.videoStore) return;
+  const p = window.videoStore.getProjectById(projectId);
+  if (!p) return;
+
+  if (p.studio_snapshot) {
+    _manualStudioState = { ...createDefaultManualStudioState(), ...p.studio_snapshot };
+  } else {
+    _manualStudioState = {
+      ...createDefaultManualStudioState(),
+      projectId: p.project_id,
+      videoKind: p.type === "self" ? "self" : "neighbor",
+      participantStoreName: p.store_name || "",
+      spotStoreName: p.target_spot || "",
+      projectTitle: p.title || "",
+      hookMainText: p.hook_3sec || "",
+      characterId: p.character_id || "CHAR_MILK",
+      caption: p.caption || "",
+      hashtags: p.hashtags || "",
+      revisionCount: p.revision_count || 1,
+      participantApproved: !!p.partner_approved,
+      spotApproved: !!p.spot_approved,
+      deliveryPhase: p.status === "納品済み" ? "final_delivered" : "sample_sent"
+    };
+  }
+  saveManualStudioState();
+  renderVideoProductionTab();
+  document.getElementById("mstudio-step-1")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+window.loadProjectIntoManualStudio = loadProjectIntoManualStudio;
+
+document.addEventListener("DOMContentLoaded", () => {
+  const container = document.getElementById("tab-video-production-pipeline");
+  if (container && !container.innerHTML.trim()) {
+    renderVideoProductionTab();
+  }
+});
