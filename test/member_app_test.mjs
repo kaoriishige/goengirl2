@@ -52,6 +52,24 @@ test("LINE registration issues persistent memberId and links profile + 480/980 y
  assert.equal(after980.data.memberId,reg.data.memberId);
 });
 
+test("/checkout-complete activates 480 yen supporter (ご縁メイト会員) and 980 yen cocreation (ご縁アンバサダー会員) and preserves memberId",async()=>{
+ const {api}=setup({auth:async token=>{if(token==="line_tok")return {sub:"line_u999",goen_line_member:true,firebase:{sign_in_provider:"custom"}};throw Object.assign(Error("Unauthorized"),{status:401});}});
+ const reg=await call(api,"/profile",{method:"POST",token:"line_tok",body:{nickname:"テスト太郎",prefecture:"栃木県",municipalityCode:"09213"}});
+ assert.equal(reg.status,200);
+ const mate=await call(api,"/checkout-complete",{method:"POST",token:"line_tok",body:{plan:"supporter",sessionId:"cs_test_480"}});
+ assert.equal(mate.status,200);
+ assert.equal(mate.data.plan,"supporter");
+ assert.equal(mate.data.talk.limit,30);
+ assert.equal(mate.data.alarmLimit,10);
+ assert.equal(mate.data.memberId,reg.data.memberId);
+ const amb=await call(api,"/checkout-complete",{method:"POST",token:"line_tok",body:{plan:"cocreation",sessionId:"cs_test_980"}});
+ assert.equal(amb.status,200);
+ assert.equal(amb.data.plan,"cocreation");
+ assert.equal(amb.data.talk.limit,100);
+ assert.equal(amb.data.alarmLimit,30);
+ assert.equal(amb.data.memberId,reg.data.memberId);
+});
+
 test("/api/line-login/start and /api/line-login/enter redirect with member_id attached and issue verifiable session token",async()=>{
  const startRes=await lineLoginHandler(new Request("https://goengirl.com/api/line-login/start"),{deploy:{published:true}});
  assert.equal(startRes.status,303);

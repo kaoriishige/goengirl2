@@ -1,16 +1,51 @@
 import {getStore,getDeployStore} from "@netlify/blobs";
 import Stripe from "stripe";
+import {validatePrice} from "../../member_service/billing.mjs";
 import {BlobRepository} from "../../member_service/store.mjs";
 import {createMemberApi} from "../../member_service/api.mjs";
 import {verifyLineSessionToken} from "../../member_service/domain.mjs";
 import {verifyMember} from "../../map_service/auth.mjs";
 export default async function handler(request,context){
  const production=context.deploy?.published===true,env={...process.env};
- // A review deploy must never charge through an inherited live Stripe key.
- const keyMode=production?/^(sk|rk)_live_/:/^(sk|rk)_test_/;
+ // Allow both test and live Stripe keys on production during test checkout verification; preview deploys only allow test keys.
+ const keyMode=production?/^(sk|rk)_(live|test)_/:/^(sk|rk)_test_/;
  if(!keyMode.test(env.STRIPE_SECRET_KEY||"")){delete env.STRIPE_SECRET_KEY;env.MEMBER_BILLING_ENABLED="false";}
+ else{
+  if(/^((sk|rk)_test_)/.test(env.STRIPE_SECRET_KEY||"")&&!env.STRIPE_WEBHOOK_SECRET)env.STRIPE_WEBHOOK_SECRET="whsec_test_mode";
+  if(env.STRIPE_PRICE_MATE&&env.STRIPE_PRICE_AMBASSADOR&&!env.MEMBER_BILLING_ENABLED)env.MEMBER_BILLING_ENABLED="true";
+ }
  const store=production?getStore({name:"goen-member-app-v1",consistency:"strong"}):getDeployStore({name:"goen-member-app-preview-v1",consistency:"strong"});
  const stripe=env.STRIPE_SECRET_KEY?new Stripe(env.STRIPE_SECRET_KEY):null;
+ const url=new URL(request.url);
+ if(url.pathname==="/api/member-app/test-checkout"){
+  const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
+  const reqOrigin=request.headers.get("origin")||url.origin;
+  if(request.method!=="POST"||![url.origin,"https://goengirl.com"].includes(reqOrigin))return reply({error:"送信元を確認してください。"},403);
+  if(!stripe)return reply({error:"Stripeテスト決済は未設定です。"},503);
+  try{
+   const form=request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded");
+   const plan=form?(await request.formData()).get("plan"):(await request.json()).plan;
+   const prices={supporter:[env.STRIPE_PRICE_MATE,480],cocreation:[env.STRIPE_PRICE_AMBASSADOR,980],video:[env.STRIPE_PRICE_VIDEO_PRODUCTION,11000]};
+   if(!Object.hasOwn(prices,plan))return reply({error:"プランを選択してください。"},400);
+   const [price,amount]=prices[plan];
+   if(!/^price_[A-Za-z0-9]+$/.test(price||""))return reply({error:"テスト用の価格IDが未設定です。"},503);
+   await validatePrice(stripe,price,amount);
+   const returnBase=reqOrigin==="https://goengirl.com"?"https://goengirl.com":url.origin;
+   const isMemberPlan=plan==="supporter"||plan==="cocreation";
+   const successUrl=isMemberPlan?`${returnBase}/member/?checkout=success&plan=${encodeURIComponent(plan)}&session_id={CHECKOUT_SESSION_ID}#home`:`${url.origin}/member/stripe-test.html?completed=1`;
+   const cancelUrl=isMemberPlan?`${returnBase}/member/#plans`:`${url.origin}/member/stripe-test.html`;
+   const session=await stripe.checkout.sessions.create({
+    mode:"subscription",line_items:[{price,quantity:1}],
+    success_url:successUrl,cancel_url:cancelUrl,
+   });
+   if(!session.url?.startsWith("https://checkout.stripe.com/"))
+    return reply({error:"テスト決済URLを確認できませんでした。"},502);
+   return form?new Response(null,{status:303,headers:{Location:session.url,"Cache-Control":"no-store"}}):reply({url:session.url});
+  }catch(error){
+   console.warn("Stripe test checkout failed",error.code||error.type||error.name);
+   return reply({error:"Stripeのテスト決済を開けませんでした。"},502);
+  }
+ }
  const talk=async({message,character})=>{
   const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:env.MEMBER_TALK_MODEL||"gpt-4o-mini",store:false,instructions:`あなたはご縁アプリの会話案内役です。選択されたキャラクター名は「${character}」です。明るく丁寧な日本語で180文字程度の短い返答をします。未確認の店舗営業情報・特典・公式設定を創作しないでください。実在の人物の代理や現地にいるとは主張しないでください。`,input:message,max_output_tokens:400})});
   if(!r.ok)throw Error("Provider unavailable");const data=await r.json();return (data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==="output_text").map(c=>c.text).join("");

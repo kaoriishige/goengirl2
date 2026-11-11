@@ -10,20 +10,33 @@ export async function createCheckout({repo,stripe,env,uid,email,plan,base,now=Da
  await validatePrice(stripe,priceId(env,plan),PLANS[plan].price);
  const key=userKey(uid),nonce=randomUUID();
  const reservation=await repo.atomic(key,s=>{
-  if(currentPlan(s,now)!=="free")fail("契約済みのプラン変更・解約は「契約管理」からお手続きください。",409,"existing_subscription");
-  if(s.pendingCheckout&&now-s.pendingCheckout.at<30*60000){if(s.pendingCheckout.plan!==plan)fail("別のプランの決済を処理中です。先の決済画面から戻ってください。",409);if(s.pendingCheckout.url)return {url:s.pendingCheckout.url};fail("決済画面を準備しています。しばらくお待ちください。",409);}
+  const cur=currentPlan(s,now);
+  if(cur===plan||(cur==="cocreation"&&plan==="supporter"))fail("契約済みのプラン変更・解約は「契約管理」からお手続きください。",409,"existing_subscription");
+  if(s.pendingCheckout&&now-s.pendingCheckout.at<30*60000){
+   if(s.pendingCheckout.plan===plan){if(s.pendingCheckout.url)return {url:s.pendingCheckout.url};fail("決済画面を準備しています。しばらくお待ちください。",409);}
+   if(!s.pendingCheckout.url)fail("別のプランの決済を処理中です。先の決済画面から戻ってください。",409);
+  }
   const memberId=s.memberId||formatMemberId(uid);s.memberId=memberId;
   s.pendingCheckout={nonce,plan,at:now};return {customer:s.customerId,memberId};
  });
  if(reservation.url)return reservation;
  try{
-  const memberId=reservation.memberId||formatMemberId(uid);
+  const memberId=reservation.memberId||formatMemberId(uid),targetPrice=priceId(env,plan);
   let customer=reservation.customer;
-  if(!customer){customer=(await stripe.customers.create({...(email?{email}:{}),metadata:{uid,memberId}},{idempotencyKey:"member-customer-"+createHash("sha256").update(uid).digest("hex")})).id;await repo.atomic(key,s=>{s.customerId=customer;});}
-  // A subscription may already exist even if its webhook has not reached us yet.
-  const existing=await stripe.subscriptions.list({customer,status:"all",limit:100});
-  if(existing.data.some(s=>["active","trialing","past_due","unpaid","incomplete","paused"].includes(s.status)))fail("既存の契約があります。契約管理をご確認ください。",409,"existing_subscription");
-  const session=await stripe.checkout.sessions.create({mode:"subscription",customer,line_items:[{price:priceId(env,plan),quantity:1}],client_reference_id:uid,subscription_data:{metadata:{uid,memberId,plan}},metadata:{uid,memberId,plan},success_url:base+"/member/?checkout=success#plans",cancel_url:base+"/member/#plans",expires_at:Math.floor(now/1000)+1800},{idempotencyKey:"member-checkout-"+nonce});
+  const restricted=env.STRIPE_SECRET_KEY?.startsWith("rk_");
+  if(!restricted){
+   try{
+    if(!customer){customer=(await stripe.customers.create({...(email?{email}:{}),metadata:{uid,memberId}},{idempotencyKey:"member-customer-"+createHash("sha256").update(uid).digest("hex")})).id;await repo.atomic(key,s=>{s.customerId=customer;});}
+    // A subscription may already exist even if its webhook has not reached us yet.
+    const existing=await stripe.subscriptions.list({customer,status:"all",limit:100});
+    if(existing.data.some(s=>["active","trialing","past_due","unpaid","incomplete","paused"].includes(s.status)&&(!s.items?.data?.length||s.items.data.some(i=>i.price?.id===targetPrice))))fail("既存の契約があります。契約管理をご確認ください。",409,"existing_subscription");
+   }catch(err){
+    if(err.status===409)throw err;
+    if(err.statusCode!==403&&err.type!=="StripePermissionError")throw err;
+    customer=null;
+   }
+  }
+  const session=await stripe.checkout.sessions.create({mode:"subscription",...(customer?{customer}:email?{customer_email:email}:{}),line_items:[{price:targetPrice,quantity:1}],client_reference_id:uid,subscription_data:{metadata:{uid,memberId,plan}},metadata:{uid,memberId,plan},success_url:base+`/member/?checkout=success&plan=${encodeURIComponent(plan)}&session_id={CHECKOUT_SESSION_ID}#home`,cancel_url:base+"/member/#plans",expires_at:Math.floor(now/1000)+1800},{idempotencyKey:"member-checkout-"+nonce});
   if(!session.url?.startsWith("https://checkout.stripe.com/"))throw Error("Missing hosted checkout URL");
   await repo.atomic(key,s=>{if(s.pendingCheckout?.nonce===nonce)s.pendingCheckout.url=session.url;});return {url:session.url};
  }catch(e){await repo.atomic(key,s=>{if(s.pendingCheckout?.nonce===nonce)delete s.pendingCheckout;});throw e;}

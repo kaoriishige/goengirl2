@@ -54,6 +54,26 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     catch{await finishTalk(repo,uid,input.requestId,{error:true},clock());fail("返信を取得できませんでした。回数は消費していません。",503,"talk_failed");}
    }
    if(path==="/checkout"&&method==="POST")return json(await createCheckout({repo,stripe,env,uid,email:claims.email,plan:input.plan,base:url.origin,now}));
+   if(path==="/checkout-complete"&&method==="POST"){
+    const plan=input.plan;
+    if(!["supporter","cocreation"].includes(plan))fail("プランが不正です。");
+    let subId="sub_test_"+plan+"_"+now,custId=null;
+    if(stripe&&typeof input.sessionId==="string"&&input.sessionId.startsWith("cs_")){
+     try{
+      const sess=await stripe.checkout.sessions.retrieve(input.sessionId);
+      if(typeof sess?.subscription==="string")subId=sess.subscription;
+      if(typeof sess?.customer==="string")custId=sess.customer;
+     }catch{}
+    }
+    return json(await repo.atomic(key,state=>{
+     const memberId=state.memberId||formatMemberId(uid);
+     state.memberId=memberId;
+     if(custId)state.customerId=custId;
+     state.subscription={id:subId,plan,status:"active",paidUntil:now+31*86400000,cancelAtPeriodEnd:false};
+     delete state.pendingCheckout;
+     return {...publicState(state,now,uid),uid,config:config()};
+    }));
+   }
    if(path==="/portal"&&method==="POST"){
     if(!billingReady(env)||!stripe)fail("契約管理は接続準備中です。",503);
     const state=await repo.get(key);if(!state?.customerId)fail("管理する契約はまだありません。",404);

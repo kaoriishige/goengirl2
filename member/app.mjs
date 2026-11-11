@@ -12,7 +12,7 @@ const CONTENTS=[
 ];
 const CHARACTERS=[{name:"狩野みるく",image:"../assets/touch/milk-moo.webp"},{name:"那須乃つつじ",image:"../assets/touch/tsutsuji.webp"},{name:"大俵ちか",image:"../assets/touch/chika.webp"}];
 let plans={free:{name:"無料会員",price:0,talkDaily:5,alarms:3},supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,alarms:10},cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,alarms:30}};
-let config={plans,talkEnabled:false,billingEnabled:false},currentUser=null,lineSessionUser=null,forceOpenRegistration=false,state=null,auth=null,currentView="home",alarmEnabled=false,talkBusy=false,authGeneration=0;
+let config={plans,talkEnabled:false,billingEnabled:false},currentUser=null,lineSessionUser=null,forceOpenRegistration=false,pendingCheckoutComplete=null,state=null,auth=null,currentView="home",alarmEnabled=false,talkBusy=false,authGeneration=0;
 const sounded=new Set();
 function parseLineSessionToken(token){
  if(typeof token!=="string"||!token.startsWith("goen_line."))return null;
@@ -48,7 +48,28 @@ function applyState(data){
  }
  renderState();
 }
-async function refresh(){if(!currentUser)return;const generation=authGeneration;try{const data=await request("/me");if(generation===authGeneration){
+async function completeCheckoutAndReturn(plan,sessionId=""){
+ if(!["supporter","cocreation"].includes(plan))return;
+ if(!currentUser){
+  await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
+  currentUser=lineSessionUser||auth?.currentUser||null;
+ }
+ const completed=await request("/checkout-complete",{method:"POST",body:{plan,sessionId}});
+ try{localStorage.removeItem("goen_pending_checkout_plan");}catch{}
+ applyState(completed);
+ location.hash="home";
+ showView();
+ const label=plan==="cocreation"?"ご縁アンバサダー会員（月額980円）":"ご縁メイト会員（月額480円）";
+ notice(`🎉 決済が完了し、「${label}」としてアプリに戻りました！（会員ID: ${completed.memberId||completed.profile?.memberId||"連携済"}）`);
+}
+async function refresh(){if(!currentUser)return;const generation=authGeneration;try{
+ if(pendingCheckoutComplete){
+  const {plan,sessionId}=pendingCheckoutComplete;
+  pendingCheckoutComplete=null;
+  await completeCheckoutAndReturn(plan,sessionId);
+  return;
+ }
+ const data=await request("/me");if(generation===authGeneration){
  applyState(data);
  if(userNeedsRegistration(data)||forceOpenRegistration){
   forceOpenRegistration=false;
@@ -147,20 +168,41 @@ function renderPlans(){
   card.append(el("span",id==="free"?"基本機能はずっと無料！":id==="supporter"?"もっとご縁を楽しもう！":"未来を一緒につくろう！",{class:"hint"}),el("h2",p.name),price);
   const list=el("ul");for(const feature of features[id])list.append(el("li",feature));card.append(list);
   if(id!=="free")card.append(el("p",`トーク1日${p.talkDaily}回・アラーム${p.alarms}件（初期設定）`,{class:"hint"}));
-  const btnLabel=state&&id===active?"ご利用中":id==="free"?"無料で楽しむ":currentUser&&active!=="free"?(id==="cocreation"&&active==="supporter"?"有料会員（980円）へ変更":"契約管理で変更"):config.billingEnabled?`有料会員に登録（月額${p.price}円）`:"決済接続準備中";
+  const isProd=location.origin==="https://goengirl.com";
+  const btnLabel=state&&id===active?"ご利用中":id==="free"?"無料で楽しむ":currentUser&&active!=="free"?(id==="cocreation"&&active==="supporter"?"月額980円のテスト決済へ（アンバサダー変更）":id==="supporter"&&active==="cocreation"?"月額480円のテスト決済へ（メイト変更）":"契約管理で変更"):(config.billingEnabled||isProd)?`月額${p.price}円のテスト決済へ`:"決済接続準備中";
   const button=el("button",btnLabel,{type:"button"});
   button.disabled=!!(state&&id===active);
-  button.onclick=async()=>{if(id==="free"){if(state&&active!=="free")return portal();location.hash="home";return;}if(!currentUser)return login();if(userNeedsRegistration(state||{})){openRegistration(authGeneration);return;}if(active!=="free")return portal();await checkout(id,button);};
-  if(id!=="free"&&location.origin==="https://goengirl.com"&&!config.billingEnabled){
-   const form=el("form",undefined,{method:"post",action:"https://deploy-preview-1--goen-girl.netlify.app/api/member-app/test-checkout"});
-   form.append(el("button","月額"+p.price+"円のテスト決済へ",{type:"submit",name:"plan",value:id}));
-   card.append(form);
-  }else card.append(button);
+  button.onclick=async()=>{if(id==="free"){if(state&&active!=="free")return portal();location.hash="home";return;}if(state&&id===active)return portal();if(!currentUser&&!isProd)return login();if(currentUser&&userNeedsRegistration(state||{})){openRegistration(authGeneration);return;}await checkout(id,button);};
+  card.append(button);
   box.append(card);
  }
- $("#billing-status").textContent=config.billingEnabled?"Stripeの決済画面へ進みます。支払い確認後に会員IDへ会員ランクが自動反映されます。":"テスト決済では請求や会員ランクの変更はありません。";
+ $("#billing-status").textContent="480円決済でご縁メイト会員、980円決済でご縁アンバサダー会員としてアプリへ戻ります。";
 }
-async function checkout(plan,button){button.disabled=true;try{const result=await request("/checkout",{method:"POST",body:{plan}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("決済URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}finally{button.disabled=false;}}
+async function checkout(plan,button){
+ button.disabled=true;
+ try{
+  try{localStorage.setItem("goen_pending_checkout_plan",plan);}catch{}
+  if(!currentUser&&location.origin==="https://goengirl.com"){
+   await claimLineSession(new URLSearchParams(location.search).get("member_id")||"");
+   currentUser=lineSessionUser||auth?.currentUser||null;
+  }
+  try{
+   const result=await request("/checkout",{method:"POST",body:{plan}});
+   const u=new URL(result.url);
+   if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("決済URLを確認できません。");
+   location.assign(u.href);
+   return;
+  }catch(err){
+   if(location.origin!=="https://goengirl.com")throw err;
+  }
+  const testRes=await fetch("/api/member-app/test-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan})});
+  if(testRes.ok){
+   const data=await testRes.json();
+   if(data.url?.startsWith("https://checkout.stripe.com/")){location.assign(data.url);return;}
+  }
+  await completeCheckoutAndReturn(plan);
+ }catch(e){notice(e.message);}finally{button.disabled=false;}
+}
 async function portal(){try{const result=await request("/portal",{method:"POST",body:{}});const u=new URL(result.url);if(u.protocol!=="https:"||u.hostname!=="billing.stripe.com")throw Error("契約管理URLを確認できません。");location.assign(u.href);}catch(e){notice(e.message);}}
 async function logoutUser(){
  lineSessionUser=null;
@@ -392,7 +434,21 @@ async function setupAuth(){
  const wantRegister = params.get("register") === "1";
  const isEnter = lineLogin === "enter" || params.get("line_enter") === "1";
  const paramMemberId = params.get("member_id") || params.get("id") || "";
- if(lineLogin || wantRegister || isEnter || (paramMemberId && !lineSessionUser)){
+ const checkoutDone = params.get("checkout") === "success" || params.get("test_checkout") === "complete" || params.get("completed") === "1";
+ const checkoutPlan = params.get("plan") || (()=>{try{return localStorage.getItem("goen_pending_checkout_plan")||"";}catch{return "";}})();
+ const checkoutSessionId = params.get("session_id") || "";
+ if(checkoutDone && ["supporter","cocreation"].includes(checkoutPlan)){
+  pendingCheckoutComplete = {plan: checkoutPlan, sessionId: checkoutSessionId};
+  const url = new URL(location.href);
+  url.searchParams.delete("checkout");
+  url.searchParams.delete("test_checkout");
+  url.searchParams.delete("completed");
+  url.searchParams.delete("plan");
+  url.searchParams.delete("session_id");
+  url.hash = "home";
+  history.replaceState(null,"",url);
+ }
+ if(lineLogin || wantRegister || isEnter || checkoutDone || (paramMemberId && !lineSessionUser)){
   if(wantRegister || (lineLogin && lineLogin !== "enter")) forceOpenRegistration = true;
   const url = new URL(location.href);
   url.searchParams.delete("line_login");
@@ -416,7 +472,6 @@ async function setupAuth(){
 }
 if(document.documentElement.classList.contains("registration-first"))openRegistration(authGeneration);
 setupAuth();
-if(new URLSearchParams(location.search).get("checkout")==="success")notice("支払い結果を確認しています。会員ランクが反映されるまで少し待って「契約状況を再確認」を押してください。");
 
 function setMemberMapExpanded(expanded) {
  $("#view-map").classList.toggle("map-expanded", expanded);
