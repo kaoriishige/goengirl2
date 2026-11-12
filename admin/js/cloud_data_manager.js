@@ -359,7 +359,7 @@
           status: '契約中 / 課金稼働',
           timestamp: c.contractDate || c.registeredAt || '-',
           details: `代表: ${c.representative || '-'} / 所在地: ${c.address || '-'} / 導入ガール: ${c.character || '狩野みるく'} / プラン: ${c.plan || '標準'}`,
-          jumpTab: 'sales'
+          jumpTab: 'companies'
         });
       });
 
@@ -550,7 +550,7 @@
                 詳細 🔍
               </button>
               ${it.jumpTab ? `
-                <button class="btn btn-sm btn-primary" onclick="document.querySelector('.nav-item[data-tab=${it.jumpTab}]')?.click()" style="font-size: 11.5px; padding: 4px 10px; margin-right: 4px;">
+                <button type="button" class="btn btn-sm btn-primary" onclick="window.CloudDataManager.openManageScreen('${escapeHtml(it.category)}', '${escapeHtml(it.id)}', '${escapeHtml(it.jumpTab)}')" style="font-size: 11.5px; padding: 4px 10px; margin-right: 4px;">
                   管理へ →
                 </button>
               ` : ''}
@@ -712,47 +712,131 @@
       alert(`✅ クリーンアップが完了しました！\n計 ${deletedCount} 件の重複・不要ドキュメントをFirestoreクラウドから完全消去しました。`);
     },
 
+    closeDetailModal() {
+      const modal = document.getElementById('cloud-data-detail-modal');
+      if (modal) {
+        modal.style.display = 'none';
+        modal.innerHTML = '';
+        modal.remove();
+      }
+    },
+
+    openManageScreen(category, id, jumpTab) {
+      this.closeDetailModal();
+
+      let targetTab = jumpTab || 'companies';
+      if (category === 'sales' || category === 'applications' || targetTab === 'sales') {
+        targetTab = 'companies';
+      } else if (category === 'spots') {
+        targetTab = 'goen-network';
+      } else if (category === 'voice') {
+        targetTab = 'voice-talents';
+      } else if (category === 'illustrators') {
+        targetTab = 'illustrators';
+      } else if (category === 'members') {
+        targetTab = 'analytics';
+      }
+
+      if (typeof window.switchAdminTab === 'function') {
+        window.switchAdminTab(targetTab);
+      } else {
+        const navBtn = document.querySelector(`.nav-item[data-tab="${targetTab}"]`);
+        if (navBtn) navBtn.click();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
     showDetailModal(encodedJson) {
       try {
         const item = JSON.parse(decodeURIComponent(encodedJson));
+
+        // 🏪 近隣店舗・紹介先の場合は、専用の写真・公式URL・PR要望詳細モーダルを直接開く
+        if (item.category === 'spots' && typeof window.openSpotDetailModalDirectInline === 'function') {
+          window.openSpotDetailModalDirectInline(item.id || item.title);
+          return;
+        }
+
         let modal = document.getElementById('cloud-data-detail-modal');
         if (!modal) {
           modal = document.createElement('div');
           modal.id = 'cloud-data-detail-modal';
-          modal.className = 'modal';
           document.body.appendChild(modal);
         }
 
+        const headingMap = {
+          sales: '🏢 参加企業・売上内訳の詳細',
+          applications: '🏢 導入企業 本申し込み詳細',
+          spots: '🏪 紹介先企業・店舗の登録詳細',
+          voice: '🎙️ 自治体声優 登録データの詳細',
+          illustrators: '🎨 公認イラストレーター・作品の詳細',
+          members: '👥 一般会員・ファン登録データの詳細'
+        };
+        const modalHeading = headingMap[item.category] || '📄 登録データの詳細';
+
+        const manageBtnLabelMap = {
+          sales: '🏢 登録企業・店舗管理を開く →',
+          applications: '🏢 登録企業・店舗管理を開く →',
+          spots: '🤝 近隣店舗・紹介先管理を開く →',
+          voice: '🎙️ 声優・音声登録管理を開く →',
+          illustrators: '🎨 イラストレーター管理を開く →',
+          members: '👥 会員・ファン分析を開く →'
+        };
+        const manageBtnLabel = manageBtnLabelMap[item.category] || '個別管理画面を開く →';
+
+        modal.style.cssText = 'position:fixed; inset:0; top:0; left:0; width:100vw; height:100vh; background:rgba(9,30,66,0.72); backdrop-filter:blur(3px); z-index:9999999; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;';
+        modal.onclick = (e) => {
+          if (e.target === modal) this.closeDetailModal();
+        };
+
         modal.innerHTML = `
-          <div class="modal-backdrop" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active')"></div>
-          <div class="modal-dialog" style="max-width: 600px; padding: 24px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-              <h3 style="margin:0; font-size:18px; color:#172b4d;">📄 クラウド同期レコード詳細</h3>
-              <button style="background:none; border:none; font-size:20px; cursor:pointer;" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active')">✕</button>
+          <div style="background:#ffffff; border-radius:14px; width:100%; max-width:620px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 50px rgba(0,0,0,0.35); padding:24px; position:relative;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ebecf0; padding-bottom:12px; margin-bottom:16px;">
+              <h3 style="margin:0; font-size:18px; font-weight:800; color:#172b4d;">${escapeHtml(modalHeading)}</h3>
+              <button type="button" style="background:#f1f5f9; border:none; width:34px; height:34px; border-radius:999px; font-size:18px; font-weight:800; color:#334155; cursor:pointer;" onclick="window.CloudDataManager.closeDetailModal()">✕</button>
             </div>
-            <div style="background:#f4f5f7; padding:14px; border-radius:8px; margin-bottom:16px;">
-              <div style="font-size:12px; color:#6b778c; margin-bottom:4px;">カテゴリー</div>
-              <strong style="font-size:15px; color:#0052cc;">${escapeHtml(item.categoryLabel)}</strong>
+            <div style="background:#f0f7ff; border:1px solid #b3d4ff; padding:12px 16px; border-radius:8px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <div style="font-size:11.5px; color:#475569; margin-bottom:2px;">データ区分</div>
+                <strong style="font-size:15px; color:#0052cc;">${escapeHtml(item.categoryLabel)}</strong>
+              </div>
+              <span style="background:#e3fcef; color:#006644; font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px;">${escapeHtml(item.status)}</span>
             </div>
-            <table style="width:100%; font-size:13px; border-collapse:collapse; margin-bottom:20px;">
-              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; width:30%; color:#505f79;">レコード名/タイトル</th><td style="padding:8px 0; font-weight:700;">${escapeHtml(item.title)}</td></tr>
-              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">クラウド ドキュメントID</th><td style="padding:8px 0; font-family:monospace;">${escapeHtml(item.id)}</td></tr>
-              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">登録・更新日時</th><td style="padding:8px 0;">${escapeHtml(item.timestamp)}</td></tr>
-              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">進行ステータス</th><td style="padding:8px 0;"><span style="background:#e3fcef; color:#00875a; font-weight:800; padding:2px 8px; border-radius:4px;">${escapeHtml(item.status)}</span></td></tr>
-              <tr style="border-bottom:1px solid #eee;"><th style="text-align:left; padding:8px 0; color:#505f79;">概要・属性</th><td style="padding:8px 0;">${escapeHtml(item.subInfo)}</td></tr>
-              <tr><th style="text-align:left; padding:8px 0; color:#505f79;">詳細データ</th><td style="padding:8px 0; line-height:1.6;">${escapeHtml(item.details)}</td></tr>
+            <table style="width:100%; font-size:13.5px; border-collapse:collapse; margin-bottom:22px;">
+              <tr style="border-bottom:1px solid #ebecf0;">
+                <th style="text-align:left; padding:10px 8px; width:32%; color:#475569;">名称 / タイトル</th>
+                <td style="padding:10px 8px; font-weight:800; color:#0f172a;">${escapeHtml(item.title)}</td>
+              </tr>
+              <tr style="border-bottom:1px solid #ebecf0;">
+                <th style="text-align:left; padding:10px 8px; color:#475569;">管理ID</th>
+                <td style="padding:10px 8px; font-family:monospace; color:#334155;">${escapeHtml(item.id)}</td>
+              </tr>
+              <tr style="border-bottom:1px solid #ebecf0;">
+                <th style="text-align:left; padding:10px 8px; color:#475569;">登録・契約日</th>
+                <td style="padding:10px 8px; color:#334155;">${escapeHtml(formatTimestamp(item.timestamp))}</td>
+              </tr>
+              <tr style="border-bottom:1px solid #ebecf0;">
+                <th style="text-align:left; padding:10px 8px; color:#475569;">内訳・概要</th>
+                <td style="padding:10px 8px; font-weight:700; color:#1e293b;">${escapeHtml(item.subInfo)}</td>
+              </tr>
+              <tr>
+                <th style="text-align:left; padding:10px 8px; color:#475569;">登録情報</th>
+                <td style="padding:10px 8px; line-height:1.65; color:#1e293b;">${escapeHtml(item.details)}</td>
+              </tr>
             </table>
-            <div style="display:flex; justify-content:flex-end; gap:10px;">
-              <button class="btn btn-secondary" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active')">閉じる</button>
-              ${item.jumpTab ? `
-                <button class="btn btn-primary" onclick="document.getElementById('cloud-data-detail-modal').classList.remove('active'); document.querySelector('.nav-item[data-tab=${item.jumpTab}]')?.click();">
-                  個別管理画面を開く →
+            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; border-top:1px solid #ebecf0; padding-top:16px;">
+              <button type="button" class="btn btn-secondary" onclick="window.CloudDataManager.closeDetailModal()" style="font-weight:700; padding:8px 18px;">閉じる</button>
+              ${item.category === 'sales' && typeof window.editCompany === 'function' ? `
+                <button type="button" class="btn btn-secondary" onclick="window.CloudDataManager.closeDetailModal(); window.editCompany('${escapeHtml(item.id)}');" style="font-weight:800; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:8px 16px;">
+                  ✏️ この企業の登録情報を編集
                 </button>
               ` : ''}
+              <button type="button" class="btn btn-primary" onclick="window.CloudDataManager.openManageScreen('${escapeHtml(item.category)}', '${escapeHtml(item.id)}', '${escapeHtml(item.jumpTab)}')" style="font-weight:800; padding:8px 18px;">
+                ${escapeHtml(manageBtnLabel)}
+              </button>
             </div>
           </div>
         `;
-        modal.classList.add('active');
       } catch (e) {
         console.error('showDetailModal error:', e);
       }

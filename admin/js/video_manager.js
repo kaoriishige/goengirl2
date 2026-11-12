@@ -67,6 +67,9 @@ function renderVideoProductionTab() {
           <a href="/admin/production.html" class="btn btn-primary btn-sm" style="background: #f59e0b; color: #0f172a; border: none; font-weight: 800;">
             制作・仮納品（別画面）を開く ↗
           </a>
+          <button type="button" class="btn btn-sm" onclick="if(window.openInstagramCollabPublishModal) window.openInstagramCollabPublishModal()" style="background: linear-gradient(135deg, #833ab4, #e1306c, #fd1d1d); color: #fff; border: none; font-weight: 800;">
+            📸 Instagramリール＋共同投稿招待
+          </button>
         </div>
       </div>
 
@@ -735,9 +738,14 @@ function renderVideoProductionTab() {
                   参加企業・紹介企業の承認が揃ったら本納品を実行します。下の「納品済みの動画」台帳および店舗画面に正式納品されます。
                 </div>
               </div>
-              <button type="button" class="btn btn-success" onclick="executeManualStudioFinalDelivery()" style="background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; border: none; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);">
-                🎉 承認完了・本納品を実行する
-              </button>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-success" onclick="executeManualStudioFinalDelivery()" style="background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; border: none; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);">
+                  🎉 承認完了・本納品を実行する
+                </button>
+                <button type="button" class="btn" onclick="if(window.openInstagramCollabPublishModal) window.openInstagramCollabPublishModal()" style="background: linear-gradient(135deg, #833ab4, #e1306c, #fd1d1d); color: #fff; border: none; font-weight: 800; font-size: 13.5px; padding: 12px 20px; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(225, 48, 108, 0.3);">
+                  📸 ご縁ガールInstagramへリール＋共同投稿招待を自動送信
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1760,7 +1768,13 @@ function renderVideoJobs(c, p) { renderSimpleTable(c, "⚙️ 制作ジョブ管
 function renderVideoAdminReview(c, p) { renderSimpleTable(c, "👁️ 運営確認・検査", "AI自動検査（キャラ・衣装・指先）に合格した動画の最終運営プレビューと承認キュー。"); }
 function renderVideoStoreReview(c, p) { renderSimpleTable(c, "🤝 店舗確認・承認状況", "従来台帳です。クラウド制作画面で両者の承認受領を記録します。"); }
 function renderVideoDelivery(c, p) { renderSimpleTable(c, "📦 納品管理", "指定告知URL入りキャプション・推奨投稿日時・MP4ダウンロードパッケージの納品台帳。"); }
-function renderVideoSocial(c, p) { renderSimpleTable(c, "📱 SNS投稿報告", "店舗がInstagramやTikTokへ投稿完了したURLの登録記録と未投稿リマインド。"); }
+function renderVideoSocial(c, p) {
+  if (typeof window.renderInstagramCollabSection === "function") {
+    window.renderInstagramCollabSection(c);
+    return;
+  }
+  renderSimpleTable(c, "📱 SNS投稿報告", "店舗がInstagramやTikTokへ投稿完了したURLの登録記録と未投稿リマインド。");
+}
 function renderVideoAnalytics(c, p) { renderSimpleTable(c, "📈 動画成果分析", "再生数だけでなく、保存、シェア、URLクリック、現地チェックイン数の一元分析。"); }
 function renderVideoErrors(c, p) { renderSimpleTable(c, "⚠️ エラー・再生成キュー", "自動検査不合格時の再生成（上限3回）およびデッドレターキュー。"); }
 

@@ -495,6 +495,8 @@ function autoRestoreRecentSpotSession() {
 
     const instaEl = document.getElementById('reg-instagram-url');
     if (instaEl && !instaEl.value && spot.instagram_url) instaEl.value = spot.instagram_url;
+    const instaCollabEl = document.getElementById('reg-instagram-collab-account');
+    if (instaCollabEl && !instaCollabEl.value && spot.instagram_collab_account) instaCollabEl.value = spot.instagram_collab_account;
 
     const offEl = document.getElementById('reg-official-url');
     if (offEl && !offEl.value && spot.official_url) offEl.value = spot.official_url;
@@ -1276,9 +1278,32 @@ function setupSmartUrlInputs() {
   document.querySelectorAll(selectors.join(',')).forEach(bindSmartUrlInput);
 }
 
+function normalizeInstagramHandle(rawValue, fallbackUrl) {
+  let v = String(rawValue || '').trim();
+  if (!v && fallbackUrl) v = String(fallbackUrl).trim();
+  if (!v) return '';
+  const urlMatch = v.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+  if (urlMatch && urlMatch[1] && !['p', 'reel', 'reels', 'tv', 'stories', 'explore'].includes(urlMatch[1].toLowerCase())) {
+    return '@' + urlMatch[1];
+  }
+  v = v.replace(/^@+/, '').replace(/\/+$/, '').trim();
+  if (/^[A-Za-z0-9._]+$/.test(v)) return '@' + v;
+  return v ? ('@' + v) : '';
+}
+
 // ユーザーが手動で編集したことを検知 & スマートURL入力の初期化
 document.addEventListener('DOMContentLoaded', () => {
   const expEl = document.getElementById('reg-experience');
+  const instaUrlEl = document.getElementById('reg-instagram-url');
+  const instaCollabEl = document.getElementById('reg-instagram-collab-account');
+  if (instaUrlEl && instaCollabEl) {
+    instaUrlEl.addEventListener('change', () => {
+      if (!instaCollabEl.value.trim()) {
+        const autoHandle = normalizeInstagramHandle('', instaUrlEl.value);
+        if (autoHandle) instaCollabEl.value = autoHandle;
+      }
+    });
+  }
   if (expEl) {
     expEl.addEventListener('input', () => {
       isExperienceManuallyEdited = true;
@@ -1311,7 +1336,11 @@ async function submitInvitationRegistration(event) {
   let experience = document.getElementById('reg-experience')?.value.trim() || '';
   const official_url = extractCleanUrl(document.getElementById('reg-official-url')?.value);
   const google_maps_url = extractCleanUrl(document.getElementById('reg-google-maps-url')?.value);
-  const instagram_url = extractCleanUrl(document.getElementById('reg-instagram-url')?.value);
+  let instagram_url = extractCleanUrl(document.getElementById('reg-instagram-url')?.value);
+  const instagram_collab_account = normalizeInstagramHandle(document.getElementById('reg-instagram-collab-account')?.value, instagram_url);
+  if (!instagram_url && instagram_collab_account) {
+    instagram_url = `https://www.instagram.com/${instagram_collab_account.replace(/^@/, '')}/`;
+  }
   const x_url = extractCleanUrl(document.getElementById('reg-x-url')?.value);
   const tiktok_url = extractCleanUrl(document.getElementById('reg-tiktok-url')?.value);
   const youtube_url = extractCleanUrl(document.getElementById('reg-youtube-url')?.value);
@@ -1320,6 +1349,9 @@ async function submitInvitationRegistration(event) {
   if (document.getElementById('reg-official-url')) document.getElementById('reg-official-url').value = official_url;
   if (document.getElementById('reg-google-maps-url')) document.getElementById('reg-google-maps-url').value = google_maps_url;
   if (document.getElementById('reg-instagram-url')) document.getElementById('reg-instagram-url').value = instagram_url;
+  if (document.getElementById('reg-instagram-collab-account') && instagram_collab_account) {
+    document.getElementById('reg-instagram-collab-account').value = instagram_collab_account;
+  }
   if (document.getElementById('reg-x-url')) document.getElementById('reg-x-url').value = x_url;
   if (document.getElementById('reg-tiktok-url')) document.getElementById('reg-tiktok-url').value = tiktok_url;
   if (document.getElementById('reg-youtube-url')) document.getElementById('reg-youtube-url').value = youtube_url;
@@ -1337,8 +1369,8 @@ async function submitInvitationRegistration(event) {
   const contact_email = document.getElementById('reg-contact-email').value.trim();
   const contact_phone = document.getElementById('reg-contact-phone')?.value.trim() || '';
 
-  if (!name || !address || !category || !contact_person_name || !contact_person_role || !contact_email) {
-    alert('必須項目（店舗名、所在地、業種、ご担当者名、役職、メールアドレス）をすべて入力してください。');
+  if (!name || !address || !category || !contact_person_name || !contact_person_role || !contact_email || !contact_phone) {
+    alert('必須項目（店舗名、所在地、業種、ご担当者名、役職、メールアドレス、電話番号）をすべて入力してください。');
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = originalBtnHtml;
@@ -1570,6 +1602,7 @@ async function submitInvitationRegistration(event) {
     official_url,
     google_maps_url,
     instagram_url,
+    instagram_collab_account,
     x_url,
     tiktok_url,
     youtube_url,

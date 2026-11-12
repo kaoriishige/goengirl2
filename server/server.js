@@ -1923,6 +1923,23 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, webRes.status, resJson);
     }
 
+    // =========================================================================
+    // 10. Instagram Graph API リール動画＋共同投稿招待（collaborators）自動投稿 API (/api/instagram-publish)
+    // =========================================================================
+    if (pathname === '/api/instagram-publish') {
+      const { default: igHandler } = await import('../netlify/functions/instagram-publish.mjs');
+      const fullUrl = `http://${req.headers.host || 'localhost:8090'}${req.url}`;
+      const bodyPayload = method === 'POST' ? await parseBody(req) : null;
+      const webReq = new Request(fullUrl, {
+        method,
+        headers: req.headers,
+        ...(bodyPayload ? { body: JSON.stringify(bodyPayload) } : {})
+      });
+      const webRes = await igHandler(webReq);
+      const resJson = await webRes.json().catch(() => ({}));
+      return sendJson(res, webRes.status, resJson);
+    }
+
     // ルートが見つからない場合
     return sendJson(res, 404, { error: 'Not Found' });
 

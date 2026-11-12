@@ -350,7 +350,7 @@
           <div class="form-group"><label class="form-label">お名前 <span style="color:var(--danger);">*</span></label><input id="reg-contact-name" class="form-input" required></div>
           <div class="form-group"><label class="form-label">役職・ご担当 <span style="color:var(--danger);">*</span></label><input id="reg-contact-role" class="form-input" required></div>
           <div class="form-group"><label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label><input id="reg-contact-email" type="email" class="form-input" required></div>
-          <div class="form-group" style="margin-bottom: 0;"><label class="form-label">電話番号（任意）</label><input id="reg-contact-phone" type="tel" class="form-input"></div>
+          <div class="form-group" style="margin-bottom: 0;"><label class="form-label">電話番号（必須）</label><input id="reg-contact-phone" type="tel" required class="form-input"></div>
         </div>
         <!-- 🔗 自社の公式URL入力（HP・Googleマップ・SNS）＆ 素材利用許諾（最重要・ゼロ工数） -->
         <section class="url-input-card" style="background: #f0f7ff; border: 2px solid #0052cc; border-radius: 12px; padding: 20px; margin-bottom: 22px; box-shadow: 0 4px 14px rgba(0,82,204,0.08);">
@@ -384,6 +384,17 @@
             </label>
             <input id="reg-instagram-url" type="url" class="form-input" placeholder="例: https://www.instagram.com/店舗アカウント/">
             <small style="font-size: 11px; color: #6b778c;">※Instagramに投稿されている最新の料理・商品写真や動画素材が自動で活用されます。</small>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px; background: #fff; border: 1.5px solid #e1306c; border-radius: 8px; padding: 12px 14px;">
+            <label class="form-label" for="reg-instagram-collab-account" style="font-weight: 800; color: #c13584; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+              <span>🤝 Instagram 共同投稿（コラボ投稿）用アカウント名</span>
+              <span style="font-size: 11px; background: #fce7f3; color: #be185d; padding: 2px 8px; border-radius: 999px; font-weight: 700;">Instagramがある店舗様</span>
+            </label>
+            <input id="reg-instagram-collab-account" type="text" class="form-input" placeholder="例: @your_shop_account（アカウント名をご入力ください）" style="border-color: #f472b6;">
+            <small style="font-size: 11.5px; color: #6b778c; display: block; margin-top: 4px; line-height: 1.5;">
+              ※ご縁ガール運営および参加店舗のInstagramから紹介動画を投稿する際、貴店のアカウントへ「共同投稿（コラボ）」の招待をお送りします。Instagramアプリで承認いただくと、貴店のInstagramにも同じ動画が同時掲載されます。
+            </small>
           </div>
 
           <div class="form-group" style="margin-bottom: 14px;">
@@ -1247,7 +1258,7 @@
   <script src="../js/spot_media_store.js?v=20261103_same_origin"></script>
   <script src="../js/map_entrance_photo.js?v=entrance-portrait"></script>
   <script src="../js/api_client.js"></script>
-  <script src="spot.js?v=required-entrance-photos"></script>
+  <script src="spot.js?v=required-phone"></script>
 
   <!-- Modal: 登録完了モーダル -->
   <div class="spot-modal-backdrop" id="modal-registration-complete">
