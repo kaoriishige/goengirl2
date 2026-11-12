@@ -142,7 +142,7 @@ function renderPartnerMonthlyVideoSection() {
             ${targetMonthLabel} のPR動画は現在、制作準備中です
           </h3>
           <p style="font-size: 13.5px; color: #64748b; max-width: 620px; margin: 0 auto 20px; line-height: 1.7;">
-            上の<strong>「【①-1 依頼】自店のURLを入れて動画制作を依頼する」</strong>より公式HP・Google・SNSのURLをお送りください。<br>
+            上の<strong>「【①-1 依頼】自店のURL、画像を入れて動画制作を依頼する」</strong>より公式HP・Google・SNSのURLをお送りください。<br>
             運営事務局と専属キャラクターチームにて素材を確認し、縦型PRショート動画（月4本）を順次制作・納品いたします。
           </p>
           <div style="display: inline-flex; align-items: center; gap: 8px; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 8px; padding: 12px 20px; font-size: 13px; color: #0369a1; font-weight: 700;">

@@ -599,7 +599,7 @@
             <div class="card-header" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-bottom: 2px solid #bae6fd;">
               <div>
                 <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 2px;">【①-1 依頼】</div>
-                <h2 class="card-title" style="color: #0369a1; font-size: 18px;"><span class="icon">🎬</span> 自店のURLを入れて動画制作を依頼する</h2>
+                <h2 class="card-title" style="color: #0369a1; font-size: 18px;"><span class="icon">🎬</span> 自店のURL、画像を入れて動画制作を依頼する</h2>
                 <p class="card-subtitle" style="color: #0c4a6e;">公式サイトなどのURLで動画を依頼できます。GO!!縁マップの店舗紹介用に、正面入口写真と紹介文も入力できます。</p>
               </div>
               <span class="badge" style="background: #0284c7; color: #fff; font-size: 12px; padding: 4px 10px;">URL入れるだけ</span>
@@ -607,10 +607,9 @@
 
             <div class="alert-box alert-info" style="margin: 16px 20px 20px; font-size: 13.5px; line-height: 1.7;">
               <div style="font-size: 14.5px; font-weight: 800; color: #0747a6; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                <span>🌐</span> 【URLを入力するだけで、動画制作 ＆ 紹介企業リストへ自動登録！】
+                <span>🌐</span> 【作りたい動画、URL、画像を入力で、動画制作 ＆ 紹介企業リストへ自動登録！】
               </div>
-              自店の「公式ホームページ」「Googleページ」「SNS」のURLをご入力ください。<br>
-              運営事務局がURL内の写真・メニュー・魅力を確認し、店舗PRショート動画を制作いたします。<br>
+              運営事務局がURL・画像・メニュー・魅力を確認し、店舗PRショート動画を制作いたします。<br>
               <div style="margin-top: 8px; padding: 10px 12px; background: #e0f2fe; border: 1.5px solid #38bdf8; border-radius: 6px; color: #0369a1; font-size: 12.5px; line-height: 1.6;">
                 <strong>🤝 【紹介先企業・店舗リストへの自動登録について】</strong><br>
                 ここでご入力いただいた自店URLは、自店PR動画の制作素材として活用されると同時に、<strong>全国の参加企業・店舗が閲覧・推薦できる『紹介先企業・店舗リスト』にも完全自動で登録・掲載</strong>されます。<br>
@@ -628,21 +627,6 @@
               </button>
             </div>
             <form id="form-video-request" style="padding: 0 20px 20px;">
-          <fieldset class="form-group">
-            <legend>GO!!縁マップに掲載する店舗情報</legend>
-            <p>マップでお店のマーカーを押すと、店舗紹介ページに表示されます。公開できる情報をご入力ください。</p>
-            <label class="form-label" for="req-map-entrance">店舗の正面入口写真（横4:縦3・必須）</label>
-            <input class="form-input" id="req-map-entrance" type="file" accept="image/jpeg,image/png,image/webp">
-            <small>推奨1600×1200px・10MB以内。入口と看板が入る写真を1枚選んでください。</small>
-          <div class="form-group">
-            <label class="form-label" for="req-map-entrance-portrait">店舗の正面入口写真（縦9:16・必須）</label>
-            <input class="form-input" id="req-map-entrance-portrait" type="file" accept="image/jpeg,image/png,image/webp">
-            <small>推奨900×1600px・10MB以内。入口と看板が入る縦長の写真を1枚選んでください。</small>
-          </div>
-            <label class="form-label" for="req-map-description">マップに載せる店舗紹介文</label>
-            <textarea class="form-input" id="req-map-description" rows="3" maxlength="1000" placeholder="お店の特徴やおすすめをご紹介ください。"></textarea>
-            <small>公式ホームページとSNSは、下のURL欄に入力してください。</small>
-          </fieldset>
               <!-- 1. 公式ホームページのURL -->
               <div class="form-group" style="margin-bottom: 18px;">
                 <label class="form-label" style="font-weight: 700; font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
@@ -762,6 +746,24 @@
                 </div>
                 <small style="color: #64748b; font-size: 11.5px; display: block; margin-top: 10px;">※画像の指定がないスロットは、上記URL（ホームページやSNS、Googleマップ）から運営AIが自動で最適な写真を抽出して制作します。</small>
               </div>
+
+              <!-- GO!!縁マップに掲載する店舗情報 -->
+              <fieldset class="form-group">
+                <legend>GO!!縁マップに掲載する店舗情報</legend>
+                <p style="font-weight: 700; color: #0369a1; margin-bottom: 6px;">一度登録するだけです。変更する場合は、再度登録してください。</p>
+                <p>マップでお店のマーカーを押すと、店舗紹介ページに表示されます。公開できる情報をご入力ください。</p>
+                <label class="form-label" for="req-map-entrance">店舗の正面入口写真（横4:縦3・必須）</label>
+                <input class="form-input" id="req-map-entrance" type="file" accept="image/jpeg,image/png,image/webp">
+                <small>推奨1600×1200px・10MB以内。入口と看板が入る写真を1枚選んでください。</small>
+                <div class="form-group">
+                  <label class="form-label" for="req-map-entrance-portrait">店舗の正面入口写真（縦9:16・必須）</label>
+                  <input class="form-input" id="req-map-entrance-portrait" type="file" accept="image/jpeg,image/png,image/webp">
+                  <small>推奨900×1600px・10MB以内。入口と看板が入る縦長の写真を1枚選んでください。</small>
+                </div>
+                <label class="form-label" for="req-map-description">マップに載せる店舗紹介文</label>
+                <textarea class="form-input" id="req-map-description" rows="3" maxlength="1000" placeholder="お店の特徴やおすすめをご紹介ください。"></textarea>
+                <small>公式ホームページとSNSは、上のURL欄に入力してください。</small>
+              </fieldset>
 
               <!-- 利用許諾チェック -->
               <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 20px;">
