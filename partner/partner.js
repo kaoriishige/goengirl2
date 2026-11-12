@@ -573,6 +573,9 @@ function switchTab(tabId) {
     backButton.hidden = tabId === "dashboard";
   }
   if ((tabId === "request" || tabId === "monthly-videos") && window.renderPartnerMonthlyVideoSection) {
+    if (typeof syncAndPopulateSelfUrls === "function") {
+      syncAndPopulateSelfUrls();
+    }
     renderPartnerMonthlyVideoSection();
     renderDeliveries();
     loadCloudDeliveries();
@@ -693,7 +696,101 @@ function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUr
 }
 window.syncSelfUrlToNetworkListing = syncSelfUrlToNetworkListing;
 
+function getSavedSelfUrls(storeId) {
+  const id = storeId || partnerStore.currentShopId || "C001";
+  const shop = partnerStore.data?.[id] || partnerStore.getCurrentShop() || {};
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem("goen_partner_saved_self_urls_" + id) || "{}") || {};
+  } catch (_) {}
+  const lastSelfReq = Array.isArray(shop.requests)
+    ? [...shop.requests].reverse().find(r => r && r.type !== "spot" && (r.hp_url || r.google_url || r.sns_url))
+    : null;
+  return {
+    hpUrl: (saved.hpUrl || shop.info?.hp_url || lastSelfReq?.hp_url || "").trim(),
+    googleUrl: (saved.googleUrl || shop.info?.googleMapUrl || lastSelfReq?.google_url || "").trim(),
+    snsUrl: (saved.snsUrl || shop.info?.sns || lastSelfReq?.sns_url || "").trim()
+  };
+}
+
+function saveSelfUrls(storeId, { hpUrl, googleUrl, snsUrl }) {
+  const id = storeId || partnerStore.currentShopId || "C001";
+  const prev = getSavedSelfUrls(id);
+  const next = {
+    hpUrl: (hpUrl || prev.hpUrl || "").trim(),
+    googleUrl: (googleUrl || prev.googleUrl || "").trim(),
+    snsUrl: (snsUrl || prev.snsUrl || "").trim(),
+    updatedAt: new Date().toISOString()
+  };
+  try {
+    localStorage.setItem("goen_partner_saved_self_urls_" + id, JSON.stringify(next));
+  } catch (_) {}
+  const shop = partnerStore.data?.[id] || partnerStore.getCurrentShop();
+  if (shop && shop.info) {
+    if (next.hpUrl) shop.info.hp_url = next.hpUrl;
+    if (next.googleUrl) shop.info.googleMapUrl = next.googleUrl;
+    if (next.snsUrl) shop.info.sns = next.snsUrl;
+    partnerStore.save(partnerStore.data);
+  }
+  return next;
+}
+
+function syncAndPopulateSelfUrls() {
+  const submitBtn = document.querySelector('#form-video-request button[type="submit"]');
+  if (submitBtn && submitBtn.getAttribute("data-target-spot-name")) return;
+
+  const { hpUrl, googleUrl, snsUrl } = getSavedSelfUrls(partnerStore.currentShopId);
+  const hpInput = document.getElementById("req-hp-url");
+  const googleInput = document.getElementById("req-google-url");
+  const snsInput = document.getElementById("req-sns-url");
+
+  if (hpInput && hpUrl) hpInput.value = hpUrl;
+  if (googleInput && googleUrl) googleInput.value = googleUrl;
+  if (snsInput && snsUrl) snsInput.value = snsUrl;
+
+  const hasSaved = Boolean(hpUrl || googleUrl || snsUrl);
+  const bannerEl = document.getElementById("self-urls-registered-banner");
+  const summaryEl = document.getElementById("self-urls-registered-summary");
+  const inputsContainer = document.getElementById("self-urls-inputs-container");
+  const toggleBtn = document.getElementById("btn-toggle-self-url-edit");
+
+  if (bannerEl && summaryEl && inputsContainer && toggleBtn) {
+    if (hasSaved) {
+      const parts = [];
+      if (hpUrl) parts.push(`🌐 公式HP: ${escapeHtml(hpUrl)}`);
+      if (googleUrl) parts.push(`📍 Google: ${escapeHtml(googleUrl)}`);
+      if (snsUrl) parts.push(`📱 SNS: ${escapeHtml(snsUrl.replace(/\r?\n/g, " / "))}`);
+      summaryEl.innerHTML = parts.join("<br>");
+      bannerEl.style.display = "block";
+      toggleBtn.style.display = "inline-flex";
+      if (inputsContainer.dataset.userExpanded !== "true") {
+        inputsContainer.style.display = "none";
+        toggleBtn.textContent = "✏️ URLを変更・追加する";
+      }
+    } else {
+      bannerEl.style.display = "none";
+      toggleBtn.style.display = "none";
+      inputsContainer.style.display = "block";
+    }
+  }
+}
+
+function toggleSelfUrlEditFields() {
+  const inputsContainer = document.getElementById("self-urls-inputs-container");
+  const toggleBtn = document.getElementById("btn-toggle-self-url-edit");
+  if (!inputsContainer) return;
+  const isHidden = inputsContainer.style.display === "none";
+  inputsContainer.style.display = isHidden ? "block" : "none";
+  inputsContainer.dataset.userExpanded = isHidden ? "true" : "false";
+  if (toggleBtn) {
+    toggleBtn.textContent = isHidden ? "▲ URL入力欄を閉じる" : "✏️ URLを変更・追加する";
+  }
+}
+window.syncAndPopulateSelfUrls = syncAndPopulateSelfUrls;
+window.toggleSelfUrlEditFields = toggleSelfUrlEditFields;
+
 function setupForms() {
+  syncAndPopulateSelfUrls();
   // 1. 自店の動画を運営へ依頼する（公式HP・Google・SNSのURLのみ）
   const formRequest = document.getElementById("form-video-request");
   if (formRequest) {
@@ -709,35 +806,47 @@ function setupForms() {
     formRequest.addEventListener("submit", async (e) => {
       e.preventDefault();
       const shop = partnerStore.getCurrentShop();
-      const hpUrl = document.getElementById("req-hp-url")?.value.trim() || "";
-      const googleUrl = document.getElementById("req-google-url")?.value.trim() || "";
-      const snsUrl = document.getElementById("req-sns-url")?.value.trim() || "";
+      const savedUrls = getSavedSelfUrls(partnerStore.currentShopId);
+      const hpUrl = document.getElementById("req-hp-url")?.value.trim() || savedUrls.hpUrl || "";
+      const googleUrl = document.getElementById("req-google-url")?.value.trim() || savedUrls.googleUrl || "";
+      const snsUrl = document.getElementById("req-sns-url")?.value.trim() || savedUrls.snsUrl || "";
       const videoWish = document.getElementById("req-video-wish")?.value.trim() || "";
       const statusEl = document.getElementById("video-request-submit-status");
 
       if (!hpUrl && !googleUrl && !snsUrl) {
         alert("公式ホームページ、Googleページ、SNSのURLのいずれか1つ以上を入力してください。");
+        const inputsContainer = document.getElementById("self-urls-inputs-container");
+        if (inputsContainer) inputsContainer.style.display = "block";
         return;
       }
 
       const submitBtn = formRequest.querySelector('button[type="submit"]');
       const targetSpotName = submitBtn?.getAttribute('data-target-spot-name') || '';
       const isNeighborMode = Boolean(targetSpotName);
+      if (!isNeighborMode) {
+        saveSelfUrls(partnerStore.currentShopId, { hpUrl, googleUrl, snsUrl });
+      }
       const requestType = isNeighborMode ? "spot" : "self";
       const requestTheme = isNeighborMode ? `【近隣紹介】${targetSpotName} 様の紹介動画制作` : "自店の魅力PR動画制作";
 
       const entranceFile = document.getElementById("req-map-entrance")?.files[0];
       const portraitFile = document.getElementById("req-map-entrance-portrait")?.files[0];
       const mapDescription = document.getElementById("req-map-description")?.value.trim() || "";
-      if (!isNeighborMode && !entranceFile) {
-        alert("横長の正面入口写真（推奨1600×1200px）を選択してください。");
-        document.getElementById("req-map-entrance")?.focus();
-        return;
-      }
-      if (!isNeighborMode && !portraitFile) {
-        alert("縦長の正面入口写真（推奨900×1600px）を選択してください。");
-        document.getElementById("req-map-entrance-portrait")?.focus();
-        return;
+      const isMapAlreadyRegistered = Boolean(
+        localStorage.getItem("goen_partner_map_registered_" + partnerStore.currentShopId) ||
+        savedUrls.hpUrl || savedUrls.googleUrl || savedUrls.snsUrl
+      );
+      if (!isNeighborMode && (!isMapAlreadyRegistered || entranceFile || portraitFile)) {
+        if (!entranceFile) {
+          alert("横長の正面入口写真（推奨1600×1200px）を選択してください。");
+          document.getElementById("req-map-entrance")?.focus();
+          return;
+        }
+        if (!portraitFile) {
+          alert("縦長の正面入口写真（推奨900×1600px）を選択してください。");
+          document.getElementById("req-map-entrance-portrait")?.focus();
+          return;
+        }
       }
       let mapSkipped = false;
       if (!isNeighborMode && (entranceFile || portraitFile || mapDescription)) {
@@ -901,9 +1010,12 @@ function setupForms() {
       }
 
       formRequest.reset();
+      const inputsContainer = document.getElementById("self-urls-inputs-container");
+      if (inputsContainer) inputsContainer.dataset.userExpanded = "false";
       if (typeof clearSelectedSpotMode === "function") {
         clearSelectedSpotMode();
       }
+      syncAndPopulateSelfUrls();
     });
   }
 
