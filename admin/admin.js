@@ -2241,7 +2241,8 @@ function renderCompanies() {
           <small style="color: #6b778c;">更新: ${c.nextRenewal}</small>
         </td>
         <td class="company-row-actions">
-          <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}')" title="店舗専用招待URLをコピー" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">🔑 招待URL</button>
+          <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}', 'message')" title="店舗様が安心できる認証コード付きご案内文をコピー" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">🔑 招待案内コピー</button>
+          <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}', 'url')" title="直通URLのみをコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 600;">🔗 URLのみ</button>
           <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">編集</button>
           <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">削除</button>
         </td>
@@ -2250,7 +2251,7 @@ function renderCompanies() {
   }).join("");
 }
 
-function copyPartnerInviteUrl(companyId) {
+function copyPartnerInviteUrl(companyId, copyMode = "message") {
   let partnerDb = {};
   try {
     const raw = localStorage.getItem("goen_girl_partner_db");
@@ -2283,16 +2284,47 @@ function copyPartnerInviteUrl(companyId) {
 
   const origin = window.location.origin;
   const path = window.location.pathname.replace(/\/admin\/(index\.html)?$/, '') || '';
+  const loginGateUrl = `${origin}${path}/partner/`;
   const url = `${origin}${path}/partner/?token=${shop.info.token}`;
+  const shopName = shop.info.name || companyId;
+
+  const inviteMessage = [
+    `${shopName} 様`,
+    ``,
+    `いつもお世話になっております。ご縁ガール運営事務局です。`,
+    `${shopName} 様専用の「ご縁ガール 提携店舗管理ポータル」アカウントを発行いたしました。`,
+    ``,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `🏢 ご縁ガール 提携店舗管理ポータル（貴店専用）`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `■ 貴店ID： ${companyId}`,
+    `■ 貴店専用 認証キー： ${shop.info.token}`,
+    ``,
+    `▼ ワンタップ直通ログインURL（推奨）`,
+    `${url}`,
+    `※上記URLを1度開いていただくと、お使いのスマホ・PCに専用認証キーが自動記憶され、2回目以降はパスワード入力不要でそのままご利用いただけます（「パスワード忘れ」も発生しません）。`,
+    ``,
+    `▼ 認証キーを手動入力してログインする場合`,
+    `${loginGateUrl}`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `🔒 セキュリティに関するお願い`,
+    `上記URLおよび認証キーは ${shopName} 様専用のログイン権限となっております。第三者への転送・公開はお控えくださいますようお願いいたします。`
+  ].join("\n");
+
+  const textToCopy = copyMode === "url" ? url : inviteMessage;
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => {
-      alert(`【${shop.info.name || companyId} 様専用】\n提携店舗専用招待URLをコピーしました！\n\n${url}\n\n※このURLを店舗様へお送りください。パスワード入力不要で管理ポータルに直通します。`);
+    navigator.clipboard.writeText(textToCopy).then(() => {
+      if (copyMode === "url") {
+        alert(`【${shopName} 様専用】\n直通ログインURLのみをコピーしました！\n\n${url}`);
+      } else {
+        alert(`【${shopName} 様専用】\n認証キー・ログイン説明付きのご案内文をコピーしました！\nこのままLINEやメールに貼り付けてお送りいただけます。\n\n--------------------\n${inviteMessage}`);
+      }
     }).catch(() => {
-      prompt("以下の店舗専用招待URLをコピーしてください：", url);
+      prompt("以下のご案内文をコピーしてお送りください：", textToCopy);
     });
   } else {
-    prompt("以下の店舗専用招待URLをコピーしてください：", url);
+    prompt("以下のご案内文をコピーしてお送りください：", textToCopy);
   }
 }
 window.copyPartnerInviteUrl = copyPartnerInviteUrl;

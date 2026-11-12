@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {MODELS,DEFAULT_MODEL,minimaxInput} from './providers.mjs';
 export const ROOT=path.resolve(import.meta.dirname,'../..');
@@ -12,9 +13,10 @@ export function planProduction(record){
  const registry=readJson(path.join(ROOT,'video_pipeline/registry/characters.json')).characters;
  const requested=record.characters||[{id:'karino-milk'}];if(!Array.isArray(requested)||requested.length<1||requested.length>3)throw Error('出演者は1〜3体です');
  const characters=requested.map((c,index)=>{
-  const known=registry.find(r=>r.id===c.id&&r.status==='active');if(!known)throw Error('登録されていないキャラクター: '+c.id);
+  const custom=/^custom-[a-f0-9]{24}$/.test(c.id)&&/^[a-f0-9]{64}$/.test(c.hash||'')&&typeof c.name==='string';
+  const known=custom?{name:c.name,voice:registry.find(r=>r.id==='karino-milk').voice}:registry.find(r=>r.id===c.id&&r.status==='active');if(!known)throw Error('登録されていないキャラクター: '+c.id);
   const overrides={'karino-milk':'assets/production_characters/karino_milk_gray_suit_v1.png','moo-chan':'assets/production_characters/moo_chan_d_v1.png'};
-  const image=path.resolve(ROOT,c.image||overrides[c.id]||known.images.default);if(!fs.existsSync(image))throw Error('指定キャラクター素材がありません: '+c.id);
+  const image=custom?path.join(tmpdir(),'goen-production-characters',c.hash+'.png'):path.resolve(ROOT,c.image||overrides[c.id]||known.images.default);if(!custom&&!fs.existsSync(image))throw Error('指定キャラクター素材がありません: '+c.id);
   return {id:c.id,name:known.name,image,voice:known.voice,heightRatio:c.heightRatio??(index===0?.5:model==='minimax'?.23:.33),centerX:c.centerX??(index===0?(model==='minimax'?.42:.32):(model==='minimax'?.62:.70)),bottomRatio:c.bottomRatio??.94};
  });
  if(new Set(characters.map(c=>c.id)).size!==characters.length)throw Error('同じキャラクターを二重配置しません');
@@ -28,12 +30,15 @@ export function planProduction(record){
  scenes=scenes.map((s,index)=>{
   if(!Number.isInteger(s.imageIndex)||s.imageIndex<0||s.imageIndex>=photos.length||!MODELS[model].durations.includes(s.duration))throw Error('シーンの画像番号または対応する生成秒数が不正です');
   if(!Array.isArray(s.dialogue)||!s.dialogue.length||s.dialogue.some(d=>!characters.some(c=>c.id===d.characterId)||typeof d.text!=='string'||!d.text.trim()||d.text.length>120))throw Error('シーンの話者・台詞が不正です');
-  return {index:index+1,title:String(s.title||record.name),imageIndex:s.imageIndex,duration:s.duration,dialogue:s.dialogue.map(d=>({characterId:d.characterId,text:d.text})),motion:String(s.motion||'The female character smiles and gently waves; the cow makes a small natural nod.')};
+  return {index:index+1,title:String(s.title||record.name),imageIndex:s.imageIndex,duration:s.duration,dialogue:s.dialogue.map(d=>({characterId:d.characterId,text:d.text})),motion:String(s.motion||(characters.some(c=>c.id.startsWith('custom-'))?'The characters make small natural gestures while keeping their original appearance.':'The female character smiles and gently waves; the cow makes a small natural nod.'))};
  });
  const caption=String(record.caption||record.name+'を、'+characters.map(c=>c.name).join('と')+'がご紹介。'+(record.features||[]).slice(0,3).join('。'));
  const hashtags=[...new Set((record.hashtags||['#ご縁ガール','#'+record.name.replace(/\s+/g,''),'#店舗紹介',...characters.map(c=>'#'+c.name)]).map(t=>'#'+String(t).replace(/[#＃\s]/g,'')))];
  const bgm=path.resolve(ROOT,record.bgmPath||'assets/bgm_default.mp3');if(!fs.existsSync(bgm))throw Error('BGMファイルがありません');
- return {version:1,...(model==='minimax'?{lipSync:'voicevox-phoneme',lipSyncVersion:2}:{}),...(record.campaignId?{campaignId:String(record.campaignId)}:{}),...(record.edition?{edition:String(record.edition)}:{}),name:record.name,photos,characters,model,scenes,hook:String(record.hook||record.name+'で見つけるご縁'),hookSeconds:2,bgm,caption,hashtags,totalSceneSeconds:scenes.reduce((sum,s)=>sum+s.duration,0)};
+ const audioEngine=record.audioEngine?String(record.audioEngine).toLowerCase():undefined;
+ if(audioEngine&&!['voicevox','elevenlabs'].includes(audioEngine))throw Error('不明な音声エンジン: '+audioEngine);
+ const useVoicevoxLipSync=model==='minimax'&&audioEngine!=='elevenlabs'&&!characters.some(c=>c.id.startsWith('custom-')||!['karino-milk','moo-chan'].includes(c.id));
+ return {version:1,...(useVoicevoxLipSync?{lipSync:'voicevox-phoneme',lipSyncVersion:2}:{}),...(audioEngine?{audioEngine}:{}),...(record.campaignId?{campaignId:String(record.campaignId)}:{}),...(record.edition?{edition:String(record.edition)}:{}),name:record.name,photos,characters,model,scenes,hook:String(record.hook||record.name+'で見つけるご縁'),hookSeconds:2,bgm,caption,hashtags,totalSceneSeconds:scenes.reduce((sum,s)=>sum+s.duration,0)};
 }
 export function silentInput(model,imageUrl,scene,schema){
  if(model==='minimax')return minimaxInput(imageUrl,scene,schema);

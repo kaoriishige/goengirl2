@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-12T02:22:15.111Z",
+  "municipalities": [
+    {
+      "id": "nasushiobara",
+      "name": "那須塩原市",
+      "prefecture": "栃木県",
+      "characterIds": [
+        "karino-milk",
+        "moo-chan"
+      ]
+    },
+    {
+      "id": "nasu",
+      "name": "那須町",
+      "prefecture": "栃木県",
+      "characterIds": [
+        "nasuno-tsutsuji"
+      ]
+    },
+    {
+      "id": "otawara",
+      "name": "大田原市",
+      "prefecture": "栃木県",
+      "characterIds": [
+        "otawara-chika"
+      ]
+    }
+  ],
+  "voices": {
+    "karino-milk": {
+      "municipalityId": "nasushiobara",
+      "municipalityName": "那須塩原市",
+      "characterId": "karino-milk",
+      "characterName": "狩野みるく",
+      "role": "アンバサダー / 看板娘",
+      "elevenlabsVoiceId": "cgSgspJ2msm6clMCkdW9",
+      "generatedVoiceId": "free_cand_1_cgSgspJ2msm6clMCkdW9",
+      "voiceDesignPrompt": "Native Japanese female anime voice actress (professional Japanese seiyuu) speaking 100% authentic standard Tokyo Japanese with natural pitch accent and zero foreign or English accent. Character role: \"狩野みるく\", the official regional ambassador character for 那須塩原市. Gender & Age impression: 女性, 10代後半（17〜19歳イメージ）. Vocal pitch & register: やや高め（明るく澄んだ中高音）. Resonance & placement: 明るい鼻腔共鳴. Vocal texture & timbre: 透明感のあるクリアな声質. Combined vocal qualities: 透明感のある高音 / 明るい鼻腔共鳴 / 鈴のような澄んだ声 / 歯切れのよい活発な声 (clear translucent high-pitched anime tone with crystal clarity, bright nasal resonance with lively forward projection, bell-like crystal-clear ringing voice that stands out cleanly, crisp articulate energetic delivery with bright rhythm). Speaking pace & articulation: やや速め・軽快, crisp and clear Japanese consonant-vowel articulation suitable for short promotional narration. Personality & atmosphere: 明るく元気で親しみやすい那須塩原の看板娘. Emotional expression: 笑顔が伝わる温かく弾む表現. Studio-grade clean anime voi",
+      "voiceCharacteristics": {
+        "gender": "女性",
+        "age": "10代後半（17〜19歳イメージ）",
+        "pitch": "やや高め（明るく澄んだ中高音）",
+        "resonance": "明るい鼻腔共鳴",
+        "texture": "透明感のあるクリアな声質",
+        "speed": "やや速め・軽快",
+        "personality": "明るく元気で親しみやすい那須塩原の看板娘",
+        "emotion": "笑顔が伝わる温かく弾む表現",
+        "qualities": [
+          "透明感のある高音",
+          "明るい鼻腔共鳴",
+          "鈴のような澄んだ声",
+          "歯切れのよい活発な声"
+        ]
+      },
+      "sampleText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+      "sampleMp3Path": "deliverables/character_voices/karino-milk/official-sample-cgSgspJ2msm6clMCkdW9.mp3",
+      "voiceDesignModelId": "eleven_multilingual_ttv_v2",
+      "ttsModelId": "eleven_multilingual_v2",
+      "voiceSettings": {
+        "stability": 0.5,
+        "similarity_boost": 0.78,
+        "style": 0.25,
+        "use_speaker_boost": true,
+        "guidance_scale": 7,
+        "seed": null
+      },
+      "createdAt": "2026-11-12T02:22:11.777Z",
+      "lockedAt": "2026-11-12T02:22:15.109Z",
+      "commercialUseConfirmed": true,
+      "commercialUseNote": "Freeプランで作成・検証済み（商用利用・公開時はStarter以上の有料プランが必要）",
+      "status": "locked",
+      "locked": true,
+      "elevenlabsAvailable": true,
+      "lastVerifiedAt": "2026-11-12T02:22:15.109Z",
+      "history": [
+        {
+          "action": "initial_official_lock",
+          "previousVoiceId": null,
+          "newVoiceId": "cgSgspJ2msm6clMCkdW9",
+          "generatedVoiceId": "free_cand_1_cgSgspJ2msm6clMCkdW9",
+          "reason": "初期正式決定・Voice ID固定ロック",
+          "approvedBy": "admin-live-verification",
+          "changedAt": "2026-11-12T02:22:15.109Z"
+        }
+      ]
+    },
+    "nasuno-tsutsuji": {
+      "municipalityId": "nasu",
+      "municipalityName": "那須町",
+      "characterId": "nasuno-tsutsuji",
+      "characterName": "那須乃つつじ",
+      "role": "アンバサダー / 和風令嬢",
+      "elevenlabsVoiceId": null,
+      "generatedVoiceId": null,
+      "voiceDesignPrompt": "",
+      "voiceCharacteristics": {
+        "gender": "女性",
+        "age": "20代前半（清楚な令嬢イメージ）",
+        "pitch": "中音〜上品な中低音",
+        "resonance": "柔らかく深い胸声・頭声の調和",
+        "texture": "シルクのように滑らかで甘い息混じり",
+        "speed": "ややゆっくり・丁寧",
+        "personality": "落ち着いた清楚で丁寧な和風令嬢",
+        "emotion": "優しく包み込む優雅で穏やかな表現",
+        "qualities": [
+          "上品な中低音",
+          "甘い息混じりの声",
+          "柔らかな丸い声",
+          "鈴のような澄んだ声"
+        ]
+      },
+      "sampleText": "皆様、ごきげんよう。那須のご縁ガール、那須乃つつじにございます。本日は心安らぐ素晴らしい名店をご紹介いたしますね。皆様に良きご縁が結ばれますように。",
+      "sampleMp3Path": null,
+      "voiceDesignModelId": "eleven_multilingual_ttv_v2",
+      "ttsModelId": "eleven_multilingual_v2",
+      "voiceSettings": {
+        "stability": 0.62,
+        "similarity_boost": 0.8,
+        "style": 0.2,
+        "use_speaker_boost": true,
+        "guidance_scale": 7,
+        "seed": null
+      },
+      "createdAt": null,
+      "lockedAt": null,
+      "commercialUseConfirmed": false,
+      "commercialUseNote": "Freeプラン検証中",
+      "status": "unassigned",
+      "locked": false,
+      "elevenlabsAvailable": false,
+      "lastVerifiedAt": null,
+      "history": []
+    },
+    "otawara-chika": {
+      "municipalityId": "otawara",
+      "municipalityName": "大田原市",
+      "characterId": "otawara-chika",
+      "characterName": "大俵ちか",
+      "role": "アンバサダー / 活発アスリート",
+      "elevenlabsVoiceId": null,
+      "generatedVoiceId": null,
+      "voiceDesignPrompt": "",
+      "voiceCharacteristics": {
+        "gender": "女性",
+        "age": "10代後半（活発なアスリート少女）",
+        "pitch": "中音（芯のある中高音）",
+        "resonance": "前に出る明瞭な共鳴",
+        "texture": "少しハスキーで力強い質感",
+        "speed": "速め・テンポよく爽快",
+        "personality": "ハキハキとした頼もしい勝気なアスリート",
+        "emotion": "エネルギッシュで情熱的な表現",
+        "qualities": [
+          "少しハスキーな中音",
+          "歯切れのよい活発な声",
+          "明るい鼻腔共鳴"
+        ]
+      },
+      "sampleText": "よっ！大田原のご縁ガール、大俵ちかだぞ！今日紹介するお店の気合いとこだわり、本当に半端ないんだから！みんなも絶対チェックして、今すぐ遊びに行ってみてくれよな！",
+      "sampleMp3Path": null,
+      "voiceDesignModelId": "eleven_multilingual_ttv_v2",
+      "ttsModelId": "eleven_multilingual_v2",
+      "voiceSettings": {
+        "stability": 0.48,
+        "similarity_boost": 0.78,
+        "style": 0.3,
+        "use_speaker_boost": true,
+        "guidance_scale": 7,
+        "seed": null
+      },
+      "createdAt": null,
+      "lockedAt": null,
+      "commercialUseConfirmed": false,
+      "commercialUseNote": "Freeプラン検証中",
+      "status": "unassigned",
+      "locked": false,
+      "elevenlabsAvailable": false,
+      "lastVerifiedAt": null,
+      "history": []
+    },
+    "moo-chan": {
+      "municipalityId": "nasushiobara",
+      "municipalityName": "那須塩原市",
+      "characterId": "moo-chan",
+      "characterName": "モーちゃん",
+      "role": "公式マスコット",
+      "elevenlabsVoiceId": null,
+      "generatedVoiceId": null,
+      "voiceDesignPrompt": "",
+      "voiceCharacteristics": {
+        "gender": "女性（マスコットボイス）",
+        "age": "幼め・マスコットイメージ",
+        "pitch": "高音（愛らしいアニメマスコット音域）",
+        "resonance": "明るい鼻腔共鳴",
+        "texture": "柔らかく丸みのある声質",
+        "speed": "やや速め・元気",
+        "personality": "人懐っこく元気いっぱいのウシさんマスコット",
+        "emotion": "無邪気で愛らしい表現",
+        "qualities": [
+          "透明感のある高音",
+          "明るい鼻腔共鳴",
+          "柔らかな丸い声"
+        ]
+      },
+      "sampleText": "こんにちはモ〜！那須塩原の公式マスコット、モーちゃんだよ！みるくちゃんと一緒に、美味しくて楽しいお店をいっぱい紹介するモ〜！みんなも遊びに来てねモ〜！",
+      "sampleMp3Path": null,
+      "voiceDesignModelId": "eleven_multilingual_ttv_v2",
+      "ttsModelId": "eleven_multilingual_v2",
+      "voiceSettings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0.3,
+        "use_speaker_boost": true,
+        "guidance_scale": 7,
+        "seed": null
+      },
+      "createdAt": null,
+      "lockedAt": null,
+      "commercialUseConfirmed": false,
+      "commercialUseNote": "Freeプラン検証中",
+      "status": "unassigned",
+      "locked": false,
+      "elevenlabsAvailable": false,
+      "lastVerifiedAt": null,
+      "history": []
+    }
+  },
+  "candidates": {
+    "karino-milk": {
+      "characterId": "karino-milk",
+      "characterName": "狩野みるく",
+      "municipalityId": "nasushiobara",
+      "municipalityName": "那須塩原市",
+      "generatedAt": "2026-11-12T02:22:11.777Z",
+      "sampleText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+      "apiPreviewText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！ こんにちは！那須塩原市のご縁ガール、狩野みるくです！この街の素敵なお店や心温まるご縁を、たくさんの人に届けていきますね。美味しいグルメや笑顔になれる場所がいっぱいあるから、ぜひ遊びに来てくださいね！",
+      "voiceDescription": "Native Japanese female anime voice actress (professional Japanese seiyuu) speaking 100% authentic standard Tokyo Japanese with natural pitch accent and zero foreign or English accent. Character role: \"狩野みるく\", the official regional ambassador character for 那須塩原市. Gender & Age impression: 女性, 10代後半（17〜19歳イメージ）. Vocal pitch & register: やや高め（明るく澄んだ中高音）. Resonance & placement: 明るい鼻腔共鳴. Vocal texture & timbre: 透明感のあるクリアな声質. Combined vocal qualities: 透明感のある高音 / 明るい鼻腔共鳴 / 鈴のような澄んだ声 / 歯切れのよい活発な声 (clear translucent high-pitched anime tone with crystal clarity, bright nasal resonance with lively forward projection, bell-like crystal-clear ringing voice that stands out cleanly, crisp articulate energetic delivery with bright rhythm). Speaking pace & articulation: やや速め・軽快, crisp and clear Japanese consonant-vowel articulation suitable for short promotional narration. Personality & atmosphere: 明るく元気で親しみやすい那須塩原の看板娘. Emotional expression: 笑顔が伝わる温かく弾む表現. Studio-grade clean anime voi",
+      "characteristics": {
+        "gender": "女性",
+        "age": "10代後半（17〜19歳イメージ）",
+        "pitch": "やや高め（明るく澄んだ中高音）",
+        "resonance": "明るい鼻腔共鳴",
+        "texture": "透明感のあるクリアな声質",
+        "speed": "やや速め・軽快",
+        "personality": "明るく元気で親しみやすい那須塩原の看板娘",
+        "emotion": "笑顔が伝わる温かく弾む表現",
+        "qualities": [
+          "透明感のある高音",
+          "明るい鼻腔共鳴",
+          "鈴のような澄んだ声",
+          "歯切れのよい活発な声"
+        ]
+      },
+      "modelId": "eleven_multilingual_ttv_v2",
+      "guidanceScale": 7,
+      "seed": null,
+      "freePlanFallbackUsed": true,
+      "freePlanRestrictionError": "HTTP 403 (feature_unavailable): Creating a voice through the API is only available on a paid plan.",
+      "items": [
+        {
+          "candidateNumber": 1,
+          "generatedVoiceId": "free_cand_1_cgSgspJ2msm6clMCkdW9",
+          "freePlanVoiceId": "cgSgspJ2msm6clMCkdW9",
+          "freePlanLabel": "候補1: Playful / Bright（明るく華やかな高音系）",
+          "characterId": "karino-milk",
+          "characterName": "狩野みるく",
+          "municipalityId": "nasushiobara",
+          "municipalityName": "那須塩原市",
+          "characteristics": {
+            "gender": "女性",
+            "age": "10代後半（17〜19歳イメージ）",
+            "pitch": "やや高め（明るく澄んだ中高音）",
+            "resonance": "明るい鼻腔共鳴",
+            "texture": "透明感のあるクリアな声質",
+            "speed": "やや速め・軽快",
+            "personality": "明るく元気で親しみやすい那須塩原の看板娘",
+            "emotion": "笑顔が伝わる温かく弾む表現",
+            "qualities": [
+              "透明感のある高音",
+              "明るい鼻腔共鳴",
+              "鈴のような澄んだ声",
+              "歯切れのよい活発な声"
+            ]
+          },
+          "voiceDescription": "Native Japanese female anime voice actress (professional Japanese seiyuu) speaking 100% authentic standard Tokyo Japanese with natural pitch accent and zero foreign or English accent. Character role: \"狩野みるく\", the official regional ambassador character for 那須塩原市. Gender & Age impression: 女性, 10代後半（17〜19歳イメージ）. Vocal pitch & register: やや高め（明るく澄んだ中高音）. Resonance & placement: 明るい鼻腔共鳴. Vocal texture & timbre: 透明感のあるクリアな声質. Combined vocal qualities: 透明感のある高音 / 明るい鼻腔共鳴 / 鈴のような澄んだ声 / 歯切れのよい活発な声 (clear translucent high-pitched anime tone with crystal clarity, bright nasal resonance with lively forward projection, bell-like crystal-clear ringing voice that stands out cleanly, crisp articulate energetic delivery with bright rhythm). Speaking pace & articulation: やや速め・軽快, crisp and clear Japanese consonant-vowel articulation suitable for short promotional narration. Personality & atmosphere: 明るく元気で親しみやすい那須塩原の看板娘. Emotional expression: 笑顔が伝わる温かく弾む表現. Studio-grade clean anime voi",
+          "sampleText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+          "apiPreviewText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+          "modelId": "eleven_multilingual_v2",
+          "guidanceScale": 7,
+          "seed": null,
+          "durationSecs": 11.284916666666666,
+          "mediaType": "audio/mpeg",
+          "fileName": "candidate-1-2026-11-12T02-22-11-777Z-cgSgspJ2.mp3",
+          "relativePath": "deliverables/character_voices/candidates/karino-milk/candidate-1-2026-11-12T02-22-11-777Z-cgSgspJ2.mp3",
+          "createdAt": "2026-11-12T02:22:11.777Z"
+        },
+        {
+          "candidateNumber": 2,
+          "generatedVoiceId": "free_cand_2_FGY2WhTYpPnrIDTdsKH5",
+          "freePlanVoiceId": "FGY2WhTYpPnrIDTdsKH5",
+          "freePlanLabel": "候補2: Enthusiast / Lively（活発で歯切れのよい中高音系）",
+          "characterId": "karino-milk",
+          "characterName": "狩野みるく",
+          "municipalityId": "nasushiobara",
+          "municipalityName": "那須塩原市",
+          "characteristics": {
+            "gender": "女性",
+            "age": "10代後半（17〜19歳イメージ）",
+            "pitch": "やや高め（明るく澄んだ中高音）",
+            "resonance": "明るい鼻腔共鳴",
+            "texture": "透明感のあるクリアな声質",
+            "speed": "やや速め・軽快",
+            "personality": "明るく元気で親しみやすい那須塩原の看板娘",
+            "emotion": "笑顔が伝わる温かく弾む表現",
+            "qualities": [
+              "透明感のある高音",
+              "明るい鼻腔共鳴",
+              "鈴のような澄んだ声",
+              "歯切れのよい活発な声"
+            ]
+          },
+          "voiceDescription": "Native Japanese female anime voice actress (professional Japanese seiyuu) speaking 100% authentic standard Tokyo Japanese with natural pitch accent and zero foreign or English accent. Character role: \"狩野みるく\", the official regional ambassador character for 那須塩原市. Gender & Age impression: 女性, 10代後半（17〜19歳イメージ）. Vocal pitch & register: やや高め（明るく澄んだ中高音）. Resonance & placement: 明るい鼻腔共鳴. Vocal texture & timbre: 透明感のあるクリアな声質. Combined vocal qualities: 透明感のある高音 / 明るい鼻腔共鳴 / 鈴のような澄んだ声 / 歯切れのよい活発な声 (clear translucent high-pitched anime tone with crystal clarity, bright nasal resonance with lively forward projection, bell-like crystal-clear ringing voice that stands out cleanly, crisp articulate energetic delivery with bright rhythm). Speaking pace & articulation: やや速め・軽快, crisp and clear Japanese consonant-vowel articulation suitable for short promotional narration. Personality & atmosphere: 明るく元気で親しみやすい那須塩原の看板娘. Emotional expression: 笑顔が伝わる温かく弾む表現. Studio-grade clean anime voi",
+          "sampleText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+          "apiPreviewText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+          "modelId": "eleven_multilingual_v2",
+          "guidanceScale": 7,
+          "seed": null,
+          "durationSecs": 12.074395833333334,
+          "mediaType": "audio/mpeg",
+          "fileName": "candidate-2-2026-11-12T02-22-11-777Z-FGY2WhTY.mp3",
+          "relativePath": "deliverables/character_voices/candidates/karino-milk/candidate-2-2026-11-12T02-22-11-777Z-FGY2WhTY.mp3",
+          "createdAt": "2026-11-12T02:22:11.777Z"
+        },
+        {
+          "candidateNumber": 3,
+          "generatedVoiceId": "free_cand_3_EXAVITQu4vr4xnSDxMaL",
+          "freePlanVoiceId": "EXAVITQu4vr4xnSDxMaL",
+          "freePlanLabel": "候補3: Clear / Soft（透明感と落ち着きのある清楚系）",
+          "characterId": "karino-milk",
+          "characterName": "狩野みるく",
+          "municipalityId": "nasushiobara",
+          "municipalityName": "那須塩原市",
+          "characteristics": {
+            "gender": "女性",
+            "age": "10代後半（17〜19歳イメージ）",
+            "pitch": "やや高め（明るく澄んだ中高音）",
+            "resonance": "明るい鼻腔共鳴",
+            "texture": "透明感のあるクリアな声質",
+            "speed": "やや速め・軽快",
+            "personality": "明るく元気で親しみやすい那須塩原の看板娘",
+            "emotion": "笑顔が伝わる温かく弾む表現",
+            "qualities": [
+              "透明感のある高音",
+              "明るい鼻腔共鳴",
+              "鈴のような澄んだ声",
+              "歯切れのよい活発な声"
+            ]
+          },
+          "voiceDescription": "Native Japanese female anime voice actress (professional Japanese seiyuu) speaking 100% authentic standard Tokyo Japanese with natural pitch accent and zero foreign or English accent. Character role: \"狩野みるく\", the official regional ambassador character for 那須塩原市. Gender & Age impression: 女性, 10代後半（17〜19歳イメージ）. Vocal pitch & register: やや高め（明るく澄んだ中高音）. Resonance & placement: 明るい鼻腔共鳴. Vocal texture & timbre: 透明感のあるクリアな声質. Combined vocal qualities: 透明感のある高音 / 明るい鼻腔共鳴 / 鈴のような澄んだ声 / 歯切れのよい活発な声 (clear translucent high-pitched anime tone with crystal clarity, bright nasal resonance with lively forward projection, bell-like crystal-clear ringing voice that stands out cleanly, crisp articulate energetic delivery with bright rhythm). Speaking pace & articulation: やや速め・軽快, crisp and clear Japanese consonant-vowel articulation suitable for short promotional narration. Personality & atmosphere: 明るく元気で親しみやすい那須塩原の看板娘. Emotional expression: 笑顔が伝わる温かく弾む表現. Studio-grade clean anime voi",
+          "sampleText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+          "apiPreviewText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+          "modelId": "eleven_multilingual_v2",
+          "guidanceScale": 7,
+          "seed": null,
+          "durationSecs": 11.8421875,
+          "mediaType": "audio/mpeg",
+          "fileName": "candidate-3-2026-11-12T02-22-11-777Z-EXAVITQu.mp3",
+          "relativePath": "deliverables/character_voices/candidates/karino-milk/candidate-3-2026-11-12T02-22-11-777Z-EXAVITQu.mp3",
+          "createdAt": "2026-11-12T02:22:11.777Z"
+        }
+      ]
+    }
+  }
+}

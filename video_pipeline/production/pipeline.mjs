@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as pause} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {ROOT,planProduction,readJson,atomic,digest,silentInput} from './plan.mjs';
-import {ensureVoicevox,speakerCatalog,synthesizeLine} from './voice.mjs';
+import {ensureVoicevox,speakerCatalog,synthesizeLine,createAudioEngine} from './voice.mjs';
 import {validateLipSync,preparePhonemes,renderLipSync} from './lip_sync.mjs';
 import {editor} from './voice_editor.mjs';
 import {MODELS,livePricing,verifySchemas,createAdapter} from './providers.mjs';
@@ -24,10 +24,11 @@ async function localPhoto(source,destination,photoReader){
 function engineExecutable(){if(process.env.VOICEVOX_ENGINE_EXE)return process.env.VOICEVOX_ENGINE_EXE;const base=path.join(ROOT,'.tools/voicevox-0.26.0/engine');function find(dir,depth=0){if(depth>5||!fs.existsSync(dir))return;for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(entry.isFile()&&entry.name==='run.exe')return path.join(dir,entry.name);if(entry.isDirectory()){const result=find(path.join(dir,entry.name),depth+1);if(result)return result;}}}return find(base);}
 function report(state,plan,directory){
  const credits=[...new Set(Object.values(state.scenes).flatMap(s=>s.lines||[]).map(line=>line.credit))];
- const social={caption:plan.caption,hashtags:plan.hashtags,credits,characters:plan.characters.map(c=>c.name),audioEngine:'VOICEVOX',model:MODELS[plan.model].endpoint};atomic(path.join(directory,'social.json'),social);fs.writeFileSync(path.join(directory,'caption.txt'),social.caption+'\n\n'+social.hashtags.join(' ')+'\n\n'+credits.join('\n'));
- fs.writeFileSync(path.join(directory,'review.html'),'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ご縁ガール 確認用動画</title><style>body{font:16px system-ui;max-width:900px;margin:30px auto;padding:16px;background:#f7f9fc;color:#213044}video{max-height:75vh;max-width:100%}pre{white-space:pre-wrap}</style><h1>'+escape(plan.name)+'：確認用動画</h1><video controls playsinline src="review.mp4"></video><p>画像自動合成 → 動画生成（生成音声は除去） → VOICEVOX → 字幕・2秒フック・BGM</p><pre>'+escape(social.caption+'\n\n'+social.hashtags.join(' ')+'\n\n'+credits.join('\n'))+'</pre><p>店舗側・紹介元の確認後に本納品。承認前の自動公開は行いません。</p></html>');
+ const engineLabel=plan.audioEngine==='elevenlabs'?'ELEVENLABS':'VOICEVOX';
+ const social={caption:plan.caption,hashtags:plan.hashtags,credits,characters:plan.characters.map(c=>c.name),audioEngine:engineLabel,model:MODELS[plan.model].endpoint};atomic(path.join(directory,'social.json'),social);fs.writeFileSync(path.join(directory,'caption.txt'),social.caption+'\n\n'+social.hashtags.join(' ')+'\n\n'+credits.join('\n'));
+ fs.writeFileSync(path.join(directory,'review.html'),'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ご縁ガール 確認用動画</title><style>body{font:16px system-ui;max-width:900px;margin:30px auto;padding:16px;background:#f7f9fc;color:#213044}video{max-height:75vh;max-width:100%}pre{white-space:pre-wrap}</style><h1>'+escape(plan.name)+'：確認用動画</h1><video controls playsinline src="review.mp4"></video><p>画像自動合成 → 動画生成（生成音声は除去） → '+engineLabel+' → 字幕・2秒フック・BGM</p><pre>'+escape(social.caption+'\n\n'+social.hashtags.join(' ')+'\n\n'+credits.join('\n'))+'</pre><p>店舗側・紹介元の確認後に本納品。承認前の自動公開は行いません。</p></html>');
  fs.writeFileSync(path.join(directory,'review_message_draft.txt'),plan.name+' ご担当者様\n確認用動画・キャプションをご確認ください。修正希望または承認をご連絡ください。\n（送信は未実行）');
- fs.writeFileSync(path.join(directory,'production_report.md'),'# 自動制作の実行記録\n\n'+['合成: 登録透過素材の自動配置。背景の描き直しなし。','動画生成: '+MODELS[plan.model].endpoint+' / '+(plan.model==='minimax'?'768p・生成音声は編集時に全除去':'無音指定（対応モデル）'),'音声: VOICEVOX '+state.voicevox?.version+' / '+credits.join('、'),'字幕: 実音声の尺から台詞ごとの表示タイミングを計算。','映像・音声: 生成映像の音声は使わず、VOICEVOX WAVだけを音声入力に使用。','本編: '+plan.totalSceneSeconds+'秒 / 冒頭: 2秒 / 完成予定: '+(plan.totalSceneSeconds+2)+'秒','実測: '+JSON.stringify(state.metadata||{}),'推定生成費: USD '+state.estimatedUsd+' / 予約: USD '+state.reservedUsd+' / 実請求額: 未取得','処理状態: '+state.status,'口パク: '+(plan.lipSync==='voicevox-phoneme'?'VOICEVOX音素時刻・話者別口形・顔追跡。完成動画の目視確認が必要。':'旧版ナレーション方式。音素同期なし。'),'外部送信・本番公開: 未実行'].map(line=>'- '+line).join('\n'));
+ fs.writeFileSync(path.join(directory,'production_report.md'),'# 自動制作の実行記録\n\n'+['合成: 登録透過素材の自動配置。背景の描き直しなし。','動画生成: '+MODELS[plan.model].endpoint+' / '+(plan.model==='minimax'?'768p・生成音声は編集時に全除去':'無音指定（対応モデル）'),'音声: '+engineLabel+' '+(state.voicevox?.version||state.voicevox?.modelId||'')+' / '+credits.join('、'),'字幕: 実音声の尺から台詞ごとの表示タイミングを計算。','映像・音声: 生成映像の音声は使わず、'+engineLabel+' WAVだけを音声入力に使用。','本編: '+plan.totalSceneSeconds+'秒 / 冒頭: 2秒 / 完成予定: '+(plan.totalSceneSeconds+2)+'秒','実測: '+JSON.stringify(state.metadata||{}),'推定生成費: USD '+state.estimatedUsd+' / 予約: USD '+state.reservedUsd+' / 実請求額: 未取得','処理状態: '+state.status,'口パク: '+(plan.lipSync==='voicevox-phoneme'?'VOICEVOX音素時刻・話者別口形・顔追跡。完成動画の目視確認が必要。':'ナレーション方式。音素同期なし。'),'外部送信・本番公開: 未実行'].map(line=>'- '+line).join('\n'));
 }
 export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPlan,photoReader,onProgress=console.log,onCheckpoint,provider={livePricing,verifySchemas,createAdapter}}={}){
  if(fs.existsSync(path.join(ROOT,'.env')))process.loadEnvFile(path.join(ROOT,'.env'));
@@ -48,17 +49,17 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
   if(!execute){state.status='prepared';await save();onProgress('画像自動合成済み。--executeなしのためVOICEVOX・有料映像生成は未実行: '+directory);return {directory,state};}
   if(!Number.isFinite(budgetUsd)||budgetUsd<=0)throw Error('生成費用の予算上限USDを指定してください');const key=process.env.FAL_KEY||process.env.FAL_API_KEY;if(!key)throw Error('FAL_KEYを設定してください');secret=key;
   const edit=editor(directory,undefined,plan.model==='minimax'?{width:768,height:1366}:{});edit.preflight();validateLipSync(plan);const font=process.env.VIDEO_FONT_FILE||'C:/Windows/Fonts/msgothic.ttc';fs.copyFileSync(font,path.join(directory,'font.ttf'));
-  const engine=await ensureVoicevox({enginePath:engineExecutable()});state.voicevox=engine;await save();const catalog=await speakerCatalog(engine.base);
+  const audioAdapter=await createAudioEngine({audioEngine:plan.audioEngine||'voicevox',enginePath:engineExecutable(),directory});state.voicevox=audioAdapter.info;await save();
   // All narration is synthesized and duration-checked before any paid request.
   for(const scene of plan.scenes){
    const step=state.scenes[scene.index]||={};const lines=[];
    for(let i=0;i<scene.dialogue.length;i++){
     const dialogue=scene.dialogue[i],character=plan.characters.find(c=>c.id===dialogue.characterId),file='line-'+scene.index+'-'+i+'.wav';let voice;
-    if(step.lines?.[i]&&fs.existsSync(path.join(directory,file)))voice=step.lines[i];else{const generated=await synthesizeLine({text:dialogue.text,character,catalog,base:engine.base});fs.writeFileSync(path.join(directory,file),generated.data);const {data,...metadata}=generated;voice=metadata;}
+    if(step.lines?.[i]&&fs.existsSync(path.join(directory,file)))voice=step.lines[i];else{const generated=await audioAdapter.synthesize({text:dialogue.text,character,sceneIndex:scene.index,lineIndex:i});fs.writeFileSync(path.join(directory,file),generated.data);const {data,mp3Data,...metadata}=generated;voice=metadata;}
     lines.push({...voice,file,text:dialogue.text,characterId:character.id,characterName:character.name});aborted();
    }
-   step.lines=lines;step.narrationSeconds=edit.narration(lines,'narration-'+scene.index+'.wav');await save();if(step.narrationSeconds>scene.duration-.1)throw Error('シーン'+scene.index+'のVOICEVOX音声が'+step.narrationSeconds.toFixed(2)+'秒です。'+scene.duration+'秒に収まる台詞へ修正してください。有料映像は未送信です');
-   if(plan.lipSync==='voicevox-phoneme'){await preparePhonemes({directory,index:scene.index,lines,plan,base:engine.base});await save();}
+   step.lines=lines;step.narrationSeconds=edit.narration(lines,'narration-'+scene.index+'.wav');await save();if(step.narrationSeconds>scene.duration-.1)throw Error('シーン'+scene.index+'の'+audioAdapter.engineName+'音声が'+step.narrationSeconds.toFixed(2)+'秒です。'+scene.duration+'秒に収まる台詞へ修正してください。有料映像は未送信です');
+   if(plan.lipSync==='voicevox-phoneme'){await preparePhonemes({directory,index:scene.index,lines,plan,base:audioAdapter.base});await save();}
   }
   const pricing=await provider.livePricing(plan.model),schema=(await provider.verifySchemas(plan.model))[plan.model];state.pricing=pricing[plan.model];state.estimatedUsd=plan.scenes.reduce((sum,s)=>sum+pricing[plan.model].usdPerSecond*s.duration,0);const remaining=plan.scenes.filter(s=>!state.scenes[s.index]?.requestId&&!fs.existsSync(path.join(directory,'raw-'+s.index+'.mp4'))).reduce((sum,s)=>sum+pricing[plan.model].usdPerSecond*s.duration*1.5,0);
   if(state.reservedUsd+remaining>budgetUsd+1e-9)throw Error('予約推定額が予算上限を超えます');state.budgetUsd=budgetUsd;await save();onProgress('無音映像の推定料金 USD '+state.estimatedUsd.toFixed(4)+' / 予算 USD '+budgetUsd);

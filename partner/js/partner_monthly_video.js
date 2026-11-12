@@ -132,47 +132,6 @@ function renderPartnerMonthlyVideoSection() {
       </div>
     </div>
 
-    <!-- 依頼中・進行中リクエスト一覧 -->
-    ${requests.length > 0 ? `
-      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 6px;">
-            <span>📨 店舗から依頼済みの動画制作 (${requests.length}件)</span>
-          </h4>
-          <span style="font-size: 11px; color: #64748b;">運営事務局にて制作進行中</span>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
-          ${requests.map(r => `
-            <div style="background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; border-radius: 8px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-                <h5 style="margin: 0; font-size: 13px; font-weight: 700; color: #0f172a;">${escapeHtml(r.theme || r.title || '自店の動画制作依頼')}</h5>
-                <span class="badge ${r.status === '納品済み' ? 'badge-success' : r.status === '制作中' ? 'badge-warning' : 'badge-info'}" style="font-size: 10px;">
-                  ${escapeHtml(r.status || '依頼受付済み')}
-                </span>
-              </div>
-              <div style="font-size: 11px; color: #475569; line-height: 1.6; margin-bottom: 6px;">
-                ${r.hp_url ? `<div>🌐 公式HP: <a href="${escapeHtml(r.hp_url)}" target="_blank" style="color:#0284c7; text-decoration:underline;">${escapeHtml(r.hp_url)}</a></div>` : ''}
-                ${r.google_url ? `<div>📍 Google: <a href="${escapeHtml(r.google_url)}" target="_blank" style="color:#0284c7; text-decoration:underline;">${escapeHtml(r.google_url)}</a></div>` : ''}
-                ${r.sns_url ? `<div>📱 SNS: ${r.sns_url.split('\n').filter(u => u.trim()).map(u => `<a href="${escapeHtml(u.trim())}" target="_blank" style="color:#0284c7; text-decoration:underline; margin-right:8px; display:inline-block;">${escapeHtml(u.trim())}</a>`).join('')}</div>` : ''}
-                ${(!r.hp_url && !r.google_url && !r.sns_url && (r.appeal_points || r.description)) ? `<p style="margin:0;">${escapeHtml(r.appeal_points || r.description)}</p>` : ''}
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #64748b; border-top: 1px dashed #e2e8f0; padding-top: 6px;">
-                <span>受付日: ${escapeHtml(r.date || (r.created_at ? new Date(r.created_at).toLocaleDateString('ja-JP') : '-'))}</span>
-                <span>運営制作キュー登録済</span>
-              </div>
-              ${r.video_url ? `
-                <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
-                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 10px; cursor:pointer;" onclick="document.getElementById('partner-monthly-video-container')?.scrollIntoView({behavior:'smooth'})">
-                    ▶ 今月の動画4本で確認・承認する
-                  </button>
-                </div>
-              ` : ''}
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    ` : ''}
-
 <!-- 今月の動画4本 カードグリッド -->
     <div style="margin-bottom: 30px;">
       ${projects.length === 0 ? `
@@ -956,7 +915,7 @@ function renderMonthlyQuotaMeter() {
   const isFull = totalUsed >= 4;
 
   container.innerHTML = `
-    <div class="card" style="background: #ffffff; border: 2px solid ${isFull ? '#10b981' : '#0284c7'}; border-radius: 12px; padding: 20px 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.05);">
+    <div>
       <!-- ヘッダー -->
       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1.5px solid #f1f5f9; padding-bottom: 14px;">
         <div>

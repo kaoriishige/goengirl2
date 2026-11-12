@@ -1416,7 +1416,7 @@ function renderPartnerSupplyChainStatus(shop) {
           <span>✅</span> <span>店舗デザイン承認完了：店頭ロビーにて現在設置稼働中</span>
         </div>
         <button class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 2px 8px;" onclick="switchTab('request')">
-          自社URL動画依頼へ ➔
+          動画依頼へ ➔
         </button>
       </div>
     `;

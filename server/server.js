@@ -102,7 +102,7 @@ function sendJson(res, statusCode, data) {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id, X-Filename, X-Asset-Caption'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id, X-Filename, X-Asset-Caption, X-Goen-Admin-Auth'
   });
   res.end(JSON.stringify(data));
 }
@@ -168,7 +168,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id, X-Filename, X-Asset-Caption'
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Id, X-Filename, X-Asset-Caption, X-Goen-Admin-Auth'
     });
     return res.end();
   }
@@ -1893,6 +1893,34 @@ const server = http.createServer(async (req, res) => {
       sql += ' ORDER BY created_at DESC LIMIT 30';
       const notifs = db.prepare(sql).all(...params);
       return sendJson(res, 200, { notifications: notifs });
+    }
+
+    // =========================================================================
+    // 9. ElevenLabs キャラクター音声制作・管理 API (/api/elevenlabs-voice)
+    // =========================================================================
+    if (pathname === '/api/elevenlabs-voice') {
+      const { default: elevenHandler } = await import('../netlify/functions/elevenlabs-voice.mjs');
+      const fullUrl = `http://${req.headers.host || 'localhost:8090'}${req.url}`;
+      const bodyPayload = method === 'POST' ? await parseBody(req) : null;
+      const webReq = new Request(fullUrl, {
+        method,
+        headers: req.headers,
+        ...(bodyPayload ? { body: JSON.stringify(bodyPayload) } : {})
+      });
+      const webRes = await elevenHandler(webReq);
+      const resContentType = webRes.headers.get('content-type') || 'application/json';
+      if (resContentType.includes('audio/mpeg')) {
+        const buf = Buffer.from(await webRes.arrayBuffer());
+        res.writeHead(webRes.status, {
+          'Content-Type': 'audio/mpeg',
+          'Content-Length': buf.length,
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'private, no-store'
+        });
+        return res.end(buf);
+      }
+      const resJson = await webRes.json().catch(() => ({}));
+      return sendJson(res, webRes.status, resJson);
     }
 
     // ルートが見つからない場合

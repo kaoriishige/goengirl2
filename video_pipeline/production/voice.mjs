@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {wavDuration} from '../omni_flash/core.mjs';
+import {synthesizeElevenLabsLine,getElevenLabsApiKey,loadVoiceRegistry} from './elevenlabs.mjs';
 export const ROOT=path.resolve(import.meta.dirname,'../..');
 export function localVoiceUrl(value=process.env.VOICEVOX_API_URL||'http://127.0.0.1:50021'){
  const url=new URL(value);if(url.protocol!=='http:'||!['127.0.0.1','localhost','[::1]'].includes(url.hostname))throw Error('VOICEVOX Engineは同じPCのループバックアドレスを指定してください');return url;
@@ -24,4 +25,32 @@ export async function synthesizeLine({text,character,catalog,base,fetcher=fetch}
  const r=await fetcher(new URL('/synthesis?speaker='+voice.speakerId,base),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(query),signal:AbortSignal.timeout(180000)});if(!r.ok)throw Error('VOICEVOX synthesis HTTP '+r.status);
  const data=Buffer.from(await r.arrayBuffer());if(data.toString('ascii',0,4)!=='RIFF'||data.toString('ascii',8,12)!=='WAVE')throw Error('VOICEVOX音声がWAVではありません');
  return {data,durationSeconds:wavDuration(data),speakerId:voice.speakerId,speakerName:person.name,styleName:style.name,credit:'VOICEVOX:'+person.name,engine:'VOICEVOX',phonemeQuery:query};
+}
+export async function createAudioEngine({audioEngine='voicevox',enginePath,apiKey,fetcher=fetch,directory}={}){
+ const mode=String(audioEngine||'voicevox').toLowerCase();
+ if(mode==='elevenlabs'){
+  const key=getElevenLabsApiKey(apiKey);
+  const registry=loadVoiceRegistry();
+  return {
+   engineName:'ELEVENLABS',
+   info:{engine:'ELEVENLABS',version:'v1/text-to-speech',modelId:'eleven_multilingual_v2'},
+   base:null,
+   async synthesize({text,character,sceneIndex,lineIndex}){
+    const mp3File=directory&&sceneIndex!==undefined&&lineIndex!==undefined?path.join(directory,`line-${sceneIndex}-${lineIndex}.mp3`):undefined;
+    const charRecord=registry.voices?.[character.id];
+    const voiceId=character.elevenlabsVoiceId||charRecord?.elevenlabsVoiceId;
+    return synthesizeElevenLabsLine({text,character,characterId:character.id,voiceId,outputMp3Path:mp3File,apiKey:key,fetcher});
+   }
+  };
+ }
+ const engine=await ensureVoicevox({enginePath,fetcher});
+ const catalog=await speakerCatalog(engine.base,fetcher);
+ return {
+  engineName:'VOICEVOX',
+  info:engine,
+  base:engine.base,
+  async synthesize({text,character}){
+   return synthesizeLine({text,character,catalog,base:engine.base,fetcher});
+  }
+ };
 }
