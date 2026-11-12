@@ -683,6 +683,11 @@
                 </div>
               </div>
 
+              <!-- 4・5は動画1本分のデータである旨の案内 -->
+              <div style="background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13.5px; font-weight: 800; color: #92400e; display: flex; align-items: center; gap: 8px;">
+                <span>📌</span> <span>下記の、4.5.の入力は動画１本分のデータになります。</span>
+              </div>
+
               <!-- 4. 1本ずつ、こんな動画が作りたい（動画の要望・希望テーマ） -->
               <div class="form-group" style="margin-bottom: 22px; background: #f8fafc; border: 1.5px solid #94a3b8; border-radius: 10px; padding: 16px 18px;">
                 <label class="form-label" style="font-weight: 800; font-size: 15px; color: #0f172a; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
@@ -703,11 +708,10 @@
                   <span style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 20px;">📸</span> 5. 動画に使う画像（予備も含めて6枚）＆ 写真へのコメント
                   </span>
-                  <span style="font-size: 11px; background: #16a34a; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700;">動画が劇的に作りやすくなります！</span>
                 </label>
                 <p style="font-size: 12.5px; color: #166534; margin: 0 0 14px; line-height: 1.6;">
-                  動画の各シーン（店前・店内・メイン料理・こだわり・案内・予備）に使用する写真を最大6枚指定できます。<br>
-                  各写真に<strong>「この写真が何か（看板の十割蕎麦、中庭の見える座敷席など）」</strong>のコメントを入れていただくと、AIが写真の意味を100%正しく理解し、完璧なセリフと映像に仕上げます！
+                  作りたい動画の内容や業種に合わせて、動画内で使いたい画像を最大6枚（予備含む）ご自由に指定できます。<br>
+                  各画像に<strong>「何の写真か・伝えたいポイント（例：店舗外観、客室や店内の様子、おすすめ商品・サービス、スタッフや設備など）」</strong>のコメントを添えていただくと、内容に合ったセリフと映像で制作いたします。
                 </p>
 
                 <!-- 6スロットの画像＋コメントグリッド -->
@@ -715,61 +719,61 @@
                   <!-- スロット1 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
                     <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像1: 店前・外観用】</span><span style="color:#64748b;">シーン①</span>
+                      <span>【画像1】</span><span style="color:#64748b;">1枚目</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="1" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="1" aria-label="画像1を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="1" placeholder="コメント: 例「店舗正面の暖簾と看板。ここからスタート」" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="1" placeholder="写真の説明・コメント（例：外観と看板、正面入口など）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット2 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
                     <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像2: 店内風景用】</span><span style="color:#64748b;">シーン②</span>
+                      <span>【画像2】</span><span style="color:#64748b;">2枚目</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="2" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="2" aria-label="画像2を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="2" placeholder="コメント: 例「中庭が見える落ち着いたお座敷席」" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="2" placeholder="写真の説明・コメント（例：店内・施設内の雰囲気、客室など）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット3 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
                     <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像3: 看板メニュー・名物用】</span><span style="color:#64748b;">シーン③</span>
+                      <span>【画像3】</span><span style="color:#64748b;">3枚目</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="3" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="3" aria-label="画像3を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="3" placeholder="コメント: 例「一番人気の天ぷら十割蕎麦。海老が自慢」" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="3" placeholder="写真の説明・コメント（例：イチオシの商品・メニュー・サービスなど）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット4 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
                     <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像4: こだわり・調理風景用】</span><span style="color:#64748b;">シーン④</span>
+                      <span>【画像4】</span><span style="color:#64748b;">4枚目</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="4" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="4" aria-label="画像4を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="4" placeholder="コメント: 例「毎朝の蕎麦打ちと秘伝の出汁」" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="4" placeholder="写真の説明・コメント（例：こだわりの設備・特徴・アピールポイントなど）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット5 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
                     <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像5: 店舗案内・店主笑顔用】</span><span style="color:#64748b;">シーン⑤</span>
+                      <span>【画像5】</span><span style="color:#64748b;">5枚目</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="5" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="5" aria-label="画像5を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="5" placeholder="コメント: 例「店主の笑顔とご来店お待ちしていますのポーズ」" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="5" placeholder="写真の説明・コメント（例：スタッフの笑顔、ご利用案内など）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット6 (予備) -->
                   <div style="background: #fff; border: 1.5px dashed #86efac; border-radius: 8px; padding: 12px;">
                     <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像6: 予備・サムネイル用】</span><span style="color:#64748b;">予備スロット</span>
+                      <span>【画像6（予備）】</span><span style="color:#64748b;">予備</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="6" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="6" aria-label="画像6を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="6" placeholder="コメント: 例「無料駐車場10台完備・道順案内」" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="6" placeholder="写真の説明・コメント（例：駐車場、周辺環境、追加カットなど）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
                 </div>
                 <small style="color: #64748b; font-size: 11.5px; display: block; margin-top: 10px;">※画像の指定がないスロットは、上記URL（ホームページやSNS、Googleマップ）から運営AIが自動で最適な写真を抽出して制作します。</small>
