@@ -421,9 +421,20 @@ export function createApi({
             })),
           };
           const key = "map_production_requests/" + sid + "_" + requestId;
+          const snsList = sns ? sns.split(/\r?\n/).filter(Boolean).slice(0, 20) : [];
           await repo.atomic(async tx => {
             if (await tx.get(key)) return;
             tx.set(key, { shopId: sid, shopName: str(record.name || record.store_name, 200) || sid, req: request });
+            const settingKey = "map_store_settings/" + sid;
+            const currentSetting = await tx.get(settingKey);
+            if (currentSetting && currentSetting.sourceCollection === "stores") {
+              tx.set(settingKey, {
+                ...currentSetting,
+                ...(website ? { profileWebsite: website } : {}),
+                ...(google ? { googleMapsUrl: google } : {}),
+                ...(snsList.length ? { socialLinks: snsList } : {}),
+              });
+            }
           });
           return json({ ok: true });
         }
@@ -520,6 +531,7 @@ export function createApi({
           const body = await req.json();
           const entrance = safeEntrancePhoto(body.entrance, sid);
           const portrait = safeEntrancePhoto(body.entrancePortrait, sid);
+          const googleMaps = safeUrl(body.googleMaps || body.googleUrl || body.google_url);
           if (body.entrancePortrait && !portrait) fail("縦長の正面入口写真の保存先を確認してください");
           if (body.entrance && !entrance) fail("正面入口写真の保存先を確認してください");
           await repo.atomic(async tx => {
@@ -534,6 +546,7 @@ export function createApi({
               ...(portrait ? { entrancePhotoPortrait: portrait } : {}),
               ...(body.description ? { publicDescription: String(body.description).slice(0, 1000) } : {}),
               ...(safeUrl(body.website) ? { profileWebsite: safeUrl(body.website) } : {}),
+              ...(googleMaps ? { googleMapsUrl: googleMaps } : {}),
               ...(Array.isArray(body.sns) && body.sns.some(value => safeUrl(value)) ?
                 { socialLinks: body.sns.slice(0, 20).map(value => safeUrl(value)).filter(Boolean) } : {}),
             });

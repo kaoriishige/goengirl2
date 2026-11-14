@@ -202,12 +202,21 @@ export function publicStore(store, { allowQrOnly = false } = {}) {
     businessHours: String(store.businessHours || ""),
     closedDays: String(store.closedDays || ""),
     websiteUrl: safeUrl(store.profileWebsite || r.official_url || r.websiteUrl || r.hp_url),
+    googleMapsUrl: safeUrl(store.googleMapsUrl || r.google_maps_url || r.googleMapsUrl || r.google_url),
     reservationUrl: safeUrl(store.reservationUrl),
-    socialLinks: (store.socialLinks?.length ? store.socialLinks : store.storeType === "referral"
-      ? [r.instagram_url, r.x_url, r.tiktok_url, r.youtube_url, ...(Array.isArray(r.other_sns_urls) ? r.other_sns_urls : [])]
+    socialLinks: [...new Set((store.socialLinks?.length ? store.socialLinks : store.storeType === "referral"
+      ? [
+          r.instagram_url,
+          r.instagram_collab_account ? "https://www.instagram.com/" + String(r.instagram_collab_account).trim().replace(/^@+/, "") + "/" : "",
+          r.x_url,
+          r.tiktok_url,
+          r.youtube_url,
+          r.sns_other_url,
+          ...(Array.isArray(r.other_sns_urls) ? r.other_sns_urls : []),
+        ]
       : [])
       .map((x) => safeUrl(x))
-      .filter(Boolean),
+      .filter(Boolean))],
     mainImageUrl: safeEntrancePhoto(store.entrancePhoto ||
       (store.storeType === "referral" ? r.map_entrance_photo?.url : ""), store.storeId) ||
       safeUrl(store.mainImageUrl, { media: true }),

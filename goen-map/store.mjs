@@ -6,6 +6,16 @@ let store,
   qrToken = "",
   stream = null,
   scanTimer = null;
+function socialLinkLabel(url, index) {
+  const lower = String(url || "").toLowerCase();
+  if (lower.includes("instagram.com")) return "Instagram";
+  if (lower.includes("x.com") || lower.includes("twitter.com")) return "X (Twitter)";
+  if (lower.includes("tiktok.com")) return "TikTok";
+  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "YouTube";
+  if (lower.includes("facebook.com") || lower.includes("fb.com")) return "Facebook";
+  if (lower.includes("line.me") || lower.includes("lin.ee")) return "LINE";
+  return "SNS " + (index + 1);
+}
 if (location.hash.startsWith("#qr=")) {
   qrToken = location.hash.slice(4);
   history.replaceState(
@@ -53,10 +63,14 @@ async function start() {
     for (const [label, href] of [
       ["地図に戻る", "./"], ["チェックイン", "#checkin"], ["動画", "#store-videos"],
       ["公式サイト", store.websiteUrl],
+      ["Googleマップ", store.googleMapsUrl],
     ]) {
-      if (href) actions.append(el("a", label, {
-        href, class: "button", ...(href === store.websiteUrl ? { target: "_blank", rel: "noopener noreferrer" } : {}),
-      }));
+      if (href) {
+        const external = href === store.websiteUrl || href === store.googleMapsUrl;
+        actions.append(el("a", label, {
+          href, class: "button", ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+        }));
+      }
     }
     section.append(actions);
     const benefits = el("section");
@@ -71,6 +85,25 @@ async function start() {
       section.append(gallery);
     }
     section.append(el("h2", "お店の紹介"), el("p", store.description || "紹介文は準備中です。"));
+    const storeLinkEntries = [
+      ["公式ホームページ", store.websiteUrl],
+      ["Googleマップ", store.googleMapsUrl],
+      ["ご予約", store.reservationUrl],
+      ...(store.socialLinks || []).map((u, i) => [socialLinkLabel(u, i), u]),
+    ].filter(([, url]) => Boolean(url));
+    if (storeLinkEntries.length) {
+      const introLinks = el("div", undefined, { class: "controls" });
+      for (const [label, url] of storeLinkEntries) {
+        introLinks.append(
+          el("a", label, {
+            href: url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+          }),
+        );
+      }
+      section.append(introLinks);
+    }
     if (store.features?.length) {
       const features = el("ul");
       for (const f of store.features) features.append(el("li", f));
@@ -91,21 +124,16 @@ async function start() {
         dl.append(row);
       }
     section.append(dl);
-    section.append(el("h2", "公式ホームページ・SNS"));
+    section.append(el("h2", "公式ホームページ・Googleマップ・SNS"));
     const links = el("div", undefined, { class: "controls" });
-    for (const [label, url] of [
-      ["公式ホームページ", store.websiteUrl],
-      ["ご予約", store.reservationUrl],
-      ...store.socialLinks.map((u, i) => ["SNS " + (i + 1), u]),
-    ])
-      if (url)
-        links.append(
-          el("a", label, {
-            href: url,
-            target: "_blank",
-            rel: "noopener noreferrer",
-          }),
-        );
+    for (const [label, url] of storeLinkEntries)
+      links.append(
+        el("a", label, {
+          href: url,
+          target: "_blank",
+          rel: "noopener noreferrer",
+        }),
+      );
     section.append(links);
     root.append(section);
     const videos = el("section", undefined, { id: "store-videos", class: "oshi-videos" }),

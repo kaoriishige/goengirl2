@@ -36,7 +36,38 @@ function renderVideoProductionTab() {
   const regList = collectRegisteredStoreSources();
   const projects = window.videoStore ? window.videoStore.getProjects("ALL") : [];
 
+  const hideLatestPreview = localStorage.getItem("goen_hide_minimax_preview_v4") === "1";
+
   container.innerHTML = `
+    ${hideLatestPreview ? "" : `
+    <!-- MiniMax 生成動画プレビュー（最新生成分） -->
+    <section id="minimax-latest-preview-card" class="card" aria-label="MiniMax生成動画プレビュー" style="border: 2px solid #0284c7; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.12); margin-bottom: 20px;">
+      <div class="card-header" style="background: linear-gradient(135deg, #0f172a, #0369a1); color: #fff; padding: 14px 20px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <span style="background: #38bdf8; color: #0f172a; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-right: 8px;">MiniMax 1080P + VOICEVOX</span>
+          <strong style="font-size: 15px;">🎬 生成済みショート動画プレビュー（10秒・引き構図／最新版）</strong>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <a href="media/nasuyama_chiharu_ramen_10s.mp4?v=20261114_knee" download="nasuyama_chiharu_ramen_10s.mp4" class="btn btn-sm" style="background: #f59e0b; color: #0f172a; border: none; font-weight: 800; text-decoration: none;">📥 MP4をダウンロード</a>
+          <button type="button" class="btn btn-sm" onclick="localStorage.setItem('goen_hide_minimax_preview_v4','1'); document.getElementById('minimax-latest-preview-card')?.remove();" style="background: #dc2626; color: #fff; border: none; font-weight: 800;">🗑️ 削除</button>
+        </div>
+      </div>
+      <div style="padding: 18px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; background: #f8fafc;">
+        <video controls playsinline preload="metadata" src="media/nasuyama_chiharu_ramen_10s.mp4?v=20261114_knee" style="width: 240px; max-width: 100%; max-height: 420px; background: #000; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.2);"></video>
+        <div style="flex: 1; min-width: 240px;">
+          <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">那須山 千春「さんちょくしょくどう」ラーメン実食・紹介（10秒 / 1080P / 引き構図・VOICEVOX版）</div>
+          <p style="font-size: 12.5px; color: #475569; line-height: 1.6; margin: 0 0 10px;">
+            セリフ：「さんちょくしょくどうさんのらーめんは、とってもおいしいよ！みんなも、たべにきたら！」<br>
+            ファイル：<code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">media/nasuyama_chiharu_ramen_10s.mp4</code>
+          </p>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="const u='media/nasuyama_chiharu_ramen_10s.mp4?v=20261114_knee'; const v=document.getElementById('vprod-inline-review-video'); const inp=document.getElementById('vprod-inline-review-video-url'); if(v){v.src=u;} if(inp){inp.value=u;} document.getElementById('vprod-review-approval-section')?.scrollIntoView({behavior:'smooth', block:'start'});" style="font-weight: 700;">
+            ✔ 下の「完成動画の確認・公開承認」プレイヤーに読み込む ↓
+          </button>
+        </div>
+      </div>
+    </section>
+    `}
+
     <!-- 上部ヘッダー＆プロセス案内 -->
     <section class="card" aria-label="動画制作の操作" style="border: 2px solid #4f46e5; box-shadow: 0 8px 24px rgba(79, 70, 229, 0.12); margin-bottom: 24px;">
       <div class="card-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; padding: 18px 22px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
@@ -52,6 +83,12 @@ function renderVideoProductionTab() {
           </p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <a href="/admin/manual-video.html" class="btn btn-primary btn-sm" style="background: #22c55e; color: #052e16; border: none; font-weight: 900; padding: 7px 14px; font-size: 13px;">
+            🎬 1本の動画を手動で作る（14工程ステップ画面） ↗
+          </a>
+          <a href="/admin/vrm-studio.html" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #38bdf8, #8b5cf6); color: #fff; border: none; font-weight: 900; padding: 7px 14px; font-size: 13px;">
+            🧊 VRM 3Dアニメ動画スタジオ（全キャラ・バッジ固定） ↗
+          </a>
           <button type="button" class="btn btn-secondary btn-sm" onclick="resetManualStudioState()" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); font-weight: 700;">
             🔄 新規リセット
           </button>

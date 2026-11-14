@@ -1,6 +1,7 @@
 import {requireStage} from './review.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {produce} from '../pipeline.mjs';
 import {ROOT,atomic} from '../plan.mjs';
@@ -14,6 +15,15 @@ export async function runJob(store,id,{action='prepare',producer=produce}={}){
  const serialize=operation=>{const next=chain.catch(()=>{}).then(operation);chain=next;return next;};
  try{
   if(job.checkpoint?.revision){const dir=path.join(output,job.checkpoint.revision);fs.mkdirSync(dir,{recursive:true});for(const name of await store.files(id)){if(!fileAllowed(name))continue;const r=await store.download(id,name);if(!r.ok)throw Error('保存素材の復元に失敗しました');const bytes=Buffer.from(await r.arrayBuffer());if((job.fileHashes?.[name]||r.headers.get('x-goog-meta-sha256'))&&sha(bytes)!==(job.fileHashes?.[name]||r.headers.get('x-goog-meta-sha256')))throw Error('保存素材のハッシュ不一致');fs.writeFileSync(path.join(dir,name),bytes);}}
+  for(const character of job.record.characters.filter(item=>/^custom-[a-f0-9]{24}$/.test(item.id))){
+   const response=await store.download(character.id.slice(7),'character.png');
+   if(!response.ok)throw Error('キャラクター画像を取得できません');
+   const bytes=Buffer.from(await response.arrayBuffer());
+   if(sha(bytes)!==character.hash)throw Error('キャラクター画像の内容が一致しません');
+   const folder=path.join(tmpdir(),'goen-production-characters');
+   fs.mkdirSync(folder,{recursive:true});
+   fs.writeFileSync(path.join(folder,character.hash+'.png'),bytes);
+  }
   const result=await producer(job.record,{photoReader:async reference=>{if(!job.record.photos.includes(reference))throw Error('制作対象外の写真です');const match=reference.match(/^goen-manual:\/\/([a-f0-9]{24})\/(manual-photo-([a-f0-9]{20})\.jpg)$/);if(!match||job.storeId!=='manual-'+match[1])throw Error('手動写真の保存元が一致しません');const r=await store.download(match[1],match[2]);if(!r.ok)throw Error('手動写真を取得できません');const bytes=Buffer.from(await r.arrayBuffer());if(sha(bytes).slice(0,20)!==match[3])throw Error('手動写真の内容が変更されています');return bytes;},frozenPlan:job.checkpoint?.plan,execute:action==='generate',budgetUsd:job.budgetUsd,signal:controller.signal,onProgress:()=>{},onCheckpoint:({state,directory})=>serialize(async()=>{
    const hashes={};const current=await store.get(id);if(current?.data.cancelRequested)controller.abort();if(current?.data.lease?.owner!==owner)throw Error('制作ロックが別のワーカーへ移りました');
    for(const name of fs.readdirSync(directory).filter(fileAllowed)){

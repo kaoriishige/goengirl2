@@ -849,7 +849,9 @@ function setupForms() {
         }
       }
       let mapSkipped = false;
-      if (!isNeighborMode && (entranceFile || portraitFile || mapDescription)) {
+      const hasMapMediaOrDesc = Boolean(entranceFile || portraitFile || mapDescription);
+      const hasSelfProfileUrls = Boolean(hpUrl || googleUrl || snsUrl);
+      if (!isNeighborMode && (hasMapMediaOrDesc || hasSelfProfileUrls)) {
         if (formRequest.dataset.savingMap === "true") return;
         formRequest.dataset.savingMap = "true";
         if (submitBtn) submitBtn.disabled = true;
@@ -868,18 +870,20 @@ function setupForms() {
           const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(storeId) + "/panel-profile", {
             method: "POST",
             headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
-            body: JSON.stringify({ ...(uploaded?.photo ? { entrance: uploaded.photo.url } : {}), ...(uploaded?.portrait ? { entrancePortrait: uploaded.portrait.url } : {}), description: mapDescription, website: hpUrl, sns: snsUrl.split(/\r?\n/) }),
+            body: JSON.stringify({ ...(uploaded?.photo ? { entrance: uploaded.photo.url } : {}), ...(uploaded?.portrait ? { entrancePortrait: uploaded.portrait.url } : {}), description: mapDescription, website: hpUrl, googleMaps: googleUrl, sns: snsUrl.split(/\r?\n/) }),
           });
           if (response.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "マップ掲載情報を保存できませんでした。");
         } catch (error) {
-          if (portraitFile || !error.mapUnavailable) {
-            alert(error.message);
-            return;
+          if (hasMapMediaOrDesc) {
+            if (portraitFile || !error.mapUnavailable) {
+              alert(error.message);
+              return;
+            }
+            mapSkipped = confirm("マップは接続準備中です。正面入口写真とマップ用紹介文は保存されません。動画制作依頼だけを送信しますか？");
+            if (!mapSkipped) return;
           }
-          mapSkipped = confirm("マップは接続準備中です。正面入口写真とマップ用紹介文は保存されません。動画制作依頼だけを送信しますか？");
-          if (!mapSkipped) return;
         } finally {
           delete formRequest.dataset.savingMap;
           if (submitBtn) submitBtn.disabled = false;
