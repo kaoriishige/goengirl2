@@ -9,6 +9,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/store-wallpaper"
+  to = "/.netlify/functions/store-wallpaper"
+  status = 200
+
+[[redirects]]
   from = "/background-demo"
   to = "/background-demo.html"
   status = 200

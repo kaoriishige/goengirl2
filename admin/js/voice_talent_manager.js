@@ -270,6 +270,49 @@ function renderVoiceTalentTab() {
       </form>
     </div>
 
+    <!-- アプリ「ご縁アラーム」声優音声 後付け登録・差し替えパネル -->
+    <div class="card-panel" style="margin-top:20px; border-top:4px solid #f59e0b;">
+      <div class="card-panel-header">
+        <div class="card-panel-title">⏰ アプリ「ご縁アラーム」声優ボイス 後付け登録・差し替え</div>
+        <p class="card-panel-subtitle">後から収録した声優さんの音声ファイル（MP3 / WAV / M4A、4.5MB以内）をキャラクターごとに登録すると、会員アプリのご縁アラームに即座に反映されます。</p>
+      </div>
+      <div style="padding:16px;">
+        <form onsubmit="uploadMemberAlarmVoice(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; align-items:end; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:14px; margin-bottom:16px;">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:12px; font-weight:700;">対象キャラクター</label>
+            <select id="alarm-voice-char-select" class="form-select" onchange="updateAdminAlarmScriptHint()">
+              <option value="狩野みるく">狩野みるく</option>
+              <option value="那須乃つつじ">那須乃つつじ</option>
+              <option value="大俵ちか">大俵ちか</option>
+              <option value="モーちゃん">モーちゃん</option>
+              <option value="那須山 千春">那須山 千春</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:12px; font-weight:700;">起こし言葉（シーン）</label>
+            <select id="alarm-voice-scene-select" class="form-select" onchange="updateAdminAlarmScriptHint()">
+              <option value="morning">① 朝おはよう</option>
+              <option value="notice">② お時間お知らせ</option>
+              <option value="night">③ 夜おつかれさま</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:12px; font-weight:700;">声優名（任意）</label>
+            <input id="alarm-voice-actor-input" type="text" class="form-input" placeholder="例：〇〇 声優">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:12px; font-weight:700;">音声ファイル（MP3 / WAV / M4A）</label>
+            <input id="alarm-voice-file-input" type="file" accept="audio/*" required class="form-input" style="padding:6px;">
+          </div>
+          <div>
+            <button type="submit" id="alarm-voice-upload-btn" class="btn btn-primary" style="background:#d97706; border:none; font-weight:800; width:100%;">💾 アラーム音声を登録・更新</button>
+          </div>
+          <div id="alarm-voice-script-hint" style="grid-column:1/-1; font-size:12px; color:#92400e; background:#fff; border:1px dashed #fcd34d; border-radius:6px; padding:8px 10px;"></div>
+        </form>
+        <div id="alarm-voice-admin-list" style="font-size:13px; color:#475569;">読み込み中...</div>
+      </div>
+    </div>
+
     <!-- 4パターン試聴モーダル -->
     <div class="modal-backdrop" id="modal-talent-audio" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center;">
       <div class="modal-card" style="background:#fff; border-radius:12px; max-width:650px; width:90%; max-height:85vh; overflow-y:auto; padding:24px; box-shadow:0 12px 32px rgba(0,0,0,0.2);">
@@ -291,6 +334,7 @@ function renderVoiceTalentTab() {
 
   const form = document.getElementById('voice-talent-design-form');
   if (form) form.addEventListener('submit', addVoiceTalentDesign);
+  if (typeof loadAdminAlarmVoices === 'function') loadAdminAlarmVoices();
 }
 
 function addVoiceTalentDesign(event) {
@@ -586,3 +630,128 @@ function startVideoProductionWithSlot(talentId, slotIndex = 0) {
 window.startVideoProductionFromVoice = startVideoProductionFromVoice;
 window.startVideoProductionWithSlot = startVideoProductionWithSlot;
 window.startVideoProductionFromVoiceCurrentModal = startVideoProductionFromVoiceCurrentModal;
+
+// ==========================================
+// ⏰ アプリ「ご縁アラーム」声優音声 後付け登録・管理
+// ==========================================
+const ADMIN_ALARM_SCENE_LABELS = { morning: '① 朝おはよう', notice: '② お時間お知らせ', night: '③ 夜おつかれさま' };
+const ADMIN_ALARM_SCRIPTS = {
+  '狩野みるく': {
+    morning: 'おはよーっ！朝だよ！今日も素敵なご縁が見つかりますように！いってらっしゃい！',
+    notice: 'ねえねえ、時間だよ！そろそろ準備しよっか！',
+    night: '今日もおつかれさま！ゆっくり休んで、また明日も楽しもうね！'
+  },
+  '那須乃つつじ': {
+    morning: 'おはようございます。心地よい朝ですね。今日も穏やかで素敵な一日になりますように。',
+    notice: 'お時間になりましたわ。焦らず、ゆっくりまいりましょうね。',
+    night: '今日も一日おつかれさまでした。温かい気持ちでお休みくださいね。'
+  },
+  '大俵ちか': {
+    morning: 'おはよう！新しい一日の始まりだ！今日も全力で駆け抜けよう！',
+    notice: '時間だぞ！次の予定へ向けて、気合を入れていこう！',
+    night: '今日もよく頑張ったな！しっかり休んで明日に備えよう！'
+  }
+};
+
+function updateAdminAlarmScriptHint() {
+  const ch = document.getElementById('alarm-voice-char-select')?.value || '狩野みるく';
+  const sc = document.getElementById('alarm-voice-scene-select')?.value || 'morning';
+  const box = document.getElementById('alarm-voice-script-hint');
+  if (!box) return;
+  const line = ADMIN_ALARM_SCRIPTS[ch]?.[sc] || 'お時間になりました！今日も素敵なご縁がありますように！';
+  box.innerHTML = `<strong>🎙️ 声優さんへの収録依頼セリフ例（${voiceTalentEscape(ch)} ／ ${ADMIN_ALARM_SCENE_LABELS[sc]}）：</strong><br>「${voiceTalentEscape(line)}」`;
+}
+
+async function loadAdminAlarmVoices() {
+  updateAdminAlarmScriptHint();
+  const listEl = document.getElementById('alarm-voice-admin-list');
+  if (!listEl) return;
+  try {
+    const res = await fetch('/.netlify/functions/alarm-voices', { cache: 'no-store' });
+    const data = await res.json();
+    const voices = (data && data.voices) ? Object.values(data.voices) : [];
+    if (voices.length === 0) {
+      listEl.innerHTML = '<div style="padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:6px;">現在登録されている声優ボイスはありません（未登録キャラは会員アプリ側で端末音声が自動再生されます）。</div>';
+      return;
+    }
+    listEl.innerHTML = voices.map(v => {
+      const vid = v.voiceId || v.character;
+      const scLabel = ADMIN_ALARM_SCENE_LABELS[v.scene || 'morning'] || v.title || 'おはようボイス';
+      return `
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:8px; background:#fff;">
+        <div>
+          <strong style="color:#0f172a;">${voiceTalentEscape(v.character)}</strong>
+          <span style="font-size:11.5px; background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:700;">${voiceTalentEscape(scLabel)}</span>
+          <span style="font-size:12px; color:#475569; margin-left:8px;">${voiceTalentEscape(v.voiceActor || '担当声優')}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <audio controls preload="none" src="${voiceTalentEscape(v.audioUrl)}" style="height:34px; max-width:240px;"></audio>
+          <button type="button" class="btn btn-secondary btn-sm" style="color:#dc2626;" onclick="deleteMemberAlarmVoice('${voiceTalentEscape(vid)}')">🗑️ 削除</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    listEl.textContent = 'アラーム音声一覧の読み込みに失敗しました。';
+  }
+}
+
+async function uploadMemberAlarmVoice(event) {
+  event.preventDefault();
+  const charEl = document.getElementById('alarm-voice-char-select');
+  const sceneEl = document.getElementById('alarm-voice-scene-select');
+  const actorEl = document.getElementById('alarm-voice-actor-input');
+  const fileEl = document.getElementById('alarm-voice-file-input');
+  const btn = document.getElementById('alarm-voice-upload-btn');
+  const file = fileEl?.files?.[0];
+  if (!file) return alert('音声ファイルを選択してください。');
+  if (file.size > 4.5 * 1024 * 1024) return alert('4.5MB以内の音声ファイルを選択してください。');
+
+  const scene = sceneEl?.value || 'morning';
+  if (btn) { btn.disabled = true; btn.textContent = '保存中...'; }
+  try {
+    const audioDataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('ファイル読み込みに失敗しました。'));
+      reader.readAsDataURL(file);
+    });
+    const res = await fetch('/.netlify/functions/alarm-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        character: charEl?.value || '狩野みるく',
+        scene,
+        voiceActor: actorEl?.value?.trim() || '',
+        title: ADMIN_ALARM_SCENE_LABELS[scene] || 'おはようボイス',
+        audioDataUrl
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || '登録に失敗しました。');
+    if (fileEl) fileEl.value = '';
+    alert(`✅ 「${charEl?.value}（${ADMIN_ALARM_SCENE_LABELS[scene]}）」のアラーム声優ボイスを登録しました！会員アプリに即座に反映されます。`);
+    await loadAdminAlarmVoices();
+  } catch (err) {
+    alert(err.message || '登録エラーが発生しました。');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 アラーム音声を登録・更新'; }
+  }
+}
+
+async function deleteMemberAlarmVoice(voiceId) {
+  if (!confirm(`このアラーム声優ボイスを削除しますか？（削除後は端末音声に自動切替されます）`)) return;
+  try {
+    const res = await fetch(`/.netlify/functions/alarm-voices?voiceId=${encodeURIComponent(voiceId)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || '削除に失敗しました。');
+    await loadAdminAlarmVoices();
+  } catch (err) {
+    alert(err.message || '削除に失敗しました。');
+  }
+}
+
+window.updateAdminAlarmScriptHint = updateAdminAlarmScriptHint;
+
+window.loadAdminAlarmVoices = loadAdminAlarmVoices;
+window.uploadMemberAlarmVoice = uploadMemberAlarmVoice;
+window.deleteMemberAlarmVoice = deleteMemberAlarmVoice;

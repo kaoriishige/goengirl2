@@ -41,9 +41,13 @@ export async function saveAlarm(repo,uid,input,now=Date.now()){
  if(typeof input.label!=="string"||input.label.length>60)fail("アラーム名は60文字以内です。");
  if(typeof input.id!=="string"||!/^[a-zA-Z0-9-]{8,80}$/.test(input.id))fail("アラームIDが不正です。");
  return repo.atomic(userKey(uid),state=>{
-  const alarms=state.alarms||[],index=alarms.findIndex(a=>a.id===input.id),limit=PLANS[currentPlan(state,now)].alarms;
+  const alarms=state.alarms||[],index=alarms.findIndex(a=>a.id===input.id),planId=currentPlan(state,now),limit=PLANS[planId].alarms;
   if(index<0&&alarms.length>=limit)fail("アラームの登録上限です。ランクアップで登録数を増やせます。",429,"alarm_limit");
-  const alarm={id:input.id,time:input.time,character:input.character,label:input.label.trim()||"ご縁アラーム",enabled:input.enabled!==false};
+  const scene=["morning","notice","night"].includes(input.scene)?input.scene:"morning";
+  const repeat=["daily","weekdays","weekends","once"].includes(input.repeat)?input.repeat:"daily";
+  const loop=input.loop!==false;
+  const customText=planId!=="free"&&typeof input.customText==="string"?input.customText.trim().slice(0,120):"";
+  const alarm={id:input.id,time:input.time,character:input.character,label:input.label.trim()||"ご縁アラーム",scene,repeat,loop,...(customText?{customText}:{}),enabled:input.enabled!==false};
   if(index<0)alarms.push(alarm);else alarms[index]=alarm;state.alarms=alarms;
   return publicState(state,now,uid);
  });

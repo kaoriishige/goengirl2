@@ -1428,6 +1428,13 @@ body {
 /* --------------------------------------------------------------------------
    レスポンシブ
    -------------------------------------------------------------------------- */
+.supply-chain-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 20px;
+}
+
 @media (max-width: 1024px) {
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1441,72 +1448,215 @@ body {
 }
 
 @media (max-width: 768px) {
+  html, body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
   body {
     flex-direction: column;
   }
-  
+
+  .main-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   .sidebar {
     position: fixed;
     top: 0;
-    left: -280px;
-    width: 270px;
+    left: -320px;
+    width: 82vw;
+    max-width: 300px;
     height: 100vh;
-    transition: left 0.3s ease;
+    z-index: 200;
+    transition: left 0.28s ease;
+    overflow-y: auto;
   }
-  
+
   .sidebar.mobile-open {
     left: 0;
   }
-  
+
   .sidebar-backdrop {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: 95;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 190;
     display: none;
   }
-  
+
   .sidebar-backdrop.show {
     display: block;
   }
-  
+
   .mobile-menu-toggle {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
+    flex-shrink: 0;
   }
-  
+
+  .mobile-menu-toggle::after {
+    content: "メニュー";
+    font-size: 12px;
+    font-weight: 700;
+  }
+
   .topbar {
-    padding: 12px 16px;
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  
+
+  .topbar-left {
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .topbar-title {
+    font-size: 14.5px;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .topbar-right {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .shop-status-badge,
+  .btn-admin-link,
+  .back-to-dashboard {
+    font-size: 11.5px;
+    padding: 5px 9px;
+  }
+
   .content {
-    padding: 16px 14px 40px;
+    padding: 14px 12px 48px;
   }
-  
-  .grid-2, .concept-ratio-grid, .comparison-grid, .hook-grid {
-    grid-template-columns: 1fr;
+
+  .card {
+    padding: 16px 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
   }
-  
+
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .grid-2, .concept-ratio-grid, .comparison-grid, .hook-grid, .supply-chain-grid, .partner-action-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px;
+  }
+
+  .supply-chain-grid {
+    padding: 12px 4px;
+  }
+
   .shop-hero-card {
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: 14px;
+    padding: 18px 16px;
   }
-  
+
   .shop-hero-content {
     max-width: 100%;
   }
-  
+
+  .shop-hero-title {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
   .delivery-body {
     flex-direction: column;
+    gap: 14px;
   }
-  
+
   .delivery-video-col {
     width: 100%;
-    max-width: 240px;
+    max-width: 260px;
     margin: 0 auto;
+  }
+
+  .delivery-actions,
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .delivery-actions .btn,
+  .form-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .btn {
+    min-height: 42px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+  }
+
+  .form-input,
+  .form-select,
+  .form-textarea,
+  input[type="text"],
+  input[type="url"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .table-responsive,
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #view-auth-gate {
+    padding: 16px 12px !important;
+  }
+
+  #view-auth-gate h2 {
+    font-size: 17px !important;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .kpi-card {
+    padding: 14px;
   }
 }
 

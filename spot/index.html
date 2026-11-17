@@ -1360,5 +1360,37 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      try {
+        var ref = new URLSearchParams(window.location.search).get('ref') || sessionStorage.getItem('goen_spot_ref_shop_id') || '';
+        if (ref === 'C000' && typeof window.getRecommenderInfo === 'function') {
+          var origGetRecommenderInfo = window.getRecommenderInfo;
+          window.getRecommenderInfo = function () {
+            var r = origGetRecommenderInfo.apply(this, arguments);
+            return { id: 'C000', name: 'ご縁ガール運営事務局' };
+          };
+        }
+      } catch (_) {}
+    })();
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(function () {
+        try {
+          var p = new URLSearchParams(window.location.search);
+          if (p.get('token') || p.get('spot_id')) return;
+          var startView = document.getElementById('start-view');
+          var inviteView = document.getElementById('invite-view');
+          var manageView = document.getElementById('manage-view');
+          var errView = document.getElementById('error-view');
+          var isManageVisible = manageView && manageView.style.display !== 'none';
+          var isErrVisible = errView && errView.style.display !== 'none';
+          if (!isManageVisible && !isErrVisible && inviteView && inviteView.style.display === 'none' && typeof startDirectRegistration === 'function') {
+            if (startView) startView.style.display = 'none';
+            startDirectRegistration();
+          }
+        } catch (_) {}
+      }, 0);
+    });
+  </script>
 </body>
 </html>

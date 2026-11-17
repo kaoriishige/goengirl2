@@ -35,39 +35,9 @@ function renderVideoProductionTab() {
   const st = getManualStudioState();
   const regList = collectRegisteredStoreSources();
   const projects = window.videoStore ? window.videoStore.getProjects("ALL") : [];
-
-  const hideLatestPreview = localStorage.getItem("goen_hide_minimax_preview_v4") === "1";
+  syncCloudPartnerRequests(false);
 
   container.innerHTML = `
-    ${hideLatestPreview ? "" : `
-    <!-- MiniMax 生成動画プレビュー（最新生成分） -->
-    <section id="minimax-latest-preview-card" class="card" aria-label="MiniMax生成動画プレビュー" style="border: 2px solid #0284c7; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.12); margin-bottom: 20px;">
-      <div class="card-header" style="background: linear-gradient(135deg, #0f172a, #0369a1); color: #fff; padding: 14px 20px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <div>
-          <span style="background: #38bdf8; color: #0f172a; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-right: 8px;">MiniMax 1080P + VOICEVOX</span>
-          <strong style="font-size: 15px;">🎬 生成済みショート動画プレビュー（10秒・引き構図／最新版）</strong>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <a href="media/nasuyama_chiharu_ramen_10s.mp4?v=20261114_knee" download="nasuyama_chiharu_ramen_10s.mp4" class="btn btn-sm" style="background: #f59e0b; color: #0f172a; border: none; font-weight: 800; text-decoration: none;">📥 MP4をダウンロード</a>
-          <button type="button" class="btn btn-sm" onclick="localStorage.setItem('goen_hide_minimax_preview_v4','1'); document.getElementById('minimax-latest-preview-card')?.remove();" style="background: #dc2626; color: #fff; border: none; font-weight: 800;">🗑️ 削除</button>
-        </div>
-      </div>
-      <div style="padding: 18px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; background: #f8fafc;">
-        <video controls playsinline preload="metadata" src="media/nasuyama_chiharu_ramen_10s.mp4?v=20261114_knee" style="width: 240px; max-width: 100%; max-height: 420px; background: #000; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.2);"></video>
-        <div style="flex: 1; min-width: 240px;">
-          <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">那須山 千春「さんちょくしょくどう」ラーメン実食・紹介（10秒 / 1080P / 引き構図・VOICEVOX版）</div>
-          <p style="font-size: 12.5px; color: #475569; line-height: 1.6; margin: 0 0 10px;">
-            セリフ：「さんちょくしょくどうさんのらーめんは、とってもおいしいよ！みんなも、たべにきたら！」<br>
-            ファイル：<code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">media/nasuyama_chiharu_ramen_10s.mp4</code>
-          </p>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="const u='media/nasuyama_chiharu_ramen_10s.mp4?v=20261114_knee'; const v=document.getElementById('vprod-inline-review-video'); const inp=document.getElementById('vprod-inline-review-video-url'); if(v){v.src=u;} if(inp){inp.value=u;} document.getElementById('vprod-review-approval-section')?.scrollIntoView({behavior:'smooth', block:'start'});" style="font-weight: 700;">
-            ✔ 下の「完成動画の確認・公開承認」プレイヤーに読み込む ↓
-          </button>
-        </div>
-      </div>
-    </section>
-    `}
-
     <!-- 上部ヘッダー＆プロセス案内 -->
     <section class="card" aria-label="動画制作の操作" style="border: 2px solid #4f46e5; box-shadow: 0 8px 24px rgba(79, 70, 229, 0.12); margin-bottom: 24px;">
       <div class="card-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; padding: 18px 22px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
@@ -83,27 +53,18 @@ function renderVideoProductionTab() {
           </p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-          <a href="/admin/manual-video.html" class="btn btn-primary btn-sm" style="background: #22c55e; color: #052e16; border: none; font-weight: 900; padding: 7px 14px; font-size: 13px;">
-            🎬 1本の動画を手動で作る（14工程ステップ画面） ↗
-          </a>
-          <a href="/admin/vrm-studio.html" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #38bdf8, #8b5cf6); color: #fff; border: none; font-weight: 900; padding: 7px 14px; font-size: 13px;">
-            🧊 VRM 3Dアニメ動画スタジオ（全キャラ・バッジ固定） ↗
-          </a>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="resetManualStudioState()" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); font-weight: 700;">
-            🔄 新規リセット
-          </button>
-          <button type="button" class="btn btn-sm" onclick="document.getElementById('vprod-review-approval-section')?.scrollIntoView({behavior:'smooth', block:'start'})" style="background: #16a34a; color: #fff; border: none; font-weight: 800;">
-            🎬 完成動画の確認・公開承認 ↓
-          </button>
-          <button type="button" class="btn btn-sm" onclick="document.getElementById('vprod-stop-publication-section')?.scrollIntoView({behavior:'smooth', block:'start'})" style="background: #dc2626; color: #fff; border: none; font-weight: 800;">
-            🛑 紹介動画の掲載停止・取り消し ↓
-          </button>
           <button type="button" class="btn btn-sm" onclick="document.getElementById('section-admin-partner-requests')?.scrollIntoView({behavior:'smooth'})" style="background: #0284c7; color: #fff; border: none; font-weight: 700;">
             📩 店舗からの制作依頼一覧へ ↓
           </button>
           <a href="/admin/production.html" class="btn btn-primary btn-sm" style="background: #f59e0b; color: #0f172a; border: none; font-weight: 800;">
             制作・仮納品（別画面）を開く ↗
           </a>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('vprod-review-approval-section')?.scrollIntoView({behavior:'smooth', block:'start'})" style="background: #16a34a; color: #fff; border: none; font-weight: 800;">
+            🎬 完成動画の確認・公開承認 ↓
+          </button>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('vprod-stop-publication-section')?.scrollIntoView({behavior:'smooth', block:'start'})" style="background: #dc2626; color: #fff; border: none; font-weight: 800;">
+            🛑 紹介動画の掲載停止・取り消し ↓
+          </button>
           <button type="button" class="btn btn-sm" onclick="if(window.openInstagramCollabPublishModal) window.openInstagramCollabPublishModal()" style="background: linear-gradient(135deg, #833ab4, #e1306c, #fd1d1d); color: #fff; border: none; font-weight: 800;">
             📸 Instagramリール＋共同投稿招待
           </button>
@@ -121,7 +82,7 @@ function renderVideoProductionTab() {
             [2, "2.動画台本を作成"],
             [3, "3.画像を4〜5枚抽出"],
             [4, "4.背景とキャラ合体"],
-            [5, "5.MiniMax H3 Max Turbo・768p"],
+            [5, "5.Seedance 1.5 Pro・720p"],
             [6, "6.動画を1本に合体"],
             [7, "7.テロップを入れる"],
             [8, "8.2秒サムネイル合体"],
@@ -321,13 +282,15 @@ function renderVideoProductionTab() {
           <div style="padding: 16px;">
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
               <div>
-                <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">今回使用するキャラクター</label>
-                <select id="mstudio-char-select" onchange="updateManualStudioField('characterId', this.value); renderVideoProductionTab();" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; font-weight: 700;">
-                  <option value="CHAR_MILK" ${st.characterId === "CHAR_MILK" ? "selected" : ""}>狩野みるく（那須塩原市）</option>
-                  <option value="CHAR_CHIKA" ${st.characterId === "CHAR_CHIKA" ? "selected" : ""}>大俵ちか（大田原市）</option>
-                  <option value="CHAR_TSUTSUJI" ${st.characterId === "CHAR_TSUTSUJI" ? "selected" : ""}>那須乃つつじ（那須町）</option>
-                  <option value="CHAR_MOO" ${st.characterId === "CHAR_MOO" ? "selected" : ""}>モーちゃん（マスコット）</option>
-                  ${st.customCharDataUrl ? `<option value="CHAR_CUSTOM" ${st.characterId === "CHAR_CUSTOM" ? "selected" : ""}>カスタム追加キャラ（${escapeHtml(st.customCharName || "専用衣装")}）</option>` : ""}
+                <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px;">今回使用するキャラクター（登録店舗名）</label>
+                <select id="mstudio-char-select" onchange="onManualStudioSelectCharOrStore(this.value)" style="width: 100%; height: 36px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; font-weight: 700;">
+                  <option value="">-- 登録店舗を選択してください --</option>
+                  ${regList.filter(item => item.kind !== "neighbor").map(item => `
+                    <option value="STORE_CHAR:${escapeHtml(item.key)}" ${st.selectedCharStoreKey === item.key ? "selected" : ""}>
+                      ${escapeHtml(item.name)}${item.characterName ? `（${escapeHtml(item.characterName)}）` : ""}
+                    </option>
+                  `).join("")}
+                  ${!st.selectedCharStoreKey && st.customCharDataUrl ? `<option value="CHAR_CUSTOM" selected>カスタム追加キャラ（${escapeHtml(st.customCharName || "専用衣装")}）</option>` : ""}
                 </select>
               </div>
               <div>
@@ -371,31 +334,31 @@ function renderVideoProductionTab() {
         </div>
 
         <!-- ======================================================= -->
-        <!-- プロセス 5：MiniMax H3 Max Turbo・768p -->
+        <!-- プロセス 5：Seedance 1.5 Pro・720p（音声・口パク同時生成） -->
         <!-- ======================================================= -->
         <div id="mstudio-step-5" style="border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden;">
           <div style="background: #f1f5f9; padding: 12px 16px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span style="background: #1e40af; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 6px;">プロセス 5</span>
-              <strong style="font-size: 15px; color: #0f172a;">MiniMax H3 Max Turbo・768p（映像生成・モーション付与）</strong>
+              <strong style="font-size: 15px; color: #0f172a;">Seedance 1.5 Pro・720p（映像・音声・口パク同時生成）</strong>
             </div>
             <span style="background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
-              指定モデル: MiniMax H3 Max Turbo / 解像度: 768p (9:16)
+              指定モデル: Seedance 1.5 Pro / 解像度: 720p (9:16) / 音声同時生成
             </span>
           </div>
           <div style="padding: 16px;">
             <p style="font-size: 12px; color: #475569; margin: 0 0 12px; line-height: 1.6;">
-              工程4で作成した「背景＋キャラクター合体画像」をもとに、<strong>MiniMax H3 Max Turbo・768p</strong>で各シーンの動画を生成します。<br>
-              MiniMax用の最適化モーションプロンプトをコピーして生成したMP4を読み込むか、下のボタンから768pモーション映像を即時生成できます。
+              工程4で作成した「背景＋キャラクター合体画像」をもとに、<strong>Seedance 1.5 Pro・720p（<code>generate_audio: true</code>）</strong>で各シーンの動画と音声・口パクを同時に生成します。<br>
+              Seedance 用の最適化モーション＆発話プロンプトをコピーして生成したMP4を読み込むか、制作パイプラインから720p動画を生成できます。
             </p>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 12px;">
               ${st.scenes.map((sc, idx) => {
-                const promptText = `[MiniMax H3 Max Turbo 768p] Vertical 9:16, gentle cinematic camera zoom-in on "${sc.title}", anime mascot girl in foreground smiling and speaking naturally with subtle hand gesture, warm inviting lighting, high quality 768p.`;
+                const promptText = `[Seedance 1.5 Pro 720p] Vertical 9:16, camera_fixed=true, generate_audio=true. Preserve exact character face, hat, outfit, lapel pins/badges, and printed Japanese text unchanged. Scene "${sc.title}": speak clearly in Japanese with natural lip-sync.`;
                 return `
                   <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; background: #f8fafc;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                      <strong style="font-size: 12px; color: #0f172a;">シーン ${idx + 1}（MiniMax 768p）</strong>
-                      <button type="button" class="btn btn-secondary btn-sm" onclick="navigator.clipboard?.writeText('${escapeHtml(promptText)}'); alert('シーン${idx + 1}のMiniMax H3 Max Turbo 768pプロンプトをコピーしました！');" style="font-size: 10.5px; padding: 2px 6px;">📋 プロンプト</button>
+                      <strong style="font-size: 12px; color: #0f172a;">シーン ${idx + 1}（Seedance 720p）</strong>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="navigator.clipboard?.writeText('${escapeHtml(promptText)}'); alert('シーン${idx + 1}のSeedance 1.5 Pro 720pプロンプトをコピーしました！');" style="font-size: 10.5px; padding: 2px 6px;">📋 プロンプト</button>
                     </div>
                     <div style="font-size: 11px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px; margin-bottom: 6px;">
                       ${escapeHtml(promptText)}
@@ -872,10 +835,11 @@ function renderVideoProductionTab() {
 
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
                   <div style="font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 8px;">📺 完成動画プレビュー確認</div>
-                  <video id="vprod-inline-review-video" src="${escapeHtml(st.finalVideoUrl || "../assets/nasu-midcity-demo-01-web.mp4")}" controls playsinline style="width: 100%; max-height: 250px; background: #000; border-radius: 8px; display: block;"></video>
+                  <video id="vprod-inline-review-video" ${st.finalVideoUrl ? `src="${escapeHtml(st.finalVideoUrl)}"` : ""} controls playsinline style="width: 100%; max-height: 250px; background: #000; border-radius: 8px; display: block;"></video>
                   <div style="margin-top: 8px; display: flex; gap: 6px; align-items: center;">
-                    <input type="text" id="vprod-inline-review-video-url" class="form-control" value="${escapeHtml(st.finalVideoUrl || "../assets/nasu-midcity-demo-01-web.mp4")}" placeholder="完成動画URLまたはMP4パス" style="font-size: 12px;" onchange="const v=document.getElementById('vprod-inline-review-video'); if(v){v.src=this.value;}">
+                    <input type="text" id="vprod-inline-review-video-url" class="form-control" value="${escapeHtml(st.finalVideoUrl || "")}" placeholder="完成動画URLまたはMP4パス（未設定）" style="font-size: 12px;" onchange="const v=document.getElementById('vprod-inline-review-video'); if(v){if(this.value){v.src=this.value;}else{v.removeAttribute('src');v.load();}}">
                     <button type="button" class="btn btn-secondary btn-sm" onclick="const u=document.getElementById('vprod-inline-review-video-url')?.value; const v=document.getElementById('vprod-inline-review-video'); if(v&&u){v.src=u; v.play().catch(()=>{});}" style="white-space: nowrap;">▶ 再生確認</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="const inp=document.getElementById('vprod-inline-review-video-url'); const v=document.getElementById('vprod-inline-review-video'); if(inp){inp.value='';} if(v){v.pause();v.removeAttribute('src');v.load();} if(typeof updateManualStudioField==='function'){updateManualStudioField('finalVideoUrl','');}" style="white-space: nowrap; color: #dc2626;">🗑️ クリア</button>
                   </div>
                 </div>
               </div>
@@ -1624,7 +1588,7 @@ function runSingleVeoGeneration(projectId) {
 let selectedVideoProvider = "google-flow"; // ユーザー指示により Google Flow を公式動画制作エンジンに設定
 
 function renderVideoGenerator(container, projects) {
-  container.innerHTML='<h3>MiniMax H3 Max Turbo 768p ＋ VOICEVOX</h3><p>有料生成は停止中。実ジョブ・台本・口形同期・確認動画は制作画面で管理します。</p><a href="/admin/production.html" class="btn btn-primary">制作画面を開く</a>';return;
+  container.innerHTML='<h3>Seedance 1.5 Pro 720p（音声・口パク同時生成）</h3><p>有料生成は停止中。実ジョブ・台本・確認動画は制作画面で管理します。</p><a href="/admin/production.html" class="btn btn-primary">制作画面を開く</a>';return;
   container.innerHTML = `
     <div class="card" style="margin-bottom:24px;">
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -1874,8 +1838,56 @@ function runBatchAIGeneration() {
 // --------------------------------------------------------------------------
 // 店舗からの動画制作依頼一覧タブ (requests)
 // --------------------------------------------------------------------------
-function renderVideoRequestsTab(container) {
-  const requests = (window.videoStore && window.videoStore.getRequests(currentVideoFilterStore)) || [];
+let cloudPartnerRequestsCache = [];
+let cloudPartnerRequestsLoaded = false;
+
+async function syncCloudPartnerRequests(force = false) {
+  if (cloudPartnerRequestsLoaded && !force) return cloudPartnerRequestsCache;
+  try {
+    const res = await fetch("/.netlify/functions/partner-requests", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.requests)) {
+        cloudPartnerRequestsCache = data.requests;
+        cloudPartnerRequestsLoaded = true;
+        if (window.videoStore) {
+          const existing = window.videoStore.getRequests("ALL");
+          const existingIds = new Set(existing.map(x => x.id));
+          data.requests.forEach(req => {
+            if (req && req.id && !existingIds.has(req.id)) {
+              window.videoStore.addRequest(req);
+            }
+          });
+        }
+        if (currentVideoSubtab === "requests") {
+          const container = document.getElementById("video-subtab-content-area");
+          if (container) renderVideoRequestsTab(container, true);
+        }
+      }
+    }
+  } catch (_) {}
+  return cloudPartnerRequestsCache;
+}
+
+function renderVideoRequestsTab(container, skipCloudSync = false) {
+  if (!skipCloudSync) {
+    syncCloudPartnerRequests(true);
+  }
+  const localRequests = (window.videoStore && window.videoStore.getRequests(currentVideoFilterStore)) || [];
+  const mergedMap = new Map();
+  cloudPartnerRequestsCache.forEach(r => {
+    if (r && r.id && (!currentVideoFilterStore || currentVideoFilterStore === "ALL" || r.store_id === currentVideoFilterStore)) {
+      mergedMap.set(r.id, r);
+    }
+  });
+  localRequests.forEach(r => {
+    if (r && r.id && !mergedMap.has(r.id)) {
+      mergedMap.set(r.id, r);
+    }
+  });
+  const requests = Array.from(mergedMap.values()).sort((a, b) =>
+    String(b.created_at || "").localeCompare(String(a.created_at || ""))
+  );
 
   container.innerHTML = `
     <div class="card">
@@ -1914,8 +1926,11 @@ function renderVideoRequestsTab(container) {
                 </div>
 
                 <div style="background:#f8fafc; border-radius:6px; padding:12px 14px; margin-bottom:12px; font-size:12px; color:#334155; line-height:1.6;">
-                  <strong style="color:#0f172a;">アピールポイント・要望:</strong><br>
-                  ${escapeHtml(r.appeal_points || 'なし')}
+                  <strong style="color:#0f172a;">アピールポイント・要望・連携URL:</strong><br>
+                  ${escapeHtml(r.appeal_points || r.video_wish || r.description || 'なし').replace(/\n/g, '<br>')}
+                  ${r.hp_url ? `<div style="margin-top:4px;">🌐 HP: <a href="${escapeHtml(r.hp_url)}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;">${escapeHtml(r.hp_url)}</a></div>` : ''}
+                  ${r.google_url ? `<div>📍 Google: <a href="${escapeHtml(r.google_url)}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;">${escapeHtml(r.google_url)}</a></div>` : ''}
+                  ${r.sns_url ? `<div>📱 SNS: ${escapeHtml(r.sns_url)}</div>` : ''}
                 </div>
 
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; font-size:12px; color:#555; margin-bottom:14px; border-top:1px dashed #e2e8f0; padding-top:10px;">
@@ -2167,12 +2182,18 @@ function handleSaveManualVideo(event, projectId) {
   renderCurrentVideoSubtab();
 }
 
+function findPartnerRequestById(requestId) {
+  const localReqs = (window.videoStore && window.videoStore.data?.requests) || [];
+  return localReqs.find(r => r.id === requestId) || cloudPartnerRequestsCache.find(r => r.id === requestId) || null;
+}
+
 // 店舗リクエストを手動動画制作として受付
 function openManualVideoModalForRequest(requestId) {
-  const reqs = (window.videoStore && window.videoStore.data?.requests) || [];
-  const req = reqs.find(r => r.id === requestId);
+  const req = findPartnerRequestById(requestId);
   if (!req) return;
 
+  const wishText = req.appeal_points || req.video_wish || req.description || "";
+  const targetUrl = req.target_url || req.hp_url || req.google_url || req.sns_url || "";
   const newProjectId = "PROJ_REQ_" + Date.now().toString().slice(-6);
   const newProject = {
     project_id: newProjectId,
@@ -2181,10 +2202,13 @@ function openManualVideoModalForRequest(requestId) {
     character_id: req.character_id || "CHAR_MILK",
     theme_category: req.theme || "店舗依頼動画",
     title: req.theme,
-    hook_3sec: req.appeal_points ? req.appeal_points.slice(0, 30) : "店舗からのおすすめ！",
-    script_body: req.appeal_points || "",
-    script_summary: req.appeal_points ? req.appeal_points.slice(0, 80) : "",
-    target_url: req.target_url || "",
+    hook_3sec: wishText ? wishText.slice(0, 30) : "店舗からのおすすめ！",
+    script_body: wishText,
+    script_summary: wishText ? wishText.slice(0, 80) : "",
+    target_url: targetUrl,
+    hp_url: req.hp_url || "",
+    google_url: req.google_url || "",
+    sns_url: req.sns_url || "",
     status: "店舗確認待ち",
     production_mode: "manual",
     request_id: requestId,
@@ -2201,12 +2225,13 @@ function openManualVideoModalForRequest(requestId) {
 
 // 店舗リクエストをAI自動生成へ回す
 function convertRequestToAIGeneration(requestId) {
-  const reqs = (window.videoStore && window.videoStore.data?.requests) || [];
-  const req = reqs.find(r => r.id === requestId);
+  const req = findPartnerRequestById(requestId);
   if (!req) return;
 
-  if (!confirm(`店舗リクエスト「${req.theme}」をAI自動生成パイプラインへ回しますか？\n（台本が自動整備されAI動画生成（Veo/標準）されます）`)) return;
+  if (!confirm(`店舗リクエスト「${req.theme}」をAI生成パイプラインへ回しますか？\n（台本が自動整備され Seedance 1.5 Pro 制作対象として登録されます）`)) return;
 
+  const wishText = req.appeal_points || req.video_wish || req.description || "";
+  const targetUrl = req.target_url || req.hp_url || req.google_url || req.sns_url || "";
   const newProjectId = "PROJ_AI_" + Date.now().toString().slice(-6);
   const newProject = {
     project_id: newProjectId,
@@ -2215,10 +2240,14 @@ function convertRequestToAIGeneration(requestId) {
     character_id: req.character_id || "CHAR_MILK",
     theme_category: req.theme,
     title: req.theme,
-    hook_3sec: req.appeal_points ? req.appeal_points.slice(0, 30) : "これ知ってる？",
-    script_body: req.appeal_points || "",
-    script_summary: req.appeal_points ? req.appeal_points.slice(0, 80) : "",
-    target_url: req.target_url || "",
+    hook_3sec: wishText ? wishText.slice(0, 30) : "これ知ってる？",
+    script_body: wishText,
+    script_summary: wishText ? wishText.slice(0, 80) : "",
+    target_url: targetUrl,
+    hp_url: req.hp_url || "",
+    google_url: req.google_url || "",
+    sns_url: req.sns_url || "",
+    model: "Seedance 1.5 Pro 720p",
     status: "AI動画生成待ち",
     production_mode: "ai",
     request_id: requestId,
@@ -2552,10 +2581,60 @@ window.changeManualStudioSceneCount = changeManualStudioSceneCount;
 let _cloudRegisteredStoreSources = [];
 
 function collectRegisteredStoreSources() {
-  const list = [..._cloudRegisteredStoreSources];
-  const seenNames = new Set(list.map(x => (x.kind === "neighbor" ? "spot:" : "comp:") + x.name));
+  const list = [];
+  const seenNames = new Set();
 
-  // 1. 紹介先店舗台帳 (localStorage のキャッシュ等を読み取り専用で参照)
+  // 1. 「提携企業・店舗一覧（全登録データ）」と完全同一の参加企業・店舗台帳 (window.store.data.companies) を最優先で読み込み
+  try {
+    let companies = window.store?.data?.companies;
+    if (!Array.isArray(companies) || companies.length === 0) {
+      const rawAdmin = localStorage.getItem("goen_girl_admin_db_permanent") || localStorage.getItem("goen_girl_admin_db");
+      if (rawAdmin) {
+        const parsedAdmin = JSON.parse(rawAdmin);
+        if (Array.isArray(parsedAdmin?.companies)) companies = parsedAdmin.companies;
+      }
+    }
+    (companies || []).forEach((c, i) => {
+      if (!c || !c.name || seenNames.has("comp:" + c.name)) return;
+      seenNames.add("comp:" + c.name);
+      const photos = [];
+      if (c.entrancePhotoUrl) photos.push({ url: c.entrancePhotoUrl, caption: "店舗外観・入口" });
+      if (Array.isArray(c.photos)) {
+        c.photos.forEach((p, pi) => {
+          const url = typeof p === "string" ? p : (p?.url || "");
+          if (url) photos.push({ url, caption: `${c.name} 写真${pi + 1}` });
+        });
+      }
+      list.push({
+        key: `comp_${c.id || i}`,
+        badge: "提携企業・登録店舗",
+        kind: "self",
+        id: c.id || `C_${i}`,
+        name: c.name,
+        participantName: c.name,
+        spotName: "",
+        area: c.address || "",
+        category: c.industry || "",
+        characterName: c.character || c.characterName || "",
+        characterImg: c.characterImg || "",
+        officialUrl: c.website || c.snsUrl || "",
+        featuresText: [c.industry ? `業種: ${c.industry}` : "", c.panelLocation ? `パネル設置: ${c.panelLocation}` : "", c.notes || ""].filter(Boolean).join("\n"),
+        videoWish: c.notes || "店舗の魅力とご縁ガールパネル設置スポットをPR",
+        photos
+      });
+    });
+  } catch (_) {}
+
+  // 2. クラウド紹介先台帳（_cloudRegisteredStoreSources）
+  _cloudRegisteredStoreSources.forEach(item => {
+    const key = (item.kind === "neighbor" ? "spot:" : "comp:") + item.name;
+    if (!seenNames.has(key)) {
+      seenNames.add(key);
+      list.push(item);
+    }
+  });
+
+  // 3. 紹介先店舗台帳 (localStorage のキャッシュ等を読み取り専用で参照)
   try {
     const spotKeys = ["goen_shared_network_spots_v1", "goen_network_spots_db"];
     for (const k of spotKeys) {
@@ -2596,38 +2675,6 @@ function collectRegisteredStoreSources() {
     }
   } catch (_) {}
 
-  // 2. 参加企業・店舗台帳 (window.store.data.companies)
-  try {
-    const companies = window.store?.data?.companies || [];
-    companies.forEach((c, i) => {
-      if (!c || !c.name || seenNames.has("comp:" + c.name)) return;
-      seenNames.add("comp:" + c.name);
-      const photos = [];
-      if (c.entrancePhotoUrl) photos.push({ url: c.entrancePhotoUrl, caption: "店舗外観・入口" });
-      if (Array.isArray(c.photos)) {
-        c.photos.forEach((p, pi) => {
-          const url = typeof p === "string" ? p : (p?.url || "");
-          if (url) photos.push({ url, caption: `${c.name} 写真${pi + 1}` });
-        });
-      }
-      list.push({
-        key: `comp_${c.id || i}`,
-        badge: "参加企業・設置店",
-        kind: "self",
-        id: c.id || `C_${i}`,
-        name: c.name,
-        participantName: c.name,
-        spotName: "",
-        area: c.address || "",
-        category: c.industry || "",
-        officialUrl: c.website || c.snsUrl || "",
-        featuresText: [c.industry ? `業種: ${c.industry}` : "", c.panelLocation ? `パネル設置: ${c.panelLocation}` : "", c.notes || ""].filter(Boolean).join("\n"),
-        videoWish: c.notes || "店舗の魅力とご縁ガールパネル設置スポットをPR",
-        photos
-      });
-    });
-  } catch (_) {}
-
   // 3. パートナーDB (getPartnerDb)
   try {
     if (typeof getPartnerDb === "function") {
@@ -2647,6 +2694,8 @@ function collectRegisteredStoreSources() {
           spotName: "",
           area: shop?.info?.address || "",
           category: shop?.info?.category || "",
+          characterName: shop?.info?.character || "",
+          characterImg: shop?.info?.characterImg || "",
           officialUrl: shop?.info?.sns || "",
           featuresText: shop?.info?.description || "",
           videoWish: "",
@@ -2707,6 +2756,40 @@ async function refreshManualStudioSources() {
 }
 window.refreshManualStudioSources = refreshManualStudioSources;
 
+function applyStoreCharacterToStudio(st, found) {
+  if (!found) return;
+  st.selectedCharStoreKey = found.key || "";
+  const cname = found.characterName || "";
+  if (found.characterImg) {
+    st.customCharName = cname ? `${found.name}（${cname}）` : found.name;
+    st.customCharDataUrl = found.characterImg;
+    st.characterId = "CHAR_CUSTOM";
+    return;
+  }
+  if (cname.includes("ちか")) st.characterId = "CHAR_CHIKA";
+  else if (cname.includes("つつじ")) st.characterId = "CHAR_TSUTSUJI";
+  else if (cname.includes("モー")) st.characterId = "CHAR_MOO";
+  else if (cname.includes("みるく")) st.characterId = "CHAR_MILK";
+  else if (found.area && found.area.includes("大田原")) st.characterId = "CHAR_CHIKA";
+  else if (found.area && found.area.includes("那須町")) st.characterId = "CHAR_TSUTSUJI";
+  else st.characterId = "CHAR_MILK";
+}
+
+function onManualStudioSelectCharOrStore(val) {
+  const st = getManualStudioState();
+  if (String(val).startsWith("STORE_CHAR:")) {
+    const key = String(val).slice("STORE_CHAR:".length);
+    const found = collectRegisteredStoreSources().find(x => x.key === key);
+    if (found) applyStoreCharacterToStudio(st, found);
+  } else {
+    st.selectedCharStoreKey = "";
+    st.characterId = val;
+  }
+  saveManualStudioState();
+  renderVideoProductionTab();
+}
+window.onManualStudioSelectCharOrStore = onManualStudioSelectCharOrStore;
+
 function onManualStudioSelectSource(sourceKey) {
   const st = getManualStudioState();
   st.selectedSourceKey = sourceKey;
@@ -2726,9 +2809,7 @@ function onManualStudioSelectSource(sourceKey) {
     st.officialUrl = found.officialUrl || "";
     st.featuresText = found.featuresText || "";
     st.videoWish = found.videoWish || "";
-    if (found.area && found.area.includes("大田原")) st.characterId = "CHAR_CHIKA";
-    else if (found.area && found.area.includes("那須町")) st.characterId = "CHAR_TSUTSUJI";
-    else st.characterId = "CHAR_MILK";
+    applyStoreCharacterToStudio(st, found);
 
     if (found.photos && found.photos.length > 0) {
       st.extractedPhotos = found.photos.slice(0, 5).map((p, idx) => ({
@@ -3549,7 +3630,7 @@ function sendManualStudioSampleForReview() {
     video_url: st.finalVideoUrl || "../assets/karino-milk-reference-web.mp4",
     thumbnail_url: st.thumbnailDataUrl || "",
     production_mode: "manual",
-    model: "MiniMax H3 Max Turbo 768p",
+    model: "Seedance 1.5 Pro 720p",
     status: st.videoKind === "neighbor" ? "ダブル承認待ち" : "店舗確認待ち",
     is_demo_delivery: true,
     delivery_type: "PREVIEW_DEMO",

@@ -23,12 +23,12 @@ async function localPhoto(source,destination,photoReader){
 }
 function engineExecutable(){if(process.env.VOICEVOX_ENGINE_EXE)return process.env.VOICEVOX_ENGINE_EXE;const base=path.join(ROOT,'.tools/voicevox-0.26.0/engine');function find(dir,depth=0){if(depth>5||!fs.existsSync(dir))return;for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(entry.isFile()&&entry.name==='run.exe')return path.join(dir,entry.name);if(entry.isDirectory()){const result=find(path.join(dir,entry.name),depth+1);if(result)return result;}}}return find(base);}
 function report(state,plan,directory){
- const credits=[...new Set(Object.values(state.scenes).flatMap(s=>s.lines||[]).map(line=>line.credit))];
- const engineLabel=plan.audioEngine==='elevenlabs'?'ELEVENLABS':'VOICEVOX';
+ const credits=[...new Set(Object.values(state.scenes).flatMap(s=>s.lines||[]).map(line=>line.credit).filter(Boolean))];
+ const engineLabel=plan.nativeAudio?'SEEDANCE NATIVE AUDIO':(plan.audioEngine==='elevenlabs'?'ELEVENLABS':'VOICEVOX');
  const social={caption:plan.caption,hashtags:plan.hashtags,credits,characters:plan.characters.map(c=>c.name),audioEngine:engineLabel,model:MODELS[plan.model].endpoint};atomic(path.join(directory,'social.json'),social);fs.writeFileSync(path.join(directory,'caption.txt'),social.caption+'\n\n'+social.hashtags.join(' ')+'\n\n'+credits.join('\n'));
- fs.writeFileSync(path.join(directory,'review.html'),'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ご縁ガール 確認用動画</title><style>body{font:16px system-ui;max-width:900px;margin:30px auto;padding:16px;background:#f7f9fc;color:#213044}video{max-height:75vh;max-width:100%}pre{white-space:pre-wrap}</style><h1>'+escape(plan.name)+'：確認用動画</h1><video controls playsinline src="review.mp4"></video><p>画像自動合成 → 動画生成（生成音声は除去） → '+engineLabel+' → 字幕・2秒フック・BGM</p><pre>'+escape(social.caption+'\n\n'+social.hashtags.join(' ')+'\n\n'+credits.join('\n'))+'</pre><p>店舗側・紹介元の確認後に本納品。承認前の自動公開は行いません。</p></html>');
+ fs.writeFileSync(path.join(directory,'review.html'),'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ご縁ガール 確認用動画</title><style>body{font:16px system-ui;max-width:900px;margin:30px auto;padding:16px;background:#f7f9fc;color:#213044}video{max-height:75vh;max-width:100%}pre{white-space:pre-wrap}</style><h1>'+escape(plan.name)+'：確認用動画</h1><video controls playsinline src="review.mp4"></video><p>画像自動合成 → '+(plan.nativeAudio?'Seedance 1.5 Pro（音声・口パク同時生成）':'動画生成（生成音声は除去） → '+engineLabel)+' → 字幕・2秒フック・BGM</p><pre>'+escape(social.caption+'\n\n'+social.hashtags.join(' ')+'\n\n'+credits.join('\n'))+'</pre><p>店舗側・紹介元の確認後に本納品。承認前の自動公開は行いません。</p></html>');
  fs.writeFileSync(path.join(directory,'review_message_draft.txt'),plan.name+' ご担当者様\n確認用動画・キャプションをご確認ください。修正希望または承認をご連絡ください。\n（送信は未実行）');
- fs.writeFileSync(path.join(directory,'production_report.md'),'# 自動制作の実行記録\n\n'+['合成: 登録透過素材の自動配置。背景の描き直しなし。','動画生成: '+MODELS[plan.model].endpoint+' / '+(plan.model==='minimax'?'768p・生成音声は編集時に全除去':'無音指定（対応モデル）'),'音声: '+engineLabel+' '+(state.voicevox?.version||state.voicevox?.modelId||'')+' / '+credits.join('、'),'字幕: 実音声の尺から台詞ごとの表示タイミングを計算。','映像・音声: 生成映像の音声は使わず、'+engineLabel+' WAVだけを音声入力に使用。','本編: '+plan.totalSceneSeconds+'秒 / 冒頭: 2秒 / 完成予定: '+(plan.totalSceneSeconds+2)+'秒','実測: '+JSON.stringify(state.metadata||{}),'推定生成費: USD '+state.estimatedUsd+' / 予約: USD '+state.reservedUsd+' / 実請求額: 未取得','処理状態: '+state.status,'口パク: '+(plan.lipSync==='voicevox-phoneme'?'VOICEVOX音素時刻・話者別口形・顔追跡。完成動画の目視確認が必要。':'ナレーション方式。音素同期なし。'),'外部送信・本番公開: 未実行'].map(line=>'- '+line).join('\n'));
+ fs.writeFileSync(path.join(directory,'production_report.md'),'# 自動制作の実行記録\n\n'+['合成: 登録透過素材の自動配置。背景の描き直しなし。','動画生成: '+MODELS[plan.model].endpoint+' / '+(plan.nativeAudio?'720p・Seedance音声＋口パク同時生成':(plan.model==='minimax'?'768p・生成音声は編集時に全除去':'無音指定（対応モデル）')),'音声: '+engineLabel+' '+(state.voicevox?.version||state.voicevox?.modelId||'')+' / '+credits.join('、'),'字幕: 実音声の尺から台詞ごとの表示タイミングを計算。','映像・音声: '+(plan.nativeAudio?'Seedance 1.5 Pro が映像と同時に生成した音声・口パクを使用。':'生成映像の音声は使わず、'+engineLabel+' WAVだけを音声入力に使用。'),'本編: '+plan.totalSceneSeconds+'秒 / 冒頭: 2秒 / 完成予定: '+(plan.totalSceneSeconds+2)+'秒','実測: '+JSON.stringify(state.metadata||{}),'推定生成費: USD '+state.estimatedUsd+' / 予約: USD '+state.reservedUsd+' / 実請求額: 未取得','処理状態: '+state.status,'口パク: '+(plan.nativeAudio?'Seedance 1.5 Pro ネイティブ音声＋口パク同時生成':(plan.lipSync==='voicevox-phoneme'?'VOICEVOX音素時刻・話者別口形・顔追跡。完成動画の目視確認が必要。':'ナレーション方式。音素同期なし。')),'外部送信・本番公開: 未実行'].map(line=>'- '+line).join('\n'));
 }
 export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPlan,photoReader,onProgress=console.log,onCheckpoint,provider={livePricing,verifySchemas,createAdapter}}={}){
  if(fs.existsSync(path.join(ROOT,'.env')))process.loadEnvFile(path.join(ROOT,'.env'));
@@ -49,20 +49,32 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
   if(!execute){state.status='prepared';await save();onProgress('画像自動合成済み。--executeなしのためVOICEVOX・有料映像生成は未実行: '+directory);return {directory,state};}
   if(!Number.isFinite(budgetUsd)||budgetUsd<=0)throw Error('生成費用の予算上限USDを指定してください');const key=process.env.FAL_KEY||process.env.FAL_API_KEY;if(!key)throw Error('FAL_KEYを設定してください');secret=key;
   const edit=editor(directory,undefined,plan.model==='minimax'?{width:768,height:1366}:{});edit.preflight();validateLipSync(plan);const font=process.env.VIDEO_FONT_FILE||'C:/Windows/Fonts/msgothic.ttc';fs.copyFileSync(font,path.join(directory,'font.ttf'));
-  const audioAdapter=await createAudioEngine({audioEngine:plan.audioEngine||'voicevox',enginePath:engineExecutable(),directory});state.voicevox=audioAdapter.info;await save();
+  const audioAdapter=plan.nativeAudio?null:await createAudioEngine({audioEngine:plan.audioEngine||'voicevox',enginePath:engineExecutable(),directory});state.voicevox=plan.nativeAudio?{engine:'Seedance 1.5 Pro Native Audio',mode:'native_lipsync'}:audioAdapter.info;await save();
   // All narration is synthesized and duration-checked before any paid request.
   for(const scene of plan.scenes){
    const step=state.scenes[scene.index]||={};const lines=[];
-   for(let i=0;i<scene.dialogue.length;i++){
-    const dialogue=scene.dialogue[i],character=plan.characters.find(c=>c.id===dialogue.characterId),file='line-'+scene.index+'-'+i+'.wav';let voice;
-    if(step.lines?.[i]&&fs.existsSync(path.join(directory,file)))voice=step.lines[i];else{const generated=await audioAdapter.synthesize({text:dialogue.text,character,sceneIndex:scene.index,lineIndex:i});fs.writeFileSync(path.join(directory,file),generated.data);const {data,mp3Data,...metadata}=generated;voice=metadata;}
-    lines.push({...voice,file,text:dialogue.text,characterId:character.id,characterName:character.name});aborted();
+   if(plan.nativeAudio){
+    const totalChars=Math.max(1,scene.dialogue.reduce((n,d)=>n+[...d.text].length,0));
+    let cursor=0;
+    for(let i=0;i<scene.dialogue.length;i++){
+     const dialogue=scene.dialogue[i],character=plan.characters.find(c=>c.id===dialogue.characterId);
+     const dur=scene.duration*([...dialogue.text].length/totalChars);
+     lines.push({text:dialogue.text,characterId:character.id,characterName:character.name,startSeconds:cursor,endSeconds:Math.min(scene.duration,cursor+dur),durationSeconds:dur,credit:'Seedance 1.5 Pro Native Audio'});
+     cursor+=dur;
+    }
+    step.lines=lines;step.narrationSeconds=scene.duration;await save();
+   }else{
+    for(let i=0;i<scene.dialogue.length;i++){
+     const dialogue=scene.dialogue[i],character=plan.characters.find(c=>c.id===dialogue.characterId),file='line-'+scene.index+'-'+i+'.wav';let voice;
+     if(step.lines?.[i]&&fs.existsSync(path.join(directory,file)))voice=step.lines[i];else{const generated=await audioAdapter.synthesize({text:dialogue.text,character,sceneIndex:scene.index,lineIndex:i});fs.writeFileSync(path.join(directory,file),generated.data);const {data,mp3Data,...metadata}=generated;voice=metadata;}
+     lines.push({...voice,file,text:dialogue.text,characterId:character.id,characterName:character.name});aborted();
+    }
+    step.lines=lines;step.narrationSeconds=edit.narration(lines,'narration-'+scene.index+'.wav');await save();if(step.narrationSeconds>scene.duration-.1)throw Error('シーン'+scene.index+'の'+audioAdapter.engineName+'音声が'+step.narrationSeconds.toFixed(2)+'秒です。'+scene.duration+'秒に収まる台詞へ修正してください。有料映像は未送信です');
+    if(plan.lipSync==='voicevox-phoneme'){await preparePhonemes({directory,index:scene.index,lines,plan,base:audioAdapter.base});await save();}
    }
-   step.lines=lines;step.narrationSeconds=edit.narration(lines,'narration-'+scene.index+'.wav');await save();if(step.narrationSeconds>scene.duration-.1)throw Error('シーン'+scene.index+'の'+audioAdapter.engineName+'音声が'+step.narrationSeconds.toFixed(2)+'秒です。'+scene.duration+'秒に収まる台詞へ修正してください。有料映像は未送信です');
-   if(plan.lipSync==='voicevox-phoneme'){await preparePhonemes({directory,index:scene.index,lines,plan,base:audioAdapter.base});await save();}
   }
-  const pricing=await provider.livePricing(plan.model),schema=(await provider.verifySchemas(plan.model))[plan.model];state.pricing=pricing[plan.model];state.estimatedUsd=plan.scenes.reduce((sum,s)=>sum+pricing[plan.model].usdPerSecond*s.duration,0);const remaining=plan.scenes.filter(s=>!state.scenes[s.index]?.requestId&&!fs.existsSync(path.join(directory,'raw-'+s.index+'.mp4'))).reduce((sum,s)=>sum+pricing[plan.model].usdPerSecond*s.duration*1.5,0);
-  if(state.reservedUsd+remaining>budgetUsd+1e-9)throw Error('予約推定額が予算上限を超えます');state.budgetUsd=budgetUsd;await save();onProgress('無音映像の推定料金 USD '+state.estimatedUsd.toFixed(4)+' / 予算 USD '+budgetUsd);
+  const pricing=await provider.livePricing(plan.model),schema=(await provider.verifySchemas(plan.model))[plan.model];state.pricing=pricing[plan.model];const perSecond=(plan.nativeAudio&&pricing[plan.model].audioUsdPerSecond)?pricing[plan.model].audioUsdPerSecond:pricing[plan.model].usdPerSecond;state.estimatedUsd=plan.scenes.reduce((sum,s)=>sum+perSecond*s.duration,0);const remaining=plan.scenes.filter(s=>!state.scenes[s.index]?.requestId&&!fs.existsSync(path.join(directory,'raw-'+s.index+'.mp4'))).reduce((sum,s)=>sum+perSecond*s.duration*1.5,0);
+  if(state.reservedUsd+remaining>budgetUsd+1e-9)throw Error('予約推定額が予算上限を超えます');state.budgetUsd=budgetUsd;await save();onProgress((plan.nativeAudio?'Seedance音声あり':'無音映像')+'の推定料金 USD '+state.estimatedUsd.toFixed(4)+' / 予算 USD '+budgetUsd);
   const adapter=provider.createAdapter(plan.model,{credentials:key}),parts=[];
   for(const scene of plan.scenes){
    aborted();const step=state.scenes[scene.index],raw='raw-'+scene.index+'.mp4';const rawFile=path.join(directory,raw);
@@ -70,7 +82,7 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
     if(['submitting','uncertain'].includes(step.status)&&!step.requestId)throw Error('前回生成の結果不明。自動再課金せず停止します');
     if(!step.requestId){
      if(!step.imageUrl){step.imageUrl=await adapter.upload(new File([fs.readFileSync(path.join(directory,'composite-'+scene.index+'.png'))],'scene.png',{type:'image/png'}));await save();}if(!step.imageVerified){const imageUrl=new URL(step.imageUrl);if(imageUrl.protocol!=='https:'||!(imageUrl.hostname.endsWith('.fal.media')||imageUrl.hostname.endsWith('.fal.ai')))throw Error('画像アップロード先が不正です');const check=await fetch(imageUrl,{method:'HEAD',signal:AbortSignal.timeout(20000)});if(!check.ok)throw Error('合成画像のアップロードを確認できません');step.imageVerified=true;await save();}
-     step.input=silentInput(plan.model,step.imageUrl,{...scene,speechTiming:step.lines},schema);step.status='submitting';step.startedAt=Date.now();state.reservedUsd+=pricing[plan.model].usdPerSecond*scene.duration*1.5;await save();
+     step.input=silentInput(plan.model,step.imageUrl,{...scene,speechTiming:step.lines,nativeAudio:plan.nativeAudio},schema);step.status='submitting';step.startedAt=Date.now();state.reservedUsd+=perSecond*scene.duration*1.5;await save();
      try{const submitted=await adapter.submit(step.input,signal);if(!submitted.request_id)throw Error('request_idがありません');step.requestId=submitted.request_id;step.status='queued';await save();}catch(error){step.status='uncertain';await save();throw error;}
     }
     activeRequest={adapter,step};
@@ -82,7 +94,7 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
    }
    const metadata=mp4Metadata(fs.readFileSync(rawFile));if(!metadata.portrait9x16||!metadata.atLeast720p||(plan.model==='minimax'&&metadata.width<768)||metadata.durationSeconds<scene.duration-.2)throw Error('映像の尺・縦横比・解像度が指定条件を満たしていません');
    let editedRaw=raw;if(plan.lipSync==='voicevox-phoneme'){const sync=renderLipSync({directory,index:scene.index,raw,duration:scene.duration,plan});editedRaw=sync.file;step.lipSync=sync.report;await save();}
-   const out='scene-'+scene.index+'.mp4';edit.scene({raw:editedRaw,audio:'narration-'+scene.index+'.wav',title:scene.title,lines:step.lines,duration:scene.duration,index:scene.index,output:out});parts.push(out);step.status='edited';await save();
+   const out='scene-'+scene.index+'.mp4';edit.scene({raw:editedRaw,audio:'narration-'+scene.index+'.wav',title:scene.title,lines:step.lines,duration:scene.duration,index:scene.index,output:out,nativeAudio:plan.nativeAudio});parts.push(out);step.status='edited';await save();
   }
   edit.hook({image:'composite-1.png',text:plan.hook});edit.finish({parts:['hook.mp4',...parts],bgm:plan.bgm});edit.thumbnail('review.mp4');
   state.metadata=mp4Metadata(fs.readFileSync(path.join(directory,'review.mp4')));state.reviewSha256=fileHash(path.join(directory,'review.mp4'));state.approvals={};state.status='awaiting_review';await save();report(state,plan,directory);await save();onProgress('VOICEVOX方式の確認用動画完成: '+directory);return {directory,state};
@@ -90,7 +102,7 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
 }
 export function rebuildEdit(directory){
  const stateFile=path.join(directory,'state.json'),state=readJson(stateFile),plan=state.plan,lock=path.join(directory,'worker.lock');const descriptor=fs.openSync(lock,'wx');
- try{const delivered=path.join(directory,'delivery.mp4');if(fs.existsSync(delivered))fs.renameSync(delivered,path.join(directory,'delivery-approved-'+state.reviewSha256.slice(0,12)+'.mp4'));const edit=editor(directory,undefined,plan.model==='minimax'?{width:768,height:1366}:{}),parts=[];for(const scene of plan.scenes){const step=state.scenes[scene.index],raw='raw-'+scene.index+'.mp4',output='scene-'+scene.index+'.mp4';if(!fs.existsSync(path.join(directory,raw)))throw Error('保存済みの映像がありません。編集だけを行うためAPIは呼びません');const synced=plan.lipSync==='voicevox-phoneme'?renderLipSync({directory,index:scene.index,raw,duration:scene.duration,plan}).file:raw;edit.scene({raw:synced,audio:'narration-'+scene.index+'.wav',title:scene.title,lines:step.lines,duration:scene.duration,index:scene.index,output});parts.push(output);}edit.hook({image:'composite-1.png',text:plan.hook});edit.finish({parts:['hook.mp4',...parts],bgm:plan.bgm});edit.thumbnail('review.mp4');state.reviewSha256=fileHash(path.join(directory,'review.mp4'));state.metadata=mp4Metadata(fs.readFileSync(path.join(directory,'review.mp4')));state.approvals={};state.status='awaiting_review';atomic(stateFile,state);report(state,plan,directory);return {directory,state};}finally{fs.closeSync(descriptor);fs.unlinkSync(lock);}
+ try{const delivered=path.join(directory,'delivery.mp4');if(fs.existsSync(delivered))fs.renameSync(delivered,path.join(directory,'delivery-approved-'+state.reviewSha256.slice(0,12)+'.mp4'));const edit=editor(directory,undefined,plan.model==='minimax'?{width:768,height:1366}:{}),parts=[];for(const scene of plan.scenes){const step=state.scenes[scene.index],raw='raw-'+scene.index+'.mp4',output='scene-'+scene.index+'.mp4';if(!fs.existsSync(path.join(directory,raw)))throw Error('保存済みの映像がありません。編集だけを行うためAPIは呼びません');const synced=plan.lipSync==='voicevox-phoneme'?renderLipSync({directory,index:scene.index,raw,duration:scene.duration,plan}).file:raw;edit.scene({raw:synced,audio:'narration-'+scene.index+'.wav',title:scene.title,lines:step.lines,duration:scene.duration,index:scene.index,output,nativeAudio:plan.nativeAudio});parts.push(output);}edit.hook({image:'composite-1.png',text:plan.hook});edit.finish({parts:['hook.mp4',...parts],bgm:plan.bgm});edit.thumbnail('review.mp4');state.reviewSha256=fileHash(path.join(directory,'review.mp4'));state.metadata=mp4Metadata(fs.readFileSync(path.join(directory,'review.mp4')));state.approvals={};state.status='awaiting_review';atomic(stateFile,state);report(state,plan,directory);return {directory,state};}finally{fs.closeSync(descriptor);fs.unlinkSync(lock);}
 }
 export async function main(args=process.argv.slice(2)){
  const get=flag=>{const i=args.indexOf(flag);return i<0?undefined:args[i+1];};

@@ -735,6 +735,7 @@ class AdminStore {
 }
 
 const store = new AdminStore();
+if (typeof window !== "undefined") window.store = store;
 
 async function companyLedgerRequest(path = "", method = "GET", body) {
   const user = window.GoenFirebase?.auth?.currentUser;
@@ -1956,6 +1957,18 @@ function setupEventListeners() {
           return;
         }
       }
+      if (reference?.saveCheckinSettings) {
+        submitStatus.textContent = "チェックイン有効化設定を保存しています…";
+        try {
+          await reference.saveCheckinSettings(savedId, formData);
+        } catch (error) {
+          renderAll();
+          submitStatus.textContent = "チェックイン設定を保存できませんでした。 " + error.message;
+          const syncEl = document.getElementById("company-checkin-sync-status");
+          if (syncEl) syncEl.textContent = "⚠️ " + error.message;
+          return;
+        }
+      }
       closeCompanyModal();
       renderAll();
 
@@ -2282,6 +2295,22 @@ function copyPartnerInviteUrl(companyId, copyMode = "message") {
     localStorage.setItem("goen_girl_partner_db", JSON.stringify(partnerDb));
   }
 
+  // 別端末（店舗スマホ・PC）からも同じURLでログインできるようサーバー台帳へ同期
+  try {
+    fetch("/.netlify/functions/partner-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        shopId: companyId,
+        shopName: shop.info.name || companyId,
+        character: shop.info.character || "",
+        characterImg: shop.info.characterImg || "",
+        status: shop.info.status || "契約中",
+        token: shop.info.token
+      })
+    }).catch(() => {});
+  } catch (_) {}
+
   const origin = window.location.origin;
   const path = window.location.pathname.replace(/\/admin\/(index\.html)?$/, '') || '';
   const loginGateUrl = `${origin}${path}/partner/`;
@@ -2327,6 +2356,30 @@ function copyPartnerInviteUrl(companyId, copyMode = "message") {
     prompt("以下のご案内文をコピーしてお送りください：", textToCopy);
   }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    const db = JSON.parse(localStorage.getItem("goen_girl_partner_db") || "{}");
+    if (!db || typeof db !== "object") return;
+    for (const shopId of Object.keys(db)) {
+      const shop = db[shopId];
+      if (shop?.info?.token) {
+        fetch("/.netlify/functions/partner-auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            shopId,
+            shopName: shop.info.name || shopId,
+            character: shop.info.character || "",
+            characterImg: shop.info.characterImg || "",
+            status: shop.info.status || "契約中",
+            token: shop.info.token
+          })
+        }).catch(() => {});
+      }
+    }
+  } catch (_) {}
+});
 window.copyPartnerInviteUrl = copyPartnerInviteUrl;
 
 function editCompany(id) {

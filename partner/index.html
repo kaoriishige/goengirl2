@@ -226,7 +226,7 @@
           <div class="partner-first-actions-head">
             <div><span class="partner-eyebrow">はじめての方はここから</span><h2>動画制作は、次の2つのステップだけです</h2></div>
           </div>
-          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px;">
             <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #0284c7; background: #f0f9ff; text-align: left; padding: 20px 22px; cursor: pointer; border-radius: 12px; transition: transform 0.2s, box-shadow 0.2s;">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
                 <span style="background: #0284c7; color: #fff; font-size: 16px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">①</span>
@@ -311,11 +311,11 @@
             <span class="badge badge-info" id="supply-chain-overall-badge">納品完了・稼働中</span>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px;">
+          <div class="supply-chain-grid">
             <!-- 1. パネルデザイン承認カード -->
             <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
               <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
                   <strong style="font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
                     <span>🪧</span> 等身大 / 卓上パネル製作
                   </strong>
@@ -344,7 +344,7 @@
             <!-- 2. グッズ製造＆地域就労支援施設包装ステータスカード -->
             <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
               <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
                   <strong style="font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
                     <span>🛍️</span> 公式グッズ 地域就労支援施設での包装
                   </strong>
@@ -1133,6 +1133,7 @@
   <script src="js/partner_goen_network.js?v=20261026_video_fix_v9"></script>
   <script src="js/partner_self_network_listing.js?v=20261026_video_fix_v9"></script>
   <script src="js/partner_spots_list.js?v=20261102_durable_media"></script>
+  <script src="js/partner_token_bootstrap.js?v=20261117_fix_v3"></script>
   <script src="partner.js?v=production-photo-upload"></script>
   <script>
   (function purgeObsoletePartnerSpots() {

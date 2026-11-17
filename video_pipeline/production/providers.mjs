@@ -1,6 +1,6 @@
 import {createFalClient} from '@fal-ai/client';
 import {MODELS as legacyModels,livePricing as legacyPricing,verifySchemas as legacySchemas,createAdapter as legacyAdapter} from '../fal_compare/models.mjs';
-export const DEFAULT_MODEL='minimax';
+export const DEFAULT_MODEL='seedance';
 export const MINIMAX_ENDPOINT='minimax/h3-max-turbo/image-to-video';
 export const MODELS={...legacyModels,minimax:{name:'MiniMax H3 Max Turbo',endpoint:MINIMAX_ENDPOINT,file:'minimax_h3_max_turbo.mp4',durations:[5,10],width:768,height:1366,resolution:'768P'}};
 export async function minimaxPricing(fetcher=fetch,date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'})){

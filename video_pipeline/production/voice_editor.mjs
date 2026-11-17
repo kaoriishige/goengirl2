@@ -14,9 +14,13 @@ export function editor(directory,ffmpeg=findFfmpeg(),{width=720,height=1280}={})
    lines.forEach((line,index)=>{args.push('-i',line.file);filters.push(`[${index}:a]aformat=sample_rates=48000:channel_layouts=mono,adelay=${Math.round(current*1000)}:all=1[a${index}]`);inputs.push(`[a${index}]`);line.startSeconds=current;line.endSeconds=current+line.durationSeconds;current=line.endSeconds+.12;});
    filters.push(inputs.join('')+`amix=inputs=${lines.length}:duration=longest:normalize=0[out]`);run([...args,'-filter_complex',filters.join(';'),'-map','[out]','-c:a','pcm_s16le','-ar','48000','-ac','1',output]);return current-.12;
   },
-  scene({raw,audio,title,lines,duration,index,output}){
+  scene({raw,audio,title,lines,duration,index,output,nativeAudio=false}){
    const filters=[normalize,label('title-'+index+'.txt',title,'55',32)];
    lines.forEach((line,i)=>filters.push(label(`sub-${index}-${i}.txt`,line.characterName+'：'+line.text,'h-th-65',28)+`:enable='between(t,${line.startSeconds.toFixed(3)},${line.endSeconds.toFixed(3)})'`));
+   if(nativeAudio){
+    run(['-i',raw,'-map','0:v:0','-map','0:a:0?','-vf',filters.join(','),'-t',String(duration),'-c:v','libx264','-preset','fast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-movflags','+faststart',output]);
+    return;
+   }
    // Never map the video generator's audio. The only audio input is the VOICEVOX WAV.
    run(['-i',raw,'-i',audio,'-map','0:v:0','-map','1:a:0','-vf',filters.join(','),'-af','apad','-t',String(duration),'-c:v','libx264','-preset','fast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-movflags','+faststart',output]);
   },

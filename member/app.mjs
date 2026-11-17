@@ -116,7 +116,8 @@ async function refreshRewards() {
   for (const stamp of data.stamps || []) {
    const wallpaper = stamp.wallpaper;
    if (!wallpaper || typeof wallpaper.url !== "string" ||
-       !wallpaper.url.startsWith("https://goengirl.com/assets/")) continue;
+       (!wallpaper.url.startsWith("https://goengirl.com/assets/") &&
+        !wallpaper.url.startsWith("https://goengirl.com/api/store-wallpaper"))) continue;
    const name = wallpaper.name || "店舗キャラクター";
    const link = el("a", undefined, { class: "character-button", href: wallpaper.url, target: "_blank", rel: "noopener" });
    link.append(el("img", undefined, { src: wallpaper.url, alt: name, loading: "lazy" }),
@@ -311,23 +312,249 @@ $("#talk-form").onsubmit=async e=>{
  catch(err){notice(err.message);if(err.code==="talk_limit")$("#talk-upgrade").hidden=false;}
  finally{talkBusy=false;$("#talk-send").disabled=false;}
 };
-function renderAlarms(){const box=$("#alarm-list");box.replaceChildren();if(!state){box.append(el("p","LINEで無料登録・ログインするとアラームを登録できます。",{class:"hint"}));return;}
- for(const [index,a]of state.alarms.entries()){const row=el("article",undefined,{class:"alarm-row"}),info=el("div",undefined,{class:"alarm-info"}),available=index<state.alarmLimit;info.append(el("div",a.label),el("small",a.character+(available?"":" ／ 現在のプラン上限外")));
+const ALARM_SCENES={morning:"① 朝おはよう",notice:"② お時間お知らせ",night:"③ 夜おつかれさま"};
+const ALARM_SCRIPTS={
+ "狩野みるく":{
+  morning:"おはよーっ！朝だよ！今日も素敵なご縁が見つかりますように！いってらっしゃい！",
+  notice:"ねえねえ、時間だよ！そろそろ準備しよっか！",
+  night:"今日もおつかれさま！ゆっくり休んで、また明日も楽しもうね！"
+ },
+ "那須乃つつじ":{
+  morning:"おはようございます。心地よい朝ですね。今日も穏やかで素敵な一日になりますように。",
+  notice:"お時間になりましたわ。焦らず、ゆっくりまいりましょうね。",
+  night:"今日も一日おつかれさまでした。温かい気持ちでお休みくださいね。"
+ },
+ "大俵ちか":{
+  morning:"おはよう！新しい一日の始まりだ！今日も全力で駆け抜けよう！",
+  notice:"時間だぞ！次の予定へ向けて、気合を入れていこう！",
+  night:"今日もよく頑張ったな！しっかり休んで明日に備えよう！"
+ }
+};
+const ALARM_REPEATS={daily:"毎日",weekdays:"平日のみ",weekends:"土日のみ",once:"1回のみ"};
+let alarmVoices={},activeAlarmAudio=null,alarmAudioCtx=null,alarmLoopTimer=null,alarmWakeLock=null,activeRingingAlarm=null,snoozedAlarms=[];
+function getAlarmAudioContext(){
+ const Ctx=window.AudioContext||window.webkitAudioContext;
+ if(!Ctx)return null;
+ if(!alarmAudioCtx||alarmAudioCtx.state==="closed")alarmAudioCtx=new Ctx();
+ return alarmAudioCtx;
+}
+function unlockAlarmPlayback(){
+ try{
+  const ctx=getAlarmAudioContext();
+  if(ctx){
+   if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+   const buf=ctx.createBuffer(1,1,22050),src=ctx.createBufferSource();
+   src.buffer=buf;src.connect(ctx.destination);src.start(0);
+  }
+ }catch(_){}
+}
+async function syncWakeLock(){
+ const wantLock=alarmEnabled&&Boolean($("#alarm-wakelock")?.checked);
+ const st=$("#alarm-wakelock-status");
+ if(!wantLock){
+  if(alarmWakeLock){try{await alarmWakeLock.release();}catch(_){}alarmWakeLock=null;}
+  if(st)st.textContent="";
+  return;
+ }
+ if(!("wakeLock"in navigator)){
+  if(st)st.textContent="※ このブラウザーは画面スリープ防止に非対応です。端末側の画面消灯設定を長めにしてください。";
+  return;
+ }
+ if(document.hidden||alarmWakeLock)return;
+ try{
+  alarmWakeLock=await navigator.wakeLock.request("screen");
+  alarmWakeLock.addEventListener("release",()=>{alarmWakeLock=null;});
+  if(st)st.textContent="🌙 スリープ防止（枕元モード）作動中：画面を開いたままお待ちください。";
+ }catch(_){
+  if(st)st.textContent="※ 画面スリープ防止を取得できませんでした（省電力モード時は無効になる場合があります）。";
+ }
+}
+function getAlarmVolume(){
+ const raw=$("#alarm-volume")?.value ?? localStorage.getItem("goen_alarm_volume") ?? "80";
+ const n=Math.max(0,Math.min(100,Number(raw)||80));
+ return n/100;
+}
+function initAlarmVolume(){
+ const slider=$("#alarm-volume"),lbl=$("#alarm-volume-label");
+ if(!slider)return;
+ try{const saved=localStorage.getItem("goen_alarm_volume");if(saved!==null)slider.value=saved;}catch{}
+ if(lbl)lbl.textContent=slider.value+"%";
+ slider.oninput=()=>{if(lbl)lbl.textContent=slider.value+"%";try{localStorage.setItem("goen_alarm_volume",slider.value);}catch{}if(activeAlarmAudio)activeAlarmAudio.volume=getAlarmVolume();};
+}
+function findAlarmVoice(character,scene){
+ return alarmVoices[`${character}::${scene||"morning"}`]||alarmVoices[character]||null;
+}
+async function loadAlarmVoices(){
+ try{
+  const r=await fetch("/.netlify/functions/alarm-voices",{cache:"no-store"});
+  if(r.ok){const j=await r.json();if(j&&j.ok&&j.voices)alarmVoices=j.voices;}
+ }catch(_){}
+ updateAlarmCharacterUI();
+}
+function updateAlarmCharacterUI(){
+ const sel=$("#alarm-character"),sceneSel=$("#alarm-scene"),st=$("#alarm-voice-status");
+ if(!sel)return;
+ const ch=sel.value||"狩野みるく",scene=sceneSel?.value||"morning";
+ const charObj=CHARACTERS.find(c=>c.name===ch)||CHARACTERS[0];
+ if($("#alarm-char-img")&&charObj)$("#alarm-char-img").src=charObj.image;
+ if($("#alarm-char-name"))$("#alarm-char-name").textContent=ch;
+ const script=(ALARM_SCRIPTS[ch]&&ALARM_SCRIPTS[ch][scene])||"今日も素敵な一日を。";
+ if($("#alarm-char-script"))$("#alarm-char-script").textContent=`「${script}」`;
+ const isPaid=Boolean(state&&state.plan!=="free");
+ const customInput=$("#alarm-custom-text"),customHint=$("#alarm-custom-hint");
+ if(customInput){
+  customInput.disabled=!isPaid;
+  if(!isPaid)customInput.value="";
+ }
+ if(customHint){
+  customHint.textContent=isPaid?"入力すると、登録したオリジナルセリフで起こします（空欄なら上のシーン音声が鳴ります）。":"※ 無料会員は上の3シーンから選択できます。有料会員（ご縁メイト・アンバサダー）で好きな起こしセリフを自由に入力できます。";
+ }
+ if(st){
+  const v=findAlarmVoice(ch,scene);
+  st.textContent=v?`🎙️ ${ch}（${ALARM_SCENES[scene]}）：声優ボイス登録済み（${v.voiceActor||"担当声優"}）`:`🔊 ${ch}（${ALARM_SCENES[scene]}）：声優ボイス準備中（チャイム＋読み上げ音声で鳴動します）`;
+ }
+}
+function stopAlarmAudio(){
+ if(alarmLoopTimer){clearTimeout(alarmLoopTimer);alarmLoopTimer=null;}
+ if(activeAlarmAudio){try{activeAlarmAudio.pause();activeAlarmAudio.currentTime=0;}catch(_){}activeAlarmAudio=null;}
+ if("speechSynthesis"in window)try{speechSynthesis.cancel();}catch(_){}
+ if(navigator.vibrate)try{navigator.vibrate(0);}catch(_){}
+ activeRingingAlarm=null;
+ const stopBtn=$("#alarm-stop");if(stopBtn)stopBtn.hidden=true;
+ const dlg=$("#alarm-ring-dialog");if(dlg&&dlg.open)try{dlg.close();}catch(_){dlg.removeAttribute("open");}
+}
+function playGentleChime(){
+ try{
+  const vol=getAlarmVolume();if(vol<=0)return;
+  const ctx=getAlarmAudioContext();if(!ctx)return;
+  if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  const now=ctx.currentTime;
+  [523.25,659.25,783.99].forEach((freq,i)=>{
+   const osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="sine";osc.frequency.value=freq;
+   gain.gain.setValueAtTime(0.001,now+i*0.14);
+   gain.gain.exponentialRampToValueAtTime(0.18*vol,now+i*0.14+0.03);
+   gain.gain.exponentialRampToValueAtTime(0.0001,now+i*0.14+0.45);
+   osc.connect(gain);gain.connect(ctx.destination);
+   osc.start(now+i*0.14);osc.stop(now+i*0.14+0.46);
+  });
+ }catch(_){}
+}
+function openAlarmRingModal(alarm,scriptText){
+ const dlg=$("#alarm-ring-dialog");
+ if(!dlg||!alarm)return;
+ activeRingingAlarm=alarm;
+ const charObj=CHARACTERS.find(c=>c.name===alarm.character)||CHARACTERS[0];
+ if($("#alarm-ring-time"))$("#alarm-ring-time").textContent=alarm.time||"";
+ if($("#alarm-ring-title"))$("#alarm-ring-title").textContent=alarm.label||"ご縁アラーム";
+ if($("#alarm-ring-char"))$("#alarm-ring-char").textContent=alarm.character||"";
+ if($("#alarm-ring-img")&&charObj)$("#alarm-ring-img").src=charObj.image;
+ if($("#alarm-ring-script"))$("#alarm-ring-script").textContent=scriptText?`「${scriptText}」`:"";
+ if(!dlg.open){
+  try{dlg.showModal();}catch(_){dlg.setAttribute("open","");}
+ }
+}
+function playAlarmVoice(character,scene,customText,fallbackLabel,opts={}){
+ stopAlarmAudio();
+ const isLoop=Boolean(opts.loop);
+ const startedAt=Date.now();
+ const scriptText=customText||((ALARM_SCRIPTS[character]&&ALARM_SCRIPTS[character][scene])||((fallbackLabel||"ご縁アラーム")+"の時間です。今日も素敵な一日を。"));
+ if(opts.alarm)openAlarmRingModal(opts.alarm,scriptText);
+ const runCycle=()=>{
+  if(isLoop&&Date.now()-startedAt>300000){stopAlarmAudio();return;}
+  const vol=getAlarmVolume();
+  if(navigator.vibrate)try{navigator.vibrate([300,150,300]);}catch(_){}
+  const stopBtn=$("#alarm-stop");if(stopBtn)stopBtn.hidden=false;
+  const scheduleNext=(delay)=>{
+   if(!isLoop)return;
+   alarmLoopTimer=setTimeout(runCycle,delay);
+  };
+  if(customText){
+   playGentleChime();
+   speak(customText,vol,()=>scheduleNext(2000));
+   if(!isLoop&&!opts.alarm)setTimeout(()=>{if(!activeAlarmAudio&&stopBtn)stopBtn.hidden=true;},4500);
+   return;
+  }
+  const v=findAlarmVoice(character,scene);
+  if(v&&v.audioUrl){
+   const audio=new Audio(v.audioUrl);
+   audio.volume=vol;
+   activeAlarmAudio=audio;
+   audio.onended=()=>{activeAlarmAudio=null;if(isLoop){scheduleNext(1500);}else if(!opts.alarm&&stopBtn){stopBtn.hidden=true;}};
+   audio.onerror=()=>{activeAlarmAudio=null;playGentleChime();speak(scriptText,vol,()=>scheduleNext(2000));};
+   audio.play().catch(()=>{activeAlarmAudio=null;playGentleChime();speak(scriptText,vol,()=>scheduleNext(2000));});
+   return;
+  }
+  playGentleChime();
+  speak(scriptText,vol,()=>scheduleNext(2000));
+  if(!isLoop&&!opts.alarm)setTimeout(()=>{if(!activeAlarmAudio&&stopBtn)stopBtn.hidden=true;},4500);
+ };
+ runCycle();
+}
+function renderAlarms(){const box=$("#alarm-list");box.replaceChildren();updateAlarmCharacterUI();if(!state){box.append(el("p","LINEで無料登録・ログインするとアラームを登録できます。",{class:"hint"}));return;}
+ for(const [index,a]of state.alarms.entries()){const row=el("article",undefined,{class:"alarm-row"}),info=el("div",undefined,{class:"alarm-info"}),available=index<state.alarmLimit,sc=a.scene||"morning",rep=ALARM_REPEATS[a.repeat||"daily"]||"毎日",hasVoice=!a.customText&&Boolean(findAlarmVoice(a.character,sc));const sub=a.character+" ／ "+rep+(a.loop!==false?" 🔁":"")+" ／ "+(a.customText?"✍️オリジナルセリフ":(ALARM_SCENES[sc]||"朝おはよう")+(hasVoice?" 🎙️声優ボイス":" 🔊準備中"))+(available?"":" ／ 現在のプラン上限外");info.append(el("div",a.label),el("small",sub));
+ const preview=el("button","▶",{type:"button",class:"secondary",title:"このアラームの音声を試す"});preview.onclick=()=>{unlockAlarmPlayback();playAlarmVoice(a.character,sc,a.customText,a.label,{loop:false,alarm:a});};
  const toggle=el("button",a.enabled&&available?"ON":"OFF",{type:"button",class:"secondary"});toggle.disabled=!available;toggle.onclick=()=>alarmAction(async()=>applyState(await request("/alarms",{method:"POST",body:{...a,enabled:!a.enabled}})));
  const remove=el("button","削除",{type:"button",class:"secondary"});remove.onclick=()=>alarmAction(async()=>applyState(await request("/alarms/"+encodeURIComponent(a.id),{method:"DELETE"})));
- row.append(el("strong",a.time),info,toggle,remove);box.append(row);
+ row.append(el("strong",a.time),info,preview,toggle,remove);box.append(row);
  }}
 async function alarmAction(fn){try{await fn();notice("");}catch(e){notice(e.message);if(e.code==="alarm_limit")$("#alarm-upgrade").hidden=false;}}
-$("#alarm-form").onsubmit=e=>{e.preventDefault();alarmAction(async()=>{const result=await request("/alarms",{method:"POST",body:{id:crypto.randomUUID(),time:$("#alarm-time").value,label:$("#alarm-label").value,character:$("#alarm-character").value,enabled:true}});applyState(result);$("#alarm-label").value="";});};
-function speak(text){if(!("speechSynthesis"in window)){notice("この端末では読み上げが利用できません。");return;}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ja-JP";speechSynthesis.speak(utterance);}
-$("#alarm-test").onclick=()=>speak("ご縁アラームです。今日も素敵な一日を。");
-$("#alarm-enable").onclick=()=>{alarmEnabled=!alarmEnabled;$("#alarm-active").textContent=alarmEnabled?"この画面を開いている間、登録した時刻に読み上げます。":"アラームは無効です。";$("#alarm-enable").textContent=alarmEnabled?"アラームを無効にする":"この画面でアラームを有効にする";};
-setInterval(()=>{
+$("#alarm-form").onsubmit=e=>{e.preventDefault();unlockAlarmPlayback();alarmAction(async()=>{const customText=state&&state.plan!=="free"?($("#alarm-custom-text")?.value.trim()||""):"";const result=await request("/alarms",{method:"POST",body:{id:crypto.randomUUID(),time:$("#alarm-time").value,label:$("#alarm-label").value,character:$("#alarm-character").value,scene:$("#alarm-scene")?.value||"morning",repeat:$("#alarm-repeat")?.value||"daily",loop:$("#alarm-loop")?$("#alarm-loop").checked:true,customText,enabled:true}});applyState(result);$("#alarm-label").value="";if($("#alarm-custom-text"))$("#alarm-custom-text").value="";});};
+function speak(text,vol=getAlarmVolume(),onDone){if(!("speechSynthesis"in window)){notice("この端末では読み上げが利用できません。");if(onDone)onDone();return;}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ja-JP";utterance.volume=vol;if(onDone)utterance.onend=onDone;speechSynthesis.speak(utterance);}
+$("#alarm-test").onclick=()=>{unlockAlarmPlayback();const ch=$("#alarm-character")?.value||"狩野みるく",sc=$("#alarm-scene")?.value||"morning",ct=state&&state.plan!=="free"?($("#alarm-custom-text")?.value.trim()||""):"";playAlarmVoice(ch,sc,ct,"音声テスト",{loop:false,alarm:{time:"テスト",label:$("#alarm-label")?.value.trim()||"音声テスト",character:ch,scene:sc,customText:ct}});};
+if($("#alarm-stop"))$("#alarm-stop").onclick=stopAlarmAudio;
+if($("#alarm-ring-stop"))$("#alarm-ring-stop").onclick=stopAlarmAudio;
+if($("#alarm-ring-snooze"))$("#alarm-ring-snooze").onclick=()=>{
+ const base=activeRingingAlarm;
+ stopAlarmAudio();
+ if(!base)return;
+ const target=new Date(Date.now()+5*60000);
+ const hhmm=String(target.getHours()).padStart(2,"0")+":"+String(target.getMinutes()).padStart(2,"0");
+ snoozedAlarms.push({...base,time:hhmm,snoozed:true});
+ alarmEnabled=true;
+ $("#alarm-active").textContent="この画面を開いている間、登録した時刻に音声でお知らせします。";
+ $("#alarm-enable").textContent="アラームを無効にする";
+ syncWakeLock();
+ notice(`${base.label||"ご縁アラーム"}を5分後（${hhmm}）にスヌーズ通知します。`);
+};
+if($("#alarm-character"))$("#alarm-character").onchange=updateAlarmCharacterUI;
+if($("#alarm-scene"))$("#alarm-scene").onchange=updateAlarmCharacterUI;
+if($("#alarm-wakelock"))$("#alarm-wakelock").onchange=syncWakeLock;
+$("#alarm-enable").onclick=()=>{unlockAlarmPlayback();alarmEnabled=!alarmEnabled;$("#alarm-active").textContent=alarmEnabled?"✅ アラーム待機中：画面を閉じたり電源ボタンでOFF（ロック）にせず、この画面を開いたまま枕元に置いてください。":"アラームは無効です。使うときは上の「この画面でアラームを有効にする」を押してください。";$("#alarm-enable").textContent=alarmEnabled?"アラームを無効にする":"この画面でアラームを有効にする";syncWakeLock();};
+initAlarmVolume();
+loadAlarmVoices();
+function matchesAlarmRepeat(alarm,now){
+ const rep=alarm.repeat||"daily",dow=now.getDay();
+ if(rep==="weekdays")return dow>=1&&dow<=5;
+ if(rep==="weekends")return dow===0||dow===6;
+ return true;
+}
+function checkAlarms(){
  if(!alarmEnabled||!currentUser||!state||document.hidden)return;
  const now=new Date(),time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),day=now.getFullYear()+"-"+now.getMonth()+"-"+now.getDate();
- for(const a of state.alarms.slice(0,state.alarmLimit)){const key=day+":"+a.id+":"+time;if(a.enabled&&a.time===time&&!sounded.has(key)){sounded.add(key);speak(a.label+"の時間です。今日も素敵な一日を。");notice(a.label+"の時間です。");}}
+ for(let i=snoozedAlarms.length-1;i>=0;i--){
+  const s=snoozedAlarms[i];
+  if(s.time===time){
+   snoozedAlarms.splice(i,1);
+   playAlarmVoice(s.character,s.scene||"morning",s.customText,s.label,{loop:s.loop!==false,alarm:s});
+   notice((s.label||"ご縁アラーム")+"（スヌーズ）の時間です。");
+  }
+ }
+ for(const a of state.alarms.slice(0,state.alarmLimit)){
+  const key=day+":"+a.id+":"+time;
+  if(a.enabled&&a.time===time&&matchesAlarmRepeat(a,now)&&!sounded.has(key)){
+   sounded.add(key);
+   playAlarmVoice(a.character,a.scene||"morning",a.customText,a.label,{loop:a.loop!==false,alarm:a});
+   notice(a.label+"の時間です。");
+   if(a.repeat==="once"){
+    request("/alarms",{method:"POST",body:{...a,enabled:false}}).then(applyState).catch(()=>{});
+   }
+  }
+ }
  if(sounded.size>200)sounded.clear();
-},15000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncWakeLock();checkAlarms();}});
+setInterval(checkAlarms,5000);
 function renderCommunityGate(){const locked=!state||state.plan==="free";$("#community-content").hidden=locked;const box=$("#community-gate");box.replaceChildren();if(locked){const panel=el("div",undefined,{class:"upgrade-banner"});panel.append(el("h2","ご縁仲間との交流を、もっと。"),el("p","ご縁ひろばは、ご縁メイト会員・ご縁アンバサダー会員限定です。"),el("a","会員プランを見る",{href:"#plans",class:"button"}));box.append(panel);}}
 async function loadCommunity(){renderCommunityGate();if(!state||state.plan==="free")return;try{const result=await request("/community"),box=$("#community-posts");box.replaceChildren();if(!result.posts.length)box.append(el("p","まだ投稿はありません。最初のご縁を共有してみましょう。",{class:"hint"}));for(const p of result.posts){const article=el("article",undefined,{class:"community-post"});article.append(el("small",p.author+" ｜ "+new Date(p.createdAt).toLocaleString("ja-JP")),el("p",p.text));box.append(article);}}catch(e){notice(e.message);}}
 $("#community-form").onsubmit=async e=>{e.preventDefault();try{await request("/community",{method:"POST",body:{text:$("#community-text").value,agreed:$("#community-agreed").checked}});$("#community-text").value="";await loadCommunity();}catch(err){notice(err.message);}};
