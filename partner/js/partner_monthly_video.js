@@ -30,14 +30,11 @@ function renderPartnerMonthlyVideoSection() {
 
   // ★ 企業登録データ（adminで登録された担当キャラクター・店舗登録画像）と完全動的連動 ★
   let charName = String(storeInfo.character || "").trim();
-  let charAvatar = String(storeInfo.characterImg || "").trim();
   let costumeName = storeInfo.costume || "店舗制服コラボ衣装";
   const isMidcity = String(storeId).toUpperCase() === "C001";
-
-  // 他店舗に那須ミッドシティホテルのキャラ画像が誤混入しないよう保護し、店舗登録画像APIを最優先参照
-  if (!isMidcity && (!charAvatar || charAvatar.includes("karino-milk.png"))) {
-    charAvatar = `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
-  }
+  let charAvatar = (typeof window.resolvePartnerCharacterImage === "function")
+    ? window.resolvePartnerCharacterImage(storeId, storeInfo)
+    : (isMidcity ? "../assets/karino-milk.png" : `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`);
 
   if (!charName) {
     if (isMidcity) {
@@ -49,12 +46,6 @@ function renderPartnerMonthlyVideoSection() {
     } else {
       charName = "担当ご縁ガール";
     }
-  }
-
-  // アバター画像のフォールバック解決（C001のみ公式立ち絵、他店舗は店舗登録画像APIを優先）
-  if (!charAvatar) {
-    if (isMidcity) charAvatar = "../assets/karino-milk.png";
-    else charAvatar = `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
   }
 
   // 衣装名に含まれる末尾の " 設置中" などをクリーンアップ
@@ -127,9 +118,9 @@ function renderPartnerMonthlyVideoSection() {
     ? window.videoStore.getRequests(storeId) 
     : [];
 
-  const fallbackCharImg = charName.includes("つつじ")
-    ? "../assets/nasuno-tsutsuji.png"
-    : (charName.includes("ちか") ? "../assets/otawara-chika.png" : "../assets/karino-milk.png");
+  const fallbackCharImg = isMidcity
+    ? "../assets/karino-milk.png"
+    : (window.PARTNER_CHAR_PLACEHOLDER_SVG || "");
 
   container.innerHTML = `
     <!-- 専属キャラクター＆専用衣装バナー -->

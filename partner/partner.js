@@ -1263,6 +1263,38 @@ function renderAll() {
 }
 
 // 1. ダッシュボード
+const PARTNER_CHAR_PLACEHOLDER_SVG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e0f2fe"/><circle cx="60" cy="46" r="22" fill="#0284c7"/><path d="M24 104c4-22 20-34 36-34s32 12 36 34" fill="#0284c7"/></svg>'
+);
+
+function resolvePartnerCharacterImage(shopId, shopInfo) {
+  const sid = String(shopId || shopInfo?.id || "").trim().toUpperCase();
+  const isMidcity = sid === "C001";
+  const isValidForShop = (src) => {
+    const s = String(src || "").trim();
+    if (!s) return false;
+    if (!isMidcity && s.includes("karino-milk.png")) return false;
+    return true;
+  };
+  if (isValidForShop(shopInfo?.characterImg)) {
+    return String(shopInfo.characterImg).trim();
+  }
+  try {
+    const adminRaw = localStorage.getItem("goen_girl_admin_db");
+    if (adminRaw) {
+      const adminData = JSON.parse(adminRaw);
+      const comp = (adminData?.companies || []).find((c) => c && String(c.id || "").toUpperCase() === sid);
+      if (comp && isValidForShop(comp.characterImg)) {
+        return String(comp.characterImg).trim();
+      }
+    }
+  } catch (_) {}
+  if (isMidcity) return "../assets/karino-milk.png";
+  return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(sid)}`;
+}
+window.resolvePartnerCharacterImage = resolvePartnerCharacterImage;
+window.PARTNER_CHAR_PLACEHOLDER_SVG = PARTNER_CHAR_PLACEHOLDER_SVG;
+
 function getPartnerTargetVideoMonth(shopId, shopInfo) {
   const now = new Date();
   let year = now.getFullYear();
@@ -1328,14 +1360,10 @@ function renderDashboard() {
   const avatarImg = document.getElementById("hero-char-avatar");
   if (avatarImg) {
     const shopIdStr = String(info.id || partnerStore.currentShopId || "");
-    const rawCharImg = String(info.characterImg || "").trim();
-    const resolvedCharImg = (shopIdStr !== "C001" && (!rawCharImg || rawCharImg.includes("karino-milk.png")))
-      ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopIdStr)}`
-      : (rawCharImg || "../assets/karino-milk.png");
+    const resolvedCharImg = resolvePartnerCharacterImage(shopIdStr, info);
     avatarImg.onerror = function () {
       this.onerror = null;
-      const cn = String(info.character || "");
-      this.src = cn.includes("つつじ") ? "../assets/nasuno-tsutsuji.png" : (cn.includes("ちか") ? "../assets/otawara-chika.png" : "../assets/karino-milk.png");
+      this.src = shopIdStr.toUpperCase() === "C001" ? "../assets/karino-milk.png" : PARTNER_CHAR_PLACEHOLDER_SVG;
     };
     avatarImg.src = resolvedCharImg;
   }
@@ -1542,14 +1570,10 @@ function renderPartnerSupplyChainStatus(shop) {
     panelName.textContent = `${info.character || "担当ご縁ガール"}（${deliveredCostume.title || info.costume || "店舗制服コラボ衣装"}）`;
   } else {
     const shopIdStr = String(info.id || partnerStore.currentShopId || "");
-    const rawCharImg = String(info.characterImg || "").trim();
-    const resolvedPanelImg = (shopIdStr !== "C001" && (!rawCharImg || rawCharImg.includes("karino-milk.png")))
-      ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopIdStr)}`
-      : (rawCharImg || "../assets/karino-milk.png");
+    const resolvedPanelImg = resolvePartnerCharacterImage(shopIdStr, info);
     panelImg.onerror = function () {
       this.onerror = null;
-      const cn = String(info.character || "");
-      this.src = cn.includes("つつじ") ? "../assets/nasuno-tsutsuji.png" : (cn.includes("ちか") ? "../assets/otawara-chika.png" : "../assets/karino-milk.png");
+      this.src = shopIdStr.toUpperCase() === "C001" ? "../assets/karino-milk.png" : PARTNER_CHAR_PLACEHOLDER_SVG;
     };
     panelImg.src = resolvedPanelImg;
     panelName.textContent = `${info.character || "担当ご縁ガール"}（${info.costume || "店舗制服コラボ衣装"}）`;

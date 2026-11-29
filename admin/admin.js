@@ -2483,7 +2483,18 @@ function copyPartnerInviteUrl(companyId, copyMode = "message") {
     localStorage.setItem("goen_girl_partner_db", JSON.stringify(partnerDb));
   }
 
-  // 別端末（店舗スマホ・PC）からも同じURLでログイン＆業種自動連携できるようサーバー台帳へ同期
+  if (company) {
+    if (company.name) shop.info.name = company.name;
+    if (company.address) shop.info.address = company.address;
+    if (company.character) shop.info.character = company.character;
+    if (company.characterImg) shop.info.characterImg = company.characterImg;
+    if (company.plan_industry) shop.info.plan_industry = company.plan_industry;
+    if (company.plan_industry_other !== undefined) shop.info.plan_industry_other = company.plan_industry_other;
+    localStorage.setItem("goen_girl_partner_db", JSON.stringify(partnerDb));
+    syncCompanyOverrideToServer(company, true);
+  }
+
+  // 別端末（店舗スマホ・PC）からも同じURLでログイン＆業種・キャラ画像自動連携できるようサーバー台帳へ同期
   syncPartnerTokenMetadataToServer(companyId, shop.info);
 
   const origin = window.location.origin;

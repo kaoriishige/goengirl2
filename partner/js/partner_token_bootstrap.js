@@ -34,6 +34,10 @@
       };
     }
     const existing = db[shopId] && typeof db[shopId] === "object" ? db[shopId] : {};
+    const incomingInfo = {};
+    for (const [k, v] of Object.entries(shopPayload.info || {})) {
+      if (v !== undefined && v !== null && v !== "") incomingInfo[k] = v;
+    }
     db[shopId] = {
       deliveries: [],
       neighbors: [],
@@ -43,9 +47,9 @@
       ...existing,
       info: {
         ...(existing.info || {}),
-        ...(shopPayload.info || {}),
+        ...incomingInfo,
         id: shopId,
-        token: shopPayload.info?.token
+        token: shopPayload.info?.token || existing.info?.token
       }
     };
     localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(db));
@@ -86,9 +90,13 @@
           if (!resolved || !resolved.shopId || !resolved.shop) return;
           mergeShopRecord(resolved.shopId, resolved.shop);
           if (window.partnerStore && window.partnerStore.data && window.partnerStore.data[resolved.shopId]) {
+            const nonEmpty = {};
+            for (const [k, v] of Object.entries(resolved.shop.info || {})) {
+              if (v !== undefined && v !== null && v !== "") nonEmpty[k] = v;
+            }
             window.partnerStore.data[resolved.shopId].info = {
               ...(window.partnerStore.data[resolved.shopId].info || {}),
-              ...(resolved.shop.info || {}),
+              ...nonEmpty,
               id: resolved.shopId,
               token: resolved.shop.info?.token || urlToken
             };
