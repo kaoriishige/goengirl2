@@ -96,6 +96,11 @@
         <span>紹介企業・提携先一覧（動画選択）</span>
         <span class="nav-badge" id="badge-partner-spots-count" style="background: #0284c7; color: #fff;">0件</span>
       </button>
+      <button class="nav-btn" data-tab="partner-coupon-manage" id="nav-btn-partner-coupon-manage" style="background: rgba(245, 158, 11, 0.12); font-weight: 700; color: #b45309;">
+        <span class="nav-icon" style="font-weight: 800; color: #d97706;">④</span>
+        <span>自店の割引クーポン登録・管理</span>
+        <span class="nav-badge" style="background: #d97706; color: #fff;">複数可</span>
+      </button>
       
 
       <div class="nav-section-label">その他の機能・サポート</div>
@@ -117,20 +122,6 @@
         <span>グッズ現地受取予約</span>
         <span class="nav-badge" id="badge-res-count">0件</span>
       </button>
-
-      <div class="nav-section-label">公式リンク</div>
-      <a class="nav-btn" href="../lp/" target="_blank">
-        <span class="nav-icon">🌐</span>
-        <span>ご縁ガール公式LP ↗</span>
-      </a>
-      <a class="nav-btn" href="../portal/" target="_blank">
-        <span class="nav-icon">🌸</span>
-        <span>公式情報ポータル ↗</span>
-      </a>
-      <a class="nav-btn" href="../touch/" target="_blank">
-        <span class="nav-icon">📲</span>
-        <span>店頭NFC案内ページ ↗</span>
-      </a>
     </nav>
 
     <div class="sidebar-footer">
@@ -273,9 +264,15 @@
         <!-- KPI グリッド -->
         <div class="kpi-grid">
           <div class="kpi-card">
-            <span class="kpi-label" id="kpi-video-month-label">2026年10月度の納品動画 <span>🎬</span></span>
+            <span class="kpi-label" id="kpi-video-month-label">2026年11月度の納品動画 <span>🎬</span></span>
             <div class="kpi-value" id="kpi-video-count">0 <small style="font-size:14px; font-weight:normal;">/ 4本</small></div>
             <span class="kpi-desc" id="kpi-video-month-status">⏳ 納品準備中</span>
+          </div>
+
+          <div class="kpi-card" style="border-left: 4px solid #0284c7;">
+            <span class="kpi-label">年間動画 残り本数（48本契約） <span>🎞️</span></span>
+            <div class="kpi-value" id="kpi-annual-remaining" style="color: #0369a1;">残 48 <small style="font-size:14px; font-weight:normal;">/ 48本</small></div>
+            <span class="kpi-desc" id="kpi-annual-delivered-desc">累計 0本 納品済み（1年間48本）</span>
           </div>
 
           <div class="kpi-card gold">
@@ -383,10 +380,11 @@
             </div>
             <ol style="padding-left: 20px; font-size: 13px; line-height: 1.8; color: var(--text-main);">
               <li style="margin-bottom: 14px;">
-                <strong style="color: #0284c7;">【ステップ①】自店の動画を依頼 ＆ 確認・納品</strong><br>
+                <strong style="color: #0284c7;">【ステップ①】年間48本企画の決定 ＆ 今月分（4本）の動画依頼・確認・納品</strong><br>
                 <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.6;">
-                  ・<strong>自店の動画を依頼：</strong>作りたい動画、自店のURL（公式HP・Google・SNS）画像を入れる。<br>
-                  ・<strong>動画を確認・納品：</strong>完成した動画をチェック・ワンタップ承認・SNS投稿
+                  ・<strong>①-0 年間48本企画（最初に実施）：</strong>自店URLを登録して年間48本の企画を確認・決定。<br>
+                  ・<strong>①-1 自店の動画を依頼：</strong>年間企画をもとに、今月分（4本）の動画制作を依頼。<br>
+                  ・<strong>①-2 動画を確認・納品：</strong>完成した動画をチェック・ワンタップ承認・SNS投稿
                 </div>
               </li>
               <li>
@@ -586,39 +584,42 @@
 
 
       <!-- ===================================================================
-           TAB: ① 自店の動画制作（依頼 ＆ 受取・納品）
+           TAB: ① 自店の動画制作（年間48本企画 → 今月分4本の依頼 ＆ 受取・納品）
            =================================================================== -->
       <section class="tab-pane" id="tab-request">
-        
-        <!-- 【月4本 動画制作枠メーター（残枠・スロット管理）】＋【①-1 依頼】 -->
-        <div style="background: #ffffff; border: 2px solid #0284c7; border-radius: 12px; padding: 20px 22px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(0,0,0,0.05);">
-          <div id="partner-monthly-quota-meter-container" style="margin-bottom: 20px;"></div>
 
-          <!-- 【①-1 依頼】自店の動画を運営へ依頼する（メーター最下部） -->
+        <!-- 🧭 迷わず進める2ステップ案内バー -->
+        <div style="background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+          <div style="font-size: 13px; line-height: 1.6;">
+            <strong style="font-size: 14.5px; color: #7dd3fc;">🎬 自店の動画制作の流れ（2ステップ）</strong><br>
+            <span><strong>STEP 1（最初に実施）</strong> 年間48本の動画企画を決める</span>
+            <span style="margin: 0 6px; color: #7dd3fc;">▶</span>
+            <span><strong>STEP 2（毎月実施）</strong> 年間企画をもとに、1ヶ月分（4本）の動画を依頼・確認・納品する</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="#partner-annual-plan-embedded" style="background: #0284c7; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800;">①-0 年間48本企画</a>
+            <a href="#partner-monthly-video-work-section" style="background: rgba(255,255,255,0.16); color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800;">①-1〜2 今月分4本の依頼・納品へ ↓</a>
+          </div>
+        </div>
+
+        <!-- 【①-0 最初に実施】年間48本動画企画マネージャー（partner_annual_plan.js によって描画） -->
+        <div id="partner-annual-plan-embedded" style="margin-bottom: 24px;"></div>
+
+        <!-- 【①-1 依頼】自店の動画制作を依頼する -->
+        <div id="partner-monthly-video-work-section" style="background: #ffffff; border: 2px solid #0284c7; border-radius: 12px; padding: 20px 22px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(0,0,0,0.05);">
+
+          <!-- 【①-1 依頼】年間企画で決まった今月分（4本）に必要な画像を登録して依頼する -->
           <div class="card" style="margin-bottom: 0; border: 1.5px solid #bae6fd; box-shadow: none;">
             <div class="card-header" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-bottom: 2px solid #bae6fd;">
               <div>
-                <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 2px;">【①-1 依頼】</div>
-                <h2 class="card-title" style="color: #0369a1; font-size: 18px;"><span class="icon">🎬</span> 自店のURL、画像を入れて動画制作を依頼する</h2>
-                <p class="card-subtitle" style="color: #0c4a6e;">公式サイトなどのURLで動画を依頼できます。GO!!縁マップの店舗紹介用に、正面入口写真と紹介文も入力できます。</p>
+                <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 2px;">【①-1 素材登録・制作依頼】</div>
+                <h2 class="card-title" style="color: #0369a1; font-size: 18px;"><span class="icon">📸</span> 年間企画で決まった今月分（4本）の画像を登録して依頼する</h2>
+                <p class="card-subtitle" style="color: #0c4a6e;">上の【①-0 年間48本動画企画】で決まった4本の内容はそのまま引き継がれます。対象の動画を選んで必要な画像を登録してください。</p>
               </div>
-              <span class="badge" style="background: #0284c7; color: #fff; font-size: 12px; padding: 4px 10px;">URL入れるだけ</span>
+              <span class="badge" style="background: #0284c7; color: #fff; font-size: 12px; padding: 4px 10px;">画像を入れるだけ</span>
             </div>
 
-            <div class="alert-box alert-info" style="margin: 16px 20px 20px; font-size: 13.5px; line-height: 1.7;">
-              <div style="font-size: 14.5px; font-weight: 800; color: #0747a6; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                <span>🌐</span> 【作りたい動画、URL、画像を入力で、動画制作 ＆ 紹介企業リストへ自動登録！】
-              </div>
-              運営事務局がURL・画像・メニュー・魅力を確認し、店舗PRショート動画を制作いたします。<br>
-              <div style="margin-top: 8px; padding: 10px 12px; background: #e0f2fe; border: 1.5px solid #38bdf8; border-radius: 6px; color: #0369a1; font-size: 12.5px; line-height: 1.6;">
-                <strong>🤝 【紹介先企業・店舗リストへの自動登録について】</strong><br>
-                ここでご入力いただいた自店URLは、自店PR動画の制作素材として活用されると同時に、<strong>全国の参加企業・店舗が閲覧・推薦できる『紹介先企業・店舗リスト』にも完全自動で登録・掲載</strong>されます。<br>
-                全国の他店舗が「近隣のおすすめ店」として貴店を紹介動画に取り上げてくれるチャンスが広がり、追加の手間や費用なしで相互PR・相互送客が始まります。
-              </div>
-              <span style="color: #64748b; font-size: 12px; display: inline-block; margin-top: 6px;">※細かな要望の記入は不要です。要望を書き込みすぎず、URLを共有いただくだけでスピーディーに制作が進みます。</span>
-            </div>
-
-            <div style="margin: 0 20px 14px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
+            <div style="margin: 14px 20px 14px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('partner-goen-network')" style="font-weight: 700; font-size: 12.5px; border: 1.5px solid #4338ca; color: #4338ca; background: #f5f3ff; padding: 6px 14px; border-radius: 6px; display: flex; align-items: center; gap: 6px; cursor: pointer;">
                 <span>✉️</span> <span>② 紹介先企業・店舗へのご案内・登録はこちら</span> <span>→</span>
               </button>
@@ -627,151 +628,101 @@
               </button>
             </div>
             <form id="form-video-request" style="padding: 0 20px 20px;">
-              <!-- 1〜3. 自店のURL（一度登録したら自動保存・次回以降は入力不要） -->
-              <div style="background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; padding: 16px 18px; margin-bottom: 22px;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-                  <div>
-                    <div style="font-weight: 800; font-size: 15px; color: #0369a1; display: flex; align-items: center; gap: 6px;">
-                      <span>🔗</span> <span>1〜3. 自店のURL（公式HP・Googleページ・SNS）</span>
-                    </div>
-                    <p style="margin: 4px 0 0; font-size: 12.5px; color: #0284c7; font-weight: 700;">
-                      ※一度登録すれば自動保存されるため、次回からは入力不要です。URLが変わるときや、追加するときだけ入力してください。
-                    </p>
-                  </div>
-                  <button type="button" id="btn-toggle-self-url-edit" onclick="toggleSelfUrlEditFields()" style="display: none; background: #ffffff; color: #0284c7; border: 1.5px solid #0284c7; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;">
-                    ✏️ URLを変更・追加する
-                  </button>
+              <!-- 内部連携用（①-0 年間企画の登録URL・決定済み企画内容・③紹介店舗連携を壊さず引き継ぐため非表示保持） -->
+              <div style="display: none;" aria-hidden="true">
+                <div id="self-urls-registered-banner"><div id="self-urls-registered-summary"></div></div>
+                <button type="button" id="btn-toggle-self-url-edit"></button>
+                <div id="self-urls-inputs-container">
+                  <input type="url" id="req-hp-url">
+                  <input type="url" id="req-google-url">
+                  <textarea id="req-sns-url"></textarea>
                 </div>
-
-                <!-- 登録済みURLステータス表示（登録済み時に表示） -->
-                <div id="self-urls-registered-banner" style="display: none; background: #ecfdf5; border: 1.5px solid #6ee7b7; border-radius: 8px; padding: 10px 14px; margin-top: 8px;">
-                  <div style="font-size: 13px; font-weight: 800; color: #047857; margin-bottom: 4px;">
-                    ✅ 自店のURLは登録・保存済みです（このまま入力なしで動画依頼できます）
-                  </div>
-                  <div id="self-urls-registered-summary" style="font-size: 12px; color: #065f46; line-height: 1.6; word-break: break-all;"></div>
-                </div>
-
-                <!-- URL入力欄（未登録時、または「変更・追加する」押下時に展開） -->
-                <div id="self-urls-inputs-container" style="margin-top: 12px;">
-                  <!-- 1. 公式ホームページのURL -->
-                  <div class="form-group" style="margin-bottom: 16px;">
-                    <label class="form-label" style="font-weight: 700; font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
-                      <span>🌐</span> 1. 公式ホームページのURL
-                    </label>
-                    <input type="url" class="form-input" id="req-hp-url" placeholder="例: https://your-shop.com" style="font-size: 13.5px; padding: 10px 12px; background: #fff;">
-                    <small style="color: #64748b; font-size: 11.5px;">貴店の公式サイトやオンラインショップのURL</small>
-                  </div>
-
-                  <!-- 2. GoogleページのURL -->
-                  <div class="form-group" style="margin-bottom: 16px;">
-                    <label class="form-label" style="font-weight: 700; font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 6px;">
-                      <span>📍</span> 2. GoogleページのURL（Googleマップ / ビジネスプロフィール）
-                    </label>
-                    <input type="url" class="form-input" id="req-google-url" placeholder="例: https://maps.app.goo.gl/... または Google検索の店舗ページURL" style="font-size: 13.5px; padding: 10px 12px; background: #fff;">
-                    <small style="color: #64748b; font-size: 11.5px;">GoogleマップやGoogleビジネスプロフィールの店舗ページURL</small>
-                  </div>
-
-                  <!-- 3. SNSのURL -->
-                  <div class="form-group" style="margin-bottom: 4px;">
-                    <label class="form-label" style="font-weight: 700; font-size: 14px; color: #1e293b; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                      <span style="display: flex; align-items: center; gap: 6px;"><span>📱</span> 3. SNSのURL（Instagram / X / TikTok / Facebook等）</span>
-                      <span style="font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px; font-weight: 700;">複数入力可能（改行で入力）</span>
-                    </label>
-                    <textarea class="form-input" id="req-sns-url" rows="2" placeholder="例:&#10;https://instagram.com/your_shop&#10;https://x.com/your_shop" style="font-size: 13.5px; padding: 10px 12px; line-height: 1.5; resize: vertical; background: #fff;"></textarea>
-                    <small style="color: #64748b; font-size: 11.5px;">※複数ある場合は改行してご入力いただけます（Instagram、X、TikTok、Facebook等）</small>
-                  </div>
-                </div>
+                <textarea id="req-video-wish"></textarea>
               </div>
 
-              <!-- 4・5は動画1本分のデータである旨の案内 -->
-              <div style="background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13.5px; font-weight: 800; color: #92400e; display: flex; align-items: center; gap: 8px;">
-                <span>📌</span> <span>下記の、4.5.の入力は動画１本分のデータになります。</span>
-              </div>
+              <!-- 年間企画で決定済みの今月分（4本）セレクター＆必要画像ガイド（partner_annual_plan.js が自動描画） -->
+              <div id="ap-monthly-request-plan-selector" style="margin-bottom: 18px;"></div>
 
-              <!-- 4. 1本ずつ、こんな動画が作りたい（動画の要望・希望テーマ） -->
-              <div class="form-group" style="margin-bottom: 22px; background: #f8fafc; border: 1.5px solid #94a3b8; border-radius: 10px; padding: 16px 18px;">
-                <label class="form-label" style="font-weight: 800; font-size: 15px; color: #0f172a; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
-                  <span style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 18px;">🎯</span> 4. こんな動画が作りたい（動画のテーマ・ご希望）
-                  </span>
-                  <span style="font-size: 11px; background: #0284c7; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700;">最重要！</span>
-                </label>
-                <p style="font-size: 12.5px; color: #475569; margin: 0 0 10px; line-height: 1.6;">
-                  「今回は看板メニューの〇〇を一番アピールしたい」「落ち着いた大人の隠れ家感を出してほしい」「ファミリー向けに元気いっぱいに紹介してほしい」など、作りたい動画のイメージを1本ずつご自由に入力してください。
-                </p>
-                <textarea class="form-input" id="req-video-wish" rows="3" placeholder="例:&#10;・毎朝手打ちしている十割蕎麦の風味と、揚げたてサクサクの天ぷらをメインに紹介してほしい！&#10;・歴史ある古民家の温かい雰囲気と、中庭が見えるくつろぎの空間をアピールしたい！&#10;・キャラクターのセリフで『一度食べたら忘れられないモ〜！』と元気に感動を伝えてほしい！" style="font-size: 13.5px; padding: 12px; line-height: 1.6; resize: vertical; border: 1.5px solid #0284c7; background: #fff;"></textarea>
-              </div>
-
-              <!-- 5. 動画に使う写真（予備も含めて6枚）＋ 各画像へのコメント -->
+              <!-- 動画に使う写真（縦型 9:16・基本4枚＋予備2枚）＋ 各画像へのコメント -->
               <div class="form-group" style="margin-bottom: 24px; background: #f0fdf4; border: 2px solid #22c55e; border-radius: 10px; padding: 18px 20px;">
                 <label class="form-label" style="font-weight: 800; font-size: 15px; color: #14532d; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                   <span style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 20px;">📸</span> 5. 動画に使う画像（予備も含めて6枚）＆ 写真へのコメント
+                    <span style="font-size: 20px;">📸</span> この動画に必要な【縦型 9:16】画像を登録する（基本4枚＋予備2枚）
                   </span>
+                  <span style="font-size: 11.5px; background: #15803d; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 800;">📱 スマホ縦向き 9:16（推奨 900×1600px）</span>
                 </label>
                 <p style="font-size: 12.5px; color: #166534; margin: 0 0 14px; line-height: 1.6;">
-                  作りたい動画の内容や業種に合わせて、動画内で使いたい画像を最大6枚（予備含む）ご自由に指定できます。<br>
-                  各画像に<strong>「何の写真か・伝えたいポイント（例：店舗外観、客室や店内の様子、おすすめ商品・サービス、スタッフや設備など）」</strong>のコメントを添えていただくと、内容に合ったセリフと映像で制作いたします。
+                  ショート動画（縦画面）用として、上で選んだ企画の<strong>【画像1】〜【画像4】</strong>の案内を見ながら<strong>スマホ縦向き（縦型 9:16・推奨 900×1600px）</strong>の写真を登録してください。（画像が足りないスロットは登録済みURLから運営AIが補完します）
                 </p>
 
                 <!-- 6スロットの画像＋コメントグリッド -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;" id="req-images-grid">
                   <!-- スロット1 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
-                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像1】</span><span style="color:#64748b;">1枚目</span>
+                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                      <span>【画像1】<span style="font-size:10.5px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;margin-left:4px;">📱 縦9:16</span></span><span style="color:#64748b;">0〜10秒</span>
                     </div>
+                    <div class="ap-slot-guide" data-guide-slot="1" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:6px 8px;font-size:11.5px;color:#1e3a8a;margin-bottom:8px;line-height:1.45;"></div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="1" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                    <div class="ap-slot-aspect-note" data-aspect-slot="1" style="display:none;font-size:11px;font-weight:700;margin-bottom:6px;line-height:1.4;"></div>
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="1" aria-label="画像1を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="1" placeholder="写真の説明・コメント（例：外観と看板、正面入口など）" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="1" placeholder="写真の説明・コメント（任意）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット2 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
-                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像2】</span><span style="color:#64748b;">2枚目</span>
+                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                      <span>【画像2】<span style="font-size:10.5px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;margin-left:4px;">📱 縦9:16</span></span><span style="color:#64748b;">10〜20秒</span>
                     </div>
+                    <div class="ap-slot-guide" data-guide-slot="2" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:6px 8px;font-size:11.5px;color:#1e3a8a;margin-bottom:8px;line-height:1.45;"></div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="2" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                    <div class="ap-slot-aspect-note" data-aspect-slot="2" style="display:none;font-size:11px;font-weight:700;margin-bottom:6px;line-height:1.4;"></div>
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="2" aria-label="画像2を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="2" placeholder="写真の説明・コメント（例：店内・施設内の雰囲気、客室など）" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="2" placeholder="写真の説明・コメント（任意）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット3 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
-                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像3】</span><span style="color:#64748b;">3枚目</span>
+                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                      <span>【画像3】<span style="font-size:10.5px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;margin-left:4px;">📱 縦9:16</span></span><span style="color:#64748b;">20〜30秒</span>
                     </div>
+                    <div class="ap-slot-guide" data-guide-slot="3" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:6px 8px;font-size:11.5px;color:#1e3a8a;margin-bottom:8px;line-height:1.45;"></div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="3" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                    <div class="ap-slot-aspect-note" data-aspect-slot="3" style="display:none;font-size:11px;font-weight:700;margin-bottom:6px;line-height:1.4;"></div>
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="3" aria-label="画像3を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="3" placeholder="写真の説明・コメント（例：イチオシの商品・メニュー・サービスなど）" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="3" placeholder="写真の説明・コメント（任意）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット4 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
-                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像4】</span><span style="color:#64748b;">4枚目</span>
+                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                      <span>【画像4】<span style="font-size:10.5px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;margin-left:4px;">📱 縦9:16</span></span><span style="color:#64748b;">30〜40秒</span>
                     </div>
+                    <div class="ap-slot-guide" data-guide-slot="4" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:6px 8px;font-size:11.5px;color:#1e3a8a;margin-bottom:8px;line-height:1.45;"></div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="4" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                    <div class="ap-slot-aspect-note" data-aspect-slot="4" style="display:none;font-size:11px;font-weight:700;margin-bottom:6px;line-height:1.4;"></div>
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="4" aria-label="画像4を削除">削除</button>
-                    <input type="text" class="form-input req-image-comment" data-slot="4" placeholder="写真の説明・コメント（例：こだわりの設備・特徴・アピールポイントなど）" style="font-size: 12px; padding: 6px 10px;">
+                    <input type="text" class="form-input req-image-comment" data-slot="4" placeholder="写真の説明・コメント（任意）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット5 -->
                   <div style="background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;">
-                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像5】</span><span style="color:#64748b;">5枚目</span>
+                    <div style="font-size: 12px; font-weight: 800; color: #15803d; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                      <span>【画像5（予備）】<span style="font-size:10.5px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;margin-left:4px;">📱 縦9:16</span></span><span style="color:#64748b;">予備</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="5" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                    <div class="ap-slot-aspect-note" data-aspect-slot="5" style="display:none;font-size:11px;font-weight:700;margin-bottom:6px;line-height:1.4;"></div>
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="5" aria-label="画像5を削除">削除</button>
                     <input type="text" class="form-input req-image-comment" data-slot="5" placeholder="写真の説明・コメント（例：スタッフの笑顔、ご利用案内など）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
 
                   <!-- スロット6 (予備) -->
                   <div style="background: #fff; border: 1.5px dashed #86efac; border-radius: 8px; padding: 12px;">
-                    <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                      <span>【画像6（予備）】</span><span style="color:#64748b;">予備</span>
+                    <div style="font-size: 12px; font-weight: 800; color: #0284c7; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                      <span>【画像6（予備）】<span style="font-size:10.5px;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;margin-left:4px;">📱 縦9:16</span></span><span style="color:#64748b;">予備</span>
                     </div>
                     <input type="file" accept="image/*" class="form-input req-image-file" data-slot="6" style="font-size: 11.5px; padding: 6px; margin-bottom: 6px;">
+                    <div class="ap-slot-aspect-note" data-aspect-slot="6" style="display:none;font-size:11px;font-weight:700;margin-bottom:6px;line-height:1.4;"></div>
                     <button type="button" class="btn btn-secondary btn-sm" data-remove-request-image="6" aria-label="画像6を削除">削除</button>
                     <input type="text" class="form-input req-image-comment" data-slot="6" placeholder="写真の説明・コメント（例：駐車場、周辺環境、追加カットなど）" style="font-size: 12px; padding: 6px 10px;">
                   </div>
@@ -784,13 +735,13 @@
                 <legend>GO!!縁マップに掲載する店舗情報</legend>
                 <p style="font-weight: 700; color: #0369a1; margin-bottom: 6px;">一度登録するだけです。変更する場合は、再度登録してください。</p>
                 <p>マップでお店のマーカーを押すと、店舗紹介ページに表示されます。公開できる情報をご入力ください。</p>
-                <label class="form-label" for="req-map-entrance">店舗の正面入口写真（横4:縦3・必須）</label>
+                <label class="form-label" for="req-map-entrance">店舗の正面入口写真（横16:縦9・必須）</label>
                 <input class="form-input" id="req-map-entrance" type="file" accept="image/jpeg,image/png,image/webp">
-                <small>推奨1600×1200px・10MB以内。入口と看板が入る写真を1枚選んでください。</small>
+                <small>スマホの横サイズ画像（推奨1600×900px・10MB以内）。入口と看板が入る写真を1枚選んでください。</small>
                 <div class="form-group">
                   <label class="form-label" for="req-map-entrance-portrait">店舗の正面入口写真（縦9:16・必須）</label>
                   <input class="form-input" id="req-map-entrance-portrait" type="file" accept="image/jpeg,image/png,image/webp">
-                  <small>推奨900×1600px・10MB以内。入口と看板が入る縦長の写真を1枚選んでください。</small>
+                  <small>スマホの縦サイズ画像（推奨900×1600px・10MB以内）。入口と看板が入る縦長の写真を1枚選んでください。</small>
                 </div>
                 <label class="form-label" for="req-map-description">マップに載せる店舗紹介文</label>
                 <textarea class="form-input" id="req-map-description" rows="3" maxlength="1000" placeholder="お店の特徴やおすすめをご紹介ください。"></textarea>
@@ -815,58 +766,42 @@
           </div>
         </div>
         
-        <!-- 【①-2 確認・納品】完成した動画を確認・納品（チェック・ワンタップ承認・SNS投稿） -->
+        <!-- 【①-2 確認・納品・SNS投稿】今月分の納品動画のみを表示 -->
         <div class="card" style="margin-bottom: 24px; border: 2px solid #0284c7;">
           <div class="card-header" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-bottom: 2px solid #86efac;">
             <div>
-              <div style="font-size: 12px; font-weight: 800; color: #059669; margin-bottom: 2px;">【①-2 確認・納品】</div>
-              <h2 class="card-title" style="color: #065f46; font-size: 18px;"><span class="icon">🎬</span> 今月（2026年10月度）のお届け動画4本をチェック・承認・受け取り</h2>
-              <p class="card-subtitle" style="color: #047857;">AIと運営事務局が制作した今月の動画4本をご確認いただけます。動画を見て問題なければ『ワンタップ承認』を押すだけで受取完了！</p>
+              <div style="font-size: 12px; font-weight: 800; color: #059669; margin-bottom: 2px;">【①-2 今月の納品・SNS投稿】</div>
+              <h2 class="card-title" id="monthly-delivery-section-title" style="color: #065f46; font-size: 18px;"><span class="icon">🎬</span> 今月のお届け動画・SNS投稿</h2>
+              <p class="card-subtitle" style="color: #047857;">今月納品された動画と投稿文・ハッシュタグです。ダウンロード＆コピペして自社SNSへ投稿してください。</p>
             </div>
-            <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px;">今月4本受取</span>
-          </div>
-
-          <!-- SNS AI＆人に選ばれるキャプション・ハッシュタグ納品のご案内 -->
-          <div style="margin: 16px 20px 0; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border: 1.5px solid #7dd3fc; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-size: 24px;">✨</span>
-              <div>
-                <div style="font-size: 13.5px; font-weight: 800; color: #0369a1;">
-                  【動画＋SNS AI ＆ 人に選ばれるキャプション・ハッシュタグもセット納品！】
-                </div>
-                <div style="font-size: 12px; color: #0c4a6e; line-height: 1.5; margin-top: 2px;">
-                  再生数・アルゴリズムに最適化された<strong>キャプション（投稿文）</strong>と<strong>厳選ハッシュタグ</strong>も一緒に納品されます。<br>
-                  <span style="color: #0284c7; font-weight: 700;">🤝 紹介動画の場合は、ハッシュタグに相手の【紹介店舗名】が自動で入り、相互送客・相互認知が加速します！</span>
-                </div>
-              </div>
-            </div>
-            <div style="font-size: 11px; background: #0284c7; color: #fff; padding: 4px 10px; border-radius: 20px; font-weight: 700; white-space: nowrap;">
-              コピペするだけで投稿完了
-            </div>
+            <span class="badge badge-success" style="font-size: 12px; padding: 4px 10px;">今月分</span>
           </div>
 
           <div style="padding: 20px;">
             <div id="partner-monthly-video-container">
               <!-- partner_monthly_video.js によって自動描画されます -->
             </div>
+            <div class="video-delivery-grid" id="video-delivery-container" style="margin-top: 16px;">
+              <!-- 今月分の納品動画・投稿文を1回だけ描画 -->
+            </div>
           </div>
         </div>
 
-        <!-- 【①-3 過去の納品動画・投稿文】 -->
-        <div class="card" style="margin-bottom: 24px;">
+        <!-- 【①-3 過去の納品動画（投稿とは別枠のアーカイブ）】 -->
+        <div class="card" style="margin-bottom: 24px; border: 1.5px solid #cbd5e1;">
           <div class="card-header" style="background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-bottom: 1px solid #cbd5e1;">
             <div>
-              <div style="font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 2px;">【①-3 アーカイブ】</div>
-              <h2 class="card-title" style="color: #1e293b; font-size: 18px;"><span class="icon">📁</span> 過去の納品ショート動画・投稿文一覧</h2>
-              <p class="card-subtitle" style="color: #64748b;">これまで納品・承認された完成動画です。いつでも動画ダウンロードや、SNS AI・人に選ばれる投稿文＆ハッシュタグ（紹介動画には紹介店舗タグ入り）のコピーが可能です。</p>
+              <div style="font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 2px;">【①-3 過去動画アーカイブ】</div>
+              <h2 class="card-title" style="color: #1e293b; font-size: 18px;"><span class="icon">📁</span> 過去の納品動画（先月以前・別枠）</h2>
+              <p class="card-subtitle" style="color: #64748b;">先月以前に納品された過去動画の保管庫です。いつでも再生・ダウンロードできます。</p>
             </div>
             <div style="font-size: 12px; font-weight: 700; color: var(--text-muted);" id="delivery-month-label">
-              過去の納品動画一覧
+              過去動画アーカイブ
             </div>
           </div>
           <div style="padding: 20px;">
-            <div class="video-delivery-grid" id="video-delivery-container">
-              <!-- JavaScriptで動的描画 -->
+            <div class="video-delivery-grid" id="video-past-delivery-container">
+              <!-- 先月以前の過去動画のみを別枠で描画 -->
             </div>
           </div>
         </div>
@@ -1000,6 +935,12 @@
         <!-- Rendered by js/partner_goen_network.js -->
       </section>
 
+      <section class="tab-pane" id="tab-partner-coupon-manage">
+        <!-- Rendered by js/partner_coupon_manage.js -->
+      </section>
+
+      <!-- tab-partner-annual-plan は tab-request（① 自店の動画を依頼・確認・納品）の最上部へ統合されました -->
+
     </main>
   </div>
 
@@ -1121,7 +1062,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js?v=20261026_video_fix_v6"></script>
   <script src="../js/spot_media_store.js?v=20261103_same_origin"></script>
-  <script src="../js/map_entrance_photo.js?v=entrance-portrait"></script>
+  <script src="../js/map_entrance_photo.js?v=20261127_16x9"></script>
 
   <!-- 動画制作統合管理システム＆ご縁ネットワーク スクリプト群 -->
   <script src="../js/goen_cloud_client.js?v=20261026_video_fix_v9"></script>
@@ -1129,12 +1070,14 @@
   <script src="../js/video_engine/provider.js?v=20261026_video_fix_v9"></script>
   <script src="../admin/js/character_binding.js?v=20261026_video_fix_v9"></script>
   <script src="../admin/js/video_constants.js?v=20261026_video_fix_v9"></script>
-  <script src="js/partner_monthly_video.js?v=20261026_video_fix_v9"></script>
+  <script src="js/partner_monthly_video.js?v=20261127_annual48"></script>
   <script src="js/partner_goen_network.js?v=20261026_video_fix_v9"></script>
   <script src="js/partner_self_network_listing.js?v=20261026_video_fix_v9"></script>
   <script src="js/partner_spots_list.js?v=20261102_durable_media"></script>
   <script src="js/partner_token_bootstrap.js?v=20261117_fix_v3"></script>
-  <script src="partner.js?v=production-photo-upload"></script>
+  <script src="partner.js?v=20261128_plan_image_only"></script>
+  <script src="js/partner_coupon_manage.js?v=20261120_coupon_v6"></script>
+  <script src="js/partner_annual_plan.js?v=20261128_gpt6_auth_fix"></script>
   <script>
   (function purgeObsoletePartnerSpots() {
     try {

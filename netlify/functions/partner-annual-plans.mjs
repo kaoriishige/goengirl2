@@ -1,0 +1,1496 @@
+import { getStore, getDeployStore } from "@netlify/blobs";
+
+const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
+const ADMIN_COOKIE = "__Secure-goen_admin";
+
+const SEEDED_TOKENS = {
+  "tok_shop_c001_da63x9dmvfxzljd": {
+    shopId: "C001",
+    shopName: "那須ミッドシティホテル",
+    address: "栃木県那須塩原市大原間西1-10-6",
+    plan_industry: "宿泊施設",
+    plan_industry_other: "",
+    character: "狩野みるく"
+  },
+  "tok_shop_c007_u03df9xmwiz8dc1": {
+    shopId: "C007",
+    shopName: "のんのん屋",
+    address: "栃木県那須塩原市",
+    plan_industry: "飲食店",
+    plan_industry_other: "",
+    character: "ご縁ガール"
+  }
+};
+
+// ハイブリッドモデル構成（品質×速度×料金の最適バランス：GPT-6世代 約15円/店舗・年間48本）
+const MODEL_RESEARCH = "gpt-6.1-terra";   // 3軸Web調査
+const MODEL_STRATEGY = "gpt-6.1-terra";   // オーダーメイドSNS戦略設計＆年間48種類企画設計図（頭脳）
+const MODEL_GENERATE = "gpt-6-luna";      // 48本詳細展開＆個別修正（高速・低コスト）
+
+const ALLOWED_INDUSTRIES = [
+  "飲食店",
+  "小売店",
+  "宿泊施設",
+  "観光施設",
+  "農産物直売所",
+  "神社仏閣",
+  "その他"
+];
+
+const MONTH_SEASONS = {
+  1: "新春・新年のスタート・冬の地域観光や年末年始明け",
+  2: "バレンタイン・真冬のお出かけ・節分・早春",
+  3: "卒業・送別・春休み・春の先取り",
+  4: "桜・新生活・歓迎会・春のお出かけ",
+  5: "ゴールデンウィーク・新緑・母の日・初夏のドライブ",
+  6: "初夏の新緑・あじさい・父の日・爽やかな高原ドライブ",
+  7: "夏休み開始・避暑・夏のレジャー・七夕",
+  8: "お盆・夏祭り・花火・家族旅行・夏の思い出",
+  9: "初秋・敬老の日・シルバーウィーク・秋の先取り",
+  10: "紅葉シーズン開始・秋の味覚・ハロウィン・行楽",
+  11: "晩秋・紅葉クライマックス・冬の準備・忘年会シーズン前",
+  12: "クリスマス・忘年会・冬ギフト・年末年始"
+};
+
+// ============================================================================
+// 「AIにも選ばれ、人にも選ばれる」業種別SNS投稿戦略エンジン
+// ============================================================================
+const INDUSTRY_SNS_STRATEGIES = {
+  "宿泊施設": {
+    headline: "「1〜2ヶ月前に保存・比較する遠方旅行者／出張客」と「今日すぐ行く地元客（朝食・ランチ・宴会）」の2層を完全分離する宿泊特化SNS戦略",
+    audience_structure: "宿泊施設は【①遠方旅行者・出張客（予約検討層＝数週間〜2ヶ月前に保存して比較）】と【②地元住民（泊まらなくても使える朝食・ランチ・レストラン・宴会＝今すぐ行く層）】でSNSの役割がまったく異なります。両者を混ぜず、毎月4本で戦略的に配分します。",
+    ai_selection_rules: "①冒頭3秒で「誰のどんな旅/悩みか」を明示し離脱を防ぐ ②保存率を上げる具体データ（最寄り駅/ICからの分数・駐車場・ベッド/設備・価格目安・周辺観光との回り方）を字幕とキャプションに構造化 ③『地域名×駅名×ホテル×朝食/観光』の固有名詞を一貫させSNS推薦AIとAI検索(GEO)の両方に推薦させる。",
+    human_selection_rules: "予約前の不安（部屋の広さ・清潔感・アクセス・駐車場・食事のリアル）を映像で先回り解消し、『ここなら失敗しない』という安心感と『泊まらなくても行ってみたい』という地元発見を作る。",
+    slots: [
+      { tag: "遠方旅行者・保存＆予約検討", audience: "旅行検討層（1〜2ヶ月前）", angle: "客室・ベッド・館内設備・アクセス・駐車場など『予約前の不安を解消し保存される』宿の決定打" },
+      { tag: "1〜2ヶ月先の季節・周辺観光 先取り", audience: "旅行計画中の遠方客", angle: "1〜2ヶ月先の季節イベント・周辺観光地と組み合わせた『この宿を拠点にするモデル旅（保存必至）』" },
+      { tag: "地元利用・すぐ行く来店", audience: "商圏内の地元住民", angle: "泊まらなくても利用できる朝食・ランチ・レストラン・宴会・会議室など『地元の人が今日行きたくなる驚き』" },
+      { tag: "出張ビジネス・信頼＆口コミ獲得", audience: "ビジネス客・リピーター", angle: "駅近・睡眠の質・Wi-Fi/作業環境・スタッフの気配り・高評価ポイントで『リピート指名』を生む信頼訴求" }
+    ]
+  },
+  "飲食店": {
+    headline: "「今週末・今日すぐ行きたくなる」商圏内リーチ×保存率最大化の飲食店SNS戦略",
+    audience_structure: "飲食店は【①商圏内の今すぐ来店層（ランチ・週末ディナー）】と【②観光・お出かけ時のランチ/グルメ検索層】が中心。シズル感で指を止め、価格・駐車場・席の安心感で来店を決断させます。",
+    ai_selection_rules: "①冒頭3秒で最も食欲をそそる看板料理のアップ・湯気・断面を見せ視聴維持率を最大化 ②『地域名×ジャンル×看板メニュー名×価格帯×駐車場』を字幕・キャプションに明記しAI検索(GEO)と地図検索に拾わせる ③保存される『おすすめ注文・裏ワザ・ランチ情報』を入れる。",
+    human_selection_rules: "初めてでも入りやすい雰囲気（外観・店内・席・駐車場・価格）を先に見せて心理的ハードルを下げ、『ここ行ってみたい』と家族や友人にシェアしたくなる理由を作る。",
+    slots: [
+      { tag: "看板メニュー・シズル直撃", audience: "商圏内・グルメ検索層", angle: "冒頭3秒で食欲を直撃する看板料理・名物メニューの圧倒的魅力と価格の安心感" },
+      { tag: "季節限定・今だけの来店理由", audience: "地元リピーター・新規層", angle: "その月の旬食材・季節限定メニュー・フェアで『今月行かないと損』と思わせる来店動機" },
+      { tag: "利用シーン・入りやすさ安心", audience: "ファミリー・初来店層", angle: "駐車場・席の雰囲気・ランチセット・テイクアウトなど『誰とどう使えるか』の不安解消" },
+      { tag: "こだわり・店主の想い＆常連推し", audience: "ファン化・口コミ層", angle: "仕込みの裏側・地元食材へのこだわり・常連客に愛される隠れ名物で信頼とファンを作る" }
+    ]
+  },
+  "小売店": {
+    headline: "「手土産・ギフト・自分へのご褒美」の想起と保存を狙う小売店SNS戦略",
+    audience_structure: "小売店は【①用途別ギフト・手土産を探す層】と【②地元リピーター・観光客のお土産層】に分かれます。『何を買えば間違いないか』の答えを先に出す投稿が保存されます。",
+    ai_selection_rules: "①冒頭3秒で『〇〇の手土産に迷ったらこれ』など用途を明言して保存率を高める ②商品名・価格・日持ち・ギフト包装の有無を明記しAI検索(GEO)で『地域名＋お土産/ギフト』に選ばれる構造にする。",
+    human_selection_rules: "失敗したくない贈り物選びの不安を解消し、実物のサイズ感・包装・店主の目利きを伝えて来店理由を作る。",
+    slots: [
+      { tag: "鉄板ギフト・手土産保存枠", audience: "贈り物・お土産検討層", angle: "『迷ったらこれ』と保存される定番売れ筋商品と価格・包装の分かりやすさ" },
+      { tag: "季節の歳時記・先取り提案", audience: "季節イベント準備層", angle: "その月のギフト需要（母の日・お中元・季節限定等）に合わせた1ヶ月先取り提案" },
+      { tag: "店主の目利き・品質の裏側", audience: "こだわり派・ファン層", angle: "素材・製法・選び方のコツなど専門店ならではの信頼とストーリー" },
+      { tag: "シーン別・自分ご褒美＆来店案内", audience: "地元客・観光客", angle: "予算別おすすめ・店内の見どころ・アクセス/駐車場など気軽に立ち寄れる導線" }
+    ]
+  },
+  "観光施設": {
+    headline: "「休日のお出かけ先リストに保存される」先取り＆不安解消の観光施設SNS戦略",
+    audience_structure: "観光施設は【①休日・連休のお出かけ先を2週間〜1ヶ月前に探すファミリー/カップル】が主戦場。楽しさだけでなく『所要時間・料金・雨天OK・駐車場』の不安解消が保存と来場を決めます。",
+    ai_selection_rules: "①冒頭3秒で非日常の絶景や体験のピークを見せ完視聴率を上げる ②『地域名×子連れ/デート/雨の日×体験』などの検索語と料金・アクセス・所要時間を構造化しAI検索(GEO)に推薦される設計にする。",
+    human_selection_rules: "『行って後悔しないか・子どもが楽しめるか・混まないか』の不安を先回りして解消し、家族やパートナーにシェアしたくなるモデルコースを見せる。",
+    slots: [
+      { tag: "代表体験・絶景フック枠", audience: "お出かけ先検索層", angle: "冒頭3秒で心を掴む一番の映えスポット・人気体験とワクワク感" },
+      { tag: "1ヶ月先の季節イベント先取り", audience: "連休・季節旅行計画層", angle: "花・紅葉・夏休み・イルミなど『次の休日の予定』として保存される先取り情報" },
+      { tag: "不安解消・モデルコース保存枠", audience: "ファミリー・初来場層", angle: "所要時間・料金・駐車場・子連れ/ペット/雨天対応をまとめた実用保存ガイド" },
+      { tag: "併設グルメ・お土産＆裏楽しみ方", audience: "満足度重視・リピーター", angle: "施設内カフェ・名物グルメ・限定お土産・スタッフおすすめの穴場時間帯" }
+    ]
+  },
+  "農産物直売所": {
+    headline: "「今だけの旬と鮮度＋簡単おいしい食べ方」で週末の買い出しを習慣化する直売所SNS戦略",
+    audience_structure: "直売所は【①週末の買い出しをする地元主婦・ファミリー】と【②ドライブで立ち寄る観光客】の2層。旬の速報と『保存したくなる食べ方レシピ』が最強の武器になります。",
+    ai_selection_rules: "①冒頭3秒で採れたての鮮やかな旬食材を見せ、保存率の高い『おいしい見分け方・簡単食べ方』をセットにする ②『地域名×旬の野菜/果物×直売所』でAI検索(GEO)に強い情報設計にする。",
+    human_selection_rules: "スーパーとの違い（朝採れ鮮度・生産者の顔・価格の魅力）をリアルに伝え、『今週末の朝に行こう』という行動を起こす。",
+    slots: [
+      { tag: "今月の主役・朝採れ旬速報", audience: "地元買い出し・旬好き層", angle: "その月に最も美味しい旬の野菜・果物の鮮度と魅力・おすすめ時間帯" },
+      { tag: "保存必至・おいしい食べ方＆見分け方", audience: "料理をする主婦・ファミリー", angle: "農家さん直伝の『簡単レシピ・鮮度の見分け方』で保存と来店を同時に狙う" },
+      { tag: "生産者の顔・産地のこだわり", audience: "安心安全志向・ファン層", angle: "地元農家の想いや畑の風景で『ここで買いたい』という信頼と応援心理を生む" },
+      { tag: "ドライブ立ち寄り・加工品＆グルメ", audience: "観光客・週末ドライブ層", angle: "手作り惣菜・地元米・ジェラート・お土産など立ち寄りたくなる楽しさ" }
+    ]
+  },
+  "神社仏閣": {
+    headline: "「季節の参拝・御朱印・心整う体験」で保存と共感を生む神社仏閣SNS戦略",
+    audience_structure: "神社仏閣は【①御朱印巡り・パワースポット好きの広域参拝者】と【②年中行事・祈願で訪れる地域住民】の2層。品格を保ちつつ、季節の境内と行事の事前案内で参拝動機を作ります。",
+    ai_selection_rules: "①冒頭3秒で境内の静謐な美しさや限定御朱印を見せ視聴維持率を高める ②ご利益・御朱印の受付時間・駐車場・アクセス・年中行事を正確に記載しAI検索(GEO)に推薦される設計にする。",
+    human_selection_rules: "参拝マナーや初めてでも安心な案内を優しく伝え、心が整う体験・季節の節目に訪れたくなる理由を届ける。",
+    slots: [
+      { tag: "季節の境内・心整う風景枠", audience: "広域参拝者・写真好き層", angle: "その月ならではの境内の自然・花手水・建築美で静かに心を動かす" },
+      { tag: "御朱印・授与品（お守り）案内", audience: "御朱印巡り・縁結び希望層", angle: "月替わり御朱印やお守りの意味・受付案内など保存される実用情報" },
+      { tag: "ご由緒・ご利益・参拝マナー解説", audience: "初参拝者・歴史好き層", angle: "分かりやすい由緒・ご利益・参拝の作法で『一度行ってみたい』安心感を作る" },
+      { tag: "年中行事・祭事の事前案内", audience: "地域住民・ご家族層", angle: "季節の祭事・祈祷（初詣・七五三・厄除け等）の事前案内と駐車場/アクセス" }
+    ]
+  },
+  "その他": {
+    headline: "「AIにも人にも選ばれる」地域密着×保存率最大化のSNS投稿戦略",
+    audience_structure: "商圏内の見込み客と広域からの検索層の両方に対し、『何のプロで・誰のどんな悩みを解決できる店か』を明確に伝え、保存と来店・問い合わせにつなげます。",
+    ai_selection_rules: "①冒頭3秒の強いフックで視聴維持率を上げる ②『地域名×業種×強み×価格/アクセス』を構造化してSNS推薦AIとAI検索(GEO)に認知させる ③保存される実用情報を必ず入れる。",
+    human_selection_rules: "初めての利用に対する不安（料金・雰囲気・利用の流れ）を映像で解消し、信頼感と行動のしやすさを作る。",
+    slots: [
+      { tag: "強み・代表サービス直撃枠", audience: "新規見込み客", angle: "他店との違いが一瞬で伝わる看板商品・代表サービスの圧倒的価値" },
+      { tag: "季節・タイミング別提案枠", audience: "今まさに探している層", angle: "その月の季節ニーズや地域イベントに合わせた『今利用すべき理由』" },
+      { tag: "不安解消・利用ガイド保存枠", audience: "初利用検討層", angle: "料金目安・利用の流れ・アクセス・よくある疑問を解消する保存用ガイド" },
+      { tag: "こだわり・人柄＆信頼獲得枠", audience: "比較検討・リピーター層", angle: "スタッフの想い・実績・お客様の声で『ここに任せたい』と選ばれる信頼訴求" }
+    ]
+  }
+};
+
+function getIndustrySnsStrategy(planIndustry, planIndustryOther = "") {
+  const base = INDUSTRY_SNS_STRATEGIES[planIndustry] || INDUSTRY_SNS_STRATEGIES["その他"];
+  const label = planIndustry === "その他" && planIndustryOther
+    ? `その他（${planIndustryOther}）`
+    : (planIndustry || "その他");
+  return { industry_label: label, ...base };
+}
+
+function getTokenStore() {
+  const production = process.env.CONTEXT === "production";
+  return production
+    ? getStore({ name: "goen-partner-tokens-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-partner-tokens-preview-v1", consistency: "strong" });
+}
+
+function getAnnualPlanStore() {
+  const production = process.env.CONTEXT === "production";
+  return production
+    ? getStore({ name: "goen-partner-annual-plans-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-partner-annual-plans-preview-v1", consistency: "strong" });
+}
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function parseCookies(header) {
+  return Object.fromEntries(
+    String(header || "")
+      .split(";")
+      .map((part) => {
+        const i = part.indexOf("=");
+        return i < 0 ? ["", ""] : [part.slice(0, i).trim(), part.slice(i + 1).trim()];
+      })
+      .filter(([k]) => k)
+  );
+}
+
+function isValidAdminJwt(token) {
+  if (!token) return false;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const payloadJson = Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const claims = JSON.parse(payloadJson);
+    return (
+      claims.email_verified === true &&
+      typeof claims.email === "string" &&
+      claims.email.toLowerCase() === ADMIN_EMAIL &&
+      typeof claims.exp === "number" &&
+      claims.exp > Math.floor(Date.now() / 1000)
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function hasValidAdminAuth(request) {
+  const jar = parseCookies(request.headers.get("cookie"));
+  if (isValidAdminJwt(jar[ADMIN_COOKIE])) return true;
+  const authHeader = String(request.headers.get("authorization") || "");
+  if (/^Bearer\s+/i.test(authHeader)) {
+    return isValidAdminJwt(authHeader.replace(/^Bearer\s+/i, "").trim());
+  }
+  return false;
+}
+
+async function resolveAdminShopContext(request, rawShopId) {
+  if (!hasValidAdminAuth(request)) return null;
+  const cleanShopId = String(rawShopId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  if (!cleanShopId) return null;
+  const seededMatch = Object.values(SEEDED_TOKENS).find((s) => s.shopId === cleanShopId) || null;
+  try {
+    const shopRef = await getTokenStore().get(`shop:${cleanShopId}`, { type: "json" }).catch(() => null);
+    if (shopRef?.token) {
+      const rec = await getTokenStore().get(`token:${shopRef.token}`, { type: "json" }).catch(() => null);
+      if (rec?.shopId) {
+        const info = rec.shop?.info || {};
+        return {
+          shopId: String(rec.shopId),
+          shopName: String(info.name || rec.shopId),
+          address: String(info.address || seededMatch?.address || ""),
+          plan_industry: String(info.plan_industry || seededMatch?.plan_industry || ""),
+          plan_industry_other: String(info.plan_industry_other || seededMatch?.plan_industry_other || ""),
+          character: String(info.character || seededMatch?.character || "ご縁ガール")
+        };
+      }
+    }
+  } catch (_) {}
+  if (seededMatch) return seededMatch;
+  return {
+    shopId: cleanShopId,
+    shopName: cleanShopId,
+    address: "",
+    plan_industry: "",
+    plan_industry_other: "",
+    character: "ご縁ガール"
+  };
+}
+
+async function resolvePartnerToken(token) {
+  const clean = String(token || "").trim();
+  if (!clean || !/^tok_shop_[a-z0-9_]{6,120}$/.test(clean)) return null;
+  const seeded = SEEDED_TOKENS[clean] || null;
+  try {
+    const record = await getTokenStore().get(`token:${clean}`, { type: "json" });
+    if (record && record.shopId) {
+      const info = record.shop?.info || {};
+      return {
+        shopId: String(record.shopId),
+        shopName: String(info.name || record.shopId),
+        address: String(info.address || seeded?.address || ""),
+        plan_industry: String(info.plan_industry || seeded?.plan_industry || ""),
+        plan_industry_other: String(info.plan_industry_other || seeded?.plan_industry_other || ""),
+        character: String(info.character || seeded?.character || "ご縁ガール")
+      };
+    }
+  } catch (_) {}
+  return seeded;
+}
+
+function sanitizeYear(rawYear) {
+  const n = Number(rawYear);
+  if (Number.isInteger(n) && n >= 2025 && n <= 2035) return n;
+  return new Date().getFullYear();
+}
+
+function sanitizeHttpUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    const host = u.hostname.toLowerCase();
+    if (
+      !host ||
+      host === "localhost" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+      host === "::1" ||
+      host === "[::1]"
+    ) {
+      return "";
+    }
+    return u.href.slice(0, 500);
+  } catch (_) {
+    return "";
+  }
+}
+
+function stripHtmlToText(html) {
+  return String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, "\"")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchPublicPageExcerpt(rawUrl) {
+  const safeUrl = sanitizeHttpUrl(rawUrl);
+  if (!safeUrl) return { url: "", ok: false, status: 0, title: "", excerpt: "" };
+  try {
+    const res = await fetch(safeUrl, {
+      method: "GET",
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+        "Accept-Language": "ja,en-US;q=0.9,en;q=0.8"
+      },
+      signal: AbortSignal.timeout(4500)
+    });
+    if (!res.ok) {
+      return { url: safeUrl, ok: false, status: res.status, title: "", excerpt: "" };
+    }
+    const contentType = String(res.headers.get("content-type") || "").toLowerCase();
+    if (contentType && !contentType.includes("text/html") && !contentType.includes("text/plain") && !contentType.includes("application/xhtml")) {
+      return { url: safeUrl, ok: true, status: res.status, title: "", excerpt: "" };
+    }
+    const html = (await res.text()).slice(0, 120000);
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const metaDescMatch = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i);
+    const title = titleMatch ? stripHtmlToText(titleMatch[1]).slice(0, 160) : "";
+    const metaDesc = metaDescMatch ? stripHtmlToText(metaDescMatch[1]).slice(0, 300) : "";
+    const bodyText = stripHtmlToText(html).slice(0, 4000);
+    return {
+      url: safeUrl,
+      ok: true,
+      status: res.status,
+      title,
+      excerpt: [title ? `タイトル: ${title}` : "", metaDesc ? `概要: ${metaDesc}` : "", bodyText].filter(Boolean).join("\n").slice(0, 4500)
+    };
+  } catch (_) {
+    return { url: safeUrl, ok: false, status: 0, title: "", excerpt: "" };
+  }
+}
+
+function sanitizeCustomStrategy(raw, fallbackIndustry, fallbackIndustryOther = "") {
+  const fallback = getIndustrySnsStrategy(fallbackIndustry, fallbackIndustryOther);
+  if (!raw || typeof raw !== "object") return null;
+  const subCategory = String(raw.sub_category || "").trim().slice(0, 80);
+  const uniqueStrengths = String(raw.unique_strengths || "").trim().slice(0, 400);
+  const customerExpectations = String(raw.customer_expectations || "").trim().slice(0, 400);
+  const reasonToChoose = String(raw.reason_to_choose || "").trim().slice(0, 400);
+  const reviewPraise = String(raw.review_praise_points || "").trim().slice(0, 400);
+  const reviewConcerns = String(raw.review_concerns_to_solve || "").trim().slice(0, 400);
+  const headline = String(raw.headline || "").trim().slice(0, 220);
+  const audienceStructure = String(raw.audience_structure || "").trim().slice(0, 500);
+  const aiRules = String(raw.ai_selection_rules || "").trim().slice(0, 500);
+  const humanRules = String(raw.human_selection_rules || "").trim().slice(0, 500);
+  const rawSlots = Array.isArray(raw.slots) ? raw.slots : [];
+  const slots = [0, 1, 2, 3].map((i) => {
+    const s = rawSlots[i] || {};
+    const fb = fallback.slots[i] || fallback.slots[0];
+    return {
+      tag: String(s.tag || fb.tag).trim().slice(0, 50),
+      audience: String(s.audience || fb.audience).trim().slice(0, 60),
+      angle: String(s.angle || fb.angle).trim().slice(0, 220)
+    };
+  });
+  if (!subCategory && !headline && !uniqueStrengths) return null;
+  return {
+    is_custom: true,
+    industry_label: fallback.industry_label,
+    sub_category: subCategory || fallback.industry_label,
+    unique_strengths: uniqueStrengths || "",
+    customer_expectations: customerExpectations || "",
+    reason_to_choose: reasonToChoose || "",
+    review_praise_points: reviewPraise || "",
+    review_concerns_to_solve: reviewConcerns || "",
+    headline: headline || fallback.headline,
+    audience_structure: audienceStructure || fallback.audience_structure,
+    ai_selection_rules: aiRules || fallback.ai_selection_rules,
+    human_selection_rules: humanRules || fallback.human_selection_rules,
+    slots
+  };
+}
+
+function resolveEffectiveStrategy(profile, fallbackIndustry, fallbackIndustryOther = "") {
+  const major = profile?.plan_industry || fallbackIndustry || "その他";
+  const other = profile?.plan_industry_other || fallbackIndustryOther || "";
+  if (profile?.custom_sns_strategy && typeof profile.custom_sns_strategy === "object") {
+    const sanitized = sanitizeCustomStrategy(profile.custom_sns_strategy, major, other);
+    if (sanitized) return sanitized;
+  }
+  return {
+    is_custom: false,
+    sub_category: "",
+    unique_strengths: "",
+    ...getIndustrySnsStrategy(major, other)
+  };
+}
+
+async function runSingleWebResearch(apiKey, promptText, timeoutMs = 23500) {
+  try {
+    const res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL_RESEARCH,
+        reasoning: { effort: "none" },
+        max_tool_calls: 2,
+        max_output_tokens: 1100,
+        tools: [{
+          type: "web_search",
+          search_context_size: "medium",
+          user_location: { type: "approximate", country: "JP" }
+        }],
+        tool_choice: "auto",
+        input: promptText
+      }),
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return "";
+    return extractOpenAiText(data).slice(0, 4800);
+  } catch (_) {
+    return "";
+  }
+}
+
+function sanitizeHttpUrlList(rawList, fallbackSingle = "") {
+  const items = [];
+  if (Array.isArray(rawList)) {
+    for (const v of rawList) items.push(v);
+  } else if (typeof rawList === "string" && rawList.trim()) {
+    for (const line of rawList.split(/\r?\n/)) items.push(line);
+  }
+  if (typeof fallbackSingle === "string" && fallbackSingle.trim()) {
+    for (const line of fallbackSingle.split(/\r?\n/)) items.push(line);
+  }
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const clean = sanitizeHttpUrl(item);
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+      if (out.length >= 6) break;
+    }
+  }
+  return out;
+}
+
+function extractSnsHandles(snsUrls = []) {
+  const handles = [];
+  for (const raw of snsUrls || []) {
+    try {
+      const u = new URL(raw);
+      const host = u.hostname.toLowerCase();
+      const segs = u.pathname.split("/").filter(Boolean);
+      const first = segs[0] ? segs[0].replace(/^@/, "") : "";
+      if (!first || ["p", "reel", "reels", "stories", "explore", "share", "watch", "shorts"].includes(first.toLowerCase())) {
+        continue;
+      }
+      if (host.includes("instagram.com")) {
+        handles.push({ platform: "Instagram", handle: first, url: raw });
+      } else if (host.includes("x.com") || host.includes("twitter.com")) {
+        handles.push({ platform: "X", handle: first, url: raw });
+      } else if (host.includes("tiktok.com")) {
+        handles.push({ platform: "TikTok", handle: first, url: raw });
+      } else if (host.includes("youtube.com")) {
+        handles.push({ platform: "YouTube", handle: first, url: raw });
+      }
+    } catch (_) {}
+  }
+  return handles;
+}
+
+function isUnconfirmedText(text) {
+  const s = String(text || "").trim();
+  if (!s || s.length < 8) return true;
+  if (/^(未確認|不明|なし|特になし|情報なし|未入力|確認できず|特定できず)$/i.test(s)) return true;
+  const negativeHits = (s.match(/未確認|読み取れず|読み取れません|確認できていません|確認できず|特定できず|特定できません|情報がありません|取得できません/g) || []).length;
+  return negativeHits >= 2 || (negativeHits >= 1 && s.length < 90);
+}
+
+function hasSufficientStoreInfo(profile = {}, extracted = null) {
+  const manualFeatures = String(profile.features || "").trim();
+  const manualProducts = String(profile.main_products || "").trim();
+  if ((!isUnconfirmedText(manualFeatures) && manualFeatures.length >= 12) || (!isUnconfirmedText(manualProducts) && manualProducts.length >= 6)) {
+    return true;
+  }
+  if (extracted) {
+    const extFeatures = String(extracted.features || "").trim();
+    const extProducts = String(extracted.main_products || "").trim();
+    const extSub = String(extracted.custom_sns_strategy?.sub_category || "").trim();
+    const featuresOk = !isUnconfirmedText(extFeatures) && extFeatures.length >= 20;
+    const productsOk = !isUnconfirmedText(extProducts) && extProducts.length >= 6;
+    const subOk = !isUnconfirmedText(extSub) && !/未確認|不明/.test(extSub);
+    if (featuresOk && (productsOk || subOk)) return true;
+  }
+  return false;
+}
+
+async function researchStoreUrlsOnly(apiKey, input) {
+  const storeName = String(input.store_name || "").trim();
+  const industryLabel = input.plan_industry === "その他" && input.plan_industry_other
+    ? `その他（${input.plan_industry_other}）`
+    : (input.plan_industry || "");
+  const addressHint = String(input.address || "").trim();
+  const officialUrl = sanitizeHttpUrl(input.official_url);
+  const googleMapsUrl = sanitizeHttpUrl(input.google_maps_url);
+  const snsUrls = sanitizeHttpUrlList(input.sns_urls, input.sns_url);
+  const snsHandles = extractSnsHandles(snsUrls);
+  const snsSummary = snsUrls.length > 0 ? snsUrls.join(" , ") : "未入力";
+  const handleHint = snsHandles.length > 0
+    ? snsHandles.map((h) => `${h.platform}: @${h.handle} (${h.url})`).join(" / ")
+    : "なし";
+  const manualHint = [
+    input.features && !isUnconfirmedText(input.features) ? `店舗入力の特徴: ${String(input.features).slice(0, 400)}` : "",
+    input.main_products && !isUnconfirmedText(input.main_products) ? `店舗入力の主力商品: ${String(input.main_products).slice(0, 400)}` : ""
+  ].filter(Boolean).join(" / ");
+  const targetDesc = `店舗名: ${storeName || "未入力"} / 業種大分類: ${industryLabel || "未設定"} / 所在地ヒント: ${addressHint || "未入力"} / 公式HP: ${officialUrl || "未入力"} / Googleマップ: ${googleMapsUrl || "未入力"} / SNS: ${snsSummary} / SNSアカウントID: ${handleHint}${manualHint ? ` / ${manualHint}` : ""}`;
+
+  const igSearchInstruction = snsHandles.length > 0
+    ? `\n※Instagram等のSNSページ自体は直接開けなくても、必ず店舗名「${storeName}」・所在地「${addressHint}」・SNSアカウントID（${snsHandles.map((h) => `@${h.handle}`).join(" , ")}）でWeb全体を検索し、地域ニュース（号外NET等）・Yahoo!マップ・Google検索スニペット・食べログ・じゃらん・テレビ番組紹介・連携店舗サイト・SNSスニペット等あらゆる公開情報から実態を徹底調査してください。`
+    : `\n※公式HPだけでなく、地域ニュース・Yahoo!マップ・Googleマップ・食べログ・じゃらん・楽天トラベル・ブログ・SNS等あらゆる公開情報から実態を徹底調査してください。`;
+
+  // URL直接取得＋統合Web徹底調査（①公式・業種・取扱商品 ②口コミ・評判 ③Instagram AI検索キーワード＆周辺トレンド）を並列実行
+  const [
+    officialFetch,
+    mapsFetch,
+    snsFetches,
+    unifiedResearch
+  ] = await Promise.all([
+    officialUrl ? fetchPublicPageExcerpt(officialUrl) : Promise.resolve(null),
+    googleMapsUrl ? fetchPublicPageExcerpt(googleMapsUrl) : Promise.resolve(null),
+    snsUrls.length > 0 ? Promise.all(snsUrls.slice(0, 3).map((u) => fetchPublicPageExcerpt(u))) : Promise.resolve([]),
+    runSingleWebResearch(
+      apiKey,
+      `「${storeName || "対象店舗"}」（所在地ヒント: ${addressHint || "不明"} / 公式HP: ${officialUrl || "なし"} / Googleマップ: ${googleMapsUrl || "なし"} / SNS: ${handleHint !== "なし" ? handleHint : snsSummary}）についてWeb検索し、公式HP・地域ニュース（号外NET等）・Yahoo!マップ・食べログ・じゃらん・SNSスニペット等から確認できた事実のみを箇条書きで簡潔にまとめてください（未確認は創作しない）。
+1) 正確な店舗名・実際の業種/小分類（何のお店か）・住所・最寄り駅・営業時間・定休日
+2) 主な取扱商品・看板メニュー・地元コラボ品・価格例・設備・イベント
+3) 口コミ/評判・お客様に喜ばれている特徴・Instagram検索キーワード`,
+      23500
+    )
+  ]);
+
+  const fetchedBlocks = [];
+  if (officialFetch?.excerpt) {
+    fetchedBlocks.push(`【公式ホームページ取得内容 (${officialFetch.url})】\n${officialFetch.excerpt}`);
+  }
+  if (mapsFetch?.excerpt) {
+    fetchedBlocks.push(`【GoogleマップURL取得内容 (${mapsFetch.url})】\n${mapsFetch.excerpt.slice(0, 1000)}`);
+  }
+  for (const sf of (snsFetches || [])) {
+    if (sf?.excerpt) {
+      fetchedBlocks.push(`【SNS URL取得内容 (${sf.url})】\n${sf.excerpt.slice(0, 800)}`);
+    }
+  }
+
+  const combinedResearch = String(unifiedResearch || "").trim().slice(0, 5800);
+
+  const firstSnsFetch = (snsFetches || [])[0] || null;
+  return {
+    fetched_text: fetchedBlocks.join("\n\n").slice(0, 4200),
+    web_research_notes: combinedResearch,
+    research_axes: {
+      official: Boolean(combinedResearch || officialFetch?.excerpt),
+      reviews: Boolean(combinedResearch),
+      sns_trends: Boolean(combinedResearch)
+    },
+    url_checks: {
+      official_url: officialUrl ? { url: officialUrl, reachable: Boolean(officialFetch?.ok), status: officialFetch?.status || 0 } : null,
+      google_maps_url: googleMapsUrl ? { url: googleMapsUrl, reachable: Boolean(mapsFetch?.ok), status: mapsFetch?.status || 0 } : null,
+      sns_url: snsUrls.length > 0 ? { url: snsUrls[0], reachable: Boolean(firstSnsFetch?.ok), status: firstSnsFetch?.status || 0, count: snsUrls.length } : null
+    }
+  };
+}
+
+async function synthesizeStoreStrategyJson(apiKey, input, research = {}) {
+  const storeName = String(input.store_name || "").trim();
+  const industryLabel = input.plan_industry === "その他" && input.plan_industry_other
+    ? `その他（${input.plan_industry_other}）`
+    : (input.plan_industry || "");
+  const addressHint = String(input.address || "").trim();
+  const officialUrl = sanitizeHttpUrl(input.official_url);
+  const googleMapsUrl = sanitizeHttpUrl(input.google_maps_url);
+  const snsUrls = sanitizeHttpUrlList(input.sns_urls, input.sns_url);
+  const snsUrl = snsUrls[0] || "";
+  const fetchedText = String(research.fetched_text || "").slice(0, 4200);
+  const webResearchNotes = String(research.web_research_notes || "").slice(0, 5800);
+
+  const manualBlocks = [
+    input.features && !isUnconfirmedText(input.features) ? `- 店舗本人入力のコンセプト・特徴・プロフィール: ${String(input.features).trim().slice(0, 800)}` : "",
+    input.main_products && !isUnconfirmedText(input.main_products) ? `- 店舗本人入力の取扱商品・メニュー・サービス: ${String(input.main_products).trim().slice(0, 800)}` : "",
+    input.price_range ? `- 店舗本人入力の価格・料金帯: ${String(input.price_range).trim().slice(0, 300)}` : "",
+    input.target_customers ? `- 店舗本人入力の想定顧客: ${String(input.target_customers).trim().slice(0, 300)}` : "",
+    input.seasonal_events ? `- 店舗本人入力の季節商品・イベント: ${String(input.seasonal_events).trim().slice(0, 500)}` : ""
+  ].filter(Boolean).join("\n");
+
+  const prompt = `あなたは「InstagramのAI検索（発見・キーワード検索）にも選ばれ、人にも選ばれ、興味のある層へ自然に拡散される」本物の地域SNS戦略プロデューサーです。
+以下の店舗本人入力・登録URL取得本文・Web調査メモをもとに、まず
+【STEP 1】この店舗は「何の業種（小分類）」で「具体的に何を扱っているのか」が一次情報から確実に特定できたかを判定し（特定できていない場合は info_confirmed: false とし、絶対に創作しない）、
+【STEP 2】特定できた事実のみをもとに、「何をやったら興味のある人が手を止め、InstagramのAI検索に選ばれ、保存・シェアされて拡散されるのか」を逆算した、この店舗だけの完全オーダーメイドSNS投稿戦略（毎月4本の独自戦略枠）
+をJSONのみで返してください。
+
+【重要な原則（厳守）】
+1. 【最優先：一次情報絶対優先・捏造の完全禁止】
+   - 下記の【店舗本人からの直接入力】および【取得済みページ本文（公式HP一次情報）】に記載された **業種・取扱商品・メニュー・駅名・徒歩分数・住所・設備・料金** を最優先の正解とすること。
+   - 公式HP本文が空（Instagramのみ登録など）であっても、下記の【Web調査メモ】（地域ニュース・Yahoo!マップ・Google検索・食べログ・じゃらん・テレビ紹介・連携店舗サイト・SNSスニペット等）に店舗の業種・取扱商品・所在地が確認できている場合は、**それらを確定事実として全面的に採用し info_confirmed: true で戦略と店舗情報をしっかり出力すること**。
+   - 運営登録の業種大分類（参考値）と、公式情報・地域ニュース・Yahoo!マップ等の調査結果で判明した実際の業態が異なる場合（例：登録は飲食店だが実態は農産物直売所等）は、**必ず調査で判明した実態の業種・小分類を最優先して戦略を設計すること**。
+   - Web検索メモ（二次情報）に公式HPや本人入力と矛盾する数字や他施設の設備（温泉等）が混ざっていた場合のみ、公式HP・本人入力の事実を優先すること。
+   - info_confirmed: false にするのは、【本人入力】【取得済みページ本文】【Web調査メモ】の**すべてに店舗の業種も取扱商品も一切載っていない完全情報ゼロの場合のみ**とすること。
+2. 【InstagramのAI検索＆拡散アルゴリズムに選ばれ、人にも選ばれる企画の設計軸】
+   - すべての企画は次の3つの問いから逆算すること：
+     (A) この店舗は**何の業種で、具体的に何を扱っているか**？（曖昧な一般論禁止）
+     (B) その商品・体験に強い興味を持つ人は誰で、**InstagramのAI検索や発見タブでどんな言葉・興味クラスタで出会うか**？（地域名×小分類×具体商品名×利用シーンの一貫設計）
+     (C) タイムラインで流れてきた瞬間に手を止め（冒頭2秒フック）、**「知れてよかった！行ってみたい！買ってみたい！食べてみたい！」と保存・友達へのシェアが起きて興味層へ拡散される1本の切り口**は何か？
+3. 【全業種共通：1動画＝1テーマ深掘り＆NG企画の完全禁止】
+   - **「〇〇4選」「〇〇TOP5」「おすすめまとめ」の完全禁止**：40秒（画像4枚×10秒）の動画で複数ネタを薄く並べるのは最悪。必ず **「1本の動画＝たった1つの商品・1つの体験・1つのこだわり・1つのスポット」を4枚で深く掘り下げる** こと。
+   - **後ろ向き企画・退屈な設備スペック企画・宣伝臭い企画の完全禁止**：「雨の日の過ごし方」「部屋で読書・映画」「コインランドリー」「自販機」「Wi-Fi単体」「エレベーター」「会議室単体」「駐車場単体」「フロント手続き」「清掃作業」「〇〇プラン紹介」「未確認なのでまずは写真で確認」等は完全禁止。
+4. 【完全オーダーメイド設計】
+   - 大分類だけで一括りにせず、小分類・取扱商品・独自性・お客様がSNSに期待すること・選ばれる理由から逆算した固有の毎月4本戦略枠（slots）を設計すること。
+   - official_url / google_maps_url / sns_url は既登録を維持し、未入力で確実な公式URLがある場合のみ埋めること。
+   - 純粋なJSONのみ出力すること。
+
+【対象店舗】
+- 店舗名: ${storeName || "未入力"}
+- 運営登録の業種大分類: ${industryLabel || "未設定"}
+- 現在の所在地ヒント: ${addressHint || "未入力"}
+- 登録済み公式ホームページURL: ${officialUrl || "未入力"}
+- 登録済みGoogleマップURL: ${googleMapsUrl || "未入力"}
+- 登録済み公式SNS URL: ${snsUrls.join(" , ") || "未入力"}
+
+${manualBlocks ? `【★★★ 店舗本人からの直接入力（最優先の確定一次情報） ★★★】\n${manualBlocks}\n` : ""}
+${fetchedText ? `【取得済みページ本文】\n${fetchedText}\n` : ""}
+${webResearchNotes ? `【Web調査メモ】\n${webResearchNotes}\n` : ""}
+
+【出力JSONスキーマ】
+{
+  "info_confirmed": true,
+  "missing_reason": "info_confirmedがfalseの場合のみ、何が読み取れなかったか（例：Instagramのログイン制限によりプロフィール・取扱商品が確認できませんでした）",
+  "official_url": "公式ホームページURL（未確認なら空文字）",
+  "google_maps_url": "GoogleマップURL（未確認なら空文字）",
+  "sns_url": "公式SNS URL（未確認なら空文字）",
+  "address": "正確な所在地（都道府県から番地まで。未確認なら空文字）",
+  "features": "このお店は何の業種でどんなコンセプト・立地・こだわりがあるか（確認できた事実のみ100〜220文字。未確認なら空文字）",
+  "main_products": "具体的に扱っている主力商品・看板メニュー・サービス名（確認できた事実のみ列挙。未確認なら空文字）",
+  "price_range": "価格・料金帯の目安（未確認なら空文字）",
+  "target_customers": "この店舗の商品・体験に強い興味を持つ具体的なターゲット層",
+  "seasonal_events": "季節商品・季節の見どころ・年間イベント（春夏秋冬の具体例）",
+  "summary_note": "どのURL/情報源から調査したかの短いメモ（50文字以内）",
+  "custom_sns_strategy": {
+    "sub_category": "この店舗の正確な小分類（例: 手作り焼き菓子カフェ / 旅の拠点型・駅近シティホテル / ハンドメイド雑貨店 等。未確認なら空文字）",
+    "unique_strengths": "他店にはないこの店舗だけの独自性・強み（120文字以内）",
+    "customer_expectations": "興味のある人がこのSNSを見て『知れてよかった！保存したい！誰かに教えたい！』と感じる具体情報（150文字以内）",
+    "reason_to_choose": "他店ではなくこの店舗が最終的に選ばれる本当の理由（150文字以内）",
+    "review_praise_points": "口コミ・ファンから実際に高く評価されている具体的な強み（150文字以内）",
+    "review_concerns_to_solve": "初利用時の疑問をポジティブに安心案内へ変換したポイント（例：迷わない道順・買い方・おすすめの楽しみ方等。※欠点・苦情・ネガティブワード記載は厳禁・150文字以内）",
+    "headline": "『InstagramのAI検索に選ばれ、人にも選ばれて拡散される』この店舗だけのSNS戦略の核心（80文字以内）",
+    "audience_structure": "ターゲット層ごとの興味関心・Instagramでの検索行動・来店/購入タイミングの違い（180文字以内）",
+    "ai_selection_rules": "InstagramのAI検索・発見タブ・AI検索(GEO)に選ばれるための具体キーワード群（地域名×小分類×商品名×シーン）と保存・シェア設計（160文字以内）",
+    "human_selection_rules": "人が思わず手を止め、保存し、友達へシェアしたくなる冒頭フックと心理設計（160文字以内）",
+    "slots": [
+      { "tag": "1本目の独自戦略枠名", "audience": "狙う興味層", "angle": "Instagram検索＆拡散を狙う具体的な切り口" },
+      { "tag": "2本目の独自戦略枠名", "audience": "狙う興味層", "angle": "Instagram検索＆拡散を狙う具体的な切り口" },
+      { "tag": "3本目の独自戦略枠名", "audience": "狙う興味層", "angle": "Instagram検索＆拡散を狙う具体的な切り口" },
+      { "tag": "4本目の独自戦略枠名", "audience": "狙う興味層", "angle": "Instagram検索＆拡散を狙う具体的な切り口" }
+    ]
+  }
+}`;
+
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL_STRATEGY,
+      reasoning: { effort: "low" },
+      max_output_tokens: 2400,
+      text: { format: { type: "json_object" } },
+      input: prompt
+    }),
+    signal: AbortSignal.timeout(22000)
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
+  }
+  const text = extractOpenAiText(data);
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) {
+    throw new Error("URLからの店舗情報抽出結果（JSON）を解析できませんでした。");
+  }
+  const parsed = JSON.parse(match[0]);
+  const cleanField = (val, maxLen) => {
+    const s = String(val || "").trim().slice(0, maxLen);
+    return isUnconfirmedText(s) ? "" : s;
+  };
+  const customStrategy = sanitizeCustomStrategy(
+    parsed.custom_sns_strategy,
+    input.plan_industry || "その他",
+    input.plan_industry_other || ""
+  );
+  const extracted = {
+    official_url: officialUrl || sanitizeHttpUrl(parsed.official_url),
+    google_maps_url: googleMapsUrl || sanitizeHttpUrl(parsed.google_maps_url),
+    sns_url: snsUrl || sanitizeHttpUrl(parsed.sns_url),
+    address: cleanField(parsed.address, 200),
+    features: cleanField(parsed.features, 1000),
+    main_products: cleanField(parsed.main_products, 1000),
+    price_range: cleanField(parsed.price_range, 400),
+    target_customers: cleanField(parsed.target_customers, 400),
+    seasonal_events: cleanField(parsed.seasonal_events, 1000),
+    custom_sns_strategy: customStrategy
+  };
+  const sufficient = hasSufficientStoreInfo(input, extracted) && parsed.info_confirmed !== false;
+  const insufficientInfo = !sufficient;
+  const missingReason = insufficientInfo
+    ? String(parsed.missing_reason || "Instagram等のログイン制限により、お店の業種・取扱商品・特徴を自動取得できませんでした。").trim().slice(0, 240)
+    : "";
+
+  return {
+    insufficient_info: insufficientInfo,
+    missing_reason: missingReason,
+    extracted,
+    snsStrategy: insufficientInfo
+      ? resolveEffectiveStrategy(input, input.plan_industry, input.plan_industry_other)
+      : (customStrategy || resolveEffectiveStrategy(input, input.plan_industry, input.plan_industry_other)),
+    summary_note: String(parsed.summary_note || "").trim().slice(0, 160),
+    url_checks: research.url_checks || {
+      official_url: null,
+      google_maps_url: null,
+      sns_url: null
+    }
+  };
+}
+
+async function lookupStoreProfileFromUrls(apiKey, input, stage = "all", researchInput = null) {
+  if (stage === "research") {
+    return researchStoreUrlsOnly(apiKey, input);
+  }
+  if (stage === "synthesize") {
+    return synthesizeStoreStrategyJson(apiKey, input, researchInput || {});
+  }
+  const research = await researchStoreUrlsOnly(apiKey, input);
+  return synthesizeStoreStrategyJson(apiKey, input, research);
+}
+
+function sanitizeProfile(raw = {}, fallbackName = "") {
+  const industryRaw = String(raw.plan_industry || raw.industry || "").trim();
+  const plan_industry = ALLOWED_INDUSTRIES.includes(industryRaw) ? industryRaw : "その他";
+  const plan_industry_other = plan_industry === "その他"
+    ? String(raw.plan_industry_other || (ALLOWED_INDUSTRIES.includes(industryRaw) ? "" : industryRaw) || "").trim().slice(0, 80)
+    : "";
+  const photos = Array.isArray(raw.registered_photos)
+    ? raw.registered_photos.map((p) => String(p || "").trim().slice(0, 300)).filter(Boolean).slice(0, 20)
+    : [];
+
+  const snsUrls = sanitizeHttpUrlList(raw.sns_urls, raw.sns_url);
+  return {
+    store_name: String(raw.store_name || fallbackName || "").trim().slice(0, 120),
+    plan_industry,
+    plan_industry_other,
+    official_url: sanitizeHttpUrl(raw.official_url),
+    google_maps_url: sanitizeHttpUrl(raw.google_maps_url),
+    sns_url: snsUrls[0] || "",
+    sns_urls: snsUrls,
+    address: String(raw.address || "").trim().slice(0, 200),
+    features: String(raw.features || "").trim().slice(0, 1000),
+    main_products: String(raw.main_products || "").trim().slice(0, 1000),
+    price_range: String(raw.price_range || "").trim().slice(0, 400),
+    target_customers: String(raw.target_customers || "").trim().slice(0, 400),
+    seasonal_events: String(raw.seasonal_events || "").trim().slice(0, 1000),
+    registered_photos: photos,
+    custom_sns_strategy: sanitizeCustomStrategy(raw.custom_sns_strategy, plan_industry, plan_industry_other),
+    updated_at: new Date().toISOString()
+  };
+}
+
+function normalizePlanItem(raw, month, indexInMonth, strategySlot = null) {
+  const planNo = (month - 1) * 4 + (indexInMonth + 1);
+  const rawImages = Array.isArray(raw?.images) ? raw.images : [];
+  const images = [0, 1, 2, 3].map((i) => {
+    const val = rawImages[i];
+    if (typeof val === "string") return val.trim().slice(0, 300);
+    if (val && typeof val === "object") {
+      return String(val.description || val.desc || val.scene || "").trim().slice(0, 300);
+    }
+    return `画像${i + 1}（${i * 10}〜${(i + 1) * 10}秒）：店舗の魅力が伝わるカット`;
+  });
+
+  const hashtagsRaw = Array.isArray(raw?.hashtags)
+    ? raw.hashtags.map((h) => String(h || "").trim()).filter(Boolean).join(" ")
+    : String(raw?.hashtags || "").trim();
+
+  return {
+    plan_no: planNo,
+    month,
+    slot_in_month: indexInMonth + 1,
+    strategy_tag: String(raw?.strategy_tag || strategySlot?.tag || "").trim().slice(0, 60),
+    target_audience: String(raw?.target_audience || strategySlot?.audience || "").trim().slice(0, 60),
+    title: String(raw?.title || `${month}月 企画#${indexInMonth + 1}`).trim().slice(0, 160),
+    purpose: String(raw?.purpose || "").trim().slice(0, 300),
+    summary: String(raw?.summary || "").trim().slice(0, 600),
+    story_40s: String(raw?.story_40s || "").trim().slice(0, 1000),
+    images,
+    required_materials: String(raw?.required_materials || "").trim().slice(0, 500),
+    narration: String(raw?.narration || "").trim().slice(0, 1000),
+    subtitles: String(raw?.subtitles || "").trim().slice(0, 800),
+    caption: String(raw?.caption || "").trim().slice(0, 1200),
+    hashtags: hashtagsRaw.slice(0, 500),
+    review_status: "unreviewed",
+    revision_note: "",
+    edited_by_store: false,
+    updated_at: new Date().toISOString()
+  };
+}
+
+function extractOpenAiText(data) {
+  if (typeof data?.output_text === "string" && data.output_text.trim()) {
+    return data.output_text;
+  }
+  const parts = [];
+  for (const item of data?.output || []) {
+    if (item?.type === "message") {
+      for (const c of item.content || []) {
+        if (typeof c?.text === "string") parts.push(c.text);
+      }
+    }
+  }
+  return parts.join("\n");
+}
+
+async function generateQuarterBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, seasonNote) {
+  const strategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
+  const industryLabel = strategy.sub_category
+    ? `${strategy.industry_label} ＞ ${strategy.sub_category}`
+    : strategy.industry_label;
+  const startNo = (startMonth - 1) * 4 + 1;
+  const endNo = endMonth * 4;
+
+  const prompt = `あなたは「InstagramのAI検索（発見・キーワード検索）に選ばれ、人にも選ばれて興味のある人へ拡散される」ショート動画専門の企画作家です。
+店舗の${year}年${startMonth}〜${endMonth}月（毎月4本＝計12本、no:${startNo}〜${endNo}）について、**12本すべて別主役（重複ゼロ）で、1本ごとに「たった1つの商品・体験・魅力」を深く掘り下げる企画テーマ**を簡潔なJSONのみで作成してください。
+【絶対禁止（1つでも違反したら即失格）】
+1. **「〇選」「TOP5」「まとめ」「特集」の完全禁止**：40秒動画で複数ネタを薄く紹介する企画は厳禁！必ず **1動画＝1商品／1メニュー／1スポット／1体験の深掘り** にすること。
+2. **中身ゼロ・メタ発言・後ろ向き企画の完全禁止**：「未確認なのでまず確認」「登録写真でチェック」「雨の日の過ごし方」「部屋で読書・映画」は完全禁止！
+3. **退屈な設備スペック企画の完全禁止**：コインランドリー・自販機・Wi-Fi・エレベーター・会議室・駐車場単体・フロント手続き・清掃作業は絶対禁止。
+4. **同じ主役の重複禁止・広告臭禁止・嘘禁止・ネガティブ禁止**：「〇〇プラン紹介」禁止。確定事実にない駅名・徒歩分数・設備・商品の捏造禁止。ネガティブ表現禁止。
+【InstagramのAI検索に選ばれ、人に選ばれて拡散される企画の作り方（${seasonNote}）】
+- 必ず「このお店は何の業種で、何を扱っているか」の具体事実から出発し、
+  ① **興味のある人がInstagramで検索・発見する具体ワード（地域名×小分類×商品名×シーン）** に直結させ、
+  ② **見た瞬間に「知れてよかった！行ってみたい！買ってみたい！食べてみたい！」と保存・友達へのシェアが起きるたった1つの深掘りテーマ** を12本すべて別々の角度で設計する。
+【確定済み店舗情報（この事実のみ使用）】${profile.store_name}（${industryLabel} / ${profile.address || ""}）
+特徴: ${(profile.features || "").slice(0, 260)} / 主力: ${(profile.main_products || "").slice(0, 260)}
+顧客期待: ${(strategy.customer_expectations || "").slice(0, 140)} / AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 140)}
+【出力JSON（必ず12件）】
+{"topics":[{"no":${startNo},"m":${startMonth},"s":"深掘りする1つの主役(12字以内)","t":"保存・拡散したくなる具体企画(24字以内)","a":"興味を持つ相手(10字以内)"}]}`;
+
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL_STRATEGY,
+      reasoning: { effort: "low" },
+      max_output_tokens: 1300,
+      text: { format: { type: "json_object" } },
+      input: prompt
+    }),
+    signal: AbortSignal.timeout(18000)
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
+  }
+  const text = extractOpenAiText(data);
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) {
+    throw new Error(`${startMonth}〜${endMonth}月の企画設計図JSONを解析できませんでした。`);
+  }
+  const parsed = JSON.parse(match[0]);
+  const rawTopics = Array.isArray(parsed.topics) ? parsed.topics : [];
+  const byNo = {};
+  for (let i = 0; i < rawTopics.length; i++) {
+    const item = rawTopics[i] || {};
+    const no = Number(item.no || item.plan_no) || (startNo + i);
+    if (no >= startNo && no <= endNo) {
+      byNo[no] = {
+        plan_no: no,
+        month: Number(item.m || item.month) || (Math.floor((no - 1) / 4) + 1),
+        slot: ((no - 1) % 4) + 1,
+        theme_title: String(item.t || item.theme_title || "").trim().slice(0, 80),
+        main_subject: String(item.s || item.main_subject || "").trim().slice(0, 80),
+        audience: String(item.a || item.audience || "").trim().slice(0, 60),
+        angle: String(item.t || item.theme_title || "").trim().slice(0, 120)
+      };
+    }
+  }
+  return byNo;
+}
+
+async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール") {
+  const quarters = [
+    [1, 3, "新春・真冬・バレンタイン・卒業・春休み・早春"],
+    [4, 6, "桜・新生活・GW・新緑・母の日・梅雨・あじさい・父の日"],
+    [7, 9, "夏休み・避暑・お盆・花火・初秋・敬老の日・シルバーウィーク"],
+    [10, 12, "紅葉・秋の味覚・ハロウィン・晩秋・クリスマス・忘年会・年末年始"]
+  ];
+  const results = await Promise.all(
+    quarters.map(([s, e, note]) => generateQuarterBlueprintWithOpenAi(apiKey, profile, year, characterName, s, e, note))
+  );
+  return Object.assign({}, ...results);
+}
+
+async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName = "ご縁ガール", assignedTopic = null, existingTitles = []) {
+  const strategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
+  const industryLabel = strategy.sub_category
+    ? `${strategy.industry_label} ＞ ${strategy.sub_category}`
+    : strategy.industry_label;
+  const charLabel = String(characterName || "ご縁ガール").trim();
+
+  const photoInfo = profile.registered_photos.length > 0
+    ? profile.registered_photos.join(" / ")
+    : "店舗登録の縦型9:16写真（外観・内観・看板商品・利用シーン）";
+
+  const seasonHint = MONTH_SEASONS[month] || `${month}月の季節感`;
+  const spec = strategy.slots[slotIndex] || strategy.slots[0];
+  const topicBlock = assignedTopic && assignedTopic.theme_title
+    ? `\n【★★★ この1本に割り当てられた固有テーマ（年間48種類・重複ゼロ設計図より・必ずこの主役で作ること） ★★★】\n- 固有テーマ: ${assignedTopic.theme_title}\n- この動画の主役: ${assignedTopic.main_subject}\n- 狙う相手: ${assignedTopic.audience || spec.audience}\n- 切り口: ${assignedTopic.angle || spec.angle}\n`
+    : "";
+  const dedupeBlock = Array.isArray(existingTitles) && existingTitles.length > 0
+    ? `\n【重複禁止：すでに他月・他枠で採用済みの企画タイトル（これらと同じ主役・同じ設備・同じ切り口の使い回しは絶対禁止）】\n${existingTitles.slice(-28).map((t) => `・${t}`).join("\n")}\n`
+    : "";
+
+  const prompt = `あなたは「ご縁ガール」の14工程ショート動画制作パイプライン専門のプロデューサー兼構成作家です。
+以下の「この店舗専用オーダーメイドSNS戦略」と「確定済み店舗情報」のみをもとに、${year}年${month}月・第${slotIndex + 1}本のショート動画企画を「1本」JSONで生成してください。
+
+【ご縁ガール動画の制作仕様（運営側14工程へそのまま連携）】
+- 店舗が登録した **縦型 9:16 の静止画像4枚** に、担当ご縁ガールキャラクター **「${charLabel}」** の画像を合体（合成）し、動画化（Seedance 1.5 Pro）＋ 1本結合（40秒・各10秒）＋ テロップ ＋ 2秒サムネイル ＋ BGM ＋ **${charLabel}のキャラクター音声** ＋ キャプション ＋ ハッシュタグ を生成する仕組みです。
+- したがって：
+  1) **images（画像1〜4）** は、縦型9:16の店舗写真の上にキャラクター「${charLabel}」を合体して案内しやすい具体的な写真指定にすること。
+  2) **narration** は、運営側の音声生成工程で「${charLabel}」がそのまま読み上げる **キャラクター語りかけセリフ（40秒・約180〜220文字・1秒5〜6文字の心地よいテンポ）** にすること（事務的な宣伝文ではなく、${charLabel}が視聴者に親しみやすく直接案内する口調）。
+  3) **subtitles** は、冒頭2秒サムネイル＆テロップ工程にそのまま使える見やすい4シーン分テロップにすること。
+  4) **caption / hashtags** は、AI検索(GEO)＆SNS推薦に選ばれる構成にし、#ご縁ガール および #${charLabel.replace(/\s+/g, "")} を自然に含めること。
+
+【★★★ 最重要：嘘情報・ハルシネーションの完全禁止 ★★★】
+- 下記の【確定済み店舗情報】に書かれていない **最寄り駅名・徒歩分数・設備（温泉・大浴場・露天風呂・プール等）・メニュー名・料金** は絶対に創作・推測して書いてはならない。
+- 確認できていない駅名や設備を勝手に足すことは重大な虚偽表示となるため厳禁。必ず確定済み店舗情報にある事実のみで構成すること。
+
+【★★★ 最重要：InstagramのAI検索＆拡散アルゴリズムに選ばれ、人にも選ばれる「企画」ルール ★★★】
+- **企画の本質**：「このお店は何の業種で、何を扱っているか」を踏まえ、**興味のある人がInstagramのAI検索や発見タブで見つけ、冒頭2秒で手を止め、『知れてよかった！行ってみたい！買ってみたい！食べてみたい！』と保存・友達へのシェアで拡散される1つの体験**を40秒（画像4枚×10秒）で深く掘り下げること。
+- **Instagram AI検索（SEO/GEO）の徹底**：タイトル・テロップ・キャラ発話・キャプション・ハッシュタグに「地域名 × 小分類 × 具体的な商品名/体験名 × 利用シーン」を自然に一致させ、InstagramのAIが「誰に届けるべき投稿か」を100%正確に分類できる構成にすること。
+- **「〇選」「TOP5」「まとめ」の完全禁止**：複数店舗・複数ネタを薄く並べるまとめ企画は厳禁。必ず **1動画＝1つの商品・1つの体験・1つのスポット** を4枚で深掘りすること。
+- **中身ゼロ・メタ発言・後ろ向き・退屈な設備企画の完全禁止**：「未確認なのでまず確認」「登録写真でチェック」「雨の日の過ごし方」「部屋で読書・映画」「コインランドリー」「自販機」「Wi-Fi単体」「エレベーター」「会議室単体」「駐車場単体」「フロント手続き」「清掃作業」「〇〇プラン紹介」は絶対禁止。
+- 【全店舗共通・ネガティブ口コミ直接言及の完全禁止】：口コミの欠点・苦情・マイナスワード（混雑・遅い・狭い・古い・臭い・騒音等）をそのまま出すことは絶対禁止。
+- 拠点型シティ/ビジネスホテルの場合は、ホテルの売り込みではなく「那須・地域を楽しむ旅の案内」をキャラが楽しく届け、最後に自然に拠点として思い出させる構成にすること（旅館や高級ホテルなら非日常体験、飲食店・小売店・雑貨・専門サービスなら看板商品やこだわり・楽しみ方・選び方の深掘り）。
+
+【この店舗専用のオーダーメイドSNS戦略（${industryLabel}）】
+- 店舗の独自性・強み: ${strategy.unique_strengths || profile.features || "店舗固有の強み"}
+- お客様がこのSNSに期待すること: ${strategy.customer_expectations || "宣伝ではなく、見て楽しく役に立ち保存したくなるリアルな情報・体験"}
+- 他店ではなくこの店舗が選ばれる理由: ${strategy.reason_to_choose || "立地・商品・体験の明確な優位性"}
+- 口コミで実際に褒められているリアルな強み: ${strategy.review_praise_points || "利用者の満足度が高い具体的なポイント"}
+- 口コミや検索で見られる不安・疑問（動画で先回り解消）: ${strategy.review_concerns_to_solve || "初利用時のアクセス・料金・雰囲気の不安"}
+- 戦略の核心: ${strategy.headline}
+- ターゲット・興味・商圏構造: ${strategy.audience_structure}
+- AI（SNS推薦アルゴリズム＆AI検索/GEO）に選ばれる鉄則: ${strategy.ai_selection_rules}
+- 人（視聴者）に選ばれる鉄則: ${strategy.human_selection_rules}
+
+【この動画の役割（厳守）】
+- 戦略枠: ${spec.tag}
+- 狙う相手: ${assignedTopic?.audience || spec.audience}
+- 切り口: ${assignedTopic?.angle || spec.angle}
+- 対象月の季節性（${month}月）: ${seasonHint}（旅行・イベント系は1〜2ヶ月先の先取り心理も考慮。ただし自店にない設備は絶対に追加しないこと）
+${topicBlock}${dedupeBlock}
+
+【確定済み店舗情報（ここに記載された事実のみを使用すること）】
+店舗名: ${profile.store_name} / 業種: ${industryLabel} / 所在地: ${profile.address || "未入力"} / 担当キャラ: ${charLabel}
+公式HP: ${profile.official_url || "未入力"} / Googleマップ: ${profile.google_maps_url || "未入力"} / SNS: ${(Array.isArray(profile.sns_urls) && profile.sns_urls.length > 0 ? profile.sns_urls.join(" , ") : profile.sns_url) || "未入力"}
+特徴・設備・アクセス: ${profile.features || "未入力"}
+主力商品・サービス: ${profile.main_products || "未入力"}
+価格・料金帯: ${profile.price_range || "未入力"}
+想定顧客: ${profile.target_customers || "未入力"}
+季節・イベント: ${profile.seasonal_events || "未入力"}
+登録写真メモ: ${photoInfo}
+
+【出力JSONスキーマ（純粋なJSONのみ）】
+{
+  "strategy_tag": "${spec.tag}",
+  "target_audience": "${spec.audience}",
+  "title": "冒頭2秒サムネイル＆フックが効いた具体的な動画タイトル（事実のみ）",
+  "purpose": "AIと人に選ばれる狙い（保存・検索・来店/予約のどれを狙うか1文）",
+  "summary": "企画の概要（${charLabel}がどう案内するか含め2文）",
+  "story_40s": "0-10秒(2秒サムネイル＆冒頭フック):... / 10-20秒:... / 20-30秒:... / 30-40秒(保存・行動喚起):...",
+  "images": ["画像1(縦9:16・0-10秒・${charLabel}合体用構図)", "画像2(縦9:16・10-20秒・${charLabel}合体用構図)", "画像3(縦9:16・20-30秒・${charLabel}合体用構図)", "画像4(縦9:16・30-40秒・${charLabel}合体用構図)"],
+  "required_materials": "店舗に用意してもらう縦型9:16写真4枚の具体的リスト",
+  "narration": "${charLabel}が視聴者に明るく話しかけて案内する40秒音声セリフ原稿（約180〜210文字・事実のみ）",
+  "subtitles": "テロップ工程用の画面字幕（4シーン分・保存したくなる事実情報入り）",
+  "caption": "SNS投稿用キャプション（AI検索/GEO対応＋保存・行動喚起・事実のみ）",
+  "hashtags": "#${profile.store_name.replace(/\s+/g, "")} #ご縁ガール #${charLabel.replace(/\s+/g, "")} など5〜6個"
+}`;
+
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL_GENERATE,
+      reasoning: { effort: "none" },
+      max_output_tokens: 1800,
+      input: prompt,
+      text: { format: { type: "json_object" } }
+    }),
+    signal: AbortSignal.timeout(18000)
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
+  }
+
+  const text = extractOpenAiText(data);
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) {
+    throw new Error(`${month}月#${slotIndex + 1}の企画JSONを解析できませんでした。`);
+  }
+  const parsed = JSON.parse(match[0]);
+  return normalizePlanItem(parsed || {}, month, slotIndex, spec);
+}
+
+async function generateSinglePlanWithRetry(apiKey, profile, year, month, slotIndex, characterName = "ご縁ガール", assignedTopic = null, existingTitles = []) {
+  try {
+    return await generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName, assignedTopic, existingTitles);
+  } catch (err) {
+    // 稀なOpenAI遅延・一時タイムアウト時はサーバー内で即1回再試行
+    return await generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName, assignedTopic, existingTitles);
+  }
+}
+
+async function generateMonthPlansWithOpenAi(apiKey, profile, year, month, characterName = "ご縁ガール", blueprintByNo = null, existingTitles = []) {
+  return Promise.all(
+    [0, 1, 2, 3].map((slotIdx) => {
+      const planNo = (month - 1) * 4 + (slotIdx + 1);
+      const assigned = blueprintByNo ? blueprintByNo[planNo] || null : null;
+      return generateSinglePlanWithRetry(apiKey, profile, year, month, slotIdx, characterName, assigned, existingTitles);
+    })
+  );
+}
+
+async function reviseSinglePlanWithOpenAi(apiKey, profile, existingItem, revisionNote) {
+  const industryLabel = profile.plan_industry === "その他" && profile.plan_industry_other
+    ? `その他（${profile.plan_industry_other}）`
+    : profile.plan_industry;
+
+  const prompt = `あなたはショート動画（40秒・画像4枚×10秒）の企画構成作家です。
+店舗様から以下の「修正希望」が届きました。現在の企画をベースに、修正希望を100%反映した新しい企画1本をJSONで出力してください。
+
+【店舗情報】
+- 店舗名: ${profile.store_name}
+- 業種分類: ${industryLabel}
+- 所在地: ${profile.address || "未入力"}
+- 店舗の特徴: ${profile.features || "未入力"}
+- 主力商品・サービス: ${profile.main_products || "未入力"}
+- 価格・料金: ${profile.price_range || "未入力"}
+
+【現在の企画（企画番号 #${existingItem.plan_no} / ${existingItem.month}月）】
+- タイトル: ${existingItem.title}
+- 目的: ${existingItem.purpose}
+- 概要: ${existingItem.summary}
+- 40秒構成: ${existingItem.story_40s}
+- 画像1〜4: ${JSON.stringify(existingItem.images)}
+- 必要素材: ${existingItem.required_materials}
+- ナレーション: ${existingItem.narration}
+- 画面字幕: ${existingItem.subtitles}
+- SNSキャプション: ${existingItem.caption}
+- ハッシュタグ: ${existingItem.hashtags}
+
+【店舗様からの修正希望】
+${revisionNote}
+
+【出力JSONスキーマ（純粋なJSONのみ）】
+{
+  "title": "",
+  "purpose": "",
+  "summary": "",
+  "story_40s": "",
+  "images": ["画像1", "画像2", "画像3", "画像4"],
+  "required_materials": "",
+  "narration": "",
+  "subtitles": "",
+  "caption": "",
+  "hashtags": ""
+}`;
+
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL_GENERATE,
+      reasoning: { effort: "none" },
+      input: prompt,
+      text: { format: { type: "json_object" } }
+    }),
+    signal: AbortSignal.timeout(20000)
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
+  }
+  const text = extractOpenAiText(data);
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("修正案のJSONを解析できませんでした。");
+  const parsed = JSON.parse(match[0]);
+  const updated = normalizePlanItem(parsed, existingItem.month, (existingItem.slot_in_month || 1) - 1);
+  updated.plan_no = existingItem.plan_no;
+  updated.review_status = "unreviewed";
+  updated.revision_note = "";
+  updated.last_revision_request = revisionNote;
+  updated.edited_by_store = true;
+  return updated;
+}
+
+function applyAdminIndustry(profile, verified) {
+  if (!verified?.plan_industry) return profile;
+  const ind = ALLOWED_INDUSTRIES.includes(verified.plan_industry) ? verified.plan_industry : "その他";
+  return {
+    ...profile,
+    plan_industry: ind,
+    plan_industry_other: ind === "その他" ? String(verified.plan_industry_other || "").trim().slice(0, 80) : ""
+  };
+}
+
+export default async (request) => {
+  const url = new URL(request.url);
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204 });
+  }
+
+  let body = null;
+  if (request.method === "POST" || request.method === "PATCH") {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== url.origin) {
+      return json({ ok: false, error: "Forbidden origin" }, 403);
+    }
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ ok: false, error: "Invalid JSON" }, 400);
+    }
+  }
+
+  // 店舗IDはクライアント入力を信用せず、認証済み店舗トークン（または正規の運営管理者プレビュー認証）からのみ特定する
+  const token =
+    request.headers.get("x-partner-token") ||
+    url.searchParams.get("token") ||
+    body?.token ||
+    "";
+  let verified = await resolvePartnerToken(token);
+  if (!verified) {
+    const adminShopId = request.headers.get("x-admin-shop-id") || url.searchParams.get("shopId") || "";
+    verified = await resolveAdminShopContext(request, adminShopId);
+  }
+  if (!verified) {
+    return json({ ok: false, error: "店舗認証トークンが無効です。専用ログインURLから開き直してください。" }, 401);
+  }
+
+  const shopId = verified.shopId;
+  const year = sanitizeYear(url.searchParams.get("year") || body?.year);
+  const store = getAnnualPlanStore();
+  const planKey = `plan:${shopId}:${year}`;
+  const profileKey = `profile:${shopId}`;
+
+  if (request.method === "GET") {
+    try {
+      const [planDoc, profileDoc] = await Promise.all([
+        store.get(planKey, { type: "json" }).catch(() => null),
+        store.get(profileKey, { type: "json" }).catch(() => null)
+      ]);
+      const mergedProfile = profileDoc
+        ? applyAdminIndustry(profileDoc, verified)
+        : (verified.plan_industry
+            ? applyAdminIndustry(sanitizeProfile({ store_name: verified.shopName, address: verified.address }, verified.shopName), verified)
+            : null);
+      const activeIndustry = mergedProfile?.plan_industry || verified.plan_industry || "その他";
+      const activeIndustryOther = mergedProfile?.plan_industry_other || verified.plan_industry_other || "";
+      const snsStrategy = resolveEffectiveStrategy(mergedProfile, activeIndustry, activeIndustryOther);
+      return json({
+        ok: true,
+        shopId,
+        shopName: verified.shopName,
+        adminIndustry: {
+          plan_industry: verified.plan_industry || "",
+          plan_industry_other: verified.plan_industry_other || ""
+        },
+        snsStrategy,
+        year,
+        profile: mergedProfile,
+        plan: planDoc || null
+      }, 200);
+    } catch (err) {
+      return json({ ok: false, error: err?.message || "年間企画の取得に失敗しました。" }, 500);
+    }
+  }
+
+  if (request.method === "POST") {
+    const action = String(body?.action || "").trim();
+
+    if (action === "save_profile") {
+      const profile = applyAdminIndustry(sanitizeProfile(body?.profile, verified.shopName), verified);
+      if (!profile.store_name) {
+        return json({ ok: false, error: "店舗名を入力してください。" }, 400);
+      }
+      try {
+        await store.setJSON(profileKey, profile);
+        return json({ ok: true, shopId, profile }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "店舗情報の保存に失敗しました。" }, 500);
+      }
+    }
+
+    if (action === "lookup_urls") {
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        return json({ ok: false, error: "サーバー環境変数 OPENAI_API_KEY が未設定です。" }, 503);
+      }
+      const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
+      const mergedInput = applyAdminIndustry(
+        sanitizeProfile({ ...(savedProfile || {}), ...(body?.profile || {}) }, verified.shopName),
+        verified
+      );
+      if (!mergedInput.store_name && !mergedInput.official_url && !mergedInput.google_maps_url && !mergedInput.sns_url) {
+        return json({ ok: false, error: "店舗名またはURL（公式HP・Googleマップ・SNS）を1つ以上入力してください。" }, 400);
+      }
+      try {
+        const stage = String(body?.stage || "all").trim();
+        const result = await lookupStoreProfileFromUrls(apiKey, mergedInput, stage, body?.research || null);
+        return json({ ok: true, shopId, ...result }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "URLからの店舗情報自動取得に失敗しました。" }, 502);
+      }
+    }
+
+    if (action === "generate_blueprint") {
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        return json({ ok: false, error: "サーバー環境変数 OPENAI_API_KEY が未設定です。" }, 503);
+      }
+      const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
+      const baseProfile = body?.profile
+        ? sanitizeProfile(body.profile, verified.shopName)
+        : (savedProfile || sanitizeProfile({ store_name: verified.shopName, address: verified.address }, verified.shopName));
+      const profile = applyAdminIndustry(baseProfile, verified);
+      if (!hasSufficientStoreInfo(profile)) {
+        return json({
+          ok: false,
+          code: "INSUFFICIENT_INFO",
+          error: "お店の業種・取扱商品・特徴が未確認のため、年間48本の企画設計を停止しました。Instagramのプロフィール文や取扱商品を「店舗情報を手動で補足」欄へ2〜3行コピペするか、公式HP／GoogleマップURLを登録して再度お試しください。"
+        }, 422);
+      }
+      try {
+        await store.setJSON(profileKey, profile);
+        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール");
+        return json({ ok: true, shopId, year, blueprint }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "年間48種類の企画設計図の作成に失敗しました。" }, 502);
+      }
+    }
+
+    if (action === "generate") {
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        return json({ ok: false, error: "サーバー環境変数 OPENAI_API_KEY が未設定です。" }, 503);
+      }
+
+      const existingPlan = await store.get(planKey, { type: "json" }).catch(() => null);
+      const forceRegenerate = Boolean(body?.force_regenerate);
+      const preserveEdited = body?.preserve_edited !== false;
+      const requestedMonths = Array.isArray(body?.months)
+        ? [...new Set(body.months.map(Number).filter((m) => Number.isInteger(m) && m >= 1 && m <= 12))].sort((a, b) => a - b)
+        : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      const isBatchCall = Array.isArray(body?.months) && requestedMonths.length < 12;
+
+      if (
+        !isBatchCall &&
+        existingPlan &&
+        Array.isArray(existingPlan.plans) &&
+        existingPlan.plans.length === 48 &&
+        !forceRegenerate
+      ) {
+        return json({
+          ok: false,
+          code: "ALREADY_EXISTS",
+          error: `${year}年度の年間48本企画はすでに作成済みです。既存の編集内容を保護するため、上書き再生成は明示的な確認が必要です。`,
+          plan: existingPlan
+        }, 409);
+      }
+
+      const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
+      const baseProfile = body?.profile
+        ? sanitizeProfile(body.profile, verified.shopName)
+        : (savedProfile || sanitizeProfile({ store_name: verified.shopName, address: verified.address }, verified.shopName));
+      const profile = applyAdminIndustry(baseProfile, verified);
+
+      if (!profile.store_name) {
+        return json({ ok: false, error: "企画生成には店舗名が必要です。" }, 400);
+      }
+      if (!hasSufficientStoreInfo(profile)) {
+        return json({
+          ok: false,
+          code: "INSUFFICIENT_INFO",
+          error: "お店の業種・取扱商品・特徴が未確認のままでは質の高い企画が作れないため停止しました。Instagramのプロフィール文や取扱商品を「店舗情報を手動で補足」欄へ2〜3行コピペするか、公式HP／GoogleマップURLを登録して再度お試しください。"
+        }, 422);
+      }
+
+      try {
+        await store.setJSON(profileKey, profile);
+        const blueprintByNo = body?.blueprint && typeof body.blueprint === "object" ? body.blueprint : null;
+        const existingTitles = (existingPlan?.plans || [])
+          .filter((p) => !requestedMonths.includes(Number(p.month)))
+          .map((p) => `${p.month}月: ${p.title}`)
+          .filter(Boolean);
+        const monthResults = await Promise.all(
+          requestedMonths.map((m) =>
+            generateMonthPlansWithOpenAi(apiKey, profile, year, m, verified.character || "ご縁ガール", blueprintByNo, existingTitles)
+          )
+        );
+        const freshByNo = new Map(monthResults.flat().map((p) => [Number(p.plan_no), p]));
+        const existingByNo = new Map((existingPlan?.plans || []).map((p) => [Number(p.plan_no), p]));
+
+        // 既存企画とマージしつつ、店舗が編集・確認済み・修正希望を出した企画は絶対に無断上書きしない
+        const mergedByNo = new Map(existingByNo);
+        for (const [planNo, fresh] of freshByNo.entries()) {
+          const old = existingByNo.get(planNo);
+          if (
+            old &&
+            preserveEdited &&
+            (old.edited_by_store || old.review_status === "approved" || old.review_status === "revision_requested")
+          ) {
+            mergedByNo.set(planNo, old);
+          } else {
+            mergedByNo.set(planNo, fresh);
+          }
+        }
+        const generatedPlans = Array.from(mergedByNo.values()).sort((a, b) => a.plan_no - b.plan_no);
+
+        const nowIso = new Date().toISOString();
+        const snsStrategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
+        const planDoc = {
+          shop_id: shopId,
+          shop_name: profile.store_name,
+          year,
+          total_count: generatedPlans.length,
+          sns_strategy: snsStrategy,
+          profile_snapshot: profile,
+          plans: generatedPlans,
+          created_at: existingPlan?.created_at || nowIso,
+          updated_at: nowIso
+        };
+
+        await store.setJSON(planKey, planDoc);
+        return json({ ok: true, shopId, year, snsStrategy, plan: planDoc }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "AI年間企画の生成に失敗しました。" }, 502);
+      }
+    }
+
+    if (action === "ai_revise_item") {
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        return json({ ok: false, error: "サーバー環境変数 OPENAI_API_KEY が未設定です。" }, 503);
+      }
+      const planNo = Number(body?.plan_no);
+      const revisionNote = String(body?.revision_note || "").trim().slice(0, 1000);
+      if (!Number.isInteger(planNo) || planNo < 1 || planNo > 48 || !revisionNote) {
+        return json({ ok: false, error: "企画番号と修正内容を入力してください。" }, 400);
+      }
+      const existingPlan = await store.get(planKey, { type: "json" }).catch(() => null);
+      if (!existingPlan || !Array.isArray(existingPlan.plans)) {
+        return json({ ok: false, error: "対象の年間企画が見つかりません。" }, 404);
+      }
+      const idx = existingPlan.plans.findIndex((p) => Number(p.plan_no) === planNo);
+      if (idx < 0) {
+        return json({ ok: false, error: "指定された企画番号が見つかりません。" }, 404);
+      }
+      const profile = (await store.get(profileKey, { type: "json" }).catch(() => null)) ||
+        existingPlan.profile_snapshot ||
+        sanitizeProfile({ store_name: verified.shopName }, verified.shopName);
+
+      try {
+        const revised = await reviseSinglePlanWithOpenAi(apiKey, profile, existingPlan.plans[idx], revisionNote);
+        existingPlan.plans[idx] = revised;
+        existingPlan.updated_at = new Date().toISOString();
+        await store.setJSON(planKey, existingPlan);
+        return json({ ok: true, shopId, year, item: revised, plan: existingPlan }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "AIによる企画修正に失敗しました。" }, 502);
+      }
+    }
+
+    return json({ ok: false, error: "Unsupported action" }, 400);
+  }
+
+  if (request.method === "PATCH") {
+    const planNo = Number(body?.plan_no);
+    if (!Number.isInteger(planNo) || planNo < 1 || planNo > 48) {
+      return json({ ok: false, error: "有効な企画番号（1〜48）を指定してください。" }, 400);
+    }
+
+    const existingPlan = await store.get(planKey, { type: "json" }).catch(() => null);
+    if (!existingPlan || !Array.isArray(existingPlan.plans)) {
+      return json({ ok: false, error: "年間企画がまだ作成されていません。" }, 404);
+    }
+    const idx = existingPlan.plans.findIndex((p) => Number(p.plan_no) === planNo);
+    if (idx < 0) {
+      return json({ ok: false, error: "指定された企画が見つかりません。" }, 404);
+    }
+
+    const current = existingPlan.plans[idx];
+    const allowedStatus = new Set(["unreviewed", "approved", "revision_requested"]);
+    const nextStatus = allowedStatus.has(body?.review_status) ? body.review_status : current.review_status;
+
+    const updated = {
+      ...current,
+      review_status: nextStatus,
+      revision_note: body?.revision_note !== undefined
+        ? String(body.revision_note || "").trim().slice(0, 1000)
+        : (current.revision_note || ""),
+      edited_by_store: true,
+      updated_at: new Date().toISOString()
+    };
+
+    const editableTextFields = [
+      ["title", 160],
+      ["purpose", 300],
+      ["summary", 600],
+      ["story_40s", 1000],
+      ["required_materials", 500],
+      ["narration", 1000],
+      ["subtitles", 800],
+      ["caption", 1200],
+      ["hashtags", 500]
+    ];
+    for (const [field, maxLen] of editableTextFields) {
+      if (body?.fields && body.fields[field] !== undefined) {
+        updated[field] = String(body.fields[field] || "").trim().slice(0, maxLen);
+      }
+    }
+    if (body?.fields && Array.isArray(body.fields.images)) {
+      updated.images = [0, 1, 2, 3].map((i) =>
+        String(body.fields.images[i] ?? current.images?.[i] ?? "").trim().slice(0, 300)
+      );
+    }
+
+    existingPlan.plans[idx] = updated;
+    existingPlan.updated_at = updated.updated_at;
+    try {
+      await store.setJSON(planKey, existingPlan);
+      return json({ ok: true, shopId, year, item: updated, plan: existingPlan }, 200);
+    } catch (err) {
+      return json({ ok: false, error: err?.message || "企画の更新に失敗しました。" }, 500);
+    }
+  }
+
+  return json({ ok: false, error: "Method not allowed" }, 405);
+};
