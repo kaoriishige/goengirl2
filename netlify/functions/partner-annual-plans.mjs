@@ -885,30 +885,43 @@ function extractOpenAiText(data) {
   return parts.join("\n");
 }
 
-async function generateQuarterBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, seasonNote) {
+async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, avoidTopics = []) {
   const strategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
   const industryLabel = strategy.sub_category
     ? `${strategy.industry_label} ＞ ${strategy.sub_category}`
     : strategy.industry_label;
   const startNo = (startMonth - 1) * 4 + 1;
   const endNo = endMonth * 4;
+  const seasonNote = startMonth === 1
+    ? "1月(新春・真冬)〜2月(節分・バレンタイン・真冬)〜3月(卒業・早春・春休み)〜4月(新生活・桜・春)〜5月(GW・新緑・母の日)〜6月(初夏・梅雨・父の日)"
+    : "7月(夏休み・盛夏)〜8月(お盆・真夏・花火)〜9月(初秋・敬老の日・秋の味覚始まり)〜10月(紅葉・秋本番・新米・ハロウィン)〜11月(晩秋・冬の準備)〜12月(冬至・クリスマス・年末年始)";
+  const avoidBlock = Array.isArray(avoidTopics) && avoidTopics.length > 0
+    ? `\n【★★★ 絶対重複禁止リスト（前半1〜6月で既に採用済みの24本：同じ主役・同じ商品名・同じコラボ店名・同じ切り口の再利用は絶対禁止） ★★★】\n${avoidTopics.map((x) => `・(${x.main_subject || x.s || ""}) ${x.theme_title || x.t || ""}`).join("\n")}\n`
+    : "";
 
-  const prompt = `あなたは「InstagramのAI検索（発見・キーワード検索）に選ばれ、人にも選ばれて興味のある人へ拡散される」ショート動画専門の企画作家です。
-店舗の${year}年${startMonth}〜${endMonth}月（毎月4本＝計12本、no:${startNo}〜${endNo}）について、**12本すべて別主役（重複ゼロ）で、1本ごとに「たった1つの商品・体験・魅力」を深く掘り下げる企画テーマ**を簡潔なJSONのみで作成してください。
-【絶対禁止（1つでも違反したら即失格）】
-1. **「〇選」「TOP5」「まとめ」「特集」の完全禁止**：40秒動画で複数ネタを薄く紹介する企画は厳禁！必ず **1動画＝1商品／1メニュー／1スポット／1体験の深掘り** にすること。
-2. **中身ゼロ・メタ発言・後ろ向き企画の完全禁止**：「未確認なのでまず確認」「登録写真でチェック」「雨の日の過ごし方」「部屋で読書・映画」は完全禁止！
-3. **退屈な設備スペック企画の完全禁止**：コインランドリー・自販機・Wi-Fi・エレベーター・会議室・駐車場単体・フロント手続き・清掃作業は絶対禁止。
-4. **同じ主役の重複禁止・広告臭禁止・嘘禁止・ネガティブ禁止**：「〇〇プラン紹介」禁止。確定事実にない駅名・徒歩分数・設備・商品の捏造禁止。ネガティブ表現禁止。
-【InstagramのAI検索に選ばれ、人に選ばれて拡散される企画の作り方（${seasonNote}）】
-- 必ず「このお店は何の業種で、何を扱っているか」の具体事実から出発し、
-  ① **興味のある人がInstagramで検索・発見する具体ワード（地域名×小分類×商品名×シーン）** に直結させ、
-  ② **見た瞬間に「知れてよかった！行ってみたい！買ってみたい！食べてみたい！」と保存・友達へのシェアが起きるたった1つの深掘りテーマ** を12本すべて別々の角度で設計する。
-【確定済み店舗情報（この事実のみ使用）】${profile.store_name}（${industryLabel} / ${profile.address || ""}）
-特徴: ${(profile.features || "").slice(0, 260)} / 主力: ${(profile.main_products || "").slice(0, 260)}
-顧客期待: ${(strategy.customer_expectations || "").slice(0, 140)} / AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 140)}
-【出力JSON（必ず12件）】
-{"topics":[{"no":${startNo},"m":${startMonth},"s":"深掘りする1つの主役(12字以内)","t":"保存・拡散したくなる具体企画(24字以内)","a":"興味を持つ相手(10字以内)"}]}`;
+  const prompt = `あなたは「InstagramのAI検索に選ばれ、人にも選ばれて保存・拡散される」ショート動画専門の敏腕プロデューサーです。
+以下の店舗について、${year}年${startMonth}〜${endMonth}月（毎月4本×6ヶ月＝計24本、no:${startNo}〜${endNo}）の**完全重複ゼロ・24本すべて別主役＆別切り口の企画設計図**をJSONのみで出力してください。
+
+【★★★ 絶対厳守ルール（1つでも違反したら即失格） ★★★】
+1. **同じ主役・同じ商品名・同じコラボ店名の使い回し完全禁止**：
+   - この24本の中での重複はもちろん、下記「既出リスト」にある主役・商品名・コラボ店名・切り口の再利用も絶対禁止！1つ1つ完全に別の主役・別の体験にすること。
+2. **同じタイトルの型の連続禁止**：
+   - 「〇〇で出会う〜」「〇〇で見つける〜」のようなワンパターン定型文の連発は厳禁！疑問形・数字フック・裏ワザ・食べ方提案・保存テク・選び方・季節限定・手土産提案・家族/子ども体験・時短アイデアなど、**24本すべて異なる引きのあるタイトル**にすること。
+3. **季節と旬の完全一致（季節外れ禁止）**：
+   - その月に本当にある旬・行事・気候に100%合わせること（例：9月にいちご等の季節外れは厳禁）。（${seasonNote}）
+4. **「〇選」「TOP5」「まとめ」「雨の日」「部屋で読書・映画」「退屈な設備紹介（ランドリー・自販機・Wi-Fi・会議室・駐車場単体・清掃等）」「未確認なので確認」完全禁止**：必ず1動画＝1テーマ深掘り。
+5. **切り口の多様化（全業種共通）**：
+   - 単なる商品・施設紹介の羅列にせず、①美味しい食べ方・楽しみ方・簡単アレンジ ②目利き・選び方・長持ち保存ワザ ③地元コラボ・ランチ/お出かけ活用 ④季節行事・手土産・ギフト ⑤家族・子ども・カップルが喜ぶ体験 ⑥買い時・予約のコツ ⑦お店や生産者・地域のこだわり裏側 をバランスよく24本に散らすこと。
+${avoidBlock}
+【確定済み店舗情報（事実ベースで設計）】
+店名: ${profile.store_name}（${industryLabel} / ${profile.address || ""}）
+特徴: ${(profile.features || "").slice(0, 320)}
+主力・取扱: ${(profile.main_products || "").slice(0, 320)}
+顧客期待: ${(strategy.customer_expectations || "").slice(0, 160)}
+AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 160)}
+
+【出力JSON（必ずno:${startNo}〜${endNo}の24件）】
+{"topics":[{"no":${startNo},"m":${startMonth},"s":"主役(10字以内)","t":"思わず見たくなる具体企画タイトル(26字以内)","a":"狙う相手(10字以内)"}]}`;
 
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
@@ -918,12 +931,12 @@ async function generateQuarterBlueprintWithOpenAi(apiKey, profile, year, charact
     },
     body: JSON.stringify({
       model: MODEL_STRATEGY,
-      reasoning: { effort: "low" },
-      max_output_tokens: 1300,
+      reasoning: { effort: "none" },
+      max_output_tokens: 2200,
       text: { format: { type: "json_object" } },
       input: prompt
     }),
-    signal: AbortSignal.timeout(18000)
+    signal: AbortSignal.timeout(22000)
   });
 
   const data = await res.json().catch(() => ({}));
@@ -956,17 +969,16 @@ async function generateQuarterBlueprintWithOpenAi(apiKey, profile, year, charact
   return byNo;
 }
 
-async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール") {
-  const quarters = [
-    [1, 3, "新春・真冬・バレンタイン・卒業・春休み・早春"],
-    [4, 6, "桜・新生活・GW・新緑・母の日・梅雨・あじさい・父の日"],
-    [7, 9, "夏休み・避暑・お盆・花火・初秋・敬老の日・シルバーウィーク"],
-    [10, 12, "紅葉・秋の味覚・ハロウィン・晩秋・クリスマス・忘年会・年末年始"]
-  ];
-  const results = await Promise.all(
-    quarters.map(([s, e, note]) => generateQuarterBlueprintWithOpenAi(apiKey, profile, year, characterName, s, e, note))
-  );
-  return Object.assign({}, ...results);
+async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール", half = 0, avoidTopics = []) {
+  if (half === 1) {
+    return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 1, 6, []);
+  }
+  if (half === 2) {
+    return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 7, 12, avoidTopics);
+  }
+  const firstHalf = await generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 1, 6, []);
+  const secondHalf = await generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 7, 12, Object.values(firstHalf));
+  return Object.assign({}, firstHalf, secondHalf);
 }
 
 async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName = "ご縁ガール", assignedTopic = null, existingTitles = []) {
@@ -983,7 +995,7 @@ async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIn
   const seasonHint = MONTH_SEASONS[month] || `${month}月の季節感`;
   const spec = strategy.slots[slotIndex] || strategy.slots[0];
   const topicBlock = assignedTopic && assignedTopic.theme_title
-    ? `\n【★★★ この1本に割り当てられた固有テーマ（年間48種類・重複ゼロ設計図より・必ずこの主役で作ること） ★★★】\n- 固有テーマ: ${assignedTopic.theme_title}\n- この動画の主役: ${assignedTopic.main_subject}\n- 狙う相手: ${assignedTopic.audience || spec.audience}\n- 切り口: ${assignedTopic.angle || spec.angle}\n`
+    ? `\n【★★★ この1本に割り当てられた固有テーマ（年間48種類・重複ゼロ設計図より・必ずこの主役と引きのあるタイトル方向性で作ること。定型文『〇〇で出会う〜』の使い回し禁止） ★★★】\n- 固有テーマ: ${assignedTopic.theme_title}\n- この動画の主役: ${assignedTopic.main_subject}\n- 狙う相手: ${assignedTopic.audience || spec.audience}\n- 切り口: ${assignedTopic.angle || spec.angle}\n`
     : "";
   const dedupeBlock = Array.isArray(existingTitles) && existingTitles.length > 0
     ? `\n【重複禁止：すでに他月・他枠で採用済みの企画タイトル（これらと同じ主役・同じ設備・同じ切り口の使い回しは絶対禁止）】\n${existingTitles.slice(-28).map((t) => `・${t}`).join("\n")}\n`
@@ -1326,8 +1338,10 @@ export default async (request) => {
       }
       try {
         await store.setJSON(profileKey, profile);
-        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール");
-        return json({ ok: true, shopId, year, blueprint }, 200);
+        const half = Number(body?.half || 0);
+        const avoidTopics = Array.isArray(body?.avoid_topics) ? body.avoid_topics : [];
+        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール", half, avoidTopics);
+        return json({ ok: true, shopId, year, half, blueprint }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "年間48種類の企画設計図の作成に失敗しました。" }, 502);
       }

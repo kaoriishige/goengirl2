@@ -628,21 +628,22 @@
         }
       }
 
-      // ③ 48本すべてが異なる48種類の企画になるよう、最初に「年間48種類・重複ゼロ設計図」を一括策定（最大2回リトライ）
-      let annualBlueprint = null;
+      // ③ 48本すべてが異なる48種類の企画になるよう、前半1〜6月（24本）→既出24本を禁止リストにして後半7〜12月（24本）を直列策定
+      let annualBlueprint = {};
       for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
         state.generatingProgress = bpAttempt === 1
-          ? "③ 48本すべてが異なる「年間48種類の重複ゼロ企画設計図」を編成中…"
-          : "③ 年間48種類の企画設計図を自動再試行中（2/2）…";
+          ? "③-1 前半1〜6月（24種類）の重複ゼロ企画設計図を作成中…"
+          : "③-1 前半24種類の企画設計図を自動再試行中（2/2）…";
         renderUI();
         try {
-          const bpData = await apiFetch("POST", "", {
+          const bp1 = await apiFetch("POST", "", {
             action: "generate_blueprint",
             year: state.year,
+            half: 1,
             profile
           });
-          if (bpData?.blueprint && Object.keys(bpData.blueprint).length >= 24) {
-            annualBlueprint = bpData.blueprint;
+          if (bp1?.blueprint && Object.keys(bp1.blueprint).length >= 16) {
+            Object.assign(annualBlueprint, bp1.blueprint);
             break;
           }
         } catch (bpErr) {
@@ -654,6 +655,34 @@
           if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
         }
       }
+      const firstHalfList = Object.values(annualBlueprint);
+      for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
+        state.generatingProgress = bpAttempt === 1
+          ? "③-2 前半と一切被らない後半7〜12月（24種類）の企画設計図を作成中…"
+          : "③-2 後半24種類の企画設計図を自動再試行中（2/2）…";
+        renderUI();
+        try {
+          const bp2 = await apiFetch("POST", "", {
+            action: "generate_blueprint",
+            year: state.year,
+            half: 2,
+            avoid_topics: firstHalfList,
+            profile
+          });
+          if (bp2?.blueprint && Object.keys(bp2.blueprint).length >= 16) {
+            Object.assign(annualBlueprint, bp2.blueprint);
+            break;
+          }
+        } catch (bpErr) {
+          if (String(bpErr?.message || "").includes("未確認")) {
+            state.profileFormOpen = true;
+            state.manualDetailsOpen = true;
+            throw bpErr;
+          }
+          if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
+        }
+      }
+      if (Object.keys(annualBlueprint).length < 24) annualBlueprint = null;
 
       const batches = Array.from({ length: 12 }, (_, idx) => ({
         label: `${idx + 1}月分`,
