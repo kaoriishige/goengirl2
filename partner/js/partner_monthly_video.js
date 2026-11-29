@@ -118,17 +118,14 @@ function renderPartnerMonthlyVideoSection() {
     ? window.videoStore.getRequests(storeId) 
     : [];
 
-  const fallbackCharImg = isMidcity
-    ? "../assets/karino-milk.png"
-    : (window.PARTNER_CHAR_PLACEHOLDER_SVG || "");
-
   container.innerHTML = `
     <!-- 専属キャラクター＆専用衣装バナー -->
     <div style="background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 12px; padding: 20px 24px; color: #fff; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 16px;">
         <img src="${charAvatar}" 
-             onerror="this.onerror=null;this.src='${fallbackCharImg}';"
+             onerror="this.onerror=null;this.style.display='none';var b=document.getElementById('partner-char-unregistered-badge');if(b)b.style.display='inline-flex';"
              alt="${escapeHtml(charName)}" style="width: 60px; height: 60px; border-radius: 999px; object-fit: cover; border: 3px solid #38bdf8; background: #fff;">
+        <div id="partner-char-unregistered-badge" style="display:none;align-items:center;justify-content:center;width:60px;height:60px;border-radius:999px;border:2px dashed #64748b;background:rgba(255,255,255,0.06);color:#94a3b8;font-size:11px;font-weight:700;text-align:center;line-height:1.25;">画像<br>未登録</div>
         <div>
           <div style="display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 11px; background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">貴店専属キャラクター</span>

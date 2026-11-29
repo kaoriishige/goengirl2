@@ -1361,9 +1361,14 @@ function renderDashboard() {
   if (avatarImg) {
     const shopIdStr = String(info.id || partnerStore.currentShopId || "");
     const resolvedCharImg = resolvePartnerCharacterImage(shopIdStr, info);
+    avatarImg.style.display = "";
     avatarImg.onerror = function () {
       this.onerror = null;
-      this.src = shopIdStr.toUpperCase() === "C001" ? "../assets/karino-milk.png" : PARTNER_CHAR_PLACEHOLDER_SVG;
+      if (shopIdStr.toUpperCase() === "C001") {
+        this.src = "../assets/karino-milk.png";
+      } else {
+        this.style.display = "none";
+      }
     };
     avatarImg.src = resolvedCharImg;
   }
@@ -1571,9 +1576,14 @@ function renderPartnerSupplyChainStatus(shop) {
   } else {
     const shopIdStr = String(info.id || partnerStore.currentShopId || "");
     const resolvedPanelImg = resolvePartnerCharacterImage(shopIdStr, info);
+    panelImg.style.display = "";
     panelImg.onerror = function () {
       this.onerror = null;
-      this.src = shopIdStr.toUpperCase() === "C001" ? "../assets/karino-milk.png" : PARTNER_CHAR_PLACEHOLDER_SVG;
+      if (shopIdStr.toUpperCase() === "C001") {
+        this.src = "../assets/karino-milk.png";
+      } else {
+        this.style.display = "none";
+      }
     };
     panelImg.src = resolvedPanelImg;
     panelName.textContent = `${info.character || "担当ご縁ガール"}（${info.costume || "店舗制服コラボ衣装"}）`;
