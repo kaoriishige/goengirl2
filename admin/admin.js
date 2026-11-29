@@ -2294,8 +2294,14 @@ async function syncCompanyOverrideToServer(c, force = false) {
     const syncedCharImg = rawImg.startsWith("data:image/")
       ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(c.id)}&v=${Date.now()}`
       : (charOverride.characterIconUrl || rawImg || "");
+    let existingToken = "";
+    try {
+      const pdb = JSON.parse(localStorage.getItem("goen_girl_partner_db") || "{}");
+      existingToken = String(pdb?.[c.id]?.info?.token || "").trim();
+    } catch (_) {}
     syncPartnerTokenMetadataToServer(c.id, {
       ...c,
+      token: existingToken || c.token || "",
       characterImg: syncedCharImg
     });
     return true;

@@ -155,7 +155,7 @@
     }
     const headers = {};
     if (token) headers["X-Partner-Token"] = token;
-    if (isAdminMode && shopId) headers["X-Admin-Shop-Id"] = shopId;
+    if (shopId) headers["X-Admin-Shop-Id"] = shopId;
     try {
       const user = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth?.().currentUser;
       if (user) {

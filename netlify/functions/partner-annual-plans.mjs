@@ -1188,7 +1188,11 @@ export default async (request) => {
     "";
   let verified = await resolvePartnerToken(token);
   if (!verified) {
-    const adminShopId = request.headers.get("x-admin-shop-id") || url.searchParams.get("shopId") || "";
+    let adminShopId = request.headers.get("x-admin-shop-id") || url.searchParams.get("shopId") || "";
+    if (!adminShopId && token) {
+      const m = String(token).match(/^tok_shop_([a-z0-9]+)_/i);
+      if (m) adminShopId = m[1].toUpperCase();
+    }
     verified = await resolveAdminShopContext(request, adminShopId);
   }
   if (!verified) {
