@@ -1263,6 +1263,43 @@ function renderAll() {
 }
 
 // 1. ダッシュボード
+function getPartnerTargetVideoMonth(shopId, shopInfo) {
+  const now = new Date();
+  let year = now.getFullYear();
+  let month = now.getMonth() + 1;
+  const nowYm = `${year}-${String(month).padStart(2, "0")}`;
+
+  const sid = String(shopId || shopInfo?.id || "").trim().toUpperCase();
+  const rawStart = String(
+    shopInfo?.videoStartMonth ||
+    (sid === "C007" ? "2026-12" : "")
+  ).trim();
+
+  let isUpcomingStart = false;
+  const m = rawStart.match(/^(\d{4})-(\d{1,2})$/);
+  if (m) {
+    const sy = Number(m[1]);
+    const sm = Number(m[2]);
+    if (sy >= 2025 && sm >= 1 && sm <= 12) {
+      const startYm = `${sy}-${String(sm).padStart(2, "0")}`;
+      if (startYm > nowYm) {
+        year = sy;
+        month = sm;
+        isUpcomingStart = true;
+      }
+    }
+  }
+
+  return {
+    year,
+    month,
+    ym: `${year}-${String(month).padStart(2, "0")}`,
+    label: `${year}年${month}月度`,
+    isUpcomingStart
+  };
+}
+window.getPartnerTargetVideoMonth = getPartnerTargetVideoMonth;
+
 function renderDashboard() {
   const shop = partnerStore.getCurrentShop();
   const info = shop.info;
@@ -1274,11 +1311,11 @@ function renderDashboard() {
       window.videoStore.save(window.videoStore.data);
     }
   }
-  // 現在年月を基準に当月度を算出
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonthNumber = now.getMonth() + 1;
-  const currentMonthLabel = `${currentYear}年${currentMonthNumber}月度`;
+  // 店舗ごとの動画制作開始月（例：のんのん屋は2026年12月度スタート）を考慮して対象月度を算出
+  const targetMonth = getPartnerTargetVideoMonth(partnerStore.currentShopId, info);
+  const currentYear = targetMonth.year;
+  const currentMonthNumber = targetMonth.month;
+  const currentMonthLabel = targetMonth.label;
 
   // ヒーローカード
   document.getElementById("hero-shop-id").textContent = info.id;
@@ -2118,8 +2155,8 @@ function renderDeliveries() {
   const allList = [...local.filter(item => !remoteIds.has(item.id)), ...remote.filter(item => !item.deleted)]
     .sort((a, b) => String(b.deliveryDate || b.updated_at || "").localeCompare(String(a.deliveryDate || a.updated_at || "")));
 
-  const now = new Date();
-  const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const targetMonth = getPartnerTargetVideoMonth(partnerStore.currentShopId, shop.info);
+  const currentMonthStr = targetMonth.ym;
   const currentMonthList = allList.filter(item => isDeliveryInMonth(item, currentMonthStr));
   const pastList = allList.filter(item => !isDeliveryInMonth(item, currentMonthStr));
 

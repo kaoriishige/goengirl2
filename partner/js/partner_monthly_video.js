@@ -73,12 +73,20 @@ function renderPartnerMonthlyVideoSection() {
     regionName = "大田原市";
   }
 
-  // 2. 現在月（2026年10月度）の厳格判定
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonthNum = now.getMonth() + 1; // 10
-  const currentMonthStr = `${currentYear}-${String(currentMonthNum).padStart(2, "0")}`; // "2026-10"
-  const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
+  // 2. 店舗ごとの動画制作開始月（例：のんのん屋は2026年12月度スタート）を厳格判定
+  const targetMonthInfo = (typeof window.getPartnerTargetVideoMonth === "function")
+    ? window.getPartnerTargetVideoMonth(storeId, storeInfo)
+    : (() => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth() + 1;
+        return { year: y, month: m, ym: `${y}-${String(m).padStart(2, "0")}`, label: `${y}年${m}月度`, isUpcomingStart: false };
+      })();
+  const currentYear = targetMonthInfo.year;
+  const currentMonthNum = targetMonthInfo.month;
+  const currentMonthStr = targetMonthInfo.ym;
+  const targetMonthLabel = targetMonthInfo.label;
+  const monthPrefixLabel = targetMonthInfo.isUpcomingStart ? `${targetMonthLabel}（${currentMonthNum}月開始）` : `今月（${targetMonthLabel}）`;
 
   // 3. プロジェクトデータの取得（大文字小文字不問・完全自動フォールバック）
   let rawProjects = [];
@@ -99,7 +107,7 @@ function renderPartnerMonthlyVideoSection() {
   }
   const sectionTitleEl = document.getElementById("monthly-delivery-section-title");
   if (sectionTitleEl) {
-    sectionTitleEl.innerHTML = `<span class="icon">🎬</span> 今月（${targetMonthLabel}）のお届け動画・SNS投稿`;
+    sectionTitleEl.innerHTML = `<span class="icon">🎬</span> ${monthPrefixLabel}のお届け動画・SNS投稿`;
   }
 
   let projects = (rawProjects || []).filter(p => p && (!p.month || p.month === currentMonthStr));
@@ -142,7 +150,7 @@ function renderPartnerMonthlyVideoSection() {
 
       <!-- 今月4本の構成案内 -->
       <div style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 12px 16px; font-size: 12px;">
-        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">今月（${targetMonthLabel}）の動画4本構成:</div>
+        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">${monthPrefixLabel}の動画4本構成:</div>
         <div style="font-weight: 700; color: #facc15; font-size: 13px;">
           🏢 自店の魅力PR動画 2本 ＋ 🤝 近隣おすすめ紹介 2本
         </div>
@@ -445,7 +453,11 @@ function approveAllVideosFromPartner() {
     return;
   }
 
-  if (!confirm("今月（2026年10月度）の配信動画全4本を一括承認しますか？\n承認後、SAMPLE透かしが解除され、すべての動画のダウンロードとSNS投稿用キャプションが即座にご利用いただけます。")) {
+  const _curShop = (typeof partnerStore !== "undefined" && partnerStore.getCurrentShop) ? partnerStore.getCurrentShop() : null;
+  const _tm = (typeof window.getPartnerTargetVideoMonth === "function")
+    ? window.getPartnerTargetVideoMonth(_curShop?.info?.id, _curShop?.info)
+    : { label: `${new Date().getFullYear()}年${new Date().getMonth() + 1}月度` };
+  if (!confirm(`${_tm.label}の配信動画全4本を一括承認しますか？\n承認後、SAMPLE透かしが解除され、すべての動画のダウンロードとSNS投稿用キャプションが即座にご利用いただけます。`)) {
     return;
   }
 

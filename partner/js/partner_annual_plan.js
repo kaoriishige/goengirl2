@@ -194,6 +194,17 @@
   }
 
   async function loadAnnualPlan() {
+    if (!state.monthInitialized) {
+      const shopInfo = window.partnerStore?.getCurrentShop?.()?.info || null;
+      const shopId = shopInfo?.id || window.partnerStore?.currentShopId || "";
+      if (typeof window.getPartnerTargetVideoMonth === "function") {
+        const tm = window.getPartnerTargetVideoMonth(shopId, shopInfo);
+        state.year = tm.year;
+        state.selectedMonth = tm.month;
+        state.selectedRequestMonth = tm.month;
+      }
+      state.monthInitialized = true;
+    }
     state.loading = true;
     state.error = "";
     renderUI();

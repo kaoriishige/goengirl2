@@ -42,6 +42,7 @@ const SEEDED_TOKENS = {
         plan_industry_other: "",
         character: "",
         characterImg: "",
+        videoStartMonth: "2026-12",
         status: "契約中",
         token: "tok_shop_c007_u03df9xmwiz8dc1"
       }
