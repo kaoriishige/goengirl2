@@ -15,8 +15,8 @@ const SEEDED_TOKENS = {
   "tok_shop_c007_u03df9xmwiz8dc1": {
     shopId: "C007",
     shopName: "のんのん屋",
-    address: "栃木県那須塩原市",
-    plan_industry: "飲食店",
+    address: "栃木県那須塩原市島方534-3",
+    plan_industry: "農産物直売所",
     plan_industry_other: "",
     character: "ご縁ガール"
   }
@@ -215,11 +215,41 @@ function hasValidAdminAuth(request) {
   return false;
 }
 
+function mapCategoryToPlanIndustry(rawCat) {
+  const s = String(rawCat || "").trim();
+  if (!s) return "";
+  if (ALLOWED_INDUSTRIES.includes(s)) return s;
+  if (/直売|農産|道の駅/.test(s)) return "農産物直売所";
+  if (/ホテル|旅館|宿泊|宿|ペンション/.test(s)) return "宿泊施設";
+  if (/寺社|神社|仏閣|宗教/.test(s)) return "神社仏閣";
+  if (/観光|牧場|体験|レジャー|公園/.test(s)) return "観光施設";
+  if (/飲食|レストラン|カフェ|食堂|居酒屋|ラーメン|そば|うどん/.test(s)) return "飲食店";
+  if (/小売|物販|ショップ|土産|販売/.test(s)) return "小売店";
+  return "その他";
+}
+
+async function lookupStoreOverrideMeta(shopId) {
+  try {
+    const production = process.env.CONTEXT === "production";
+    const wpStore = production
+      ? getStore({ name: "goen-store-wallpapers-v1", consistency: "strong" })
+      : getDeployStore({ name: "goen-store-wallpapers-preview-v1", consistency: "strong" });
+    const raw = await wpStore.get("overrides/stores.json", { type: "text" }).catch(() => null);
+    if (!raw) return null;
+    const ov = JSON.parse(raw);
+    return ov?.[shopId] || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function resolveAdminShopContext(request, rawShopId) {
   if (!hasValidAdminAuth(request)) return null;
   const cleanShopId = String(rawShopId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   if (!cleanShopId) return null;
   const seededMatch = Object.values(SEEDED_TOKENS).find((s) => s.shopId === cleanShopId) || null;
+  const ov = await lookupStoreOverrideMeta(cleanShopId);
+  const ovIndustry = mapCategoryToPlanIndustry(ov?.category);
   try {
     const shopRef = await getTokenStore().get(`shop:${cleanShopId}`, { type: "json" }).catch(() => null);
     if (shopRef?.token) {
@@ -228,11 +258,11 @@ async function resolveAdminShopContext(request, rawShopId) {
         const info = rec.shop?.info || {};
         return {
           shopId: String(rec.shopId),
-          shopName: String(info.name || rec.shopId),
-          address: String(info.address || seededMatch?.address || ""),
-          plan_industry: String(info.plan_industry || seededMatch?.plan_industry || ""),
+          shopName: String(info.name || ov?.name || rec.shopId),
+          address: String(info.address || ov?.address || seededMatch?.address || ""),
+          plan_industry: String(info.plan_industry || seededMatch?.plan_industry || ovIndustry || ""),
           plan_industry_other: String(info.plan_industry_other || seededMatch?.plan_industry_other || ""),
-          character: String(info.character || seededMatch?.character || "ご縁ガール")
+          character: String(info.character || ov?.characterName || seededMatch?.character || "ご縁ガール")
         };
       }
     }
@@ -240,11 +270,11 @@ async function resolveAdminShopContext(request, rawShopId) {
   if (seededMatch) return seededMatch;
   return {
     shopId: cleanShopId,
-    shopName: cleanShopId,
-    address: "",
-    plan_industry: "",
+    shopName: String(ov?.name || cleanShopId),
+    address: String(ov?.address || ""),
+    plan_industry: ovIndustry || "",
     plan_industry_other: "",
-    character: "ご縁ガール"
+    character: String(ov?.characterName || "ご縁ガール")
   };
 }
 
@@ -256,13 +286,15 @@ async function resolvePartnerToken(token) {
     const record = await getTokenStore().get(`token:${clean}`, { type: "json" });
     if (record && record.shopId) {
       const info = record.shop?.info || {};
+      const ov = !info.plan_industry ? await lookupStoreOverrideMeta(record.shopId) : null;
+      const ovIndustry = mapCategoryToPlanIndustry(ov?.category);
       return {
         shopId: String(record.shopId),
-        shopName: String(info.name || record.shopId),
-        address: String(info.address || seeded?.address || ""),
-        plan_industry: String(info.plan_industry || seeded?.plan_industry || ""),
+        shopName: String(info.name || ov?.name || record.shopId),
+        address: String(info.address || ov?.address || seeded?.address || ""),
+        plan_industry: String(info.plan_industry || seeded?.plan_industry || ovIndustry || ""),
         plan_industry_other: String(info.plan_industry_other || seeded?.plan_industry_other || ""),
-        character: String(info.character || seeded?.character || "ご縁ガール")
+        character: String(info.character || ov?.characterName || seeded?.character || "ご縁ガール")
       };
     }
   } catch (_) {}

@@ -1,16 +1,27 @@
+import crypto from "node:crypto";
 import { getStore, getDeployStore } from "@netlify/blobs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
+const PROJECT_ID = "goengirl-95ce6";
+const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+let cachedJwks = null;
+let cachedJwksUntil = 0;
 const MAX_IMAGE_BYTES = 4.5 * 1024 * 1024;
 const FRAME_META_KEY = "frame/default/meta.json";
 const FRAME_IMAGE_KEY = "frame/default/image";
+const OVERRIDES_KEY = "overrides/stores.json";
 
-function getWallpaperStore() {
-  const production = process.env.CONTEXT === "production";
-  return production
-    ? getStore({ name: "goen-store-wallpapers-v1", consistency: "strong" })
-    : getDeployStore({ name: "goen-store-wallpapers-preview-v1", consistency: "strong" });
+function getWallpaperStore(request) {
+  const host = (() => {
+    try { return new URL(request?.url || "").hostname; } catch (_) { return ""; }
+  })();
+  const isPreview = process.env.CONTEXT === "deploy-preview" || process.env.CONTEXT === "branch-deploy";
+  const isProdHost = host === "goengirl.com" || host === "www.goengirl.com" || process.env.CONTEXT === "production";
+  if (isProdHost || !isPreview) {
+    return getStore({ name: "goen-store-wallpapers-v1", consistency: "strong" });
+  }
+  return getDeployStore({ name: "goen-store-wallpapers-preview-v1", consistency: "strong" });
 }
 
 function parseCookies(header) {
@@ -46,6 +57,56 @@ function hasValidAdminCookie(request) {
   }
 }
 
+async function verifyAdminBearerToken(request) {
+  const auth = String(request.headers.get("authorization") || "");
+  if (!auth.startsWith("Bearer ")) return false;
+  const token = auth.slice(7).trim();
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const header = JSON.parse(Buffer.from(parts[0].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    const claims = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      header.alg !== "RS256" ||
+      !header.kid ||
+      claims.aud !== PROJECT_ID ||
+      claims.iss !== `https://securetoken.google.com/${PROJECT_ID}` ||
+      !claims.sub ||
+      claims.exp <= now ||
+      claims.email_verified !== true ||
+      typeof claims.email !== "string" ||
+      claims.email.toLowerCase() !== ADMIN_EMAIL
+    ) {
+      return false;
+    }
+    if (!cachedJwks || Date.now() >= cachedJwksUntil) {
+      const res = await fetch(JWKS_URL);
+      if (!res.ok) return false;
+      const jwks = await res.json();
+      if (!Array.isArray(jwks.keys)) return false;
+      cachedJwks = jwks.keys;
+      cachedJwksUntil = Date.now() + 30 * 60 * 1000;
+    }
+    const jwk = cachedJwks.find((k) => k.kid === header.kid && k.kty === "RSA");
+    if (!jwk) return false;
+    const keyObj = crypto.createPublicKey({ key: jwk, format: "jwk" });
+    return crypto.verify(
+      "RSA-SHA256",
+      Buffer.from(`${parts[0]}.${parts[1]}`),
+      keyObj,
+      Buffer.from(parts[2].replace(/-/g, "+").replace(/_/g, "/"), "base64")
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+async function hasAdminAuth(request) {
+  if (hasValidAdminCookie(request)) return true;
+  return await verifyAdminBearerToken(request);
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -66,11 +127,17 @@ function parseDataUrl(dataUrl) {
 
 export default async function (request) {
   const url = new URL(request.url);
-  const store = getWallpaperStore();
+  const store = getWallpaperStore(request);
 
   if (request.method === "GET") {
     const type = url.searchParams.get("type") || "";
     const storeId = (url.searchParams.get("storeId") || "").trim();
+
+    if (type === "store-overrides") {
+      const raw = await store.get(OVERRIDES_KEY, { type: "text" }).catch(() => null);
+      const overrides = raw ? JSON.parse(raw) : {};
+      return json({ ok: true, overrides });
+    }
 
     if (type === "frame") {
       const metaRaw = await store.get(FRAME_META_KEY, { type: "text" });
@@ -96,7 +163,7 @@ export default async function (request) {
     }
 
     if (type === "panel-preview" && storeId && /^[A-Za-z0-9_-]{1,160}$/.test(storeId)) {
-      if (!hasValidAdminCookie(request)) return new Response("Unauthorized", { status: 401 });
+      if (!(await hasAdminAuth(request))) return new Response("Unauthorized", { status: 401 });
       const blob = await store.getWithMetadata(`stores/${storeId}/panel-preview`, { type: "arrayBuffer" });
       if (!blob || !blob.data) return new Response("Not Found", { status: 404 });
       return new Response(blob.data, {
@@ -104,6 +171,18 @@ export default async function (request) {
         headers: {
           "Content-Type": blob.metadata?.mime || "image/jpeg",
           "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (type === "character" && storeId && /^[A-Za-z0-9_-]{1,160}$/.test(storeId)) {
+      const blob = await store.getWithMetadata(`stores/${storeId}/character`, { type: "arrayBuffer" });
+      if (!blob || !blob.data) return new Response("Not Found", { status: 404 });
+      return new Response(blob.data, {
+        status: 200,
+        headers: {
+          "Content-Type": blob.metadata?.mime || "image/png",
+          "Cache-Control": "public, max-age=300",
         },
       });
     }
@@ -123,7 +202,7 @@ export default async function (request) {
     return json({ ok: false, error: "Invalid query" }, 400);
   }
 
-  if (!hasValidAdminCookie(request)) {
+  if (!(await hasAdminAuth(request))) {
     return json({ ok: false, error: "運営ログインが必要です。" }, 401);
   }
 
@@ -175,6 +254,41 @@ export default async function (request) {
       });
       const wallpaperUrl = `${url.origin}/api/store-wallpaper?storeId=${encodeURIComponent(storeId)}&v=${Date.now()}`;
       return json({ ok: true, wallpaperUrl });
+    }
+
+    if (body.action === "save_store_override") {
+      const storeId = String(body.storeId || "").trim();
+      if (!/^[A-Za-z0-9_-]{1,160}$/.test(storeId)) {
+        return json({ ok: false, error: "店舗IDが不正です。" }, 400);
+      }
+      const raw = await store.get(OVERRIDES_KEY, { type: "text" }).catch(() => null);
+      const overrides = raw ? JSON.parse(raw) : {};
+      let characterIconUrl = typeof body.characterIconUrl === "string" ? body.characterIconUrl.trim().slice(0, 500) : "";
+      if (body.characterImageDataUrl) {
+        const parsedChar = parseDataUrl(body.characterImageDataUrl);
+        if (parsedChar) {
+          await store.set(`stores/${storeId}/character`, parsedChar.buf, {
+            metadata: { mime: parsedChar.mime, updatedAt: new Date().toISOString() },
+          });
+          characterIconUrl = `${url.origin}/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}&v=${Date.now()}`;
+        }
+      }
+      overrides[storeId] = {
+        ...(overrides[storeId] || {}),
+        ...(body.name ? { name: String(body.name).slice(0, 200) } : {}),
+        ...(body.panelReady === true ? { panelReady: true } : {}),
+        ...(body.address ? { address: String(body.address).slice(0, 300) } : {}),
+        ...(body.category ? { category: String(body.category).slice(0, 100) } : {}),
+        ...(body.characterName ? { characterName: String(body.characterName).slice(0, 100) } : {}),
+        ...(characterIconUrl ? { characterIconUrl } : {}),
+        ...(body.description ? { description: String(body.description).slice(0, 500) } : {}),
+        ...(Number.isFinite(Number(body.latitude)) ? { latitude: Number(body.latitude) } : {}),
+        ...(Number.isFinite(Number(body.longitude)) ? { longitude: Number(body.longitude) } : {}),
+        deleted: body.deleted === true,
+        updatedAt: new Date().toISOString(),
+      };
+      await store.set(OVERRIDES_KEY, JSON.stringify(overrides));
+      return json({ ok: true, override: overrides[storeId] });
     }
 
     if (body.action === "save_panel_preview") {

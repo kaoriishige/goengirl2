@@ -37,8 +37,8 @@ const SEEDED_TOKENS = {
       info: {
         id: "C007",
         name: "のんのん屋",
-        address: "栃木県那須塩原市",
-        plan_industry: "飲食店",
+        address: "栃木県那須塩原市島方534-3",
+        plan_industry: "農産物直売所",
         plan_industry_other: "",
         character: "",
         characterImg: "",
