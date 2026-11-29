@@ -19,10 +19,26 @@
     "その他"
   ];
 
+  function resolveInitialTargetMonth() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlTok = String(params.get("token") || "").trim().toLowerCase();
+      const shopInfo = window.partnerStore?.getCurrentShop?.()?.info || null;
+      const shopId = String(shopInfo?.id || window.partnerStore?.currentShopId || "").toUpperCase();
+      if (typeof window.getPartnerTargetVideoMonth === "function") {
+        const tm = window.getPartnerTargetVideoMonth(shopId || (urlTok.includes("c007") ? "C007" : ""), shopInfo);
+        return tm.month;
+      }
+      if (shopId === "C007" || urlTok.includes("c007")) return 12;
+    } catch (_) {}
+    return new Date().getMonth() + 1;
+  }
+
+  const initialMonth = resolveInitialTargetMonth();
   const state = {
     year: new Date().getFullYear(),
     viewMode: "month", // "month" | "all"
-    selectedMonth: new Date().getMonth() + 1,
+    selectedMonth: initialMonth,
     statusFilter: "all", // "all" | "unreviewed" | "approved" | "revision_requested"
     loading: false,
     generating: false,
@@ -37,7 +53,7 @@
     planDoc: null,
     profileFormOpen: false,
     activeDetailPlanNo: null,
-    selectedRequestMonth: new Date().getMonth() + 1,
+    selectedRequestMonth: initialMonth,
     selectedRequestPlanNo: null,
     error: ""
   };
@@ -210,6 +226,13 @@
     renderUI();
     try {
       const data = await apiFetch("GET", `?year=${encodeURIComponent(state.year)}`);
+      if (data?.shopId && !state.userChangedMonth) {
+        const tm = typeof window.getPartnerTargetVideoMonth === "function"
+          ? window.getPartnerTargetVideoMonth(data.shopId, window.partnerStore?.getCurrentShop?.()?.info || null)
+          : { month: String(data.shopId).toUpperCase() === "C007" ? 12 : state.selectedMonth };
+        state.selectedMonth = tm.month;
+        state.selectedRequestMonth = tm.month;
+      }
       state.planDoc = data.plan || null;
       state.snsStrategy = data.snsStrategy || data.plan?.sns_strategy || null;
       state.profile = data.profile || data.plan?.profile_snapshot || buildDefaultProfileFromExistingShop();
@@ -498,7 +521,7 @@
     const hasExisting = Boolean(state.planDoc && Array.isArray(state.planDoc.plans) && state.planDoc.plans.length === 48);
     if (hasExisting && !forceRegenerate) {
       const ok = confirm(
-        `${state.year}年度の年間48本企画はすでに存在します。\n最新のURL調査＆業種別SNS戦略で未確認の企画のみを再提案しますか？\n（※確認済み・修正希望・手動編集した企画は保護され、上書きされません）`
+        `年間48本企画はすでに存在します。\n最新のURL調査＆業種別SNS戦略で未確認の企画のみを再提案しますか？\n（※確認済み・修正希望・手動編集した企画は保護され、上書きされません）`
       );
       if (!ok) return;
       forceRegenerate = true;
@@ -672,7 +695,7 @@
       }
       state.profile = profile;
       state.profileFormOpen = false;
-      alert(`✨ ${state.year}年度の「AIにも人にも選ばれる」年間48本SNS動画企画を提案・保存しました！\n各企画をご確認のうえ、「✔ 確認済み」または「✏️ 修正希望」をお選びください。`);
+      alert(`✨ 「AIにも人にも選ばれる」年間48本SNS動画企画を提案・保存しました！\n各企画をご確認のうえ、「✔ 確認済み」または「✏️ 修正希望」をお選びください。`);
     } catch (err) {
       const rawMsg = String(err?.message || "");
       state.error = /timeout|aborted/i.test(rawMsg)
@@ -1339,10 +1362,6 @@
             </p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <label for="ap-year-select" style="font-size:12px;font-weight:700;color:#0c4a6e;">対象年度:</label>
-            <select id="ap-year-select" class="form-select" style="width:auto;min-width:110px;padding:6px 10px;font-weight:800;">
-              ${yearOptions.map((y) => `<option value="${y}" ${y === state.year ? "selected" : ""}>${y}年度</option>`).join("")}
-            </select>
             <button type="button" id="ap-btn-toggle-profile" class="btn btn-secondary btn-sm" style="font-weight:700;">
               ${state.profileFormOpen ? "▲ 店舗情報を閉じる" : "🏪 店舗情報を編集"}
             </button>
@@ -1540,7 +1559,7 @@
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" id="ap-btn-save-profile" class="btn btn-secondary btn-sm" style="font-weight:700;">💾 URLを保存</button>
                     <button type="button" id="ap-btn-generate" class="btn btn-primary" ${state.generating || state.lookingUpUrls ? "disabled" : ""} style="background:linear-gradient(135deg,#0284c7,#1d4ed8);border:none;font-weight:800;padding:11px 22px;font-size:14px;">
-                      ${state.generating ? `⏳ ${esc(state.generatingProgress || "AIがURL調査＆年間48本を提案中…")}` : (plans.length === 48 ? "🔄 最新URL調査＆SNS戦略で未確認企画を再提案" : `✨ URLをAI調査して ${state.year}年度の年間48本企画を提案してもらう`)}
+                      ${state.generating ? `⏳ ${esc(state.generatingProgress || "AIがURL調査＆年間48本を提案中…")}` : (plans.length === 48 ? "🔄 最新URL調査＆SNS戦略で未確認企画を再提案" : `✨ URLをAI調査して年間48本企画を提案してもらう`)}
                     </button>
                   </div>
                 </div>
@@ -1620,7 +1639,7 @@
           ` : plans.length === 0 ? `
             <div style="text-align:center;padding:36px 20px;background:#f8fafc;border:2px dashed #cbd5e1;border-radius:12px;">
               <div style="font-size:40px;margin-bottom:10px;">🗓️</div>
-              <h3 style="margin:0 0 8px;font-size:17px;color:#0f172a;">${state.year}年度の年間48本動画企画はまだ生成されていません</h3>
+              <h3 style="margin:0 0 8px;font-size:17px;color:#0f172a;">年間48本動画企画はまだ生成されていません</h3>
               <p style="margin:0 0 16px;font-size:13px;color:#64748b;line-height:1.6;">
                 上の店舗情報を入力して <strong>「✨ 年間48本企画をAI自動生成」</strong> を押すと、1月〜12月（毎月4本・40秒構成）の具体的な動画企画を自動で作成します。
               </p>
@@ -1778,6 +1797,7 @@
     });
     container.querySelectorAll(".ap-month-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
+        state.userChangedMonth = true;
         state.selectedMonth = Number(btn.getAttribute("data-month") || 1);
         state.viewMode = "month";
         renderUI();

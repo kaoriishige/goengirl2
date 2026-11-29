@@ -127,12 +127,16 @@ function renderPartnerMonthlyVideoSection() {
     ? window.videoStore.getRequests(storeId) 
     : [];
 
+  const fallbackCharImg = charName.includes("つつじ")
+    ? "../assets/nasuno-tsutsuji.png"
+    : (charName.includes("ちか") ? "../assets/otawara-chika.png" : "../assets/karino-milk.png");
+
   container.innerHTML = `
     <!-- 専属キャラクター＆専用衣装バナー -->
     <div style="background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 12px; padding: 20px 24px; color: #fff; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 16px;">
         <img src="${charAvatar}" 
-             onerror="this.onerror=null;this.src='../assets/goen-girl-logo-white-outline.png';"
+             onerror="this.onerror=null;this.src='${fallbackCharImg}';"
              alt="${escapeHtml(charName)}" style="width: 60px; height: 60px; border-radius: 999px; object-fit: cover; border: 3px solid #38bdf8; background: #fff;">
         <div>
           <div style="display: flex; align-items: center; gap: 8px;">
@@ -145,14 +149,6 @@ function renderPartnerMonthlyVideoSection() {
           <p style="margin: 0; font-size: 12px; color: #94a3b8;">
             ※ 貴店専用のオリジナル衣装を着た「${charName}」が、毎月4本のPR動画を制作してお届けします。
           </p>
-        </div>
-      </div>
-
-      <!-- 今月4本の構成案内 -->
-      <div style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 12px 16px; font-size: 12px;">
-        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">${monthPrefixLabel}の動画4本構成:</div>
-        <div style="font-weight: 700; color: #facc15; font-size: 13px;">
-          🏢 自店の魅力PR動画 2本 ＋ 🤝 近隣おすすめ紹介 2本
         </div>
       </div>
     </div>

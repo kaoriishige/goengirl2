@@ -1334,7 +1334,8 @@ function renderDashboard() {
       : (rawCharImg || "../assets/karino-milk.png");
     avatarImg.onerror = function () {
       this.onerror = null;
-      this.src = "../assets/goen-girl-logo-white-outline.png";
+      const cn = String(info.character || "");
+      this.src = cn.includes("つつじ") ? "../assets/nasuno-tsutsuji.png" : (cn.includes("ちか") ? "../assets/otawara-chika.png" : "../assets/karino-milk.png");
     };
     avatarImg.src = resolvedCharImg;
   }
@@ -1547,7 +1548,8 @@ function renderPartnerSupplyChainStatus(shop) {
       : (rawCharImg || "../assets/karino-milk.png");
     panelImg.onerror = function () {
       this.onerror = null;
-      this.src = "../assets/goen-girl-logo-white-outline.png";
+      const cn = String(info.character || "");
+      this.src = cn.includes("つつじ") ? "../assets/nasuno-tsutsuji.png" : (cn.includes("ちか") ? "../assets/otawara-chika.png" : "../assets/karino-milk.png");
     };
     panelImg.src = resolvedPanelImg;
     panelName.textContent = `${info.character || "担当ご縁ガール"}（${info.costume || "店舗制服コラボ衣装"}）`;
