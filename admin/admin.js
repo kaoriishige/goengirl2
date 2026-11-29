@@ -836,7 +836,10 @@ async function loadCompanyLedger() {
     localStorage.setItem(store.storageKey, JSON.stringify(store.data));
     renderAll();
     if (Array.isArray(store.data.companies) && store.data.companies.length > 0) {
-      syncAllCompanyOverridesSerial(store.data.companies);
+      if (_companyOverrideSyncPromise) {
+        try { await _companyOverrideSyncPromise; } catch (_) {}
+      }
+      syncAllCompanyOverridesSerial(store.data.companies, true);
     }
   } catch (error) {
     console.warn("店舗台帳を取得できませんでした", error);
@@ -2237,25 +2240,19 @@ function compressDataUrlForCard(dataUrl, maxSide = 540) {
 }
 
 async function syncCompanyOverrideToServer(c, force = false) {
-  if (!c || !c.id) return;
+  if (!c || !c.id) return false;
   const user = window.GoenFirebase?.auth?.currentUser;
-  if (!user || typeof user.getIdToken !== "function") return;
 
   const rawImg = String(c.characterImg || "").trim();
   const sig = `${c.id}|${c.name || ""}|${c.character || ""}|${rawImg.length}|${rawImg.slice(0, 64)}`;
-  if (!force && _syncedCompanyOverrideSigs.has(sig)) return;
+  if (!force && _syncedCompanyOverrideSigs.has(sig)) return false;
   _syncedCompanyOverrideSigs.add(sig);
 
   let token = "";
-  try {
-    token = await user.getIdToken();
-  } catch (_) {
-    _syncedCompanyOverrideSigs.delete(sig);
-    return;
-  }
-  if (!token) {
-    _syncedCompanyOverrideSigs.delete(sig);
-    return;
+  if (user && typeof user.getIdToken === "function") {
+    try {
+      token = await user.getIdToken();
+    } catch (_) {}
   }
 
   let charOverride = {};
@@ -2266,14 +2263,14 @@ async function syncCompanyOverrideToServer(c, force = false) {
     charOverride = { characterIconUrl: rawImg.startsWith("../assets/") ? rawImg.replace(/^\.\./, "") : rawImg };
   }
 
+  const reqHeaders = { "Content-Type": "application/json" };
+  if (token) reqHeaders.Authorization = "Bearer " + token;
+
   try {
     const res = await fetch("/.netlify/functions/store-wallpaper", {
       method: "POST",
       credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + token,
-      },
+      headers: reqHeaders,
       body: JSON.stringify({
         action: "save_store_override",
         storeId: c.id,
@@ -2309,13 +2306,13 @@ async function syncCompanyOverrideToServer(c, force = false) {
 
 let _companyOverrideSyncPromise = null;
 
-async function syncAllCompanyOverridesSerial(companies) {
+async function syncAllCompanyOverridesSerial(companies, force = false) {
   if (!Array.isArray(companies) || !companies.length) return;
   if (_companyOverrideSyncPromise) return _companyOverrideSyncPromise;
   _companyOverrideSyncPromise = (async () => {
     let syncedCount = 0;
     for (const c of companies) {
-      const ok = await syncCompanyOverrideToServer(c);
+      const ok = await syncCompanyOverrideToServer(c, force);
       if (ok) syncedCount += 1;
     }
     if (syncedCount > 0 && typeof showSyncToast === "function") {
@@ -2463,9 +2460,9 @@ function copyPartnerInviteUrl(companyId, copyMode = "message") {
     if (raw) partnerDb = JSON.parse(raw);
   } catch (_) {}
 
+  const company = store.data.companies.find(item => item.id === companyId) || null;
   let shop = partnerDb[companyId];
   if (!shop) {
-    const company = store.data.companies.find(item => item.id === companyId);
     shop = {
       info: {
         id: companyId,
