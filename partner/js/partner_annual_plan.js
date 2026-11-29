@@ -51,7 +51,7 @@
     manualDetailsOpen: false,
     profile: null,
     planDoc: null,
-    profileFormOpen: false,
+    profileFormOpen: true,
     activeDetailPlanNo: null,
     selectedRequestMonth: initialMonth,
     selectedRequestPlanNo: null,
@@ -236,7 +236,7 @@
       state.planDoc = data.plan || null;
       state.snsStrategy = data.snsStrategy || data.plan?.sns_strategy || null;
       state.profile = data.profile || data.plan?.profile_snapshot || buildDefaultProfileFromExistingShop();
-      state.profileFormOpen = !state.planDoc || !(state.planDoc.plans?.length > 0);
+      state.profileFormOpen = true;
     } catch (err) {
       state.error = err.message || "年間企画の読み込みに失敗しました。";
       if (!state.profile) state.profile = buildDefaultProfileFromExistingShop();
@@ -694,7 +694,7 @@
         }
       }
       state.profile = profile;
-      state.profileFormOpen = false;
+      state.profileFormOpen = true;
       alert(`✨ 「AIにも人にも選ばれる」年間48本SNS動画企画を提案・保存しました！\n各企画をご確認のうえ、「✔ 確認済み」または「✏️ 修正希望」をお選びください。`);
     } catch (err) {
       const rawMsg = String(err?.message || "");
@@ -1360,11 +1360,6 @@
             <p class="card-subtitle" style="color:#0369a1;margin:4px 0 0;">
               最初に年間48本の企画を決めてから、下の「①-1 依頼・①-2 確認・納品」で毎月4本ずつ動画制作を進めます。（※企画の確認状況と動画の納品数は別に管理されます）
             </p>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button type="button" id="ap-btn-toggle-profile" class="btn btn-secondary btn-sm" style="font-weight:700;">
-              ${state.profileFormOpen ? "▲ 店舗情報を閉じる" : "🏪 店舗情報を編集"}
-            </button>
           </div>
         </div>
 
