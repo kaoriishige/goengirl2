@@ -78,6 +78,49 @@ if (typeof window !== "undefined") {
 }
 
 // 企業登録・編集時に提携店舗マイページ（goen_girl_partner_db）へキャラクター情報を完全自動同期
+function mapIndustryToPlanIndustry(rawIndustry) {
+  const s = String(rawIndustry || "").trim();
+  const allowed = ["飲食店", "小売店", "宿泊施設", "観光施設", "農産物直売所", "神社仏閣", "その他"];
+  if (allowed.includes(s)) return s;
+  if (/飲食|レストラン|カフェ|蕎麦|そば|ラーメン|居酒屋/.test(s)) return "飲食店";
+  if (/ホテル|旅館|宿|ペンション/.test(s)) return "宿泊施設";
+  if (/観光|レジャー|牧場|美術館|公園/.test(s)) return "観光施設";
+  if (/直売|農産|道の駅/.test(s)) return "農産物直売所";
+  if (/寺社|神社|仏閣|宗教/.test(s)) return "神社仏閣";
+  if (/小売|物販|ショップ|土産/.test(s)) return "小売店";
+  return s ? "その他" : "";
+}
+
+async function syncPartnerTokenMetadataToServer(shopId, info) {
+  if (!shopId) return;
+  try {
+    const user = window.GoenFirebase?.auth?.currentUser;
+    const idToken = user ? await user.getIdToken().catch(() => "") : "";
+    const headers = { "Content-Type": "application/json" };
+    if (idToken) headers.Authorization = "Bearer " + idToken;
+    const rawImg = String(info?.characterImg || "").trim();
+    const safeCharImg = rawImg.startsWith("data:image/")
+      ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopId)}`
+      : rawImg;
+    await fetch("/.netlify/functions/partner-auth", {
+      method: "POST",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({
+        shopId,
+        shopName: info?.name || shopId,
+        address: info?.address || "",
+        plan_industry: info?.plan_industry || mapIndustryToPlanIndustry(info?.industry),
+        plan_industry_other: info?.plan_industry_other || "",
+        character: info?.character || "",
+        characterImg: safeCharImg,
+        status: info?.status || "契約中",
+        token: info?.token || ""
+      })
+    });
+  } catch (_) {}
+}
+
 function syncCompanyToPartnerDb(company) {
   if (!company || !company.id) return;
   try {
@@ -93,21 +136,30 @@ function syncCompanyToPartnerDb(company) {
         requests: []
       };
     }
+    const existingInfo = db[company.id].info || {};
+    const resolvedPlanIndustry = company.plan_industry || existingInfo.plan_industry || mapIndustryToPlanIndustry(company.industry);
+    const resolvedPlanIndustryOther = resolvedPlanIndustry === "その他"
+      ? (company.plan_industry_other ?? existingInfo.plan_industry_other ?? "")
+      : "";
     db[company.id].info = {
+      ...existingInfo,
       id: company.id,
-      name: company.name || db[company.id].info.name || "",
-      industry: company.industry || db[company.id].info.industry || "",
-      representative: company.representative || db[company.id].info.representative || "",
-      phone: company.phone || db[company.id].info.phone || "",
-      email: company.email || db[company.id].info.email || "",
-      address: company.address || db[company.id].info.address || "",
-      character: company.character || db[company.id].info.character || "狩野みるく",
-      characterImg: company.characterImg || db[company.id].info.characterImg || "../assets/karino-milk.png",
-      costume: (company.panelType ? company.panelType + " コラボ衣装" : db[company.id].info.costume || "店舗制服コラボ衣装"),
+      name: company.name || existingInfo.name || "",
+      industry: company.industry || existingInfo.industry || "",
+      plan_industry: resolvedPlanIndustry,
+      plan_industry_other: resolvedPlanIndustryOther,
+      representative: company.representative || existingInfo.representative || "",
+      phone: company.phone || existingInfo.phone || "",
+      email: company.email || existingInfo.email || "",
+      address: company.address || existingInfo.address || "",
+      character: company.character || existingInfo.character || "狩野みるく",
+      characterImg: company.characterImg || existingInfo.characterImg || "../assets/karino-milk.png",
+      costume: (company.panelType ? company.panelType + " コラボ衣装" : existingInfo.costume || "店舗制服コラボ衣装"),
       plan: "PR動画月4本プラン + 等身大パネル",
       status: company.status || "契約中"
     };
     localStorage.setItem("goen_girl_partner_db", JSON.stringify(db));
+    syncPartnerTokenMetadataToServer(company.id, db[company.id].info);
   } catch (e) {
     console.warn("Failed to sync company to partnerDb:", e);
   }
@@ -794,7 +846,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupEventListeners();
   renderAll();
   initGhTokenUI();
-  window.GoenFirebase?.auth?.onAuthStateChanged(user => { if (user) { loadCompanyLedger(); loadCloudProductionRequests(user); } else { cloudProductionRequests = []; renderAdminPartnerRequests(); } });
+  window.GoenFirebase?.auth?.onAuthStateChanged(user => { if (user) { if (Array.isArray(store?.data?.companies)) syncAllCompanyOverridesSerial(store.data.companies); loadCompanyLedger(); loadCloudProductionRequests(user); } else { cloudProductionRequests = []; renderAdminPartnerRequests(); } });
 });
 
 function initGhTokenUI() {
@@ -1770,9 +1822,15 @@ function setupEventListeners() {
       const startDateVal = document.getElementById("form-company-start-date").value || new Date().toISOString().split("T")[0];
       const nextRenewalVal = new Date(new Date(startDateVal).getTime() + 365*24*60*60*1000).toISOString().split("T")[0];
 
+      const selectedPlanIndustry = document.getElementById("form-company-plan-industry")?.value || mapIndustryToPlanIndustry(document.getElementById("form-company-industry").value);
+      const selectedPlanIndustryOther = selectedPlanIndustry === "その他"
+        ? (document.getElementById("form-company-plan-industry-other")?.value.trim() || "")
+        : "";
       const formData = {
         name: document.getElementById("form-company-name").value.trim(),
         industry: document.getElementById("form-company-industry").value,
+        plan_industry: selectedPlanIndustry,
+        plan_industry_other: selectedPlanIndustryOther,
         representative: document.getElementById("form-company-rep").value.trim(),
         phone: document.getElementById("form-company-phone").value.trim(),
         email: document.getElementById("form-company-email").value.trim(),
@@ -1970,6 +2028,11 @@ function setupEventListeners() {
         }
       }
       closeCompanyModal();
+      const savedCompany = store.data.companies.find(c => c.id === savedId);
+      if (savedCompany) {
+        syncCompanyToPartnerDb(savedCompany);
+        syncCompanyOverrideToServer(savedCompany, true);
+      }
       renderAll();
 
       alert(`✅「${formData.name}」の契約登録が完了しました！\n\n【初年度お支払い総額（合計）】\n・税別合計: ¥${annualTotalTaxExcluded.toLocaleString()}\n・税込合計: ¥${annualTotalTaxIncluded.toLocaleString()}\n\n【内訳】\n・パネル導入: ${panelFee === 0 ? '無料 (¥0)' : `¥${panelFeeTax.toLocaleString()} (税込 / 請求書一括)`}\n${goodsEnabled ? `・グッズ発注: ¥${goodsAmountTax.toLocaleString()} (税込 / 請求書一括)\n` : ''}${snsEnabled ? `・PR動画制作: ${snsBillingType === '一括清算' ? '¥110,000 (税込 / 年払い一括)' : '¥132,000 (税込 / 11,000円×12ヶ月)'} (${snsBillingType})\n` : ''}`);
@@ -2138,7 +2201,132 @@ function renderDashboard() {
   }
 }
 
+const _syncedCompanyOverrideSigs = new Set();
+
+function compressDataUrlForCard(dataUrl, maxSide = 540) {
+  return new Promise((resolve) => {
+    if (!dataUrl || !dataUrl.startsWith("data:image/") || dataUrl.length < 180000) {
+      resolve(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width || maxSide;
+        const h = img.naturalHeight || img.height || maxSide;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const png = canvas.toDataURL("image/png");
+        resolve(png.length < 900000 ? png : canvas.toDataURL("image/jpeg", 0.85));
+      } catch (_) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function syncCompanyOverrideToServer(c, force = false) {
+  if (!c || !c.id) return;
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (!user || typeof user.getIdToken !== "function") return;
+
+  const rawImg = String(c.characterImg || "").trim();
+  const sig = `${c.id}|${c.name || ""}|${c.character || ""}|${rawImg.length}|${rawImg.slice(0, 64)}`;
+  if (!force && _syncedCompanyOverrideSigs.has(sig)) return;
+  _syncedCompanyOverrideSigs.add(sig);
+
+  let token = "";
+  try {
+    token = await user.getIdToken();
+  } catch (_) {
+    _syncedCompanyOverrideSigs.delete(sig);
+    return;
+  }
+  if (!token) {
+    _syncedCompanyOverrideSigs.delete(sig);
+    return;
+  }
+
+  let charOverride = {};
+  if (rawImg.startsWith("data:image/")) {
+    const compact = await compressDataUrlForCard(rawImg, 540);
+    charOverride = { characterImageDataUrl: compact };
+  } else if (rawImg) {
+    charOverride = { characterIconUrl: rawImg.startsWith("../assets/") ? rawImg.replace(/^\.\./, "") : rawImg };
+  }
+
+  try {
+    const res = await fetch("/.netlify/functions/store-wallpaper", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({
+        action: "save_store_override",
+        storeId: c.id,
+        name: c.name || "",
+        address: c.address || "",
+        category: c.industry || "",
+        characterName: c.character || "",
+        ...charOverride,
+        ...(Number.isFinite(Number(c.lat)) ? { latitude: Number(c.lat) } : {}),
+        ...(Number.isFinite(Number(c.lng)) ? { longitude: Number(c.lng) } : {}),
+        deleted: false,
+      }),
+    });
+    if (!res.ok) {
+      _syncedCompanyOverrideSigs.delete(sig);
+      console.warn("[syncCompanyOverrideToServer] HTTP", res.status, c.id);
+      return false;
+    }
+    const syncedCharImg = rawImg.startsWith("data:image/")
+      ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(c.id)}&v=${Date.now()}`
+      : (charOverride.characterIconUrl || rawImg || "");
+    syncPartnerTokenMetadataToServer(c.id, {
+      ...c,
+      characterImg: syncedCharImg
+    });
+    return true;
+  } catch (err) {
+    _syncedCompanyOverrideSigs.delete(sig);
+    console.warn("[syncCompanyOverrideToServer] 同期失敗:", c.id, err);
+    return false;
+  }
+}
+
+let _companyOverrideSyncPromise = null;
+
+async function syncAllCompanyOverridesSerial(companies) {
+  if (!Array.isArray(companies) || !companies.length) return;
+  if (_companyOverrideSyncPromise) return _companyOverrideSyncPromise;
+  _companyOverrideSyncPromise = (async () => {
+    let syncedCount = 0;
+    for (const c of companies) {
+      const ok = await syncCompanyOverrideToServer(c);
+      if (ok) syncedCount += 1;
+    }
+    if (syncedCount > 0 && typeof showSyncToast === "function") {
+      showSyncToast(`🔄 店舗キャラクター画像を公開カードへ同期しました (${syncedCount}件)`, "success");
+    }
+  })().finally(() => {
+    _companyOverrideSyncPromise = null;
+  });
+  return _companyOverrideSyncPromise;
+}
+
 function renderCompanies() {
+  if (Array.isArray(store?.data?.companies)) {
+    syncAllCompanyOverridesSerial(store.data.companies);
+  }
   if (typeof renderCompanySpotSubtab === "function") {
     try { renderCompanySpotSubtab(); } catch (_) {}
   }
@@ -2295,21 +2483,8 @@ function copyPartnerInviteUrl(companyId, copyMode = "message") {
     localStorage.setItem("goen_girl_partner_db", JSON.stringify(partnerDb));
   }
 
-  // 別端末（店舗スマホ・PC）からも同じURLでログインできるようサーバー台帳へ同期
-  try {
-    fetch("/.netlify/functions/partner-auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        shopId: companyId,
-        shopName: shop.info.name || companyId,
-        character: shop.info.character || "",
-        characterImg: shop.info.characterImg || "",
-        status: shop.info.status || "契約中",
-        token: shop.info.token
-      })
-    }).catch(() => {});
-  } catch (_) {}
+  // 別端末（店舗スマホ・PC）からも同じURLでログイン＆業種自動連携できるようサーバー台帳へ同期
+  syncPartnerTokenMetadataToServer(companyId, shop.info);
 
   const origin = window.location.origin;
   const path = window.location.pathname.replace(/\/admin\/(index\.html)?$/, '') || '';
@@ -2364,18 +2539,7 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const shopId of Object.keys(db)) {
       const shop = db[shopId];
       if (shop?.info?.token) {
-        fetch("/.netlify/functions/partner-auth", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            shopId,
-            shopName: shop.info.name || shopId,
-            character: shop.info.character || "",
-            characterImg: shop.info.characterImg || "",
-            status: shop.info.status || "契約中",
-            token: shop.info.token
-          })
-        }).catch(() => {});
+        syncPartnerTokenMetadataToServer(shopId, shop.info);
       }
     }
   } catch (_) {}
@@ -2391,6 +2555,13 @@ function editCompany(id) {
   document.getElementById("company-edit-id").value = c.id;
   document.getElementById("form-company-name").value = c.name;
   document.getElementById("form-company-industry").value = c.industry;
+  const planIndEl = document.getElementById("form-company-plan-industry");
+  const planIndOtherEl = document.getElementById("form-company-plan-industry-other");
+  const planIndOtherWrap = document.getElementById("form-company-plan-industry-other-wrap");
+  const resolvedPlanInd = c.plan_industry || mapIndustryToPlanIndustry(c.industry);
+  if (planIndEl) planIndEl.value = resolvedPlanInd;
+  if (planIndOtherEl) planIndOtherEl.value = c.plan_industry_other || "";
+  if (planIndOtherWrap) planIndOtherWrap.style.display = resolvedPlanInd === "その他" ? "block" : "none";
   document.getElementById("form-company-rep").value = c.representative;
   document.getElementById("form-company-phone").value = c.phone;
   document.getElementById("form-company-email").value = c.email;
@@ -2483,6 +2654,7 @@ async function deleteCompany(id) {
   if (confirm("この企業・店舗データを削除しますか？関連するパネルおよび未入金請求書データも整理されます。")) {
     try {
       await companyLedgerRequest("/" + encodeURIComponent(id), "DELETE");
+      await window.companyPanelReference?.unpublishOnDelete?.(id);
     } catch (error) {
       alert("店舗の削除を完了できませんでした。 " + error.message);
       return;
@@ -3482,7 +3654,51 @@ function renderAdminPartnerInquiries() {
 
 // 2. 近隣紹介・素材リクエスト一覧
 let cloudProductionRequests = [];
+let cloudBlobPartnerRequests = [];
+let cloudBlobPartnerRequestsLoaded = false;
+
+async function loadBlobPartnerRequests() {
+  try {
+    const res = await fetch("/.netlify/functions/partner-requests", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.ok && Array.isArray(data.requests)) {
+      cloudBlobPartnerRequests = data.requests.map(r => ({
+        shopId: r.store_id || "C001",
+        shopName: r.store_name || r.store_id || "提携店舗",
+        blobCloud: true,
+        req: {
+          id: r.id,
+          date: r.created_at ? new Date(r.created_at).toLocaleString("ja-JP") : "",
+          created_at: r.created_at || "",
+          type: r.type === "spot" ? "spot" : "self",
+          targetShop: r.target_spot || "",
+          target_spot: r.target_spot || "",
+          themeTitle: r.theme || "",
+          theme: r.theme || "",
+          desc: r.description || "",
+          description: r.description || "",
+          hp_url: r.hp_url || "",
+          google_url: r.google_url || "",
+          sns_url: r.sns_url || "",
+          video_wish: r.video_wish || "",
+          images: Array.isArray(r.images) ? r.images : [],
+          status: r.status || "依頼受付済み",
+        }
+      }));
+      cloudBlobPartnerRequestsLoaded = true;
+      renderAdminPartnerRequests();
+    }
+  } catch (err) {
+    console.warn("クラウド制作依頼(Blobs)の取得スキップ:", err?.message || err);
+  }
+}
+
 async function loadCloudProductionRequests(user) {
+  if (Array.isArray(store?.data?.companies)) {
+    syncAllCompanyOverridesSerial(store.data.companies);
+  }
+  loadBlobPartnerRequests();
   try {
     const token = await user.getIdToken();
     const rows = [];
@@ -3505,6 +3721,7 @@ async function loadCloudProductionRequests(user) {
   }
 }
 window.addEventListener("focus", () => {
+  loadBlobPartnerRequests();
   const user = window.GoenFirebase?.auth?.currentUser;
   if (user) loadCloudProductionRequests(user);
 });
@@ -3512,19 +3729,17 @@ function renderAdminPartnerRequests() {
   const tbody = document.getElementById("table-admin-partner-requests");
   const countBadge = document.getElementById("admin-partner-req-count");
   if (!tbody) return;
+  if (!cloudBlobPartnerRequestsLoaded) {
+    cloudBlobPartnerRequestsLoaded = true;
+    loadBlobPartnerRequests();
+  }
 
-  const db = getPartnerDb();
-  if (!db) return;
+  const db = getPartnerDb() || {};
 
   let allRequests = [];
   Object.keys(db).forEach(shopId => {
     const shop = db[shopId];
-    // 那須ミッドシティホテルは除外・クリーンアップ
-    if (shopId === "C001") return;
-    if (shop.info?.name && shop.info.name.includes("那須ミッドシティホテル")) return;
-
     (shop.requests || []).forEach((req, reqIndex) => {
-      if (req.targetShop && req.targetShop.includes("那須ミッドシティホテル")) return;
       allRequests.push({
         shopId,
         shopName: shop.info?.name || shopId,
@@ -3537,7 +3752,24 @@ function renderAdminPartnerRequests() {
   const cloudKeys = new Set(cloudProductionRequests.map(item => item.shopId + "/" + item.req.id));
   allRequests = allRequests.filter(item => !cloudKeys.has(item.shopId + "/" + item.req.id));
   allRequests.push(...cloudProductionRequests.map(item => ({ ...item, cloud: true })));
-  allRequests.sort((a, b) => (b.req.date || "").localeCompare(a.req.date || ""));
+
+  // Netlify Blobs (partner-requests) に届いている依頼も統合（IDおよび同時刻重複を排除）
+  const existingKeys = new Set(allRequests.map(item => item.shopId + "/" + item.req.id));
+  const existingIds = new Set(allRequests.map(item => item.req.id));
+  cloudBlobPartnerRequests.forEach(item => {
+    const k = item.shopId + "/" + item.req.id;
+    if (!existingKeys.has(k) && !existingIds.has(item.req.id)) {
+      existingKeys.add(k);
+      existingIds.add(item.req.id);
+      allRequests.push(item);
+    }
+  });
+
+  allRequests.sort((a, b) => {
+    const tb = String(b.req.created_at || b.req.date || "");
+    const ta = String(a.req.created_at || a.req.date || "");
+    return tb.localeCompare(ta);
+  });
 
   if (countBadge) {
     countBadge.textContent = `受付 ${allRequests.length}件`;
@@ -3550,8 +3782,10 @@ function renderAdminPartnerRequests() {
 
   tbody.innerHTML = allRequests.map(item => {
     const req = item.req;
-    const typeBadge = req.type === "neighbor"
-      ? `<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🤝 近隣紹介 (${escapeHtml(req.targetShop || "")})</span>`
+    const isNeighborReq = req.type === "neighbor" || req.type === "spot";
+    const targetName = req.targetShop || req.target_spot || "";
+    const typeBadge = isNeighborReq
+      ? `<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🤝 近隣紹介 (${escapeHtml(targetName)})</span>`
       : `<span style="background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🏢 自店体験</span>`;
 
     // 6スロット画像とコメントのHTML生成
@@ -3592,7 +3826,13 @@ function renderAdminPartnerRequests() {
           <span style="font-size:11.5px; color:#065f46; font-weight:800; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
           <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
             ${item.cloud ? `<a class="btn btn-primary btn-sm" href="/admin/production.html?shop=${encodeURIComponent(item.shopId)}&amp;request=${encodeURIComponent(req.id)}">依頼を見て制作する</a>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="deleteCloudProductionRequest(this)" data-shop="${escapeHtml(item.shopId)}" data-request="${escapeHtml(req.id)}">削除</button>` : `
+            <button type="button" class="btn btn-secondary btn-sm" onclick="deleteCloudProductionRequest(this)" data-shop="${escapeHtml(item.shopId)}" data-request="${escapeHtml(req.id)}">削除</button>` : item.blobCloud ? `
+            <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
+              <span>🎬</span> 制作実行
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="deleteBlobPartnerRequest(this)" data-request="${escapeHtml(req.id)}" style="color: #dc2626; border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; display:inline-flex; align-items:center; gap:3px;" title="このクラウド依頼を削除">
+              <span>🗑️</span> 削除
+            </button>` : `
             <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
               <span>🎬</span> 制作実行
             </button>
@@ -3606,6 +3846,27 @@ function renderAdminPartnerRequests() {
     `;
   }).join("");
 }
+
+window.deleteBlobPartnerRequest = async function(button) {
+  if (!confirm("この制作依頼を削除しますか？納品済みの動画は残ります。")) return;
+  button.disabled = true;
+  try {
+    const reqId = button.dataset.request;
+    const res = await fetch("/.netlify/functions/partner-requests?id=" + encodeURIComponent(reqId), {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw Error(data.error || "制作依頼を削除できませんでした。");
+    }
+    cloudBlobPartnerRequests = cloudBlobPartnerRequests.filter(row => row.req.id !== reqId);
+    renderAdminPartnerRequests();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
+};
 
 window.deleteCloudProductionRequest = async function(button) {
   if (!confirm("この制作依頼を削除しますか？納品済みの動画は残ります。")) return;
@@ -3656,6 +3917,7 @@ function renderAdminDeliveries() {
 
   const db = getPartnerDb();
   if (!db) return;
+  autoSyncLocalDeliveriesOnce(db);
 
   const selectedShop = filterSelect ? filterSelect.value : "ALL";
 
@@ -3753,6 +4015,11 @@ function closeAdminReplyModal() {
 
 // モーダル操作: 新規動画納品
 function openAdminAddDeliveryModal() {
+  const dateInput = document.getElementById("deliv-date");
+  if (dateInput && !dateInput.value) {
+    const now = new Date();
+    dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
   const modal = document.getElementById("modal-partner-delivery");
   if (modal) modal.classList.add("open");
 }
@@ -3769,7 +4036,92 @@ function toggleDelivTargetShopGroup(type) {
   }
 }
 
+async function syncDeliveryToPartnerBlob(shopId, item, method = "PUT") {
+  try {
+    const user = window.GoenFirebase?.auth?.currentUser;
+    const idToken = user ? await user.getIdToken().catch(() => "") : "";
+    const headers = {};
+    if (idToken) headers.Authorization = "Bearer " + idToken;
+    if (method === "DELETE") {
+      await fetch(
+        `/.netlify/functions/partner-requests?type=deliveries&shopId=${encodeURIComponent(shopId)}&id=${encodeURIComponent(item.id)}`,
+        { method: "DELETE", credentials: "same-origin", headers }
+      );
+      return;
+    }
+    headers["Content-Type"] = "application/json";
+    await fetch("/.netlify/functions/partner-requests?type=deliveries", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({ shopId, delivery: item })
+    });
+  } catch (_) {}
+}
+
+let hasAutoSyncedLocalDeliveries = false;
+let hasAutoSyncedCloudDeliveries = false;
+async function autoSyncLocalDeliveriesOnce(db, force = false) {
+  if (!db) return;
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (!force && hasAutoSyncedLocalDeliveries && (!user || hasAutoSyncedCloudDeliveries)) return;
+  hasAutoSyncedLocalDeliveries = true;
+  if (user) hasAutoSyncedCloudDeliveries = true;
+
+  let localUpdated = false;
+  const idToken = user ? await user.getIdToken().catch(() => "") : "";
+  const shopIds = Object.keys(db);
+  for (const shopId of shopIds) {
+    const shop = db[shopId];
+    if (!shop) continue;
+    if (!Array.isArray(shop.deliveries)) shop.deliveries = [];
+    const seen = new Set();
+    for (const item of shop.deliveries) {
+      if (!item || !item.id || !item.videoSrc) continue;
+      seen.add(item.id);
+      await syncDeliveryToPartnerBlob(shopId, item, "PUT");
+    }
+    // クラウド（/api/goen-map/admin/stores/.../deliveries）にある10月分等の過去納品動画も回収して同期
+    if (idToken) {
+      try {
+        let after = "";
+        do {
+          const res = await fetch(
+            "/api/goen-map/admin/stores/" + encodeURIComponent(shopId) + "/deliveries" + (after ? "?after=" + encodeURIComponent(after) : ""),
+            { headers: { Authorization: "Bearer " + idToken }, cache: "no-store" }
+          );
+          if (!res.ok) break;
+          const data = await res.json();
+          for (const row of data.rows || []) {
+            if (row && row.id && !row.deleted && row.videoSrc) {
+              if (!seen.has(row.id)) {
+                seen.add(row.id);
+                shop.deliveries.push(row);
+                localUpdated = true;
+              }
+              await syncDeliveryToPartnerBlob(shopId, row, "PUT");
+            }
+          }
+          after = data.next;
+        } while (after);
+      } catch (_) {}
+    }
+  }
+  if (localUpdated) {
+    savePartnerDb(db);
+    if (typeof renderAdminDeliveries === "function") renderAdminDeliveries();
+  }
+}
+
+window.GoenFirebase?.auth?.onAuthStateChanged((user) => {
+  if (user) {
+    const db = getPartnerDb();
+    if (db) autoSyncLocalDeliveriesOnce(db, false).catch(() => {});
+  }
+});
+
 async function syncManualDelivery(shopId, item, method = "PUT") {
+  await syncDeliveryToPartnerBlob(shopId, item, method);
   const user = window.GoenFirebase?.auth?.currentUser;
   if (!user) throw new Error("運営アカウントでログインしてください。");
   const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(shopId) +
@@ -3784,14 +4136,19 @@ async function syncSavedManualDeliveries() {
   const db = getPartnerDb();
   let count = 0;
   try {
-    for (const [shopId, shop] of Object.entries(db || {})) {
+    await autoSyncLocalDeliveriesOnce(db, true);
+    const refreshed = getPartnerDb();
+    for (const [shopId, shop] of Object.entries(refreshed || {})) {
       for (const item of shop.deliveries || []) {
-        if (!/^DELIV_[0-9a-f-]{36}$/.test(item.id)) continue;
-        await syncManualDelivery(shopId, item);
+        if (!item || !item.id || !item.videoSrc) continue;
+        await syncDeliveryToPartnerBlob(shopId, item, "PUT");
+        if (/^DELIV_[0-9a-f-]{36}$/.test(item.id)) {
+          await syncManualDelivery(shopId, item);
+        }
         count++;
       }
     }
-    alert(count + "本の納品情報をクラウドに同期しました。");
+    alert(count + "本の納品情報をクラウドに同期しました。（10月分等の過去動画も回収・同期済み）");
   } catch (error) {
     alert(count + "本同期しました。残りは同期できませんでした。 " + error.message);
   }
@@ -3920,7 +4277,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const videoSrc = await ref.getDownloadURL();
         if (!db[targetShopId].deliveries) db[targetShopId].deliveries = [];
         const now = new Date();
-        const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const pickedDate = document.getElementById("deliv-date")?.value.trim() || "";
+        const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(pickedDate) ? pickedDate : todayStr;
 
         const delivery = {
           id: deliveryId,
@@ -3969,32 +4328,23 @@ window.deleteDeliveryVideo = deleteDeliveryVideo;
 // ==========================================================================
 const ANNOUNCEMENTS_STORAGE_KEY = "goen_girl_announcements_v1";
 
-const DEFAULT_ANNOUNCEMENTS = [
-  {
-    id: "ANN_001",
-    title: "🌐 インバウンド英語動画を公式SNSで世界配信中",
-    date: "2026.09.15",
-    borderColor: "#0284c7",
-    content: "貴店専用のインバウンド向け英語ショート動画（那須塩原観光・宿泊体験編）をご縁ガール公式Instagram・TikTok・YouTubeにて世界へ配信開始いたしました。外国人観光客のご来店動線として機能しています。"
-  },
-  {
-    id: "ANN_002",
-    title: "🪧 店頭チェックイン用 卓上POPの増刷受付中",
-    date: "2026.09.01",
-    borderColor: "#d97706",
-    content: "フロントやレジ横に設置できる「ご縁ガール チェックイン案内POP」のデータ配布および現物追加発送を承っております。「店頭POP」タブよりご活用ください。"
-  }
-];
+const DEFAULT_ANNOUNCEMENTS = [];
 
 function getAdminAnnouncements() {
   try {
     const raw = localStorage.getItem(ANNOUNCEMENTS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) {
+        const cleaned = parsed.filter(item => item && item.id !== "ANN_001" && item.id !== "ANN_002");
+        if (cleaned.length !== parsed.length) {
+          localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(cleaned));
+        }
+        return cleaned;
+      }
     }
   } catch (_) {}
-  return JSON.parse(JSON.stringify(DEFAULT_ANNOUNCEMENTS));
+  return [];
 }
 
 function saveAdminAnnouncements(list) {

@@ -3,6 +3,16 @@ import { getStore, getDeployStore } from "@netlify/blobs";
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
 
+const ALLOWED_PLAN_INDUSTRIES = [
+  "飲食店",
+  "小売店",
+  "宿泊施設",
+  "観光施設",
+  "農産物直売所",
+  "神社仏閣",
+  "その他"
+];
+
 // 既に案内メール等で配布済みの店舗トークン初期台帳（機密情報を含まないポータル識別情報のみ）
 const SEEDED_TOKENS = {
   "tok_shop_c001_da63x9dmvfxzljd": {
@@ -11,6 +21,9 @@ const SEEDED_TOKENS = {
       info: {
         id: "C001",
         name: "那須ミッドシティホテル",
+        address: "栃木県那須塩原市大原間西1-10-6",
+        plan_industry: "宿泊施設",
+        plan_industry_other: "",
         character: "狩野みるく",
         characterImg: "../assets/karino-milk.png",
         status: "契約中",
@@ -24,6 +37,9 @@ const SEEDED_TOKENS = {
       info: {
         id: "C007",
         name: "のんのん屋",
+        address: "栃木県那須塩原市",
+        plan_industry: "飲食店",
+        plan_industry_other: "",
         character: "",
         characterImg: "",
         status: "契約中",
@@ -52,9 +68,7 @@ function parseCookies(header) {
   );
 }
 
-function hasValidAdminCookie(request) {
-  const jar = parseCookies(request.headers.get("cookie"));
-  const token = jar[ADMIN_COOKIE];
+function isValidAdminJwt(token) {
   if (!token) return false;
   try {
     const parts = token.split(".");
@@ -73,6 +87,16 @@ function hasValidAdminCookie(request) {
   }
 }
 
+function hasValidAdminCookie(request) {
+  const jar = parseCookies(request.headers.get("cookie"));
+  if (isValidAdminJwt(jar[ADMIN_COOKIE])) return true;
+  const authHeader = String(request.headers.get("authorization") || "");
+  if (/^Bearer\s+/i.test(authHeader)) {
+    return isValidAdminJwt(authHeader.replace(/^Bearer\s+/i, "").trim());
+  }
+  return false;
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -81,6 +105,28 @@ function json(body, status = 200) {
       "Cache-Control": "no-store"
     }
   });
+}
+
+function getWallpaperStoreForAuth() {
+  const production = process.env.CONTEXT === "production";
+  return production
+    ? getStore({ name: "goen-store-wallpapers-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-store-wallpapers-preview-v1", consistency: "strong" });
+}
+
+async function resolveFallbackCharacterImg(shopId, currentImg) {
+  const clean = String(currentImg || "").trim();
+  if (clean && !(shopId !== "C001" && clean.includes("karino-milk.png"))) {
+    return clean;
+  }
+  try {
+    const wpStore = getWallpaperStoreForAuth();
+    const meta = await wpStore.getMetadata(`stores/${shopId}/character`).catch(() => null);
+    if (meta && meta.metadata) {
+      return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopId)}`;
+    }
+  } catch (_) {}
+  return clean;
 }
 
 export default async (request) => {
@@ -96,14 +142,34 @@ export default async (request) => {
       const store = getTokenStore();
       const record = await store.get(`token:${token}`, { type: "json" });
       if (record && record.shopId && record.shop) {
-        return json({ ok: true, shopId: record.shopId, shop: record.shop }, 200);
+        const resolvedImg = await resolveFallbackCharacterImg(record.shopId, record.shop?.info?.characterImg);
+        const shopOut = {
+          ...record.shop,
+          info: {
+            ...(record.shop.info || {}),
+            characterImg: resolvedImg
+          }
+        };
+        return json({ ok: true, shopId: record.shopId, shop: shopOut }, 200);
       }
     } catch (err) {
       console.warn("[partner-auth] Blobs lookup warning:", err?.message || err);
     }
 
     if (SEEDED_TOKENS[token]) {
-      return json({ ok: true, ...SEEDED_TOKENS[token] }, 200);
+      const seeded = SEEDED_TOKENS[token];
+      const resolvedImg = await resolveFallbackCharacterImg(seeded.shopId, seeded.shop?.info?.characterImg);
+      return json({
+        ok: true,
+        shopId: seeded.shopId,
+        shop: {
+          ...seeded.shop,
+          info: {
+            ...(seeded.shop.info || {}),
+            characterImg: resolvedImg
+          }
+        }
+      }, 200);
     }
 
     return json({ ok: false, error: "Token not found" }, 404);
@@ -126,21 +192,45 @@ export default async (request) => {
     }
 
     const shopId = String(body?.shopId || "").trim();
-    const token = String(body?.token || "").trim();
+    let token = String(body?.token || "").trim();
     const shopName = String(body?.shopName || shopId).trim();
-    if (!shopId || !/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) {
+    if (!shopId) {
+      return json({ ok: false, error: "Invalid shopId" }, 400);
+    }
+    const store = getTokenStore();
+    if (!token) {
+      try {
+        const shopRef = await store.get(`shop:${shopId}`, { type: "json" }).catch(() => null);
+        if (shopRef?.token) token = String(shopRef.token).trim();
+      } catch (_) {}
+      if (!token) {
+        const seededMatch = Object.entries(SEEDED_TOKENS).find(([, v]) => v.shopId === shopId);
+        if (seededMatch) token = seededMatch[0];
+      }
+    }
+    if (!/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) {
       return json({ ok: false, error: "Invalid shopId or token" }, 400);
     }
+
+    const existingRec = await store.get(`token:${token}`, { type: "json" }).catch(() => null);
+    const existingInfo = existingRec?.shop?.info || SEEDED_TOKENS[token]?.shop?.info || {};
+    const rawPlanIndustry = String(body?.plan_industry || existingInfo.plan_industry || "").trim();
+    const planIndustry = ALLOWED_PLAN_INDUSTRIES.includes(rawPlanIndustry) ? rawPlanIndustry : "";
+    const planIndustryOther = planIndustry === "その他" ? String(body?.plan_industry_other || existingInfo.plan_industry_other || "").trim().slice(0, 80) : "";
 
     const record = {
       shopId,
       shop: {
         info: {
+          ...existingInfo,
           id: shopId,
-          name: shopName,
-          character: String(body?.character || ""),
-          characterImg: String(body?.characterImg || ""),
-          status: String(body?.status || "契約中"),
+          name: shopName || existingInfo.name || shopId,
+          address: String(body?.address ?? existingInfo.address ?? "").trim().slice(0, 200),
+          plan_industry: planIndustry,
+          plan_industry_other: planIndustryOther,
+          character: String(body?.character ?? existingInfo.character ?? ""),
+          characterImg: String(body?.characterImg ?? existingInfo.characterImg ?? ""),
+          status: String(body?.status || existingInfo.status || "契約中"),
           token
         }
       },
@@ -148,7 +238,6 @@ export default async (request) => {
     };
 
     try {
-      const store = getTokenStore();
       await store.setJSON(`token:${token}`, record);
       await store.setJSON(`shop:${shopId}`, { shopId, token, updatedAt: record.updatedAt });
       return json({ ok: true, shopId, token }, 200);

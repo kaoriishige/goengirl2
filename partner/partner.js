@@ -16,22 +16,7 @@ const ADMIN_STORAGE_KEY = "goen_girl_admin_db_permanent";
 const SUPPLY_CHAIN_STORAGE_KEY = "goen_girl_supply_chain_v1";
 const ANNOUNCEMENTS_STORAGE_KEY = "goen_girl_announcements_v1";
 
-const DEFAULT_ANNOUNCEMENTS = [
-  {
-    id: "ANN_001",
-    title: "🌐 インバウンド英語動画を公式SNSで世界配信中",
-    date: "2026.09.15",
-    borderColor: "var(--accent, #0284c7)",
-    content: "貴店専用のインバウンド向け英語ショート動画（那須塩原観光・宿泊体験編）をご縁ガール公式Instagram・TikTok・YouTubeにて世界へ配信開始いたしました。外国人観光客のご来店動線として機能しています。"
-  },
-  {
-    id: "ANN_002",
-    title: "🪧 等身大パネル設置・稼働中",
-    date: "2026.09.01",
-    borderColor: "var(--gold, #d97706)",
-    content: "貴店専用の等身大パネルの設置・稼働を開始いたしました。ファンや観光客のご来店・周遊動線としてご活用ください。"
-  }
-];
+const DEFAULT_ANNOUNCEMENTS = [];
 
 // デフォルトデータ（店舗初期データ：例題・仮データ完全排除のクリーン状態）
 const DEFAULT_PARTNER_DB = {
@@ -164,10 +149,6 @@ class PartnerStore {
 
           if (parsed["C001"] && Array.isArray(parsed["C001"].neighbors)) {
             parsed["C001"].neighbors = parsed["C001"].neighbors.filter(n => n && n.name !== "Success Shoken");
-            const hasKenkyusha = parsed["C001"].neighbors.some(n => n && n.name === "サクセス研究社");
-            if (!hasKenkyusha && DEFAULT_PARTNER_DB["C001"].neighbors.length > 0) {
-              parsed["C001"].neighbors.unshift(DEFAULT_PARTNER_DB["C001"].neighbors[0]);
-            }
           }
           localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(parsed));
 
@@ -536,6 +517,11 @@ function setupNavigation() {
 }
 
 function switchTab(tabId) {
+  // 旧独立タブ「partner-annual-plan」は「① 自店の動画を依頼・確認・納品 (request)」の最上部へ統合
+  if (tabId === "partner-annual-plan") {
+    tabId = "request";
+  }
+
   // ナビボタンのハイライト更新
   document.querySelectorAll(".nav-btn[data-tab]").forEach(b => {
     b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
@@ -558,6 +544,8 @@ function switchTab(tabId) {
     "monthly-videos": "① 自店の動画を依頼・確認・納品",
     "partner-goen-network": "② 紹介先企業・店舗へのご案内・登録",
     "partner-spots-list": "③ 紹介企業・提携先一覧（動画選択）",
+    "partner-coupon-manage": "④ 自店の割引クーポン登録・管理",
+    "partner-annual-plan": "⑤ 年間動画企画（48本）",
     "self-network-listing": "🏪 自店を紹介先企業・店舗リストへ掲載",
     guide: "📖 はじめてガイド",
     "photo-tips": "🌐 URL自動生成の仕組み＆動画制作フロー",
@@ -573,6 +561,9 @@ function switchTab(tabId) {
     backButton.hidden = tabId === "dashboard";
   }
   if ((tabId === "request" || tabId === "monthly-videos") && window.renderPartnerMonthlyVideoSection) {
+    if (window.renderPartnerAnnualPlanTab) {
+      renderPartnerAnnualPlanTab();
+    }
     if (typeof syncAndPopulateSelfUrls === "function") {
       syncAndPopulateSelfUrls();
     }
@@ -612,8 +603,9 @@ function setupShopSelect() {
 }
 
 
-// 自店のURL登録時に、紹介先企業・店舗リスト（ネットワーク台帳）へ自動登録・同期する共通処理
-function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUrl) {
+// 自店のURL登録時に、紹介先企業・店舗リスト（ネットワーク台帳・Firestore shared_network_spots）へ自動登録・同期する共通処理
+async function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUrl, extra = {}) {
+  const result = { localSaved: false, cloudSaved: false, error: "" };
   try {
     // 1. partnerStore の currentShop に URL 反映
     if (typeof partnerStore !== "undefined" && partnerStore.data) {
@@ -634,8 +626,12 @@ function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUr
     const shop = typeof partnerStore !== "undefined" ? (partnerStore.data[storeId] || partnerStore.getCurrentShop()) : null;
     const category = shop?.info?.industry || "提携企業・店舗";
     const address = shop?.info?.address || "那須塩原市";
+    const nowIso = new Date().toISOString();
+    const customDesc = String(extra?.mapDescription || "").trim();
+    const videoWish = String(extra?.videoWish || "").trim();
 
     const existingIdx = db.spots.findIndex(s => s.spot_id === spotId || s.store_id === storeId || s.name === storeName);
+    const existingRegisteredAt = existingIdx >= 0 ? db.spots[existingIdx]?.registered_at : "";
     const spotData = {
       spot_id: spotId,
       store_id: storeId,
@@ -645,13 +641,15 @@ function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUr
       official_url: hpUrl || "",
       google_maps_url: googleUrl || "",
       sns_other_url: snsUrl || "",
-      experience: `【提携企業・店舗】${storeName}の公式情報・口コミ・写真を解析し、全国の参加企業・店舗の紹介ショート動画候補として連携されます。`,
+      experience: customDesc || `【提携企業・店舗】${storeName}の公式情報・口コミ・写真を解析し、全国の参加企業・店舗の紹介ショート動画候補として連携されます。`,
+      ...(videoWish ? { video_wish: videoWish } : {}),
       category_type: "PARTNER_STORE",
+      is_approved: true,
       network_status: "ACTIVE",
       is_video_ready: true,
       listing_consent: true,
-      registered_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      registered_at: existingRegisteredAt || nowIso,
+      updated_at: nowIso
     };
 
     if (existingIdx >= 0) {
@@ -676,8 +674,43 @@ function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUr
 
     // 自店舗掲載デモ用ストレージ（goen_partner_self_listing_demo_v1）にも同期
     localStorage.setItem("goen_partner_self_listing_demo_v1", JSON.stringify({ profile: spotData }));
+    result.localSaved = true;
 
-    // 3. API サーバー稼働時
+    // 3. ☁️ Firestore 共有コレクション（shared_network_spots）へクラウド同期
+    //    運営管理画面「近隣店舗の新規登録・動画許可」および他設置店の「③ 紹介企業・提携先一覧」へ即時反映
+    try {
+      const fsDb = typeof window !== "undefined" ? window.GoenFirebase?.db : null;
+      let targetSpotId = spotId;
+      if (fsDb) {
+        try {
+          const masterSnap = await fsDb.collection("shared_network_spots").doc("master").get();
+          const deletedIds = masterSnap.exists ? (masterSnap.data()?.deleted_ids || []) : [];
+          if (Array.isArray(deletedIds) && deletedIds.includes(targetSpotId)) {
+            // 過去に固定IDが削除されている場合は、削除済みIDを復活させず新しいIDで新規登録する
+            const existingSnap = await fsDb.collection("shared_network_spots").get();
+            const activeSameStore = existingSnap.docs.find((d) => {
+              if (d.id === "master" || deletedIds.includes(d.id)) return false;
+              const data = d.data() || {};
+              return data.store_id === storeId && data.category_type === "PARTNER_STORE";
+            });
+            targetSpotId = activeSameStore ? activeSameStore.id : `PARTNER_${storeId}_${Date.now()}`;
+          }
+        } catch (_) {}
+      }
+      const cloudSpotData = { ...spotData, spot_id: targetSpotId };
+      if (typeof window !== "undefined" && window.SpotMediaStore && typeof window.SpotMediaStore.save === "function") {
+        await window.SpotMediaStore.save(cloudSpotData);
+        result.cloudSaved = true;
+      } else if (fsDb) {
+        await fsDb.collection("shared_network_spots").doc(targetSpotId).set(cloudSpotData, { merge: true });
+        result.cloudSaved = true;
+      }
+    } catch (cloudErr) {
+      result.error = cloudErr?.message || String(cloudErr || "クラウド同期エラー");
+      console.warn("自店URLのFirestore shared_network_spots 同期エラー:", cloudErr);
+    }
+
+    // 4. API サーバー稼働時
     if (typeof window !== "undefined" && window.goenApi?.savePartnerNetworkProfile) {
       window.goenApi.savePartnerNetworkProfile({
         name: storeName,
@@ -691,8 +724,10 @@ function syncSelfUrlToNetworkListing(storeId, storeName, hpUrl, googleUrl, snsUr
       }).catch(() => {});
     }
   } catch (err) {
+    result.error = err?.message || String(err || "同期エラー");
     console.warn("自店URLの紹介先ネットワーク自動登録同期エラー:", err);
   }
+  return result;
 }
 window.syncSelfUrlToNetworkListing = syncSelfUrlToNetworkListing;
 
@@ -814,9 +849,8 @@ function setupForms() {
       const statusEl = document.getElementById("video-request-submit-status");
 
       if (!hpUrl && !googleUrl && !snsUrl) {
-        alert("公式ホームページ、Googleページ、SNSのURLのいずれか1つ以上を入力してください。");
-        const inputsContainer = document.getElementById("self-urls-inputs-container");
-        if (inputsContainer) inputsContainer.style.display = "block";
+        alert("先に上の【①-0 年間48本動画企画】で公式ホームページ・Googleマップ・SNSのいずれかのURLを登録してください。");
+        document.getElementById("partner-annual-plan-embedded")?.scrollIntoView({ behavior: "smooth" });
         return;
       }
 
@@ -838,7 +872,7 @@ function setupForms() {
       );
       if (!isNeighborMode && (!isMapAlreadyRegistered || entranceFile || portraitFile)) {
         if (!entranceFile) {
-          alert("横長の正面入口写真（推奨1600×1200px）を選択してください。");
+          alert("横長の正面入口写真（推奨1600×900px）を選択してください。");
           document.getElementById("req-map-entrance")?.focus();
           return;
         }
@@ -849,6 +883,25 @@ function setupForms() {
         }
       }
       let mapSkipped = false;
+      let fallbackEntranceDataUrl = "";
+      let fallbackPortraitDataUrl = "";
+      const compressPartnerImage = async (file, maxEdge = 1200, quality = 0.78) => {
+        if (!file) return "";
+        const bitmap = await createImageBitmap(file);
+        try {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL("image/jpeg", quality);
+        } finally {
+          bitmap.close();
+        }
+      };
       const hasMapMediaOrDesc = Boolean(entranceFile || portraitFile || mapDescription);
       const hasSelfProfileUrls = Boolean(hpUrl || googleUrl || snsUrl);
       if (!isNeighborMode && (hasMapMediaOrDesc || hasSelfProfileUrls)) {
@@ -856,25 +909,42 @@ function setupForms() {
         formRequest.dataset.savingMap = "true";
         if (submitBtn) submitBtn.disabled = true;
         try {
-          const config = await fetch("/api/goen-map/config", { cache: "no-store" });
-          if (config.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
-          if (!config.ok) throw new Error("マップの接続を確認できませんでした。");
           const user = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
-          if (!user) throw new Error("マップ掲載情報の保存には運営または店舗担当者のログインが必要です。");
-          const storeId = partnerStore.currentShopId;
           const photo = await window.prepareMapEntrancePhoto(entranceFile);
           const portrait = await window.prepareMapEntrancePhoto(portraitFile, { portrait: true });
-          const uploaded = (photo || portrait) && await window.SpotMediaStore.prepare({
-            spot_id: storeId, ...(photo ? { photo } : {}), ...(portrait ? { portrait } : {}),
-          });
-          const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(storeId) + "/panel-profile", {
-            method: "POST",
-            headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
-            body: JSON.stringify({ ...(uploaded?.photo ? { entrance: uploaded.photo.url } : {}), ...(uploaded?.portrait ? { entrancePortrait: uploaded.portrait.url } : {}), description: mapDescription, website: hpUrl, googleMaps: googleUrl, sns: snsUrl.split(/\r?\n/) }),
-          });
-          if (response.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.error || "マップ掲載情報を保存できませんでした。");
+          if (user) {
+            const config = await fetch("/api/goen-map/config", { cache: "no-store" });
+            if (config.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
+            if (!config.ok) throw new Error("マップの接続を確認できませんでした。");
+            const storeId = partnerStore.currentShopId;
+            const uploaded = (photo || portrait) && await window.SpotMediaStore.prepare({
+              spot_id: storeId, ...(photo ? { photo } : {}), ...(portrait ? { portrait } : {}),
+            });
+            const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(storeId) + "/panel-profile", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+              body: JSON.stringify({ ...(uploaded?.photo ? { entrance: uploaded.photo.url } : {}), ...(uploaded?.portrait ? { entrancePortrait: uploaded.portrait.url } : {}), description: mapDescription, website: hpUrl, googleMaps: googleUrl, sns: snsUrl.split(/\r?\n/) }),
+            });
+            if (response.status === 503) throw Object.assign(new Error("マップは接続準備中です。"), { mapUnavailable: true });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "マップ掲載情報を保存できませんでした。");
+          } else {
+            if (entranceFile) fallbackEntranceDataUrl = await compressPartnerImage(entranceFile, 1200, 0.76);
+            if (portraitFile) {
+              const bmp = await createImageBitmap(portraitFile);
+              try {
+                const c = document.createElement("canvas");
+                c.width = 900; c.height = 1600;
+                const cx = c.getContext("2d");
+                const sc = Math.max(900 / bmp.width, 1600 / bmp.height);
+                const dw = bmp.width * sc, dh = bmp.height * sc;
+                cx.fillStyle = "#fff";
+                cx.fillRect(0, 0, 900, 1600);
+                cx.drawImage(bmp, (900 - dw) / 2, (1600 - dh) / 2, dw, dh);
+                fallbackPortraitDataUrl = c.toDataURL("image/jpeg", 0.76);
+              } finally { bmp.close(); }
+            }
+          }
         } catch (error) {
           if (hasMapMediaOrDesc) {
             if (portraitFile || !error.mapUnavailable) {
@@ -931,22 +1001,48 @@ function setupForms() {
         created_at: new Date().toISOString()
       };
 
-      if (!isNeighborMode) {
-        if (formRequest.dataset.savingRequest === "true") return;
-        formRequest.dataset.savingRequest = "true";
-        if (submitBtn) submitBtn.disabled = true;
-        try {
+      // 自店PR動画（self）も近隣おすすめ店の紹介動画（spot）も両方クラウドへ確実に送信する
+      if (formRequest.dataset.savingRequest === "true") return;
+      formRequest.dataset.savingRequest = "true";
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const firebaseUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
+        const partnerToken = localStorage.getItem("goen_partner_auth_token_v1") || shop?.info?.token || "";
+        if (firebaseUser && !isNeighborMode) {
           await saveCloudProductionRequest(partnerStore.currentShopId, newRequest);
           for (const photo of requestPhotos) await saveCloudProductionPhoto(partnerStore.currentShopId, newRequest.id, photo);
           delete formRequest.dataset.cloudRequestId;
           newRequest.cloudReceived = true;
-        } catch (error) {
-          alert(error.message + " 依頼の送信は完了していません。");
-          return;
-        } finally {
-          delete formRequest.dataset.savingRequest;
-          if (submitBtn) submitBtn.disabled = false;
         }
+        if (partnerToken) {
+          const res = await fetch("/.netlify/functions/partner-requests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ...newRequest,
+              token: partnerToken,
+              store_name: shop.info?.name || "自店",
+              map_description: mapDescription,
+              entrance_data_url: fallbackEntranceDataUrl,
+              entrance_portrait_data_url: fallbackPortraitDataUrl,
+            }),
+          });
+          if (res.ok) {
+            newRequest.cloudReceived = true;
+          } else if (!newRequest.cloudReceived) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `運営サーバーへの送信に失敗しました (HTTP ${res.status})`);
+          }
+        } else if (!newRequest.cloudReceived) {
+          throw new Error("店舗認証トークンが確認できませんでした。専用ログインURLから開き直してから再送信してください。");
+        }
+        delete formRequest.dataset.cloudRequestId;
+      } catch (error) {
+        alert(error.message + " 依頼の送信は完了していません。");
+        return;
+      } finally {
+        delete formRequest.dataset.savingRequest;
+        if (submitBtn) submitBtn.disabled = false;
       }
       if (!shop.requests) shop.requests = [];
       shop.requests.push(newRequest);
@@ -977,8 +1073,18 @@ function setupForms() {
         videoWish ? `・動画内容のご希望:\n  ${videoWish}` : null
       ].filter(Boolean).join("\n");
 
-      // 【自店舗を紹介先企業・店舗リストへ完全自動登録】
-      syncSelfUrlToNetworkListing(partnerStore.currentShopId, shop.info?.name || "自店", hpUrl, googleUrl, snsUrl);
+      // 【自店舗を紹介先企業・店舗リストへ完全自動登録（Firestore shared_network_spots へもクラウド同期）】
+      let networkSyncResult = { cloudSaved: false };
+      if (!isNeighborMode) {
+        networkSyncResult = await syncSelfUrlToNetworkListing(
+          partnerStore.currentShopId,
+          shop.info?.name || "自店",
+          hpUrl,
+          googleUrl,
+          snsUrl,
+          { mapDescription, videoWish }
+        );
+      }
 
       // 【STEP 08完了 ➔ STEP 09 自動前進】自社URL登録完了により専用紹介URL発行ステップへ
       try {
@@ -1183,12 +1289,35 @@ function renderDashboard() {
   document.getElementById("hero-char-costume").textContent = info.costume;
   
   const avatarImg = document.getElementById("hero-char-avatar");
-  if (avatarImg) avatarImg.src = info.characterImg;
+  if (avatarImg) {
+    const shopIdStr = String(info.id || partnerStore.currentShopId || "");
+    const rawCharImg = String(info.characterImg || "").trim();
+    const resolvedCharImg = (shopIdStr !== "C001" && (!rawCharImg || rawCharImg.includes("karino-milk.png")))
+      ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopIdStr)}`
+      : (rawCharImg || "../assets/karino-milk.png");
+    avatarImg.onerror = function () {
+      this.onerror = null;
+      this.src = "../assets/goen-girl-logo-white-outline.png";
+    };
+    avatarImg.src = resolvedCharImg;
+  }
 
-  // KPI（実データに基づく完全自動計算）
-  const videoProjectsThisMonth = videoProjects.filter(project => project.month === `${currentYear}-${String(currentMonthNumber).padStart(2, '0')}`);
-  const shopDeliveries = Array.isArray(shop.deliveries) ? shop.deliveries : [];
-  const videoCount = videoProjectsThisMonth.length > 0 ? videoProjectsThisMonth.length : shopDeliveries.length;
+  // KPI（実データに基づく完全自動計算：当月分のみを正確に集計し、動画制作枠メーターと完全一致させる）
+  const currentMonthStr = `${currentYear}-${String(currentMonthNumber).padStart(2, '0')}`;
+  const monthlySummary = getPartnerMonthlyDeliverySummary(partnerStore.currentShopId, shop, videoProjects, currentMonthStr);
+  const videoCount = monthlySummary.totalCount;
+
+  // 年間48本契約の残り本数カウントダウン（納品されるたびに48本から自動減算）
+  const annualSummary = getPartnerAnnualDeliverySummary(partnerStore.currentShopId, shop, videoProjects);
+  const kpiAnnualRemEl = document.getElementById("kpi-annual-remaining");
+  if (kpiAnnualRemEl) {
+    kpiAnnualRemEl.innerHTML = `残 ${annualSummary.remainingCount} <small style="font-size:14px; font-weight:normal;">/ ${annualSummary.annualTotal}本</small>`;
+  }
+  const kpiAnnualDescEl = document.getElementById("kpi-annual-delivered-desc");
+  if (kpiAnnualDescEl) {
+    kpiAnnualDescEl.textContent = `✔ 累計 ${annualSummary.deliveredCount}本 納品済み（年間${annualSummary.annualTotal}本契約）`;
+    kpiAnnualDescEl.style.color = annualSummary.deliveredCount > 0 ? "#0369a1" : "#64748b";
+  }
   
   const kpiVideoCountEl = document.getElementById("kpi-video-count");
   if (kpiVideoCountEl) {
@@ -1285,15 +1414,19 @@ function renderPartnerAnnouncements() {
   try {
     const raw = localStorage.getItem(ANNOUNCEMENTS_STORAGE_KEY);
     if (raw) {
-      announcements = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        announcements = parsed.filter(item => item && item.id !== "ANN_001" && item.id !== "ANN_002");
+        if (announcements.length !== parsed.length) {
+          localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(announcements));
+        }
+      }
     }
   } catch (_) {}
 
-  if (!announcements || !Array.isArray(announcements) || announcements.length === 0) {
-    announcements = DEFAULT_ANNOUNCEMENTS;
-    try {
-      localStorage.setItem(ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(announcements));
-    } catch (_) {}
+  if (!announcements || announcements.length === 0) {
+    container.innerHTML = `<p style="margin: 0; color: var(--text-muted); font-size: 12.5px;">現在、運営事務局からのお知らせはありません。</p>`;
+    return;
   }
 
   container.innerHTML = announcements.map(item => `
@@ -1368,10 +1501,19 @@ function renderPartnerSupplyChainStatus(shop) {
   // 納品画像があればプレビュー画像と名称を更新
   if (deliveredCostume?.imageUrl) {
     panelImg.src = deliveredCostume.imageUrl;
-    panelName.textContent = `${info.character}（${deliveredCostume.title || info.costume}）`;
+    panelName.textContent = `${info.character || "担当ご縁ガール"}（${deliveredCostume.title || info.costume || "店舗制服コラボ衣装"}）`;
   } else {
-    panelImg.src = info.characterImg;
-    panelName.textContent = `${info.character}（${info.costume}）`;
+    const shopIdStr = String(info.id || partnerStore.currentShopId || "");
+    const rawCharImg = String(info.characterImg || "").trim();
+    const resolvedPanelImg = (shopIdStr !== "C001" && (!rawCharImg || rawCharImg.includes("karino-milk.png")))
+      ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopIdStr)}`
+      : (rawCharImg || "../assets/karino-milk.png");
+    panelImg.onerror = function () {
+      this.onerror = null;
+      this.src = "../assets/goen-girl-logo-white-outline.png";
+    };
+    panelImg.src = resolvedPanelImg;
+    panelName.textContent = `${info.character || "担当ご縁ガール"}（${info.costume || "店舗制服コラボ衣装"}）`;
   }
 
   // 【STEP 04：イラストレーター作画依頼中（未納品）】
@@ -1736,6 +1878,88 @@ window.simulateShipmentReady = simulateShipmentReady;
 
 // 2. 納品動画リスト
 const cloudDeliveries = new Map();
+
+function getMergedDeliveriesForShop(shopId, shop) {
+  const local = Array.isArray(shop?.deliveries) ? shop.deliveries : [];
+  const remote = typeof cloudDeliveries !== "undefined" ? (cloudDeliveries.get(shopId) || []) : [];
+  const deletedIds = new Set(remote.filter((item) => item && item.deleted && item.id).map((item) => item.id));
+  const mergedMap = new Map();
+  for (const item of [...remote, ...local]) {
+    if (!item || item.deleted) continue;
+    if (item.id && deletedIds.has(item.id)) continue;
+    const key = item.id || `${item.deliveryDate || ""}_${item.title || ""}`;
+    if (!mergedMap.has(key)) mergedMap.set(key, item);
+  }
+  return Array.from(mergedMap.values());
+}
+window.getMergedDeliveriesForShop = getMergedDeliveriesForShop;
+
+function isDeliveryInMonth(item, monthStr) {
+  if (!item || !monthStr) return false;
+  const raw = String(item.month || item.deliveryDate || item.date || item.created_at || "").trim();
+  if (!raw) return false;
+  const normalized = raw.replace(/\//g, "-");
+  return normalized.startsWith(monthStr);
+}
+
+function getPartnerMonthlyDeliverySummary(shopId, shop, videoProjects, monthStr) {
+  const targetMonth = monthStr || (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  })();
+  const projectsThisMonth = (Array.isArray(videoProjects) ? videoProjects : []).filter(
+    (p) => p && p.month === targetMonth && p.status !== "空き枠"
+  );
+  const deliveriesThisMonth = getMergedDeliveriesForShop(shopId, shop).filter((d) => isDeliveryInMonth(d, targetMonth));
+
+  if (projectsThisMonth.length > 0) {
+    const selfCount = projectsThisMonth.filter((p) => p.type === "self").length;
+    const spotCount = projectsThisMonth.filter((p) => p.type !== "self").length;
+    return {
+      monthStr: targetMonth,
+      source: "projects",
+      items: projectsThisMonth,
+      selfCount,
+      spotCount,
+      totalCount: projectsThisMonth.length
+    };
+  }
+  const selfCount = deliveriesThisMonth.filter((d) => d.type !== "neighbor" && d.type !== "spot").length;
+  const spotCount = deliveriesThisMonth.filter((d) => d.type === "neighbor" || d.type === "spot").length;
+  return {
+    monthStr: targetMonth,
+    source: "deliveries",
+    items: deliveriesThisMonth,
+    selfCount,
+    spotCount,
+    totalCount: deliveriesThisMonth.length
+  };
+}
+window.getPartnerMonthlyDeliverySummary = getPartnerMonthlyDeliverySummary;
+
+// 年間48本契約の納品済み・残り本数集計（48本からスタートし、納品ごとに減算）
+const ANNUAL_CONTRACT_VIDEO_TOTAL = 48;
+const INITIAL_DELIVERED_FLOOR_BY_SHOP = {
+  C001: 8 // 那須ミッドシティホテル：10月・11月分 計8本納品済み（残40本）
+};
+
+function getPartnerAnnualDeliverySummary(shopId, shop, videoProjects) {
+  const id = String(shopId || "C001").toUpperCase();
+  const mergedDeliveries = getMergedDeliveriesForShop(shopId, shop);
+  const completedProjects = (Array.isArray(videoProjects) ? videoProjects : []).filter(
+    (p) => p && (p.status === "納品済み" || p.status === "final_delivered")
+  );
+  const observedDelivered = Math.max(mergedDeliveries.length, completedProjects.length);
+  const floorDelivered = INITIAL_DELIVERED_FLOOR_BY_SHOP[id] || 0;
+  const deliveredCount = Math.max(observedDelivered, floorDelivered);
+  const remainingCount = Math.max(0, ANNUAL_CONTRACT_VIDEO_TOTAL - deliveredCount);
+  return {
+    annualTotal: ANNUAL_CONTRACT_VIDEO_TOTAL,
+    deliveredCount,
+    remainingCount
+  };
+}
+window.getPartnerAnnualDeliverySummary = getPartnerAnnualDeliverySummary;
 async function saveCloudProductionRequest(shopId, request) {
   const user = window.GoenFirebase?.auth?.currentUser;
   if (!user) throw new Error("運営または店舗担当者のログインが必要です。");
@@ -1780,13 +2004,32 @@ async function saveCloudProductionPhoto(shopId, requestId, { slot, file }) {
 
 async function syncSavedProductionRequests() {
   const shopId = partnerStore.currentShopId;
-  const requests = partnerStore.getCurrentShop()?.requests || [];
+  const shop = partnerStore.getCurrentShop();
+  const requests = shop?.requests || [];
+  const firebaseUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
+  const partnerToken = localStorage.getItem("goen_partner_auth_token_v1") || shop?.info?.token || "";
   for (const request of requests) {
-    if (request.type !== "self" || request.cloudReceived || !/^REQ_(?:[0-9]{6}|[a-f0-9-]{36})$/.test(request.id)) continue;
+    if (!request || request.cloudReceived || !/^REQ_[A-Za-z0-9_-]{4,80}$/.test(String(request.id || ""))) continue;
     try {
-      await saveCloudProductionRequest(shopId, request);
-      request.cloudReceived = true;
-      partnerStore.save(partnerStore.data);
+      if (firebaseUser && request.type === "self") {
+        await saveCloudProductionRequest(shopId, request);
+        request.cloudReceived = true;
+      }
+      if (partnerToken) {
+        const res = await fetch("/.netlify/functions/partner-requests", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...request,
+            token: partnerToken,
+            store_name: shop?.info?.name || "自店",
+          }),
+        });
+        if (res.ok) request.cloudReceived = true;
+      }
+      if (request.cloudReceived) {
+        partnerStore.save(partnerStore.data);
+      }
     } catch (error) {
       console.warn("制作依頼の同期に失敗しました", error.message);
     }
@@ -1794,25 +2037,62 @@ async function syncSavedProductionRequests() {
 }
 
 async function loadCloudDeliveries() {
-  const user = window.GoenFirebase?.auth?.currentUser;
-  if (!user) return;
   const shopId = partnerStore.currentShopId;
+  const shop = partnerStore.getCurrentShop();
+  const user = window.GoenFirebase?.auth?.currentUser;
+  const partnerToken = localStorage.getItem("goen_partner_auth_token_v1") || shop?.info?.token || "";
+  if (!user && !partnerToken) return;
+
   try {
-    let after = "";
-    const rows = [];
-    do {
-      const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(shopId) +
-        "/deliveries" + (after ? "?after=" + encodeURIComponent(after) : ""), {
-        headers: { Authorization: "Bearer " + await user.getIdToken() }, cache: "no-store",
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      rows.push(...data.rows);
-      after = data.next;
-    } while (after);
-    if (window.GoenFirebase?.auth?.currentUser?.uid !== user.uid) return;
+    const mergedMap = new Map();
+
+    // 1. Firebase Auth経由（運営ログイン・マップAPI）
+    if (user) {
+      try {
+        let after = "";
+        do {
+          const response = await fetch("/api/goen-map/admin/stores/" + encodeURIComponent(shopId) +
+            "/deliveries" + (after ? "?after=" + encodeURIComponent(after) : ""), {
+            headers: { Authorization: "Bearer " + await user.getIdToken() }, cache: "no-store",
+          });
+          if (!response.ok) break;
+          const data = await response.json();
+          for (const row of data.rows || []) {
+            if (row && row.id) mergedMap.set(row.id, row);
+          }
+          after = data.next;
+        } while (after);
+      } catch (_) {}
+    }
+
+    // 2. 設置店トークン経由（どのスマホ・PCからも10月分・11月分の全納品動画を取得）
+    if (partnerToken) {
+      try {
+        const res = await fetch(
+          `/.netlify/functions/partner-requests?type=deliveries&token=${encodeURIComponent(partnerToken)}`,
+          { cache: "no-store" }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          for (const row of data.deliveries || []) {
+            if (row && row.id && !mergedMap.has(row.id)) {
+              mergedMap.set(row.id, row);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    const rows = Array.from(mergedMap.values()).sort((a, b) =>
+      String(b.deliveryDate || b.updated_at || "").localeCompare(String(a.deliveryDate || a.updated_at || ""))
+    );
     cloudDeliveries.set(shopId, rows);
-    if (shopId === partnerStore.currentShopId) renderDeliveries();
+    if (shopId === partnerStore.currentShopId) {
+      renderDeliveries();
+      renderDashboard();
+      if (typeof renderPartnerMonthlyVideoSection === "function") renderPartnerMonthlyVideoSection();
+      if (typeof renderMonthlyQuotaMeter === "function") renderMonthlyQuotaMeter();
+    }
   } catch (error) {
     console.warn("納品一覧の同期に失敗しました", error);
   }
@@ -1820,32 +2100,34 @@ async function loadCloudDeliveries() {
 window.GoenFirebase?.auth?.onAuthStateChanged(user => {
   cloudDeliveries.clear();
   renderDeliveries();
-  if (user) { loadCloudDeliveries(); syncSavedProductionRequests(); }
+  loadCloudDeliveries();
+  if (user) { syncSavedProductionRequests(); }
 });
+window.addEventListener("DOMContentLoaded", () => { loadCloudDeliveries(); });
 window.addEventListener("focus", loadCloudDeliveries);
 
 function renderDeliveries() {
   const container = document.getElementById("video-delivery-container");
-  if (!container) return;
+  const pastContainer = document.getElementById("video-past-delivery-container");
+  if (!container && !pastContainer) return;
 
   const shop = partnerStore.getCurrentShop();
   const local = shop.deliveries || [];
   const remote = cloudDeliveries.get(partnerStore.currentShopId) || [];
   const remoteIds = new Set(remote.map(item => item.id));
-  const list = [...local.filter(item => !remoteIds.has(item.id)), ...remote.filter(item => !item.deleted)];
+  const allList = [...local.filter(item => !remoteIds.has(item.id)), ...remote.filter(item => !item.deleted)]
+    .sort((a, b) => String(b.deliveryDate || b.updated_at || "").localeCompare(String(a.deliveryDate || a.updated_at || "")));
 
-  if (list.length === 0) {
-    container.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 48px; background: #fff; border-radius: 12px; border: 1px solid var(--border-color);">
-        <div style="font-size: 40px; margin-bottom: 8px;">🎬</div>
-        <h4 style="font-size: 16px; color: var(--text-main);">現在納品準備中です</h4>
-        <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">運営事務局にて動画制作を行っております。完成次第、本画面に公開されます。</p>
-      </div>
-    `;
-    return;
-  }
+  const now = new Date();
+  const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const currentMonthList = allList.filter(item => isDeliveryInMonth(item, currentMonthStr));
+  const pastList = allList.filter(item => !isDeliveryInMonth(item, currentMonthStr));
 
-  container.innerHTML = list.map((item, idx) => {
+  if (container) {
+    if (currentMonthList.length === 0) {
+      container.innerHTML = "";
+    } else {
+      container.innerHTML = currentMonthList.map((item, idx) => {
     const isSelf = item.type === "self";
     const typeBadge = isSelf
       ? `<span class="delivery-type-badge self">🏢 自店体験動画 (第${idx+1}弾)</span>`
@@ -1938,7 +2220,54 @@ function renderDeliveries() {
         </div>
       </div>
     `;
-  }).join("");
+      }).join("");
+    }
+  }
+
+  // 過去の納品動画（先月以前・投稿とは別枠のアーカイブ）
+  const monthLabelEl = document.getElementById("delivery-month-label");
+  if (monthLabelEl) {
+    monthLabelEl.textContent = pastList.length > 0 ? `過去動画 ${pastList.length}本` : "過去動画なし";
+  }
+  if (pastContainer) {
+    if (pastList.length === 0) {
+      pastContainer.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 32px; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1;">
+          <div style="font-size: 28px; margin-bottom: 6px;">📁</div>
+          <p style="margin: 0; font-size: 13px; color: #64748b;">先月以前の過去動画はまだありません。</p>
+        </div>
+      `;
+    } else {
+      pastContainer.innerHTML = pastList.map((item) => {
+        const isSelf = item.type === "self";
+        const monthTag = String(item.deliveryDate || "").slice(0, 7).replace("-", "年") + (String(item.deliveryDate || "").length >= 7 ? "月分" : "過去分");
+        const typeBadge = isSelf
+          ? `<span class="delivery-type-badge self">🏢 自店PR</span>`
+          : `<span class="delivery-type-badge neighbor">🤝 近隣紹介 (${escapeHtml(item.targetShop || "地域連携")})</span>`;
+        return `
+          <div class="delivery-card" style="background: #f8fafc; border: 1px solid #cbd5e1;">
+            <div class="delivery-header" style="background: #f1f5f9;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-size: 11px; font-weight: 800; background: #334155; color: #fff; padding: 2px 8px; border-radius: 4px;">${escapeHtml(monthTag)}</span>
+                ${typeBadge}
+              </div>
+              <small style="color: #64748b; font-size: 11px;">納品日: ${escapeHtml(item.deliveryDate || "-")}</small>
+            </div>
+            <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+              <div style="font-weight: 800; font-size: 14px; color: #0f172a;">${escapeHtml(item.title || "納品ショート動画")}</div>
+              <video class="delivery-video-player" controls preload="metadata" playsinline style="max-height: 360px; width: 100%; border-radius: 8px; background: #000;">
+                <source src="${item.videoSrc}" type="video/mp4">
+                動画再生に対応していません
+              </video>
+              <a href="${item.videoSrc}" download class="btn btn-secondary btn-sm" style="width: 100%; text-align: center;">
+                <span>⬇ 過去動画をダウンロード</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
 }
 
 // 紹介先（近隣店舗）詳細モーダル表示

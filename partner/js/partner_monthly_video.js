@@ -28,30 +28,33 @@ function renderPartnerMonthlyVideoSection() {
   const storeName = currentShop?.info?.name || "那須ミッドシティホテル";
   const storeInfo = currentShop?.info || {};
 
-  // ★ 企業登録データ（adminで登録された担当キャラクター）と完全動的連動 ★
-  let charName = storeInfo.character || "";
-  let charAvatar = storeInfo.characterImg || "";
+  // ★ 企業登録データ（adminで登録された担当キャラクター・店舗登録画像）と完全動的連動 ★
+  let charName = String(storeInfo.character || "").trim();
+  let charAvatar = String(storeInfo.characterImg || "").trim();
   let costumeName = storeInfo.costume || "店舗制服コラボ衣装";
+  const isMidcity = String(storeId).toUpperCase() === "C001";
 
-  // 企業登録で未設定の場合、CHARACTER_MASTER / 住所情報からインテリジェント補完
+  // 他店舗に那須ミッドシティホテルのキャラ画像が誤混入しないよう保護し、店舗登録画像APIを最優先参照
+  if (!isMidcity && (!charAvatar || charAvatar.includes("karino-milk.png"))) {
+    charAvatar = `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
+  }
+
   if (!charName) {
-    if (storeInfo.address && storeInfo.address.includes("那須町")) {
+    if (isMidcity) {
+      charName = "狩野みるく";
+    } else if (storeInfo.address && storeInfo.address.includes("那須町")) {
       charName = "那須乃つつじ";
-      charAvatar = "../assets/nasuno-tsutsuji.png";
     } else if (storeInfo.address && storeInfo.address.includes("大田原")) {
       charName = "大俵ちか";
-      charAvatar = "../assets/otawara-chika.png";
     } else {
-      charName = "狩野みるく";
-      charAvatar = "../assets/karino-milk.png";
+      charName = "担当ご縁ガール";
     }
   }
 
-  // アバター画像の自動解決
+  // アバター画像のフォールバック解決（C001のみ公式立ち絵、他店舗は店舗登録画像APIを優先）
   if (!charAvatar) {
-    if (charName.includes("つつじ")) charAvatar = "../assets/nasuno-tsutsuji.png";
-    else if (charName.includes("ちか")) charAvatar = "../assets/otawara-chika.png";
-    else charAvatar = "../assets/karino-milk.png";
+    if (isMidcity) charAvatar = "../assets/karino-milk.png";
+    else charAvatar = `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
   }
 
   // 衣装名に含まれる末尾の " 設置中" などをクリーンアップ
@@ -94,10 +97,23 @@ function renderPartnerMonthlyVideoSection() {
       rawProjects = window.generateInitialMonthlyProjects();
     }
   }
-  let projects = rawProjects || [];
-  if (!projects) {
-    projects = [];
+  const sectionTitleEl = document.getElementById("monthly-delivery-section-title");
+  if (sectionTitleEl) {
+    sectionTitleEl.innerHTML = `<span class="icon">🎬</span> 今月（${targetMonthLabel}）のお届け動画・SNS投稿`;
   }
+
+  let projects = (rawProjects || []).filter(p => p && (!p.month || p.month === currentMonthStr));
+
+  // 当月分の納品動画（deliveries）は下の #video-delivery-container に1回だけ表示するため、ここでは二重表示しない
+  const monthlySummary = (typeof window.getPartnerMonthlyDeliverySummary === "function")
+    ? window.getPartnerMonthlyDeliverySummary(storeId, currentShop, rawProjects || [], currentMonthStr)
+    : null;
+  const hasCurrentMonthDeliveries = Boolean(
+    monthlySummary && monthlySummary.source === "deliveries" && monthlySummary.items.length > 0
+  );
+  const allDeliveriesCount = (typeof window.getMergedDeliveriesForShop === "function")
+    ? window.getMergedDeliveriesForShop(storeId, currentShop).length
+    : ((currentShop?.deliveries || []).length);
 
   const requests = (window.videoStore && typeof window.videoStore.getRequests === 'function') 
     ? window.videoStore.getRequests(storeId) 
@@ -108,7 +124,8 @@ function renderPartnerMonthlyVideoSection() {
     <div style="background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 12px; padding: 20px 24px; color: #fff; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 16px;">
         <img src="${charAvatar}" 
-             alt="${charName}" style="width: 60px; height: 60px; border-radius: 999px; object-fit: cover; border: 3px solid #38bdf8; background: #fff;">
+             onerror="this.onerror=null;this.src='../assets/goen-girl-logo-white-outline.png';"
+             alt="${escapeHtml(charName)}" style="width: 60px; height: 60px; border-radius: 999px; object-fit: cover; border: 3px solid #38bdf8; background: #fff;">
         <div>
           <div style="display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 11px; background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">貴店専属キャラクター</span>
@@ -133,21 +150,17 @@ function renderPartnerMonthlyVideoSection() {
     </div>
 
 <!-- 今月の動画4本 カードグリッド -->
-    <div style="margin-bottom: 30px;">
-      ${projects.length === 0 ? `
+    <div style="margin-bottom: ${hasCurrentMonthDeliveries ? '0' : '20px'};">
+      ${hasCurrentMonthDeliveries ? '' : projects.length === 0 ? `
         <!-- 未納品・制作準備中の本番用ステータス案内 -->
-        <div style="background: #ffffff; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 40px 24px; text-align: center; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
-          <div style="font-size: 48px; margin-bottom: 14px;">🎬</div>
-          <h3 style="font-size: 18px; font-weight: 800; color: #1e293b; margin: 0 0 10px;">
+        <div style="background: #ffffff; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 32px 20px; text-align: center; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
+          <div style="font-size: 40px; margin-bottom: 10px;">🎬</div>
+          <h3 style="font-size: 17px; font-weight: 800; color: #1e293b; margin: 0 0 8px;">
             ${targetMonthLabel} のPR動画は現在、制作準備中です
           </h3>
-          <p style="font-size: 13.5px; color: #64748b; max-width: 620px; margin: 0 auto 20px; line-height: 1.7;">
-            上の<strong>「【①-1 依頼】自店のURL、画像を入れて動画制作を依頼する」</strong>より公式HP・Google・SNSのURLをお送りください。<br>
-            運営事務局と専属キャラクターチームにて素材を確認し、縦型PRショート動画（月4本）を順次制作・納品いたします。
+          <p style="font-size: 13px; color: #64748b; max-width: 600px; margin: 0 auto; line-height: 1.65;">
+            運営事務局から今月分の動画が納品されると、ここに動画とSNS投稿文が表示されます。
           </p>
-          <div style="display: inline-flex; align-items: center; gap: 8px; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 8px; padding: 12px 20px; font-size: 13px; color: #0369a1; font-weight: 700;">
-            <span>ℹ️</span> 運営事務局から動画が納品されると、ここに完成プレビューとお届け投稿文が表示され、ワンタップ承認・受取が可能になります。
-          </div>
         </div>
       ` : `
         <!-- 一括承認ヘッダー -->
@@ -890,18 +903,33 @@ function renderMonthlyQuotaMeter() {
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonthNum = now.getMonth() + 1;
+  const currentMonthStr = `${currentYear}-${String(currentMonthNum).padStart(2, "0")}`;
   const targetMonthLabel = `${currentYear}年${currentMonthNum}月度`;
 
-  // プロジェクト（制作スロット4本：本番用）
+  // プロジェクト（制作スロット4本：当月分のみ）＋ 当月納品済みの動画（deliveries）をダッシュボードと完全一致させる
   let rawProjects = window.videoStore ? window.videoStore.getProjects(storeId) : [];
   if ((!rawProjects || rawProjects.length === 0) && typeof generateInitialMonthlyProjects === 'function') {
     rawProjects = generateInitialMonthlyProjects();
   }
-  let projects = rawProjects;
+  const projectsThisMonth = (rawProjects || []).filter(item => item && item.month === currentMonthStr);
+  const summary = (typeof window.getPartnerMonthlyDeliverySummary === "function")
+    ? window.getPartnerMonthlyDeliverySummary(storeId, currentShop, rawProjects || [], currentMonthStr)
+    : null;
+
+  let slotSources = projectsThisMonth;
+  if (slotSources.length === 0 && summary && summary.source === "deliveries" && summary.items.length > 0) {
+    slotSources = summary.items.slice(0, 4).map((d, idx) => ({
+      slot_no: idx + 1,
+      type: (d.type === "neighbor" || d.type === "spot") ? "spot" : "self",
+      title: d.title || "納品済みショート動画",
+      target_spot: d.targetShop || "",
+      status: "納品済み"
+    }));
+  }
 
   // スロット1〜4の割り当て判定（自店4本もOK、組み合わせ自由設計）
   const slots = [1, 2, 3, 4].map(slotNo => {
-    const p = projects.find(item => item.slot_no === slotNo);
+    const p = slotSources.find(item => item.slot_no === slotNo);
     if (p) return p;
     return { slot_no: slotNo, status: '空き枠' };
   });
@@ -914,8 +942,32 @@ function renderMonthlyQuotaMeter() {
 
   const isFull = totalUsed >= 4;
 
+  // 年間48本契約の残り本数カウントダウン
+  const annual = (typeof window.getPartnerAnnualDeliverySummary === "function")
+    ? window.getPartnerAnnualDeliverySummary(storeId, currentShop, rawProjects || [])
+    : { annualTotal: 48, deliveredCount: 0, remainingCount: 48 };
+  const annualPct = Math.min(100, Math.round((annual.deliveredCount / annual.annualTotal) * 100));
+
   container.innerHTML = `
     <div>
+      <!-- 🎞️ 年間48本契約 残り本数カウントダウンバー -->
+      <div style="background: linear-gradient(135deg, #eff6ff, #e0f2fe); border: 2px solid #0284c7; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+          <div style="font-size: 14px; font-weight: 800; color: #0c4a6e; display: flex; align-items: center; gap: 6px;">
+            <span>🎞️</span> <span>年間契約 動画納品カウント（1年間 48本）</span>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+            <span style="font-size: 13px; font-weight: 700; color: #0369a1;">累計納品: <strong>${annual.deliveredCount}本</strong></span>
+            <span style="font-size: 18px; font-weight: 900; color: #0284c7; background: #fff; padding: 3px 12px; border-radius: 999px; border: 1.5px solid #38bdf8;">
+              残 ${annual.remainingCount}本 <small style="font-size: 12px; font-weight: 700; color: #64748b;">/ ${annual.annualTotal}本</small>
+            </span>
+          </div>
+        </div>
+        <div style="width: 100%; height: 9px; background: #bae6fd; border-radius: 999px; overflow: hidden;">
+          <div style="width: ${annualPct}%; height: 100%; background: linear-gradient(90deg, #0284c7, #10b981); transition: width 0.3s ease;"></div>
+        </div>
+      </div>
+
       <!-- ヘッダー -->
       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1.5px solid #f1f5f9; padding-bottom: 14px;">
         <div>

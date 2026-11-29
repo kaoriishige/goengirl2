@@ -65,7 +65,7 @@
     return null;
   }
 
-  // 1. URLに ?token=... が付いている場合、端末内localStorageに無ければクラウド台帳から補完して再読込
+  // 1. URLに ?token=... が付いている場合、初回はクラウド台帳から補完して再読込、2回目以降も最新メタデータ（キャラ画像等）を同期
   try {
     const params = new URLSearchParams(window.location.search);
     const urlToken = String(params.get("token") || "").trim();
@@ -79,6 +79,21 @@
             mergeShopRecord(resolved.shopId, resolved.shop);
             sessionStorage.setItem(reloadKey, String(Date.now()));
             window.location.reload();
+          }
+        });
+      } else {
+        resolveRemoteToken(urlToken).then((resolved) => {
+          if (!resolved || !resolved.shopId || !resolved.shop) return;
+          mergeShopRecord(resolved.shopId, resolved.shop);
+          if (window.partnerStore && window.partnerStore.data && window.partnerStore.data[resolved.shopId]) {
+            window.partnerStore.data[resolved.shopId].info = {
+              ...(window.partnerStore.data[resolved.shopId].info || {}),
+              ...(resolved.shop.info || {}),
+              id: resolved.shopId,
+              token: resolved.shop.info?.token || urlToken
+            };
+            if (typeof window.renderAll === "function") window.renderAll();
+            if (typeof window.renderPartnerMonthlyVideoSection === "function") window.renderPartnerMonthlyVideoSection();
           }
         });
       }
@@ -109,43 +124,5 @@
     };
   });
 
-  // 3. 店舗スマホ等から送信された動画制作依頼を運営側クラウド台帳へ確実に同期する
-  document.addEventListener("DOMContentLoaded", () => {
-    const formRequest = document.getElementById("form-video-request");
-    if (!formRequest) return;
-
-    formRequest.addEventListener("submit", () => {
-      try {
-        const token = localStorage.getItem("goen_partner_auth_token_v1") || "";
-        if (!token) return;
-        const hpUrl = document.getElementById("req-hp-url")?.value.trim() || "";
-        const googleUrl = document.getElementById("req-google-url")?.value.trim() || "";
-        const snsUrl = document.getElementById("req-sns-url")?.value.trim() || "";
-        if (!hpUrl && !googleUrl && !snsUrl) return;
-
-        const videoWish = document.getElementById("req-video-wish")?.value.trim() || "";
-        const submitBtn = formRequest.querySelector('button[type="submit"]');
-        const targetSpotName = submitBtn?.getAttribute("data-target-spot-name") || "";
-        const shopName = document.getElementById("display-partner-shop-name")?.textContent?.trim() || "";
-        const reqId = `REQ_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-
-        fetch("/.netlify/functions/partner-requests", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id: reqId,
-            token,
-            store_name: shopName,
-            type: targetSpotName ? "spot" : "self",
-            target_spot: targetSpotName,
-            hp_url: hpUrl,
-            google_url: googleUrl,
-            sns_url: snsUrl,
-            video_wish: videoWish,
-            created_at: new Date().toISOString()
-          })
-        }).catch(() => {});
-      } catch (_) {}
-    }, true);
-  });
+  // 3. 動画制作依頼のクラウド送信は partner/partner.js 側で一括送信・エラー通知するため重複POSTを抑止
 })();
