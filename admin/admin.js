@@ -835,6 +835,9 @@ async function loadCompanyLedger() {
     localStorage.setItem("goen_girl_deleted_company_ids", JSON.stringify([...deleted]));
     localStorage.setItem(store.storageKey, JSON.stringify(store.data));
     renderAll();
+    if (Array.isArray(store.data.companies) && store.data.companies.length > 0) {
+      syncAllCompanyOverridesSerial(store.data.companies);
+    }
   } catch (error) {
     console.warn("店舗台帳を取得できませんでした", error);
   }
@@ -2266,6 +2269,7 @@ async function syncCompanyOverrideToServer(c, force = false) {
   try {
     const res = await fetch("/.netlify/functions/store-wallpaper", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
         Authorization: "Bearer " + token,

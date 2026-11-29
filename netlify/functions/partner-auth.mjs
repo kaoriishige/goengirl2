@@ -126,6 +126,14 @@ async function resolveFallbackCharacterImg(shopId, currentImg) {
     if (meta && meta.metadata) {
       return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopId)}`;
     }
+    const rawOv = await wpStore.get("overrides/stores.json", { type: "text" }).catch(() => null);
+    if (rawOv) {
+      const ov = JSON.parse(rawOv);
+      const iconUrl = String(ov?.[shopId]?.characterIconUrl || "").trim();
+      if (iconUrl && !(shopId !== "C001" && iconUrl.includes("karino-milk.png"))) {
+        return iconUrl;
+      }
+    }
   } catch (_) {}
   return clean;
 }
