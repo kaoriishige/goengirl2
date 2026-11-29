@@ -48,9 +48,13 @@ function renderPartnerMonthlyVideoSection() {
     }
   }
 
-  // 衣装名に含まれる末尾の " 設置中" などをクリーンアップ
-  costumeName = costumeName.replace(/\s*設置中$/, "");
-  if (!costumeName) costumeName = "店舗制服コラボ衣装";
+  // 衣装名に含まれる末尾の " 設置中" や運営管理用ワード（カスタム金額・パネル種別等）をクリーンアップ
+  costumeName = (typeof window.sanitizePartnerCostumeLabel === "function")
+    ? window.sanitizePartnerCostumeLabel(costumeName)
+    : String(costumeName || "").replace(/\s*設置中$/, "").trim();
+  if (!costumeName || /カスタム金額|カスタム発注|無料|請求|パネル|発注|見積|円/.test(costumeName)) {
+    costumeName = "店舗オリジナル衣装";
+  }
 
   // 地域名の自動判定
   let regionName = "那須塩原市";

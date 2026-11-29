@@ -1267,6 +1267,15 @@ const PARTNER_CHAR_PLACEHOLDER_SVG = "data:image/svg+xml;charset=UTF-8," + encod
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e0f2fe"/><circle cx="60" cy="46" r="22" fill="#0284c7"/><path d="M24 104c4-22 20-34 36-34s32 12 36 34" fill="#0284c7"/></svg>'
 );
 
+function sanitizePartnerCostumeLabel(raw) {
+  const s = String(raw || "").replace(/\s*設置中$/, "").trim();
+  if (!s || /カスタム金額|カスタム発注|無料|請求|パネル|発注|見積|円/.test(s)) {
+    return "店舗オリジナル衣装";
+  }
+  return s;
+}
+window.sanitizePartnerCostumeLabel = sanitizePartnerCostumeLabel;
+
 function resolvePartnerCharacterImage(shopId, shopInfo) {
   const sid = String(shopId || shopInfo?.id || "").trim().toUpperCase();
   const isMidcity = sid === "C001";
@@ -1355,7 +1364,7 @@ function renderDashboard() {
   document.getElementById("hero-shop-addr").textContent = `📍 ${info.address}`;
   document.getElementById("hero-shop-rep").textContent = `👤 ご担当: ${info.representative} 様`;
   document.getElementById("hero-char-name").textContent = info.character;
-  document.getElementById("hero-char-costume").textContent = info.costume;
+  document.getElementById("hero-char-costume").textContent = sanitizePartnerCostumeLabel(info.costume);
   
   const avatarImg = document.getElementById("hero-char-avatar");
   if (avatarImg) {
@@ -1586,7 +1595,7 @@ function renderPartnerSupplyChainStatus(shop) {
       }
     };
     panelImg.src = resolvedPanelImg;
-    panelName.textContent = `${info.character || "担当ご縁ガール"}（${info.costume || "店舗制服コラボ衣装"}）`;
+    panelName.textContent = `${info.character || "担当ご縁ガール"}（${sanitizePartnerCostumeLabel(info.costume)}）`;
   }
 
   // 【STEP 04：イラストレーター作画依頼中（未納品）】

@@ -154,7 +154,9 @@ function syncCompanyToPartnerDb(company) {
       address: company.address || existingInfo.address || "",
       character: company.character || existingInfo.character || "狩野みるく",
       characterImg: company.characterImg || existingInfo.characterImg || "../assets/karino-milk.png",
-      costume: (company.panelType ? company.panelType + " コラボ衣装" : existingInfo.costume || "店舗制服コラボ衣装"),
+      costume: (existingInfo.costume && !/カスタム金額|無料|請求|パネル|発注|円/.test(existingInfo.costume)
+        ? existingInfo.costume
+        : "店舗オリジナル衣装"),
       plan: "PR動画月4本プラン + 等身大パネル",
       status: company.status || "契約中"
     };
