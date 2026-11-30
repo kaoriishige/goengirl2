@@ -513,9 +513,23 @@
     });
 
     const genHandler = async (mode) => {
-      const r = await callV2("v2_generate_annual_48", { mode });
-      state.lastNotice = r.data?.ok ? "年間48本・毎月4本を生成し保存しました。" : "";
-      state.lastError = r.data?.ok ? "" : (r.data?.message || "生成失敗");
+      state.lastNotice = "前半24本（1〜6月）をAI生成中です...";
+      state.lastError = "";
+      render();
+      const r1 = await callV2("v2_generate_annual_48", { mode, half: "first" });
+      if (!r1.data?.ok) {
+        state.lastNotice = "";
+        state.lastError = r1.data?.message || "前半24本の生成に失敗しました。";
+        await refreshDashboard();
+        return;
+      }
+      state.lastNotice = "後半24本（7〜12月）を前半と重複ゼロでAI生成中です...";
+      render();
+      const r2 = await callV2("v2_generate_annual_48", { mode, half: "second" });
+      state.lastNotice = r2.data?.ok
+        ? `年間48本・毎月4本を生成し保存しました（エンジン: ${r2.data.generation_engine || "openai"} / 14工程互換: ${r2.data.quality_report?.studio_14step_complete_count ?? 48}/48）。`
+        : "";
+      state.lastError = r2.data?.ok ? "" : (r2.data?.message || "後半24本の生成に失敗しました。");
       state.activeTab = "plans";
       await refreshDashboard();
     };

@@ -21,6 +21,7 @@ import {
   listOwnerRequests,
   saveOwnerRequest
 } from "./owner_request_engine.mjs";
+import { generateAnnual48WithOpenAiPipeline } from "./openai_pipeline.mjs";
 import { planWithOwnerRequestsAndAllocation } from "./phase3_orchestrator.mjs";
 import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
 import {
@@ -35,6 +36,7 @@ import {
 } from "./replan_manager.mjs";
 import {
   createStrategyVersion,
+  getProductionSpec,
   keyPlan,
   keyProfile,
   keyStrategy,
@@ -89,6 +91,8 @@ export async function handlePhase5PersistentAction({
   shopId,
   year,
   store,
+  env = process.env,
+  callOpenAiJson,
   monthlyVideoRequests = []
 }) {
   // 1. 統合ダッシュボード取得（全画面状態・フロー進捗・再読み込み復元用）
@@ -256,36 +260,64 @@ export async function handlePhase5PersistentAction({
       return { status: orchestrated.http_status || 422, payload: orchestrated };
     }
 
-    const nowIso = new Date().toISOString();
-    const plans48 = orchestrated.slot_directives.map((sd) => {
-      if (sd.preserved_existing_plan) {
-        const orig = (existingPlan?.plans || []).find((p) => p.plan_id === sd.plan_id);
-        if (orig) return orig;
-      }
-      const modeLabel = sd.mode === "owner_input" ? "希望反映" : "AIおまかせ";
-      return {
-        plan_id: `pln_${year}_${String(sd.month).padStart(2, "0")}_${String(sd.slot_in_month).padStart(2, "0")}`,
-        plan_no: sd.plan_no,
-        month: sd.month,
-        slot_in_month: sd.slot_in_month,
-        genre_id: sd.genre_id,
-        genre_name: sd.genre_name,
-        strategy_version: approvedStrategy.strategy_version,
-        production_spec_id: approvedStrategy.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID,
-        plan_status: PLAN_STATUSES.UNREVIEWED,
-        is_protected: false,
-        protection_reason: PROTECTION_REASONS.NONE,
-        is_vacant_slot: false,
-        requires_fact_confirmation: Boolean(sd.requires_fact_confirmation),
-        unverified_facts: sd.unverified_facts || [],
-        title: `${sd.month}月 第${sd.slot_in_month}週【${sd.genre_name}】${rawProfile.store_name || ""}（${modeLabel}）`,
-        purpose: sd.directive?.intent || "視聴者の保存・来店につながる価値提供",
-        summary: sd.directive?.developed_concept || sd.directive?.anti_paraphrase_rule || "",
-        replan_draft: null,
-        created_at: nowIso,
-        updated_at: nowIso
-      };
+    const spec = await getProductionSpec(store, approvedStrategy.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID);
+    const half = ["first", "second", "both"].includes(body?.half) ? body.half : "both";
+    const draftFirstKey = `plan_draft_first:${shopId}:${year}`;
+    const priorFirst = half === "second"
+      ? ((await store.get(draftFirstKey, { type: "json" }).catch(() => null))?.plans || body?.prior_first_half_plans || [])
+      : [];
+
+    const pipelineRes = await generateAnnual48WithOpenAiPipeline({
+      year,
+      profile: rawProfile,
+      approvedStrategy,
+      productionSpec: spec,
+      orchestrated,
+      existingPlans: existingPlan?.plans || [],
+      half,
+      priorFirstHalfPlans: priorFirst,
+      apiKey: env?.OPENAI_API_KEY || "",
+      useOpenAi: body?.use_openai !== false,
+      ...(callOpenAiJson ? { callOpenAiJson } : {})
     });
+
+    const nowIso = new Date().toISOString();
+
+    if (half === "first") {
+      await store.setJSON(draftFirstKey, {
+        shop_id: shopId,
+        year,
+        strategy_version: approvedStrategy.strategy_version,
+        generation_engine: pipelineRes.generation_engine,
+        plans: pipelineRes.plans,
+        updated_at: nowIso
+      });
+      return {
+        status: 200,
+        payload: {
+          ok: true,
+          half: "first",
+          shop_id: shopId,
+          year,
+          generation_engine: pipelineRes.generation_engine,
+          ai_error: pipelineRes.ai_error || null,
+          first_half_count: pipelineRes.plans.length,
+          plans: pipelineRes.plans
+        }
+      };
+    }
+
+    const plans48 = half === "second" ? (pipelineRes.full_48 || []) : pipelineRes.plans;
+    if (plans48.length !== 48) {
+      return {
+        status: 400,
+        payload: {
+          ok: false,
+          error_code: "HALF_YEAR_MERGE_INCOMPLETE",
+          message: `前半24本と後半24本の結合結果が48本になりませんでした (${plans48.length}本)。`
+        }
+      };
+    }
 
     const nextDoc = {
       shop_id: shopId,
@@ -294,7 +326,9 @@ export async function handlePhase5PersistentAction({
       revision: Number.isInteger(existingPlan?.revision) ? existingPlan.revision + 1 : 1,
       total_count: 48,
       strategy_version: approvedStrategy.strategy_version,
-      production_spec_id: approvedStrategy.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID,
+      production_spec_id: spec.spec_id,
+      generation_engine: pipelineRes.generation_engine,
+      quality_report: pipelineRes.quality_report,
       allocation_summary: {
         annual_total: orchestrated.annual_total,
         all_months_four: orchestrated.all_months_four,
@@ -306,12 +340,17 @@ export async function handlePhase5PersistentAction({
     };
 
     await store.setJSON(keyPlan(shopId, year), nextDoc);
+    if (half === "second") {
+      await store.delete(draftFirstKey).catch(() => {});
+    }
     return {
       status: 200,
       payload: {
         ok: true,
         shop_id: shopId,
         year,
+        generation_engine: pipelineRes.generation_engine,
+        quality_report: pipelineRes.quality_report,
         plan: nextDoc,
         requires_fact_confirmation: orchestrated.requires_fact_confirmation,
         unverified_facts: orchestrated.unverified_facts,

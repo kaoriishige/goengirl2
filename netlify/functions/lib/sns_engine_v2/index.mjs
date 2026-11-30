@@ -57,6 +57,7 @@ export * from "./strategy_conflict_checker.mjs";
 export * from "./phase3_orchestrator.mjs";
 export * from "./replan_manager.mjs";
 export * from "./phase5_actions.mjs";
+export * from "./openai_pipeline.mjs";
 
 /**
  * partner-annual-plans.mjs から呼び出される Phase 1 v2 アクションハンドラ
@@ -69,6 +70,7 @@ export async function handleV2Phase1Action({
   year,
   store,
   env = process.env,
+  callOpenAiJson,
   monthlyVideoRequests = []
 }) {
   if (!String(action || "").startsWith("v2_")) {
@@ -407,13 +409,15 @@ export async function handleV2Phase1Action({
     return { status: 400, payload: { ok: false, error_code: "UNSUPPORTED_PHASE4_OP" } };
   }
 
-  // 13. Phase 5: 管理画面UI向け実永続化アクション群
+  // 13. Phase 5/6: 管理画面UI向け実永続化＆OpenAI生成パイプライン接続アクション群
   const p5Res = await handlePhase5PersistentAction({
     action,
     body,
     shopId,
     year,
     store,
+    env,
+    callOpenAiJson,
     monthlyVideoRequests
   });
   if (p5Res) return p5Res;
