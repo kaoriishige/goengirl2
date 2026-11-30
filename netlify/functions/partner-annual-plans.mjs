@@ -811,6 +811,10 @@ function sanitizeProfile(raw = {}, fallbackName = "") {
     : [];
 
   const snsUrls = sanitizeHttpUrlList(raw.sns_urls, raw.sns_url);
+  const rawCollab = String(raw.instagram_collab_account || "").trim().replace(/\s+/g, "").slice(0, 100);
+  const instagram_collab_account = rawCollab
+    ? (rawCollab.startsWith("@") ? rawCollab : `@${rawCollab.replace(/^@+/, "")}`)
+    : "";
   return {
     store_name: String(raw.store_name || fallbackName || "").trim().slice(0, 120),
     plan_industry,
@@ -819,6 +823,7 @@ function sanitizeProfile(raw = {}, fallbackName = "") {
     google_maps_url: sanitizeHttpUrl(raw.google_maps_url),
     sns_url: snsUrls[0] || "",
     sns_urls: snsUrls,
+    instagram_collab_account,
     address: String(raw.address || "").trim().slice(0, 200),
     features: String(raw.features || "").trim().slice(0, 1000),
     main_products: String(raw.main_products || "").trim().slice(0, 1000),

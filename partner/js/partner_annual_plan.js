@@ -283,11 +283,39 @@
     return getProfileSnsUrls(currentProfile);
   }
 
+  function extractInstagramAccountFromUrls(snsUrls = []) {
+    for (const raw of snsUrls || []) {
+      try {
+        const u = new URL(String(raw || "").trim());
+        if (!u.hostname.toLowerCase().includes("instagram.com")) continue;
+        const first = u.pathname.split("/").filter(Boolean)[0] || "";
+        const clean = first.replace(/^@+/, "");
+        if (clean && !["p", "reel", "reels", "stories", "explore", "share"].includes(clean.toLowerCase())) {
+          return `@${clean}`;
+        }
+      } catch (_) {}
+    }
+    return "";
+  }
+
+  function normalizeInstagramCollabAccount(raw) {
+    const s = String(raw || "").trim().replace(/\s+/g, "");
+    if (!s) return "";
+    if (/^https?:\/\/(www\.)?instagram\.com\//i.test(s)) {
+      return extractInstagramAccountFromUrls([s]);
+    }
+    const clean = s.replace(/^@+/, "");
+    return clean ? `@${clean}` : "";
+  }
+
   function readProfileForm() {
     const currentProfile = state.profile || buildDefaultProfileFromExistingShop();
     const photosEl = document.getElementById("ap-registered-photos");
     const photosText = photosEl ? photosEl.value : (currentProfile.registered_photos || []).join("\n");
     const snsUrls = readSnsUrlsFromForm(currentProfile);
+    const collabEl = document.getElementById("ap-instagram-collab-account");
+    const rawCollab = collabEl ? collabEl.value : (currentProfile.instagram_collab_account || "");
+    const normalizedCollab = normalizeInstagramCollabAccount(rawCollab);
     return {
       store_name: document.getElementById("ap-store-name")?.value.trim() ?? (currentProfile.store_name || ""),
       plan_industry: currentProfile.plan_industry || "その他",
@@ -296,6 +324,7 @@
       google_maps_url: document.getElementById("ap-google-maps-url")?.value.trim() ?? (currentProfile.google_maps_url || ""),
       sns_url: snsUrls[0] || "",
       sns_urls: snsUrls,
+      instagram_collab_account: normalizedCollab,
       address: document.getElementById("ap-address")?.value.trim() ?? (currentProfile.address || ""),
       features: document.getElementById("ap-features")?.value.trim() ?? (currentProfile.features || ""),
       main_products: document.getElementById("ap-main-products")?.value.trim() ?? (currentProfile.main_products || ""),
@@ -1282,7 +1311,8 @@
         selectedItem.narration ? `キャラ音声セリフ: ${selectedItem.narration}` : "",
         selectedItem.subtitles ? `テロップ: ${selectedItem.subtitles}` : "",
         selectedItem.caption ? `キャプション: ${selectedItem.caption}` : "",
-        selectedItem.hashtags ? `ハッシュタグ: ${selectedItem.hashtags}` : ""
+        selectedItem.hashtags ? `ハッシュタグ: ${selectedItem.hashtags}` : "",
+        state.profile?.instagram_collab_account ? `Instagram共同投稿用アカウント: ${state.profile.instagram_collab_account}` : ""
       ].filter(Boolean).join("\n");
     }
 
@@ -1571,6 +1601,16 @@
                       })()}
                     </div>
                   </div>
+                  <div style="background:#fffafb;border:1.5px solid #e1306c;border-radius:8px;padding:10px 12px;">
+                    <label class="form-label" for="ap-instagram-collab-account" style="font-weight:800;color:#c13584;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                      <span>🤝 Instagram 共同投稿（コラボ投稿）用アカウント名</span>
+                      <span style="font-size:11px;background:#fce7f3;color:#be185d;padding:2px 8px;border-radius:999px;font-weight:700;">Instagram URLから自動補完対応</span>
+                    </label>
+                    <input id="ap-instagram-collab-account" type="text" class="form-input" value="${esc(profile.instagram_collab_account || extractInstagramAccountFromUrls(getProfileSnsUrls(profile)))}" placeholder="例: @your_shop_account" style="border-color:#f472b6;">
+                    <small style="font-size:11px;color:#6b778c;display:block;margin-top:4px;line-height:1.45;">
+                      ※Instagramアプリで共同投稿を承認いただくと、貴店のInstagramにも紹介動画が同時掲載されます。
+                    </small>
+                  </div>
                 </div>
 
                 ${state.lookupMessage ? `<div style="margin-top:10px;background:#dcfce7;border:1px solid #86efac;color:#166534;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:700;line-height:1.5;">${esc(state.lookupMessage)}</div>` : ""}
@@ -1742,6 +1782,15 @@
     document.getElementById("ap-btn-lookup-urls")?.addEventListener("click", handleLookupUrls);
     document.getElementById("ap-btn-check-official-url")?.addEventListener("click", () => openConfirmUrl("ap-official-url", "公式ホームページURL"));
     document.getElementById("ap-btn-check-maps-url")?.addEventListener("click", () => openConfirmUrl("ap-google-maps-url", "GoogleマップURL"));
+    container.querySelectorAll(".ap-sns-url-input").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const collabEl = document.getElementById("ap-instagram-collab-account");
+        if (collabEl && !collabEl.value.trim()) {
+          const detected = extractInstagramAccountFromUrls([inp.value]);
+          if (detected) collabEl.value = detected;
+        }
+      });
+    });
     container.querySelectorAll(".ap-btn-check-sns-row").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = btn.getAttribute("data-sns-idx");
