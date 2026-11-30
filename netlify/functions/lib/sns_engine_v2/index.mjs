@@ -11,10 +11,15 @@ import {
   isExcludedSpecialShop,
   isSnsEngineV2Enabled
 } from "./constants.mjs";
+import { allocateAnnual48Plans } from "./allocation_engine.mjs";
+import { buildHalfYearBlueprintSpec, extractStrategyGenres } from "./blueprint_builder.mjs";
+import { checkSixAxisDuplicates } from "./duplicate_checker.mjs";
+import { buildStoreVerificationChecklist } from "./info_verification.mjs";
 import { validateStoreInfoByIndustry } from "./industry_validator.mjs";
 import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
 import { checkPlanOperationGuard } from "./status_guards.mjs";
 import {
+  getProductionSpec,
   keyPlan,
   keyProfile,
   listProductionSpecs,
@@ -26,6 +31,10 @@ export * from "./industry_validator.mjs";
 export * from "./read_adapter.mjs";
 export * from "./status_guards.mjs";
 export * from "./storage_v2.mjs";
+export * from "./allocation_engine.mjs";
+export * from "./duplicate_checker.mjs";
+export * from "./blueprint_builder.mjs";
+export * from "./info_verification.mjs";
 
 /**
  * partner-annual-plans.mjs から呼び出される Phase 1 v2 アクションハンドラ
@@ -152,6 +161,73 @@ export async function handleV2Phase1Action({
     return {
       status: result.ok ? 200 : (result.http_status || 403),
       payload: result
+    };
+  }
+
+  // 6. Phase 2: 年間48本・毎月4本 2段階制約最適化配分の実行（読み取り専用・Blobs書込なし）
+  if (action === "v2_allocate_annual") {
+    const result = allocateAnnual48Plans({
+      genres: body?.genres || extractStrategyGenres(body?.strategy || {}),
+      fixedSlots: body?.fixed_slots || [],
+      ownerPreferences: body?.owner_preferences || [],
+      defaultMonthlyCap: body?.default_monthly_cap ?? 2
+    });
+    return {
+      status: result.http_status || (result.ok ? 200 : 422),
+      payload: { ...result, shop_id: shopId, year }
+    };
+  }
+
+  // 7. Phase 2: 6軸による年間48本重複チェック（読み取り専用）
+  if (action === "v2_check_duplicates") {
+    const result = checkSixAxisDuplicates(body?.plans || [], {
+      titleSimilarityThreshold: body?.title_similarity_threshold,
+      subjectAnnualLimit: body?.subject_annual_limit,
+      coreSubjects: body?.core_subjects || []
+    });
+    return {
+      status: 200,
+      payload: { ...result, shop_id: shopId, year }
+    };
+  }
+
+  // 8. Phase 2: 半期24本＋24本 設計図契約ビルダー（strategy.slots ⇔ genre_id 厳格連動・読み取り専用）
+  if (action === "v2_build_blueprint_spec") {
+    const strategy = body?.strategy || {};
+    const genres = body?.genres || extractStrategyGenres(strategy);
+    const allocationResult = body?.allocation_result || allocateAnnual48Plans({
+      genres,
+      fixedSlots: body?.fixed_slots || [],
+      ownerPreferences: body?.owner_preferences || []
+    });
+    if (!allocationResult.ok) {
+      return {
+        status: allocationResult.http_status || 422,
+        payload: { ...allocationResult, shop_id: shopId, year }
+      };
+    }
+    const spec = await getProductionSpec(store, body?.production_spec_id);
+    const half = body?.half === "second" ? "second" : "first";
+    const built = buildHalfYearBlueprintSpec({
+      half,
+      strategy,
+      allocationResult,
+      productionSpec: spec,
+      priorHalfBlueprints: body?.prior_half_blueprints || []
+    });
+    return {
+      status: built.ok ? 200 : 400,
+      payload: { ...built, shop_id: shopId, year, allocation_meta: allocationResult.optimization_meta }
+    };
+  }
+
+  // 9. Phase 2: 既存店舗の情報確認・承認チェックリスト取得（完全読み取り専用・無断verified禁止）
+  if (action === "v2_verification_checklist") {
+    const rawProfile = body?.profile || (await store.get(keyProfile(shopId), { type: "json" }).catch(() => null)) || {};
+    const checklist = buildStoreVerificationChecklist(rawProfile, shopId);
+    return {
+      status: 200,
+      payload: checklist
     };
   }
 
