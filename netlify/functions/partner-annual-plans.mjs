@@ -1,4 +1,5 @@
 import { getStore, getDeployStore } from "@netlify/blobs";
+import { handleV2Phase1Action } from "./lib/sns_engine_v2/index.mjs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
@@ -1288,6 +1289,22 @@ export default async (request) => {
 
   if (request.method === "POST") {
     const action = String(body?.action || "").trim();
+
+    // SNS自動企画エンジン v2 (Phase 1): Feature Flag 制御下の独立アクション群
+    if (action.startsWith("v2_")) {
+      const v2Res = await handleV2Phase1Action({
+        action,
+        body,
+        shopId,
+        year,
+        store,
+        env: process.env,
+        monthlyVideoRequests: Array.isArray(body?.monthly_video_requests) ? body.monthly_video_requests : []
+      });
+      if (v2Res) {
+        return json(v2Res.payload, v2Res.status);
+      }
+    }
 
     if (action === "save_profile") {
       const profile = applyAdminIndustry(sanitizeProfile(body?.profile, verified.shopName), verified);
