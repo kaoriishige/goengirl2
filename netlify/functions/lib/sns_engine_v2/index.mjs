@@ -21,6 +21,7 @@ import {
   structureOwnerRequest
 } from "./owner_request_engine.mjs";
 import { planWithOwnerRequestsAndAllocation } from "./phase3_orchestrator.mjs";
+import { handlePhase5PersistentAction } from "./phase5_actions.mjs";
 import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
 import {
   adoptReplanDrafts,
@@ -55,6 +56,7 @@ export * from "./owner_request_engine.mjs";
 export * from "./strategy_conflict_checker.mjs";
 export * from "./phase3_orchestrator.mjs";
 export * from "./replan_manager.mjs";
+export * from "./phase5_actions.mjs";
 
 /**
  * partner-annual-plans.mjs から呼び出される Phase 1 v2 アクションハンドラ
@@ -404,6 +406,17 @@ export async function handleV2Phase1Action({
     }
     return { status: 400, payload: { ok: false, error_code: "UNSUPPORTED_PHASE4_OP" } };
   }
+
+  // 13. Phase 5: 管理画面UI向け実永続化アクション群
+  const p5Res = await handlePhase5PersistentAction({
+    action,
+    body,
+    shopId,
+    year,
+    store,
+    monthlyVideoRequests
+  });
+  if (p5Res) return p5Res;
 
   return {
     status: 400,

@@ -1,0 +1,489 @@
+// ============================================================================
+// Phase 5: 管理画面UI向け 実永続化 v2 API アクション群
+// ・プレビュー環境では getDeployStore（本番から物理分離）上で実保存・再読込・復元を実行
+// ・本番環境では Feature Flag (ENABLE_SNS_ENGINE_V2) がデフォルト OFF のため遮断
+// ・承認済みSNS戦略なしでの年間48本本生成を機械ブロック (STRATEGY_NOT_APPROVED)
+// ・すべての企画更新は Write-Ahead History + expected_revision で整合管理
+// ============================================================================
+
+import {
+  CONCURRENCY_GUARANTEE_META,
+  DEFAULT_PRODUCTION_SPEC_ID,
+  HISTORY_EVENT_TYPES,
+  INFO_STATUSES,
+  PLAN_STATUSES,
+  PROTECTION_REASONS,
+  STRATEGY_STATUSES
+} from "./constants.mjs";
+import { buildStoreVerificationChecklist, confirmStoreInfoByHuman } from "./info_verification.mjs";
+import {
+  confirmOwnerRequestFacts,
+  listOwnerRequests,
+  saveOwnerRequest
+} from "./owner_request_engine.mjs";
+import { planWithOwnerRequestsAndAllocation } from "./phase3_orchestrator.mjs";
+import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
+import {
+  adoptReplanDrafts,
+  deletePlanItemLogical,
+  generateAnnualReplanDrafts,
+  generateMonthlyReplanDrafts,
+  generateSingleReplanDraft,
+  listMonthlyPlans,
+  rejectReplanDrafts,
+  restorePlanFromHistory
+} from "./replan_manager.mjs";
+import {
+  createStrategyVersion,
+  keyPlan,
+  keyProfile,
+  keyStrategy,
+  keyStrategyIndex,
+  listProductionSpecs,
+  readAndReconcileHistory,
+  transitionStrategyStatus,
+  updatePlanWithWriteAheadHistory
+} from "./storage_v2.mjs";
+
+async function loadStrategyState(store, shopId) {
+  const index = await store.get(keyStrategyIndex(shopId), { type: "json" }).catch(() => null);
+  let approvedStrategy = null;
+  let latestStrategy = null;
+
+  if (index?.approved_version) {
+    const verNum = Number(String(index.approved_version).replace(/^v/i, ""));
+    if (Number.isInteger(verNum) && verNum > 0) {
+      approvedStrategy = await store.get(keyStrategy(shopId, verNum), { type: "json" }).catch(() => null);
+    }
+  }
+  if (index?.latest_version) {
+    latestStrategy = await store.get(keyStrategy(shopId, index.latest_version), { type: "json" }).catch(() => null);
+  }
+  return { index, approvedStrategy, latestStrategy };
+}
+
+function buildWorkflowProgress({ profile, checklist, approvedStrategy, latestStrategy, plan }) {
+  const plans = Array.isArray(plan?.plans) ? plan.plans : [];
+  const adoptedCount = plans.filter((p) => p.plan_status === PLAN_STATUSES.ADOPTED).length;
+  const productionCount = plans.filter((p) =>
+    [PLAN_STATUSES.IN_PRODUCTION, PLAN_STATUSES.PRODUCED, PLAN_STATUSES.PUBLISHED].includes(p.plan_status)
+  ).length;
+
+  const steps = [
+    { step: 1, key: "store_registered", label: "店舗登録", done: Boolean(profile?.store_name) },
+    { step: 2, key: "info_verified", label: "店舗情報確認", done: Boolean(checklist?.can_generate_immediately) },
+    { step: 3, key: "strategy_generated", label: "SNS戦略生成", done: Boolean(latestStrategy) },
+    { step: 4, key: "strategy_approved", label: "戦略承認", done: Boolean(approvedStrategy?.strategy_status === STRATEGY_STATUSES.APPROVED) },
+    { step: 5, key: "annual_generated", label: "年間48本生成", done: plans.length === 48 },
+    { step: 6, key: "plans_adopted", label: "オーナー確認・採用", done: adoptedCount > 0 },
+    { step: 7, key: "production_handoff", label: "動画制作引継ぎ", done: productionCount > 0 }
+  ];
+
+  const currentStep = (steps.find((s) => !s.done)?.step) || 7;
+  return { current_step: currentStep, steps };
+}
+
+export async function handlePhase5PersistentAction({
+  action,
+  body,
+  shopId,
+  year,
+  store,
+  monthlyVideoRequests = []
+}) {
+  // 1. 統合ダッシュボード取得（全画面状態・フロー進捗・再読み込み復元用）
+  if (action === "v2_dashboard") {
+    const [rawProfile, rawPlan, strategyState, requests, history, specs] = await Promise.all([
+      store.get(keyProfile(shopId), { type: "json" }).catch(() => null),
+      store.get(keyPlan(shopId, year), { type: "json" }).catch(() => null),
+      loadStrategyState(store, shopId),
+      listOwnerRequests(store, shopId, { year }),
+      readAndReconcileHistory(store, shopId, year),
+      listProductionSpecs(store)
+    ]);
+
+    const { profile, legacy_strategy_candidate } = adaptLegacyProfile(rawProfile || {}, shopId);
+    const checklist = buildStoreVerificationChecklist(rawProfile || {}, shopId);
+    const plan = adaptLegacyPlan(rawPlan, { monthlyVideoRequests });
+    const progress = buildWorkflowProgress({
+      profile,
+      checklist,
+      approvedStrategy: strategyState.approvedStrategy,
+      latestStrategy: strategyState.latestStrategy,
+      plan
+    });
+
+    return {
+      status: 200,
+      payload: {
+        ok: true,
+        shop_id: shopId,
+        year,
+        workflow_progress: progress,
+        profile,
+        verification_checklist: checklist,
+        legacy_strategy_candidate,
+        strategy_index: strategyState.index,
+        latest_strategy: strategyState.latestStrategy,
+        approved_strategy: strategyState.approvedStrategy,
+        plan,
+        monthly_summary: plan ? Array.from({ length: 12 }, (_, idx) => listMonthlyPlans(plan, idx + 1)) : [],
+        owner_requests: requests,
+        history_entries: history.entries,
+        history_index: history.index,
+        production_specs: specs,
+        concurrency_guarantee: CONCURRENCY_GUARANTEE_META
+      }
+    };
+  }
+
+  // 2. 店舗情報の保存（URL・基本情報。自動 verified は禁止）
+  if (action === "v2_save_profile_draft") {
+    const existing = (await store.get(keyProfile(shopId), { type: "json" }).catch(() => null)) || {};
+    const incoming = body?.profile && typeof body.profile === "object" ? body.profile : {};
+    const merged = {
+      ...existing,
+      ...incoming,
+      shop_id: shopId,
+      info_status: existing.info_status === INFO_STATUSES.VERIFIED ? INFO_STATUSES.DRAFT : (existing.info_status || INFO_STATUSES.DRAFT),
+      updated_at: new Date().toISOString()
+    };
+    await store.setJSON(keyProfile(shopId), merged);
+    const checklist = buildStoreVerificationChecklist(merged, shopId);
+    return { status: 200, payload: { ok: true, profile: merged, verification_checklist: checklist } };
+  }
+
+  // 3. 店舗情報の人間確認・承認（項目別 field_meta -> verified）
+  if (action === "v2_confirm_info") {
+    const res = await confirmStoreInfoByHuman(store, shopId, {
+      fieldKeys: body?.field_keys || [],
+      confirmAllExisting: Boolean(body?.confirm_all_existing),
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  // 4. SNS戦略ドラフト生成・保存（自動 approved 禁止）
+  if (action === "v2_create_strategy") {
+    const res = await createStrategyVersion(store, shopId, body?.payload || {}, {
+      actorRole: body?.actor_role || "system_ai",
+      actorId: body?.actor_id || "ai",
+      productionSpecId: body?.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID
+    });
+    return { status: 200, payload: res };
+  }
+
+  // 5. SNS戦略ステータス遷移（draft -> pending_approval -> approved / rejected）
+  if (action === "v2_transition_strategy") {
+    const res = await transitionStrategyStatus(store, shopId, Number(body?.version_number), {
+      nextStatus: body?.next_status,
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || ""
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  // 6. オーナー希望の保存（年間・月間・個別・未入力はAIおまかせ）
+  if (action === "v2_save_owner_request") {
+    const rawProfile = (await store.get(keyProfile(shopId), { type: "json" }).catch(() => null)) || {};
+    const { approvedStrategy, latestStrategy } = await loadStrategyState(store, shopId);
+    const res = await saveOwnerRequest(store, shopId, {
+      scope: body?.scope || "annual",
+      targetYear: year,
+      targetMonth: body?.target_month ?? null,
+      targetPlanId: body?.target_plan_id ?? null,
+      rawText: body?.raw_text || "",
+      strategy: approvedStrategy?.payload || latestStrategy?.payload || {},
+      profile: rawProfile,
+      createdBy: `${body?.actor_role || "owner"}:${body?.actor_id || shopId}`
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  // 7. 未確認事実の確認完了
+  if (action === "v2_confirm_request_facts") {
+    const res = await confirmOwnerRequestFacts(store, shopId, body?.request_id, {
+      confirmedFactIds: body?.confirmed_fact_ids || [],
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  // 8. 承認済み戦略による年間48本本生成・永続保存（未承認戦略は409ブロック）
+  if (action === "v2_generate_annual_48") {
+    const rawProfile = (await store.get(keyProfile(shopId), { type: "json" }).catch(() => null)) || {};
+    const checklist = buildStoreVerificationChecklist(rawProfile, shopId);
+    if (!checklist.can_generate_immediately) {
+      return {
+        status: 422,
+        payload: {
+          ok: false,
+          error_code: "INSUFFICIENT_STORE_INFO",
+          verification_checklist: checklist,
+          message: checklist.guidance
+        }
+      };
+    }
+
+    const { approvedStrategy } = await loadStrategyState(store, shopId);
+    if (!approvedStrategy || approvedStrategy.strategy_status !== STRATEGY_STATUSES.APPROVED) {
+      return {
+        status: 409,
+        payload: {
+          ok: false,
+          error_code: "STRATEGY_NOT_APPROVED",
+          message: "承認済みのSNS戦略がありません。戦略を確認・承認してから年間48本を生成してください。"
+        }
+      };
+    }
+
+    const savedRequests = body?.mode === "ai_omakase"
+      ? []
+      : (Array.isArray(body?.owner_requests) ? body.owner_requests : await listOwnerRequests(store, shopId, { year }));
+
+    const existingPlan = await store.get(keyPlan(shopId, year), { type: "json" }).catch(() => null);
+    const orchestrated = planWithOwnerRequestsAndAllocation({
+      year,
+      profile: rawProfile,
+      strategy: approvedStrategy,
+      ownerRequests: savedRequests,
+      existingPlans: existingPlan?.plans || []
+    });
+    if (!orchestrated.ok) {
+      return { status: orchestrated.http_status || 422, payload: orchestrated };
+    }
+
+    const nowIso = new Date().toISOString();
+    const plans48 = orchestrated.slot_directives.map((sd) => {
+      if (sd.preserved_existing_plan) {
+        const orig = (existingPlan?.plans || []).find((p) => p.plan_id === sd.plan_id);
+        if (orig) return orig;
+      }
+      const modeLabel = sd.mode === "owner_input" ? "希望反映" : "AIおまかせ";
+      return {
+        plan_id: `pln_${year}_${String(sd.month).padStart(2, "0")}_${String(sd.slot_in_month).padStart(2, "0")}`,
+        plan_no: sd.plan_no,
+        month: sd.month,
+        slot_in_month: sd.slot_in_month,
+        genre_id: sd.genre_id,
+        genre_name: sd.genre_name,
+        strategy_version: approvedStrategy.strategy_version,
+        production_spec_id: approvedStrategy.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID,
+        plan_status: PLAN_STATUSES.UNREVIEWED,
+        is_protected: false,
+        protection_reason: PROTECTION_REASONS.NONE,
+        is_vacant_slot: false,
+        requires_fact_confirmation: Boolean(sd.requires_fact_confirmation),
+        unverified_facts: sd.unverified_facts || [],
+        title: `${sd.month}月 第${sd.slot_in_month}週【${sd.genre_name}】${rawProfile.store_name || ""}（${modeLabel}）`,
+        purpose: sd.directive?.intent || "視聴者の保存・来店につながる価値提供",
+        summary: sd.directive?.developed_concept || sd.directive?.anti_paraphrase_rule || "",
+        replan_draft: null,
+        created_at: nowIso,
+        updated_at: nowIso
+      };
+    });
+
+    const nextDoc = {
+      shop_id: shopId,
+      shop_name: rawProfile.store_name || "",
+      year,
+      revision: Number.isInteger(existingPlan?.revision) ? existingPlan.revision + 1 : 1,
+      total_count: 48,
+      strategy_version: approvedStrategy.strategy_version,
+      production_spec_id: approvedStrategy.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID,
+      allocation_summary: {
+        annual_total: orchestrated.annual_total,
+        all_months_four: orchestrated.all_months_four,
+        all_genres_match_quota: orchestrated.all_genres_match_quota
+      },
+      plans: plans48,
+      created_at: existingPlan?.created_at || nowIso,
+      updated_at: nowIso
+    };
+
+    await store.setJSON(keyPlan(shopId, year), nextDoc);
+    return {
+      status: 200,
+      payload: {
+        ok: true,
+        shop_id: shopId,
+        year,
+        plan: nextDoc,
+        requires_fact_confirmation: orchestrated.requires_fact_confirmation,
+        unverified_facts: orchestrated.unverified_facts,
+        concurrency_guarantee: CONCURRENCY_GUARANTEE_META
+      }
+    };
+  }
+
+  // 9. 個別・月間・年間再企画（実永続化）
+  if (action === "v2_replan_single") {
+    const res = await generateSingleReplanDraft(store, {
+      shopId,
+      year,
+      planId: body?.plan_id,
+      expectedRevision: Number(body?.expected_revision),
+      ownerRequest: body?.owner_request || null,
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || "個別再企画",
+      forceOverride: Boolean(body?.force_override)
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  if (action === "v2_replan_monthly") {
+    const res = await generateMonthlyReplanDrafts(store, {
+      shopId,
+      year,
+      month: Number(body?.month),
+      targetPlanIds: body?.target_plan_ids ?? null,
+      requestedGenreChanges: body?.requested_genre_changes ?? null,
+      expectedRevision: Number(body?.expected_revision),
+      ownerRequest: body?.owner_request || null,
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || "月間再企画"
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  if (action === "v2_replan_annual") {
+    const { approvedStrategy } = await loadStrategyState(store, shopId);
+    const res = await generateAnnualReplanDrafts(store, {
+      shopId,
+      year,
+      strategy: body?.strategy || approvedStrategy || {},
+      keepPlanIds: body?.keep_plan_ids || [],
+      replanTargetPlanIds: body?.replan_target_plan_ids ?? null,
+      expectedRevision: Number(body?.expected_revision),
+      ownerRequest: body?.owner_request || null,
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || "年間再企画"
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  // 10. 採用・差し戻し・論理削除・履歴復元・保護切替（実永続化）
+  if (action === "v2_adopt_replan") {
+    const res = await adoptReplanDrafts(store, {
+      shopId,
+      year,
+      planIds: body?.plan_ids || (body?.plan_id ? [body.plan_id] : []),
+      expectedRevision: Number(body?.expected_revision),
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || "再企画案を採用"
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  if (action === "v2_reject_replan") {
+    const res = await rejectReplanDrafts(store, {
+      shopId,
+      year,
+      planIds: body?.plan_ids || (body?.plan_id ? [body.plan_id] : []),
+      expectedRevision: Number(body?.expected_revision),
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || "再企画案を差し戻し"
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  if (action === "v2_delete_plan") {
+    const res = await deletePlanItemLogical(store, {
+      shopId,
+      year,
+      planId: body?.plan_id,
+      expectedRevision: Number(body?.expected_revision),
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || "",
+      forceOverride: Boolean(body?.force_override),
+      operation: body?.operation || "delete"
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  if (action === "v2_restore_history") {
+    const res = await restorePlanFromHistory(store, {
+      shopId,
+      year,
+      historyId: body?.history_id,
+      expectedRevision: Number(body?.expected_revision),
+      actorRole: body?.actor_role || "owner",
+      actorId: body?.actor_id || shopId,
+      reason: body?.reason || "履歴から復元"
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  if (action === "v2_list_history") {
+    const hist = await readAndReconcileHistory(store, shopId, year, { chunkNo: body?.chunk_no || null });
+    return { status: 200, payload: { ok: true, ...hist } };
+  }
+
+  if (action === "v2_toggle_protect") {
+    const res = await updatePlanWithWriteAheadHistory(store, {
+      shopId,
+      year,
+      expectedRevision: Number(body?.expected_revision),
+      mutatePlanDoc: (doc) => {
+        const idx = (doc.plans || []).findIndex((p) => p.plan_id === body?.plan_id);
+        if (idx < 0) return { ok: false, http_status: 404, error_code: "PLAN_ITEM_NOT_FOUND" };
+        const cur = doc.plans[idx];
+        const nextProtected = Boolean(body?.is_protected);
+        const before = JSON.parse(JSON.stringify(cur));
+        doc.plans[idx] = {
+          ...cur,
+          is_protected: nextProtected,
+          protection_reason: nextProtected ? (body?.protection_reason || PROTECTION_REASONS.OWNER_LOCKED) : PROTECTION_REASONS.NONE
+        };
+        return { ok: true, nextPlan: doc, beforeSnapshot: before, afterSnapshot: doc.plans[idx] };
+      },
+      historyMeta: {
+        plan_id: body?.plan_id,
+        event_type: HISTORY_EVENT_TYPES.PROTECTION_CHANGED,
+        changed_by: `${body?.actor_role || "owner"}:${body?.actor_id || shopId}`,
+        reason: body?.is_protected ? "保護ON" : "保護OFF"
+      }
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  // 制作状態の明示設定（プレビュー検証・制作フロー連携用）
+  if (action === "v2_set_plan_status") {
+    const allowed = new Set(Object.values(PLAN_STATUSES));
+    if (!allowed.has(body?.plan_status)) {
+      return { status: 400, payload: { ok: false, error_code: "INVALID_PLAN_STATUS" } };
+    }
+    const res = await updatePlanWithWriteAheadHistory(store, {
+      shopId,
+      year,
+      expectedRevision: Number(body?.expected_revision),
+      mutatePlanDoc: (doc) => {
+        const idx = (doc.plans || []).findIndex((p) => p.plan_id === body?.plan_id);
+        if (idx < 0) return { ok: false, http_status: 404, error_code: "PLAN_ITEM_NOT_FOUND" };
+        const cur = doc.plans[idx];
+        const before = JSON.parse(JSON.stringify(cur));
+        doc.plans[idx] = { ...cur, plan_status: body.plan_status };
+        return { ok: true, nextPlan: doc, beforeSnapshot: before, afterSnapshot: doc.plans[idx] };
+      },
+      historyMeta: {
+        plan_id: body?.plan_id,
+        event_type: HISTORY_EVENT_TYPES.STATUS_CHANGED,
+        changed_by: `${body?.actor_role || "admin"}:${body?.actor_id || shopId}`,
+        reason: body?.reason || `ステータス変更 -> ${body.plan_status}`
+      }
+    });
+    return { status: res.http_status || (res.ok ? 200 : 400), payload: res };
+  }
+
+  return null;
+}
