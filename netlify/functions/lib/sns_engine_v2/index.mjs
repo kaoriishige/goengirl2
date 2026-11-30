@@ -22,6 +22,16 @@ import {
 } from "./owner_request_engine.mjs";
 import { planWithOwnerRequestsAndAllocation } from "./phase3_orchestrator.mjs";
 import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
+import {
+  adoptReplanDrafts,
+  deletePlanItemLogical,
+  generateAnnualReplanDrafts,
+  generateMonthlyReplanDrafts,
+  generateSingleReplanDraft,
+  listMonthlyPlans,
+  rejectReplanDrafts,
+  restorePlanFromHistory
+} from "./replan_manager.mjs";
 import { checkPlanOperationGuard } from "./status_guards.mjs";
 import { evaluateStrategyConflict } from "./strategy_conflict_checker.mjs";
 import {
@@ -44,6 +54,7 @@ export * from "./info_verification.mjs";
 export * from "./owner_request_engine.mjs";
 export * from "./strategy_conflict_checker.mjs";
 export * from "./phase3_orchestrator.mjs";
+export * from "./replan_manager.mjs";
 
 /**
  * partner-annual-plans.mjs から呼び出される Phase 1 v2 アクションハンドラ
@@ -293,6 +304,105 @@ export async function handleV2Phase1Action({
       status: result.http_status || (result.ok ? 200 : 422),
       payload: { ...result, read_only: true, shop_id: shopId }
     };
+  }
+
+  // 12. Phase 4: 個別・月間・年間再企画 / 論理削除 / 復元 / 保護ガードのプレビュー実動作検証
+  //     ※既存Blobsへ一切書き込まず、リクエスト単位の一時分離ストア上で実関数を実行する
+  if (action === "v2_phase4_dryrun") {
+    const mem = new Map();
+    const epStore = {
+      async get(k, opts = {}) {
+        if (!mem.has(k)) return null;
+        const raw = mem.get(k);
+        return opts.type === "json" ? JSON.parse(raw) : raw;
+      },
+      async setJSON(k, v) { mem.set(k, JSON.stringify(v)); },
+      async delete(k) { mem.delete(k); }
+    };
+
+    const seedPlans = Array.isArray(body?.plans) ? body.plans : [];
+    await epStore.setJSON(keyPlan(shopId, year), {
+      shop_id: shopId,
+      year,
+      revision: Number.isInteger(body?.revision) ? body.revision : 0,
+      plans: seedPlans
+    });
+
+    const op = String(body?.op || "").trim();
+    if (op === "monthly_list") {
+      const doc = await epStore.get(keyPlan(shopId, year), { type: "json" });
+      return { status: 200, payload: { ok: true, dry_run: true, ...listMonthlyPlans(doc, body?.month || 1) } };
+    }
+    if (op === "single_replan_and_adopt") {
+      const gen = await generateSingleReplanDraft(epStore, {
+        shopId, year, planId: body?.plan_id, expectedRevision: 0,
+        ownerRequest: body?.owner_request || null,
+        actorRole: body?.actor_role || "owner", actorId: body?.actor_id || shopId, reason: body?.reason || "個別再企画"
+      });
+      if (!gen.ok) return { status: gen.http_status || 400, payload: { ...gen, dry_run: true } };
+      const adopted = await adoptReplanDrafts(epStore, {
+        shopId, year, planIds: [body?.plan_id], expectedRevision: gen.revision,
+        actorRole: body?.actor_role || "owner", actorId: body?.actor_id || shopId, reason: "比較後採用"
+      });
+      const hist = await readAndReconcileHistory(epStore, shopId, year);
+      return {
+        status: adopted.http_status || 200,
+        payload: {
+          ok: adopted.ok,
+          dry_run: true,
+          comparison: gen.comparison,
+          adopted_status: adopted.adopted_items?.[0]?.plan_status,
+          history_count: hist.entries.length,
+          concurrency_guarantee: CONCURRENCY_GUARANTEE_META
+        }
+      };
+    }
+    if (op === "monthly_replan") {
+      const res = await generateMonthlyReplanDrafts(epStore, {
+        shopId, year, month: body?.month || 1,
+        targetPlanIds: body?.target_plan_ids ?? null,
+        requestedGenreChanges: body?.requested_genre_changes ?? null,
+        expectedRevision: 0,
+        actorRole: body?.actor_role || "owner", actorId: body?.actor_id || shopId
+      });
+      return { status: res.http_status || (res.ok ? 200 : 400), payload: { ...res, dry_run: true } };
+    }
+    if (op === "annual_replan") {
+      const res = await generateAnnualReplanDrafts(epStore, {
+        shopId, year, strategy: body?.strategy || {},
+        keepPlanIds: body?.keep_plan_ids || [],
+        replanTargetPlanIds: body?.replan_target_plan_ids ?? null,
+        expectedRevision: 0,
+        actorRole: body?.actor_role || "owner", actorId: body?.actor_id || shopId
+      });
+      return { status: res.http_status || (res.ok ? 200 : 400), payload: { ...res, dry_run: true } };
+    }
+    if (op === "delete_and_restore") {
+      const del = await deletePlanItemLogical(epStore, {
+        shopId, year, planId: body?.plan_id, expectedRevision: 0,
+        actorRole: body?.actor_role || "owner", actorId: body?.actor_id || shopId,
+        reason: body?.reason || "", forceOverride: Boolean(body?.force_override),
+        operation: body?.operation || "delete"
+      });
+      if (!del.ok) return { status: del.http_status || 403, payload: { ...del, dry_run: true } };
+      const restored = await restorePlanFromHistory(epStore, {
+        shopId, year, historyId: del.history_id, expectedRevision: del.revision,
+        actorRole: body?.actor_role || "owner", actorId: body?.actor_id || shopId
+      });
+      const hist = await readAndReconcileHistory(epStore, shopId, year);
+      return {
+        status: restored.http_status || 200,
+        payload: {
+          ok: restored.ok,
+          dry_run: true,
+          physically_deleted: del.physically_deleted,
+          audit_event_type: del.audit_event_type,
+          restored_plan_ids: restored.restored_plan_ids,
+          history_events: hist.entries.map((e) => e.event_type)
+        }
+      };
+    }
+    return { status: 400, payload: { ok: false, error_code: "UNSUPPORTED_PHASE4_OP" } };
   }
 
   return {
