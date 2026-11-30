@@ -513,23 +513,31 @@
     });
 
     const genHandler = async (mode) => {
-      state.lastNotice = "前半24本（1〜6月）をAI生成中です...";
+      const stages = [
+        { stage: "blueprint", label: "① 年間48本の重複ゼロ企画設計図をAI策定中です..." },
+        { stage: "q1", label: "② 第1四半期（1〜3月・12本）を詳細展開中です..." },
+        { stage: "q2", label: "③ 第2四半期（4〜6月・12本）を詳細展開中です..." },
+        { stage: "q3", label: "④ 第3四半期（7〜9月・12本）を詳細展開中です..." },
+        { stage: "q4", label: "⑤ 第4四半期（10〜12月・12本）を詳細展開中です..." },
+        { stage: "finalize", label: "⑥ 6軸重複チェック・自動再生成と最終保存を実行中です..." }
+      ];
       state.lastError = "";
-      render();
-      const r1 = await callV2("v2_generate_annual_48", { mode, half: "first" });
-      if (!r1.data?.ok) {
-        state.lastNotice = "";
-        state.lastError = r1.data?.message || "前半24本の生成に失敗しました。";
-        await refreshDashboard();
-        return;
+      let lastRes = null;
+      for (const s of stages) {
+        state.lastNotice = s.label;
+        render();
+        const r = await callV2("v2_generate_annual_48", { mode, stage: s.stage });
+        if (!r.data?.ok) {
+          state.lastNotice = "";
+          state.lastError = r.data?.message || `${s.stage} の生成に失敗しました。`;
+          await refreshDashboard();
+          return;
+        }
+        lastRes = r.data;
       }
-      state.lastNotice = "後半24本（7〜12月）を前半と重複ゼロでAI生成中です...";
-      render();
-      const r2 = await callV2("v2_generate_annual_48", { mode, half: "second" });
-      state.lastNotice = r2.data?.ok
-        ? `年間48本・毎月4本を生成し保存しました（エンジン: ${r2.data.generation_engine || "openai"} / 14工程互換: ${r2.data.quality_report?.studio_14step_complete_count ?? 48}/48）。`
-        : "";
-      state.lastError = r2.data?.ok ? "" : (r2.data?.message || "後半24本の生成に失敗しました。");
+      const m = lastRes?.generation_metrics || {};
+      const ratePct = typeof m.openai_success_rate === "number" ? `${Math.round(m.openai_success_rate * 100)}%` : "-";
+      state.lastNotice = `年間48本・毎月4本を生成し保存しました（OpenAI成功率: ${ratePct} / フォールバック: ${m.fallback_count ?? 0}本 / 重複解消: ${m.dedup_resolved_count ?? 0}件 / 14工程互換: ${lastRes?.quality_report?.studio_14step_complete_count ?? 48}/48）。`;
       state.activeTab = "plans";
       await refreshDashboard();
     };

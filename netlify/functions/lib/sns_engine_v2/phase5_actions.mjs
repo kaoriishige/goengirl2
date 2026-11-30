@@ -21,7 +21,14 @@ import {
   listOwnerRequests,
   saveOwnerRequest
 } from "./owner_request_engine.mjs";
-import { generateAnnual48WithOpenAiPipeline } from "./openai_pipeline.mjs";
+import {
+  computeGenerationMetrics,
+  evaluateGeneratedPlansQuality,
+  generateAnnual48BlueprintWithOpenAi,
+  generateAnnual48WithOpenAiPipeline,
+  generateQuarterWithOpenAi,
+  repairDuplicatePlansWithOpenAi
+} from "./openai_pipeline.mjs";
 import { planWithOwnerRequestsAndAllocation } from "./phase3_orchestrator.mjs";
 import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
 import {
@@ -261,6 +268,206 @@ export async function handlePhase5PersistentAction({
     }
 
     const spec = await getProductionSpec(store, approvedStrategy.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID);
+    const nowIso = new Date().toISOString();
+
+    // Phase 6.1 高信頼パイプライン: stage = "blueprint" | "q1" | "q2" | "q3" | "q4" | "finalize"
+    const stage = body?.stage || null;
+    if (["blueprint", "q1", "q2", "q3", "q4", "finalize"].includes(stage)) {
+      const bpKey = `plan_blueprint:${shopId}:${year}`;
+      const qKey = (q) => `plan_draft_${q}:${shopId}:${year}`;
+
+      if (stage === "blueprint") {
+        const bpRes = await generateAnnual48BlueprintWithOpenAi({
+          profile: rawProfile,
+          approvedStrategy,
+          productionSpec: spec,
+          orchestrated,
+          existingPlans: existingPlan?.plans || [],
+          apiKey: env?.OPENAI_API_KEY || "",
+          useOpenAi: body?.use_openai !== false,
+          ...(callOpenAiJson ? { callOpenAiJson } : {})
+        });
+        await store.setJSON(bpKey, {
+          shop_id: shopId,
+          year,
+          strategy_version: approvedStrategy.strategy_version,
+          generation_engine: bpRes.generation_engine,
+          blueprint_items: bpRes.blueprint_items,
+          updated_at: nowIso
+        });
+        return {
+          status: 200,
+          payload: {
+            ok: true,
+            stage: "blueprint",
+            shop_id: shopId,
+            year,
+            generation_engine: bpRes.generation_engine,
+            ai_error: bpRes.ai_error,
+            blueprint_count: bpRes.blueprint_count,
+            blueprint_duplicate_issue_count: bpRes.blueprint_duplicate_issue_count,
+            blueprint_items: bpRes.blueprint_items
+          }
+        };
+      }
+
+      if (["q1", "q2", "q3", "q4"].includes(stage)) {
+        const savedBp = await store.get(bpKey, { type: "json" }).catch(() => null);
+        const bpItems = savedBp?.blueprint_items || body?.blueprint_items || [];
+        const priorQuarters = ["q1", "q2", "q3", "q4"].slice(0, ["q1", "q2", "q3", "q4"].indexOf(stage));
+        const priorPlans = [];
+        for (const pq of priorQuarters) {
+          const doc = await store.get(qKey(pq), { type: "json" }).catch(() => null);
+          if (Array.isArray(doc?.plans)) priorPlans.push(...doc.plans);
+        }
+
+        const qRes = await generateQuarterWithOpenAi({
+          year,
+          quarter: stage,
+          profile: rawProfile,
+          approvedStrategy,
+          productionSpec: spec,
+          orchestrated,
+          existingPlans: existingPlan?.plans || [],
+          blueprintItems: bpItems,
+          priorAvoidPlans: priorPlans,
+          apiKey: env?.OPENAI_API_KEY || "",
+          useOpenAi: body?.use_openai !== false,
+          ...(callOpenAiJson ? { callOpenAiJson } : {})
+        });
+
+        await store.setJSON(qKey(stage), {
+          shop_id: shopId,
+          year,
+          quarter: stage,
+          generation_engine: qRes.generation_engine,
+          openai_generated_count: qRes.openai_generated_count,
+          fallback_count: qRes.fallback_count,
+          preserved_count: qRes.preserved_count,
+          plans: qRes.plans,
+          updated_at: nowIso
+        });
+
+        return {
+          status: 200,
+          payload: {
+            ok: true,
+            stage,
+            shop_id: shopId,
+            year,
+            generation_engine: qRes.generation_engine,
+            ai_error: qRes.ai_error,
+            quarter_count: qRes.plans.length,
+            openai_generated_count: qRes.openai_generated_count,
+            fallback_count: qRes.fallback_count,
+            preserved_count: qRes.preserved_count,
+            plans: qRes.plans
+          }
+        };
+      }
+
+      // stage === "finalize": Q1〜Q4結合 -> 6軸重複自動再生成（保護企画不変）-> 品質＆メトリクス保存
+      const qDocs = await Promise.all(
+        ["q1", "q2", "q3", "q4"].map((q) => store.get(qKey(q), { type: "json" }).catch(() => null))
+      );
+      const merged48 = qDocs
+        .flatMap((d) => (Array.isArray(d?.plans) ? d.plans : []))
+        .sort((a, b) => Number(a.plan_no) - Number(b.plan_no));
+
+      if (merged48.length !== 48) {
+        return {
+          status: 400,
+          payload: {
+            ok: false,
+            error_code: "QUARTER_MERGE_INCOMPLETE",
+            message: `四半期ドラフト(q1〜q4)の結合結果が48本になりませんでした (${merged48.length}本)。`
+          }
+        };
+      }
+
+      const repairRes = await repairDuplicatePlansWithOpenAi({
+        year,
+        plans48: merged48,
+        profile: rawProfile,
+        approvedStrategy,
+        productionSpec: spec,
+        orchestrated,
+        apiKey: env?.OPENAI_API_KEY || "",
+        useOpenAi: body?.use_openai !== false,
+        ...(callOpenAiJson ? { callOpenAiJson } : {})
+      });
+
+      const final48 = repairRes.plans;
+      const storeCtxForEval = {
+        store_name: rawProfile.store_name || "",
+        main_products: rawProfile.main_products || "",
+        features: rawProfile.features || "",
+        excluded_entities: approvedStrategy?.payload?.excluded_entities || rawProfile.excluded_entities || []
+      };
+      const quality = evaluateGeneratedPlansQuality({
+        plans48: final48,
+        allocationResult: orchestrated.allocation,
+        storeCtx: storeCtxForEval
+      });
+      const metrics = computeGenerationMetrics(final48, repairRes);
+      const finalEngine =
+        metrics.fallback_count === 0
+          ? "openai"
+          : (metrics.openai_generated_count > 0 ? "openai_partial_fallback" : "deterministic_fallback");
+
+      const nextDoc = {
+        shop_id: shopId,
+        shop_name: rawProfile.store_name || "",
+        year,
+        revision: Number.isInteger(existingPlan?.revision) ? existingPlan.revision + 1 : 1,
+        total_count: 48,
+        strategy_version: approvedStrategy.strategy_version,
+        production_spec_id: spec.spec_id,
+        generation_engine: finalEngine,
+        generation_metrics: metrics,
+        quality_report: quality,
+        allocation_summary: {
+          annual_total: orchestrated.annual_total,
+          all_months_four: orchestrated.all_months_four,
+          all_genres_match_quota: orchestrated.all_genres_match_quota
+        },
+        plans: final48,
+        created_at: existingPlan?.created_at || nowIso,
+        updated_at: nowIso
+      };
+
+      await store.setJSON(keyPlan(shopId, year), nextDoc);
+      await Promise.all([
+        store.delete(bpKey).catch(() => {}),
+        ...["q1", "q2", "q3", "q4"].map((q) => store.delete(qKey(q)).catch(() => {}))
+      ]);
+
+      return {
+        status: 200,
+        payload: {
+          ok: true,
+          stage: "finalize",
+          shop_id: shopId,
+          year,
+          generation_engine: finalEngine,
+          generation_metrics: metrics,
+          dedup_repair: {
+            before_issue_count: repairRes.before_issue_count,
+            after_issue_count: repairRes.after_issue_count,
+            resolved_issue_count: repairRes.resolved_issue_count,
+            repaired_plan_nos: repairRes.repaired_plan_nos,
+            skipped_protected_plan_nos: repairRes.skipped_protected_plan_nos,
+            ai_error: repairRes.ai_error
+          },
+          quality_report: quality,
+          plan: nextDoc,
+          requires_fact_confirmation: orchestrated.requires_fact_confirmation,
+          unverified_facts: orchestrated.unverified_facts,
+          concurrency_guarantee: CONCURRENCY_GUARANTEE_META
+        }
+      };
+    }
+
     const half = ["first", "second", "both"].includes(body?.half) ? body.half : "both";
     const draftFirstKey = `plan_draft_first:${shopId}:${year}`;
     const priorFirst = half === "second"
@@ -280,8 +487,6 @@ export async function handlePhase5PersistentAction({
       useOpenAi: body?.use_openai !== false,
       ...(callOpenAiJson ? { callOpenAiJson } : {})
     });
-
-    const nowIso = new Date().toISOString();
 
     if (half === "first") {
       await store.setJSON(draftFirstKey, {

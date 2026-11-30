@@ -59,6 +59,8 @@ export function checkSixAxisDuplicates(plans = [], options = {}) {
   const subjectOccurrences = new Map(); // normSubject -> [{ plan_no, month, angle_type }]
   const subjectAngleMap = new Map(); // normSubject::normAngle -> [plan_no]
   const fourAxisMap = new Map(); // viewer_value::angle_type::purpose::desired_action -> [plan_no]
+  const monthAngleMap = new Map(); // month::normAngle -> [plan_no]
+  const purposeMap = new Map(); // normPurpose -> [{ plan_no, raw }]
 
   for (let i = 0; i < plans.length; i++) {
     const p = plans[i] || {};
@@ -105,6 +107,19 @@ export function checkSixAxisDuplicates(plans = [], options = {}) {
       const key4 = `${nVal}::${normAngle}::${nPurp}::${nAct}`;
       if (!fourAxisMap.has(key4)) fourAxisMap.set(key4, []);
       fourAxisMap.get(key4).push(pNo);
+    }
+
+    // 4. 同月4本内の切り口重複追跡
+    if (normAngle) {
+      const mKey = `${month}::${normAngle}`;
+      if (!monthAngleMap.has(mKey)) monthAngleMap.set(mKey, { month, raw: p.angle_type, plan_nos: [] });
+      monthAngleMap.get(mKey).plan_nos.push(pNo);
+    }
+
+    // 5. 年間48本の目的偏り追跡
+    if (nPurp) {
+      if (!purposeMap.has(nPurp)) purposeMap.set(nPurp, { raw: p.purpose, plan_nos: [] });
+      purposeMap.get(nPurp).plan_nos.push(pNo);
     }
   }
 
@@ -166,6 +181,40 @@ export function checkSixAxisDuplicates(plans = [], options = {}) {
         message: `顧客価値・切り口・目的・期待行動の4軸すべてが同一の企画（#${planNos.join(", #")}）があります。`
       });
       for (const extra of planNos.slice(1)) flaggedPlanNos.add(extra);
+    }
+  }
+
+  // 同月内の切り口重複チェック
+  for (const [, info] of monthAngleMap.entries()) {
+    if (info.plan_nos.length > 1) {
+      issues.push({
+        rule: "SAME_MONTH_ANGLE_DUPLICATE",
+        severity: "high",
+        month: info.month,
+        angle_type: info.raw,
+        plan_nos: info.plan_nos,
+        message: `${info.month}月内で同じ切り口「${info.raw}」が重複しています（#${info.plan_nos.join(", #")}）。`
+      });
+      for (const extra of info.plan_nos.slice(1)) flaggedPlanNos.add(extra);
+    }
+  }
+
+  // 年間目的の過剰集中チェック（同一目的が全体の1/3=16本超）
+  const purposeLimit = Number(options.purposeAnnualLimit ?? 16);
+  if (plans.length >= 24) {
+    for (const [, info] of purposeMap.entries()) {
+      if (info.plan_nos.length > purposeLimit) {
+        issues.push({
+          rule: "PURPOSE_CONCENTRATION",
+          severity: "medium",
+          purpose: info.raw,
+          count: info.plan_nos.length,
+          limit: purposeLimit,
+          plan_nos: info.plan_nos,
+          message: `企画目的「${info.raw}」が年間${info.plan_nos.length}本に集中しています（上限目安${purposeLimit}本）。`
+        });
+        for (const extra of info.plan_nos.slice(purposeLimit)) flaggedPlanNos.add(extra);
+      }
     }
   }
 

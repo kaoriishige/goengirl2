@@ -80,7 +80,13 @@ export function buildStoreGenerationContext({
 /**
  * OpenAI Responses API デフォルト呼び出し実装（JSON Object モード）
  */
-export async function defaultCallOpenAiJson({ apiKey, model = OPENAI_MODEL_HALF_YEAR, prompt, timeoutMs = 23000 }) {
+export async function defaultCallOpenAiJson({
+  apiKey,
+  model = OPENAI_MODEL_HALF_YEAR,
+  prompt,
+  timeoutMs = 23000,
+  maxOutputTokens = 4500
+}) {
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
@@ -90,7 +96,7 @@ export async function defaultCallOpenAiJson({ apiKey, model = OPENAI_MODEL_HALF_
     body: JSON.stringify({
       model,
       reasoning: { effort: "none" },
-      max_output_tokens: 4500,
+      max_output_tokens: maxOutputTokens,
       input: prompt,
       text: { format: { type: "json_object" } }
     }),
@@ -127,9 +133,21 @@ export function buildHalfYearOpenAiPrompt({
   half = "first",
   storeCtx,
   targetDirectives = [],
-  priorAvoidPlans = []
+  priorAvoidPlans = [],
+  blueprintByPlanNo = null
 }) {
-  const halfLabel = half === "first" ? "前半（1月〜6月）" : "後半（7月〜12月）";
+  const halfLabel =
+    half === "first" ? "前半（1月〜6月）"
+    : half === "second" ? "後半（7月〜12月）"
+    : half === "q1" ? "第1四半期（1月〜3月）"
+    : half === "q2" ? "第2四半期（4月〜6月）"
+    : half === "q3" ? "第3四半期（7月〜9月）"
+    : half === "q4" ? "第4四半期（10月〜12月）"
+    : "対象期間";
+  const bpMap = blueprintByPlanNo instanceof Map
+    ? blueprintByPlanNo
+    : new Map(Array.isArray(blueprintByPlanNo) ? blueprintByPlanNo.map((b) => [Number(b.plan_no), b]) : []);
+
   const slotLines = targetDirectives
     .map((sd) => {
       const season = MONTH_SEASONS[sd.month] || "";
@@ -137,9 +155,13 @@ export function buildHalfYearOpenAiPrompt({
         ? `オーナー希望(${sd.applied_scope}): ${sd.directive?.developed_concept || ""}`
         : `AIおまかせ: ${sd.directive?.anti_paraphrase_rule || "店舗固有の強みと季節性から新規切り口を立案"}`;
       const unverifiedNote = (sd.unverified_facts || []).length > 0
-        ? ` [※未確認事実あり・断定使用禁止: ${sd.unverified_facts.map((f) => f.value).join(", ")}]`
+        ? ` [※未確認事実あり・断定表現を避ける: ${sd.unverified_facts.map((f) => f.value).join(", ")}]`
         : "";
-      return `- plan_no=${sd.plan_no} | ${sd.month}月第${sd.slot_in_month}週(${season}) | genre_id=${sd.genre_id}(${sd.genre_name}) | ${reqInfo}${unverifiedNote}`;
+      const bp = bpMap.get(Number(sd.plan_no));
+      const bpNote = bp
+        ? ` | 先行設計図[title:${bp.title || ""} / subject:${bp.primary_subject || ""} / angle:${bp.angle_type || ""} / purpose:${bp.purpose || ""} / value:${bp.viewer_value || ""}]`
+        : "";
+      return `- plan_no=${sd.plan_no} | ${sd.month}月第${sd.slot_in_month}週(${season}) | genre_id=${sd.genre_id}(${sd.genre_name}) | ${reqInfo}${bpNote}${unverifiedNote}`;
     })
     .join("\n");
 
@@ -288,6 +310,7 @@ function buildStoreSpecificFallbackItem(sd, storeCtx, year, nowIso) {
     subtitles: `${sd.month}月注目｜${storeCtx.store_name}｜${subject}｜${strength}`,
     caption: `${storeCtx.store_name}（${storeCtx.address}）の${season}おすすめ企画！「${subject}」の魅力をお届けします。`,
     hashtags: `#${storeCtx.store_name.replace(/\s+/g, "")} #${storeCtx.industry} #ご縁ガール`,
+    generation_source: "fallback",
     replan_draft: null,
     created_at: nowIso,
     updated_at: nowIso
@@ -302,6 +325,7 @@ function normalizeAiPlanItem(raw, sd, storeCtx, year, nowIso) {
 
   return {
     ...fallback,
+    generation_source: "openai",
     title: String(raw?.title || fallback.title).trim().slice(0, 160),
     purpose: String(raw?.purpose || fallback.purpose).trim().slice(0, 300),
     target_audience: String(raw?.target_audience || fallback.target_audience).trim().slice(0, 200),
@@ -521,6 +545,498 @@ export async function generateAnnual48WithOpenAiPipeline({
         : (firstRes.usedEngine === "openai" || secondRes.usedEngine === "openai" ? "openai_partial_fallback" : "deterministic_fallback"),
     ai_errors: [firstRes.aiError, secondRes.aiError].filter(Boolean),
     plans: full48,
-    quality_report: quality
+    quality_report: quality,
+    generation_metrics: computeGenerationMetrics(full48)
+  };
+}
+
+// ============================================================================
+// Phase 6.1: 設計図先行一括生成 + 四半期12本(月別3並列・軽量リトライ) + 6軸重複自動再生成
+// ============================================================================
+
+export const QUARTER_MONTHS = Object.freeze({
+  q1: [1, 2, 3],
+  q2: [4, 5, 6],
+  q3: [7, 8, 9],
+  q4: [10, 11, 12]
+});
+
+const PROTECTED_REPAIR_STATUSES = new Set([
+  PLAN_STATUSES.ADOPTED,
+  PLAN_STATUSES.IN_PRODUCTION,
+  PLAN_STATUSES.PRODUCED,
+  PLAN_STATUSES.PUBLISHED
+]);
+
+export function isProtectedFromAutoRepair(plan) {
+  if (!plan) return false;
+  if (Boolean(plan.is_protected)) return true;
+  if (PROTECTED_REPAIR_STATUSES.has(plan.plan_status)) return true;
+  return false;
+}
+
+/**
+ * 正味の OpenAI 生成成功率・フォールバック率を厳密分離して集計する
+ * （フォールバック企画を OpenAI 成功数へ絶対に数えない）
+ */
+export function computeGenerationMetrics(plans48 = [], dedupReport = null) {
+  let openaiCount = 0;
+  let fallbackCount = 0;
+  let preservedCount = 0;
+
+  for (const p of plans48 || []) {
+    if (p?.generation_source === "openai") openaiCount += 1;
+    else if (p?.generation_source === "preserved") preservedCount += 1;
+    else fallbackCount += 1;
+  }
+
+  const targetCount = Math.max(0, (plans48?.length || 0) - preservedCount);
+  const openaiSuccessRate = targetCount > 0 ? Number((openaiCount / targetCount).toFixed(4)) : 1;
+  const fallbackRate = targetCount > 0 ? Number((fallbackCount / targetCount).toFixed(4)) : 0;
+
+  return {
+    total_plans: plans48?.length || 0,
+    target_generated_count: targetCount,
+    openai_generated_count: openaiCount,
+    fallback_count: fallbackCount,
+    preserved_count: preservedCount,
+    openai_success_rate: openaiSuccessRate,
+    fallback_rate: fallbackRate,
+    ...(dedupReport
+      ? {
+          dedup_before_count: dedupReport.before_issue_count,
+          dedup_after_count: dedupReport.after_issue_count,
+          dedup_resolved_count: dedupReport.resolved_issue_count,
+          dedup_repaired_plan_nos: dedupReport.repaired_plan_nos,
+          dedup_skipped_protected_plan_nos: dedupReport.skipped_protected_plan_nos
+        }
+      : {})
+  };
+}
+
+/**
+ * Phase 6.1 Step 0: 年間48本タイトル・企画設計図の先行生成プロンプト
+ * 全48本を1コンテキストで見渡し、同月重複・隣接月重複・年間目的偏りを構造的に抑止する
+ */
+export function buildAnnualBlueprintPrompt({
+  storeCtx,
+  slotDirectives = [],
+  existingById = new Map()
+}) {
+  const fixedLines = [];
+  const targetLines = [];
+
+  for (const sd of slotDirectives) {
+    const existing = existingById.get(sd.plan_id);
+    if (sd.preserved_existing_plan && existing) {
+      fixedLines.push(
+        `- plan_no=${sd.plan_no} (${sd.month}月第${sd.slot_in_month}週/${sd.genre_id}) [固定・変更不可]: title「${existing.title || ""}」 / subject「${existing.primary_subject || ""}」 / angle「${existing.angle_type || ""}」`
+      );
+    } else {
+      const season = MONTH_SEASONS[sd.month] || "";
+      const req = sd.mode === "owner_input"
+        ? `希望(${sd.applied_scope}):${(sd.directive?.developed_concept || "").slice(0, 40)}`
+        : "AIおまかせ";
+      targetLines.push(
+        `- plan_no=${sd.plan_no} | ${sd.month}月第${sd.slot_in_month}週(${season}) | genre_id=${sd.genre_id}(${sd.genre_name}) | ${req}`
+      );
+    }
+  }
+
+  return `あなたは地域店舗のSNS年間編集長です。以下の確定済み店舗情報と承認済みSNS戦略をもとに、年間48本の「軽量企画設計図」を JSON オブジェクトのみで出力してください（前置き・解説・コードブロック不要）。
+
+【重複ゼロ設計ルール】
+1. 同じ月の4本では primary_subject（主役テーマ）と angle_type（切り口）を必ず4本すべて異なるものにする。
+2. 隣接する月（例: 1月と2月、2月と3月）で同じ primary_subject を連続登場させない。
+3. 同じ primary_subject は年間最大2回までとし、店舗の強み・商品・利用シーン・周辺情報・季節を切り分けて24種類以上の異なる主役テーマを展開する。
+4. 年間48本の purpose（認知拡大 / 保存狙い / 初来店安心 / 予約比較 / 季節提案 / リピート促進 / 地元発見 など）を偏らせずバランスよく分散させる。
+5. 固定（保護・採用済み）企画とタイトル・主役・切り口が重複しないようにする。
+6. 確定済み店舗情報にない設備・メニュー・価格は含めず、対象外キーワードは一切使わない。
+
+【確定済み店舗情報】
+- 店舗名: ${storeCtx.store_name}
+- 業種: ${storeCtx.industry}${storeCtx.industry_other ? `（${storeCtx.industry_other}）` : ""}
+- 所在地: ${storeCtx.address}
+- 特徴・強み: ${storeCtx.features}
+- 主力商品・体験・サービス: ${storeCtx.main_products}
+- 価格・利用案内: ${storeCtx.price_range}
+- ターゲット顧客: ${storeCtx.target_customers}
+
+【承認済みSNS戦略 (${storeCtx.strategy_version})】
+- 発信コンセプト: ${storeCtx.concept}
+- 戦略ターゲット: ${storeCtx.strategy_target_audience}
+- 控える事項: ${storeCtx.prohibitions.join(" / ") || "なし"}
+- 対象外キーワード: ${storeCtx.excluded_entities.join(" / ") || "なし"}
+
+【固定済み（保護・採用済み）スロット（重複回避対象）】
+${fixedLines.length > 0 ? fixedLines.join("\n") : "なし"}
+
+【設計対象スロット（全${targetLines.length}本）】
+${targetLines.join("\n")}
+
+【出力JSONスキーマ（短縮キーで簡潔に・JSONオブジェクトのみ）】
+{
+  "blueprint": [
+    {
+      "no": 1,
+      "t": "店舗固有の具体タイトル（22字以内）",
+      "s": "主役テーマ（10字以内・年間最大2回・隣接月禁止）",
+      "a": "切り口（8字以内・同月4本すべて別）",
+      "p": "企画目的（18字以内・年間で分散）",
+      "v": "視聴者価値（18字以内）"
+    }
+  ]
+}`;
+}
+
+export async function generateAnnual48BlueprintWithOpenAi({
+  profile = {},
+  approvedStrategy = {},
+  productionSpec = null,
+  orchestrated,
+  existingPlans = [],
+  apiKey = "",
+  useOpenAi = true,
+  callOpenAiJson = defaultCallOpenAiJson
+}) {
+  const storeCtx = buildStoreGenerationContext({ profile, approvedStrategy, productionSpec });
+  const existingById = new Map((existingPlans || []).map((p) => [p.plan_id, p]));
+  const canCallOpenAi = Boolean(useOpenAi && apiKey);
+  const slotDirectives = orchestrated?.slot_directives || [];
+
+  const blueprintByNo = new Map();
+  let usedEngine = "deterministic_fallback";
+  let aiError = null;
+
+  if (canCallOpenAi && slotDirectives.length > 0) {
+    const prompt = buildAnnualBlueprintPrompt({ storeCtx, slotDirectives, existingById });
+    try {
+      const resp = await callOpenAiJson({
+        apiKey,
+        model: OPENAI_MODEL_HALF_YEAR,
+        prompt,
+        timeoutMs: 22000,
+        maxOutputTokens: 5200
+      });
+      const list = Array.isArray(resp?.blueprint) ? resp.blueprint : (Array.isArray(resp?.plans) ? resp.plans : []);
+      for (const item of list) {
+        const pNo = Number(item?.no ?? item?.plan_no);
+        if (Number.isInteger(pNo) && pNo > 0) {
+          blueprintByNo.set(pNo, {
+            plan_no: pNo,
+            title: String(item.t ?? item.title ?? "").trim().slice(0, 80),
+            primary_subject: String(item.s ?? item.primary_subject ?? "").trim().slice(0, 60),
+            angle_type: String(item.a ?? item.angle_type ?? "").trim().slice(0, 40),
+            purpose: String(item.p ?? item.purpose ?? "").trim().slice(0, 120),
+            viewer_value: String(item.v ?? item.viewer_value ?? "").trim().slice(0, 120)
+          });
+        }
+      }
+      if (blueprintByNo.size > 0) usedEngine = "openai";
+    } catch (err) {
+      aiError = err?.message || "Blueprint OpenAI error";
+    }
+  }
+
+  const blueprintItems = slotDirectives.map((sd) => {
+    const existing = existingById.get(sd.plan_id);
+    if (sd.preserved_existing_plan && existing) {
+      return {
+        plan_no: sd.plan_no,
+        month: sd.month,
+        slot_in_month: sd.slot_in_month,
+        genre_id: sd.genre_id,
+        title: existing.title || "",
+        primary_subject: existing.primary_subject || "",
+        angle_type: existing.angle_type || "",
+        purpose: existing.purpose || "",
+        viewer_value: existing.viewer_value || "",
+        preserved: true
+      };
+    }
+    const aiBp = blueprintByNo.get(sd.plan_no);
+    return {
+      plan_no: sd.plan_no,
+      month: sd.month,
+      slot_in_month: sd.slot_in_month,
+      genre_id: sd.genre_id,
+      title: aiBp?.title || "",
+      primary_subject: aiBp?.primary_subject || "",
+      angle_type: aiBp?.angle_type || "",
+      purpose: aiBp?.purpose || "",
+      viewer_value: aiBp?.viewer_value || "",
+      preserved: false
+    };
+  });
+
+  const dupPreview = checkSixAxisDuplicates(blueprintItems.filter((b) => b.title));
+  return {
+    ok: true,
+    generation_engine: usedEngine,
+    ai_error: aiError,
+    blueprint_count: blueprintByNo.size,
+    blueprint_items: blueprintItems,
+    blueprint_duplicate_issue_count: dupPreview.issue_count
+  };
+}
+
+/**
+ * 1回リトライ付きの月別4本 OpenAI 呼び出し（Netlify 26秒枠内で安定完走させる）
+ */
+async function callMonthBatchWithRetry({
+  callOpenAiJson,
+  apiKey,
+  prompt,
+  firstTimeoutMs = 14000,
+  retryTimeoutMs = 8500
+}) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const resp = await callOpenAiJson({
+        apiKey,
+        model: OPENAI_MODEL_HALF_YEAR,
+        prompt,
+        timeoutMs: attempt === 0 ? firstTimeoutMs : retryTimeoutMs,
+        maxOutputTokens: 3200
+      });
+      if (Array.isArray(resp?.plans) && resp.plans.length > 0) {
+        return { ok: true, plans: resp.plans, attempts: attempt + 1 };
+      }
+      lastErr = new Error("Empty plans array from OpenAI");
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  return { ok: false, plans: [], error: lastErr?.message || "OpenAI month batch error" };
+}
+
+/**
+ * Phase 6.1 Step 1-4: 四半期12本（3ヶ月分）を月別4本×3並列＋1回リトライで詳細展開
+ */
+export async function generateQuarterWithOpenAi({
+  year,
+  quarter = "q1",
+  profile = {},
+  approvedStrategy = {},
+  productionSpec = null,
+  orchestrated,
+  existingPlans = [],
+  blueprintItems = [],
+  priorAvoidPlans = [],
+  apiKey = "",
+  useOpenAi = true,
+  callOpenAiJson = defaultCallOpenAiJson
+}) {
+  const months = QUARTER_MONTHS[quarter];
+  if (!months) {
+    throw new Error(`Invalid quarter: ${quarter}`);
+  }
+  const storeCtx = buildStoreGenerationContext({ profile, approvedStrategy, productionSpec });
+  const nowIso = new Date().toISOString();
+  const existingById = new Map((existingPlans || []).map((p) => [p.plan_id, p]));
+  const blueprintByNo = new Map((blueprintItems || []).map((b) => [Number(b.plan_no), b]));
+  const canCallOpenAi = Boolean(useOpenAi && apiKey);
+
+  const quarterDirectives = (orchestrated?.slot_directives || []).filter((sd) => months.includes(sd.month));
+  const preservedItems = [];
+  const needGenerate = [];
+  for (const sd of quarterDirectives) {
+    if (sd.preserved_existing_plan && existingById.has(sd.plan_id)) {
+      preservedItems.push({ ...existingById.get(sd.plan_id), generation_source: "preserved" });
+    } else {
+      needGenerate.push(sd);
+    }
+  }
+
+  const aiPlansByNo = new Map();
+  const errors = [];
+
+  if (canCallOpenAi && needGenerate.length > 0) {
+    // 1コール2本ずつ（四半期12本 -> 最大6並列・各約700トークンで6〜9秒完走＋1回リトライ救済）
+    const batches = [];
+    for (const m of months) {
+      const mItems = needGenerate.filter((sd) => Number(sd.month) === m);
+      for (let i = 0; i < mItems.length; i += 2) {
+        batches.push(mItems.slice(i, i + 2));
+      }
+    }
+
+    await Promise.all(
+      batches.map(async (batch) => {
+        const prompt = buildHalfYearOpenAiPrompt({
+          half: quarter,
+          storeCtx,
+          targetDirectives: batch,
+          priorAvoidPlans: [...priorAvoidPlans, ...preservedItems],
+          blueprintByPlanNo: blueprintByNo
+        });
+        const r = await callMonthBatchWithRetry({
+          callOpenAiJson,
+          apiKey,
+          prompt,
+          firstTimeoutMs: 13500,
+          retryTimeoutMs: 9000
+        });
+        if (r.ok) {
+          for (const item of r.plans) {
+            if (Number.isInteger(Number(item?.plan_no))) {
+              aiPlansByNo.set(Number(item.plan_no), item);
+            }
+          }
+        } else if (r.error) {
+          errors.push(r.error);
+        }
+      })
+    );
+  }
+
+  const generated = needGenerate.map((sd) => {
+    const raw = aiPlansByNo.get(sd.plan_no);
+    return raw
+      ? normalizeAiPlanItem(raw, sd, storeCtx, year, nowIso)
+      : buildStoreSpecificFallbackItem(sd, storeCtx, year, nowIso);
+  });
+
+  const combined = [...preservedItems, ...generated].sort((a, b) => Number(a.plan_no) - Number(b.plan_no));
+  const openaiCount = generated.filter((p) => p.generation_source === "openai").length;
+  const fallbackCount = generated.filter((p) => p.generation_source === "fallback").length;
+  const usedEngine =
+    needGenerate.length === 0 || openaiCount === needGenerate.length
+      ? "openai"
+      : (openaiCount > 0 ? "openai_partial_fallback" : "deterministic_fallback");
+
+  return {
+    ok: true,
+    quarter,
+    generation_engine: usedEngine,
+    ai_error: errors.length > 0 ? errors.join(" / ") : null,
+    openai_generated_count: openaiCount,
+    fallback_count: fallbackCount,
+    preserved_count: preservedItems.length,
+    plans: combined
+  };
+}
+
+/**
+ * Phase 6.1 Step 5: 6軸重複チェッカーで検出された重複候補をピンポイント自動再生成
+ * ・保護済み / 採用済み / 制作進行中 / 制作済み / 公開済みの企画は1文字も変更しない
+ */
+export async function repairDuplicatePlansWithOpenAi({
+  year,
+  plans48 = [],
+  profile = {},
+  approvedStrategy = {},
+  productionSpec = null,
+  orchestrated,
+  apiKey = "",
+  useOpenAi = true,
+  callOpenAiJson = defaultCallOpenAiJson
+}) {
+  const storeCtx = buildStoreGenerationContext({ profile, approvedStrategy, productionSpec });
+  const nowIso = new Date().toISOString();
+  const canCallOpenAi = Boolean(useOpenAi && apiKey);
+  const directivesByNo = new Map((orchestrated?.slot_directives || []).map((sd) => [Number(sd.plan_no), sd]));
+
+  const beforeCheck = checkSixAxisDuplicates(plans48);
+  const skippedProtected = [];
+  const repairTargets = [];
+
+  for (const planNo of beforeCheck.flagged_plan_nos || []) {
+    const targetPlan = plans48.find((p) => Number(p.plan_no) === Number(planNo));
+    if (!targetPlan) continue;
+    if (isProtectedFromAutoRepair(targetPlan)) {
+      skippedProtected.push(Number(planNo));
+    } else {
+      repairTargets.push(targetPlan);
+    }
+  }
+
+  if (!canCallOpenAi || repairTargets.length === 0) {
+    return {
+      ok: true,
+      plans: plans48,
+      before_issue_count: beforeCheck.issue_count,
+      after_issue_count: beforeCheck.issue_count,
+      resolved_issue_count: 0,
+      repaired_plan_nos: [],
+      skipped_protected_plan_nos: skippedProtected,
+      ai_error: null
+    };
+  }
+
+  const working = plans48.map((p) => ({ ...p }));
+  const repairedNos = [];
+  const errors = [];
+
+  // 1回の再生成で最大12本を2本×最大6並列で高速ピンポイント再生成
+  const limitedTargets = repairTargets.slice(0, 12);
+  const chunks = [];
+  for (let i = 0; i < limitedTargets.length; i += 2) {
+    chunks.push(limitedTargets.slice(i, i + 2));
+  }
+
+  const allAvoidPlans = working.map((p) => ({
+    plan_no: p.plan_no,
+    month: p.month,
+    title: p.title,
+    primary_subject: p.primary_subject,
+    angle_type: p.angle_type
+  }));
+
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      const targetDirectives = chunk
+        .map((p) => directivesByNo.get(Number(p.plan_no)))
+        .filter(Boolean);
+      if (targetDirectives.length === 0) return;
+
+      const issueSummary = (beforeCheck.issues || [])
+        .filter((iss) => (iss.plan_nos || []).some((n) => chunk.some((c) => Number(c.plan_no) === Number(n))))
+        .slice(0, 10)
+        .map((iss) => `- ${iss.rule}: ${iss.message}`)
+        .join("\n");
+
+      const basePrompt = buildHalfYearOpenAiPrompt({
+        half: "repair",
+        storeCtx,
+        targetDirectives,
+        priorAvoidPlans: allAvoidPlans
+      });
+      const prompt = `${basePrompt}\n\n【今回解消すべき重複指摘（これらのタイトル・主役テーマ・切り口・目的を完全に別の新規案へ刷新すること）】\n${issueSummary || "- 既出企画とタイトル・主役・切り口が重複しない完全新規の企画へ刷新してください。"}`;
+
+      const r = await callMonthBatchWithRetry({
+        callOpenAiJson,
+        apiKey,
+        prompt,
+        firstTimeoutMs: 14000,
+        retryTimeoutMs: 8000
+      });
+      if (r.ok) {
+        for (const raw of r.plans) {
+          const pNo = Number(raw?.plan_no);
+          const idx = working.findIndex((x) => Number(x.plan_no) === pNo);
+          const sd = directivesByNo.get(pNo);
+          if (idx >= 0 && sd && !isProtectedFromAutoRepair(working[idx])) {
+            working[idx] = normalizeAiPlanItem(raw, sd, storeCtx, year, nowIso);
+            repairedNos.push(pNo);
+          }
+        }
+      } else if (r.error) {
+        errors.push(r.error);
+      }
+    })
+  );
+
+  const afterCheck = checkSixAxisDuplicates(working);
+  return {
+    ok: true,
+    plans: working,
+    before_issue_count: beforeCheck.issue_count,
+    after_issue_count: afterCheck.issue_count,
+    resolved_issue_count: Math.max(0, beforeCheck.issue_count - afterCheck.issue_count),
+    repaired_plan_nos: repairedNos.sort((a, b) => a - b),
+    skipped_protected_plan_nos: skippedProtected.sort((a, b) => a - b),
+    ai_error: errors.length > 0 ? errors.join(" / ") : null
   };
 }
