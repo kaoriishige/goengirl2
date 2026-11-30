@@ -16,8 +16,14 @@ import { buildHalfYearBlueprintSpec, extractStrategyGenres } from "./blueprint_b
 import { checkSixAxisDuplicates } from "./duplicate_checker.mjs";
 import { buildStoreVerificationChecklist } from "./info_verification.mjs";
 import { validateStoreInfoByIndustry } from "./industry_validator.mjs";
+import {
+  detectUnverifiedFacts,
+  structureOwnerRequest
+} from "./owner_request_engine.mjs";
+import { planWithOwnerRequestsAndAllocation } from "./phase3_orchestrator.mjs";
 import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
 import { checkPlanOperationGuard } from "./status_guards.mjs";
+import { evaluateStrategyConflict } from "./strategy_conflict_checker.mjs";
 import {
   getProductionSpec,
   keyPlan,
@@ -35,6 +41,9 @@ export * from "./allocation_engine.mjs";
 export * from "./duplicate_checker.mjs";
 export * from "./blueprint_builder.mjs";
 export * from "./info_verification.mjs";
+export * from "./owner_request_engine.mjs";
+export * from "./strategy_conflict_checker.mjs";
+export * from "./phase3_orchestrator.mjs";
 
 /**
  * partner-annual-plans.mjs から呼び出される Phase 1 v2 アクションハンドラ
@@ -228,6 +237,61 @@ export async function handleV2Phase1Action({
     return {
       status: 200,
       payload: checklist
+    };
+  }
+
+  // 10. Phase 3: オーナー希望の構造化・未確認事実検出・戦略競合4段階判定（読み取り専用）
+  if (action === "v2_analyze_owner_request") {
+    const rawProfile = body?.profile || (await store.get(keyProfile(shopId), { type: "json" }).catch(() => null)) || {};
+    const strategy = body?.strategy || {};
+    const scope = body?.scope || "annual";
+    const targetMonth = body?.target_month ?? null;
+    const rawText = String(body?.raw_text || "").trim();
+
+    const structured = structureOwnerRequest(rawText, { strategy, profile: rawProfile, scope, targetMonth });
+    const factCheck = detectUnverifiedFacts(structured, rawProfile, body?.confirmed_fact_values || []);
+    const conflict = evaluateStrategyConflict({
+      request: {
+        scope,
+        target_month: targetMonth,
+        mode: rawText ? "owner_input" : "ai_omakase",
+        raw_text: rawText,
+        structured
+      },
+      strategy
+    });
+
+    return {
+      status: conflict.http_status || 200,
+      payload: {
+        ok: conflict.ok,
+        read_only: true,
+        shop_id: shopId,
+        year,
+        scope,
+        mode: rawText ? "owner_input" : "ai_omakase",
+        structured,
+        fact_check: factCheck,
+        conflict
+      }
+    };
+  }
+
+  // 11. Phase 3: オーナー希望 / AIおまかせ × Phase 2 年間48本配分エンジン連動（読み取り専用ドライラン）
+  if (action === "v2_plan_with_requests") {
+    const rawProfile = body?.profile || (await store.get(keyProfile(shopId), { type: "json" }).catch(() => null)) || {};
+    const result = planWithOwnerRequestsAndAllocation({
+      year,
+      profile: rawProfile,
+      strategy: body?.strategy || {},
+      ownerRequests: body?.owner_requests || [],
+      existingPlans: body?.existing_plans || [],
+      explicitFixedSlots: body?.fixed_slots || [],
+      defaultMonthlyCap: body?.default_monthly_cap ?? 2
+    });
+    return {
+      status: result.http_status || (result.ok ? 200 : 422),
+      payload: { ...result, read_only: true, shop_id: shopId }
     };
   }
 
