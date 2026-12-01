@@ -55,6 +55,9 @@ export function checkSixAxisDuplicates(plans = [], options = {}) {
 
   const issues = [];
   const flaggedPlanNos = new Set();
+  const substantiveFlaggedPlanNos = new Set();
+  const overusedSubjects = new Set();
+  const planByNo = new Map();
 
   const subjectOccurrences = new Map(); // normSubject -> [{ plan_no, month, angle_type }]
   const subjectAngleMap = new Map(); // normSubject::normAngle -> [plan_no]
@@ -65,6 +68,7 @@ export function checkSixAxisDuplicates(plans = [], options = {}) {
   for (let i = 0; i < plans.length; i++) {
     const p = plans[i] || {};
     const pNo = Number(p.plan_no) || i + 1;
+    planByNo.set(pNo, p);
     const month = Number(p.month) || Math.ceil(pNo / 4);
 
     // 1. タイトル類似度チェック (全ペア)
@@ -141,18 +145,45 @@ export function checkSixAxisDuplicates(plans = [], options = {}) {
     }
 
     const limit = coreSet.has(normSubj) ? DEFAULT_CORE_SUBJECT_ANNUAL_LIMIT : defaultLimit;
+    if (sorted.length >= limit) {
+      overusedSubjects.add(sorted[0].raw);
+    }
     if (sorted.length > limit) {
+      // 視聴者から見た実質重複 vs 別価値（非重複）を判定：
+      // 登場回数が3回かつ連続月なし＆切り口・目的・視聴者価値が全ペアで明確に異なる場合は「別価値（非重複）」と分類
+      let hasConsecutive = false;
+      let hasSimilarValue = false;
+      for (let a = 0; a < sorted.length; a++) {
+        for (let b = a + 1; b < sorted.length; b++) {
+          if (Math.abs(sorted[b].month - sorted[a].month) <= 1) hasConsecutive = true;
+          const pa = planByNo.get(sorted[a].plan_no) || {};
+          const pb = planByNo.get(sorted[b].plan_no) || {};
+          const angleSim = computeBigramJaccard(pa.angle_type, pb.angle_type);
+          const purposeSim = computeBigramJaccard(pa.purpose, pb.purpose);
+          const valueSim = computeBigramJaccard(pa.viewer_value, pb.viewer_value);
+          if (angleSim >= 0.45 || purposeSim >= 0.5 || valueSim >= 0.5) {
+            hasSimilarValue = true;
+          }
+        }
+      }
+      const isDistinctValue = sorted.length === 3 && !hasConsecutive && !hasSimilarValue;
+
       issues.push({
         rule: "SUBJECT_ANNUAL_LIMIT_EXCEEDED",
-        severity: "medium",
+        severity: isDistinctValue ? "low" : "medium",
+        is_substantive_duplicate: !isDistinctValue,
+        classification: isDistinctValue ? "distinct_value_non_duplicate" : "substantive_duplicate",
         subject: sorted[0].raw,
         count: sorted.length,
         limit,
         plan_nos: sorted.map((x) => x.plan_no),
-        message: `主役テーマ「${sorted[0].raw}」の年間登場回数(${sorted.length}回)が上限(${limit}回)を超えています。`
+        message: isDistinctValue
+          ? `主役テーマ「${sorted[0].raw}」は年間${sorted.length}回登場しますが、季節・切り口・目的・視聴者価値が異なる別価値企画です。`
+          : `主役テーマ「${sorted[0].raw}」の年間登場回数(${sorted.length}回)が上限(${limit}回)を超えています。`
       });
       for (const extra of sorted.slice(limit)) {
         flaggedPlanNos.add(extra.plan_no);
+        if (!isDistinctValue) substantiveFlaggedPlanNos.add(extra.plan_no);
       }
     }
   }
@@ -218,14 +249,38 @@ export function checkSixAxisDuplicates(plans = [], options = {}) {
     }
   }
 
+  // その他ルール（タイトル高類似・連続月・主役×切り口・4軸・同月切り口・目的集中）は実質重複としてマーク
+  for (const iss of issues) {
+    if (iss.is_substantive_duplicate === undefined) {
+      iss.is_substantive_duplicate = true;
+      iss.classification = "substantive_duplicate";
+    }
+    if (iss.is_substantive_duplicate) {
+      const nos = iss.plan_nos || [];
+      if (iss.rule === "TITLE_HIGH_SIMILARITY" || iss.rule === "CONSECUTIVE_MONTH_SUBJECT") {
+        if (nos[1]) substantiveFlaggedPlanNos.add(nos[1]);
+      } else if (iss.rule !== "SUBJECT_ANNUAL_LIMIT_EXCEEDED") {
+        for (const extra of nos.slice(1)) substantiveFlaggedPlanNos.add(extra);
+      }
+    }
+  }
+
+  const substantiveIssues = issues.filter((i) => i.is_substantive_duplicate);
+  const distinctValueIssues = issues.filter((i) => !i.is_substantive_duplicate);
+
   return {
     ok: issues.length === 0,
+    substantive_ok: substantiveIssues.length === 0,
     checked_count: plans.length,
     axes_checked: ["title", "primary_subject", "viewer_value", "angle_type", "purpose", "desired_action"],
     mathematical_zero_guarantee: false,
     guarantee_note: "本検証は6軸の決定論的ルール判定により重複リスクを極小化します。言い換えを含む意味的重複ゼロを数学的に100%保証するものではなく、検出スロットは再生成または人間レビューへ誘導します。",
     issue_count: issues.length,
+    substantive_issue_count: substantiveIssues.length,
+    non_duplicate_distinct_value_count: distinctValueIssues.length,
     flagged_plan_nos: Array.from(flaggedPlanNos).sort((a, b) => a - b),
+    substantive_flagged_plan_nos: Array.from(substantiveFlaggedPlanNos).sort((a, b) => a - b),
+    overused_subjects: Array.from(overusedSubjects),
     issues
   };
 }

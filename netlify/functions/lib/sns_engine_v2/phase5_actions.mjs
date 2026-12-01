@@ -27,7 +27,8 @@ import {
   generateAnnual48BlueprintWithOpenAi,
   generateAnnual48WithOpenAiPipeline,
   generateQuarterWithOpenAi,
-  repairDuplicatePlansWithOpenAi
+  repairDuplicatePlansWithOpenAi,
+  repairFallbackPlansWithOpenAi
 } from "./openai_pipeline.mjs";
 import { planWithOwnerRequestsAndAllocation } from "./phase3_orchestrator.mjs";
 import { adaptLegacyPlan, adaptLegacyProfile } from "./read_adapter.mjs";
@@ -270,9 +271,9 @@ export async function handlePhase5PersistentAction({
     const spec = await getProductionSpec(store, approvedStrategy.production_spec_id || DEFAULT_PRODUCTION_SPEC_ID);
     const nowIso = new Date().toISOString();
 
-    // Phase 6.1 高信頼パイプライン: stage = "blueprint" | "q1" | "q2" | "q3" | "q4" | "finalize"
+    // Phase 6.1 / 6.2 高信頼パイプライン: stage = "blueprint" | "q1" | "q2" | "q3" | "q4" | "finalize" | "repair_existing"
     const stage = body?.stage || null;
-    if (["blueprint", "q1", "q2", "q3", "q4", "finalize"].includes(stage)) {
+    if (["blueprint", "q1", "q2", "q3", "q4", "finalize", "repair_existing"].includes(stage)) {
       const bpKey = `plan_blueprint:${shopId}:${year}`;
       const qKey = (q) => `plan_draft_${q}:${shopId}:${year}`;
 
@@ -366,36 +367,92 @@ export async function handlePhase5PersistentAction({
         };
       }
 
-      // stage === "finalize": Q1〜Q4結合 -> 6軸重複自動再生成（保護企画不変）-> 品質＆メトリクス保存
-      const qDocs = await Promise.all(
-        ["q1", "q2", "q3", "q4"].map((q) => store.get(qKey(q), { type: "json" }).catch(() => null))
-      );
-      const merged48 = qDocs
-        .flatMap((d) => (Array.isArray(d?.plans) ? d.plans : []))
-        .sort((a, b) => Number(a.plan_no) - Number(b.plan_no));
+      // stage === "finalize" または "repair_existing":
+      // ① フォールバック救済再生成 -> ② 実質重複のみ4軸刷新再生成（保護・別価値非重複は不変）-> ③ 品質＆メトリクス保存
+      let base48 = [];
+      if (stage === "repair_existing") {
+        base48 = Array.isArray(existingPlan?.plans) ? existingPlan.plans.slice().sort((a, b) => Number(a.plan_no) - Number(b.plan_no)) : [];
+        if (base48.length !== 48) {
+          return {
+            status: 400,
+            payload: {
+              ok: false,
+              error_code: "EXISTING_PLAN_NOT_48",
+              message: `リペア対象の既存48本企画が見つかりません (${base48.length}本)。`
+            }
+          };
+        }
+      } else {
+        const qDocs = await Promise.all(
+          ["q1", "q2", "q3", "q4"].map((q) => store.get(qKey(q), { type: "json" }).catch(() => null))
+        );
+        base48 = qDocs
+          .flatMap((d) => (Array.isArray(d?.plans) ? d.plans : []))
+          .sort((a, b) => Number(a.plan_no) - Number(b.plan_no));
 
-      if (merged48.length !== 48) {
-        return {
-          status: 400,
-          payload: {
-            ok: false,
-            error_code: "QUARTER_MERGE_INCOMPLETE",
-            message: `四半期ドラフト(q1〜q4)の結合結果が48本になりませんでした (${merged48.length}本)。`
-          }
-        };
+        if (base48.length !== 48) {
+          return {
+            status: 400,
+            payload: {
+              ok: false,
+              error_code: "QUARTER_MERGE_INCOMPLETE",
+              message: `四半期ドラフト(q1〜q4)の結合結果が48本になりませんでした (${base48.length}本)。`
+            }
+          };
+        }
       }
 
-      const repairRes = await repairDuplicatePlansWithOpenAi({
-        year,
-        plans48: merged48,
-        profile: rawProfile,
-        approvedStrategy,
-        productionSpec: spec,
-        orchestrated,
-        apiKey: env?.OPENAI_API_KEY || "",
-        useOpenAi: body?.use_openai !== false,
-        ...(callOpenAiJson ? { callOpenAiJson } : {})
-      });
+      const repairMode = body?.repair_mode || "all"; // "all" | "fallback_only" | "dedup_only"
+      const fbRepairRes = repairMode === "dedup_only"
+        ? {
+            ok: true,
+            plans: base48,
+            before_fallback_count: base48.filter((p) => p.generation_source === "fallback").length,
+            after_fallback_count: base48.filter((p) => p.generation_source === "fallback").length,
+            recovered_plan_nos: [],
+            still_fallback_plan_nos: base48.filter((p) => p.generation_source === "fallback").map((p) => Number(p.plan_no)),
+            skipped_protected_plan_nos: [],
+            error_categories: {},
+            ai_error: null
+          }
+        : await repairFallbackPlansWithOpenAi({
+            year,
+            plans48: base48,
+            profile: rawProfile,
+            approvedStrategy,
+            productionSpec: spec,
+            orchestrated,
+            apiKey: env?.OPENAI_API_KEY || "",
+            useOpenAi: body?.use_openai !== false,
+            ...(callOpenAiJson ? { callOpenAiJson } : {})
+          });
+
+      const repairRes = repairMode === "fallback_only"
+        ? {
+            ok: true,
+            plans: fbRepairRes.plans,
+            before_issue_count: 0,
+            after_issue_count: 0,
+            resolved_issue_count: 0,
+            before_substantive_issue_count: 0,
+            after_substantive_issue_count: 0,
+            resolved_substantive_issue_count: 0,
+            distinct_value_non_duplicate_count: 0,
+            repaired_plan_nos: [],
+            skipped_protected_plan_nos: [],
+            ai_error: null
+          }
+        : await repairDuplicatePlansWithOpenAi({
+            year,
+            plans48: fbRepairRes.plans,
+            profile: rawProfile,
+            approvedStrategy,
+            productionSpec: spec,
+            orchestrated,
+            apiKey: env?.OPENAI_API_KEY || "",
+            useOpenAi: body?.use_openai !== false,
+            ...(callOpenAiJson ? { callOpenAiJson } : {})
+          });
 
       const final48 = repairRes.plans;
       const storeCtxForEval = {
@@ -437,24 +494,39 @@ export async function handlePhase5PersistentAction({
       };
 
       await store.setJSON(keyPlan(shopId, year), nextDoc);
-      await Promise.all([
-        store.delete(bpKey).catch(() => {}),
-        ...["q1", "q2", "q3", "q4"].map((q) => store.delete(qKey(q)).catch(() => {}))
-      ]);
+      if (stage === "finalize") {
+        await Promise.all([
+          store.delete(bpKey).catch(() => {}),
+          ...["q1", "q2", "q3", "q4"].map((q) => store.delete(qKey(q)).catch(() => {}))
+        ]);
+      }
 
       return {
         status: 200,
         payload: {
           ok: true,
-          stage: "finalize",
+          stage,
           shop_id: shopId,
           year,
           generation_engine: finalEngine,
           generation_metrics: metrics,
+          fallback_repair: {
+            before_fallback_count: fbRepairRes.before_fallback_count,
+            after_fallback_count: fbRepairRes.after_fallback_count,
+            recovered_plan_nos: fbRepairRes.recovered_plan_nos,
+            still_fallback_plan_nos: fbRepairRes.still_fallback_plan_nos,
+            skipped_protected_plan_nos: fbRepairRes.skipped_protected_plan_nos,
+            error_categories: fbRepairRes.error_categories,
+            ai_error: fbRepairRes.ai_error
+          },
           dedup_repair: {
             before_issue_count: repairRes.before_issue_count,
             after_issue_count: repairRes.after_issue_count,
             resolved_issue_count: repairRes.resolved_issue_count,
+            before_substantive_issue_count: repairRes.before_substantive_issue_count,
+            after_substantive_issue_count: repairRes.after_substantive_issue_count,
+            resolved_substantive_issue_count: repairRes.resolved_substantive_issue_count,
+            distinct_value_non_duplicate_count: repairRes.distinct_value_non_duplicate_count,
             repaired_plan_nos: repairRes.repaired_plan_nos,
             skipped_protected_plan_nos: repairRes.skipped_protected_plan_nos,
             ai_error: repairRes.ai_error

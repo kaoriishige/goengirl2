@@ -919,7 +919,142 @@ export async function generateQuarterWithOpenAi({
 }
 
 /**
- * Phase 6.1 Step 5: 6軸重複チェッカーで検出された重複候補をピンポイント自動再生成
+ * OpenAI エラー原因の厳密4分類（timeout / safety_policy / json_parse / other）
+ */
+export function classifyOpenAiError(errMsg = "") {
+  const s = String(errMsg || "").toLowerCase();
+  if (!s) return "none";
+  if (s.includes("timeout") || s.includes("aborted")) return "timeout";
+  if (s.includes("usage policy") || s.includes("flagged") || s.includes("safety") || s.includes("invalid prompt")) return "safety_policy";
+  if (s.includes("json") || s.includes("unexpected token") || s.includes("unterminated")) return "json_parse";
+  return "other";
+}
+
+/**
+ * Phase 6.2: フォールバック企画の自動救済再生成（セーフティ誤判定回避のクリーン軽量プロンプト）
+ * ・保護/採用/制作済/公開済は1文字も変更しない
+ * ・OpenAI成功時のみ generation_source = "openai" とし、失敗時は "fallback" のまま厳密記録
+ */
+export async function repairFallbackPlansWithOpenAi({
+  year,
+  plans48 = [],
+  profile = {},
+  approvedStrategy = {},
+  productionSpec = null,
+  orchestrated,
+  apiKey = "",
+  useOpenAi = true,
+  callOpenAiJson = defaultCallOpenAiJson
+}) {
+  const storeCtx = buildStoreGenerationContext({ profile, approvedStrategy, productionSpec });
+  const nowIso = new Date().toISOString();
+  const canCallOpenAi = Boolean(useOpenAi && apiKey);
+  const directivesByNo = new Map((orchestrated?.slot_directives || []).map((sd) => [Number(sd.plan_no), sd]));
+
+  const working = plans48.map((p) => ({ ...p }));
+  const skippedProtected = [];
+  const targets = [];
+
+  for (const p of working) {
+    if (p.generation_source === "fallback") {
+      if (isProtectedFromAutoRepair(p)) skippedProtected.push(Number(p.plan_no));
+      else targets.push(p);
+    }
+  }
+
+  if (!canCallOpenAi || targets.length === 0) {
+    return {
+      ok: true,
+      plans: working,
+      before_fallback_count: targets.length,
+      after_fallback_count: targets.length,
+      recovered_plan_nos: [],
+      still_fallback_plan_nos: targets.map((t) => Number(t.plan_no)),
+      skipped_protected_plan_nos: skippedProtected,
+      error_categories: {},
+      ai_error: null
+    };
+  }
+
+  const recoveredNos = [];
+  const stillFailedNos = [];
+  const errorCategories = {};
+  const errors = [];
+
+  // 1本ずつ（最大8本並列）クリーン・軽量プロンプトで救済再生成（セーフティ誤判定・タイムアウト両方を回避）
+  const limited = targets.slice(0, 8);
+  await Promise.all(
+    limited.map(async (target) => {
+      const pNo = Number(target.plan_no);
+      const sd = directivesByNo.get(pNo) || {
+        plan_no: pNo,
+        month: Number(target.month),
+        slot_in_month: Number(target.slot_in_month),
+        genre_id: target.genre_id,
+        genre_name: target.genre_name || target.genre_id,
+        mode: "ai_omakase"
+      };
+      const season = MONTH_SEASONS[sd.month] || `${sd.month}月`;
+      const existingTitles = working
+        .filter((x) => Number(x.plan_no) !== pNo && x.generation_source === "openai")
+        .slice(0, 20)
+        .map((x) => `${x.month}月:${x.title}`)
+        .join(" / ");
+
+      // 否定・禁止の強い語を避けた肯定的なクリーンプロンプト
+      const cleanPrompt = `地域店舗のショート動画企画（1本分）をJSONオブジェクトのみで出力してください。
+店舗名: ${storeCtx.store_name}（${storeCtx.industry} / ${storeCtx.address}）
+お店の特徴: ${storeCtx.features}
+主力商品・体験: ${storeCtx.main_products}
+対象お客様: ${storeCtx.target_customers}
+発信方針: ${storeCtx.concept}
+対象枠: plan_no=${sd.plan_no} / ${sd.month}月第${sd.slot_in_month}週（${season}） / ジャンル=${sd.genre_id}(${sd.genre_name})
+${sd.mode === "owner_input" && sd.directive?.developed_concept ? `オーナー希望: ${sd.directive.developed_concept}` : ""}
+既出タイトル例（これらと異なる切り口にする）: ${existingTitles || "なし"}
+
+出力JSON形式:
+{"plans":[{"plan_no":${sd.plan_no},"month":${sd.month},"slot_in_month":${sd.slot_in_month},"genre_id":"${sd.genre_id}","title":"24字以内の具体タイトル","purpose":"35字以内の目的","target_audience":"20字以内","store_strength_link":"35字以内","summary":"55字以内","primary_subject":"12字以内の主役テーマ","viewer_value":"28字以内の視聴者価値","angle_type":"12字以内の切り口","desired_action":"22字以内","story_40s":"4段構成80字以内","images":["画像1","画像2","画像3","画像4"],"required_materials":"必要素材","narration":"90〜110字のセリフ","subtitles":"30字以内のテロップ","caption":"70字以内の投稿文","hashtags":"#地域 #店舗 #ご縁ガール"}]}`;
+
+      const r = await callMonthBatchWithRetry({
+        callOpenAiJson,
+        apiKey,
+        prompt: cleanPrompt,
+        firstTimeoutMs: 13000,
+        retryTimeoutMs: 8500
+      });
+
+      if (r.ok && r.plans[0]) {
+        const idx = working.findIndex((x) => Number(x.plan_no) === pNo);
+        if (idx >= 0 && !isProtectedFromAutoRepair(working[idx])) {
+          working[idx] = normalizeAiPlanItem(r.plans[0], sd, storeCtx, year, nowIso);
+          recoveredNos.push(pNo);
+          return;
+        }
+      }
+      stillFailedNos.push(pNo);
+      const cat = classifyOpenAiError(r.error);
+      errorCategories[cat] = (errorCategories[cat] || 0) + 1;
+      if (r.error) errors.push(`#${pNo}:${r.error}`);
+    })
+  );
+
+  const afterFallbackCount = working.filter((p) => p.generation_source === "fallback").length;
+  return {
+    ok: true,
+    plans: working,
+    before_fallback_count: targets.length,
+    after_fallback_count: afterFallbackCount,
+    recovered_plan_nos: recoveredNos.sort((a, b) => a - b),
+    still_fallback_plan_nos: stillFailedNos.sort((a, b) => a - b),
+    skipped_protected_plan_nos: skippedProtected.sort((a, b) => a - b),
+    error_categories: errorCategories,
+    ai_error: errors.length > 0 ? errors.join(" / ") : null
+  };
+}
+
+/**
+ * Phase 6.1 / 6.2 Step 5: 6軸重複チェッカーで検出された「実質重複」のみを4軸刷新で自動再生成
+ * ・別価値（非重複）企画は無駄に書き換えない
  * ・保護済み / 採用済み / 制作進行中 / 制作済み / 公開済みの企画は1文字も変更しない
  */
 export async function repairDuplicatePlansWithOpenAi({
@@ -938,11 +1073,14 @@ export async function repairDuplicatePlansWithOpenAi({
   const canCallOpenAi = Boolean(useOpenAi && apiKey);
   const directivesByNo = new Map((orchestrated?.slot_directives || []).map((sd) => [Number(sd.plan_no), sd]));
 
-  const beforeCheck = checkSixAxisDuplicates(plans48);
+  const coreSubjects = filterSafeFragments(storeCtx.main_products || "", storeCtx.excluded_entities).slice(0, 6);
+  const beforeCheck = checkSixAxisDuplicates(plans48, { coreSubjects });
   const skippedProtected = [];
   const repairTargets = [];
 
-  for (const planNo of beforeCheck.flagged_plan_nos || []) {
+  // 本当に重複している「実質重複」のみを対象とする（別価値の非重複は残す）
+  const targetNos = beforeCheck.substantive_flagged_plan_nos || beforeCheck.flagged_plan_nos || [];
+  for (const planNo of targetNos) {
     const targetPlan = plans48.find((p) => Number(p.plan_no) === Number(planNo));
     if (!targetPlan) continue;
     if (isProtectedFromAutoRepair(targetPlan)) {
@@ -959,6 +1097,10 @@ export async function repairDuplicatePlansWithOpenAi({
       before_issue_count: beforeCheck.issue_count,
       after_issue_count: beforeCheck.issue_count,
       resolved_issue_count: 0,
+      before_substantive_issue_count: beforeCheck.substantive_issue_count ?? beforeCheck.issue_count,
+      after_substantive_issue_count: beforeCheck.substantive_issue_count ?? beforeCheck.issue_count,
+      resolved_substantive_issue_count: 0,
+      distinct_value_non_duplicate_count: beforeCheck.non_duplicate_distinct_value_count ?? 0,
       repaired_plan_nos: [],
       skipped_protected_plan_nos: skippedProtected,
       ai_error: null
@@ -969,7 +1111,7 @@ export async function repairDuplicatePlansWithOpenAi({
   const repairedNos = [];
   const errors = [];
 
-  // 1回の再生成で最大12本を2本×最大6並列で高速ピンポイント再生成
+  // 1回の再生成で最大12本を2本×最大6並列で4軸（主役・目的・切り口・視聴者価値）刷新再生成
   const limitedTargets = repairTargets.slice(0, 12);
   const chunks = [];
   for (let i = 0; i < limitedTargets.length; i += 2) {
@@ -983,6 +1125,7 @@ export async function repairDuplicatePlansWithOpenAi({
     primary_subject: p.primary_subject,
     angle_type: p.angle_type
   }));
+  const overusedList = (beforeCheck.overused_subjects || []).join(" / ") || "なし";
 
   await Promise.all(
     chunks.map(async (chunk) => {
@@ -992,7 +1135,7 @@ export async function repairDuplicatePlansWithOpenAi({
       if (targetDirectives.length === 0) return;
 
       const issueSummary = (beforeCheck.issues || [])
-        .filter((iss) => (iss.plan_nos || []).some((n) => chunk.some((c) => Number(c.plan_no) === Number(n))))
+        .filter((iss) => iss.is_substantive_duplicate !== false && (iss.plan_nos || []).some((n) => chunk.some((c) => Number(c.plan_no) === Number(n))))
         .slice(0, 10)
         .map((iss) => `- ${iss.rule}: ${iss.message}`)
         .join("\n");
@@ -1003,7 +1146,7 @@ export async function repairDuplicatePlansWithOpenAi({
         targetDirectives,
         priorAvoidPlans: allAvoidPlans
       });
-      const prompt = `${basePrompt}\n\n【今回解消すべき重複指摘（これらのタイトル・主役テーマ・切り口・目的を完全に別の新規案へ刷新すること）】\n${issueSummary || "- 既出企画とタイトル・主役・切り口が重複しない完全新規の企画へ刷新してください。"}`;
+      const prompt = `${basePrompt}\n\n【今回解消すべき重複指摘（実質重複のみ：単なるタイトル言い換えではなく、主役・目的・切り口・視聴者価値の4軸すべてを新規案へ刷新すること）】\n- 使用回数が上限に達した過密主役（今回は使わず別の主役テーマを選ぶこと）: ${overusedList}\n${issueSummary || "- 既出企画と主役・目的・切り口・視聴者価値がすべて異なる新規案へ刷新してください。"}`;
 
       const r = await callMonthBatchWithRetry({
         callOpenAiJson,
@@ -1028,13 +1171,19 @@ export async function repairDuplicatePlansWithOpenAi({
     })
   );
 
-  const afterCheck = checkSixAxisDuplicates(working);
+  const afterCheck = checkSixAxisDuplicates(working, { coreSubjects });
+  const beforeSub = beforeCheck.substantive_issue_count ?? beforeCheck.issue_count;
+  const afterSub = afterCheck.substantive_issue_count ?? afterCheck.issue_count;
   return {
     ok: true,
     plans: working,
     before_issue_count: beforeCheck.issue_count,
     after_issue_count: afterCheck.issue_count,
     resolved_issue_count: Math.max(0, beforeCheck.issue_count - afterCheck.issue_count),
+    before_substantive_issue_count: beforeSub,
+    after_substantive_issue_count: afterSub,
+    resolved_substantive_issue_count: Math.max(0, beforeSub - afterSub),
+    distinct_value_non_duplicate_count: afterCheck.non_duplicate_distinct_value_count ?? 0,
     repaired_plan_nos: repairedNos.sort((a, b) => a - b),
     skipped_protected_plan_nos: skippedProtected.sort((a, b) => a - b),
     ai_error: errors.length > 0 ? errors.join(" / ") : null
