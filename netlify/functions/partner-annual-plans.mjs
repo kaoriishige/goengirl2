@@ -501,7 +501,7 @@ function sanitizeHttpUrlList(rawList, fallbackSingle = "") {
   return out;
 }
 
-function extractSnsHandles(snsUrls = []) {
+function extractSnsHandles(snsUrls = [], collabAccount = "") {
   const handles = [];
   for (const raw of snsUrls || []) {
     try {
@@ -523,7 +523,67 @@ function extractSnsHandles(snsUrls = []) {
       }
     } catch (_) {}
   }
+  const cleanCollab = String(collabAccount || "").trim().replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
+  if (cleanCollab && !handles.some((h) => h.platform === "Instagram" && h.handle.toLowerCase() === cleanCollab.toLowerCase())) {
+    handles.push({ platform: "Instagram", handle: cleanCollab, url: `https://www.instagram.com/${cleanCollab}/` });
+  }
   return handles;
+}
+
+/**
+ * Meta公式 Instagram Graph API (business_discovery) で公開ビジネス/クリエイターアカウントの
+ * プロフィール文・公式URL・最新投稿キャプション（最大12件）を直接取得する。
+ */
+async function fetchInstagramBusinessDiscovery(rawUsername) {
+  const username = String(rawUsername || "").trim().replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
+  const igUserId = String(process.env.INSTAGRAM_IG_USER_ID || process.env.IG_USER_ID || "").trim();
+  const accessToken = String(process.env.INSTAGRAM_ACCESS_TOKEN || process.env.IG_ACCESS_TOKEN || "").trim();
+  if (!username || !igUserId || !accessToken) return null;
+
+  const version = String(process.env.INSTAGRAM_GRAPH_VERSION || "v21.0").trim();
+  const fields = `business_discovery.username(${username}){name,username,biography,website,followers_count,media_count,media.limit(12){caption,media_type,timestamp,permalink}}`;
+  const endpoint = `https://graph.facebook.com/${version}/${encodeURIComponent(igUserId)}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(accessToken)}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7500);
+  try {
+    const res = await fetch(endpoint, { signal: controller.signal });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.business_discovery) {
+      return { ok: false, username, error: data?.error?.message || `HTTP ${res.status}` };
+    }
+    const bd = data.business_discovery;
+    const captions = (Array.isArray(bd.media?.data) ? bd.media.data : [])
+      .map((m) => {
+        const cap = String(m?.caption || "").replace(/\s+/g, " ").trim();
+        if (!cap) return "";
+        const dateStr = m?.timestamp ? String(m.timestamp).slice(0, 10) : "";
+        return `- ${dateStr ? `[${dateStr}] ` : ""}${cap.slice(0, 220)}`;
+      })
+      .filter(Boolean)
+      .slice(0, 12);
+
+    const lines = [
+      `アカウント名: ${bd.name || "(未設定)"} (@${bd.username || username})`,
+      bd.biography ? `プロフィール文: ${String(bd.biography).replace(/\s+/g, " ").trim()}` : "",
+      bd.website ? `プロフィール記載URL: ${bd.website}` : "",
+      typeof bd.followers_count === "number" ? `フォロワー数: ${bd.followers_count} / 投稿数: ${bd.media_count ?? "-"}` : "",
+      captions.length > 0 ? `最新投稿キャプション(${captions.length}件):\n${captions.join("\n")}` : ""
+    ].filter(Boolean);
+
+    return {
+      ok: true,
+      username: bd.username || username,
+      name: bd.name || "",
+      biography: bd.biography || "",
+      website: sanitizeHttpUrl(bd.website || ""),
+      excerpt: lines.join("\n").slice(0, 3200)
+    };
+  } catch (err) {
+    return { ok: false, username, error: String(err?.message || "timeout") };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function isUnconfirmedText(text) {
@@ -561,7 +621,8 @@ async function researchStoreUrlsOnly(apiKey, input) {
   const officialUrl = sanitizeHttpUrl(input.official_url);
   const googleMapsUrl = sanitizeHttpUrl(input.google_maps_url);
   const snsUrls = sanitizeHttpUrlList(input.sns_urls, input.sns_url);
-  const snsHandles = extractSnsHandles(snsUrls);
+  const snsHandles = extractSnsHandles(snsUrls, input.instagram_collab_account);
+  const igHandleObj = snsHandles.find((h) => h.platform === "Instagram") || null;
   const snsSummary = snsUrls.length > 0 ? snsUrls.join(" , ") : "未入力";
   const handleHint = snsHandles.length > 0
     ? snsHandles.map((h) => `${h.platform}: @${h.handle} (${h.url})`).join(" / ")
@@ -573,22 +634,24 @@ async function researchStoreUrlsOnly(apiKey, input) {
   const targetDesc = `店舗名: ${storeName || "未入力"} / 業種大分類: ${industryLabel || "未設定"} / 所在地ヒント: ${addressHint || "未入力"} / 公式HP: ${officialUrl || "未入力"} / Googleマップ: ${googleMapsUrl || "未入力"} / SNS: ${snsSummary} / SNSアカウントID: ${handleHint}${manualHint ? ` / ${manualHint}` : ""}`;
 
   const igSearchInstruction = snsHandles.length > 0
-    ? `\n※Instagram等のSNSページ自体は直接開けなくても、必ず店舗名「${storeName}」・所在地「${addressHint}」・SNSアカウントID（${snsHandles.map((h) => `@${h.handle}`).join(" , ")}）でWeb全体を検索し、地域ニュース（号外NET等）・Yahoo!マップ・Google検索スニペット・食べログ・じゃらん・テレビ番組紹介・連携店舗サイト・SNSスニペット等あらゆる公開情報から実態を徹底調査してください。`
+    ? `\n※SNSアカウントID（${snsHandles.map((h) => `@${h.handle}`).join(" , ")}）や site:instagram.com/${igHandleObj?.handle || ""}、店舗名「${storeName}」・所在地「${addressHint}」でWeb全体を検索し、Instagram公開スニペット・地域ニュース（号外NET等）・Yahoo!マップ・Google検索スニペット・食べログ・じゃらん・テレビ番組紹介・連携店舗サイト等あらゆる公開情報から実態を徹底調査してください。`
     : `\n※公式HPだけでなく、地域ニュース・Yahoo!マップ・Googleマップ・食べログ・じゃらん・楽天トラベル・ブログ・SNS等あらゆる公開情報から実態を徹底調査してください。`;
 
-  // URL直接取得＋統合Web徹底調査（①公式・業種・取扱商品 ②口コミ・評判 ③Instagram AI検索キーワード＆周辺トレンド）を並列実行
+  // URL直接取得＋Instagram公式Graph API (Business Discovery)＋統合Web徹底調査を並列実行
   const [
     officialFetch,
     mapsFetch,
     snsFetches,
+    igDiscovery,
     unifiedResearch
   ] = await Promise.all([
     officialUrl ? fetchPublicPageExcerpt(officialUrl) : Promise.resolve(null),
     googleMapsUrl ? fetchPublicPageExcerpt(googleMapsUrl) : Promise.resolve(null),
     snsUrls.length > 0 ? Promise.all(snsUrls.slice(0, 3).map((u) => fetchPublicPageExcerpt(u))) : Promise.resolve([]),
+    igHandleObj ? fetchInstagramBusinessDiscovery(igHandleObj.handle) : Promise.resolve(null),
     runSingleWebResearch(
       apiKey,
-      `「${storeName || "対象店舗"}」（所在地ヒント: ${addressHint || "不明"} / 公式HP: ${officialUrl || "なし"} / Googleマップ: ${googleMapsUrl || "なし"} / SNS: ${handleHint !== "なし" ? handleHint : snsSummary}）についてWeb検索し、公式HP・地域ニュース（号外NET等）・Yahoo!マップ・食べログ・じゃらん・SNSスニペット等から確認できた事実のみを箇条書きで簡潔にまとめてください（未確認は創作しない）。
+      `「${storeName || "対象店舗"}」（所在地ヒント: ${addressHint || "不明"} / 公式HP: ${officialUrl || "なし"} / Googleマップ: ${googleMapsUrl || "なし"} / SNS: ${handleHint !== "なし" ? handleHint : snsSummary}${igHandleObj ? ` / 検索ヒント: site:instagram.com/${igHandleObj.handle} "@${igHandleObj.handle}"` : ""}）についてWeb検索し、Instagram公開情報・公式HP・地域ニュース（号外NET等）・Yahoo!マップ・食べログ・じゃらん等から確認できた事実のみを箇条書きで簡潔にまとめてください（未確認は創作しない）。
 1) 正確な店舗名・実際の業種/小分類（何のお店か）・住所・最寄り駅・営業時間・定休日
 2) 主な取扱商品・看板メニュー・地元コラボ品・価格例・設備・イベント
 3) 口コミ/評判・お客様に喜ばれている特徴・Instagram検索キーワード`,
@@ -596,9 +659,20 @@ async function researchStoreUrlsOnly(apiKey, input) {
     )
   ]);
 
+  // Instagramプロフィールに公式HPが載っていて未入力だった場合は自動で公式HPも取得
+  let igLinkedWebsiteFetch = null;
+  if (!officialUrl && igDiscovery?.ok && igDiscovery.website) {
+    igLinkedWebsiteFetch = await fetchPublicPageExcerpt(igDiscovery.website).catch(() => null);
+  }
+
   const fetchedBlocks = [];
+  if (igDiscovery?.ok && igDiscovery.excerpt) {
+    fetchedBlocks.push(`【Instagram公式API取得内容 (@${igDiscovery.username}) ※一次情報】\n${igDiscovery.excerpt}`);
+  }
   if (officialFetch?.excerpt) {
     fetchedBlocks.push(`【公式ホームページ取得内容 (${officialFetch.url})】\n${officialFetch.excerpt}`);
+  } else if (igLinkedWebsiteFetch?.excerpt) {
+    fetchedBlocks.push(`【Instagramプロフィール記載の公式HP取得内容 (${igLinkedWebsiteFetch.url})】\n${igLinkedWebsiteFetch.excerpt}`);
   }
   if (mapsFetch?.excerpt) {
     fetchedBlocks.push(`【GoogleマップURL取得内容 (${mapsFetch.url})】\n${mapsFetch.excerpt.slice(0, 1000)}`);
@@ -613,17 +687,23 @@ async function researchStoreUrlsOnly(apiKey, input) {
 
   const firstSnsFetch = (snsFetches || [])[0] || null;
   return {
-    fetched_text: fetchedBlocks.join("\n\n").slice(0, 4200),
+    fetched_text: fetchedBlocks.join("\n\n").slice(0, 5200),
     web_research_notes: combinedResearch,
     research_axes: {
-      official: Boolean(combinedResearch || officialFetch?.excerpt),
+      official: Boolean(igDiscovery?.ok || combinedResearch || officialFetch?.excerpt || igLinkedWebsiteFetch?.excerpt),
       reviews: Boolean(combinedResearch),
-      sns_trends: Boolean(combinedResearch)
+      sns_trends: Boolean(igDiscovery?.ok || combinedResearch)
     },
     url_checks: {
       official_url: officialUrl ? { url: officialUrl, reachable: Boolean(officialFetch?.ok), status: officialFetch?.status || 0 } : null,
       google_maps_url: googleMapsUrl ? { url: googleMapsUrl, reachable: Boolean(mapsFetch?.ok), status: mapsFetch?.status || 0 } : null,
-      sns_url: snsUrls.length > 0 ? { url: snsUrls[0], reachable: Boolean(firstSnsFetch?.ok), status: firstSnsFetch?.status || 0, count: snsUrls.length } : null
+      sns_url: snsUrls.length > 0 ? {
+        url: snsUrls[0],
+        reachable: Boolean(igDiscovery?.ok || firstSnsFetch?.ok),
+        status: igDiscovery?.ok ? 200 : (firstSnsFetch?.status || 0),
+        via: igDiscovery?.ok ? "instagram_graph_api" : "http",
+        count: snsUrls.length
+      } : null
     }
   };
 }

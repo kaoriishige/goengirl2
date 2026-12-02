@@ -1098,7 +1098,7 @@
       ],
       priceLabel: "ランチ・ディナー予算の目安",
       pricePlaceholder: "例: ランチ1,200円〜 / ディナー3,500円〜",
-      targetLabel: "よく来店されるお客様（タップで追加）",
+      targetLabel: "よく来店されるお客様",
       targetPlaceholder: "例: 地元ファミリー、ランチ客、観光客、仕事帰りの方",
       targetChips: ["地元ファミリー", "平日ランチ客", "観光客", "カップル・女子会", "仕事帰り・飲み会", "おひとり様"],
       seasonalLabel: "季節限定メニュー・フェア・年中イベント",
@@ -1124,7 +1124,7 @@
       ],
       priceLabel: "商品価格帯の目安",
       pricePlaceholder: "例: 500円〜3,000円（ギフト箱2,500円〜）",
-      targetLabel: "よく来店されるお客様（タップで追加）",
+      targetLabel: "よく来店されるお客様",
       targetPlaceholder: "例: 地元主婦層、観光客のお土産需要、贈り物探しの方",
       targetChips: ["地元リピーター", "観光客（お土産）", "ギフト・贈り物需要", "ファミリー", "20〜40代女性"],
       seasonalLabel: "季節商品・セール・ギフトシーズン",
@@ -1176,7 +1176,7 @@
       ],
       priceLabel: "価格帯の目安",
       pricePlaceholder: "例: 野菜1袋150円〜 / いちご1パック600円〜",
-      targetLabel: "よく来店されるお客様（タップで追加）",
+      targetLabel: "よく来店されるお客様",
       targetPlaceholder: "例: 地元主婦層、ドライブ観光客、道の駅巡りファン",
       targetChips: ["地元の買い物客", "ドライブ観光客", "ファミリー", "シニア層", "飲食店仕入れ"],
       seasonalLabel: "春夏秋冬の旬カレンダー・収穫祭",
@@ -1639,7 +1639,7 @@
                     </button>
                   </div>
                   <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#1e40af;line-height:1.55;">
-                    💡 <strong>Instagramのみ登録の店舗様へ：</strong>Instagramはログイン制限によりAIがプロフィールや投稿を自動読取できない場合があります。下の「コンセプト・特徴」または「主力商品・メニュー」へ<strong>Instagramのプロフィール文や扱っている商品を2〜3行コピペ</strong>するだけで、InstagramのAI検索＆拡散に強い48本企画を正確に作成できます。
+                    💡 <strong>Instagram URL対応：</strong>公開ビジネス／クリエイターアカウントはInstagram公式APIおよびWeb検索からプロフィール・最新投稿を自動取得します（非公開アカウントや補足したい強みがある場合のみ下の欄へ追記してください）。
                   </div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
                     <div class="form-group" style="margin-bottom:0;">
@@ -1680,10 +1680,6 @@
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label">${esc(guide.seasonalLabel)}</label>
                       <textarea id="ap-seasonal-events" class="form-textarea" rows="2" placeholder="${esc(guide.seasonalPlaceholder)}">${esc(profile.seasonal_events)}</textarea>
-                    </div>
-                    <div class="form-group" style="margin-bottom:0;">
-                      <label class="form-label">店舗が登録した写真・保有素材メモ（任意・1行1件）</label>
-                      <textarea id="ap-registered-photos" class="form-textarea" rows="2" placeholder="例: 正面外観写真&#10;ロビー写真&#10;看板メニュー写真">${esc((profile.registered_photos || []).join("\n"))}</textarea>
                     </div>
                   </div>
                 </div>
