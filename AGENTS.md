@@ -71,5 +71,18 @@
    - 店舗には細かい長文入力を強制せず、URL登録・確認からワンクリックでAI調査〜年間48本提案まで完結させること（手動補足欄は任意折りたたみ）。
    - 既存の動画依頼・確認・納品管理・年間48本納品カウント機能とはデータ・進捗を分離し、店舗が編集・確認済み・修正希望を出した企画を無断で上書きしないこと。
 
+---
+
+### 7. 【機械的強制ガード】最適状態ハッシュロック（`baseline.lock.json`）＆ `pre-push` 物理ブロック
+稼働中の最適状態を他作業の巻き添え・先祖返りから物理的に守るため、以下を機械的強制ルールとして運用する：
+1. **1バイト差分ロック（`scripts/baseline_lock.mjs` / `baseline.lock.json`）**:
+   - 全保護エリア（`spot/`, `lp/`, `apply/`, `docs/`, `partner/`, `admin/`, `member/`, `goen-map/`, `voice/`, `touch/`, `assets/`, `js/`, `netlify/functions/`, `netlify/edge-functions/`, `index.html`, `netlify.toml`）の SHA-256 指紋を `baseline.lock.json` に固定する。
+   - `npm run check:release` / `npm run deploy:prod` / `git push` のすべてで自動照合され、ロックと1バイトでも異なる保護ファイルがある場合は**強制エラー停止**する。
+   - ユーザーから明示的に修正指示されたエリアのみ変更した場合は、`node scripts/baseline_lock.mjs update --scope=<指示エリア>` で**指示エリアのみ**ロック更新する（指定スコープ外に1件でも変更がある場合は更新自体が拒否される）。
+   - `--no-verify` によるフック回避や、`baseline.lock.json` の無断全面再生成（`init` の乱用）は**厳禁**とする。
+2. **`pre-push` 物理ブロック（`.githooks/pre-push` → `scripts/pre_push_guard.mjs`）**:
+   - ローカルに未コミットの変更・未追跡ファイルが1件でも残っている状態では `git push` を強制拒否し、未コミットの本番最新版を置き去りにして Netlify 自動デプロイで先祖返りさせる事故を物理的に防止する。
+
+
 
 
