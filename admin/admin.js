@@ -479,8 +479,8 @@ const GOODS_WHOLESALE_CATALOG = Object.freeze({
 });
 
 const PANEL_PRICES = Object.freeze({
-  "等身大パネル": 150000,
-  "SDパネル": 110000,
+  "等身大パネル": 60000,
+  "SDパネル": 45000,
   "無料・特別設置": 0
 });
 
@@ -1156,9 +1156,9 @@ function setupEventListeners() {
     const feeNum = parseInt(rawVal, 10);
     if (isNaN(feeNum)) return;
 
-    if (feeNum === 150000) {
+    if (feeNum === 60000) {
       panelTypeInput.value = "等身大パネル";
-    } else if (feeNum === 110000) {
+    } else if (feeNum === 45000) {
       panelTypeInput.value = "SDパネル";
     } else if (feeNum === 0) {
       panelTypeInput.value = "無料・特別設置";
@@ -1193,8 +1193,10 @@ function setupEventListeners() {
 
   // Real-time Billing Summary Calculation
   function updateModalBillingSummary() {
-    const panelFee = parseInt(panelFeeInput?.value, 10) || 0;
-    const panelTax = Math.round(panelFee * 1.1);
+    // 初期パネル導入費は税込入力（既存企業編集時も登録済み税込額をそのまま保持）
+    const panelTax = parseInt(panelFeeInput?.value, 10) || 0;
+    const panelFee = Math.round(panelTax / 1.1);
+    const panelPayMethod = document.querySelector("input[name='form-company-panel-pay-method']:checked")?.value || "請求書払い（銀行振込）";
 
     const isGoods = goodsCheckbox?.checked;
     // 卸値表は税込価格。ここで税を重ねて計算しない。
@@ -1203,17 +1205,27 @@ function setupEventListeners() {
 
     const isSns = snsCheckbox?.checked;
     const selectedSnsType = document.querySelector("input[name='form-company-sns-billing-type']:checked")?.value || "毎月課金";
-    
-    // SNS PR動画制作: 一括清算なら100,000円税別（110,000円税込）、毎月課金なら120,000円税別（132,000円税込）
+    const legacySns = window.__editingLegacySns || null;
+
+    // SNS PR動画制作: 新規は月額22,000円税込×12ヶ月＝264,000円税込（既存企業は登録済み金額を維持）
     let snsAnnualFee = 0;
     let snsAnnualTax = 0;
+    let snsMonthlyTax = 0;
+    let effectiveBillingType = selectedSnsType;
     if (isSns) {
-      if (selectedSnsType === "一括清算") {
+      if (selectedSnsType === "既存契約金額維持" && legacySns) {
+        snsAnnualTax = legacySns.snsAnnualTax;
+        snsAnnualFee = legacySns.snsAnnualFee;
+        snsMonthlyTax = legacySns.monthlyFeeTax;
+        effectiveBillingType = legacySns.snsBillingType;
+      } else if (selectedSnsType === "一括清算") {
         snsAnnualFee = 100000;
         snsAnnualTax = 110000;
+        snsMonthlyTax = 0;
       } else {
-        snsAnnualFee = 120000;
-        snsAnnualTax = 132000;
+        snsMonthlyTax = 22000;
+        snsAnnualTax = 264000;
+        snsAnnualFee = 240000;
       }
     }
 
@@ -1230,10 +1242,10 @@ function setupEventListeners() {
     const summaryFlowEl = document.getElementById("summary-payment-flow");
 
     if (summaryPanelEl) {
-      summaryPanelEl.innerHTML = `税別 ¥${panelFee.toLocaleString()} <span style="font-weight: 700; color: #172b4d;">(税込 ¥${panelTax.toLocaleString()})</span>`;
+      summaryPanelEl.innerHTML = `<span style="font-weight: 700; color: #172b4d;">税込 ¥${panelTax.toLocaleString()}</span> <small style="color: #666;">(税別 ¥${panelFee.toLocaleString()})</small>`;
     }
     const summaryPanelLabel = document.getElementById("summary-panel-label");
-    if (summaryPanelLabel && panelTypeInput) summaryPanelLabel.textContent = `① ${panelTypeInput.value}導入費 (請求書払い)`;
+    if (summaryPanelLabel && panelTypeInput) summaryPanelLabel.textContent = `① ${panelTypeInput.value}導入費 (${panelPayMethod})`;
     if (summaryGoodsEl) {
       if (isGoods) {
         summaryGoodsEl.innerHTML = `<span style="font-weight: 700; color: #172b4d;">税込 ¥${goodsTax.toLocaleString()}</span>`;
@@ -1243,37 +1255,39 @@ function setupEventListeners() {
     }
     if (summarySnsEl) {
       if (isSns) {
-        if (selectedSnsType === "毎月課金") {
-          summarySnsEl.innerHTML = `月額1万円税別×12ヶ月 = 税別 ¥120,000 <span style="font-weight: 700; color: #0284c7;">(税込 ¥132,000 / 月々¥11,000)</span>`;
+        if (effectiveBillingType === "一括清算") {
+          summarySnsEl.innerHTML = `年払い一括 = <span style="font-weight: 700; color: #0284c7;">税込 ¥${snsAnnualTax.toLocaleString()}</span>`;
         } else {
-          summarySnsEl.innerHTML = `年払い一括 = 税別 ¥100,000 <span style="font-weight: 700; color: #0284c7;">(税込 ¥110,000)</span>`;
+          summarySnsEl.innerHTML = `月額¥${snsMonthlyTax.toLocaleString()}×12ヶ月 = <span style="font-weight: 700; color: #0284c7;">税込 ¥${snsAnnualTax.toLocaleString()}</span>`;
         }
       } else {
         summarySnsEl.innerHTML = `<span style="color: #888;">未契約 (¥0)</span>`;
       }
     }
     if (summaryTotalEl) {
-      summaryTotalEl.innerHTML = `税別 ¥${totalExcluded.toLocaleString()} <span style="font-size: 16px; color: #d9381e;">(税込 ¥${totalIncluded.toLocaleString()})</span>`;
+      summaryTotalEl.innerHTML = `<span style="font-size: 16px; color: #d9381e;">税込 ¥${totalIncluded.toLocaleString()}</span> <small style="color: #666;">(税別 ¥${totalExcluded.toLocaleString()})</small>`;
     }
 
     if (summaryFlowEl) {
-      if (!isSns || selectedSnsType === "一括清算") {
+      if (!isSns || effectiveBillingType === "一括清算") {
         summaryFlowEl.innerHTML = `
           <strong>【お支払い方法】</strong><br>
-          ・初回一括ご請求書発行額：<strong style="color: #0052cc; font-size: 14px;">¥${totalIncluded.toLocaleString()}（税込）</strong><br>
-          <small style="color: #666;">（内訳: パネル ¥${panelTax.toLocaleString()} ${isGoods ? `+ グッズ ¥${goodsTax.toLocaleString()}（税込）` : ''}${isSns ? '+ PR動画年間一括 ¥110,000' : ''}）</small>
+          ・初回お支払い額（パネル：${panelPayMethod}）：<strong style="color: #0052cc; font-size: 14px;">¥${totalIncluded.toLocaleString()}（税込）</strong><br>
+          <small style="color: #666;">（内訳: パネル ¥${panelTax.toLocaleString()} ${isGoods ? `+ グッズ ¥${goodsTax.toLocaleString()}（税込）` : ''}${isSns ? `+ PR動画年間一括 ¥${snsAnnualTax.toLocaleString()}` : ''}）</small>
         `;
       } else {
         const initialInvoice = panelTax + goodsTax;
+        const snsPayLabel = document.querySelector("input[name='form-company-sns-pay-method']:checked")?.value || "クレジットカード毎月決済";
         summaryFlowEl.innerHTML = `
           <strong>【お支払い方法】</strong><br>
-          ・初回一括ご請求書発行額（パネル${isGoods ? '+グッズ' : ''}）：<strong style="color: #0052cc;">¥${initialInvoice.toLocaleString()}（税込）</strong><br>
-          ・毎月の継続お支払い額（SNS動画PR）：<strong style="color: #0284c7;">¥11,000 / 月（税込）</strong>（12ヶ月合計: ¥132,000 税込）<br>
+          ・初回お支払い額（パネル：${panelPayMethod}${isGoods ? ' ＋ グッズ' : ''}）：<strong style="color: #0052cc;">¥${initialInvoice.toLocaleString()}（税込）</strong><br>
+          ・翌月からの月額お支払い額（${snsPayLabel}）：<strong style="color: #0284c7;">¥${snsMonthlyTax.toLocaleString()} / 月（税込）</strong>（12ヶ月合計: ¥${snsAnnualTax.toLocaleString()} 税込）<br>
           <strong style="color: #d9381e;">➡ 初年度1年間のお支払い合計：¥${totalIncluded.toLocaleString()}（税込）</strong>
         `;
       }
     }
   }
+  window.updateModalBillingSummary = updateModalBillingSummary;
 
   // Bind real-time recalculation
     if (panelTypeInput) panelTypeInput.addEventListener("change", () => {
@@ -1326,10 +1340,15 @@ function setupEventListeners() {
   snsTypeRadios.forEach(r => {
     r.addEventListener("change", () => {
       if (snsMonthlyMethodBox) {
-        snsMonthlyMethodBox.style.display = (r.value === "毎月課金") ? "block" : "none";
+        const legacyType = window.__editingLegacySns?.snsBillingType;
+        const showMonthly = r.value === "毎月課金" || (r.value === "既存契約金額維持" && legacyType !== "一括清算");
+        snsMonthlyMethodBox.style.display = showMonthly ? "block" : "none";
       }
       updateModalBillingSummary();
     });
+  });
+  document.querySelectorAll("input[name='form-company-panel-pay-method'], input[name='form-company-sns-pay-method']").forEach(r => {
+    r.addEventListener("change", updateModalBillingSummary);
   });
 
   function setPanelImage(src, filename) {
@@ -1449,7 +1468,17 @@ function setupEventListeners() {
     setPanelImage("", "");
     if (panelFileInput) panelFileInput.value = "";
 
-    // Reset options
+    // Reset options (新規登録はキャンペーン新料金・既存契約カード非表示)
+    window.__editingLegacySns = null;
+    const legacyCard = document.getElementById("sns-legacy-card");
+    const annualCard = document.getElementById("sns-annual-card");
+    if (legacyCard) legacyCard.style.display = "none";
+    if (annualCard) annualCard.style.display = "none";
+    if (panelTypeInput) panelTypeInput.value = "等身大パネル";
+    if (panelFeeInput) panelFeeInput.value = PANEL_PRICES["等身大パネル"];
+    const panelPayInvoice = document.getElementById("panel-pay-invoice");
+    if (panelPayInvoice) panelPayInvoice.checked = true;
+
     if (goodsCheckbox) goodsCheckbox.checked = false;
     if (goodsDetails) goodsDetails.style.display = "none";
     try { hydrateGoodsOrder(); } catch(_) {}
@@ -1656,7 +1685,7 @@ function setupEventListeners() {
     const feeEl = document.getElementById("form-company-panel-fee");
     const feeVal = feeEl ? feeEl.value.trim() : "";
     if (feeVal === "" || isNaN(parseInt(feeVal, 10)) || parseInt(feeVal, 10) < 0) {
-      errors.push({ id: "form-company-panel-fee", label: "初期パネル導入費", msg: "初期パネル導入費（税別）を正しく入力してください（0円以上）。" });
+      errors.push({ id: "form-company-panel-fee", label: "初期パネル導入費", msg: "初期パネル導入費（税込）を正しく入力してください（0円以上）。" });
     }
 
     const goodsEnabled = document.getElementById("form-company-goods-enabled")?.checked;
@@ -1774,8 +1803,10 @@ function setupEventListeners() {
       }
 
       // Accurate Billing & Services Calculation
-      const panelFee = parseInt(document.getElementById("form-company-panel-fee").value, 10) || 150000;
-      const panelFeeTax = Math.round(panelFee * 1.1);
+      const parsedPanelFeeTax = parseInt(document.getElementById("form-company-panel-fee").value, 10);
+      const panelFeeTax = Number.isFinite(parsedPanelFeeTax) && parsedPanelFeeTax >= 0 ? parsedPanelFeeTax : 60000;
+      const panelFee = Math.round(panelFeeTax / 1.1);
+      const panelPaymentMethod = document.querySelector("input[name='form-company-panel-pay-method']:checked")?.value || "請求書払い（銀行振込）";
 
       const goodsEnabled = document.getElementById("form-company-goods-enabled").checked;
       const goodsPackage = goodsEnabled ? document.getElementById("form-company-goods-package").value : "発注なし";
@@ -1801,17 +1832,34 @@ function setupEventListeners() {
 
       if (snsEnabled) {
         const selectedTypeRadio = document.querySelector("input[name='form-company-sns-billing-type']:checked");
-        snsBillingType = selectedTypeRadio ? selectedTypeRadio.value : "毎月課金";
-        
-        if (snsBillingType === "一括清算") {
+        const selectedTypeVal = selectedTypeRadio ? selectedTypeRadio.value : "毎月課金";
+        const legacySns = window.__editingLegacySns || null;
+
+        if (selectedTypeVal === "既存契約金額維持" && legacySns) {
+          // 既存登録企業の保存済み契約金額・方式をそのまま維持
+          snsBillingType = legacySns.snsBillingType;
+          snsAnnualFee = legacySns.snsAnnualFee;
+          snsAnnualTax = legacySns.snsAnnualTax;
+          monthlyFee = legacySns.monthlyFee;
+          monthlyFeeTax = legacySns.monthlyFeeTax;
+          if (snsBillingType === "一括清算") {
+            snsPaymentMethod = "請求書一括清算（年払い）";
+          } else {
+            const selectedPayRadio = document.querySelector("input[name='form-company-sns-pay-method']:checked");
+            snsPaymentMethod = selectedPayRadio ? selectedPayRadio.value : (legacySns.snsPaymentMethod || "クレジットカード毎月決済");
+          }
+        } else if (selectedTypeVal === "一括清算") {
+          snsBillingType = "一括清算";
           snsAnnualFee = 100000;
           snsAnnualTax = 110000;
           snsPaymentMethod = "請求書一括清算（年払い）";
         } else {
-          snsAnnualFee = 120000;
-          snsAnnualTax = 132000;
-          monthlyFee = 10000;
-          monthlyFeeTax = 11000;
+          // 新キャンペーン月額パッケージ（月額22,000円税込×12ヶ月＝264,000円税込、翌月開始）
+          snsBillingType = "毎月課金";
+          snsAnnualFee = 240000;
+          snsAnnualTax = 264000;
+          monthlyFee = 20000;
+          monthlyFeeTax = 22000;
           const selectedPayRadio = document.querySelector("input[name='form-company-sns-pay-method']:checked");
           snsPaymentMethod = selectedPayRadio ? selectedPayRadio.value : "クレジットカード毎月決済";
         }
@@ -1851,6 +1899,7 @@ function setupEventListeners() {
         panelLocation: panelLocationVal,
         panelFee: panelFee,
         panelFeeTax: panelFeeTax,
+        panelPaymentMethod: panelPaymentMethod,
         goodsEnabled: goodsEnabled,
         goodsPackage: goodsPackage,
         goodsSelections: goodsSelections,
@@ -1932,14 +1981,14 @@ function setupEventListeners() {
         const todayStr = new Date().toISOString().split("T")[0];
         const dueStr = new Date(Date.now() + 30*24*60*60*1000).toISOString().split("T")[0];
 
-        // Invoice A: Panel Introduction (請求書で一括清算)
+        // Invoice A: Panel Introduction (請求書払い（銀行振込）または現金支払い)
         store.data.payments.unshift({
           id: "INV-PN-" + String(store.data.payments.length + 1).padStart(3, "0"),
           companyId: newId,
           companyName: formData.name,
-          billingItem: `キャラクターパネル初期導入費 (${formData.panelType}) [税別¥${panelFee.toLocaleString()} + 税¥${(panelFeeTax - panelFee).toLocaleString()}]`,
+          billingItem: `キャラクターパネル初期導入費 (${formData.panelType}) [税込¥${panelFeeTax.toLocaleString()}]`,
           amount: panelFeeTax,
-          method: "請求書で一括清算 (銀行振込)",
+          method: panelPaymentMethod,
           dueDate: dueStr,
           paidDate: "-",
           status: "請求中"
@@ -1960,32 +2009,32 @@ function setupEventListeners() {
           });
         }
 
-        // Payment C: SNS Video PR Service (一括: 110,000円 / 毎月: 11,000円×12)
+        // Payment C: SNS Video PR Service (新キャンペーン: 翌月より月額22,000円×12ヶ月＝264,000円)
         if (snsEnabled) {
           if (snsBillingType === "一括清算") {
             store.data.payments.unshift({
               id: "INV-SNS-" + String(store.data.payments.length + 1).padStart(3, "0"),
               companyId: newId,
               companyName: formData.name,
-              billingItem: "PRショート動画制作 年間一括費用 (税込110,000円 / 年払い一括割引)",
-              amount: 110000,
+              billingItem: `PRショート動画制作 年間一括費用 (税込${snsAnnualTax.toLocaleString()}円 / 年払い一括)`,
+              amount: snsAnnualTax,
               method: "請求書で一括清算 (年払い)",
               dueDate: dueStr,
               paidDate: "-",
               status: "請求中"
             });
           } else {
-            // Monthly Subscription (11,000 yen / month)
+            // Monthly Subscription (初期費用支払いの翌月より開始)
             store.data.payments.unshift({
               id: "SUB-SNS-" + String(store.data.payments.length + 1).padStart(3, "0"),
               companyId: newId,
               companyName: formData.name,
-              billingItem: "PRショート動画制作 月額利用料（初回当月分 / 税込11,000円）",
-              amount: 11000,
+              billingItem: `PRショート動画制作 月額パッケージ（初期費用支払いの翌月より開始 / 税込${monthlyFeeTax.toLocaleString()}円×12ヶ月）`,
+              amount: monthlyFeeTax,
               method: snsPaymentMethod,
-              dueDate: todayStr,
-              paidDate: todayStr,
-              status: "入金済"
+              dueDate: dueStr,
+              paidDate: "-",
+              status: "請求予定"
             });
           }
         }
@@ -2043,7 +2092,7 @@ function setupEventListeners() {
       }
       renderAll();
 
-      alert(`✅「${formData.name}」の契約登録が完了しました！\n\n【初年度お支払い総額（合計）】\n・税別合計: ¥${annualTotalTaxExcluded.toLocaleString()}\n・税込合計: ¥${annualTotalTaxIncluded.toLocaleString()}\n\n【内訳】\n・パネル導入: ${panelFee === 0 ? '無料 (¥0)' : `¥${panelFeeTax.toLocaleString()} (税込 / 請求書一括)`}\n${goodsEnabled ? `・グッズ発注: ¥${goodsAmountTax.toLocaleString()} (税込 / 請求書一括)\n` : ''}${snsEnabled ? `・PR動画制作: ${snsBillingType === '一括清算' ? '¥110,000 (税込 / 年払い一括)' : '¥132,000 (税込 / 11,000円×12ヶ月)'} (${snsBillingType})\n` : ''}`);
+      alert(`✅「${formData.name}」の契約登録が完了しました！\n\n【初年度お支払い総額（合計）】\n・税込合計: ¥${annualTotalTaxIncluded.toLocaleString()}（税別 ¥${annualTotalTaxExcluded.toLocaleString()}）\n\n【内訳】\n・パネル導入: ${panelFeeTax === 0 ? '無料 (¥0)' : `¥${panelFeeTax.toLocaleString()} (税込 / ${panelPaymentMethod})`}\n${goodsEnabled ? `・グッズ発注: ¥${goodsAmountTax.toLocaleString()} (税込 / 請求書一括)\n` : ''}${snsEnabled ? `・PR動画制作: ${snsBillingType === '一括清算' ? `¥${snsAnnualTax.toLocaleString()} (税込 / 年払い一括)` : `¥${snsAnnualTax.toLocaleString()} (税込 / 月額¥${monthlyFeeTax.toLocaleString()}×12ヶ月・翌月開始)`} (${snsPaymentMethod})\n` : ''}`);
     }
     const button = document.getElementById("btn-submit-company");
     formCompany.addEventListener("submit", async event => {
@@ -2405,24 +2454,27 @@ function renderCompanies() {
   tableBody.innerHTML = filtered.map(c => {
     const statusClass = c.status === "契約中" ? "status-active" : "status-pending";
     
-    // Format Services & Payment Badges
+    // Format Services & Payment Badges (既存登録企業の保存済み金額をそのまま表示)
     let serviceHtml = `<div style="display: flex; flex-direction: column; gap: 4px;">`;
+    const panelPayShort = c.panelPaymentMethod === "現金支払い" ? "現金" : "振込";
     if (c.panelFee === 0 || c.panelFeeTax === 0) {
         serviceHtml += `<div><span class="billing-badge invoice" style="background:#e6f4ea; color:#137333; border-color:#ceead6;">🪧 パネル設置 (無料・¥0)</span></div>`;
       } else {
         const pTax = typeof c.panelFeeTax === "number" ? c.panelFeeTax : (c.panelFee ? Math.round(c.panelFee * 1.1) : 165000);
-        serviceHtml += `<div><span class="billing-badge invoice">🪧 パネル導入 (税込¥${pTax.toLocaleString()})</span></div>`;
+        serviceHtml += `<div><span class="billing-badge invoice">🪧 パネル導入 (税込¥${pTax.toLocaleString()} / ${panelPayShort})</span></div>`;
       }
     if (c.goodsEnabled) {
       serviceHtml += `<div><span class="billing-badge invoice">🛍️ グッズ発注 (税込¥${(c.goodsAmountTax || 55000).toLocaleString()})</span></div>`;
     }
     if (c.snsEnabled) {
+      const savedSnsMonthlyTax = typeof c.monthlyFeeTax === "number" && c.monthlyFeeTax > 0 ? c.monthlyFeeTax : 11000;
+      const savedSnsAnnualTax = typeof c.snsAnnualTax === "number" && c.snsAnnualTax > 0 ? c.snsAnnualTax : (c.snsBillingType === "一括清算" ? 110000 : savedSnsMonthlyTax * 12);
       if (c.snsBillingType === "一括清算") {
-        serviceHtml += `<div><span class="billing-badge invoice">🎬 PR動画 (年払い一括 税込¥110,000)</span></div>`;
+        serviceHtml += `<div><span class="billing-badge invoice">🎬 PR動画 (年払い一括 税込¥${savedSnsAnnualTax.toLocaleString()})</span></div>`;
       } else if (c.snsPaymentMethod === "クレジットカード毎月決済") {
-        serviceHtml += `<div><span class="billing-badge credit">🎬 PR動画 (毎月クレカ 税込¥11,000/月)</span></div>`;
+        serviceHtml += `<div><span class="billing-badge credit">🎬 PR動画 (毎月クレカ 税込¥${savedSnsMonthlyTax.toLocaleString()}/月)</span></div>`;
       } else {
-        serviceHtml += `<div><span class="billing-badge bank">🎬 PR動画 (毎月口座振替 税込¥11,000/月)</span></div>`;
+        serviceHtml += `<div><span class="billing-badge bank">🎬 PR動画 (毎月口座振替 税込¥${savedSnsMonthlyTax.toLocaleString()}/月)</span></div>`;
       }
     }
     serviceHtml += `</div>`;
@@ -2620,8 +2672,21 @@ function editCompany(id) {
   }
   if (panelTypeInput) panelTypeInput.value = c.panelType || "等身大パネル";
   document.getElementById("form-company-panel-location").value = c.panelLocation || "";
-  const savedPanelFee = (c.panelFee !== undefined && c.panelFee !== null && c.panelFee !== "") ? Number(c.panelFee) : 150000;
-  document.getElementById("form-company-panel-fee").value = isNaN(savedPanelFee) ? 150000 : savedPanelFee;
+  // 既存登録企業のパネル金額（税込）をそのまま維持
+  const savedPanelFeeTax = (c.panelFeeTax !== undefined && c.panelFeeTax !== null && c.panelFeeTax !== "")
+    ? Number(c.panelFeeTax)
+    : ((c.panelFee !== undefined && c.panelFee !== null && c.panelFee !== "") ? Math.round(Number(c.panelFee) * 1.1) : 165000);
+  document.getElementById("form-company-panel-fee").value = isNaN(savedPanelFeeTax) ? 165000 : savedPanelFeeTax;
+
+  // パネル支払い方法（請求書払い（銀行振込） / 現金支払い）を復元
+  const savedPanelPay = c.panelPaymentMethod || "請求書払い（銀行振込）";
+  const panelPayCash = document.getElementById("panel-pay-cash");
+  const panelPayInv = document.getElementById("panel-pay-invoice");
+  if (savedPanelPay === "現金支払い" && panelPayCash) {
+    panelPayCash.checked = true;
+  } else if (panelPayInv) {
+    panelPayInv.checked = true;
+  }
 
   // Goods
   const goodsCheckbox = document.getElementById("form-company-goods-enabled");
@@ -2639,27 +2704,85 @@ function editCompany(id) {
     document.querySelector(".goods-item-check")?.dispatchEvent(new Event("change"));
   }
 
-  // SNS
+  // SNS（既存登録企業の保存済み契約金額をそのまま維持する）
   const snsCheckbox = document.getElementById("form-company-sns-enabled");
   const snsDetails = document.getElementById("sns-plan-details");
+  const legacyCard = document.getElementById("sns-legacy-card");
+  const annualCard = document.getElementById("sns-annual-card");
+  const snsMonthlyMethodBox = document.getElementById("sns-monthly-payment-method");
+  window.__editingLegacySns = null;
+  if (legacyCard) legacyCard.style.display = "none";
+  if (annualCard) annualCard.style.display = "none";
+
   if (snsCheckbox) {
     snsCheckbox.checked = !!c.snsEnabled;
     if (snsDetails) snsDetails.style.display = c.snsEnabled ? "block" : "none";
-    if (c.snsBillingType === "一括清算") {
-      const annRadio = document.getElementById("sns-type-annual");
-      if (annRadio) annRadio.checked = true;
-    } else {
-      const monRadio = document.getElementById("sns-type-monthly");
-      if (monRadio) monRadio.checked = true;
+
+    // 既存企業の保存済みSNS支払方法を復元
+    if (c.snsPaymentMethod) {
+      const payRadio = document.querySelector(`input[name='form-company-sns-pay-method'][value='${c.snsPaymentMethod}']`);
+      if (payRadio) payRadio.checked = true;
+    }
+
+    if (c.snsEnabled) {
+      const savedBillingType = c.snsBillingType || "毎月課金";
+      const savedMonthlyTax = typeof c.monthlyFeeTax === "number" && c.monthlyFeeTax > 0
+        ? c.monthlyFeeTax
+        : (savedBillingType === "一括清算" ? 0 : 11000);
+      const savedMonthlyFee = typeof c.monthlyFee === "number" && c.monthlyFee > 0
+        ? c.monthlyFee
+        : Math.round(savedMonthlyTax / 1.1);
+      const savedAnnualTax = typeof c.snsAnnualTax === "number" && c.snsAnnualTax > 0
+        ? c.snsAnnualTax
+        : (savedBillingType === "一括清算" ? 110000 : savedMonthlyTax * 12);
+      const savedAnnualFee = typeof c.snsAnnualFee === "number" && c.snsAnnualFee > 0
+        ? c.snsAnnualFee
+        : Math.round(savedAnnualTax / 1.1);
+
+      const isNewCampaignPrice = savedBillingType !== "一括清算" && savedMonthlyTax === 22000 && savedAnnualTax === 264000;
+      if (!isNewCampaignPrice) {
+        // 旧料金で登録済みの企業：そのままの金額を維持するカードを表示・選択
+        window.__editingLegacySns = {
+          snsBillingType: savedBillingType,
+          monthlyFee: savedMonthlyFee,
+          monthlyFeeTax: savedMonthlyTax,
+          snsAnnualFee: savedAnnualFee,
+          snsAnnualTax: savedAnnualTax,
+          snsPaymentMethod: c.snsPaymentMethod || ""
+        };
+        if (legacyCard) {
+          legacyCard.style.display = "flex";
+          const lTitle = document.getElementById("sns-legacy-title");
+          const lBadge = document.getElementById("sns-legacy-badge");
+          const lDesc = document.getElementById("sns-legacy-desc");
+          if (savedBillingType === "一括清算") {
+            if (lTitle) lTitle.textContent = "登録済み契約金額をそのまま維持（年間一括）";
+            if (lBadge) lBadge.textContent = `年間税込 ¥${savedAnnualTax.toLocaleString()}`;
+            if (lDesc) lDesc.textContent = `登録時の年間一括契約金額（税込 ¥${savedAnnualTax.toLocaleString()}）をそのまま保持します。`;
+          } else {
+            if (lTitle) lTitle.textContent = "登録済み契約金額をそのまま維持（毎月課金）";
+            if (lBadge) lBadge.textContent = `月額税込 ¥${savedMonthlyTax.toLocaleString()}`;
+            if (lDesc) lDesc.textContent = `登録時の契約金額（月額税込 ¥${savedMonthlyTax.toLocaleString()} × 12ヶ月 ＝ 税込 ¥${savedAnnualTax.toLocaleString()}）をそのまま保持します。`;
+          }
+        }
+        const legRadio = document.getElementById("sns-type-legacy");
+        if (legRadio) legRadio.checked = true;
+        if (snsMonthlyMethodBox) snsMonthlyMethodBox.style.display = savedBillingType === "一括清算" ? "none" : "block";
+      } else {
+        const monRadio = document.getElementById("sns-type-monthly");
+        if (monRadio) monRadio.checked = true;
+        if (snsMonthlyMethodBox) snsMonthlyMethodBox.style.display = "block";
+      }
     }
   }
 
   document.getElementById("form-company-status").value = c.status;
   document.getElementById("form-company-start-date").value = c.startDate || "";
 
-  // Trigger real-time calculation in modal
-  const panelFeeInput = document.getElementById("form-company-panel-fee");
-  if (panelFeeInput) panelFeeInput.dispatchEvent(new Event("input"));
+  // Trigger real-time calculation in modal without overwriting panelType
+  if (typeof window.updateModalBillingSummary === "function") {
+    window.updateModalBillingSummary();
+  }
 
   document.getElementById("modal-company-title").textContent = `提携情報・契約編集: ${c.name}`;
   const modalCompanyEl = document.getElementById("modal-company");
@@ -2705,11 +2828,18 @@ function renderSales() {
   }
 
   salesTableBody.innerHTML = store.data.companies.map(c => {
-    let breakdown = `パネル (税込¥${(c.panelFeeTax || 165000).toLocaleString()})`;
-    if (c.goodsEnabled) breakdown += `<br>+ グッズ (税込¥${(c.goodsAmountTax || 55000).toLocaleString()})`;
-    if (c.snsEnabled) breakdown += `<br>+ PR動画 (${c.snsBillingType === '一括清算' ? '年間一括税込¥110,000' : '年間税込¥132,000'})`;
+    const pFeeTax = c.panelFeeTax !== undefined ? c.panelFeeTax : (c.panelFee !== undefined ? Math.round(c.panelFee * 1.1) : 165000);
+    const pFee = c.panelFee !== undefined ? c.panelFee : Math.round(pFeeTax / 1.1);
+    const savedSnsAnnualTax = typeof c.snsAnnualTax === "number" && c.snsAnnualTax > 0
+      ? c.snsAnnualTax
+      : (c.snsBillingType === "一括清算" ? 110000 : ((c.monthlyFeeTax || 11000) * 12));
 
-    let payMethodDisplay = `<span class="billing-badge invoice">パネル: 請求書一括</span>`;
+    let breakdown = `パネル (税込¥${pFeeTax.toLocaleString()})`;
+    if (c.goodsEnabled) breakdown += `<br>+ グッズ (税込¥${(c.goodsAmountTax || 55000).toLocaleString()})`;
+    if (c.snsEnabled) breakdown += `<br>+ PR動画 (${c.snsBillingType === '一括清算' ? `年間一括税込¥${savedSnsAnnualTax.toLocaleString()}` : `年間税込¥${savedSnsAnnualTax.toLocaleString()}`})`;
+
+    const panelPayText = c.panelPaymentMethod === "現金支払い" ? "現金支払い" : "請求書振込";
+    let payMethodDisplay = `<span class="billing-badge invoice">パネル: ${panelPayText}</span>`;
     if (c.goodsEnabled) {
       payMethodDisplay += `<br><span class="billing-badge invoice" style="margin-top:2px;">グッズ: 請求書一括</span>`;
     }
@@ -2721,9 +2851,6 @@ function renderSales() {
         payMethodDisplay += `<br><span class="billing-badge ${badgeClass}" style="margin-top:2px;">PR動画: ${c.snsPaymentMethod}</span>`;
       }
     }
-
-    const pFeeTax = c.panelFeeTax !== undefined ? c.panelFeeTax : (c.panelFee !== undefined ? Math.round(c.panelFee * 1.1) : 165000);
-    const pFee = c.panelFee !== undefined ? c.panelFee : Math.round(pFeeTax / 1.1);
 
     const initialTotalTax = pFeeTax + (c.goodsEnabled ? (c.goodsAmountTax || 55000) : 0);
     const totalTaxIncluded = c.totalAmountTax || (c.totalAmount ? Math.round(c.totalAmount * 1.1) : 297000);
@@ -2738,7 +2865,7 @@ function renderSales() {
           <br><small style="color: #888;">税別 ¥${(pFee + (c.goodsEnabled ? (c.goodsAmount || 50000) : 0)).toLocaleString()}</small>
         </td>
         <td>
-          ${c.monthlyFeeTax ? `<strong style="color: #0284c7;">¥${c.monthlyFeeTax.toLocaleString()}</strong>/月 <small style="color:#666;">(税込)</small><br><small style="color: #888;">税別 ¥${c.monthlyFee.toLocaleString()}/月</small>` : (c.snsEnabled ? `一括年払済 (税込¥110,000)` : `未契約`)}
+          ${c.monthlyFeeTax ? `<strong style="color: #0284c7;">¥${c.monthlyFeeTax.toLocaleString()}</strong>/月 <small style="color:#666;">(税込)</small><br><small style="color: #888;">税別 ¥${(c.monthlyFee || Math.round(c.monthlyFeeTax / 1.1)).toLocaleString()}/月</small>` : (c.snsEnabled ? `一括年払済 (税込¥${savedSnsAnnualTax.toLocaleString()})` : `未契約`)}
         </td>
         <td>${payMethodDisplay}</td>
         <td>

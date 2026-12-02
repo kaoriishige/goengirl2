@@ -2258,7 +2258,7 @@
           <div class="form-section highlight">
             <div class="form-section-header">
               <span class="form-section-title">🪧 ① パネル導入・設置登録（全項目必須）</span>
-              <span class="billing-badge invoice">清算: 請求書で一括清算</span>
+              <span class="billing-badge invoice" id="panel-billing-badge">清算: 請求書（振込）または現金支払い</span>
             </div>
             
             <!-- 1行目: キャラクター名 & 設置場所 -->
@@ -2280,34 +2280,61 @@
               <div class="form-group" style="margin-bottom: 0;">
                 <label for="form-company-panel">パネル形態・仕様 <span style="color:red;">*</span></label>
                 <select id="form-company-panel" style="font-weight: 600; color: #172b4d;">
-                  <option value="等身大パネル">等身大パネル（税別 ¥150,000）</option>
-                  <option value="SDパネル">SDパネル（税別 ¥110,000）</option>
-                  <option value="無料・特別設置">無料・特別設置（税別 ¥0）</option>
+                  <option value="等身大パネル">等身大パネル（税込 ¥60,000 / 定価¥165,000 約60%OFF）</option>
+                  <option value="SDパネル">SDパネル（税込 ¥45,000 / 定価¥121,000 約60%OFF）</option>
+                  <option value="無料・特別設置">無料・特別設置（税込 ¥0）</option>
                   <option value="カスタム金額">カスタム金額（手動入力）</option>
                 </select>
                 <small class="company-field-error" id="err-form-company-panel" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
-                <small style="display:block; margin-top:4px; color:#666;">仕様選択で右の金額が自動連動します。</small>
+                <small style="display:block; margin-top:4px; color:#666;">仕様選択で右の金額が自動連動します（既存登録企業の金額はそのまま維持）。</small>
               </div>
 
               <div class="form-group" style="margin-bottom: 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                  <label for="form-company-panel-fee" style="margin-bottom: 0; font-weight: 700;">初期パネル導入費 (税別) <span style="color:red;">*</span></label>
+                  <label for="form-company-panel-fee" style="margin-bottom: 0; font-weight: 700;">初期パネル導入費 (税込) <span style="color:red;">*</span></label>
                   <span style="font-size: 11px; color: #0284c7; font-weight: 700;">※0円（無料）入力可</span>
                 </div>
                 <div style="display: flex; gap: 6px; align-items: center;">
                   <div style="position: relative; flex: 1;">
                     <span style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #64748b; font-weight: 700; pointer-events: none;">¥</span>
-                    <input type="number" id="form-company-panel-fee" value="150000" min="0" step="1000" placeholder="0" style="padding-left: 24px; background: #fff; font-weight: 700; color: #172b4d; font-size: 15px; width: 100%;">
+                    <input type="number" id="form-company-panel-fee" value="60000" min="0" step="1000" placeholder="0" style="padding-left: 24px; background: #fff; font-weight: 700; color: #172b4d; font-size: 15px; width: 100%;">
                   </div>
                   <button type="button" id="btn-set-panel-free" class="btn btn-sm" style="white-space: nowrap; font-size: 11px; padding: 7px 10px; background: #e6f4ea; color: #137333; border: 1px solid #ceead6; border-radius: 4px; font-weight: 700; cursor: pointer;">0円(無料)</button>
                 </div>
                 <small class="company-field-error" id="err-form-company-panel-fee" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
                 <div style="display: flex; gap: 4px; margin-top: 5px; align-items: center; flex-wrap: wrap;">
                   <small style="color:#666; font-size: 11px;">金額ボタン:</small>
-                  <button type="button" class="btn-quick-panel-fee" data-fee="150000" data-panel="等身大パネル" style="font-size: 10px; padding: 2px 7px; background: #fff; border: 1px solid #cbd5e1; border-radius: 3px; cursor: pointer;">15万(等身大)</button>
-                  <button type="button" class="btn-quick-panel-fee" data-fee="110000" data-panel="SDパネル" style="font-size: 10px; padding: 2px 7px; background: #fff; border: 1px solid #cbd5e1; border-radius: 3px; cursor: pointer;">11万(SD)</button>
+                  <button type="button" class="btn-quick-panel-fee" data-fee="60000" data-panel="等身大パネル" style="font-size: 10px; padding: 2px 7px; background: #fff; border: 1px solid #cbd5e1; border-radius: 3px; cursor: pointer;">6万(等身大)</button>
+                  <button type="button" class="btn-quick-panel-fee" data-fee="45000" data-panel="SDパネル" style="font-size: 10px; padding: 2px 7px; background: #fff; border: 1px solid #cbd5e1; border-radius: 3px; cursor: pointer;">4.5万(SD)</button>
                   <button type="button" class="btn-quick-panel-fee" data-fee="0" data-panel="無料・特別設置" style="font-size: 10px; padding: 2px 7px; background: #e6f4ea; border: 1px solid #ceead6; color: #137333; border-radius: 3px; cursor: pointer; font-weight: 700;">0円(無料)</button>
                 </div>
+              </div>
+            </div>
+
+            <!-- 2.5行目: パネルのお支払い方法（請求書振込 / 現金支払い） -->
+            <div style="padding: 10px 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 12px;">
+              <label style="font-size: 12px; font-weight: 700; color: #333; margin-bottom: 6px; display: block;">パネル初期費用のお支払い方法：</label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <label class="radio-card" style="margin-bottom: 0;">
+                  <input type="radio" name="form-company-panel-pay-method" id="panel-pay-invoice" value="請求書払い（銀行振込）" checked>
+                  <div class="radio-card-content">
+                    <div class="radio-card-title">
+                      <span>📄 請求書払い（銀行振込）</span>
+                      <span class="billing-badge invoice">振込</span>
+                    </div>
+                    <div class="radio-card-desc" style="font-size: 11px;">請求書を発行し、銀行振込にてお支払い</div>
+                  </div>
+                </label>
+                <label class="radio-card" style="margin-bottom: 0;">
+                  <input type="radio" name="form-company-panel-pay-method" id="panel-pay-cash" value="現金支払い">
+                  <div class="radio-card-content">
+                    <div class="radio-card-title">
+                      <span>💴 現金支払い</span>
+                      <span class="billing-badge" style="background: #dcfce7; color: #166534;">現金</span>
+                    </div>
+                    <div class="radio-card-desc" style="font-size: 11px;">現金にてお支払い（領収書発行）</div>
+                  </div>
+                </label>
               </div>
             </div>
 
@@ -2478,33 +2505,44 @@
             <div id="sns-plan-details" style="margin-top: 10px; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;">
               <label style="font-size: 12px; font-weight: 700; color: #333; margin-bottom: 8px; display: block;">課金・清算方式の選択：</label>
               <div class="radio-group" style="margin-bottom: 12px;">
-                <!-- 選択肢1: 一括清算 -->
-                <label class="radio-card">
-                  <input type="radio" name="form-company-sns-billing-type" value="一括清算" id="sns-type-annual">
+                <!-- 既存登録企業用の旧金額維持カード（新規登録時は非表示・既存企業の編集時のみ自動表示） -->
+                <label class="radio-card" id="sns-legacy-card" style="display: none; background: #fefce8; border-color: #facc15;">
+                  <input type="radio" name="form-company-sns-billing-type" value="既存契約金額維持" id="sns-type-legacy">
                   <div class="radio-card-content">
                     <div class="radio-card-title">
-                      <span>年間一括清算（年払い）</span>
-                      <span class="billing-badge invoice">請求書一括清算</span>
+                      <span id="sns-legacy-title">登録済み契約金額をそのまま維持</span>
+                      <span class="billing-badge" id="sns-legacy-badge" style="background: #fef08a; color: #854d0e;">既存契約</span>
                     </div>
-                    <div class="radio-card-desc">年間PR動画制作費を一括で請求書清算（¥100,000 / 年 税別 / 税込110,000円 ※年払い一括割引）</div>
+                    <div class="radio-card-desc" id="sns-legacy-desc">登録時の契約金額をそのまま保持します。</div>
                   </div>
                 </label>
-                <!-- 選択肢2: 毎月課金 -->
+                <!-- 選択肢1: 新キャンペーン月額パッケージ（デフォルト） -->
                 <label class="radio-card">
                   <input type="radio" name="form-company-sns-billing-type" value="毎月課金" id="sns-type-monthly" checked>
                   <div class="radio-card-content">
                     <div class="radio-card-title">
-                      <span>毎月課金（月額サブスクリプション）</span>
-                      <span class="billing-badge" style="background: #e0f2fe; color: #0369a1;">月額 10,000円 (税別)</span>
+                      <span>月額パッケージ（50%OFF / グッズ・動画月4本・アプリ導入込み）</span>
+                      <span class="billing-badge" style="background: #e0f2fe; color: #0369a1;">月額 22,000円 (税込)</span>
                     </div>
-                    <div class="radio-card-desc">月額10,000円 (税別 / 税込11,000円) で毎月自動決済（年間132,000円 税込）</div>
+                    <div class="radio-card-desc">通常月額44,000円→50%OFF。月額22,000円（税込）×12ヶ月＝264,000円（税込）。<strong>初期費用支払いの翌月から</strong>口座引き落とし または クレジットカード決済。</div>
+                  </div>
+                </label>
+                <!-- 選択肢2: 旧・年間一括清算（既存企業編集時のみ表示） -->
+                <label class="radio-card" id="sns-annual-card" style="display: none;">
+                  <input type="radio" name="form-company-sns-billing-type" value="一括清算" id="sns-type-annual">
+                  <div class="radio-card-content">
+                    <div class="radio-card-title">
+                      <span>年間一括清算（旧年払いプラン）</span>
+                      <span class="billing-badge invoice">請求書一括清算</span>
+                    </div>
+                    <div class="radio-card-desc">年間PR動画制作費を一括で請求書清算（税込110,000円 / 税別100,000円）</div>
                   </div>
                 </label>
               </div>
 
               <!-- 毎月課金時の決済方法 -->
               <div id="sns-monthly-payment-method" style="padding: 10px; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0;">
-                <label style="font-size: 12px; font-weight: 700; color: #333; margin-bottom: 6px; display: block;">毎月決済の支払方法：</label>
+                <label style="font-size: 12px; font-weight: 700; color: #333; margin-bottom: 6px; display: block;">毎月決済の支払方法（初期費用支払いの翌月から開始）：</label>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <label class="radio-card" style="margin-bottom: 0;">
                     <input type="radio" name="form-company-sns-pay-method" value="クレジットカード毎月決済" checked>
@@ -2513,7 +2551,7 @@
                         <span>💳 クレジットカード毎月決済</span>
                         <span class="billing-badge credit">カード自動決済</span>
                       </div>
-                      <div class="radio-card-desc" style="font-size: 11px;">毎月自動でカード決済</div>
+                      <div class="radio-card-desc" style="font-size: 11px;">初期費用支払いの翌月から毎月自動でカード決済</div>
                     </div>
                   </label>
                   <label class="radio-card" style="margin-bottom: 0;">
@@ -2523,7 +2561,7 @@
                         <span>🏦 銀行引き落とし決済</span>
                         <span class="billing-badge bank">口座振替</span>
                       </div>
-                      <div class="radio-card-desc" style="font-size: 11px;">ご指定口座から毎月自動引落</div>
+                      <div class="radio-card-desc" style="font-size: 11px;">初期費用支払いの翌月からご指定口座より自動引落</div>
                     </div>
                   </label>
                 </div>
@@ -2543,8 +2581,8 @@
               <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
                 <tbody>
                   <tr style="border-bottom: 1px solid #edf2f7;">
-                    <td style="padding: 6px 0; color: #555;" id="summary-panel-label">① 等身大パネル導入費 (請求書払い)</td>
-                    <td style="padding: 6px 0; text-align: right;" id="summary-panel-amount">税別 ¥150,000 <span style="font-weight: 700; color: #172b4d;">(税込 ¥165,000)</span></td>
+                    <td style="padding: 6px 0; color: #555;" id="summary-panel-label">① 等身大パネル導入費 (請求書払い（銀行振込）)</td>
+                    <td style="padding: 6px 0; text-align: right;" id="summary-panel-amount"><span style="font-weight: 700; color: #172b4d;">税込 ¥60,000</span></td>
                   </tr>
                   <tr style="border-bottom: 1px solid #edf2f7;" id="summary-goods-row">
                     <td style="padding: 6px 0; color: #555;">② 公式グッズ初回卸仕入れ (請求書払い)</td>
@@ -2552,12 +2590,12 @@
                   </tr>
                   <tr style="border-bottom: 1px solid #edf2f7;" id="summary-sns-row">
                     <td style="padding: 6px 0; color: #555;">③ SNSショート動画配信PR (12ヶ月分)</td>
-                    <td style="padding: 6px 0; text-align: right;" id="summary-sns-amount">税別 ¥120,000 <span style="font-weight: 700; color: #0284c7;">(税込 ¥132,000)</span></td>
+                    <td style="padding: 6px 0; text-align: right;" id="summary-sns-amount">月額22,000円×12ヶ月 = <span style="font-weight: 700; color: #0284c7;">税込 ¥264,000</span></td>
                   </tr>
                   <tr style="background: #f8fbff; font-weight: 700; font-size: 14px;">
                     <td style="padding: 10px 0; color: #0052cc;">初年度 お支払い総額（合計）</td>
                     <td style="padding: 10px 0; text-align: right; color: #0052cc;" id="summary-total-amount">
-                      税別 ¥270,000 <span style="font-size: 16px; color: #d9381e;">(税込 ¥297,000)</span>
+                      <span style="font-size: 16px; color: #d9381e;">税込 ¥324,000</span>
                     </td>
                   </tr>
                 </tbody>
