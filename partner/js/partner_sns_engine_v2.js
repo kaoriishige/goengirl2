@@ -43,23 +43,54 @@
       .replace(/'/g, "&#39;");
   }
 
+  function resolvePartnerToken() {
+    try {
+      const urlTok = new URLSearchParams(window.location.search).get("token");
+      if (urlTok && String(urlTok).trim()) return String(urlTok).trim();
+
+      const sessRaw = sessionStorage.getItem("goen_girl_partner_session");
+      if (sessRaw) {
+        try {
+          const sess = JSON.parse(sessRaw);
+          if (sess?.token && String(sess.token).trim()) return String(sess.token).trim();
+        } catch (_) {}
+      }
+
+      const storeRef = window.partnerStore || (typeof partnerStore !== "undefined" ? partnerStore : null);
+      const shop = storeRef?.getCurrentShop?.() || null;
+      if (shop?.info?.token && String(shop.info.token).trim()) {
+        return String(shop.info.token).trim();
+      }
+
+      const authTokV1 = localStorage.getItem("goen_partner_auth_token_v1");
+      if (authTokV1 && String(authTokV1).trim()) return String(authTokV1).trim();
+
+      const legacyTok = localStorage.getItem("goen_partner_token");
+      if (legacyTok && String(legacyTok).trim()) return String(legacyTok).trim();
+    } catch (_) {}
+    return "";
+  }
+
   function getAuthHeaders() {
-    const token =
-      localStorage.getItem("goen_partner_token") ||
-      new URLSearchParams(window.location.search).get("token") ||
-      "";
+    const token = resolvePartnerToken();
     const headers = { "Content-Type": "application/json" };
     if (token) headers["x-partner-token"] = token;
-    const adminShopId = new URLSearchParams(window.location.search).get("shopId") || "";
+    const storeRef = window.partnerStore || (typeof partnerStore !== "undefined" ? partnerStore : null);
+    const adminShopId =
+      new URLSearchParams(window.location.search).get("shopId") ||
+      storeRef?.currentShopId ||
+      "";
     if (adminShopId) headers["x-admin-shop-id"] = adminShopId;
     return headers;
   }
 
   async function callV2(action, payload = {}) {
+    const token = resolvePartnerToken();
     const res = await fetch(API_ENDPOINT, {
       method: "POST",
       headers: getAuthHeaders(),
-      body: JSON.stringify({ action, year: state.year, ...payload })
+      credentials: "same-origin",
+      body: JSON.stringify({ action, year: state.year, ...(token ? { token } : {}), ...payload })
     });
     const data = await res.json().catch(() => ({ ok: false, message: "応答JSON解析失敗" }));
     return { status: res.status, data };
@@ -342,6 +373,33 @@
                     ${p.replan_draft ? `<span style="background:#fce7f3;color:#9d174d;padding:2px 6px;border-radius:999px;font-weight:700;">再企画案あり</span>` : ""}
                   </div>
                   <div style="font-size:13px;font-weight:700;color:#0f172a;">${esc(p.title)}</div>
+                  <details class="v2-plan-detail" data-plan-id="${esc(p.plan_id)}" style="margin-top:6px;font-size:12px;color:#334155;">
+                    <summary style="cursor:pointer;color:#0369a1;font-weight:700;user-select:none;">企画詳細を表示（目的・40秒構成・画像4枚・セリフ等）</summary>
+                    <div style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:grid;gap:6px;line-height:1.55;">
+                      <div><strong>目的:</strong> ${esc(p.purpose || "-")}</div>
+                      <div><strong>ターゲット:</strong> ${esc(p.target_audience || "-")}</div>
+                      <div><strong>店舗の強み連携:</strong> ${esc(p.store_strength_link || "-")}</div>
+                      ${p.summary ? `<div><strong>企画概要:</strong> ${esc(p.summary)}</div>` : ""}
+                      <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:#475569;">
+                        <span><strong>主役テーマ:</strong> ${esc(p.primary_subject || "-")}</span>
+                        <span><strong>切り口:</strong> ${esc(p.angle_type || "-")}</span>
+                        <span><strong>視聴者価値:</strong> ${esc(p.viewer_value || "-")}</span>
+                        <span><strong>期待行動:</strong> ${esc(p.desired_action || "-")}</span>
+                      </div>
+                      <div><strong>40秒構成:</strong> ${esc(p.story_40s || "-")}</div>
+                      <div>
+                        <strong>画像4枚指示:</strong>
+                        <ol style="margin:4px 0 0 18px;padding:0;">
+                          ${(Array.isArray(p.images) && p.images.length > 0 ? p.images : ["-", "-", "-", "-"]).map((img) => `<li>${esc(img)}</li>`).join("")}
+                        </ol>
+                      </div>
+                      ${p.required_materials ? `<div><strong>必要素材:</strong> ${esc(p.required_materials)}</div>` : ""}
+                      <div><strong>ナレーション:</strong> ${esc(p.narration || "-")}</div>
+                      <div><strong>字幕:</strong> ${esc(p.subtitles || "-")}</div>
+                      <div><strong>キャプション:</strong> ${esc(p.caption || "-")}</div>
+                      <div><strong>ハッシュタグ:</strong> ${esc(p.hashtags || "-")}</div>
+                    </div>
+                  </details>
                 </div>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
                   <button type="button" class="btn btn-secondary v2-btn-protect" data-plan-id="${esc(p.plan_id)}" data-next="${p.is_protected ? "0" : "1"}" style="font-size:11px;padding:4px 8px;">${p.is_protected ? "保護解除" : "保護する"}</button>
@@ -632,9 +690,19 @@
     });
   }
 
-  async function init() {
+  let initRetryTimer = null;
+  async function init(attempt = 0) {
     const root = document.getElementById("sns-engine-v2-root");
-    if (!root) return;
+    if (!root || state.enabled) return;
+    const token = resolvePartnerToken();
+    const isAdminMode = sessionStorage.getItem("goen_partner_admin_mode") === "true";
+    if (!token && !isAdminMode) {
+      if (attempt < 8) {
+        clearTimeout(initRetryTimer);
+        initRetryTimer = setTimeout(() => init(attempt + 1), 500);
+      }
+      return;
+    }
     try {
       const res = await callV2("v2_status");
       if (res.status === 200 && res.data?.engine_v2_enabled) {
