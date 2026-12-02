@@ -55,13 +55,29 @@ export async function loadStyle(config, fetcher = fetch) {
     else if (layer.type === "line" && /transportation|road/.test(type) && !/rail|hatching/.test(layer.id)) {
       layer.paint["line-color"]=/casing/.test(layer.id)?theme.roadEdge:/path|track/.test(layer.id)?theme.path:theme.road;
     }
-    if (layer.type === "symbol" && layer.layout?.["text-field"])
+    if (layer.type === "symbol" && layer.layout?.["text-field"]) {
       layer.layout["text-field"] = [
         "coalesce",
         ["get", "name:ja"],
         ["get", "name"],
         ["get", "name:en"],
       ];
+      // 店舗・飲食店・病院・駅などのPOI名表記を標準ズーム（14.5〜16.5）でも豊富に見やすく表示する
+      if (layer["source-layer"] === "poi" || /^poi_/.test(String(layer.id || ""))) {
+        if (layer.id === "poi_r20") layer.minzoom = 14.5;
+        else if (layer.id === "poi_r7") layer.minzoom = 14.2;
+        else if (layer.id === "poi_r1") layer.minzoom = 13.5;
+        else if (layer.minzoom && layer.minzoom > 14.5) layer.minzoom = 14.5;
+        layer.layout["text-size"] = ["interpolate", ["linear"], ["zoom"], 14, 11, 16, 12.2, 18, 13.5];
+        layer.layout["text-padding"] = 1;
+        layer.layout["icon-padding"] = 1;
+        layer.layout["icon-optional"] = true;
+        layer.layout["text-optional"] = false;
+        layer.layout["text-max-width"] = 10;
+        layer.paint["text-halo-color"] = "#ffffff";
+        layer.paint["text-halo-width"] = 2.2;
+      }
+    }
   }
   style.light={anchor:"viewport",position:[1.3,210,45],color:"#fff8e7",intensity:0.3};
   return style;

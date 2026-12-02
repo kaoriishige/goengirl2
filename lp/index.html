@@ -1515,7 +1515,7 @@
                 <dd>
                   <span style="text-decoration: line-through; color: #6b7280;">動画制作費 通常価格 月額44,000円（税込）</span> → <strong style="color: #b01b4c; font-size: 1.15em;">月支払い 22,000円（税込）× 12ヶ月 ＝ 264,000円（税込）</strong> <span style="background: #fef2f2; color: #b01b4c; font-weight: 700; font-size: 12px; padding: 2px 6px; border-radius: 4px;">50%OFF</span><br>
                   <strong>含まれる内容：グッズ購入、キャラクター動画制作（月4本・年間48本）、アプリ導入（アプリ内広告費用）</strong><br>
-                  <small>※等身大パネル・SDパネル共通の月額パッケージです。</small>
+                  <small>※月額お支払いは、<strong>初期費用お支払いの翌月から</strong>口座引き落とし、またはクレジットカード決済となります（等身大パネル・SDパネル共通）。</small>
                 </dd>
               </div>
               <div class="plan-sub-row" style="border-top: none; padding-top: 4px;">
@@ -1611,17 +1611,20 @@
                 </div>
 
                 <div class="lp-sim-price-row">
-                  <span>月額お支払い <small>(50%OFF)</small></span>
+                  <span>月額お支払い <small>(50%OFF・翌月開始)</small></span>
                   <strong id="sim-res-initial-installment" style="font-size: 14px; color: #b01b4c;">月額22,000円×12ヶ月＝¥264,000</strong>
+                </div>
+                <div style="font-size: 11px; color: #4b5563; margin: -4px 0 8px; text-align: right;">
+                  ※初期費用お支払いの翌月から、口座引き落とし または クレジットカード決済
                 </div>
 
                 <div class="lp-sim-price-row primary-total">
-                  <span>初回お支払い額 <small>(初期費用＋初月月額)</small></span>
-                  <strong id="sim-res-first-pay">¥82,000</strong>
+                  <span>初回お支払い額 <small>(初期費用のみ)</small></span>
+                  <strong id="sim-res-first-pay">¥60,000</strong>
                 </div>
 
                 <div class="lp-sim-price-row">
-                  <span>2ヶ月目以降の月額費用</span>
+                  <span>翌月以降の月額費用 <small>(12ヶ月)</small></span>
                   <strong id="sim-res-monthly">¥22,000 / 月</strong>
                 </div>
 
@@ -2265,10 +2268,11 @@
         const goodsRetail = akData.retail + inData.retail;
 
         // 合計計算（すべて税込・初期100店舗キャンペーン価格）
+        // 月額は初期費用支払いの翌月から口座引き落としまたはクレジット決済のため、初回お支払い額は初期費用のみ
         const initialCost = pkgData.initial;
         const monthlyCost = pkgData.monthly;
         const annualMonthlyTotal = monthlyCost * pkgData.months;
-        const firstPay = initialCost + monthlyCost;
+        const firstPay = initialCost;
 
         const fmt = (n) => "¥" + Number(n).toLocaleString();
 

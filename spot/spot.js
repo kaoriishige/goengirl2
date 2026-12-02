@@ -1332,7 +1332,7 @@ async function submitInvitationRegistration(event) {
 
   const name = document.getElementById('reg-name').value.trim();
   const address = document.getElementById('reg-address').value.trim();
-  const category = document.getElementById('reg-category').value.trim();
+  const category = document.getElementById('reg-category')?.value.trim() || '提携・紹介店舗';
   let experience = document.getElementById('reg-experience')?.value.trim() || '';
   const official_url = extractCleanUrl(document.getElementById('reg-official-url')?.value);
   const google_maps_url = extractCleanUrl(document.getElementById('reg-google-maps-url')?.value);
@@ -1365,12 +1365,12 @@ async function submitInvitationRegistration(event) {
 
   const url_consent = document.getElementById('reg-url-consent')?.checked;
   const contact_person_name = document.getElementById('reg-contact-name').value.trim();
-  const contact_person_role = document.getElementById('reg-contact-role').value.trim();
+  const contact_person_role = document.getElementById('reg-contact-role')?.value.trim() || '';
   const contact_email = document.getElementById('reg-contact-email').value.trim();
   const contact_phone = document.getElementById('reg-contact-phone')?.value.trim() || '';
 
-  if (!name || !address || !category || !contact_person_name || !contact_person_role || !contact_email || !contact_phone) {
-    alert('必須項目（店舗名、所在地、業種、ご担当者名、役職、メールアドレス、電話番号）をすべて入力してください。');
+  if (!name || !address || !contact_person_name || !contact_email) {
+    alert('必須項目（施設・店舗名、所在地、ご担当者名、メールアドレス）をご入力ください。');
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = originalBtnHtml;
@@ -1567,11 +1567,10 @@ async function submitInvitationRegistration(event) {
   }
 
   const entrancePortraitFile = document.getElementById('reg-map-entrance-portrait')?.files[0];
-  if (!entrancePortraitFile) throw new Error('縦長の正面入口写真（推奨900×1600px）を選択してください。');
-  const mapEntrancePortrait = await window.prepareMapEntrancePhoto(entrancePortraitFile, { portrait: true });
+  // 縦長の正面入口写真は任意（動画完成後の後日登録も可）
+  const mapEntrancePortrait = entrancePortraitFile ? await window.prepareMapEntrancePhoto(entrancePortraitFile, { portrait: true }) : null;
   const entranceFile = document.getElementById('reg-map-entrance')?.files[0];
-  if (!entranceFile) throw new Error('横長の正面入口写真（推奨1600×1200px）を選択してください。');
-  const mapEntrance = await window.prepareMapEntrancePhoto(entranceFile);
+  const mapEntrance = entranceFile ? await window.prepareMapEntrancePhoto(entranceFile) : null;
   const mapDescription = document.getElementById('reg-map-description')?.value.trim() || '';
   const finalAssets = mergedAssets;
   const video1Wish = mergedPlans.find(p => p.video_index === 1)?.wish || '';

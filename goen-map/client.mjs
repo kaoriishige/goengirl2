@@ -34,6 +34,16 @@ export function image(src, alt, className = "") {
   return img;
 }
 export const storeLink = (id) => "store.html?id=" + encodeURIComponent(id);
+const MOBILE_STORE_IDS = new Set(["C005", "C006"]);
+const MOBILE_STORE_NAME_RE = /那須らいず|那須ライズ|那須山千春/;
+export function isMobileStore(store) {
+  if (!store) return false;
+  if (store.isMobileStore === true || store.hideFromMap === true) return true;
+  if (MOBILE_STORE_IDS.has(String(store.storeId || ""))) return true;
+  const name = String(store.name || "");
+  const category = String(store.category || "");
+  return MOBILE_STORE_NAME_RE.test(name) || category.includes("移動店舗");
+}
 export function pointsLabel(store) {
   return store.storeType === "panel"
     ? "初回300P・その後は各店舗1日1回100P"

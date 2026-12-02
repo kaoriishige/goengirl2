@@ -1,11 +1,12 @@
 import {addColorfulBuildings} from "./colorful-buildings.mjs";
+import {initStorybook3DMap} from "./storybook-3d-layer.mjs?v=20261122z";
 import { createWalker } from "./walker.mjs";
 import { citiesFor, findAddress } from "./locations.mjs";
-import { addIllustratedLandscape } from "./illustration.mjs";
-import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers, facilityIcon, loadPinIcons, pinIconUrls } from "./landmarks.mjs";
+import { addIllustratedLandscape } from "./illustration.mjs?v=20261122w";
+import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers, facilityIcon, loadPinIcons, pinIconUrls } from "./landmarks.mjs?v=20261122z";
 import { config, regions } from "./config.js";
-import { loadStyle } from "./provider.mjs";
-import { api, el, image, storeLink, pointsLabel } from "./client.mjs";
+import { loadStyle } from "./provider.mjs?v=20261122z";
+import { api, el, image, storeLink, pointsLabel, isMobileStore } from "./client.mjs?v=20261122y";
 const $ = (s) => document.querySelector(s),
   status = $("#status");
 export let map;
@@ -114,18 +115,39 @@ async function startStoreRoute(store, mode) {
   }
 }
 
+function focusMapOnStore(store, zoom = 16.5) {
+  if (!map || !store || !Number.isFinite(store.latitude) || !Number.isFinite(store.longitude)) return;
+  map.resize();
+  const previewOpen = !$("#store-preview")?.hidden;
+  const bottomPad = previewOpen ? Math.min(360, Math.round(window.innerHeight * 0.45)) : 40;
+  map.flyTo({
+    center: [store.longitude, store.latitude],
+    zoom,
+    padding: { top: 64, bottom: bottomPad, left: 20, right: 20 },
+    essential: true,
+  });
+}
+
 function preview(store) {
+  setMapFullscreen(true);
+  const mobile = isMobileStore(store);
   const box = $("#store-preview");
   box.replaceChildren();
-  const close = el("button", "閉じる");
+  const close = el("button", "🗺️ マップに戻る", { type: "button" });
   close.style.float = "right";
-  close.onclick = () => (box.hidden = true);
+  close.onclick = () => {
+    box.hidden = true;
+    if (!mobile) focusMapOnStore(store, 16);
+  };
   box.append(
     close,
     el("span", store.storeType === "panel" ? "ご縁ガール設置店" : "紹介店", {
       class: "badge " + store.storeType,
     }),
   );
+  if (mobile) {
+    box.append(el("span", "移動店舗", { class: "badge mobile-store" }));
+  }
   if (store.characterIconUrl)
     box.append(
       image(
@@ -139,7 +161,7 @@ function preview(store) {
     box.append(image(store.mainImageUrl, store.name + "の写真"));
   box.append(
     el("p", store.description.slice(0, 110)),
-    el("small", store.category + " ｜ " + store.address),
+    el("small", [store.category, mobile ? "移動店舗（地図非掲載）" : "", store.address].filter(Boolean).join(" ｜ ")),
     el("p", pointsLabel(store)),
   );
   box.append(
@@ -148,22 +170,16 @@ function preview(store) {
       class: "button",
     }),
   );
-  if (Number.isFinite(store.latitude) && Number.isFinite(store.longitude)) {
-    const directions = new URL("https://www.google.com/maps/dir/");
-    directions.search = new URLSearchParams({
-      api: "1",
-      destination: store.latitude + "," + store.longitude,
-      dir_action: "navigate",
-    });
+  if (!mobile && Number.isFinite(store.latitude) && Number.isFinite(store.longitude)) {
     for (const [mode, label] of [["walking", "徒歩ルート"], ["driving", "車ルート"]]) {
       const button = el("button", label, { type: "button" });
-      button.onclick = () => startStoreRoute(store, mode);
+      button.onclick = () => {
+        box.hidden = true;
+        startStoreRoute(store, mode);
+      };
       box.append(button);
     }
     box.append(el("small", "ルート検索時に現在地と目的地の座標をOpenRouteServiceへ送信します。"));
-    box.append(el("a", "Google マップでナビ", {
-      href: directions.href, target: "_blank", rel: "noopener", class: "button",
-    }));
   }
   const check = el("a", "チェックイン", {
     href: storeLink(store.storeId) + "#checkin",
@@ -233,19 +249,21 @@ $("#municipality").onchange=()=>{
 new ResizeObserver(()=>{const box=$(".search-panel").getBoundingClientRect();$(".store-list").style.top=(box.bottom+10)+"px";}).observe($(".search-panel"));
 function updateStoreMarkers() {
   if (!sourceReady) return;
-  const useMarkers = map.getZoom() > 13 || filtered.length === 1;
+  const mapFiltered = filtered.filter((s) => !isMobileStore(s));
+  const useMarkers = map.getZoom() > 13 || mapFiltered.length === 1;
   const bounds = map.getBounds();
   const visible = new Set();
-  if (useMarkers) for (const store of filtered) {
+  if (useMarkers) for (const store of mapFiltered) {
     const coordinates = [store.longitude, store.latitude];
-    if (filtered.length !== 1 && !bounds.contains(coordinates)) continue;
+    if (mapFiltered.length !== 1 && !bounds.contains(coordinates)) continue;
     visible.add(store.storeId);
-    if (storeMarkers.has(store.storeId)) continue;
+    if (storeMarkers.has(store.storeId)) {
+      storeMarkers.get(store.storeId).setLngLat(coordinates);
+      continue;
+    }
     const panel = store.storeType === "panel";
-    const link = el("a", undefined, { href: storeLink(store.storeId), "aria-label": store.name });
+    const link = el("a", undefined, { href: storeLink(store.storeId), "aria-label": store.name, class: "store-pin-marker " + (panel ? "is-panel" : "is-referral") });
     link.title = store.name;
-    link.style.display = "block";
-    link.style.zIndex = "2";
     const icon = el("img", undefined, {
       src: panel ? pinIconUrls.panel : pinIconUrls.shop,
       alt: panel ? "設置店" : "紹介店",
@@ -255,7 +273,8 @@ function updateStoreMarkers() {
     icon.style.display = "block";
     icon.style.width = icon.style.height = panel ? "58px" : "50px";
     icon.style.objectFit = "contain";
-    link.append(icon);
+    const nameLabel = el("span", store.name, { class: "store-pin-label" });
+    link.append(icon, nameLabel);
     const marker = new maplibregl.Marker({ element: link, anchor: "bottom" }).setLngLat(coordinates).addTo(map);
     storeMarkers.set(store.storeId, marker);
   }
@@ -288,15 +307,16 @@ function filter() {
   municipalResults.replaceChildren();
   if (municipality) {
     for (const store of filtered) {
-      const button = el("button", store.name, { type: "button" });
-      button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + " ｜ " + store.address));
+      const mobile = isMobileStore(store);
+      const button = el("button", store.name + (mobile ? "（移動店舗）" : ""), { type: "button" });
+      button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + (mobile ? " ｜ 移動店舗" : "") + " ｜ " + store.address));
       button.addEventListener("click", () => {
         following = false;
         setGpsState("タップして現在地へ");
         lookupVersion++;
         addressController?.abort();
-        map?.flyTo({ center: [store.longitude, store.latitude], zoom: 17 });
         preview(store);
+        if (!mobile) setTimeout(() => focusMapOnStore(store, 17), 90);
       });
       municipalResults.append(button);
     }
@@ -305,17 +325,19 @@ function filter() {
   $("#result-count").textContent = "スポット一覧（" + (filtered.length+visibleFacilities.length) + "件）";
   $("#results").replaceChildren();
   for (const s of filtered.slice(0, 100)) {
-    const button = el("button", s.name);
+    const mobile = isMobileStore(s);
+    const button = el("button", s.name + (mobile ? "（移動店舗）" : ""));
     button.append(
       el(
         "small",
         s.category +
           " ｜ " +
-          (s.storeType === "panel" ? "● 設置店" : "◆ 紹介店"),
+          (s.storeType === "panel" ? "● 設置店" : "◆ 紹介店") +
+          (mobile ? " ｜ 移動店舗" : ""),
       ),
     );
     button.onclick = () => {
-      map?.flyTo({ center: [s.longitude, s.latitude], zoom: 15 });
+      if (!mobile) map?.flyTo({ center: [s.longitude, s.latitude], zoom: 15 });
       preview(s);
     };
     $("#results").append(button);
@@ -331,7 +353,7 @@ function filter() {
       .getSource("stores")
       .setData({
         type: "FeatureCollection",
-        features: filtered.map((s) => ({
+        features: filtered.filter((s) => !isMobileStore(s)).map((s) => ({
           type: "Feature",
           geometry: { type: "Point", coordinates: [s.longitude, s.latitude] },
           properties: {
@@ -403,12 +425,14 @@ $("#locate").onclick = () => {
       if (map) {
         if (!userMarker) userMarker=createWalker(map);
         userMarker.update(p.coords,p.timestamp);
-        if (following)
+        if (following) {
+          const isDioramaMode = document.body.classList.contains("diorama-mode");
           map.easeTo({
             center: [p.coords.longitude, p.coords.latitude],
-            zoom: Math.max(map.getZoom(), 17),
+            zoom: isDioramaMode ? Math.min(Math.max(map.getZoom(), 15.85), 16.35) : Math.max(map.getZoom(), 16.55),
             duration: 700,
           });
+        }
       }
     };
   const rejected = (e) => {
@@ -437,18 +461,36 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", stopWatch);
 async function start() {
   try {
-    const [styleResult, result, settings, facilityResult, municipalityResult] = await Promise.all([
+    const [styleResult, result, overridesResult, settings, facilityResult, municipalityResult] = await Promise.all([
       loadStyle(config).then(
         (value) => ({ value }),
         (error) => ({ error }),
       ),
       api("/stores").catch(()=>{storeConnectionError="参加店舗は接続準備中です。一般施設の地図をご利用ください。";return {stores:[]};}),
+      fetch("/.netlify/functions/store-wallpaper?type=store-overrides", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { overrides: {} })).catch(() => ({ overrides: {} })),
       api("/config").catch(()=>({demo:false,checkinsEnabled:false})),
       loadFacilities().catch(error=>{facilityError=error.message;return {places:[],areas:[]};}),
       fetch("/goen-map/data/cities.json").then(r=>{if(!r.ok)throw Error("市町村一覧を読み込めません");return r.json();}),
       loadPinIcons(),
     ]);
-    stores = result.stores;
+    const overrides = overridesResult?.overrides || {};
+    stores = (result.stores || [])
+      .filter((s) => !overrides[s.storeId]?.deleted)
+      .map((s) => {
+        const ov = overrides[s.storeId];
+        const fixed = ov ? { ...s, ...ov } : { ...s };
+        if (fixed.storeId === "C003" && (fixed.name === "サクセス研究社" || String(fixed.description || "").includes("高福寺"))) {
+          if (fixed.name === "サクセス研究社") fixed.name = "高野山真言宗 高福寺";
+          if (!ov?.address && (!fixed.address || fixed.address.includes("上厚崎"))) {
+            fixed.address = "栃木県那須郡那須町大字高久甲578";
+          }
+        }
+        if (fixed.storeId === "C001" && Math.abs(fixed.latitude - 36.9312) < 0.0005 && Math.abs(fixed.longitude - 139.9834) < 0.0005) {
+          fixed.latitude = 36.933365;
+          fixed.longitude = 140.017654;
+        }
+        return fixed;
+      });
     facilities=facilityResult.places;areas=facilityResult.areas;
     cityRows=municipalityResult.municipalities;
     refreshMunicipalities();updateMode();
@@ -499,15 +541,13 @@ async function start() {
     map.on("load", async () => {
       if(position&&following){if(!userMarker)userMarker=createWalker(map);userMarker.update(position,Date.now());map.jumpTo({center:[position.longitude,position.latitude],zoom:17});}
       addIllustratedLandscape(map);
-      addColorfulBuildings(map);
       addFacilityLayers(map,facilities,areas,facilityPreview);
-      if (!position && stores.length === 1) {
-        const store = stores[0];
+      const mapStores = stores.filter((s) => !isMobileStore(s));
+      if (!position && mapStores.length === 1) {
+        const store = mapStores[0];
         map.jumpTo({ center: [store.longitude, store.latitude], zoom: 15 });
-      } else if (!position && !initial.q && initial.zoom === config.initialZoom) {
-        const bounds = areaBounds(areas, municipality);
-        if (bounds) map.fitBounds(bounds, { padding: { top: 40, bottom: 50, left: 40, right: 40 }, duration: 0 });
       }
+      initStorybook3DMap(map, mapStores, facilities, areas);
       map.addSource("store-route", { type: "geojson", data: emptyRoute });
       map.addLayer({
         id: "store-route-line", type: "line", source: "store-route",
@@ -566,6 +606,19 @@ async function start() {
           "icon-anchor": "bottom",
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 12,
+          "text-anchor": "top",
+          "text-offset": [0, 0.25],
+          "text-max-width": 12,
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+        },
+        paint: {
+          "text-color": ["match", ["get", "type"], "panel", "#b91c1c", "#0369a1"],
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 2.4,
         },
       });
       map.on("click", "clusters", async (e) => {
@@ -601,11 +654,22 @@ const fullscreenButton = $("#map-fullscreen");
 function setMapFullscreen(expanded) {
   document.body.classList.toggle("map-fullscreen", expanded);
   fullscreenButton.setAttribute("aria-pressed", String(expanded));
-  fullscreenButton.textContent = expanded ? "元に戻す" : "⛶ 全画面";
+  fullscreenButton.textContent = expanded ? "← 戻る" : "⛶ 全画面";
   if (window.parent !== window)
     window.parent.postMessage({ type: "goen-map-fullscreen", expanded }, location.origin);
-  requestAnimationFrame(() => map?.resize());
+  requestAnimationFrame(() => {
+    map?.resize();
+    updateStoreMarkers();
+  });
+  setTimeout(() => {
+    map?.resize();
+    updateStoreMarkers();
+  }, 160);
 }
+window.addEventListener("resize", () => {
+  map?.resize();
+  updateStoreMarkers();
+});
 fullscreenButton.addEventListener("click", () => {
   setMapFullscreen(fullscreenButton.getAttribute("aria-pressed") !== "true");
 });

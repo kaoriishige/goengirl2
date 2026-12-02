@@ -12,19 +12,22 @@
       rel="stylesheet"
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
     />
-    <link rel="stylesheet" href="map.css?v=20261111_pins2" />
+    <link rel="stylesheet" href="map.css?v=20261122y" />
     <script
       src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
       defer
     ></script>
-    <script type="module" src="map.mjs?v=20261111_pins2"></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+      defer
+    ></script>
+    <script type="module" src="map.mjs?v=20261122z"></script>
   </head>
   <body class="map-page walking-map">
     <header class="map-header">
       <a class="brand" href="./"
         ><img src="../assets/touch/goen-map-logo-source.jpg" width="1717" height="916" alt="GO!!縁マップ"><small>街を歩こう。ご縁を集めよう。</small></a
-      ><a href="history.html">ご縁帳</a><a href="cards.html">カード</a
-      ><a href="/member/" target="_top">会員</a>
+      >
     </header>
     <div class="map-toolbar" id="gps-retry" hidden><button id="locate" class="locate" type="button">位置情報を再取得</button></div>
     <div class="gps-feedback"><p id="gps-status" role="status">現在地を自動取得します。位置情報の確認が出たら許可してください。</p></div>
@@ -81,6 +84,35 @@
       </section>
       <div class="map-viewport">
         <div id="map" aria-label="GO!!縁マップの実地図"></div>
+        <div id="storybook-sky-horizon" class="storybook-sky-horizon" aria-hidden="true">
+          <svg viewBox="0 0 800 130" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="sbSkyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#87ceeb"/>
+                <stop offset="52%" stop-color="#fff4c8"/>
+                <stop offset="100%" stop-color="#e8dcb9" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="130" fill="url(#sbSkyGrad)"/>
+            <!-- ふわふわの絵本雲 -->
+            <g fill="#fff9e6" opacity="0.92">
+              <circle cx="95" cy="36" r="26"/><circle cx="122" cy="30" r="32"/><circle cx="152" cy="38" r="24"/>
+              <circle cx="420" cy="28" r="22"/><circle cx="448" cy="24" r="28"/><circle cx="476" cy="30" r="20"/>
+              <circle cx="670" cy="34" r="25"/><circle cx="702" cy="27" r="31"/><circle cx="732" cy="36" r="22"/>
+            </g>
+            <!-- 遠くの青緑の山並み -->
+            <path d="M0,92 Q90,54 190,78 T390,66 T600,76 T800,62 L800,130 L0,130 Z" fill="#78b0a0" opacity="0.78"/>
+            <!-- 手前の緑の丘陵（那須連山の裾野） -->
+            <path d="M0,104 Q130,68 270,92 T540,78 T800,88 L800,130 L0,130 Z" fill="#88bc64" opacity="0.88"/>
+            <path d="M0,115 Q200,90 420,108 T800,102 L800,130 L0,130 Z" fill="#b4d472" opacity="0.72"/>
+          </svg>
+        </div>
+        <div id="map-style-switcher" class="map-style-switcher" role="group" aria-label="マップ表示スタイル切替">
+          <button type="button" class="map-style-btn active" data-map-mode="storybook3d" aria-pressed="true">🏘️ 絵本3D</button>
+          <button type="button" class="map-style-btn" data-map-mode="satellite" aria-pressed="false">🏙️ ジオラマ</button>
+          <button type="button" class="map-style-btn" data-map-mode="normal" aria-pressed="false">🎨 アニメ2D</button>
+        </div>
+        <div id="diorama-tiltshift" class="diorama-tiltshift" hidden aria-hidden="true"></div>
         <button id="map-fullscreen" type="button" aria-controls="map" aria-pressed="false">⛶ 全画面</button>
       </div>
 

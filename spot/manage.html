@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ご縁クーポン・店舗管理ページ｜ご縁ガール</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; background: #f4f7fb; color: #1e293b; }
+    .wrap { max-width: 640px; margin: 24px auto; padding: 0 16px 48px; }
+    .card { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 6px 24px rgba(15,23,42,0.08); border: 1px solid #e2e8f0; margin-bottom: 18px; }
+    h1 { margin: 0 0 6px; font-size: 20px; color: #0f172a; }
+    .sub { margin: 0 0 16px; font-size: 13px; color: #64748b; line-height: 1.6; }
+    .badge { display: inline-block; background: #fef3c7; color: #92400e; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 14px 0 6px; color: #334155; }
+    input, select { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 18px; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; border: none; }
+    .btn-primary { background: #0052cc; color: #fff; width: 100%; margin-top: 18px; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; margin-top: 10px; width: 100%; }
+    .status { font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 20px; }
+    .coupon-preview { background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 2px dashed #f97316; border-radius: 12px; padding: 16px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="card">
+      <span class="badge">🎟️ 全店舗共通・割引クーポン管理</span>
+      <h1>店舗管理ページ（割引券発行）</h1>
+      <p class="sub" id="manage-store-meta">店舗情報を読み込んでいます…</p>
+      <div id="manage-status" class="status" role="status"></div>
+    </div>
+
+    <div class="card" id="coupon-form-card" hidden>
+      <h2 style="margin: 0 0 6px; font-size: 17px;">割引券の登録・編集（1種類のみ登録可）</h2>
+      <p class="sub" style="margin-bottom: 10px;">
+        ご縁アプリ内の「ご縁クーポン」に表示されます。利用された会員の割引クーポンを使用済みにしてください。
+      </p>
+      <form id="coupon-form">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">🏪 店舗登録情報（自動登録）</div>
+          <div class="grid2">
+            <div>
+              <label for="cpn-store-id" style="margin-top:4px;font-size:12px;color:#64748b;">店舗ID</label>
+              <input id="cpn-store-id" readonly style="background:#eef2f6;color:#475569;font-family:monospace;font-size:13px;padding:8px 10px;">
+            </div>
+            <div>
+              <label for="cpn-store-name" style="margin-top:4px;font-size:12px;color:#64748b;">店舗名</label>
+              <input id="cpn-store-name" required maxlength="200" readonly style="background:#eef2f6;color:#0f172a;font-weight:700;font-size:13px;padding:8px 10px;" placeholder="例：〇〇カフェ">
+            </div>
+          </div>
+          <div class="grid2">
+            <div>
+              <label for="cpn-prefecture" style="margin-top:8px;font-size:12px;color:#64748b;">都道府県</label>
+              <input id="cpn-prefecture" required maxlength="30" readonly style="background:#eef2f6;color:#0f172a;font-size:13px;padding:8px 10px;" placeholder="例：栃木県">
+            </div>
+            <div>
+              <label for="cpn-municipality" style="margin-top:8px;font-size:12px;color:#64748b;">市町村</label>
+              <input id="cpn-municipality" required maxlength="60" readonly style="background:#eef2f6;color:#0f172a;font-size:13px;padding:8px 10px;" placeholder="例：那須塩原市">
+            </div>
+          </div>
+          <label for="cpn-address" style="margin-top:8px;font-size:12px;color:#64748b;">店舗住所</label>
+          <input id="cpn-address" maxlength="300" readonly style="background:#eef2f6;color:#0f172a;font-size:13px;padding:8px 10px;" placeholder="例：栃木県那須塩原市〇〇1-2-3">
+        </div>
+        <label for="cpn-product">商品名（割引対象となる商品・メニュー名）</label>
+        <input id="cpn-product" required maxlength="80" placeholder="例：ご宿泊料金 / ランチセット / カフェメニュー">
+        <div class="grid2">
+          <div>
+            <label for="cpn-discount">割引金額（円 / 1P=1円）</label>
+            <input id="cpn-discount" type="number" min="1" max="100000" required placeholder="例：300">
+          </div>
+          <div>
+            <label for="cpn-expires">有効期限</label>
+            <input id="cpn-expires" type="date" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">💾 割引券を登録・更新する</button>
+        <button type="button" id="btn-delete-coupon" class="btn btn-danger" hidden>🗑️ 登録中の割引券を取り下げる</button>
+      </form>
+      <p id="form-status" class="status" role="status"></p>
+    </div>
+
+    <div class="card" id="coupon-preview-card" hidden>
+      <h2 style="margin: 0 0 10px; font-size: 16px;">📱 ご縁アプリでのクーポン表示イメージ</h2>
+      <div class="coupon-preview">
+        <div style="font-size: 12px; font-weight: 700; color: #9a3412;" id="prev-area"></div>
+        <div style="font-size: 17px; font-weight: 800; color: #0f172a; margin: 4px 0;" id="prev-store"></div>
+        <div style="font-size: 14px; font-weight: 700; color: #c2410c;" id="prev-product"></div>
+        <div style="font-size: 22px; font-weight: 900; color: #ea580c; margin: 6px 0;" id="prev-discount"></div>
+        <div style="font-size: 12px; color: #7c2d12;" id="prev-expires"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const $ = (s) => document.querySelector(s);
+      const params = new URLSearchParams(location.search);
+      const storeId = (params.get("spot_id") || params.get("store_id") || "").trim();
+      const token = (params.get("token") || "").trim();
+
+      function parseAddressArea(addr) {
+        const s = String(addr || "").trim();
+        const pm = s.match(/^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)/);
+        const prefecture = pm ? pm[1] : "";
+        const rest = prefecture ? s.slice(prefecture.length) : s;
+        const mm = rest.match(/^([^0-9０-９\-－\s]+?[市区町村郡](?:[^0-9０-９\-－\s]+?[町村])?)/);
+        let municipality = mm ? mm[1] : "";
+        if (municipality.includes("郡")) {
+          const sub = municipality.split("郡")[1];
+          if (sub) municipality = sub;
+        }
+        return { prefecture, municipality };
+      }
+
+      function renderPreview(coupon) {
+        if (!coupon) {
+          $("#coupon-preview-card").hidden = true;
+          $("#btn-delete-coupon").hidden = true;
+          return;
+        }
+        $("#coupon-preview-card").hidden = false;
+        $("#btn-delete-coupon").hidden = false;
+        $("#prev-area").textContent = coupon.address || `${coupon.prefecture} ${coupon.municipality}`;
+        $("#prev-store").textContent = coupon.storeName;
+        $("#prev-product").textContent = `対象：${coupon.productName}`;
+        $("#prev-discount").textContent = `${Number(coupon.discountYen).toLocaleString()}円引き（${Number(coupon.discountYen).toLocaleString()}P使用）`;
+        $("#prev-expires").textContent = `有効期限：${coupon.expiresAt} まで`;
+      }
+
+      async function load() {
+        if (!storeId) {
+          $("#manage-status").textContent = "⚠️ URLに店舗ID（spot_id）が指定されていません。登録完了画面の専用リンクから開いてください。";
+          return;
+        }
+        try {
+          const res = await fetch(`/.netlify/functions/coupons?action=manage-info&storeId=${encodeURIComponent(storeId)}&token=${encodeURIComponent(token)}`, { cache: "no-store" });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || "認証できませんでした。");
+
+          const st = data.store || {};
+          const area = parseAddressArea(st.address);
+          $("#manage-store-meta").textContent = `店舗ID：${storeId} ／ ${st.storeName || ""}`;
+          $("#manage-status").textContent = "✅ 管理ページに接続しました。";
+          $("#coupon-form-card").hidden = false;
+
+          const c = data.coupon;
+          const cleanName = (v) => (v && String(v).trim() !== storeId ? String(v).trim() : "");
+          const lockIfSet = (sel, val) => {
+            const el = $(sel);
+            el.value = val;
+            el.readOnly = Boolean(val);
+            el.style.background = val ? "#eef2f6" : "#fff";
+          };
+          $("#cpn-store-id").value = storeId;
+          lockIfSet("#cpn-store-name", cleanName(c?.storeName) || cleanName(st.storeName) || "");
+          lockIfSet("#cpn-prefecture", c?.prefecture || st.prefecture || area.prefecture || "");
+          lockIfSet("#cpn-municipality", c?.municipality || st.municipality || area.municipality || "");
+          lockIfSet("#cpn-address", c?.address || st.address || "");
+          $("#cpn-product").value = c?.productName || "";
+          $("#cpn-discount").value = c?.discountYen || "";
+          $("#cpn-expires").value = c?.expiresAt || new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+          renderPreview(c);
+        } catch (err) {
+          $("#manage-status").textContent = "⚠️ " + (err.message || "読み込みに失敗しました。");
+        }
+      }
+
+      $("#coupon-form").onsubmit = async (e) => {
+        e.preventDefault();
+        $("#form-status").textContent = "保存中…";
+        try {
+          const res = await fetch("/.netlify/functions/coupons", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "save_coupon",
+              storeId,
+              token,
+              storeName: $("#cpn-store-name").value.trim(),
+              prefecture: $("#cpn-prefecture").value.trim(),
+              municipality: $("#cpn-municipality").value.trim(),
+              address: $("#cpn-address").value.trim(),
+              productName: $("#cpn-product").value.trim(),
+              discountYen: Number($("#cpn-discount").value),
+              expiresAt: $("#cpn-expires").value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || "保存に失敗しました。");
+          $("#form-status").textContent = "✅ 割引券を登録しました！会員アプリの「ご縁クーポン」に表示されます。";
+          renderPreview(data.coupon);
+        } catch (err) {
+          $("#form-status").textContent = "⚠️ " + err.message;
+        }
+      };
+
+      $("#btn-delete-coupon").onclick = async () => {
+        if (!confirm("登録中の割引券を取り下げますか？")) return;
+        $("#form-status").textContent = "削除中…";
+        try {
+          const res = await fetch("/.netlify/functions/coupons", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "delete_coupon", storeId, token }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || "削除に失敗しました。");
+          $("#form-status").textContent = "割引券を取り下げました。";
+          renderPreview(null);
+        } catch (err) {
+          $("#form-status").textContent = "⚠️ " + err.message;
+        }
+      };
+
+      load();
+    })();
+  </script>
+</body>
+</html>

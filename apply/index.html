@@ -223,18 +223,21 @@
 
               <!-- ① パネル選択 -->
               <div class="package-section-block">
+                <div style="background: linear-gradient(90deg, #b01b4c, #d9386a); color: #fff; font-weight: 800; font-size: 14px; padding: 9px 14px; border-radius: 8px; margin-bottom: 14px; text-align: center;">
+                  🎉 ご縁ガール 初期100店舗キャンペーン価格!!
+                </div>
                 <div class="block-title-row">
                   <span class="block-num">1</span>
-                  <h3 class="block-title">キャラクターパネルの選択（必須購入・制作着手前払い）</h3>
+                  <h3 class="block-title">キャラクターパネルの選択（初期費用・約60%OFF）</h3>
                 </div>
 
                 <div class="choice-cards-grid">
                   <label class="choice-box">
                     <input type="radio" name="panel_type" value="life" checked onchange="calculateFormalQuote()">
                     <div class="choice-box-inner">
-                      <div class="choice-badge-rec">一番人気・推奨</div>
+                      <div class="choice-badge-rec">約60%OFF・推奨</div>
                       <strong class="choice-title">等身大パネル (1枚)</strong>
-                      <div class="choice-price">¥150,000 <small>(税込 ¥165,000)</small></div>
+                      <div class="choice-price" style="color: #b01b4c;">¥60,000 <small>(税込 / 定価 ¥165,000)</small></div>
                       <p class="choice-desc">店頭・ロビーでお客様を出迎え。QR不要のスマホカメラチェックイン（100pt）の基準シンボルになります。</p>
                     </div>
                   </label>
@@ -242,112 +245,94 @@
                   <label class="choice-box">
                     <input type="radio" name="panel_type" value="sd" onchange="calculateFormalQuote()">
                     <div class="choice-box-inner">
+                      <div class="choice-badge-rec">約60%OFF</div>
                       <strong class="choice-title">SDパネル 高さ50cm (1枚)</strong>
-                      <div class="choice-price">¥110,000 <small>(税込 ¥121,000)</small></div>
+                      <div class="choice-price" style="color: #b01b4c;">¥45,000 <small>(税込 / 定価 ¥121,000)</small></div>
                       <p class="choice-desc">レジ横やカウンター、卓上などの省スペースに最適。コンパクトながら高い誘客・チェックイン効果を発揮します。</p>
                     </div>
                   </label>
                 </div>
               </div>
 
-              <!-- ② 指定導入グッズ（必須購入） -->
+              <!-- ② 導入グッズ仕様選択（月額パッケージ込み） -->
               <div class="package-section-block">
                 <div class="block-title-row">
                   <span class="block-num">2</span>
-                  <h3 class="block-title">指定導入グッズ（通常導入必須購入品・契約書第17条）</h3>
+                  <h3 class="block-title">導入グッズの仕様選択（月額パッケージ込み・追加初期費用 ¥0）</h3>
                 </div>
                 <div class="mandatory-goods-box">
-                  <div class="goods-notice-badge">契約書第3条第4項・第17条第1項 必須要件</div>
+                  <div class="goods-notice-badge">月額パッケージに含まれています</div>
                   <p style="font-size: 13px; line-height: 1.6; margin-bottom: 12px; color: #1e293b;">
-                    通常導入では、パネルと同時に<strong>「アクリルキーホルダー 100個」＋「ご縁印 100枚」</strong>を卸値にて購入いただきます。店頭物販で完売時に導入費用の大部分を回収可能です。
+                    <strong>「アクリルキーホルダー 100個」＋「ご縁印 100枚」</strong>のグッズ購入費は月額パッケージに含まれます。ご希望の仕様を選択してください（店頭完売で初期費用を大きく上回る売上回収が見込めます）。
                   </p>
 
                   <div class="form-grid-2">
                     <div class="form-field">
-                      <label>アクリルキーホルダー (100個)</label>
+                      <label>アクリルキーホルダー (100個・月額込み)</label>
                       <select id="app-goods-ak" name="goods_ak" onchange="calculateFormalQuote()">
-                        <option value="small" selected>アクキー 小 (卸値400円×100個 = 税込40,000円 / 定価700円)</option>
-                        <option value="large">アクキー 大 (卸値500円×100個 = 税込50,000円 / 定価800円)</option>
+                        <option value="small" selected>アクキー 小 (100個 / 定価700円・完売想定 ¥70,000)</option>
+                        <option value="large">アクキー 大 (100個 / 定価800円・完売想定 ¥80,000)</option>
                       </select>
                     </div>
                     <div class="form-field">
-                      <label>ご縁印 (100枚)</label>
+                      <label>ご縁印 (100枚・月額込み)</label>
                       <select id="app-goods-in" name="goods_in" onchange="calculateFormalQuote()">
-                        <option value="washi" selected>ご縁印 和紙 (卸値200円×100枚 = 税込20,000円 / 定価500円)</option>
-                        <option value="skeleton">ご縁印 スケルトン (卸値250円×100枚 = 税込25,000円 / 定価600円)</option>
+                        <option value="washi" selected>ご縁印 和紙 (100枚 / 定価500円・完売想定 ¥50,000)</option>
+                        <option value="skeleton">ご縁印 スケルトン (100枚 / 定価600円・完売想定 ¥60,000)</option>
                       </select>
                     </div>
                   </div>
                   <div class="goods-calc-result" id="goods-calc-result-text">
-                    指定導入グッズ小計：<strong>¥60,000</strong> (税込) ［完売時の店頭想定売上: ¥120,000］
+                    導入グッズ費用：<strong>月額パッケージ込み（追加 ¥0）</strong> ［完売時の店頭想定売上: ¥120,000（税込）］
                   </div>
                 </div>
               </div>
 
-              <!-- ③ 初年度SNS動画料金プラン（12利用月） -->
+              <!-- ③ 月額お支払いプラン（50%OFF・12ヶ月） -->
               <div class="package-section-block">
                 <div class="block-title-row">
                   <span class="block-num">3</span>
-                  <h3 class="block-title">初年度SNS定期動画サービス プラン選択（月4本制作・納品）</h3>
+                  <h3 class="block-title">月額お支払いパッケージ（動画制作費・アプリ導入費 50%OFF）</h3>
                 </div>
 
-                <div class="choice-cards-grid">
+                <div class="choice-cards-grid" style="grid-template-columns: 1fr;">
                   <label class="choice-box">
                     <input type="radio" name="video_plan" value="monthly" checked onchange="calculateFormalQuote()">
                     <div class="choice-box-inner">
-                      <div class="choice-badge-rec">手軽な毎月払い</div>
-                      <strong class="choice-title">月額前払いプラン</strong>
-                      <div class="choice-price">月額 ¥10,000 <small>(税込 ¥11,000 / 月)</small></div>
-                      <p class="choice-desc">12利用月総額 ¥132,000 (税込)。各利用月の開始前に毎月自動決済されます。</p>
-                    </div>
-                  </label>
-
-                  <label class="choice-box">
-                    <input type="radio" name="video_plan" value="annual" onchange="calculateFormalQuote()">
-                    <div class="choice-box-inner">
-                      <div class="choice-badge-discount">¥22,000 お得！</div>
-                      <strong class="choice-title">初年度年間一括前払いプラン</strong>
-                      <div class="choice-price">年間 ¥100,000 <small>(税込 ¥110,000 / 年)</small></div>
-                      <p class="choice-desc">12利用月分の特別割引料金。中途解約時は未提供月数を按分して全額返金（解約精算金なし）。</p>
+                      <div class="choice-badge-discount">初期100店舗キャンペーン 50%OFF！</div>
+                      <strong class="choice-title">月額パッケージ（グッズ購入・キャラクター動画制作 月4本・アプリ導入込み）</strong>
+                      <div class="choice-price">
+                        <span style="text-decoration:line-through; color:#94a3b8; font-size:13px; margin-right:6px;">通常 月額 ¥44,000</span>
+                        月額 ¥22,000 <small>(税込) × 12ヶ月 ＝ ¥264,000 (税込)</small>
+                      </div>
+                      <p class="choice-desc">
+                        グッズ購入・キャラクター動画制作（月4本／年間48本）・アプリ導入（アプリ内広告費用）がすべて含まれます。<br>
+                        ※ <strong>初期費用支払いの翌月から</strong>、口座引き落とし または クレジットカード決済にてお支払いいただきます。<br>
+                        ※ <strong>Instagramは共同投稿のため店舗側投稿不要（運営側ですべて実施）</strong>。その他のSNSはご自身で投稿となります。
+                      </p>
                     </div>
                   </label>
                 </div>
               </div>
 
-              <!-- ④ 投稿代行オプション -->
+              <!-- ④ 決済方法の選択（初期費用 ＆ 翌月開始の月額費用） -->
               <div class="package-section-block">
                 <div class="block-title-row">
                   <span class="block-num">4</span>
-                  <h3 class="block-title">動画配信オプション（SNS投稿代行 ※任意選択）</h3>
-                </div>
-                <div class="form-field full-width">
-                  <select id="app-post-option" name="post_option" onchange="calculateFormalQuote()">
-                    <option value="none" selected>利用しない（納品動画を自社でInstagram/TikTok等へ投稿） — ¥0</option>
-                    <option value="1media">1媒体投稿代行 (月4投稿) — 月額 ¥5,000 (税込 ¥5,500/月) ＋ 初期連携 ¥11,000</option>
-                    <option value="2media">2媒体投稿代行 (最大月8投稿) — 月額 ¥8,000 (税込 ¥8,800/月) ＋ 初期連携 ¥11,000</option>
-                    <option value="4media">4媒体投稿代行 (最大月16投稿) — 月額 ¥15,000 (税込 ¥16,500/月) ＋ 初期連携 ¥11,000</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- ⑤ 決済方法の選択（パネル・グッズ ＆ 動画制作） -->
-              <div class="package-section-block">
-                <div class="block-title-row">
-                  <span class="block-num">5</span>
                   <h3 class="block-title">決済方法の選択（契約書第13条準拠）</h3>
                 </div>
                 <p style="font-size: 13px; color: #64748b; margin-bottom: 1.25rem;">
-                  ご縁ガールでは、都度発生する「初期費用（パネル・グッズ）」と継続的な「動画制作料金」の性質に合わせて最適な決済方法をお選びいただけます。
+                  ご縁ガールでは、初回にお支払いいただく「初期費用（パネル制作）」と、初期費用支払いの翌月から開始する「月額費用（¥22,000×12ヶ月）」それぞれに最適な決済方法をお選びいただけます。
                 </p>
 
-                <!-- 5-A: パネル・グッズ代金（初期費用） -->
+                <!-- 4-A: 初期費用（パネル制作） -->
                 <div class="payment-group-box" style="margin-bottom: 1.5rem; padding: 1.2rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
                   <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
                     <span style="font-size: 11px; font-weight: 800; background: #0052cc; color: #fff; padding: 2px 7px; border-radius: 4px;">初期費用</span>
-                    <strong style="font-size: 14px; color: #1e293b;">① パネル・グッズ代金のお支払い方法</strong>
+                    <strong style="font-size: 14px; color: #1e293b;">① 初期費用（パネル制作）のお支払い方法</strong>
                   </div>
                   <p style="font-size: 12px; color: #64748b; margin-bottom: 0.85rem;">
-                    ※ パネルおよび指定導入グッズは毎月発生する費用ではないため、<strong>「クレジットカード」</strong>または<strong>「請求書払い」</strong>となります。
+                    ※ 初期費用（等身大 ¥60,000 / SD ¥45,000・税込）は、<strong>「クレジットカード」</strong>または<strong>「請求書払い（銀行振込）」</strong>となります。
                   </p>
 
                   <div class="choice-cards-grid">
@@ -370,14 +355,14 @@
                   </div>
                 </div>
 
-                <!-- 5-B: 動画制作料金（プラン連動） -->
+                <!-- 4-B: 月額費用（翌月より開始） -->
                 <div class="payment-group-box" style="padding: 1.2rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
                   <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
-                    <span style="font-size: 11px; font-weight: 800; background: #0d9488; color: #fff; padding: 2px 7px; border-radius: 4px;">動画制作</span>
-                    <strong style="font-size: 14px; color: #1e293b;">② 動画制作料金（月4本）のお支払い方法</strong>
+                    <span style="font-size: 11px; font-weight: 800; background: #0d9488; color: #fff; padding: 2px 7px; border-radius: 4px;">翌月開始・月額</span>
+                    <strong style="font-size: 14px; color: #1e293b;">② 月額費用（¥22,000×12ヶ月）のお支払い方法</strong>
                   </div>
                   <p id="payment-video-hint" style="font-size: 12px; color: #64748b; margin-bottom: 0.85rem;">
-                    ※ 上記の「③ 初年度動画制作プラン」の選択に合わせて決済方法をお選びください。
+                    ※ 初期費用支払いの翌月から12ヶ月間（月額¥22,000・税込）のお支払いとなります。<strong>「口座引き落とし（口座振替）」</strong>または<strong>「クレジットカード（毎月自動）」</strong>からお選びください。
                   </p>
 
                   <!-- 月額プラン選択時の決済選択肢（クレカ / 口座引き落とし） -->
@@ -387,7 +372,7 @@
                       <div class="choice-box-inner">
                         <div class="choice-badge-rec">完全自動・推奨</div>
                         <strong class="choice-title">💳 クレジットカード（毎月自動）</strong>
-                        <p class="choice-desc">毎月の月額制作費（¥11,000/月）をクレジットカードから完全自動引き落とし。カードポイントも付与。</p>
+                        <p class="choice-desc">初期費用支払いの翌月から、月額費用（¥22,000/月・税込）をクレジットカードから自動決済。カードポイントも付与。</p>
                       </div>
                     </label>
 
@@ -395,27 +380,7 @@
                       <input type="radio" name="payment_video_monthly" value="bank_debit" onchange="calculateFormalQuote()">
                       <div class="choice-box-inner">
                         <strong class="choice-title">🏦 口座引き落とし（口座振替）</strong>
-                        <p class="choice-desc">印鑑不要のWeb口座振替。全国の都市銀行・地方銀行・ゆうちょ等のご指定口座から毎月自動引き落とし。</p>
-                      </div>
-                    </label>
-                  </div>
-
-                  <!-- 年間一括プラン選択時の決済選択肢（クレカ / 請求書払い） -->
-                  <div id="payment-video-annual-container" class="choice-cards-grid" style="display: none;">
-                    <label class="choice-box">
-                      <input type="radio" name="payment_video_annual" value="credit_card" checked onchange="calculateFormalQuote()">
-                      <div class="choice-box-inner">
-                        <div class="choice-badge-rec">即日完了・推奨</div>
-                        <strong class="choice-title">💳 クレジットカード（一括決済）</strong>
-                        <p class="choice-desc">初年度1年分（¥110,000）を一括カード決済。手数料無料で即時に契約手続きが完了します。</p>
-                      </div>
-                    </label>
-
-                    <label class="choice-box">
-                      <input type="radio" name="payment_video_annual" value="invoice" onchange="calculateFormalQuote()">
-                      <div class="choice-box-inner">
-                        <strong class="choice-title">📄 請求書払い（銀行振込）</strong>
-                        <p class="choice-desc">初年度一括の適格請求書（インボイス）を発行。契約締結後に指定銀行口座へお振込みいただけます。</p>
+                        <p class="choice-desc">印鑑不要のWeb口座振替。初期費用支払いの翌月から、ご指定口座より月額費用（¥22,000/月・税込）を自動引き落とし。</p>
                       </div>
                     </label>
                   </div>
@@ -445,7 +410,7 @@
                 </label>
                 <label class="checklist-item">
                   <input type="checkbox" required class="contract-chk">
-                  <span>動画の基本料金にSNS投稿作業は含まれず、自社投稿または投稿代行オプション利用であることを確認しました。</span>
+                  <span>Instagramは共同投稿により運営側ですべて投稿し（店舗側投稿不要）、その他のSNSは納品データをご自身で投稿することを確認しました。</span>
                 </label>
                 <label class="checklist-item">
                   <input type="checkbox" required class="contract-chk">
@@ -503,46 +468,42 @@
 
             <div class="quote-details-list">
               <div class="quote-row">
-                <span class="quote-label" id="summary-panel-name">等身大パネル (1枚)</span>
-                <span class="quote-val" id="summary-panel-price">¥165,000</span>
+                <span class="quote-label" id="summary-panel-name">等身大パネル (約60%OFF)</span>
+                <span class="quote-val" id="summary-panel-price">¥60,000</span>
               </div>
               <div class="quote-row">
-                <span class="quote-label" id="summary-goods-name">指定導入グッズ (アクキー小＋ご縁印)</span>
-                <span class="quote-val" id="summary-goods-price">¥60,000</span>
-              </div>
-              <div class="quote-row">
-                <span class="quote-label" id="summary-init-option-name">初期アカウント連携料金</span>
-                <span class="quote-val" id="summary-init-option-price">¥0</span>
+                <span class="quote-label" id="summary-goods-name">導入グッズ (アクキー小＋ご縁印)</span>
+                <span class="quote-val" id="summary-goods-price">月額込み (¥0)</span>
               </div>
 
               <div class="quote-divider"></div>
 
               <div class="quote-row highlight-sub">
-                <span class="quote-label">初期導入費用 合計</span>
-                <span class="quote-val" id="summary-initial-total">¥225,000</span>
+                <span class="quote-label">初期費用 合計（税込）</span>
+                <span class="quote-val" id="summary-initial-total">¥60,000</span>
+              </div>
+              <div class="quote-row">
+                <span class="quote-label">月額お支払い (50%OFF)</span>
+                <span class="quote-val" id="summary-initial-installment" style="color: #b01b4c; font-weight: 800;">月額22,000円×12ヶ月＝¥264,000</span>
               </div>
 
               <div class="quote-divider"></div>
 
               <div class="quote-row">
-                <span class="quote-label" id="summary-video-plan-name">初年度動画料金 (月額前払い)</span>
-                <span class="quote-val" id="summary-video-plan-price">¥11,000 / 月</span>
-              </div>
-              <div class="quote-row">
-                <span class="quote-label" id="summary-post-option-name">投稿代行オプション</span>
-                <span class="quote-val" id="summary-post-option-price">¥0 / 月</span>
+                <span class="quote-label" id="summary-video-plan-name">月額パッケージ（グッズ・動画月4本・アプリ導入）</span>
+                <span class="quote-val" id="summary-video-plan-price">¥22,000 / 月</span>
               </div>
 
               <div class="quote-row highlight-monthly">
-                <span class="quote-label">毎月のお支払い（月額課金）</span>
-                <span class="quote-val" id="summary-monthly-total">¥11,000 / 月</span>
+                <span class="quote-label">翌月以降の月額課金（12ヶ月）</span>
+                <span class="quote-val" id="summary-monthly-total">¥22,000 / 月</span>
               </div>
 
               <div class="quote-grand-box">
-                <div class="grand-label">初年度 概算総額（税込）</div>
-                <div class="grand-amount" id="summary-grand-total">¥357,000</div>
+                <div class="grand-label">初回お支払い額（税込）</div>
+                <div class="grand-amount" id="summary-first-payment">¥60,000</div>
                 <small class="grand-note" id="summary-payment-timing-note">
-                  ※ 初回お支払い（初期導入費＋初月分）：¥236,000（税込）
+                  ※ 初回は初期費用のみ（月額¥22,000×12ヶ月は翌月より口座引落またはカード決済）
                 </small>
               </div>
 
@@ -645,8 +606,8 @@
   <!-- モバイル専用：画面下部固定 見積もりサマリーバー -->
   <div id="mobile-sticky-quote-bar" class="mobile-sticky-quote-bar">
     <div class="mobile-quote-info">
-      <span class="mobile-quote-sub">初年度概算総額 (税込)</span>
-      <strong id="mobile-bar-grand-total" class="mobile-quote-amount">¥357,000</strong>
+      <span class="mobile-quote-sub">初回お支払い額 (税込)</span>
+      <strong id="mobile-bar-first-payment" class="mobile-quote-amount">¥236,000</strong>
     </div>
     <a href="#summary-anchor" class="btn-mobile-view-quote">
       <span>内訳・決済確認</span>
@@ -677,7 +638,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js?v=20261013_realtime_cloud_sync_v1"></script>
 
-  <script src="apply.js?v=video-payment-information"></script>
+  <script src="apply.js?v=20261125_installment"></script>
   <script>
     (function() {
       // どこから来たか（LP直下か /lp/ か referrer か）を判定して戻り先URLを最適化

@@ -40,6 +40,9 @@
       <button class="nav-item" data-tab="goen-network" id="nav-btn-goen-network" style="background: rgba(14, 165, 233, 0.15); border-left: 3px solid #38bdf8; font-weight: 800; color: #fff;">
         <span class="nav-icon">🤝</span> 近隣店舗の新規登録・動画許可 <span class="nav-badge" id="badge-spot-registrations" style="background:#0284c7; color:#fff; font-size:10px; padding:2px 6px; border-radius:999px; margin-left:4px;">1</span>
       </button>
+      <button class="nav-item" data-tab="referral-coupons" id="nav-btn-referral-coupons" style="background: rgba(245, 158, 11, 0.16); border-left: 3px solid #f59e0b; font-weight: 800; color: #fde68a;">
+        <span class="nav-icon">🎟️</span> 紹介店管理ページ・クーポン一覧
+      </button>
 
       <div class="nav-section-title">MANAGEMENT</div>
       <button class="nav-item" data-tab="companies">
@@ -51,9 +54,6 @@
       <button class="nav-item" data-tab="panels">
         <span class="nav-icon">🪧</span> パネルデザイン＆設置情報
       </button>
-      <a class="nav-item" href="/goen-map/manage.html" target="_blank" rel="noopener" style="background: rgba(245, 158, 11, 0.14); border-left: 3px solid #f59e0b; font-weight: 800; color: #fde68a;">
-        <span class="nav-icon">📍</span> パネル登録・チェックイン有効化 ↗
-      </a>
       <button class="nav-item" data-tab="goods" style="background: rgba(16, 185, 129, 0.1); border-left: 3px solid #10b981; font-weight: 700;">
         <span class="nav-icon">🪧</span> パネル、グッズ在庫 ＆ 就労支援サプライチェーン
       </button>
@@ -501,33 +501,6 @@
         </div>
 
         <div id="company-contract-subtab-panel">
-        <!-- 運営共通：特典壁紙の基本枠デザイン設定 -->
-        <details id="wallpaper-frame-settings-panel" style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 16px; margin-bottom: 14px;">
-          <summary style="cursor: pointer; font-weight: 800; color: #92400e; font-size: 13.5px;">🖼️ 特典壁紙の枠・基本デザイン設定（運営共通：店舗正面9:16＋キャラ画像と合成する枠）</summary>
-          <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: start;">
-            <div>
-              <label for="wallpaper-frame-file" style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;">枠オーバーレイ画像（9:16 透過PNG推奨・任意）</label>
-              <input type="file" id="wallpaper-frame-file" accept="image/png,image/jpeg,image/webp" style="font-size: 12px;">
-              <div style="margin-top: 6px; display: flex; gap: 6px; align-items: center;">
-                <button type="button" id="btn-wallpaper-frame-clear-img" class="btn btn-secondary btn-sm" style="font-size: 11px;">枠画像をクリア</button>
-                <span id="wallpaper-frame-img-note" style="font-size: 11px; color: #666;">未設定時は標準デザイン枠を使用</span>
-              </div>
-            </div>
-            <div>
-              <label for="wallpaper-frame-color" style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;">枠テーマカラー</label>
-              <input type="color" id="wallpaper-frame-color" value="#d97706" style="width: 64px; height: 32px; padding: 2px;">
-              <label for="wallpaper-frame-header" style="font-size: 12px; font-weight: 700; display: block; margin: 8px 0 4px;">上部バッジ文字</label>
-              <input type="text" id="wallpaper-frame-header" maxlength="40" value="GO!!縁マップ チェックイン特典" style="width: 100%; font-size: 12px;">
-              <label for="wallpaper-frame-footer" style="font-size: 12px; font-weight: 700; display: block; margin: 8px 0 4px;">下部メッセージ文字</label>
-              <input type="text" id="wallpaper-frame-footer" maxlength="50" value="ご来店ありがとうございます！" style="width: 100%; font-size: 12px;">
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start;">
-              <img id="wallpaper-frame-preview-img" alt="枠プレビュー" style="width: 72px; height: 128px; object-fit: cover; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; display: none;">
-              <button type="button" id="btn-save-wallpaper-frame" class="btn btn-primary btn-sm" style="font-weight: 700;">💾 基本枠デザインを保存</button>
-              <span id="wallpaper-frame-save-status" style="font-size: 11.5px; color: #92400e;"></span>
-            </div>
-          </div>
-        </details>
         <!-- 紹介先店舗登録への誘導バナー -->
         <div style="background: #f0f7ff; border: 1px solid #b9d5ff; border-radius: 8px; padding: 12px 18px; margin-bottom: 18px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
           <div>
@@ -1651,6 +1624,10 @@
       <section class="tab-pane" id="tab-goen-network">
         <!-- Rendered by js/goen_network_manager.js -->
       </section>
+      <!-- 14-B. 紹介店管理ページ・クーポン一覧 TAB -->
+      <section class="tab-pane" id="tab-referral-coupons">
+        <!-- Rendered by js/admin_coupon_manage.js -->
+      </section>
       <!-- 15. イラストレーター管理 TAB (プロフィール・担当地域・納品修正・振込先) -->
       <section class="tab-pane" id="tab-illustrators">
         <!-- Rendered by js/illustrator_manager.js -->
@@ -2087,6 +2064,12 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label for="deliv-date">納品日 <span style="color:red;">*</span></label>
+            <input type="date" id="deliv-date" required style="width: 100%; font-size: 13px; padding: 6px 8px;">
+            <small style="color: #64748b; font-size: 11px;">※10月分などの過去動画を登録する場合は、該当月の日付を選んでください。</small>
+          </div>
+
           <div id="deliv-neighbor-fields" style="display: none; background: #fffbe6; padding: 10px; border-radius: 6px; border: 1px solid #ffe58f; margin-bottom: 12px;">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
               <div class="form-group" style="margin-bottom:0;">
@@ -2225,6 +2208,28 @@
                 <input type="text" id="form-company-rep" placeholder="例: 那須 健一">
                 <small class="company-field-error" id="err-form-company-rep" style="color: #dc2626; font-size: 11.5px; font-weight: 700; display: none; margin-top: 4px;"></small>
               </div>
+            </div>
+            <div style="background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="form-company-plan-industry" style="color: #0369a1; font-weight: 800;">🎬 動画企画用の業種分類（年間48本企画に自動反映）</label>
+                  <select id="form-company-plan-industry" onchange="const w=document.getElementById('form-company-plan-industry-other-wrap'); if(w) w.style.display=this.value==='その他'?'block':'none';">
+                    <option value="">-- 業種分類を選択 --</option>
+                    <option value="飲食店">飲食店</option>
+                    <option value="小売店">小売店</option>
+                    <option value="宿泊施設">宿泊施設</option>
+                    <option value="観光施設">観光施設</option>
+                    <option value="農産物直売所">農産物直売所</option>
+                    <option value="神社仏閣">神社仏閣</option>
+                    <option value="その他">その他（自由入力）</option>
+                  </select>
+                </div>
+                <div class="form-group" id="form-company-plan-industry-other-wrap" style="margin-bottom: 0; display: none;">
+                  <label for="form-company-plan-industry-other" style="color: #0369a1; font-weight: 800;">その他の業種（自由入力）</label>
+                  <input type="text" id="form-company-plan-industry-other" placeholder="例: 温泉施設、体験工房 等">
+                </div>
+              </div>
+              <small style="color: #475569; font-size: 11px; display: block; margin-top: 4px;">※発行する店舗管理ページURL（トークン）に自動紐づけされ、店舗側の年間48本AI動画企画生成に利用されます。</small>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
               <div class="form-group">
@@ -2768,8 +2773,9 @@
   <script src="js/cloud_data_manager.js?v=20261112_cloud_modal_fix"></script>
   <script src="js/goen_qr_engine.js?v=20261026_video_fix_v9"></script>
   <script src="js/panel_design_studio.js?v=20261026_video_fix_v9"></script>
-  <script type="module" src="company_panel_reference.mjs?v=20261117_char_fix_v5"></script>
-  <script src="admin.js?v=production-request-handoff"></script>
+  <script type="module" src="company_panel_reference.mjs?v=20261122_logo_only"></script>
+  <script src="admin.js?v=20261127_plan_industry"></script>
+  <script src="js/admin_coupon_manage.js?v=20261118_coupon_v1"></script>
 
   
   <!-- ======================================================== -->

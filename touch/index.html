@@ -9,7 +9,7 @@
     </title>
     <meta
       name="description"
-      content="ご縁アプリは、街歩きやキャラクターとの出会いを楽しむ会員サービス。ご縁でGO!!、キャラクターカード、スタンプラリーなど9つのコンテンツをご紹介。基本機能は無料。各機能は提供準備中です。"
+      content="ご縁アプリは、街歩きやキャラクターとの出会いを楽しむ会員サービス。GO!!縁マップ、ご縁カード、ご縁スタンプラリー、ご縁ひろば、ご縁トーク、ご縁占いなど9つのコンテンツをご紹介。基本機能は無料。各機能は提供準備中です。"
     />
     <meta
       property="og:title"
@@ -25,7 +25,7 @@
     />
     <meta property="og:url" content="https://goengirl.com/touch/" />
     <meta property="og:type" content="website" />
-    <link rel="stylesheet" href="touch.css?v=20261105_nine" />
+    <link rel="stylesheet" href="touch.css?v=20261125_dash" />
     <link
       rel="preload"
       as="image"
@@ -49,8 +49,8 @@
         }
       }
     </script>
-    <script src="content-catalog.js?v=20261105_nine" defer></script>
-    <script src="touch.js?v=20261105_nine" defer></script>
+    <script src="content-catalog.js?v=20261125_dash" defer></script>
+    <script src="touch.js?v=20261125_dash" defer></script>
   </head>
   <body>
     <svg
@@ -83,20 +83,19 @@
           <path d="M21 11a9 9 0 0 1-9 9H8l-5 3 1-6a9 9 0 1 1 17-6z" />
           <path d="M8 10c0-3 4-3 4-1 0-2 4-2 4 1 0 2-4 4-4 4s-4-2-4-4z" />
         </symbol>
-        <symbol id="icon-alarm" viewBox="0 0 26 26">
-          <circle cx="12" cy="13" r="8" />
-          <path d="M12 8v5l3 2M5 3 2 6m17-3 3 3M7 20l-2 3m12-3 2 3" />
+        <symbol id="icon-fortune" viewBox="0 0 26 26">
+          <circle cx="13" cy="11" r="7.5" />
+          <path d="m13 6.5 1.1 2.3 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4z" />
+          <path d="M8 21h10M10 18.5h6" />
         </symbol>
         <symbol id="icon-wallpaper" viewBox="0 0 26 26">
           <rect x="5" y="2" width="14" height="22" rx="3" />
           <path d="M10 5h4M8 18l4-5 4 5M8 18h8" />
           <circle cx="10" cy="10" r="1" />
         </symbol>
-        <symbol id="icon-gacha" viewBox="0 0 26 26">
-          <path d="M8 13c-5-4-2-11 4-11s9 7 4 11M6 14h12l2 9H4zM11 18h2" />
-          <circle cx="10" cy="7" r="1" />
-          <circle cx="15" cy="8" r="1" />
-          <path d="M8 14v-3m8 3v-3M9 21h6" />
+        <symbol id="icon-coupon" viewBox="0 0 26 26">
+          <path d="M3 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z" />
+          <path d="M10 6v14M14 10l4 6M14.5 10.5h.01M17.5 15.5h.01" />
         </symbol>
         <symbol id="icon-drama" viewBox="0 0 26 26">
           <rect x="2" y="5" width="20" height="17" rx="3" />
@@ -151,7 +150,7 @@
               プレゼント！</strong
             >
             <p>
-              オープン前にLINE無料登録すると、ポイント300PをGET!!<br />オープン後、ご縁ガール設置店で初めてチェックインすると、さらに300PをGET!!<br />ポイントの使用方法は、準備中です。
+              オープン前にLINE無料登録すると、ポイント300PをGET!!<br />オープン後、ご縁ガール設置店で初めてチェックインすると、さらに300PをGET!!<br />ポイントは1ポイント＝1円相当として、ご縁クーポンやカード交換に使えます。
             </p>
           </div>
           <div class="hero-cta">
@@ -183,15 +182,15 @@
               <a
                 class="mini-content mini-map"
                 href="#goen-map"
-                aria-label="ご縁でGO!! 開発中"
+                aria-label="GO!!縁マップ"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
                     <use href="#icon-map"></use></svg></span
-                ><small>ご縁でGO!!</small></a
+                ><small>GO!!縁マップ</small></a
               ><a
                 class="mini-content mini-cards"
                 href="#cards"
-                aria-label="ご縁カード 開発中"
+                aria-label="ご縁カード"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
                     <use href="#icon-cards"></use></svg></span
@@ -199,7 +198,7 @@
               ><a
                 class="mini-content mini-stamps"
                 href="#stamps"
-                aria-label="ご縁スタンプラリー 開発中"
+                aria-label="ご縁スタンプラリー"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
                     <use href="#icon-stamp"></use></svg></span
@@ -207,7 +206,7 @@
               ><a
                 class="mini-content mini-hiroba"
                 href="#hiroba"
-                aria-label="ご縁ひろば 開発中"
+                aria-label="ご縁ひろば"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
                     <use href="#icon-hiroba"></use></svg></span
@@ -215,35 +214,35 @@
               ><a
                 class="mini-content mini-talk"
                 href="#talk"
-                aria-label="ご縁トーク 今後公開予定"
+                aria-label="ご縁トーク"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
                     <use href="#icon-talk"></use></svg></span
                 ><small>ご縁トーク</small></a
               ><a
-                class="mini-content mini-alarm"
-                href="#alarm"
-                aria-label="ご縁アラーム 今後公開予定"
+                class="mini-content mini-fortune"
+                href="#fortune"
+                aria-label="ご縁占い"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
-                    <use href="#icon-alarm"></use></svg></span
-                ><small>ご縁アラーム</small></a
+                    <use href="#icon-fortune"></use></svg></span
+                ><small>ご縁占い</small></a
               ><a
                 class="mini-content mini-wallpaper"
                 href="#wallpaper"
-                aria-label="ご縁まちうけ 開発中"
+                aria-label="ご縁まちうけ"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
                     <use href="#icon-wallpaper"></use></svg></span
                 ><small>ご縁まちうけ</small></a
               ><a
-                class="mini-content mini-gacha"
-                href="#gacha"
-                aria-label="ご縁がちゃ 今後公開予定"
+                class="mini-content mini-coupon"
+                href="#coupon"
+                aria-label="ご縁クーポン"
                 ><span
                   ><svg aria-hidden="true" viewBox="0 0 26 26">
-                    <use href="#icon-gacha"></use></svg></span
-                ><small>ご縁がちゃ</small></a
+                    <use href="#icon-coupon"></use></svg></span
+                ><small>ご縁クーポン</small></a
               ><a
                 class="mini-content mini-drama"
                 href="#drama"
@@ -322,8 +321,8 @@
                 ><svg aria-hidden="true" viewBox="0 0 26 26">
                   <use href="#icon-map"></use></svg></span
               ><span class="content-state">開発中</span>
-              <h3>ご縁でGO!!</h3>
-              <p>ご縁マップで、街中を周遊して、ご縁ガール設置店でポイントと壁紙GET!!、紹介店でポイントGET!!</p>
+              <h3>GO!!縁マップ</h3>
+              <p>現在地と一緒に街を歩こう！ご縁ガール設置店でポイントと壁紙GET!!、紹介店でポイントGET!!</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
               class="content-tile tile-cards"
@@ -334,7 +333,7 @@
                   <use href="#icon-cards"></use></svg></span
               ><span class="content-state">開発中</span>
               <h3>ご縁カード</h3>
-              <p>お気に入りのキャラクターカードを集めよう！</p>
+              <p>設置店で100Pを使って、店舗限定のリアルカードと交換しよう！</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
               class="content-tile tile-stamps"
@@ -345,7 +344,7 @@
                   <use href="#icon-stamp"></use></svg></span
               ><span class="content-state">開発中</span>
               <h3>ご縁スタンプラリー</h3>
-              <p>巡って、集めて、思い出を残そう！</p>
+              <p>巡って、集めて、思い出に！同じ店舗で5個集めると特大キャラスタンプがもらえる！</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
               class="content-tile tile-hiroba"
@@ -356,7 +355,7 @@
                   <use href="#icon-hiroba"></use></svg></span
               ><span class="content-state">開発中</span>
               <h3>ご縁ひろば</h3>
-              <p>全国のご縁仲間との輪を広げよう！</p>
+              <p>全国のご縁仲間との輪を広げよう！（全会員・完全無料）</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
               class="content-tile tile-talk"
@@ -365,20 +364,20 @@
               ><span class="content-icon"
                 ><svg aria-hidden="true" viewBox="0 0 26 26">
                   <use href="#icon-talk"></use></svg></span
-              ><span class="content-state">今後公開予定</span>
+              ><span class="content-state">開発中</span>
               <h3>ご縁トーク</h3>
-              <p>推しのキャラクターとの会話を楽しもう！</p>
+              <p>推しのキャラクターとの会話を楽しもう！（AI会話・音声対応／無料1日5回）</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
-              class="content-tile tile-alarm"
-              href="#alarm"
-              data-content-id="alarm"
+              class="content-tile tile-fortune"
+              href="#fortune"
+              data-content-id="fortune"
               ><span class="content-icon"
                 ><svg aria-hidden="true" viewBox="0 0 26 26">
-                  <use href="#icon-alarm"></use></svg></span
-              ><span class="content-state">今後公開予定</span>
-              <h3>ご縁アラーム</h3>
-              <p>推しのキャラクターボイスで、素敵な一日の始まりを。</p>
+                  <use href="#icon-fortune"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁占い</h3>
+              <p>推しキャラが今日の運勢を占う！人気の5種類・キャラ音声対応</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
               class="content-tile tile-wallpaper"
@@ -389,18 +388,18 @@
                   <use href="#icon-wallpaper"></use></svg></span
               ><span class="content-state">開発中</span>
               <h3>ご縁まちうけ</h3>
-              <p>スマホを、あなたの推しキャラでカスタマイズ！</p>
+              <p>スマホを推し色に！設置店チェックインで店舗キャラクター壁紙をGET！</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
-              class="content-tile tile-gacha"
-              href="#gacha"
-              data-content-id="gacha"
+              class="content-tile tile-coupon"
+              href="#coupon"
+              data-content-id="coupon"
               ><span class="content-icon"
                 ><svg aria-hidden="true" viewBox="0 0 26 26">
-                  <use href="#icon-gacha"></use></svg></span
-              ><span class="content-state">今後公開予定</span>
-              <h3>ご縁がちゃ</h3>
-              <p>何が出るかは、お楽しみ！</p>
+                  <use href="#icon-coupon"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁クーポン</h3>
+              <p>地域を選んで、おトクな割引券を使おう！（1ポイント＝1円相当）</p>
               <span class="content-more">詳しく見る →</span></a
             ><a
               class="content-tile tile-drama"
@@ -415,6 +414,11 @@
               <span class="content-more">詳しく見る →</span></a
             >
           </div>
+          <article class="photo-feature-banner" id="goen-photo">
+            <span class="content-state">会員ホーム機能</span>
+            <h3>📸 ご縁フォト</h3>
+            <p>お好きなキャラクターと一緒に写真が撮れる記念撮影機能も搭載！かわいい日付入りロゴで、訪れたお店や旅先の思い出を残せます。</p>
+          </article>
           <p class="fine center">
             各アイコンから、このページ内の紹介へ進みます。<br />公開日は未定です。利用条件は提供開始時にご案内します。
           </p>
@@ -431,10 +435,10 @@
       </section>
       <section id="goen-map" class="section wrap">
         <div class="section-heading">
-          <p class="eyebrow">01 / ご縁でGO!!</p>
+          <p class="eyebrow">01 / GO!!縁マップ</p>
           <h2>いつもの街が、冒険の舞台に！</h2>
           <span class="content-state">開発中</span>
-          <p class="section-intro">ご縁マップで、街中を周遊して、ご縁ガール設置店でポイントと壁紙GET!!、紹介店でポイントGET!!</p>
+          <p class="section-intro">現在地と一緒に街を歩こう！ご縁ガール設置店でポイントと壁紙GET!!、紹介店でポイントGET!!</p>
         </div>
         <div class="map-layout">
           <figure class="map-figure">
@@ -448,7 +452,7 @@
                 sizes="(max-width:700px) 280px, 330px"
                 width="941"
                 height="1672"
-                alt="街のお店や観光施設を巡る、ご縁でGO!!のビジュアル参考画像"
+                alt="街のお店や観光施設を巡る、GO!!縁マップのビジュアル参考画像"
                 loading="lazy"
               />
               <div class="map-brand map-brand-logo">
@@ -497,10 +501,10 @@
         <div class="wrap">
           <div class="section-heading">
             <p class="eyebrow">02 / ご縁カード</p>
-            <h2>お気に入りのキャラクターカードを集めよう！</h2>
+            <h2>設置店で100Pを使って、リアルカードを交換しよう！</h2>
             <span class="content-state">開発中</span>
             <p class="section-intro">
-              街歩きやイベントで出会う、キャラクターと地域の物語。<br />あなただけのコレクションを楽しむコンテンツを準備中です。
+              設置店で <strong>100P</strong> を使って、店舗限定のリアルカードと交換しよう！<br />都道府県・市町村から設置店を選んで、ご縁の記念を手に入れよう。
             </p>
           </div>
           <div class="gallery-toolbar">
@@ -582,7 +586,7 @@
             </li>
           </ul>
           <p class="gallery-note">
-            ※カード画像はイメージです。<br />正式な獲得条件・レアリティ・交換などのルールは未確定です。
+            ※カード画像はイメージです。<br />ご縁ガール設置店で貯めたポイント（100P）を使って、店舗限定のリアルカードと交換できます。
           </p>
           <details class="characters-disclosure">
             <summary>ご縁ガールの公式キャラクター紹介</summary>
@@ -711,21 +715,21 @@
           <h2>巡って、集めて、<br />思い出を残そう！</h2>
           <span class="content-state">開発中</span>
           <p>
-            訪れた場所の記録が、あなただけの思い出に。<br />訪問スタンプや地域別コレクションを、<br />スタンプ帳と訪問履歴で振り返る楽しみを。
+            設置店でチェックインすると店舗スタンプが1個貯まります。<br />同じ店舗で <strong>5個集めると</strong>、その店舗のキャラクターの<br /><strong>特大完了スタンプ</strong> がもらえます！
           </p>
           <p class="fine">
-            スタンプラリーは無料の継続利用コンテンツとして準備中。<br />表示される達成状況は、提供開始後の実際の訪問記録と連携する予定です。
+            スタンプ帳や「🏆 完了スタンプ保管ページ」で、獲得した特大キャラクタースタンプを一覧で鑑賞できます。
           </p>
         </div>
         <div class="stamp-book">
           <div class="stamp-book-heading">
             <span>MY GOEN BOOK</span>
-            <h3>わたしのご縁帳</h3>
+            <h3>5個で特大完了スタンプ</h3>
           </div>
           <div class="stamp-row">
-            <span class="stamp achieved">✿<small>お寺</small></span
-            ><span class="stamp achieved">⌂<small>ホテル</small></span
-            ><span class="stamp pending">？<small>次のご縁</small></span>
+            <span class="stamp achieved">✿<small>1個</small></span
+            ><span class="stamp achieved">✿<small>2個</small></span
+            ><span class="stamp pending">🏆<small>5個で特大</small></span>
           </div>
           <div class="stamp-progress"><span></span></div>
           <p>次は、どんなご縁に出会える？</p>
@@ -778,7 +782,7 @@
             </article>
           </div>
           <p class="fine center">
-            ポイントの使用方法は、準備中です。
+            貯めたポイントは <strong>1ポイント＝1円相当</strong> として、ご縁クーポン（割引券）や設置店でのご縁カード交換（100P）などに使えます（※一部利用機能は順次拡充中）。
           </p>
           <div class="center points-cta">
             <a class="cta" href="https://lin.ee/qWDW1wz"
@@ -805,26 +809,26 @@
                 <use href="#icon-hiroba"></use></svg></span
             ><span class="content-state">開発中</span>
             <h3>ご縁ひろば</h3>
-            <h4>全国のご縁仲間との輪を広げよう！</h4>
+            <h4>全国のご縁仲間との輪を広げよう！（全会員・完全無料）</h4>
             <p>
-              地域の話題、推しキャラクター、街歩きの思い出。仲間との交流や企画を楽しむ公式コミュニティ。
+              街歩きの思い出や画像の投稿、仲間への「ありがとう／感謝／おかげ様」スタンプでつながる公式コミュニティ。スタンプ獲得数に応じてブロンズ(100)・シルバー(300)・ゴールド(500)メダル表彰やAIレフリーによる安全管理も備えています。
             </p>
-            <p class="paid-note">
-              月額480円・980円会員限定。<br />無料会員は参加できません。
+            <p class="free-community-note">
+              全会員・完全無料（有料プラン不要）。<br />無料会員のまま投稿やスタンプ交流に参加できます。
             </p>
           </article>
           <article id="talk" class="future-card" data-content-detail="talk">
             <span class="content-icon"
               ><svg aria-hidden="true" viewBox="0 0 26 26">
                 <use href="#icon-talk"></use></svg></span
-            ><span class="content-state">今後公開予定</span>
+            ><span class="content-state">開発中</span>
             <h3>ご縁トーク</h3>
-            <h4>推しのキャラクターとの会話を楽しもう！</h4>
+            <h4>推しキャラとのAI会話を楽しもう！（音声入力＆ボイス対応）</h4>
             <p>
-              ご縁を感じる会話やメッセージを楽しむ、新しいコミュニケーション体験を構想中。
+              キャラクターが大きく表示されて話しかけてくれるAI会話体験（ChatGPT / OpenAI API）。テキスト入力だけでなくマイクでの音声入力やキャラクターボイス再生にも対応しています。
             </p>
             <p class="content-note">
-              会話の仕組み・料金・利用条件は未確定です。現在利用できる会話サービスではありません。
+              無料会員は1日5回まで。ご縁メイト会員（480円）は1日30回、ご縁アンバサダー会員（980円）は1日100回までお話しできます。
             </p>
           </article>
         </div>
@@ -839,18 +843,18 @@
             </p>
           </div>
           <div class="future-grid">
-            <article id="alarm" class="future-card" data-content-detail="alarm">
+            <article id="fortune" class="future-card" data-content-detail="fortune">
               <span class="content-icon"
                 ><svg aria-hidden="true" viewBox="0 0 26 26">
-                  <use href="#icon-alarm"></use></svg></span
-              ><span class="content-state">今後公開予定</span>
-              <h3>ご縁アラーム</h3>
-              <h4>推しのキャラクターボイスで、素敵な一日の始まりを。</h4>
+                  <use href="#icon-fortune"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁占い</h3>
+              <h4>推しキャラが今日の運勢を占う！人気5種類の占い</h4>
               <p>
-                キャラクターの演出で、一日の始まりを楽しく。音声や通知の仕組みを検討しています。端末の状態によって動作が制限される場合があります。
+                お好きなキャラクターを選んで、人気の5種類から今日の運勢を占えます。キャラクター音声ON/OFFにも対応し、毎日楽しく運勢チェックができます。
               </p>
               <p class="content-note">
-                演出・音声・通知方式・利用条件は検討中です。
+                無料会員からご利用いただける人気占いコンテンツです（各1日1回）。
               </p>
             </article>
             <article
@@ -865,22 +869,21 @@
               <h3>ご縁まちうけ</h3>
               <h4>スマホを、あなたの推しキャラでカスタマイズ！</h4>
               <p>
-                お気に入りのキャラクターや、オリジナルのデザインをスマホに。ご縁ガール設置店でチェックインで壁紙GET!!
+                お気に入りのキャラクターや公式画像をプレビュー。ご縁ガール設置店でチェックインすると、店舗専用のオリジナル壁紙をGETできます！
               </p>
-
             </article>
-            <article id="gacha" class="future-card" data-content-detail="gacha">
+            <article id="coupon" class="future-card" data-content-detail="coupon">
               <span class="content-icon"
                 ><svg aria-hidden="true" viewBox="0 0 26 26">
-                  <use href="#icon-gacha"></use></svg></span
-              ><span class="content-state">今後公開予定</span>
-              <h3>ご縁がちゃ</h3>
-              <h4>何が出るかは、お楽しみ！</h4>
+                  <use href="#icon-coupon"></use></svg></span
+              ><span class="content-state">開発中</span>
+              <h3>ご縁クーポン</h3>
+              <h4>おトクな割引券を使おう（1ポイント＝1円相当）</h4>
               <p>
-                キャラクターやデジタルアイテムとの新しい出会いを楽しむ構想。景品・確率・必要ポイント・利用回数・料金は決まっていません。
+                都道府県・市町村を選んで、提携店舗で使えるおトクな割引クーポンを表示。街歩きやチェックインで貯めたポイントを1ポイント＝1円相当で活用できます。
               </p>
               <p class="content-note">
-                デジタルアイテムとの出会いを楽しむ構想です。内容・利用条件は未確定です。
+                無料会員から全地域のご縁クーポンをご確認・ご利用いただけます。
               </p>
             </article>
             <article id="drama" class="future-card" data-content-detail="drama">
@@ -929,16 +932,14 @@
               <strong>0<small>円</small></strong>
               <p class="plan-tagline">基本機能はずっと無料！</p>
               <ul>
-                <li>ご縁マップ・店舗紹介ページ</li>
-                <li>店舗紹介動画の閲覧</li>
-                <li>基本キャラクターカード収集</li>
-                <li>基本スタンプラリー</li>
-                <li>チェックイン・ポイント獲得</li>
-                <li>ご縁アラーム（制限あり）</li>
-                <li>ご縁トーク（制限あり）</li>
-                <li>ご縁まちうけ</li>
-                <li>ご縁ドラマ</li>
-                <li>基本会員証</li>
+                <li>GO!!縁マップ・店舗紹介動画</li>
+                <li>チェックイン・ポイント獲得（1P＝1円相当）</li>
+                <li>ご縁カード（100P交換）・スタンプラリー</li>
+                <li>ご縁ひろば（全会員・完全無料）</li>
+                <li>ご縁トーク（1日5回まで）</li>
+                <li>ご縁占い（5種類）・ご縁フォト</li>
+                <li>ご縁まちうけ・ご縁クーポン</li>
+                <li>ご縁ドラマ（準備中）・基本会員証</li>
               </ul>
               <span class="content-state">各機能は提供開始後に利用可能</span>
             </article>
@@ -948,11 +949,11 @@
               <strong>480<small>円 / 月・税込</small></strong>
               <p>無料会員の全機能に加えて</p>
               <ul>
-                <li>ご縁ひろば参加</li>
-                <li>会員限定コンテンツ</li>
-                <li>特別なキャラクターコンテンツ</li>
+                <li>ご縁トーク：1日30回まで拡大</li>
+                <li>会員限定コンテンツ（準備中）</li>
+                <li>特別なキャラクターコンテンツ（準備中）</li>
               </ul>
-              <span class="status">特典の提供内容は準備中</span>
+              <span class="status">限定特典は順次拡充予定</span>
             </article>
             <article class="plan-card">
               <span class="plan-label">未来を一緒につくろう！</span>
@@ -960,15 +961,15 @@
               <strong>980<small>円 / 月・税込</small></strong>
               <p>ご縁メイト会員の全機能に加えて</p>
               <ul>
-                <li>新企画への投票</li>
-                <li>共同企画</li>
-                <li>スペシャルキャラクターコンテンツ</li>
+                <li>ご縁トーク：1日100回まで拡大</li>
+                <li>新企画への投票・共同企画（準備中）</li>
+                <li>スペシャルキャラクターコンテンツ（準備中）</li>
               </ul>
-              <span class="status">企画・参加機能は準備中</span>
+              <span class="status">企画・参加機能は順次拡充予定</span>
             </article>
           </div>
           <p class="fine center">
-            ご縁がちゃの料金・利用条件は未確定です。<br />各機能は提供開始後に利用可能です。
+            ランクアップ・ランクダウン・会員取消はマイページからいつでも行えます。<br />一部準備中の機能・特典は提供開始後に利用可能です。
           </p>
         </div>
       </section>
@@ -1023,7 +1024,7 @@
         <details>
           <summary>無料登録の300P特典について教えてください。</summary>
           <p>
-            オープン前にLINE無料登録すると、ポイント300PをGET!! オープン後、ご縁ガール設置店で初めてチェックインすると、さらに300PをGET!! ポイントの使用方法は、準備中です。
+            オープン前にLINE無料登録すると、ポイント300PをGET!! オープン後、ご縁ガール設置店で初めてチェックインすると、さらに300PをGET!! 貯めたポイントは1ポイント＝1円相当として、ご縁クーポン（店舗割引）や設置店でのご縁カード交換（100P）などに使えます（※一部利用機能は順次拡充中）。
           </p>
         </details>
         <details>
@@ -1035,13 +1036,13 @@
         <details>
           <summary>9つのコンテンツは、全部無料ですか？</summary>
           <p>
-            ご縁でGO!!・店舗紹介動画・キャラクターカード収集・スタンプラリー・ご縁トーク・チェックイン・ポイント獲得・ご縁アラーム・ご縁まちうけ・ご縁ドラマ・基本会員証は無料会員向けの機能です。各機能は提供開始後に利用可能です。ご縁ひろばはご縁メイト会員・ご縁アンバサダー会員向けの機能です。ご縁がちゃの料金や利用条件は未確定です。
+            GO!!縁マップ・店舗紹介動画・ご縁カード（100P交換）・ご縁スタンプラリー（5個で特大印）・ご縁ひろば（完全無料）・ご縁トーク（無料1日5回）・ご縁占い（5種類）・ご縁まちうけ・ご縁クーポン・ご縁フォト・ご縁ドラマ・基本会員証はすべて無料会員でご利用いただけます（ご縁ドラマ等一部は準備中）。ご縁メイト会員（480円）・ご縁アンバサダー会員（980円）ではご縁トークの1日利用回数拡大（30回／100回）や限定特典をご利用いただけます。
           </p>
         </details>
         <details>
           <summary>キャラクターカードは今すぐ獲得できますか？</summary>
           <p>
-            キャラクターカード収集・獲得条件は準備中で、掲載画像はイメージです。
+            ご縁カードは設置店で貯めた100Pを使って店舗限定のリアルカードと交換できる機能です（各機能は順次準備中・掲載画像はイメージです）。
           </p>
         </details>
         <details>
@@ -1065,7 +1066,7 @@
           <div class="closing-reward">
             <span>オープン前のLINE無料登録特典</span
             ><strong>無料登録で <b>300P</b> GET!!</strong
-            ><small>オープン後、ご縁ガール設置店で初めてチェックインすると、さらに300PをGET!! ポイントの使用方法は、準備中です。</small>
+            ><small>オープン後、ご縁ガール設置店で初めてチェックインすると、さらに300PをGET!! 1ポイント＝1円相当としてクーポンやカード交換に使えます。</small>
           </div>
           <a class="cta" href="https://lin.ee/qWDW1wz"
             ><span class="line-label" aria-hidden="true">LINE</span

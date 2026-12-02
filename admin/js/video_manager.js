@@ -28,6 +28,7 @@ const VIDEO_SUBTABS = [
 let currentVideoSubtab = "dashboard";
 let currentVideoFilterStore = "ALL";
 
+let _hasAutoRefreshedManualSources = false;
 function renderVideoProductionTab() {
   const container = document.getElementById("tab-video-production-pipeline") || document.getElementById("tab-video-production");
   if (!container) return;
@@ -36,6 +37,10 @@ function renderVideoProductionTab() {
   const regList = collectRegisteredStoreSources();
   const projects = window.videoStore ? window.videoStore.getProjects("ALL") : [];
   syncCloudPartnerRequests(false);
+  if (!_hasAutoRefreshedManualSources) {
+    _hasAutoRefreshedManualSources = true;
+    refreshManualStudioSources(true);
+  }
 
   container.innerHTML = `
     <!-- 上部ヘッダー＆プロセス案内 -->
@@ -1843,29 +1848,63 @@ let cloudPartnerRequestsLoaded = false;
 
 async function syncCloudPartnerRequests(force = false) {
   if (cloudPartnerRequestsLoaded && !force) return cloudPartnerRequestsCache;
+  const merged = new Map();
   try {
     const res = await fetch("/.netlify/functions/partner-requests", { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.requests)) {
-        cloudPartnerRequestsCache = data.requests;
-        cloudPartnerRequestsLoaded = true;
-        if (window.videoStore) {
-          const existing = window.videoStore.getRequests("ALL");
-          const existingIds = new Set(existing.map(x => x.id));
-          data.requests.forEach(req => {
-            if (req && req.id && !existingIds.has(req.id)) {
-              window.videoStore.addRequest(req);
-            }
-          });
-        }
-        if (currentVideoSubtab === "requests") {
-          const container = document.getElementById("video-subtab-content-area");
-          if (container) renderVideoRequestsTab(container, true);
-        }
+        data.requests.forEach(r => { if (r && r.id) merged.set(r.id, r); });
       }
     }
   } catch (_) {}
+  try {
+    const user = window.GoenFirebase?.auth?.currentUser;
+    if (user) {
+      const token = await user.getIdToken();
+      const res2 = await fetch("/api/goen-map/admin/production-requests", {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store",
+      });
+      if (res2.ok) {
+        const data2 = await res2.json();
+        (data2.requests || []).forEach(item => {
+          const r = item?.req;
+          if (!r || !r.id || merged.has(r.id)) return;
+          merged.set(r.id, {
+            id: r.id,
+            store_id: item.shopId || "",
+            store_name: item.shopName || item.shopId || "",
+            theme: r.theme || r.themeTitle || "動画企画リクエスト",
+            type: r.type || "self",
+            target_spot: r.target_spot || r.targetShop || "",
+            hp_url: r.hp_url || "",
+            google_url: r.google_url || "",
+            sns_url: r.sns_url || "",
+            video_wish: r.video_wish || "",
+            description: r.description || r.desc || "",
+            status: r.status || "依頼受付済み",
+            created_at: r.created_at || r.date || "",
+          });
+        });
+      }
+    }
+  } catch (_) {}
+  cloudPartnerRequestsCache = Array.from(merged.values());
+  cloudPartnerRequestsLoaded = true;
+  if (window.videoStore) {
+    const existing = window.videoStore.getRequests("ALL");
+    const existingIds = new Set(existing.map(x => x.id));
+    cloudPartnerRequestsCache.forEach(req => {
+      if (req && req.id && !existingIds.has(req.id)) {
+        window.videoStore.addRequest(req);
+      }
+    });
+  }
+  if (currentVideoSubtab === "requests") {
+    const container = document.getElementById("video-subtab-content-area");
+    if (container) renderVideoRequestsTab(container, true);
+  }
   return cloudPartnerRequestsCache;
 }
 
@@ -2708,41 +2747,63 @@ function collectRegisteredStoreSources() {
   return list;
 }
 
-async function refreshManualStudioSources() {
+async function refreshManualStudioSources(silent = false) {
   try {
     const db = window.GoenFirebase?.db;
     if (db) {
-      const doc = await db.collection("shared_network_spots").doc("master").get();
-      if (doc.exists) {
-        const data = doc.data() || {};
-        const deletedIds = new Set(Array.isArray(data.deleted_ids) ? data.deleted_ids : []);
-        const spots = Array.isArray(data.spots) ? data.spots : [];
-        const loaded = [];
-        spots.forEach((s, idx) => {
-          if (!s || !s.name || (s.id && deletedIds.has(s.id))) return;
-          const photos = [];
-          if (Array.isArray(s.photos)) {
-            s.photos.forEach((p, pi) => {
-              const url = typeof p === "string" ? p : (p?.url || p?.dataUrl || "");
-              if (url) photos.push({ url, caption: p?.caption || `${s.name} 写真${pi + 1}` });
-            });
+      const snap = await db.collection("shared_network_spots").get();
+      if (snap && !snap.empty) {
+        const deletedIds = new Set();
+        const individualMap = new Map();
+        const masterSpots = [];
+        snap.forEach(d => {
+          const data = d.data() || {};
+          if (d.id === "master") {
+            if (Array.isArray(data.deleted_ids)) data.deleted_ids.forEach(id => deletedIds.add(String(id)));
+            if (Array.isArray(data.spots)) masterSpots.push(...data.spots);
+          } else {
+            const sid = String(data.spot_id || data.id || d.id || "");
+            if (sid) individualMap.set(sid, data);
           }
+        });
+        const mergedSpots = [];
+        masterSpots.forEach(ms => {
+          const sid = String(ms?.spot_id || ms?.id || "");
+          if (sid && individualMap.has(sid)) {
+            mergedSpots.push({ ...ms, ...individualMap.get(sid) });
+            individualMap.delete(sid);
+          } else if (ms) {
+            mergedSpots.push(ms);
+          }
+        });
+        individualMap.forEach(v => mergedSpots.push(v));
+
+        const loaded = [];
+        mergedSpots.forEach((s, idx) => {
+          const sid = String(s?.spot_id || s?.id || "");
+          if (!s || !s.name || (sid && deletedIds.has(sid))) return;
+          const photos = [];
+          const photoList = Array.isArray(s.assets) && s.assets.length > 0 ? s.assets : (Array.isArray(s.photos) ? s.photos : []);
+          photoList.forEach((p, pi) => {
+            const url = typeof p === "string" ? p : (p?.url || p?.dataUrl || "");
+            if (url) photos.push({ url, caption: p?.caption || `${s.name} 写真${pi + 1}` });
+          });
           if (s.image && photos.length === 0) {
             photos.push({ url: s.image, caption: `${s.name} メイン写真` });
           }
           loaded.push({
-            key: `cloud_spot_${s.id || idx}`,
+            key: `cloud_spot_${sid || idx}`,
             badge: "クラウド紹介先台帳",
             kind: "neighbor",
-            id: s.id || `SPOT_${idx}`,
+            id: sid || `SPOT_${idx}`,
             name: s.name,
             participantName: s.referrerStore || s.sourceStoreName || "",
             spotName: s.name,
             area: s.area || s.address || "",
             category: s.category || s.genre || "",
-            officialUrl: s.officialUrl || s.snsUrl || s.url || "",
+            officialUrl: s.official_url || s.officialUrl || s.snsUrl || s.url || "",
             featuresText: [s.prPlan1, s.prPlan2, s.prPlan3, s.description].filter(Boolean).join("\n"),
-            videoWish: [s.prPlan1, s.prPlan2, s.prPlan3].filter(Boolean).join(" / "),
+            videoWish: [s.prPlan1, s.prPlan2, s.prPlan3, s.video_wish].filter(Boolean).join(" / "),
             photos
           });
         });
@@ -2752,7 +2813,9 @@ async function refreshManualStudioSources() {
   } catch (e) {
     console.warn("クラウド登録データの取得スキップ:", e);
   }
-  renderVideoProductionTab();
+  if (!silent || _cloudRegisteredStoreSources.length > 0) {
+    renderVideoProductionTab();
+  }
 }
 window.refreshManualStudioSources = refreshManualStudioSources;
 

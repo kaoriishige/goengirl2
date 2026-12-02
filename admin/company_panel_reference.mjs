@@ -59,13 +59,7 @@ const entranceFallbackEl = () => $("#company-entrance-portrait-fallback");
 let existingStoreSetting = null, panelReadyFlag = false;
 let currentStoreId = "", currentEntrancePortraitUrl = "", entranceFallbackDataUrl = "";
 let pendingComposedWallpaperDataUrl = "";
-let cachedFrameMeta = {
-  accentColor: "#d97706",
-  headerText: "GO!!縁マップ チェックイン特典",
-  footerText: "ご来店ありがとうございます！",
-  hasFrameImage: false,
-};
-let pendingFrameImageDataUrl = "", clearFrameImageFlag = false;
+const GOEN_WALLPAPER_LOGO_SRC = "../assets/goen-girl-logo-white-outline.png";
 
 function loadImageElement(src) {
   return new Promise((resolve, reject) => {
@@ -88,98 +82,6 @@ function readFileAsDataUrl(file) {
   });
 }
 
-async function loadWallpaperFrameSettings() {
-  try {
-    const r = await fetch("/api/store-wallpaper?type=frame", { cache: "no-store" });
-    if (!r.ok) return;
-    const j = await r.json();
-    if (!j || !j.ok || !j.frame) return;
-    cachedFrameMeta = j.frame;
-    if ($("#wallpaper-frame-color")) $("#wallpaper-frame-color").value = j.frame.accentColor || "#d97706";
-    if ($("#wallpaper-frame-header")) $("#wallpaper-frame-header").value = j.frame.headerText || "GO!!縁マップ チェックイン特典";
-    if ($("#wallpaper-frame-footer")) $("#wallpaper-frame-footer").value = j.frame.footerText || "ご来店ありがとうございます！";
-    const preview = $("#wallpaper-frame-preview-img");
-    const note = $("#wallpaper-frame-img-note");
-    if (preview) {
-      if (j.frame.hasFrameImage) {
-        preview.src = "/api/store-wallpaper?type=frame-image&t=" + Date.now();
-        preview.style.display = "block";
-        if (note) note.textContent = "枠画像登録済み";
-      } else {
-        preview.style.display = "none";
-        if (note) note.textContent = "未設定時は標準デザイン枠を使用";
-      }
-    }
-  } catch (_) {}
-}
-
-async function initWallpaperFrameEditor() {
-  await loadWallpaperFrameSettings();
-  const fileEl = $("#wallpaper-frame-file");
-  const clearBtn = $("#btn-wallpaper-frame-clear-img");
-  const saveBtn = $("#btn-save-wallpaper-frame");
-  const statusEl = $("#wallpaper-frame-save-status");
-  if (fileEl) {
-    fileEl.onchange = async () => {
-      const f = fileEl.files[0];
-      if (!f) return;
-      if (f.size > 4.2 * 1024 * 1024) {
-        if (statusEl) statusEl.textContent = "枠画像は4MB以下のPNG/JPEG/WebPを選択してください。";
-        fileEl.value = "";
-        return;
-      }
-      pendingFrameImageDataUrl = await readFileAsDataUrl(f);
-      clearFrameImageFlag = false;
-      const preview = $("#wallpaper-frame-preview-img");
-      if (preview) {
-        preview.src = pendingFrameImageDataUrl;
-        preview.style.display = "block";
-      }
-      if ($("#wallpaper-frame-img-note")) $("#wallpaper-frame-img-note").textContent = "新しい枠画像を選択中（保存で反映）";
-    };
-  }
-  if (clearBtn) {
-    clearBtn.onclick = () => {
-      pendingFrameImageDataUrl = "";
-      clearFrameImageFlag = true;
-      if (fileEl) fileEl.value = "";
-      if ($("#wallpaper-frame-preview-img")) $("#wallpaper-frame-preview-img").style.display = "none";
-      if ($("#wallpaper-frame-img-note")) $("#wallpaper-frame-img-note").textContent = "枠画像をクリア予定（保存で反映）";
-    };
-  }
-  if (saveBtn) {
-    saveBtn.onclick = async () => {
-      if (statusEl) statusEl.textContent = "保存中…";
-      saveBtn.disabled = true;
-      try {
-        const res = await fetch("/api/store-wallpaper", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "save_frame",
-            accentColor: $("#wallpaper-frame-color")?.value || "#d97706",
-            headerText: $("#wallpaper-frame-header")?.value || "",
-            footerText: $("#wallpaper-frame-footer")?.value || "",
-            ...(pendingFrameImageDataUrl ? { frameImageDataUrl: pendingFrameImageDataUrl } : {}),
-            ...(clearFrameImageFlag ? { clearFrameImage: true } : {}),
-          }),
-        });
-        const j = await res.json();
-        if (!res.ok || !j.ok) throw new Error(j.error || "保存に失敗しました");
-        cachedFrameMeta = j.frame;
-        pendingFrameImageDataUrl = "";
-        clearFrameImageFlag = false;
-        if (statusEl) statusEl.textContent = "✅ 基本枠デザインを保存しました！";
-        await loadWallpaperFrameSettings();
-      } catch (err) {
-        if (statusEl) statusEl.textContent = "⚠️ " + err.message;
-      } finally {
-        saveBtn.disabled = false;
-      }
-    };
-  }
-}
-
 async function resolveEntrancePortraitUrl(id) {
   if (entranceFallbackDataUrl) return entranceFallbackDataUrl;
   if (currentEntrancePortraitUrl) return currentEntrancePortraitUrl;
@@ -191,6 +93,16 @@ async function resolveEntrancePortraitUrl(id) {
       const found = (data.stores || []).find((s) => s.storeId === id);
       if (found?.entrancePortraitUrl) {
         currentEntrancePortraitUrl = found.entrancePortraitUrl;
+        return currentEntrancePortraitUrl;
+      }
+    }
+  } catch (_) {}
+  try {
+    const res = await fetch("/.netlify/functions/partner-requests?type=entrance-portrait&storeId=" + encodeURIComponent(id), { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.dataUrl) {
+        currentEntrancePortraitUrl = data.dataUrl;
         return currentEntrancePortraitUrl;
       }
     }
@@ -222,7 +134,6 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 }
 
 async function composeThreeLayerWallpaper() {
-  const storeName = $("#form-company-name")?.value?.trim() || "ご縁ガール提携店";
   const bgSrc = await resolveEntrancePortraitUrl(currentStoreId);
   const charSrc = resolveCharacterPortraitSrc();
   const W = 900, H = 1600;
@@ -238,29 +149,21 @@ async function composeThreeLayerWallpaper() {
     const bw = bgImg.naturalWidth * bgScale, bh = bgImg.naturalHeight * bgScale;
     ctx.drawImage(bgImg, (W - bw) / 2, (H - bh) / 2, bw, bh);
   } else {
-    const accentBg = cachedFrameMeta.accentColor || "#d97706";
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
     bgGrad.addColorStop(0, "#fffbeb");
     bgGrad.addColorStop(0.55, "#fef3c7");
-    bgGrad.addColorStop(1, accentBg);
+    bgGrad.addColorStop(1, "#d97706");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // 下部を少し暗くグラデーション（キャラ・文字を見やすく）
-  const grad = ctx.createLinearGradient(0, H * 0.55, 0, H);
-  grad.addColorStop(0, "rgba(0,0,0,0)");
-  grad.addColorStop(1, "rgba(15,23,42,0.58)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, H * 0.55, W, H * 0.45);
-
-  // 2. キャラクター画像（パネル画像ではない）
+  // 2. キャラクター画像（右下配置）
   const charImg = await loadImageElement(charSrc);
-  const maxCharW = W * 0.68, maxCharH = H * 0.54;
+  const maxCharW = W * 0.72, maxCharH = H * 0.58;
   const cScale = Math.min(maxCharW / charImg.naturalWidth, maxCharH / charImg.naturalHeight);
   const cw = charImg.naturalWidth * cScale, ch = charImg.naturalHeight * cScale;
-  const cx = W - cw - 36;
-  const cy = H - ch - 130;
+  const cx = W - cw - 28;
+  const cy = H - ch - 36;
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.42)";
   ctx.shadowBlur = 24;
@@ -268,53 +171,21 @@ async function composeThreeLayerWallpaper() {
   ctx.drawImage(charImg, cx, cy, cw, ch);
   ctx.restore();
 
-  // 3. 基本枠デザイン（運営設定）
-  const accent = cachedFrameMeta.accentColor || "#d97706";
-  if (cachedFrameMeta.hasFrameImage) {
-    try {
-      const frameImg = await loadImageElement("/api/store-wallpaper?type=frame-image&t=" + Date.now());
-      ctx.drawImage(frameImg, 0, 0, W, H);
-    } catch (_) {}
-  } else {
+  // 3. ご縁ガールロゴを右上〜中央まで自動配置（X=中央450〜右端860）
+  try {
+    const logoImg = await loadImageElement(GOEN_WALLPAPER_LOGO_SRC);
+    const rightMargin = 40;
+    const logoW = W / 2 - rightMargin;
+    const logoH = logoW * (logoImg.naturalHeight / Math.max(1, logoImg.naturalWidth));
+    const logoX = W - rightMargin - logoW;
+    const logoY = 44;
     ctx.save();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 18;
-    drawRoundedRect(ctx, 22, 22, W - 44, H - 44, 38);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.85)";
-    ctx.lineWidth = 4;
-    drawRoundedRect(ctx, 36, 36, W - 72, H - 72, 28);
-    ctx.stroke();
+    ctx.shadowColor = "rgba(0,0,0,0.34)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    ctx.drawImage(logoImg, logoX, logoY, logoW, logoH);
     ctx.restore();
-  }
-
-  // 上部バッジ
-  const headerText = cachedFrameMeta.headerText || "GO!!縁マップ チェックイン特典";
-  ctx.save();
-  ctx.fillStyle = accent;
-  drawRoundedRect(ctx, 64, 58, W - 128, 72, 36);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 30px 'Noto Sans JP', sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(headerText, W / 2, 94);
-  ctx.restore();
-
-  // 下部店舗名＋メッセージ帯
-  const footerText = cachedFrameMeta.footerText || "ご来店ありがとうございます！";
-  ctx.save();
-  ctx.fillStyle = "rgba(255,255,255,0.92)";
-  drawRoundedRect(ctx, 56, H - 170, W - 112, 110, 24);
-  ctx.fill();
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 34px 'Noto Sans JP', sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(storeName, W / 2, H - 122);
-  ctx.fillStyle = accent;
-  ctx.font = "bold 24px 'Noto Sans JP', sans-serif";
-  ctx.fillText(footerText, W / 2, H - 82);
-  ctx.restore();
+  } catch (_) {}
 
   return canvas.toDataURL("image/jpeg", 0.88);
 }
@@ -381,7 +252,6 @@ function initComposerHandlers() {
   }
 }
 
-initWallpaperFrameEditor();
 initComposerHandlers();
 
 function extractPrefecture(address = "") {
@@ -566,14 +436,17 @@ window.companyPanelReference = {
     const payload = {
       ...base,
       storeId: id,
+      name: (company.name || "").trim() || base.name || "",
+      address: (company.address || "").trim() || base.address || "",
+      category: (company.industry || "").trim() || base.category || "",
       sourceCollection: base.sourceCollection || "stores",
       storeType: "panel",
       status: enabled ? "published" : (base.status || "draft"),
       latitude: Number.isFinite(Number(company.lat)) ? Number(company.lat) : Number(base.latitude),
       longitude: Number.isFinite(Number(company.lng)) ? Number(company.lng) : Number(base.longitude),
-      region: base.region || extractPrefecture(company.address),
+      region: extractPrefecture(company.address) || base.region || "栃木県",
       publicPhone: base.publicPhone || "",
-      publicDescription: base.publicDescription || `${company.name}（${company.industry || "提携店"}）`,
+      publicDescription: `${company.name}（${company.industry || "提携店"}）`,
       characterName: (company.character || "").trim() || base.characterName || "",
       wallpaperUrl: wallpaperVal,
       radius: radiusVal,
@@ -585,6 +458,34 @@ window.companyPanelReference = {
       method: "PUT",
       body: JSON.stringify(payload),
     });
+    const rawCharImg = String(company.characterImg || base.characterIconUrl || "").trim();
+    const charOverride = rawCharImg.startsWith("data:image/")
+      ? { characterImageDataUrl: rawCharImg }
+      : rawCharImg
+        ? { characterIconUrl: rawCharImg }
+        : {};
+    const adminToken = await window.GoenFirebase?.auth?.currentUser?.getIdToken?.().catch(() => null);
+    fetch("/.netlify/functions/store-wallpaper", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { Authorization: "Bearer " + adminToken } : {}),
+      },
+      body: JSON.stringify({
+        action: "save_store_override",
+        storeId: id,
+        name: payload.name,
+        address: payload.address,
+        category: payload.category,
+        characterName: payload.characterName,
+        ...charOverride,
+        description: payload.publicDescription,
+        latitude: payload.latitude,
+        longitude: payload.longitude,
+        panelReady: Boolean(panelReadyFlag),
+        deleted: false,
+      }),
+    }).catch(() => {});
     existingStoreSetting = { ...payload, ...res };
     if (checkinStatusEl()) {
       checkinStatusEl().textContent = enabled
@@ -592,5 +493,24 @@ window.companyPanelReference = {
         : "チェックイン設定を保存しました（無効）。";
     }
     return res;
+  },
+  async unpublishOnDelete(id) {
+    fetch("/api/store-wallpaper", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "save_store_override", storeId: id, deleted: true }),
+    }).catch(() => {});
+    try {
+      const existing = await api("/admin/stores/" + encodeURIComponent(id));
+      await api("/admin/stores/" + encodeURIComponent(id), {
+        method: "PUT",
+        body: JSON.stringify({
+          ...existing,
+          storeId: id,
+          status: "paused",
+          checkinEnabled: false,
+        }),
+      });
+    } catch (_) {}
   },
 };

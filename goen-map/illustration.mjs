@@ -17,6 +17,7 @@ export function addIllustratedLandscape(map) {
   const road=map.getStyle().layers.find(l=>l.id==="road_minor");
   if(road) {
     const before=map.getStyle().layers.find(l=>l.type==="symbol")?.id;
-    map.addLayer({id:"goen-road-center-lines",type:"line",source:road.source,"source-layer":road["source-layer"],minzoom:15,filter:["all",["match",["get","class"],["primary","secondary","tertiary","minor"],true,false],["!=",["get","brunnel"],"tunnel"]],layout:{"line-cap":"butt","line-join":"round"},paint:{"line-color":"#fff4d5","line-width":["interpolate",["linear"],["zoom"],15,0.6,18,1.4],"line-dasharray":[3,5],"line-opacity":0.85}},before);
+    // センターラインのある道路（幹線・主要道路：motorway / trunk / primary / secondary / tertiary）にのみ白い破線センターラインを引き、センターラインがない生活道路（minor / service）には引かないように明確に区別する！
+    map.addLayer({id:"goen-road-center-lines",type:"line",source:road.source,"source-layer":road["source-layer"],minzoom:13.5,filter:["all",["match",["get","class"],["motorway","trunk","primary","secondary","tertiary"],true,false],["!=",["get","brunnel"],"tunnel"]],layout:{"line-cap":"butt","line-join":"round"},paint:{"line-color":"#fff4d5","line-width":["interpolate",["exponential",2],["zoom"],14,0.8,16,2.0,18,6.0,20,16],"line-dasharray":[3,5],"line-opacity":0.92}},before);
   }
 }

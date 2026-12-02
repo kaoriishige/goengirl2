@@ -230,7 +230,7 @@ export function publicStore(store, { allowQrOnly = false } = {}) {
     characterName: store.characterName || "",
     videoCount: store.videoCount || 0,
     checkinEnabled: store.checkinEnabled === true,
-    panelReady: store.storeType === "panel" && Boolean(store.panelObject && store.panelHash && store.logoRegions?.length >= 2),
+    panelReady: store.storeType === "panel" && Boolean(store.panelObject && store.panelHash),
     wallpaperReady: store.storeType === "panel" && !!safeWallpaperUrl(store.wallpaperUrl),
     cardIds: store.cardIds || [],
   };

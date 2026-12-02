@@ -4,8 +4,8 @@ export const config = Object.freeze({
   maptilerKey: "",
   apiBase: "/api/goen-map",
   style: "/goen-map/style.json",
-  initialCenter: [139.98, 36.96],
-  initialZoom: 11,
+  initialCenter: [140.0176, 36.9333],
+  initialZoom: 16.55,
 });
 export const regions = [
   "東京都",

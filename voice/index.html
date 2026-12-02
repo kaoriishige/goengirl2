@@ -198,12 +198,17 @@
             スロットの音声を録音・試聴して問題なければ、下のボタンを押してください。<br>
             運営事務局が音質と抑揚を検査し、承認されると提携店舗のPR動画制作へ直結します！
           </p>
-          <div style="background: #ffffff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 12px 18px; max-width: 580px; margin: 0 auto 18px; text-align: left;">
-            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 12px; color: #3b276e; cursor: pointer;">
-              <input type="checkbox" id="check-ai-consent" required checked style="margin-top: 2px;">
+          <div style="background: #ffffff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 14px 18px; max-width: 640px; margin: 0 auto 18px; text-align: left;">
+            <div style="font-size: 13px; font-weight: 800; color: #4c1d95; margin-bottom: 8px;">📜 AIボイスクローン・音声合成利用に関する契約・同意事項（必須）</div>
+            <ul style="margin: 0 0 12px; padding-left: 18px; font-size: 12px; color: #334155; line-height: 1.65;">
+              <li><strong>AIクローン音声の生成・学習利用：</strong>提出された4パターン録音データをもとに、AIボイスクローン（AI音声合成モデル）を作成・学習し、キャラクターの任意のセリフを自動生成・発話させることに同意します。</li>
+              <li><strong>利用範囲・商用利用：</strong>生成されたAIクローン音声および収録音声は、ご縁ガール公式サービス（会員アプリ「ご縁占い」「ご縁トーク」「ご縁アラーム」等）、公式SNSショート動画、提携企業・店舗のPR動画および店頭案内等の商用利用を含む範囲で継続的に利用されることに同意します。</li>
+              <li><strong>権利保証・停止申請：</strong>提出音声は声優本人が正当な権利を有するものであり、第三者の権利を侵害していないことを保証します（利用停止・変更の相談はマイページまたは運営事務局へ申請可能です）。</li>
+            </ul>
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; font-weight: 800; color: #3b276e; cursor: pointer; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 10px 12px;">
+              <input type="checkbox" id="check-ai-consent" required onchange="checkFinalSubmitEligibility()" style="margin-top: 2px; transform: scale(1.2);">
               <span>
-                <strong>【AI音声利用およびライセンス同意】</strong><br>
-                提出した音声データは、ご縁ガール公式ショート動画および提携店舗PR動画の制作目的の範囲内で利用されることに同意します。（利用停止はマイページからいつでも申請可能です）
+                上記の「AIボイスクローン・音声合成利用に関する契約・同意事項」を確認し、同意します。（クリックしてチェックを入れてください）
               </span>
             </label>
           </div>
@@ -399,12 +404,16 @@
             <label for="new-talent-agency">所属形態 / 採用ルート</label>
             <input type="text" id="new-talent-agency" class="form-input" placeholder="例: 自治体オーディション採用 / フリーランス">
           </div>
-          <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 12px 14px; margin-top: 14px;">
-            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #3b276e; cursor: pointer;">
-              <input type="checkbox" id="new-talent-consent" required checked style="margin-top: 2px;">
+          <div style="background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 10px; padding: 12px 14px; margin-top: 14px;">
+            <div style="font-size: 12.5px; font-weight: 800; color: #4c1d95; margin-bottom: 6px;">📜 AIボイスクローン・音声合成利用に関する契約・同意事項（必須）</div>
+            <ul style="margin: 0 0 10px; padding-left: 18px; font-size: 11.5px; color: #334155; line-height: 1.6;">
+              <li>収録・提出した音声をもとに<strong>AIボイスクローン（AI音声合成モデル）を作成・学習し、任意のセリフを発話させること</strong>に同意します。</li>
+              <li>生成されたAI音声は、ご縁ガール会員アプリ（ご縁占い・ご縁トーク・アラーム等）、公式SNSショート動画、提携店舗のPR動画・案内等の商用利用を含む範囲で継続利用されることに同意します。</li>
+            </ul>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 12px; font-weight: 800; color: #3b276e; cursor: pointer; background: #ffffff; border: 1px solid #ddd6fe; border-radius: 6px; padding: 8px 10px;">
+              <input type="checkbox" id="new-talent-consent" required style="margin-top: 2px; transform: scale(1.15);">
               <span>
-                <strong>【AI音声利用および安全規約への同意】</strong><br>
-                本人の音声を元にしたショート動画用AI音声モデルの学習・生成、および提携店舗のPR動画配信における利用に同意します。
+                上記のAIボイスクローン利用契約・安全規約を確認し、同意します。（クリックしてチェックを入れてください）
               </span>
             </label>
           </div>
@@ -427,6 +436,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../js/firebase_config.js?v=20261013_realtime_cloud_sync_v1"></script>
 
-  <script src="voice.js?v=20261017_audio_mobile_pc_fix"></script>
+  <script src="voice.js?v=20261120_ai_clone_contract_v1"></script>
 </body>
 </html>

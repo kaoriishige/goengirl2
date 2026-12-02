@@ -60,7 +60,14 @@ export default async function handler(request,context){
   }
  }
  const talk=async({message,character})=>{
-  const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:env.MEMBER_TALK_MODEL||"gpt-4o-mini",store:false,instructions:`あなたはご縁アプリの会話案内役です。選択されたキャラクター名は「${character}」です。明るく丁寧な日本語で180文字程度の短い返答をします。未確認の店舗営業情報・特典・公式設定を創作しないでください。実在の人物の代理や現地にいるとは主張しないでください。`,input:message,max_output_tokens:400})});
+  const ch=String(character||"");
+  const tone=ch.includes("つつじ")?"おっとり上品で優しいお嬢様口調（〜ですわ、〜くださいね）":ch.includes("ちか")?"ハキハキ明るく元気な姉御口調（〜だよ！〜しよう！）":"天真爛漫で明るく親しみやすい口調（〜だよ！〜だね♪）";
+  const isCharAsk=String(message||"").startsWith("[CHAR_ASK]");
+  const userInput=isCharAsk?(String(message).replace(/^\[CHAR_ASK\]\s*/,"")||"会員に楽しく質問を1つ投げかけてください。") : message;
+  const rolePrompt=isCharAsk
+    ?"会員に話しかけて、今日の気分・行ってみたい場所・好きなグルメや思い出などについて、親しみやすく楽しい質問を1つだけ投げかけてください（100文字以内）。"
+    :"会員のメッセージや質問に明るく分かりやすく答えたあと、会話が自然に続くように最後に1つ短い質問を添えてください（160文字以内）。";
+  const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:env.MEMBER_TALK_MODEL||"gpt-4o-mini",store:false,instructions:`あなたはご縁アプリの会話案内役です。選択されたキャラクターは「${character}」です。口調は${tone}で話してください。${rolePrompt} 未確認の店舗営業情報・特典・公式設定を創作しないでください。実在の人物の代理や現地にいるとは主張しないでください。`,input:userInput,max_output_tokens:400})});
   if(!r.ok)throw Error("Provider unavailable");const data=await r.json();return (data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==="output_text").map(c=>c.text).join("");
  };
  const authenticate=async(token)=>{

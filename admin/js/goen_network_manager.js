@@ -2687,8 +2687,24 @@ function renderLocalRegisteredSpotsSection() {
 
             ${contactPerson ? `<div style="font-size: 11.5px; color: #1e293b; margin-bottom: 6px; font-weight: 600;">👤 担当: ${escapeHtml(contactPerson)} ${phone ? `(${escapeHtml(phone)})` : ''}</div>` : ''}
 
-            <!-- 📸 写真素材サムネイル -->
+            <!-- 📸 1. 店舗の正面画像 ＆ 2. 動画の画像（2つに分けて表示） -->
             ${(() => {
+              const resolvePhotoSrc = (val) => {
+                if (!val) return '';
+                if (window.GoenSpotPhotos && typeof window.GoenSpotPhotos.source === 'function') {
+                  return window.GoenSpotPhotos.source(val) || '';
+                }
+                if (typeof val === 'string') return val;
+                return val.dataUrl || val.url || val.data_url || val.src || '';
+              };
+              const infoObj = s.info || {};
+              const entranceLandscape = resolvePhotoSrc(s.map_entrance_photo || infoObj.map_entrance_photo);
+              const entrancePortrait = resolvePhotoSrc(s.map_entrance_photo_portrait || infoObj.map_entrance_photo_portrait);
+              const entranceList = [
+                entranceLandscape ? { label: '横4:3', src: entranceLandscape } : null,
+                entrancePortrait ? { label: '縦9:16', src: entrancePortrait } : null
+              ].filter(Boolean);
+
               const spotPhotoSource = (Array.isArray(s.assets) && s.assets.length > 0) ? s.assets : ((Array.isArray(s.images) && s.images.length > 0) ? s.images : ((Array.isArray(s.photos) && s.photos.length > 0) ? s.photos : []));
               const cleanAssets = spotPhotoSource.filter(a => {
                 if (!a) return false;
@@ -2700,10 +2716,32 @@ function renderLocalRegisteredSpotsSection() {
                 if (asrc.includes('サクセス研究社') || asrc.includes('個別ビジネス相談')) return false;
                 return true;
               });
-              return (cleanAssets.length > 0) ? `
-                <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+
+              const entranceHtml = (entranceList.length > 0) ? `
+                <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 6px; padding: 6px 10px; margin: 6px 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                   <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
-                    <span style="font-size: 11px; font-weight: 700; color: #006644; background: #e3fcef; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">📸 写真 ${cleanAssets.length}枚</span>
+                    <span style="font-size: 11px; font-weight: 700; color: #166534; background: #dcfce7; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">🏠 1. 店舗の正面画像：登録済（${entranceList.map(e => e.label).join('・')}）</span>
+                    <div style="display: flex; gap: 5px; overflow-x: auto;">
+                      ${entranceList.map(ent => `<img src="${escapeHtml(ent.src)}" style="width: 32px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid #86efac; cursor: pointer;" onclick="openSpotDetailModal('${spotKey}'); return false;" title="店舗の正面画像（${ent.label}）をクリックして確認">`).join('')}
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-secondary" style="font-size: 10.5px; padding: 2px 6px; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">確認</button>
+                </div>
+              ` : `
+                <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 6px 10px; margin: 6px 0 4px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                  <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+                    <span>⚠️</span> <span>1. 店舗の正面画像：未登録</span>
+                  </span>
+                  <button type="button" class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 3px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap;" onclick="openSpotDetailModal('${spotKey}'); return false;">
+                    詳細で確認・登録
+                  </button>
+                </div>
+              `;
+
+              const videoPhotoHtml = (cleanAssets.length > 0) ? `
+                <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 4px 0 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
+                    <span style="font-size: 11px; font-weight: 700; color: #006644; background: #e3fcef; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">🎬 2. 動画の画像：登録済 ${cleanAssets.length}枚</span>
                     <div style="display: flex; gap: 5px; overflow-x: auto;">
                       ${cleanAssets.slice(0, 5).map(ast => {
                         const src = typeof ast === 'string' ? ast : (ast.dataUrl || ast.url || '');
@@ -2722,16 +2760,18 @@ function renderLocalRegisteredSpotsSection() {
                   </div>
                 </div>
               ` : `
-                <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 7px 10px; margin: 6px 0; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <div style="background: #fff7ed; border: 1.5px dashed #f97316; border-radius: 6px; padding: 6px 10px; margin: 4px 0 6px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
                   <span style="color: #c2410c; font-weight: 700; display: flex; align-items: center; gap: 4px;">
-                    <span>⚠️</span> <span>画像が登録されていません</span>
+                    <span>⚠️</span> <span>2. 動画の画像：未登録</span>
                   </span>
-                  <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 4px 12px; font-size: 11.5px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0;">
-                    <span>📸 写真を登録</span>
+                  <label class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; padding: 3px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0;">
+                    <span>📸 動画画像を登録</span>
                     <input type="file" accept="image/*" multiple style="display: none;" onchange="window.handleSpotPhotoUpload('${spotKey}', event)">
                   </label>
                 </div>
               `;
+
+              return entranceHtml + videoPhotoHtml;
             })()}
 
             <!-- 📧 メールアドレス -->

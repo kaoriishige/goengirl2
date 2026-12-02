@@ -6,38 +6,29 @@
 const PARTNER_STORAGE_KEY = "goen_girl_partner_db";
 const SESSION_AUTH_KEY = "goen_girl_partner_session";
 
-// 料金マスタ（税込表記）
+// 料金マスタ（税込表記・初期100店舗キャンペーン価格）
 const PRICING = {
   panel: {
-    life: { name: "等身大パネル (1枚)", price: 165000 },
-    sd: { name: "SDパネル 高さ50cm (1枚)", price: 121000 },
+    life: { name: "等身大パネル (約60%OFF / 定価¥165,000)", price: 60000 },
+    sd: { name: "SDパネル 高さ50cm (約60%OFF / 定価¥121,000)", price: 45000 },
     existing: { name: "既設正規パネル利用 (例外)", price: 0 }
   },
   goods: {
-    ak_small: { name: "アクキー小(100個)", cost: 40000, retail: 70000 },
-    ak_large: { name: "アクキー大(100個)", cost: 50000, retail: 80000 },
-    in_washi: { name: "ご縁印和紙(100枚)", cost: 20000, retail: 50000 },
-    in_skeleton: { name: "ご縁印スケルトン(100枚)", cost: 25000, retail: 60000 }
+    ak_small: { name: "アクキー小(100個)", cost: 0, retail: 70000 },
+    ak_large: { name: "アクキー大(100個)", cost: 0, retail: 80000 },
+    in_washi: { name: "ご縁印和紙(100枚)", cost: 0, retail: 50000 },
+    in_skeleton: { name: "ご縁印スケルトン(100枚)", cost: 0, retail: 60000 }
   },
   video: {
     monthly: {
-      name: "初年度動画料金 (月額前払い)",
-      monthlyCost: 11000,
-      annualTotal: 132000,
-      label: "¥11,000 / 月"
-    },
-    annual: {
-      name: "初年度動画料金 (年間一括前払い)",
-      monthlyCost: 0,
-      annualTotal: 110000,
-      label: "¥110,000 (一括)"
+      name: "月額パッケージ (50%OFF / グッズ・動画月4本・アプリ導入)",
+      monthlyCost: 22000,
+      annualTotal: 264000,
+      label: "¥22,000 / 月"
     }
   },
   postOption: {
-    none: { name: "投稿代行なし", setup: 0, monthly: 0, label: "¥0 / 月" },
-    "1media": { name: "1媒体投稿代行 (月4投稿)", setup: 11000, monthly: 5500, label: "¥5,500 / 月" },
-    "2media": { name: "2媒体投稿代行 (月8投稿)", setup: 11000, monthly: 8800, label: "¥8,800 / 月" },
-    "4media": { name: "4媒体フル投稿代行 (月16投稿)", setup: 11000, monthly: 16500, label: "¥16,500 / 月" }
+    none: { name: "Instagram共同投稿（運営実施）", setup: 0, monthly: 0, label: "月額込み" }
   }
 };
 
@@ -49,45 +40,44 @@ function formatYen(num) {
  * リアルタイム課金見積計算
  */
 function calculateFormalQuote() {
-  // 1. パネル
+  // 1. パネル（初期費用・約60%OFF）
   const panelType = document.querySelector('input[name="panel_type"]:checked')?.value || "life";
   const panelData = PRICING.panel[panelType] || PRICING.panel.life;
 
-  // 2. 指定導入グッズ
+  // 2. 導入グッズ（月額パッケージ込み・店頭売上シミュレーション用）
   const akSelect = document.getElementById("app-goods-ak")?.value || "small";
   const inSelect = document.getElementById("app-goods-in")?.value || "washi";
 
   const akData = akSelect === "large" ? PRICING.goods.ak_large : PRICING.goods.ak_small;
   const inData = inSelect === "skeleton" ? PRICING.goods.in_skeleton : PRICING.goods.in_washi;
 
-  const goodsTotalCost = akData.cost + inData.cost;
+  const goodsTotalCost = 0;
   const goodsTotalRetail = akData.retail + inData.retail;
 
   // グッズ小計表示の更新
   const goodsCalcResult = document.getElementById("goods-calc-result-text");
   if (goodsCalcResult) {
-    goodsCalcResult.innerHTML = `指定導入グッズ小計：<strong>${formatYen(goodsTotalCost)}</strong> (税込) ［完売時の店頭想定売上: ${formatYen(goodsTotalRetail)}］`;
+    goodsCalcResult.innerHTML = `導入グッズ費用：<strong>月額パッケージ込み（追加 ¥0）</strong> ［完売時の店頭想定売上: ${formatYen(goodsTotalRetail)}（税込）］`;
   }
 
-  // 3. 動画プラン
-  const videoPlan = document.querySelector('input[name="video_plan"]:checked')?.value || "monthly";
-  const videoData = PRICING.video[videoPlan] || PRICING.video.monthly;
+  // 3. 月額パッケージ（50%OFF: ¥22,000×12ヶ月＝¥264,000、翌月より開始）
+  const videoPlan = "monthly";
+  const videoData = PRICING.video.monthly;
 
-  // 4. 投稿代行オプション
-  const postOptionKey = document.getElementById("app-post-option")?.value || "none";
-  const postData = PRICING.postOption[postOptionKey] || PRICING.postOption.none;
+  // 4. 動画配信（投稿代行オプション廃止・Instagram共同投稿は運営実施）
+  const postData = PRICING.postOption.none;
 
-  // 初期導入費用 合計（パネル ＋ 指定グッズ ＋ 投稿代行初期連携）
-  const initialTotal = panelData.price + goodsTotalCost + postData.setup;
+  // 初期費用 合計（パネル初期費用のみ）
+  const initialTotal = panelData.price;
 
-  // 毎月の月額お支払い（2ヶ月目以降の継続費用）
-  const monthlyRunningTotal = (videoPlan === "monthly" ? videoData.monthlyCost : 0) + postData.monthly;
+  // 翌月以降の月額お支払い（12ヶ月）
+  const monthlyRunningTotal = videoData.monthlyCost;
 
-  // 初回お支払い額（初期導入費用 ＋ 初月/年間動画費 ＋ 初月投稿代行）
-  const firstPaymentAmount = initialTotal + (videoPlan === "annual" ? videoData.annualTotal : videoData.monthlyCost) + (postData.monthly > 0 ? postData.monthly : 0);
+  // 初回お支払い額（初期費用のみ・月額は翌月開始）
+  const firstPaymentAmount = initialTotal;
 
-  // 初年度概算総額（初年度12ヶ月の全合計）
-  const grandTotal = initialTotal + videoData.annualTotal + (postData.monthly * 12);
+  // 初年度総額（初期費用 ＋ 月額22,000円×12ヶ月）
+  const grandTotal = initialTotal + videoData.annualTotal;
 
   // --- 見積サマリーDOMの更新 ---
   const elPanelName = document.getElementById("summary-panel-name");
@@ -97,39 +87,34 @@ function calculateFormalQuote() {
 
   const elGoodsName = document.getElementById("summary-goods-name");
   const elGoodsPrice = document.getElementById("summary-goods-price");
-  if (elGoodsName) elGoodsName.textContent = `指定導入グッズ (${akSelect === "large" ? "アクキー大" : "アクキー小"}＋${inSelect === "skeleton" ? "スケルトンご縁印" : "ご縁印"})`;
-  if (elGoodsPrice) elGoodsPrice.textContent = formatYen(goodsTotalCost);
-
-  const elInitOptionName = document.getElementById("summary-init-option-name");
-  const elInitOptionPrice = document.getElementById("summary-init-option-price");
-  if (elInitOptionName) elInitOptionName.textContent = postData.setup > 0 ? "投稿代行 初期アカウント連携" : "初期アカウント連携料金";
-  if (elInitOptionPrice) elInitOptionPrice.textContent = formatYen(postData.setup);
+  if (elGoodsName) elGoodsName.textContent = `導入グッズ (${akSelect === "large" ? "アクキー大" : "アクキー小"}＋${inSelect === "skeleton" ? "スケルトンご縁印" : "ご縁印"})`;
+  if (elGoodsPrice) elGoodsPrice.textContent = "月額込み (¥0)";
 
   const elInitialTotal = document.getElementById("summary-initial-total");
   if (elInitialTotal) elInitialTotal.textContent = formatYen(initialTotal);
+
+  const elInitialInstallment = document.getElementById("summary-initial-installment");
+  if (elInitialInstallment) {
+    elInitialInstallment.textContent = "月額22,000円×12ヶ月＝¥264,000";
+  }
 
   const elVideoPlanName = document.getElementById("summary-video-plan-name");
   const elVideoPlanPrice = document.getElementById("summary-video-plan-price");
   if (elVideoPlanName) elVideoPlanName.textContent = videoData.name;
   if (elVideoPlanPrice) elVideoPlanPrice.textContent = videoData.label;
 
-  const elPostOptionName = document.getElementById("summary-post-option-name");
-  const elPostOptionPrice = document.getElementById("summary-post-option-price");
-  if (elPostOptionName) elPostOptionName.textContent = postData.name;
-  if (elPostOptionPrice) elPostOptionPrice.textContent = postData.label;
-
   const elMonthlyTotal = document.getElementById("summary-monthly-total");
   if (elMonthlyTotal) elMonthlyTotal.textContent = formatYen(monthlyRunningTotal) + " / 月";
 
-  const elGrandTotal = document.getElementById("summary-grand-total");
-  if (elGrandTotal) elGrandTotal.textContent = formatYen(grandTotal);
+  const elFirstPayment = document.getElementById("summary-first-payment");
+  if (elFirstPayment) elFirstPayment.textContent = formatYen(firstPaymentAmount);
 
-  const elMobileGrand = document.getElementById("mobile-bar-grand-total");
-  if (elMobileGrand) elMobileGrand.textContent = formatYen(grandTotal);
+  const elMobileFirst = document.getElementById("mobile-bar-first-payment");
+  if (elMobileFirst) elMobileFirst.textContent = formatYen(firstPaymentAmount);
 
   const elTimingNote = document.getElementById("summary-payment-timing-note");
   if (elTimingNote) {
-    elTimingNote.textContent = `※ 初回お支払い（初期導入費＋${videoPlan === "annual" ? "年間一括分" : "初月分"}）：${formatYen(firstPaymentAmount)}（税込）`;
+    elTimingNote.textContent = "※ 初回は初期費用のみ（月額¥22,000×12ヶ月は翌月より口座引落またはカード決済）";
   }
 
   // --- 決済方法の動画プラン連動表示制御 ---
@@ -139,7 +124,7 @@ function calculateFormalQuote() {
   if (videoPlan === "monthly") {
     if (monthlyCont) monthlyCont.style.display = "grid";
     if (annualCont) annualCont.style.display = "none";
-    if (videoHint) videoHint.innerHTML = "※ 毎月継続の「月額前払いプラン」のため、決済方法は<strong>「クレジットカード（毎月自動）」</strong>または<strong>「口座引き落とし（口座振替）」</strong>となります。";
+    if (videoHint) videoHint.innerHTML = "※ 初期費用支払いの翌月から12ヶ月間（月額¥22,000・税込）のお支払いとなります。<strong>「口座引き落とし（口座振替）」</strong>または<strong>「クレジットカード（毎月自動）」</strong>からお選びください。";
   } else {
     if (monthlyCont) monthlyCont.style.display = "none";
     if (annualCont) annualCont.style.display = "grid";
@@ -412,9 +397,9 @@ function handleFormalApplySubmit(event) {
     if (elPayDesc) {
       elPayDesc.innerHTML = `
         <div style="margin-bottom: 4px;">・初期費用決済（パネル・グッズ）：<strong>${quote.paymentInitLabel}</strong></div>
-        <div style="margin-bottom: 4px;">・動画制作決済（月4本）：<strong>${quote.paymentVideoLabel}</strong></div>
-        <div style="margin-bottom: 4px;">・初回ご請求額：<strong style="color: #b01b4c; font-size: 15px;">${formatYen(quote.firstPaymentAmount)}</strong>（初期導入費＋${quote.videoPlan === "annual" ? "年間一括分" : "初月分"}）</div>
-        <div>・翌月以降月額：<strong>${formatYen(quote.monthlyRunningTotal)} / 月</strong></div>
+        <div style="margin-bottom: 4px;">・月額決済（翌月開始・12ヶ月）：<strong>${quote.paymentVideoLabel}</strong></div>
+        <div style="margin-bottom: 4px;">・初回ご請求額（初期費用のみ）：<strong style="color: #b01b4c; font-size: 15px;">${formatYen(quote.firstPaymentAmount)}</strong></div>
+        <div>・翌月以降の月額費用（12ヶ月）：<strong>${formatYen(quote.monthlyRunningTotal)} / 月（計 ¥264,000）</strong></div>
       `;
     }
 
@@ -430,10 +415,10 @@ function handleFormalApplySubmit(event) {
       if (videoCard) {
         actionHtml += `
           <div style="background:#eef2ff;border:2px solid #6366f1;border-radius:10px;padding:16px;margin-bottom:12px;">
-            <strong>動画制作サービスのカード決済</strong>
-            <p>月額11,000円（税込）の継続契約をStripeで申し込みます。初期費用や投稿代行費はこの決済に含まれません。</p>
+            <strong>月額パッケージ（翌月開始）のカード決済</strong>
+            <p>月額22,000円（税込・12ヶ月計264,000円）の継続契約をStripeで申し込みます。初期費用はこの決済に含まれません。</p>
             <p><strong>カード決済について</strong><br>お支払いはStripe（ストライプ）の決済画面で行います。カード番号やセキュリティコードは暗号化された通信でStripeに直接送られ、当サービスでは受け取らず、保存もしません。お支払いの際に、カード会社による本人確認が求められる場合があります。<br>お支払いのお問い合わせ（ティーズデリー運営事務局）：<a href="mailto:goengirl.ipc@gmail.com">goengirl.ipc@gmail.com</a></p>
-            <button type="button" class="btn btn-primary" id="video-stripe-checkout">月額11,000円のカード決済へ</button>
+            <button type="button" class="btn btn-primary" id="video-stripe-checkout">月額22,000円のカード決済へ</button>
             <p id="video-stripe-status" role="status"></p>
           </div>`;
       }
@@ -571,18 +556,18 @@ function openInvoiceModal(shopId) {
         <tbody>
           ${quote.paymentInit === "invoice" ? `
           <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 8px;"><strong>${escapeHtml(quote.panelData.name)}</strong>（製造・着手費用）</td>
+            <td style="padding: 8px;"><strong>${escapeHtml(quote.panelData.name)}</strong>（初期費用・製造着手）</td>
             <td style="padding: 8px; text-align: center;">1 式</td>
             <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.panelData.price / 1.1))}</td>
             <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.panelData.price / 1.1))}</td>
             <td style="padding: 8px; text-align: center;">10%</td>
           </tr>
           <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 8px;"><strong>指定導入グッズ一式</strong>（アクキー100個 ＋ ご縁印100枚）</td>
+            <td style="padding: 8px;"><strong>導入グッズ一式</strong>（アクキー100個 ＋ ご縁印100枚・月額パッケージ込み）</td>
             <td style="padding: 8px; text-align: center;">1 式</td>
-            <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.goodsTotalCost / 1.1))}</td>
-            <td style="padding: 8px; text-align: right;">${formatYen(Math.round(quote.goodsTotalCost / 1.1))}</td>
-            <td style="padding: 8px; text-align: center;">10%</td>
+            <td style="padding: 8px; text-align: right;">¥0</td>
+            <td style="padding: 8px; text-align: right;">¥0</td>
+            <td style="padding: 8px; text-align: center;">-</td>
           </tr>
           ` : ""}
           ${quote.paymentVideo === "invoice" ? `

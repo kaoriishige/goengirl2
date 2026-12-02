@@ -14,6 +14,21 @@
   status = 200
 
 [[redirects]]
+  from = "/api/coupons"
+  to = "/.netlify/functions/coupons"
+  status = 200
+
+[[redirects]]
+  from = "/api/hiroba"
+  to = "/.netlify/functions/hiroba"
+  status = 200
+
+[[redirects]]
+  from = "/api/tts"
+  to = "/.netlify/functions/tts"
+  status = 200
+
+[[redirects]]
   from = "/background-demo"
   to = "/background-demo.html"
   status = 200

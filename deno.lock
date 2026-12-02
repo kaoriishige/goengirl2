@@ -14,7 +14,9 @@
         "npm:@fal-ai/client@^1.10.1",
         "npm:@firebase/rules-unit-testing@^5.0.2",
         "npm:@google/genai@^2.31.0",
-        "npm:firebase@^12.19.0"
+        "npm:@netlify/blobs@^11.1.7",
+        "npm:firebase@^12.19.0",
+        "npm:stripe@^23.1.0"
       ]
     }
   }

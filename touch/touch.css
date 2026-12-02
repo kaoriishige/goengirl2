@@ -2533,3 +2533,43 @@ dialog > p {
 /* Transparent official musubi logo, no white rectangle behind the artwork. */
 .hero-logo { background:transparent; margin:0 0 12px; }
 .phone-heading .phone-app-logo { margin:0 auto 6px; }
+.tile-fortune,
+.mini-fortune,
+#fortune {
+  --tile-color: #a37620;
+  --tile-bg: #fff1d0;
+}
+.tile-coupon,
+.mini-coupon,
+#coupon {
+  --tile-color: #aa6233;
+  --tile-bg: #fae8d7;
+}
+.free-community-note {
+  font-size: 13px !important;
+  font-weight: bold;
+  color: #166534 !important;
+  background: #dcfce7;
+  border-radius: 10px;
+  padding: 12px 15px;
+}
+.photo-feature-banner {
+  margin-top: 24px;
+  border: 1.5px solid #f59e0b;
+  border-radius: 20px;
+  padding: 24px 27px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fff1f2 100%);
+  --tile-color: #be185d;
+  --tile-bg: #fce7f3;
+}
+.photo-feature-banner h3 {
+  margin: 12px 0 8px;
+  font-size: 22px;
+  color: #9d174d;
+}
+.photo-feature-banner p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink);
+}

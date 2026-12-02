@@ -1635,6 +1635,11 @@
                   <strong id="sim-res-initial">¥225,000</strong>
                 </div>
 
+                <div class="lp-sim-price-row">
+                  <span>初期導入費用のお支払い</span>
+                  <strong id="sim-res-initial-installment" style="font-size: 15px; color: #b01b4c;">月額11,000円×12回払い</strong>
+                </div>
+
                 <div class="lp-sim-price-row primary-total">
                   <span>初回お支払い額</span>
                   <strong id="sim-res-first-pay">¥236,000</strong>
@@ -1643,11 +1648,6 @@
                 <div class="lp-sim-price-row">
                   <span>2ヶ月目以降の月額費用</span>
                   <strong id="sim-res-monthly">¥11,000 / 月</strong>
-                </div>
-
-                <div class="lp-sim-price-row">
-                  <span>初年度12ヶ月の概算総額</span>
-                  <strong id="sim-res-grand-total">¥357,000</strong>
                 </div>
 
                 <!-- 回収シミュレーション -->
@@ -2360,7 +2360,6 @@
         const initialCost = panelData.price + goodsCost + postData.setup;
         const firstPay = initialCost + videoData.firstPay + postData.monthly;
         const monthlyCost = videoData.monthly + postData.monthly;
-        const grandTotal = initialCost + videoData.annualTotal + (postData.monthly * 12);
         const recoveryRate = Math.round((goodsRetail / initialCost) * 100);
 
         const fmt = (n) => "¥" + Number(n).toLocaleString();
@@ -2369,14 +2368,14 @@
         const elInit = document.getElementById("sim-res-initial");
         if (elInit) elInit.textContent = fmt(initialCost);
 
+        const elInst = document.getElementById("sim-res-initial-installment");
+        if (elInst) elInst.textContent = videoVal === "monthly" ? "月額11,000円×12回払い" : "年間一括 ¥110,000（12ヶ月）";
+
         const elFirst = document.getElementById("sim-res-first-pay");
         if (elFirst) elFirst.textContent = fmt(firstPay);
 
         const elMonth = document.getElementById("sim-res-monthly");
         if (elMonth) elMonth.textContent = monthlyCost > 0 ? `${fmt(monthlyCost)} / 月` : "¥0 / 月 (一括前払い中)";
-
-        const elGrand = document.getElementById("sim-res-grand-total");
-        if (elGrand) elGrand.textContent = fmt(grandTotal);
 
         const elRetail = document.getElementById("sim-res-goods-retail");
         if (elRetail) elRetail.textContent = `完売想定売上: ${fmt(goodsRetail)} (税込)`;

@@ -1072,6 +1072,7 @@ async function handleSlotFileUpload(slotId, event) {
 
 function checkFinalSubmitEligibility() {
   const recordedCount = Object.values(slotStates).filter(s => !!(s.url || s.blob)).length;
+  const consentChecked = !!document.getElementById("check-ai-consent")?.checked;
   const btnFinal = document.getElementById("btn-final-submit");
   const progressText = document.getElementById("record-progress-text");
 
@@ -1079,8 +1080,11 @@ function checkFinalSubmitEligibility() {
     progressText.textContent = `${recordedCount} / 4 パターン収録完了`;
   }
   if (btnFinal) {
-    btnFinal.disabled = recordedCount === 0;
-    if (recordedCount === 4) {
+    btnFinal.disabled = recordedCount === 0 || !consentChecked;
+    if (recordedCount > 0 && !consentChecked) {
+      btnFinal.innerHTML = `☑️ 上のAIボイスクローン契約事項に同意チェックを入れて提出`;
+      btnFinal.className = "btn btn-secondary btn-lg";
+    } else if (recordedCount === 4) {
       btnFinal.innerHTML = `🚀 4パターン完全パッケージを運営へ提出する（準備完了）`;
       btnFinal.className = "btn btn-success btn-lg";
     } else {
@@ -1092,6 +1096,13 @@ function checkFinalSubmitEligibility() {
 
 // 4スロット一括提出（Firebase Storage クラウドアップロード対応・Firestore 1MB制限完全突破）
 async function handleFinalSubmit() {
+  const consentChecked = !!document.getElementById("check-ai-consent")?.checked;
+  if (!consentChecked) {
+    alert("提出するには「AIボイスクローン・音声合成利用に関する契約・同意事項」にチェックを入れて同意してください。");
+    document.getElementById("check-ai-consent")?.focus();
+    return;
+  }
+
   const talent = voiceStore.getCurrentTalent();
   if (!talent) return;
 
@@ -1152,18 +1163,24 @@ async function handleFinalSubmit() {
       return;
     }
 
+    const consentAgreedAt = new Date().toLocaleString("ja-JP");
     const newSub = {
       id: `SUB_PKG_${Date.now()}`,
       title: `${talent.area} 守護ガール(${talent.character}) ボイスパッケージ (${recordedSlots.length}本)`,
       category: `${recordedSlots.length}パターン収録セット`,
-      submittedAt: new Date().toLocaleString("ja-JP"),
+      submittedAt: consentAgreedAt,
       status: "承認済み（動画連携中）",
+      aiCloneConsentAgreed: true,
+      aiCloneConsentDate: consentAgreedAt,
       slotsData: recordedSlots,
-      note: "PC/スマホから収録されたアニメ感情音声パッケージです。動画制作システムで即座に活用可能です。"
+      note: "PC/スマホから収録されたアニメ感情音声パッケージです。AIボイスクローン利用同意済み。"
     };
 
     if (!talent.submissions) talent.submissions = [];
     talent.submissions.unshift(newSub);
+    talent.consentAgreed = true;
+    talent.consentDate = consentAgreedAt;
+    talent.aiCloneConsentAgreed = true;
     talent.status = `承認済み（${recordedSlots.length}パターン連携中）`;
 
     voiceStore.save();
@@ -1488,7 +1505,7 @@ function handleNewTalentSubmit(event) {
   const consent = document.getElementById("new-talent-consent")?.checked;
 
   if (!consent) {
-    alert("AI音声利用同意への同意が必要です。");
+    alert("登録を完了するには「AIボイスクローン・音声合成利用に関する契約・同意事項」にチェックを入れて同意してください。");
     return;
   }
 

@@ -22,11 +22,30 @@ window.prepareMapEntrancePhoto = async function (file, { portrait = false } = {}
       img.src = url;
     });
     const { naturalWidth: width, naturalHeight: height } = image;
-    const ratio = portrait ? 9 / 16 : 4 / 3;
-    if (!height || Math.abs((width / height) / ratio - 1) > 0.01)
-      throw new Error("選択した正面入口写真は " + width + "×" + height +
-        "px と認識されました。" + (portrait ? "縦9:16（推奨900×1600px）" : "横4:3（推奨1600×1200px）") + "で保存してください。");
-    return { _upload_id: window.SpotMediaStore.stageOriginal(photo) };
+    const ratio = portrait ? 9 / 16 : 16 / 9;
+    let finalPhoto = photo;
+    if (!height || Math.abs((width / height) / ratio - 1) > 0.01) {
+      const targetW = portrait ? 900 : 1600;
+      const targetH = portrait ? 1600 : 900;
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      const scale = Math.max(targetW / width, targetH / height);
+      const drawW = width * scale;
+      const drawH = height * scale;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(image, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
+      finalPhoto = await new Promise((resolve, reject) => {
+        canvas.toBlob(
+          (blob) => blob ? resolve(blob) : reject(new Error("写真の自動調整に失敗しました。")),
+          "image/jpeg",
+          0.86
+        );
+      });
+    }
+    return { _upload_id: window.SpotMediaStore.stageOriginal(finalPhoto) };
   } finally {
     URL.revokeObjectURL(url);
   }
