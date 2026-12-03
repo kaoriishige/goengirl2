@@ -1,0 +1,260 @@
+/**
+ * ご縁ガール 紹介店登録完了 自動メール送信 (Resend REST API)
+ *
+ * 環境変数:
+ *   - RESEND_API_KEY     (必須) Resend の API キー (re_...)
+ *   - RESEND_FROM_EMAIL  (任意) 送信元アドレス 例: ご縁ガール運営事務局 <noreply@goengirl.com>
+ *
+ * 3パターン自動分岐:
+ *   1. おまかせ登録 (isOmakase === true):
+ *        → クーポン・割引券の管理ページURL のみ送信
+ *   2. 動画内容を手動入力し 3本すべて登録 (videoPlanCount >= 3):
+ *        → 全3本受付完了 ＋ クーポン・割引券の管理ページURL のみ送信
+ *   3. 動画内容を手動入力し 1本〜2本まで登録 (videoPlanCount < 3):
+ *        → 残りの動画追加登録URL ＋ クーポン・割引券の管理ページURL を送信
+ */
+
+const RESEND_ENDPOINT = "https://api.resend.com/emails";
+
+function jsonResponse(status, payload) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isValidEmail(email) {
+  const s = String(email || "").trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 254;
+}
+
+function isSafeHttpUrl(url) {
+  try {
+    const u = new URL(String(url || "").trim());
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch (_) {
+    return false;
+  }
+}
+
+export default async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204 });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse(405, { ok: false, error: "Method Not Allowed" });
+  }
+
+  const apiKey = String(process.env.RESEND_API_KEY || "").trim();
+  if (!apiKey) {
+    return jsonResponse(503, {
+      ok: false,
+      skipped: true,
+      error: "RESEND_API_KEY が未設定のため自動メール送信をスキップしました。"
+    });
+  }
+
+  let body;
+  try {
+    body = await req.json();
+  } catch (_) {
+    return jsonResponse(400, { ok: false, error: "Invalid JSON body" });
+  }
+
+  const toEmail = String(body?.email || "").trim();
+  if (!isValidEmail(toEmail)) {
+    return jsonResponse(400, { ok: false, error: "有効なメールアドレスが指定されていません。" });
+  }
+
+  const storeName = String(body?.storeName || "ご登録店舗").trim().slice(0, 120);
+  const address = String(body?.address || "").trim().slice(0, 200);
+  const isOmakase = Boolean(body?.isOmakase);
+  const rawPlanCount = Number(body?.videoPlanCount);
+  const videoPlanCount = Number.isFinite(rawPlanCount) && rawPlanCount > 0 ? Math.min(3, Math.floor(rawPlanCount)) : 1;
+  const manageUrl = isSafeHttpUrl(body?.manageUrl) ? String(body.manageUrl).trim() : "";
+  const dedicatedUrl = isSafeHttpUrl(body?.dedicatedUrl) ? String(body.dedicatedUrl).trim() : "";
+  const stopUrl = isSafeHttpUrl(body?.stopUrl) ? String(body.stopUrl).trim() : "";
+
+  // 3パターン分岐判定
+  // - おまかせ: 残り動画登録URLなし（クーポン・割引URLのみ）
+  // - 手動入力 3本登録済み: 残り動画登録URLなし（クーポン・割引URLのみ）
+  // - 手動入力 1〜2本登録: 残り動画登録URL ＋ クーポン・割引URL
+  const includeRemainingVideoUrl = !isOmakase && videoPlanCount < 3 && Boolean(dedicatedUrl);
+  const remainingCount = Math.max(0, 3 - videoPlanCount);
+
+  const modeSummaryText = isOmakase
+    ? "紹介動画3本（おまかせ制作）の受付が完了しました。"
+    : videoPlanCount >= 3
+      ? "紹介動画 全3本分の内容・素材の受付が完了しました。"
+      : `紹介動画 ${videoPlanCount}本目の受付が完了しました（無料枠は残り${remainingCount}本分ございます）。`;
+
+  const subject = `【ご縁ガール】${storeName} 様 ご登録完了のお知らせ`;
+
+  const textLines = [
+    `${storeName} 様`,
+    "",
+    "この度はご縁ガール地域PR企画へご登録いただき、誠にありがとうございます。",
+    modeSummaryText,
+    "制作した動画の確認は、こちらの登録メールアドレスにお送りします。",
+    "",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "【ご登録情報】",
+    `・店舗・施設名: ${storeName}`,
+    address ? `・所在地: ${address}` : "",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    ""
+  ];
+
+  if (includeRemainingVideoUrl) {
+    textLines.push(
+      `【🎬 残りの動画（あと${remainingCount}本分）の追加登録URL】`,
+      "基本情報は自動で引き継がれます。こちらのURLからいつでも追加登録いただけます。",
+      dedicatedUrl,
+      ""
+    );
+  }
+
+  if (manageUrl) {
+    textLines.push(
+      "【🎫 クーポン・割引券の登録／管理ページURL】",
+      "ご縁アプリに表示する割引券・クーポンを発行・編集できる貴店専用ページです。",
+      "このメールを保存してお使いください。",
+      manageUrl,
+      ""
+    );
+  }
+
+  if (stopUrl) {
+    textLines.push(
+      "【掲載の停止・取り消し】",
+      stopUrl,
+      ""
+    );
+  }
+
+  textLines.push(
+    "----------------------------------------",
+    "ご縁ガール運営事務局",
+    "Email: goengirl.ipc@gmail.com",
+    "公式サイト: https://goengirl.com/lp/",
+    "----------------------------------------"
+  );
+
+  const textBody = textLines.filter((v) => v !== null && v !== undefined).join("\n");
+
+  const htmlRemainingBlock = includeRemainingVideoUrl
+    ? `
+      <div style="background:#eff6ff;border:2px solid #2563eb;border-radius:10px;padding:16px;margin:16px 0;">
+        <div style="font-size:14px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">
+          🎬 残りの動画（あと${remainingCount}本分）の追加登録URL
+        </div>
+        <p style="margin:0 0 10px;font-size:13px;color:#1e40af;line-height:1.6;">
+          基本情報は自動で引き継がれます。下記リンクからいつでも残りの動画内容・画像をご登録いただけます。
+        </p>
+        <p style="margin:0 0 8px;">
+          <a href="${escapeHtml(dedicatedUrl)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
+            残りの動画を追加登録する ↗
+          </a>
+        </p>
+        <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(dedicatedUrl)}</div>
+      </div>
+    `
+    : "";
+
+  const htmlCouponBlock = manageUrl
+    ? `
+      <div style="background:#fff7ed;border:2px solid #ea580c;border-radius:10px;padding:16px;margin:16px 0;">
+        <div style="font-size:14px;font-weight:800;color:#9a3412;margin-bottom:6px;">
+          🎫 クーポン・割引券の登録／管理ページURL
+        </div>
+        <p style="margin:0 0 10px;font-size:13px;color:#7c2d12;line-height:1.6;">
+          ご縁アプリに表示する割引券・クーポンをいつでも発行・編集できる貴店専用の管理ページです。このメールを保存してご利用ください。
+        </p>
+        <p style="margin:0 0 8px;">
+          <a href="${escapeHtml(manageUrl)}" style="display:inline-block;background:#ea580c;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
+            クーポン・割引券の管理ページを開く ↗
+          </a>
+        </p>
+        <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(manageUrl)}</div>
+      </div>
+    `
+    : "";
+
+  const htmlBody = `
+    <div style="font-family:'Hiragino Sans','Meiryo',sans-serif;max-width:600px;margin:0 auto;color:#1e293b;line-height:1.7;">
+      <div style="background:#0052cc;color:#ffffff;padding:18px 20px;border-radius:10px 10px 0 0;">
+        <div style="font-size:12px;opacity:0.9;">ご縁ガール運営事務局</div>
+        <h1 style="margin:4px 0 0;font-size:18px;">ご登録完了のお知らせ</h1>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-top:none;padding:20px;border-radius:0 0 10px 10px;background:#ffffff;">
+        <p style="margin-top:0;"><strong>${escapeHtml(storeName)}</strong> 様</p>
+        <p>${escapeHtml(modeSummaryText)}<br><strong>制作した動画の確認は、登録のメールアドレスにお送りします。</strong></p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;font-size:13px;margin:14px 0;">
+          <div><strong>店舗・施設名:</strong> ${escapeHtml(storeName)}</div>
+          ${address ? `<div><strong>所在地:</strong> ${escapeHtml(address)}</div>` : ""}
+        </div>
+        ${htmlRemainingBlock}
+        ${htmlCouponBlock}
+        ${stopUrl ? `<p style="font-size:12px;color:#64748b;margin-top:18px;">掲載の停止・取り消しをご希望の場合は<a href="${escapeHtml(stopUrl)}" style="color:#dc2626;">こちら</a>からいつでもお手続きいただけます。</p>` : ""}
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;">
+        <p style="font-size:12px;color:#64748b;margin:0;">
+          ご縁ガール運営事務局<br>
+          Email: goengirl.ipc@gmail.com<br>
+          <a href="https://goengirl.com/lp/" style="color:#0052cc;">https://goengirl.com/lp/</a>
+        </p>
+      </div>
+    </div>
+  `;
+
+  const fromEmail = String(process.env.RESEND_FROM_EMAIL || "ご縁ガール運営事務局 <noreply@goengirl.com>").trim();
+
+  try {
+    const res = await fetch(RESEND_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        reply_to: "goengirl.ipc@gmail.com",
+        subject,
+        text: textBody,
+        html: htmlBody
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return jsonResponse(res.status, {
+        ok: false,
+        error: data?.message || data?.name || `Resend HTTP ${res.status}`
+      });
+    }
+
+    return jsonResponse(200, {
+      ok: true,
+      id: data?.id || null,
+      mode: isOmakase ? "omakase" : (videoPlanCount >= 3 ? "manual_complete_3" : "manual_remaining"),
+      includeRemainingVideoUrl
+    });
+  } catch (err) {
+    return jsonResponse(502, {
+      ok: false,
+      error: String(err?.message || "メール送信リクエストに失敗しました。")
+    });
+  }
+};

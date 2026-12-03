@@ -1220,9 +1220,9 @@
   <div class="spot-modal-backdrop" id="modal-registration-complete">
     <div class="spot-modal-card">
       <div class="spot-modal-header">
-        <div class="reg-complete-badge">🎉 登録完了</div>
-        <h2 style="margin: 0; font-size: 18px; font-weight: 800;">公式情報の登録・動画掲載の承諾が完了しました！</h2>
-        <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">紹介動画の制作素材（公式URL・公開情報）として大切にお預かりいたしました。</p>
+        <div class="reg-complete-badge">🎉 ご登録完了</div>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 800;">ご登録ありがとうございます！</h2>
+        <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">ご登録メールアドレス宛に、専用URLとご案内をお送りしました。</p>
       </div>
       <div class="spot-modal-body">
         <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
@@ -1234,44 +1234,44 @@
           </div>
         </div>
 
-        <!-- 🎬 残り2本分の動画素材・追加登録（全自動導線） -->
+        <!-- 🎬 残り2本分の動画素材・追加登録（手動登録の1〜2本目のみ表示） -->
         <div id="modal-complete-next-video-box" style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 2px solid #2563eb; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
             <span style="background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
-              🎬 無料制作枠：あと2本分ございます！
+              🎬 無料枠：残り2本まで追加登録できます
             </span>
-            <span style="font-size: 11.5px; color: #1e40af; font-weight: 700;">上限：全3本（追加費用一切なし）</span>
+            <span style="font-size: 11.5px; color: #1e40af; font-weight: 700;">全3本まで無料</span>
           </div>
           <h3 style="margin: 4px 0 6px; font-size: 15.5px; color: #1e3a8a; font-weight: 800;">
-            続けて【動画2】【動画3】の素材・ご要望を登録しますか？
+            続けて【動画2】【動画3】を登録しますか？
           </h3>
           <p style="margin: 0 0 10px; font-size: 12.5px; color: #1e40af; line-height: 1.5;">
-            基本情報（店名・住所・連絡先）は自動引き継がれます。今すぐ続けて登録することも、後から貴店専用URLより追加登録することも可能です。
+            店名・住所・連絡先はそのまま引き継がれます。今すぐ続けて登録することも、届いたメール内の専用URLから後日登録することもできます。
           </p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
             <button type="button" class="btn" onclick="window.continueToNextVideoPlan(2)" style="background: #2563eb; color: #fff; font-weight: 800; padding: 9px 18px; font-size: 13px; border-radius: 6px; border: none; box-shadow: 0 2px 6px rgba(37,99,235,0.3); cursor: pointer;">
-              <span>➕</span> 今すぐ【動画2】の素材を登録する
+              <span>➕</span> 今すぐ【動画2】を登録する
             </button>
             <button type="button" class="btn" onclick="window.copySpotDedicatedUrl()" style="background: #fff; color: #2563eb; border: 1.5px solid #2563eb; font-weight: 700; padding: 9px 14px; font-size: 12.5px; border-radius: 6px; cursor: pointer;">
-              <span>📋</span> 貴店専用の追加登録URLをコピー
+              <span>📋</span> 追加登録URLをコピー
             </button>
           </div>
           <div style="font-size: 11px; color: #334155; background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px dashed #93c5fd; word-break: break-all;">
-            <strong>貴店専用URL:</strong> <span id="modal-complete-dedicated-url"></span>
+            <strong>追加登録URL:</strong> <span id="modal-complete-dedicated-url"></span>
           </div>
         </div>
 
         <!-- 🎫 紹介店の管理ページ（割引クーポン発行） -->
         <div id="modal-complete-coupon-manage-box" style="display: none; background: #fff7ed; border: 2px solid #f97316; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
           <div style="font-size: 14px; font-weight: 800; color: #9a3412; margin-bottom: 4px;">
-            🎫 紹介店の管理ページ（ご縁クーポン・割引券発行）
+            🎫 クーポン・割引券の登録（無料）
           </div>
           <p style="margin: 0 0 10px; font-size: 12px; color: #7c2d12; line-height: 1.55;">
-            ご縁アプリに表示する割引券（1種類のみ登録可）を発行・編集できる貴店専用の管理ページです。URLを保存してご利用ください。
+            ご縁アプリに表示する割引券・クーポンをいつでも登録・編集できます。こちらのURLはご登録メールアドレスにも自動でお送りしています。
           </p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
             <a id="modal-complete-manage-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background: #ea580c; color: #fff; font-weight: 800; text-decoration: none; padding: 8px 14px; border-radius: 6px;">
-              🎫 管理ページを開く（割引券を発行） ↗
+              🎫 クーポン・割引券を登録する ↗
             </a>
             <button type="button" id="btn-copy-spot-manage-url" class="btn btn-sm" style="background: #fff; color: #ea580c; border: 1.5px solid #ea580c; font-weight: 700; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
               📋 管理ページURLをコピー
@@ -1282,24 +1282,15 @@
           </div>
         </div>
 
-        <!-- 📧 メール連絡最優先のご案内ボックス -->
-        <div style="background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 16px 18px; margin-bottom: 16px;">
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            <span style="font-size: 22px;">📧</span>
-            <strong style="color: #166534; font-size: 14.5px;">管理画面ログイン不要！すべてメールで直接やり取りいたします</strong>
+        <!-- 📧 メール連絡のご案内ボックス -->
+        <div style="background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span style="font-size: 20px;">📧</span>
+            <strong style="color: #166534; font-size: 14.5px; line-height: 1.5;">制作した動画の確認は、登録のメールアドレスにお送りします。</strong>
           </div>
-          <p style="font-size: 13px; color: #166534; margin: 0 0 10px; line-height: 1.6;">
-            面倒な管理画面へのログインやURL・パスワードの保管は一切必要ございません。<br>
-            <strong>「動画制作の進行状況」「完成動画の事前プレビュー確認」「SNS公開完了のご報告とURL」</strong>は、すべて上記のご登録メールアドレス宛に直接お届けいたします。<br>
-            登録内容の変更や修正のご要望も、受付メールへそのままご返信いただくだけで承ります。
+          <p style="margin: 0; font-size: 12px; color: #15803d; line-height: 1.5;">
+            ※完成動画をご確認いただき、ご了承後に公開いたします。
           </p>
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px;">
-            <a id="modal-complete-mailto-link" href="#" class="btn btn-sm" style="background: #16a34a; color: #fff; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px;">
-              <span>✉️</span> 受付控えメールをメールソフトで送信・確認
-            </a>
-            <span style="font-size: 11px; color: #15803d;">※運営事務局より順次ご案内メールをお送りいたします。</span>
-          </div>
-          <small style="color: #15803d; font-size: 11.5px; display: block;">※等身大パネル店頭設置・専属キャラ制作などの通常導入詳細は、<a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color: #0052cc; text-decoration: underline; font-weight: bold;">ご縁ガール公式サイト ↗</a> をご覧ください。</small>
         </div>
 
         <!-- 🛑 掲載停止・取り消しカード -->

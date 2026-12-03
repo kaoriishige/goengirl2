@@ -18,8 +18,10 @@
     const linkEl = document.getElementById("modal-complete-manage-link");
     const urlTextEl = document.getElementById("modal-complete-manage-url");
     if (!box || !spotId) return;
-    if (box.dataset.issuedFor === spotId) return;
-    box.dataset.issuedFor = spotId;
+    const metaPre = window.__lastSpotRegistrationMeta || {};
+    const stepKey = `${spotId}:${metaPre.isOmakase ? "omakase" : (metaPre.videoPlanCount || 1)}`;
+    if (box.dataset.issuedKey === stepKey) return;
+    box.dataset.issuedKey = stepKey;
 
     const storeName = document.getElementById("modal-complete-spot-name")?.textContent?.trim() || "";
     const address = document.getElementById("modal-complete-spot-address")?.textContent?.trim() || "";
@@ -45,6 +47,35 @@
       if (linkEl) linkEl.href = manageUrl;
       if (urlTextEl) urlTextEl.textContent = manageUrl;
       box.style.display = "block";
+
+      // 登録メールアドレス宛へ自動メール送信（おまかせ／3本完了／1〜2本登録の3パターン自動分岐）
+      const email = document.getElementById("modal-complete-spot-email")?.textContent?.trim() || "";
+      const dedicatedUrl = document.getElementById("modal-complete-dedicated-url")?.textContent?.trim() || "";
+      const stopUrl = `${location.origin}/spot/stop.html?spot_id=${encodeURIComponent(spotId)}`;
+      const meta = window.__lastSpotRegistrationMeta || {};
+      const isOmakase = typeof meta.isOmakase === "boolean"
+        ? meta.isOmakase
+        : Boolean(document.getElementById("spot-video-omakase")?.checked);
+      const videoPlanCount = typeof meta.videoPlanCount === "number" ? meta.videoPlanCount : 1;
+      const sendKey = `${spotId}:${isOmakase ? "omakase" : videoPlanCount}`;
+      if (email && box.dataset.emailSentKey !== sendKey) {
+        box.dataset.emailSentKey = sendKey;
+        fetch("/.netlify/functions/spot-confirmation-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            storeName,
+            address,
+            spotId,
+            isOmakase,
+            videoPlanCount,
+            manageUrl,
+            dedicatedUrl,
+            stopUrl,
+          }),
+        }).catch(() => {});
+      }
     } catch (_) {}
   }
 

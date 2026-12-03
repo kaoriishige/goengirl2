@@ -1768,27 +1768,40 @@ function showRegistrationCompleteModal(spotData) {
     dedicatedUrlEl.textContent = dedicatedUrl;
   }
 
-  // 🛑 全3本登録完了時のモーダル表示切り替え（3本に達したら追加登録案内を終了表示へストップ）
+  // 🛑 おまかせ登録 vs 動画内容登録（手動素材登録）で完了モーダル表示を明確に分離
+  const isOmakaseRegister = Boolean(document.getElementById('spot-video-omakase')?.checked);
+  const registeredVideoPlanCount = (spotData.video_plans || []).length;
+  window.__lastSpotRegistrationMeta = {
+    spotId: spotData.spot_id || '',
+    isOmakase: isOmakaseRegister,
+    videoPlanCount: registeredVideoPlanCount
+  };
   const nextVideoBox = document.getElementById('modal-complete-next-video-box');
   if (nextVideoBox) {
-    const planCount = (spotData.video_plans || []).length;
-    if (planCount >= 3) {
-      nextVideoBox.style.background = '#f8fafc';
-      nextVideoBox.style.border = '2px solid #94a3b8';
-      nextVideoBox.innerHTML = `
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
-          <span style="background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
-            🎉 無料制作枠：全3本 受付完了
-          </span>
-          <span style="font-size: 11.5px; color: #475569; font-weight: 700;">無料上限：全3本（受付終了）</span>
-        </div>
-        <h3 style="margin: 4px 0 6px; font-size: 15px; color: #1e293b; font-weight: 800;">
-          全3本の制作ご要望・写真素材をお預かりいたしました！
-        </h3>
-        <p style="margin: 0; font-size: 12.5px; color: #475569; line-height: 1.5;">
-          無料でのショート動画制作枠（最大3本）のすべての受付が完了いたしました。これ以上の追加登録は不要です。完成動画プレビューはご登録メールアドレスへお届けいたします。
-        </p>
-      `;
+    if (isOmakaseRegister) {
+      // おまかせ登録時は2本目・3本目の素材登録案内を出さない
+      nextVideoBox.style.display = 'none';
+    } else {
+      nextVideoBox.style.display = '';
+      const planCount = (spotData.video_plans || []).length;
+      if (planCount >= 3) {
+        nextVideoBox.style.background = '#f8fafc';
+        nextVideoBox.style.border = '2px solid #94a3b8';
+        nextVideoBox.innerHTML = `
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
+            <span style="background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
+              🎉 無料制作枠：全3本 受付完了
+            </span>
+            <span style="font-size: 11.5px; color: #475569; font-weight: 700;">無料上限：全3本（受付終了）</span>
+          </div>
+          <h3 style="margin: 4px 0 6px; font-size: 15px; color: #1e293b; font-weight: 800;">
+            全3本の制作ご要望・写真素材をお預かりいたしました！
+          </h3>
+          <p style="margin: 0; font-size: 12.5px; color: #475569; line-height: 1.5;">
+            無料でのショート動画制作枠（最大3本）のすべての受付が完了いたしました。これ以上の追加登録は不要です。完成動画プレビューはご登録メールアドレスへお届けいたします。
+          </p>
+        `;
+      }
     }
   }
 
@@ -1801,6 +1814,14 @@ function showRegistrationCompleteModal(spotData) {
   const mailtoLink = document.getElementById('modal-complete-mailto-link');
   if (mailtoLink) {
     const subject = `【ご縁ガール】${spotData.name} 様 受付完了・公式情報と動画掲載承諾の控え`;
+    const extraVideoMailSection = isOmakaseRegister
+      ? ''
+      : `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `【🎬 動画2・動画3の追加登録（上限3本まで無料）】\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `貴店専用の素材追加URL:\n` +
+        `${dedicatedUrl}\n\n` +
+        `※基本情報は引き継がれます。後からでもこちらのURLからいつでも写真や動画のご要望を追加いただけます。\n\n`;
     const body = `${spotData.name} 様\n\n` +
       `平素より大変お世話になっております。ご縁ガール運営事務局でございます。\n\n` +
       `この度は、近隣提携店舗様からのご紹介による地域PR企画への公式情報ご提供および動画掲載の承諾をいただき、誠にありがとうございます。\n\n` +
@@ -1812,12 +1833,7 @@ function showRegistrationCompleteModal(spotData) {
       `・登録URL: ${urlSummary}\n` +
       `・ご連絡先Email: ${spotData.contact_email}\n` +
       `${spotData.contact_phone ? `・お電話番号: ${spotData.contact_phone}\n` : ''}\n` +
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `【🎬 動画2・動画3の追加登録（上限3本まで無料）】\n` +
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `貴店専用の素材追加URL:\n` +
-      `${dedicatedUrl}\n\n` +
-      `※基本情報は引き継がれます。後からでもこちらのURLからいつでも写真や動画のご要望を追加いただけます。\n\n` +
+      extraVideoMailSection +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `【登録内容の変更について】\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
