@@ -135,6 +135,7 @@
     const shops = getAvailableShops();
     const d = state.data || {};
     const last = d.last_executed || {};
+    const cross = d.cross_web_research;
     const market = d.market_research;
     const comp = d.competitor_research;
     const audit = d.sns_audit;
@@ -169,6 +170,7 @@
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;">
+          <button type="button" class="btn btn-sm btn-primary" data-sns-action="run_cross_web_research" ${busy ? "disabled" : ""}>⓪ 横断Webリサーチ（14媒体・A〜E分類）</button>
           <button type="button" class="btn btn-sm btn-primary" data-sns-action="run_market_research" ${busy ? "disabled" : ""}>① 市場調査を実行</button>
           <button type="button" class="btn btn-sm btn-primary" data-sns-action="run_competitor_research" ${busy ? "disabled" : ""}>② 競合調査を実行</button>
           <button type="button" class="btn btn-sm btn-primary" data-sns-action="run_sns_audit" ${busy ? "disabled" : ""}>③ SNS診断を実行</button>
@@ -183,7 +185,11 @@
         ${state.message ? `<div style="padding:8px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;font-size:12.5px;color:#166534;margin-bottom:10px;">${esc(state.message)}</div>` : ""}
         ${state.error ? `<div style="padding:8px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:12.5px;color:#b91c1c;margin-bottom:10px;">⚠️ ${esc(state.error)}</div>` : ""}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;">
+            <div style="font-size:11px;color:#64748b;">横断Webリサーチ 最終</div>
+            <div style="font-size:12px;font-weight:700;">${esc(fmtDt(last.cross_research))}</div>
+          </div>
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;">
             <div style="font-size:11px;color:#64748b;">市場調査 最終実行</div>
             <div style="font-size:12px;font-weight:700;">${esc(fmtDt(last.market))}</div>
@@ -204,6 +210,30 @@
             <div style="font-size:11px;color:#166534;">AI利用料金（実測累計）</div>
             <div style="font-size:15px;font-weight:800;color:#14532d;">${aiCost ? fmtJpy(aiCost.totals?.total_jpy) : "—"}</div>
           </div>
+        </div>
+
+        <div style="margin-bottom:14px;border:1px solid #bae6fd;border-radius:8px;padding:12px;background:#f8fdff;">
+          <h4 style="margin:0 0 8px;font-size:13.5px;color:#0369a1;">🌐 ⓪ 店舗情報の横断Webリサーチ（14媒体・A〜E分類・転載重複排除・業種別自動反映）</h4>
+          ${cross ? `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;">
+              <span style="padding:2px 8px;background:#dcfce7;color:#166534;border-radius:999px;font-weight:700;">A:店舗発信 ${cross.evidence_summary?.counts_by_category?.A_store_owned ?? 0}</span>
+              <span style="padding:2px 8px;background:#dbeafe;color:#1e40af;border-radius:999px;font-weight:700;">B:公的・自治体 ${cross.evidence_summary?.counts_by_category?.B_public_official ?? 0}</span>
+              <span style="padding:2px 8px;background:#e0e7ff;color:#3730a3;border-radius:999px;font-weight:700;">C:第三者メディア ${cross.evidence_summary?.counts_by_category?.C_third_party_media ?? 0}</span>
+              <span style="padding:2px 8px;background:#fef3c7;color:#92400e;border-radius:999px;font-weight:700;">D:口コミ ${cross.evidence_summary?.counts_by_category?.D_user_reviews ?? 0}</span>
+              <span style="padding:2px 8px;background:#f1f5f9;color:#475569;border-radius:999px;font-weight:700;">E:AI仮説(事実除外) ${cross.evidence_summary?.counts_by_category?.E_ai_hypotheses ?? 0}</span>
+            </div>
+            <div style="font-size:12px;margin-bottom:8px;">
+              <strong>業種別自動反映（${esc(cross.autofill?.industry || "")}・A〜D確認情報のみ）:</strong>
+              ${Object.values(cross.autofill?.industry_specific_fields || {}).map((f) => `<div style="margin-top:2px;">・<strong>${esc(f.label)}</strong>: ${esc(f.value || "未確認")}</div>`).join("")}
+            </div>
+            <details style="margin-top:6px;">
+              <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;">📑 取得情報明細（独立証拠 ${(cross.findings || []).length}件）＆ 調査済み14媒体・検索クエリ</summary>
+              <ul style="margin:6px 0;padding-left:18px;font-size:11.5px;">
+                ${(cross.findings || []).map((f) => `<li><strong>[${esc(f.source_category)}/${esc(f.fact_type)}/${esc(f.confidence)}]</strong> ${esc(f.content)} <span style="color:#64748b;">(${esc(f.source_name)}${f.syndicated_sources?.length ? ` ＋転載${f.syndicated_sources.length}件統合` : ""})</span> ${f.source_url ? `<a href="${esc(f.source_url)}" target="_blank" rel="noopener noreferrer">🔗出典</a>` : ""}</li>`).join("") || "<li>取得情報なし</li>"}
+              </ul>
+              <div style="font-size:11px;color:#64748b;margin-top:6px;"><strong>実行検索クエリ:</strong> ${esc((cross.executed_search_queries || []).join(" / "))}</div>
+            </details>
+          ` : `<div style="font-size:12px;color:#64748b;">未実行です。「⓪ 横断Webリサーチ（14媒体・A〜E分類）」から開始してください。公式HPやGoogleマップに情報がなくても14媒体を横断調査します。</div>`}
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;">

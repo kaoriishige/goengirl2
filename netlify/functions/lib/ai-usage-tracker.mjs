@@ -35,7 +35,8 @@ export const STAGE_LABELS = {
   sns_audit: "⑧ 店舗SNSアカウント診断",
   strategy_integrate: "⑨ 店舗別SNS戦略統合",
   plan_quality_regen: "⑩ 品質検証・不一致再生成",
-  post_optimization: "⑪ 投稿後効果測定・改善提案"
+  post_optimization: "⑪ 投稿後効果測定・改善提案",
+  cross_web_research: "⑫ 店舗情報・横断Webリサーチ"
 };
 
 export const ANNUAL_GENERATION_STAGES = new Set([

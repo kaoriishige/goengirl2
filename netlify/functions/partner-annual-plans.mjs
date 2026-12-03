@@ -1,6 +1,7 @@
 import { getStore, getDeployStore } from "@netlify/blobs";
 import { handleV2Phase1Action } from "./lib/sns_engine_v2/index.mjs";
 import { recordAiUsageSafe, loadAiUsageSummary } from "./lib/ai-usage-tracker.mjs";
+import { buildCrossSearchQueries, TARGET_MEDIA_SOURCES } from "./lib/sns_strategy/cross_web_research.mjs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
@@ -660,7 +661,8 @@ async function researchStoreUrlsOnly(apiKey, input, usageCtx = null) {
     ? `\n※SNSアカウントID（${snsHandles.map((h) => `@${h.handle}`).join(" , ")}）や site:instagram.com/${igHandleObj?.handle || ""}、店舗名「${storeName}」・所在地「${addressHint}」でWeb全体を検索し、Instagram公開スニペット・地域ニュース（号外NET等）・Yahoo!マップ・Google検索スニペット・食べログ・じゃらん・テレビ番組紹介・連携店舗サイト等あらゆる公開情報から実態を徹底調査してください。`
     : `\n※公式HPだけでなく、地域ニュース・Yahoo!マップ・Googleマップ・食べログ・じゃらん・楽天トラベル・ブログ・SNS等あらゆる公開情報から実態を徹底調査してください。`;
 
-  // URL直接取得＋Instagram公式Graph API (Business Discovery)＋統合Web徹底調査を並列実行
+  const crossQueryPlan = buildCrossSearchQueries(input);
+  // URL直接取得＋Instagram公式Graph API (Business Discovery)＋14媒体横断Web徹底調査を並列実行
   const [
     officialFetch,
     mapsFetch,
@@ -674,10 +676,12 @@ async function researchStoreUrlsOnly(apiKey, input, usageCtx = null) {
     igHandleObj ? fetchInstagramBusinessDiscovery(igHandleObj.handle) : Promise.resolve(null),
     runSingleWebResearch(
       apiKey,
-      `「${storeName || "対象店舗"}」（所在地ヒント: ${addressHint || "不明"} / 公式HP: ${officialUrl || "なし"} / Googleマップ: ${googleMapsUrl || "なし"} / SNS: ${handleHint !== "なし" ? handleHint : snsSummary}${igHandleObj ? ` / 検索ヒント: site:instagram.com/${igHandleObj.handle} "@${igHandleObj.handle}"` : ""}）についてWeb検索し、Instagram公開情報・公式HP・地域ニュース（号外NET等）・Yahoo!マップ・食べログ・じゃらん等から確認できた事実のみを箇条書きで簡潔にまとめてください（未確認は創作しない）。
-1) 正確な店舗名・実際の業種/小分類（何のお店か）・住所・最寄り駅・営業時間・定休日
-2) 主な取扱商品・看板メニュー・地元コラボ品・価格例・設備・イベント
-3) 口コミ/評判・お客様に喜ばれている特徴・Instagram検索キーワード`,
+      `「${storeName || "対象店舗"}」（業種:${crossQueryPlan.industry_label} / 所在地ヒント: ${addressHint || "不明"} / 公式HP: ${officialUrl || "なし"} / Googleマップ: ${googleMapsUrl || "なし"} / SNS: ${handleHint !== "なし" ? handleHint : snsSummary}${igHandleObj ? ` / 検索ヒント: site:instagram.com/${igHandleObj.handle} "@${igHandleObj.handle}"` : ""}）について、公式HPやGoogleマップに情報がなくても終了せず、以下の14媒体を横断Web検索し、確認できた事実・口コミ・出典URLのみを箇条書きで簡潔にまとめてください（未確認は創作しない）。
+対象媒体: 公式HP / Googleマップ / Instagram / Facebook / X / YouTube / 地域情報サイト / 地域新聞・ニュース / 自治体・観光協会 / 生産者・取引先サイト / 商品紹介・通販 / 口コミサイト / イベント・地域活動ページ / その他関連情報。
+検索軸: ${crossQueryPlan.queries.slice(0, 8).join(" / ")}
+1) [A:店舗発信 / B:自治体・公的 / C:第三者メディア] 正確な店舗名・実際の業種/小分類・住所・最寄り駅・営業時間・主力商品・生産者/取引先・イベント
+2) [D:利用者口コミ] 口コミ・評判・来店価値・お客様に喜ばれている特徴
+3) 確認できた出典URLと、取得できなかった媒体`,
       23500,
       usageCtx
     )
@@ -713,6 +717,8 @@ async function researchStoreUrlsOnly(apiKey, input, usageCtx = null) {
   return {
     fetched_text: fetchedBlocks.join("\n\n").slice(0, 5200),
     web_research_notes: combinedResearch,
+    searched_media_targets: TARGET_MEDIA_SOURCES,
+    executed_search_queries: crossQueryPlan.queries,
     research_axes: {
       official: Boolean(igDiscovery?.ok || combinedResearch || officialFetch?.excerpt || igLinkedWebsiteFetch?.excerpt),
       reviews: Boolean(combinedResearch),

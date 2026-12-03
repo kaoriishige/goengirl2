@@ -8,6 +8,7 @@ import {
   sanitizeYear
 } from "./lib/sns_strategy/storage.mjs";
 import { runMarketResearch } from "./lib/sns_strategy/market_research.mjs";
+import { runCrossWebResearch } from "./lib/sns_strategy/cross_web_research.mjs";
 import { runCompetitorResearch } from "./lib/sns_strategy/competitor_research.mjs";
 import { runSnsAccountAudit } from "./lib/sns_strategy/sns_audit.mjs";
 import { runStrategyIntegration } from "./lib/sns_strategy/strategy_integrator.mjs";
@@ -175,6 +176,7 @@ export default async (request) => {
     try {
       const [
         ctx,
+        crossResearch,
         market,
         competitors,
         snsAudit,
@@ -185,6 +187,7 @@ export default async (request) => {
         aiUsage
       ] = await Promise.all([
         resolveReadOnlyShopContext(legacyStore, shopId, year),
+        loadVersionedArtifact(strategyStore, "cross_research", shopId),
         loadVersionedArtifact(strategyStore, "market", shopId),
         loadVersionedArtifact(strategyStore, "competitors", shopId),
         loadVersionedArtifact(strategyStore, "sns_audit", shopId),
@@ -201,6 +204,7 @@ export default async (request) => {
         : null;
 
       const missingAll = [
+        ...(crossResearch.latest?.missing_or_unavailable || []).map((x) => ({ phase: "横断Webリサーチ", ...x })),
         ...(market.latest?.missing_or_unavailable || []).map((x) => ({ phase: "市場調査", ...x })),
         ...(competitors.latest?.missing_or_unavailable || []).map((x) => ({ phase: "競合調査", ...x })),
         ...(snsAudit.latest?.missing_or_unavailable || []).map((x) => ({ phase: "SNS診断", ...x })),
@@ -214,6 +218,7 @@ export default async (request) => {
         year,
         profile: ctx.profile,
         last_executed: {
+          cross_research: crossResearch.latest?.executed_at || null,
           market: market.latest?.executed_at || null,
           competitors: competitors.latest?.executed_at || null,
           sns_audit: snsAudit.latest?.executed_at || null,
@@ -223,6 +228,7 @@ export default async (request) => {
           optimization: optimization.latest?.executed_at || null
         },
         history_counts: {
+          cross_research: crossResearch.history_count,
           market: market.history_count,
           competitors: competitors.history_count,
           sns_audit: snsAudit.history_count,
@@ -230,6 +236,7 @@ export default async (request) => {
           preview_plan: previewPlan.history_count,
           optimization: optimization.history_count
         },
+        cross_web_research: crossResearch.latest,
         market_research: market.latest,
         competitor_research: competitors.latest,
         sns_audit: snsAudit.latest,
@@ -258,6 +265,17 @@ export default async (request) => {
     const ctx = await resolveReadOnlyShopContext(legacyStore, shopId, year, body?.profile_hint || null);
 
     try {
+      if (action === "run_cross_web_research") {
+        const result = await runCrossWebResearch({
+          apiKey,
+          store: strategyStore,
+          shopId,
+          year,
+          profile: ctx.profile
+        });
+        return json({ ok: true, action, result }, 200);
+      }
+
       if (action === "run_market_research") {
         const result = await runMarketResearch({
           apiKey,
@@ -292,18 +310,27 @@ export default async (request) => {
       }
 
       if (action === "run_strategy") {
-        const [market, competitors, snsAudit, prevOpt] = await Promise.all([
+        const [crossRes, market, competitors, snsAudit, prevOpt] = await Promise.all([
+          loadVersionedArtifact(strategyStore, "cross_research", shopId),
           loadVersionedArtifact(strategyStore, "market", shopId),
           loadVersionedArtifact(strategyStore, "competitors", shopId),
           loadVersionedArtifact(strategyStore, "sns_audit", shopId),
           loadVersionedArtifact(strategyStore, "optimization", shopId, { year })
         ]);
+        const af = crossRes.latest?.autofill?.common_fields || {};
+        const enrichedProfile = {
+          ...ctx.profile,
+          features: ctx.profile.features || af.features || "",
+          main_products: ctx.profile.main_products || af.main_products || "",
+          target_customers: ctx.profile.target_customers || af.target_customers || "",
+          seasonal_events: ctx.profile.seasonal_events || af.seasonal_events || ""
+        };
         const result = await runStrategyIntegration({
           apiKey,
           store: strategyStore,
           shopId,
           year,
-          profile: ctx.profile,
+          profile: enrichedProfile,
           marketResearch: market.latest,
           competitorResearch: competitors.latest,
           snsAudit: snsAudit.latest,
