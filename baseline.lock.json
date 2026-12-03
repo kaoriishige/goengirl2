@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T08:49:22.097Z",
-  "note": "Scoped lock update: partner,netlify/functions",
+  "updatedAt": "2026-12-03T02:12:49.670Z",
+  "note": "Scoped lock update: spot",
   "protectedDirs": [
     "spot",
     "lp",
@@ -248,7 +248,7 @@
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
     "partner/partner.js": "3b170df779813762ff1cad50f1f2837c936fa9a71f2a6548afff7caafb586997",
-    "spot/index.html": "ee2d146eaa24690606662cd3e63f773c729d3a67e83f13c7b0bf589b0075c576",
+    "spot/index.html": "b13fef839d91970deebed1039441edd44fdab37dedf5de0c6fcd78953e50f2e3",
     "spot/js/spot_coupon_link.js": "200a70616c404f2fb1a9d8bef28fd2f75504ec9b4dbca42db12a5fc3c2ec56aa",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",
     "spot/manage.html": "7cc18515d852b2cf098659a8ddf2544d1a4c102941cfdfb74819ad38d32d5b44",
