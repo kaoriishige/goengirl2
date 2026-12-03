@@ -300,6 +300,7 @@
           ${preview ? `
             <div style="font-size:12px;padding:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;margin-bottom:8px;">
               プレビュー新48本（最終: ${esc(fmtDt(preview.executed_at))} / 生成済み <strong>${(preview.plans || []).length}本</strong>）:
+              7項目戦略完備 <strong>${esc(preview.comparison_with_legacy?.after?.growth_strategy_7_complete_count ?? 0)} / ${(preview.plans || []).length}本</strong> ／
               戦略枠一致 <strong>${esc(preview.comparison_with_legacy?.after?.slot_match_count ?? 0)} / ${(preview.plans || []).length}本</strong> ／
               枠意味整合 <strong>${esc(preview.comparison_with_legacy?.after?.slot_semantic_match_count ?? 0)}本</strong> ／
               重複 <strong>${esc(preview.comparison_with_legacy?.after?.duplicate_count ?? 0)}件</strong> ／
@@ -328,6 +329,20 @@
                         <td style="padding:6px;border-bottom:1px solid #e2e8f0;">
                           <div style="font-weight:700;color:#0f172a;">${esc(p.title)}</div>
                           <div style="color:#475569;margin-top:2px;">${esc(p.summary)}</div>
+                          ${p.growth_strategy && Object.values(p.growth_strategy).some(Boolean) ? `
+                            <details style="margin-top:4px;">
+                              <summary style="cursor:pointer;color:#0369a1;font-weight:700;">📈 7項目戦略設計（推薦×来店）を見る</summary>
+                              <div style="margin-top:4px;padding:6px 8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;line-height:1.5;">
+                                <div><strong>1. 狙う視聴者:</strong> ${esc(p.growth_strategy.target_viewer || "—")}</div>
+                                <div><strong>2. 狙う興味・関心:</strong> ${esc(p.growth_strategy.target_interest || "—")}</div>
+                                <div><strong>3. SNSのAI評価根拠:</strong> ${esc(p.growth_strategy.ai_algorithm_basis || "—")}</div>
+                                <div><strong>4. 視聴・保存・シェア要素:</strong> ${esc(p.growth_strategy.engagement_triggers || "—")}</div>
+                                <div><strong>5. 店舗に興味を持たせる理由:</strong> ${esc(p.growth_strategy.store_interest_reason || "—")}</div>
+                                <div><strong>6. 来店につなげる仕掛け:</strong> ${esc(p.growth_strategy.visit_conversion_mechanism || "—")}</div>
+                                <div><strong>7. 投稿後に検証する指標:</strong> ${esc(p.growth_strategy.post_verification_metrics || "—")}</div>
+                              </div>
+                            </details>
+                          ` : ""}
                         </td>
                         <td style="padding:6px;border-bottom:1px solid #e2e8f0;">
                           <div style="color:#475569;">${esc(p.evidence?.basis_summary || "—")}</div>

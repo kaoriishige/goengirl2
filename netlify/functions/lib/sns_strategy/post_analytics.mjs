@@ -254,14 +254,15 @@ export async function runOptimizationLoop({
       plan_no: r.plan_no,
       title: plan?.title || "",
       strategy_tag: r.strategy_tag || plan?.strategy_tag || "",
+      growth_strategy_7: plan?.growth_strategy || null,
       posted_at: r.posted_at,
       metrics: r.metrics,
       source_type: r.data_availability?.source_type || "public_fallback"
     };
   });
 
-  const prompt = `あなたは地域店舗SNS運用のデータアナリストです。
-以下の投稿実績データ（実測値のみ）と現行の店舗別SNS戦略をもとに、効果測定と次回の戦略・企画への改善提案を純粋なJSONのみで出力してください。
+  const prompt = `あなたは「SNS推薦獲得」と「来店獲得」の検証を回し続けるSNSグロース戦略AIです。
+以下の投稿実績データ（実測値のみ）と、各企画で事前設計していた7項目（1.狙う視聴者〜7.投稿後に検証する指標）を突き合わせ、狙ったSNS推薦と来店動機が機能したかを検証し、次回戦略・企画の改善提案を純粋なJSONのみで出力してください。
 
 【厳守ルール】
 1. 実測されていない指標（null のリーチ・保存数など）を推測で補完しないこと。

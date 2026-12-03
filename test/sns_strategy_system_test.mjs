@@ -258,6 +258,15 @@ async function runTests() {
       parsed: {
         strategy_tag: "地元農家の米・稲見商店の卵枠",
         target_audience: "家族層",
+        growth_strategy: {
+          target_viewer: "那須塩原市島方周辺で週末の食卓食材を探す子育てファミリー層",
+          target_interest: "地元食材・卵かけごはん・生産者の顔が見える安全な食卓",
+          ai_algorithm_basis: "那須塩原×直売所×稲見商店の卵×地元農家の米の具体語一貫性で地域グルメ関心層へ推薦される",
+          engagement_triggers: "冒頭2秒の卵を割る接写で視聴維持、次回の買い物メモとして保存、家族へシェアを促す",
+          store_interest_reason: "スーパーでは揃わない地元農家の米と稲見商店の卵が同時に買える点",
+          visit_conversion_mechanism: "大原間小学校・那須塩原警察署近くの島方534-3の目印と週末の朝来店を具体案内",
+          post_verification_metrics: "公開いいね数・コメント数・他枠との反応差を検証（非公開インサイトは取得不可のため公開指標基準）"
+        },
         title: "地元農家の米×稲見商店の卵で極上朝ごはん",
         purpose: "のんのん屋ならではの看板食材の来店動機を作る",
         summary: "のんのん屋で揃う地元農家の米と稲見商店の卵の美味しさを深掘り。",
@@ -276,6 +285,9 @@ async function runTests() {
   assert.deepEqual(previewResult.regenerated_plan_nos, [2]);
   assert.equal(previewResult.plans[0].title, "野菜の豆知識まとめ"); // 保護確認
   assert.equal(previewResult.plans[1].strategy_tag, "地元農家の米・稲見商店の卵枠");
+  assert.ok(previewResult.plans[1].growth_strategy && previewResult.plans[1].growth_strategy.visit_conversion_mechanism.includes("島方534-3"));
+  assert.equal(previewResult.comparison_with_legacy.before.growth_strategy_7_complete_count, 0);
+  assert.equal(previewResult.comparison_with_legacy.after.growth_strategy_7_complete_count, 1);
   assert.ok(previewResult.plans[1].evidence && previewResult.plans[1].evidence.sources.length > 0);
   assert.equal(previewResult.comparison_with_legacy.slot_match_delta, 1);
 

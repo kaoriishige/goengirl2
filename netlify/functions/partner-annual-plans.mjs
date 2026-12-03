@@ -2,6 +2,7 @@ import { getStore, getDeployStore } from "@netlify/blobs";
 import { handleV2Phase1Action } from "./lib/sns_engine_v2/index.mjs";
 import { recordAiUsageSafe, loadAiUsageSummary } from "./lib/ai-usage-tracker.mjs";
 import { buildCrossSearchQueries, TARGET_MEDIA_SOURCES } from "./lib/sns_strategy/cross_web_research.mjs";
+import { normalizeGrowthStrategy } from "./lib/sns_strategy/plan_connector.mjs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
@@ -1019,6 +1020,7 @@ function normalizePlanItem(raw, month, indexInMonth, strategySlot = null) {
     subtitles: String(raw?.subtitles || "").trim().slice(0, 800),
     caption: String(raw?.caption || "").trim().slice(0, 1200),
     hashtags: hashtagsRaw.slice(0, 500),
+    growth_strategy: normalizeGrowthStrategy(raw?.growth_strategy),
     review_status: "unreviewed",
     revision_note: "",
     edited_by_store: false,
@@ -1055,19 +1057,21 @@ async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, charac
     ? `\n【★★★ 絶対重複禁止リスト（前半1〜6月で既に採用済みの24本：同じ主役・同じ商品名・同じコラボ店名・同じ切り口の再利用は絶対禁止） ★★★】\n${avoidTopics.map((x) => `・(${x.main_subject || x.s || ""}) ${x.theme_title || x.t || ""}`).join("\n")}\n`
     : "";
 
-  const prompt = `あなたは「InstagramのAI検索に選ばれ、人にも選ばれて保存・拡散される」ショート動画専門の敏腕プロデューサーです。
-以下の店舗について、${year}年${startMonth}〜${endMonth}月（毎月4本×6ヶ月＝計24本、no:${startNo}〜${endNo}）の**完全重複ゼロ・24本すべて別主役＆別切り口の企画設計図**をJSONのみで出力してください。
+  const slotGuideLines = (strategy.slots || []).map((s, idx) =>
+    `- 毎月第${idx + 1}枠（${s.tag}）｜狙う視聴者:${s.audience}｜切り口:${s.angle}`
+  ).join("\n");
+
+  const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNS推薦を獲得し、来店客を増やすための年間戦略を設計するSNSグロース戦略AI**です。
+企画の面白さを競うのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${startMonth}〜${endMonth}月（毎月4本×6ヶ月＝計24本、no:${startNo}〜${endNo}）の**完全重複ゼロ・各月4枠厳守の年間戦略設計図**をJSONのみで出力してください。
 
 【★★★ 絶対厳守ルール（1つでも違反したら即失格） ★★★】
-1. **同じ主役・同じ商品名・同じコラボ店名の使い回し完全禁止**：
-   - この24本の中での重複はもちろん、下記「既出リスト」にある主役・商品名・コラボ店名・切り口の再利用も絶対禁止！1つ1つ完全に別の主役・別の体験にすること。
-2. **同じタイトルの型の連続禁止**：
-   - 「〇〇で出会う〜」「〇〇で見つける〜」のようなワンパターン定型文の連発は厳禁！疑問形・数字フック・裏ワザ・食べ方提案・保存テク・選び方・季節限定・手土産提案・家族/子ども体験・時短アイデアなど、**24本すべて異なる引きのあるタイトル**にすること。
+1. **毎月の第1〜第4枠を下記「月4本戦略枠」と100%一致させること**：
+${slotGuideLines}
+2. **同じ主役・同じ商品名・同じ切り口の使い回し完全禁止**：
+   - この24本の中での重複はもちろん、下記「既出リスト」の再利用も絶対禁止。
 3. **季節と旬の完全一致（季節外れ禁止）**：
-   - その月に本当にある旬・行事・気候に100%合わせること（例：9月にいちご等の季節外れは厳禁）。（${seasonNote}）
-4. **「〇選」「TOP5」「まとめ」「雨の日」「部屋で読書・映画」「退屈な設備紹介（ランドリー・自販機・Wi-Fi・会議室・駐車場単体・清掃等）」「未確認なので確認」完全禁止**：必ず1動画＝1テーマ深掘り。
-5. **切り口の多様化（全業種共通）**：
-   - 単なる商品・施設紹介の羅列にせず、①美味しい食べ方・楽しみ方・簡単アレンジ ②目利き・選び方・長持ち保存ワザ ③地元コラボ・ランチ/お出かけ活用 ④季節行事・手土産・ギフト ⑤家族・子ども・カップルが喜ぶ体験 ⑥買い時・予約のコツ ⑦お店や生産者・地域のこだわり裏側 をバランスよく24本に散らすこと。
+   - その月に本当にある旬・行事・来店動機に100%合わせること。（${seasonNote}）
+4. **一般豆知識・NG企画の完全禁止**：「〇選」「TOP5」「まとめ」「雨の日」「部屋で読書・映画」「退屈な設備紹介（ランドリー・自販機・Wi-Fi・会議室・駐車場単体・清掃等）」「未確認なので確認」や、スーパーでも通用する一般的な食材豆知識への偏りを完全禁止。必ず「なぜ他店ではなくこの店舗へ来店したくなるか」を軸にする。
 ${avoidBlock}
 【確定済み店舗情報（事実ベースで設計）】
 店名: ${profile.store_name}（${industryLabel} / ${profile.address || ""}）
@@ -1077,7 +1081,7 @@ ${avoidBlock}
 AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 160)}
 
 【出力JSON（必ずno:${startNo}〜${endNo}の24件）】
-{"topics":[{"no":${startNo},"m":${startMonth},"s":"主役(10字以内)","t":"思わず見たくなる具体企画タイトル(26字以内)","a":"狙う相手(10字以内)"}]}`;
+{"topics":[{"no":${startNo},"m":${startMonth},"s":"主役(10字以内)","t":"SNS推薦と来店につながる具体企画タイトル(26字以内)","a":"狙う視聴者(12字以内)"}]}`;
 
   const bpStage = startMonth === 1 ? "blueprint_half1" : "blueprint_half2";
   const startedAt = Date.now();
@@ -1091,7 +1095,7 @@ AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 160)}
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: MODEL_STRATEGY,
+        model: MODEL_GENERATE,
         reasoning: { effort: "none" },
         max_output_tokens: 2200,
         text: { format: { type: "json_object" } },
@@ -1104,7 +1108,7 @@ AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 160)}
     await recordAiUsageSafe({
       ...(usageCtx || {}),
       stage: bpStage,
-      model: MODEL_STRATEGY,
+      model: MODEL_GENERATE,
       data: null,
       durationMs: Date.now() - startedAt,
       success: false,
@@ -1117,7 +1121,7 @@ AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 160)}
   await recordAiUsageSafe({
     ...(usageCtx || {}),
     stage: bpStage,
-    model: MODEL_STRATEGY,
+    model: MODEL_GENERATE,
     data,
     responseHeaders: res.headers,
     durationMs: Date.now() - startedAt,
@@ -1187,32 +1191,34 @@ async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIn
     ? `\n【重複禁止：すでに他月・他枠で採用済みの企画タイトル（これらと同じ主役・同じ設備・同じ切り口の使い回しは絶対禁止）】\n${existingTitles.slice(-28).map((t) => `・${t}`).join("\n")}\n`
     : "";
 
-  const prompt = `あなたは「ご縁ガール」の14工程ショート動画制作パイプライン専門のプロデューサー兼構成作家です。
-以下の「この店舗専用オーダーメイドSNS戦略」と「確定済み店舗情報」のみをもとに、${year}年${month}月・第${slotIndex + 1}本のショート動画企画を「1本」JSONで生成してください。
+  const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNS推薦を獲得し、来店客を増やすための戦略を考え続けるSNSグロース戦略AI**です。
+企画の面白さを評価するのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${month}月・第${slotIndex + 1}本の戦略と14工程動画構成を純粋なJSONのみで設計してください。
+
+【★★★ 最重要：全48本すべてに必ず設計する7項目（growth_strategy） ★★★】
+まず以下の7項目を具体的・検証可能に設計し、その7項目を実現する手段として40秒構成・画像4枚・台本・字幕・キャプション・ハッシュタグを作ること：
+1. target_viewer（狙う視聴者：属性・生活シーン・居住/移動エリアまで具体化）
+2. target_interest（狙う興味・関心：視聴者がSNSで普段見ている・検索している関心クラスタ）
+3. ai_algorithm_basis（SNSのAIに評価されると考える根拠：地域×業種×具体商品×行動シグナルの一貫性など）
+4. engagement_triggers（視聴・保存・シェアを促す要素：冒頭2秒維持・保存理由・誰へシェアしたくなるか）
+5. store_interest_reason（店舗に興味を持たせる理由：スーパーや他店ではなくこの店ならではの具体価値）
+6. visit_conversion_mechanism（来店につなげる仕掛け：迷わない目印・来店タイミング・店頭での具体行動）
+7. post_verification_metrics（投稿後に検証する指標：公開データで確認できるいいね/コメント/反応傾向と次回の判断基準）
 
 【ご縁ガール動画の制作仕様（運営側14工程へそのまま連携）】
 - 店舗が登録した **縦型 9:16 の静止画像4枚** に、担当ご縁ガールキャラクター **「${charLabel}」** の画像を合体（合成）し、動画化（Seedance 1.5 Pro）＋ 1本結合（40秒・各10秒）＋ テロップ ＋ 2秒サムネイル ＋ BGM ＋ **${charLabel}のキャラクター音声** ＋ キャプション ＋ ハッシュタグ を生成する仕組みです。
 - したがって：
   1) **images（画像1〜4）** は、縦型9:16の店舗写真の上にキャラクター「${charLabel}」を合体して案内しやすい具体的な写真指定にすること。
-  2) **narration** は、運営側の音声生成工程で「${charLabel}」がそのまま読み上げる **キャラクター語りかけセリフ（40秒・約180〜220文字・1秒5〜6文字の心地よいテンポ）** にすること（事務的な宣伝文ではなく、${charLabel}が視聴者に親しみやすく直接案内する口調）。
+  2) **narration** は、運営側の音声生成工程で「${charLabel}」がそのまま読み上げる **キャラクター語りかけセリフ（40秒・約180〜220文字）** にすること（事務的な宣伝文や免責文言を入れない）。
   3) **subtitles** は、冒頭2秒サムネイル＆テロップ工程にそのまま使える見やすい4シーン分テロップにすること。
   4) **caption / hashtags** は、AI検索(GEO)＆SNS推薦に選ばれる構成にし、#ご縁ガール および #${charLabel.replace(/\s+/g, "")} を自然に含めること。
 
-【★★★ 最重要：嘘情報・ハルシネーションの完全禁止 ★★★】
-- 下記の【確定済み店舗情報】に書かれていない **最寄り駅名・徒歩分数・設備（温泉・大浴場・露天風呂・プール等）・メニュー名・料金** は絶対に創作・推測して書いてはならない。
-- 確認できていない駅名や設備を勝手に足すことは重大な虚偽表示となるため厳禁。必ず確定済み店舗情報にある事実のみで構成すること。
-
-【★★★ 最重要：InstagramのAI検索＆拡散アルゴリズムに選ばれ、人にも選ばれる「企画」ルール ★★★】
-- **企画の本質**：「このお店は何の業種で、何を扱っているか」を踏まえ、**興味のある人がInstagramのAI検索や発見タブで見つけ、冒頭2秒で手を止め、『知れてよかった！行ってみたい！買ってみたい！食べてみたい！』と保存・友達へのシェアで拡散される1つの体験**を40秒（画像4枚×10秒）で深く掘り下げること。
-- **Instagram AI検索（SEO/GEO）の徹底**：タイトル・テロップ・キャラ発話・キャプション・ハッシュタグに「地域名 × 小分類 × 具体的な商品名/体験名 × 利用シーン」を自然に一致させ、InstagramのAIが「誰に届けるべき投稿か」を100%正確に分類できる構成にすること。
-- **「〇選」「TOP5」「まとめ」の完全禁止**：複数店舗・複数ネタを薄く並べるまとめ企画は厳禁。必ず **1動画＝1つの商品・1つの体験・1つのスポット** を4枚で深掘りすること。
-- **中身ゼロ・メタ発言・後ろ向き・退屈な設備企画の完全禁止**：「未確認なのでまず確認」「登録写真でチェック」「雨の日の過ごし方」「部屋で読書・映画」「コインランドリー」「自販機」「Wi-Fi単体」「エレベーター」「会議室単体」「駐車場単体」「フロント手続き」「清掃作業」「〇〇プラン紹介」は絶対禁止。
-- 【全店舗共通・ネガティブ口コミ直接言及の完全禁止】：口コミの欠点・苦情・マイナスワード（混雑・遅い・狭い・古い・臭い・騒音等）をそのまま出すことは絶対禁止。
-- 拠点型シティ/ビジネスホテルの場合は、ホテルの売り込みではなく「那須・地域を楽しむ旅の案内」をキャラが楽しく届け、最後に自然に拠点として思い出させる構成にすること（旅館や高級ホテルなら非日常体験、飲食店・小売店・雑貨・専門サービスなら看板商品やこだわり・楽しみ方・選び方の深掘り）。
+【★★★ 最重要：嘘情報・一般豆知識・ネガティブ表現の完全禁止 ★★★】
+- 下記の【確定済み店舗情報】に書かれていない **最寄り駅名・徒歩分数・設備・メニュー名・料金** は絶対に創作・推測しないこと。
+- **「〇選」「TOP5」「まとめ」・スーパーでも通用する一般豆知識・退屈な設備スペック企画・ネガティブ口コミの直接言及** は完全禁止。必ず **1動画＝1つの店舗固有体験** を深掘りし、来店価値へつなげること。
 
 【この店舗専用のオーダーメイドSNS戦略（${industryLabel}）】
 - 店舗の独自性・強み: ${strategy.unique_strengths || profile.features || "店舗固有の強み"}
-- お客様がこのSNSに期待すること: ${strategy.customer_expectations || "宣伝ではなく、見て楽しく役に立ち保存したくなるリアルな情報・体験"}
+- お客様がこのSNSに期待すること: ${strategy.customer_expectations || "見て役に立ち保存・来店したくなる店舗固有のリアル情報"}
 - 他店ではなくこの店舗が選ばれる理由: ${strategy.reason_to_choose || "立地・商品・体験の明確な優位性"}
 - 口コミで実際に褒められているリアルな強み: ${strategy.review_praise_points || "利用者の満足度が高い具体的なポイント"}
 - 口コミや検索で見られる不安・疑問（動画で先回り解消）: ${strategy.review_concerns_to_solve || "初利用時のアクセス・料金・雰囲気の不安"}
@@ -1225,7 +1231,7 @@ async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIn
 - 戦略枠: ${spec.tag}
 - 狙う相手: ${assignedTopic?.audience || spec.audience}
 - 切り口: ${assignedTopic?.angle || spec.angle}
-- 対象月の季節性（${month}月）: ${seasonHint}（旅行・イベント系は1〜2ヶ月先の先取り心理も考慮。ただし自店にない設備は絶対に追加しないこと）
+- 対象月の季節性（${month}月）: ${seasonHint}
 ${topicBlock}${dedupeBlock}
 
 【確定済み店舗情報（ここに記載された事実のみを使用すること）】
@@ -1242,15 +1248,24 @@ ${topicBlock}${dedupeBlock}
 {
   "strategy_tag": "${spec.tag}",
   "target_audience": "${spec.audience}",
+  "growth_strategy": {
+    "target_viewer": "1. 狙う視聴者（属性・生活シーン・エリアまで具体化）",
+    "target_interest": "2. 狙う興味・関心（SNS上の関心クラスタ・検索語）",
+    "ai_algorithm_basis": "3. SNSのAIに評価されると考える根拠",
+    "engagement_triggers": "4. 視聴・保存・シェアを促す要素（冒頭2秒維持・保存理由・シェア動機）",
+    "store_interest_reason": "5. 店舗に興味を持たせる理由（他店にはない具体価値）",
+    "visit_conversion_mechanism": "6. 来店につなげる仕掛け（目印・来店タイミング・行動喚起）",
+    "post_verification_metrics": "7. 投稿後に検証する指標（公開反応指標と判断基準）"
+  },
   "title": "冒頭2秒サムネイル＆フックが効いた具体的な動画タイトル（事実のみ）",
-  "purpose": "AIと人に選ばれる狙い（保存・検索・来店/予約のどれを狙うか1文）",
+  "purpose": "SNS推薦獲得と来店獲得の狙い（1文）",
   "summary": "企画の概要（${charLabel}がどう案内するか含め2文）",
-  "story_40s": "0-10秒(2秒サムネイル＆冒頭フック):... / 10-20秒:... / 20-30秒:... / 30-40秒(保存・行動喚起):...",
+  "story_40s": "0-10秒(視聴維持フック):... / 10-20秒(興味喚起):... / 20-30秒(店舗固有価値):... / 30-40秒(保存・シェア・来店仕掛け):...",
   "images": ["画像1(縦9:16・0-10秒・${charLabel}合体用構図)", "画像2(縦9:16・10-20秒・${charLabel}合体用構図)", "画像3(縦9:16・20-30秒・${charLabel}合体用構図)", "画像4(縦9:16・30-40秒・${charLabel}合体用構図)"],
   "required_materials": "店舗に用意してもらう縦型9:16写真4枚の具体的リスト",
   "narration": "${charLabel}が視聴者に明るく話しかけて案内する40秒音声セリフ原稿（約180〜210文字・事実のみ）",
   "subtitles": "テロップ工程用の画面字幕（4シーン分・保存したくなる事実情報入り）",
-  "caption": "SNS投稿用キャプション（AI検索/GEO対応＋保存・行動喚起・事実のみ）",
+  "caption": "SNS投稿用キャプション（AI検索/GEO対応＋保存・来店行動喚起・事実のみ）",
   "hashtags": "#${profile.store_name.replace(/\s+/g, "")} #ご縁ガール #${charLabel.replace(/\s+/g, "")} など5〜6個"
 }`;
 
@@ -1268,11 +1283,11 @@ ${topicBlock}${dedupeBlock}
       body: JSON.stringify({
         model: MODEL_GENERATE,
         reasoning: { effort: "none" },
-        max_output_tokens: 1800,
+        max_output_tokens: 2200,
         input: prompt,
         text: { format: { type: "json_object" } }
       }),
-      signal: AbortSignal.timeout(18000)
+      signal: AbortSignal.timeout(20000)
     });
     data = await res.json().catch(() => ({}));
   } catch (err) {
@@ -1391,6 +1406,15 @@ ${revisionNote}
 
 【出力JSONスキーマ（純粋なJSONのみ）】
 {
+  "growth_strategy": {
+    "target_viewer": "1. 狙う視聴者",
+    "target_interest": "2. 狙う興味・関心",
+    "ai_algorithm_basis": "3. SNSのAIに評価されると考える根拠",
+    "engagement_triggers": "4. 視聴・保存・シェアを促す要素",
+    "store_interest_reason": "5. 店舗に興味を持たせる理由",
+    "visit_conversion_mechanism": "6. 来店につなげる仕掛け",
+    "post_verification_metrics": "7. 投稿後に検証する指標"
+  },
   "title": "",
   "purpose": "",
   "summary": "",

@@ -941,9 +941,23 @@
           ` : `
             <div style="display:flex;flex-direction:column;gap:14px;font-size:13.5px;line-height:1.65;color:#1e293b;">
               <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 14px;">
-                <strong style="color:#1d4ed8;">🎯 動画の目的</strong>
+                <strong style="color:#1d4ed8;">🎯 動画の目的（SNS推薦獲得 × 来店獲得）</strong>
                 <div style="margin-top:4px;">${esc(item.purpose || "—")}</div>
               </div>
+              ${item.growth_strategy && Object.values(item.growth_strategy).some(Boolean) ? `
+                <div style="background:#f8fafc;border:1.5px solid #0284c7;border-radius:10px;padding:12px 14px;">
+                  <strong style="color:#0369a1;font-size:13px;">📈 SNS推薦獲得 × 来店獲得 7項目戦略設計</strong>
+                  <div style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px;font-size:12.5px;">
+                    <div><strong>1. 狙う視聴者：</strong>${esc(item.growth_strategy.target_viewer || "—")}</div>
+                    <div><strong>2. 狙う興味・関心：</strong>${esc(item.growth_strategy.target_interest || "—")}</div>
+                    <div><strong>3. SNSのAIに評価される根拠：</strong>${esc(item.growth_strategy.ai_algorithm_basis || "—")}</div>
+                    <div><strong>4. 視聴・保存・シェアを促す要素：</strong>${esc(item.growth_strategy.engagement_triggers || "—")}</div>
+                    <div><strong>5. 店舗に興味を持たせる理由：</strong>${esc(item.growth_strategy.store_interest_reason || "—")}</div>
+                    <div><strong>6. 来店につなげる仕掛け：</strong>${esc(item.growth_strategy.visit_conversion_mechanism || "—")}</div>
+                    <div><strong>7. 投稿後に検証する指標：</strong>${esc(item.growth_strategy.post_verification_metrics || "—")}</div>
+                  </div>
+                </div>
+              ` : ""}
               <div>
                 <strong>📋 企画の概要</strong>
                 <div style="margin-top:4px;white-space:pre-wrap;">${esc(item.summary || "—")}</div>

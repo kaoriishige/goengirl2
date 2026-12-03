@@ -39,6 +39,45 @@ function jaccardSimilarity(a, b) {
   return inter / (setA.size + setB.size - inter);
 }
 
+export const GROWTH_STRATEGY_FIELDS = [
+  { key: "target_viewer", no: 1, label: "1. 狙う視聴者" },
+  { key: "target_interest", no: 2, label: "2. 狙う興味・関心" },
+  { key: "ai_algorithm_basis", no: 3, label: "3. SNSのAIに評価されると考える根拠" },
+  { key: "engagement_triggers", no: 4, label: "4. 視聴・保存・シェアを促す要素" },
+  { key: "store_interest_reason", no: 5, label: "5. 店舗に興味を持たせる理由" },
+  { key: "visit_conversion_mechanism", no: 6, label: "6. 来店につなげる仕掛け" },
+  { key: "post_verification_metrics", no: 7, label: "7. 投稿後に検証する指標" }
+];
+
+export function normalizeGrowthStrategy(raw = null) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  return {
+    target_viewer: String(src.target_viewer || "").trim().slice(0, 260),
+    target_interest: String(src.target_interest || "").trim().slice(0, 260),
+    ai_algorithm_basis: String(src.ai_algorithm_basis || "").trim().slice(0, 320),
+    engagement_triggers: String(src.engagement_triggers || "").trim().slice(0, 320),
+    store_interest_reason: String(src.store_interest_reason || "").trim().slice(0, 320),
+    visit_conversion_mechanism: String(src.visit_conversion_mechanism || "").trim().slice(0, 320),
+    post_verification_metrics: String(src.post_verification_metrics || "").trim().slice(0, 300)
+  };
+}
+
+export function validateGrowthStrategy7(growthStrategy) {
+  const gs = normalizeGrowthStrategy(growthStrategy);
+  const missingFields = [];
+  for (const f of GROWTH_STRATEGY_FIELDS) {
+    const val = gs[f.key];
+    if (!val || val.length < 8) {
+      missingFields.push(f.label);
+    }
+  }
+  return {
+    ok: missingFields.length === 0,
+    completed_count: GROWTH_STRATEGY_FIELDS.length - missingFields.length,
+    missing_fields: missingFields
+  };
+}
+
 /**
  * 承認済み・編集済み・制作中企画の保護判定
  */
@@ -73,6 +112,7 @@ export function validateAnnualPlansQuality(plans = [], strategy = null, profile 
   let genericBiasCount = 0;
   let duplicateCount = 0;
   let missing14StepCount = 0;
+  let growthStrategy7CompleteCount = 0;
 
   // 枠名・必須要素から意味一致チェック用のキーワードを抽出
   function extractSlotCoreTerms(slotObj) {
@@ -163,6 +203,17 @@ export function validateAnnualPlansQuality(plans = [], strategy = null, profile 
       });
     }
 
+    // 6. SNS推薦獲得×来店獲得の7項目必須設計チェック
+    const gsCheck = validateGrowthStrategy7(item?.growth_strategy);
+    if (gsCheck.ok) {
+      growthStrategy7CompleteCount += 1;
+    } else {
+      itemIssues.push({
+        code: "MISSING_GROWTH_STRATEGY_7",
+        detail: `SNS推薦×来店獲得の7項目設計が不足（未充足: ${gsCheck.missing_fields.join(" / ")}）`
+      });
+    }
+
     if (itemIssues.length > 0) {
       issues.push({
         plan_no: planNo,
@@ -187,6 +238,8 @@ export function validateAnnualPlansQuality(plans = [], strategy = null, profile 
     duplicate_count: duplicateCount,
     generic_bias_count: genericBiasCount,
     missing_14step_count: missing14StepCount,
+    growth_strategy_7_complete_count: growthStrategy7CompleteCount,
+    growth_strategy_7_rate_pct: list.length > 0 ? Math.round((growthStrategy7CompleteCount / list.length) * 1000) / 10 : null,
     keyword_coverage: {
       total_keywords: mustKeywords.length,
       covered_count: coveredKeywords.length,
@@ -259,19 +312,27 @@ export async function regeneratePlanItemWithStrategy({
     angle: "店舗固有の魅力を深掘りする切り口"
   };
 
-  const prompt = `あなたは「ご縁ガール」14工程ショート動画制作パイプライン専門のプロデューサーです。
-以下の品質検査指摘をすべて解消し、指定された「戦略枠」と「店舗固有の強み」に100%合致したショート動画企画1本を純粋なJSONのみで再生成してください。
+  const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNS推薦を獲得し、来店客を増やすための戦略を設計するSNSグロース戦略AI**です。
+企画の面白さではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、以下の1本を純粋なJSONのみで設計してください。
 
-【解消すべき品質指摘】
+【解消・達成すべき要件】
 ${issueReasons.map((r) => `- ${r.code}: ${r.detail}`).join("\n")}
 
-【必須厳守】
-1. strategy_tag は必ず「${slot.tag}」と完全一致させること。
-2. 店舗固有の強み・具体商品名（${(strategy?.must_reflect_keywords || []).join("、") || profile?.main_products || ""}）を必ず具体名で織り込み、全国どこでも通用する一般豆知識にしないこと。
-3. 以下の既出タイトルと重複・酷似させないこと：
+【絶対厳守ルール】
+1. まず最初に「growth_strategy（7つの必須設計項目）」を具体的・検証可能に設計し、その7項目を実現する手段として40秒構成・画像4枚・台本・字幕・キャプション・ハッシュタグを作ること。
+   - 1. target_viewer（狙う視聴者：属性・生活シーン・居住/移動エリアまで具体化）
+   - 2. target_interest（狙う興味・関心：視聴者がSNSで普段見ている/検索している関心クラスタ）
+   - 3. ai_algorithm_basis（SNSのAIに評価されると考える根拠：地域×業種×具体商品×行動シグナルの一貫性など）
+   - 4. engagement_triggers（視聴・保存・シェアを促す要素：冒頭2秒維持・保存理由・誰にシェアしたくなるか）
+   - 5. store_interest_reason（店舗に興味を持たせる理由：スーパーや他店ではなくこの店ならではの具体価値）
+   - 6. visit_conversion_mechanism（来店につなげる仕掛け：迷わない目印・来店タイミング・店頭での具体行動）
+   - 7. post_verification_metrics（投稿後に検証する指標：いいね・コメント・公開反応傾向・次回の判断基準 ※非公開インサイト取得不可の前提で現実的な検証指標を記載）
+2. strategy_tag は必ず「${slot.tag}」と完全一致させること。
+3. 店舗固有の強み・具体商品名（${(strategy?.must_reflect_keywords || []).join("、") || profile?.main_products || ""}）を必ず来店価値として具体名で織り込み、全国どこでも通用する一般豆知識にしないこと。
+4. 以下の既出タイトルと重複・酷似させないこと：
 ${existingTitles.slice(-24).map((t) => `・${t}`).join("\n")}
-4. 14工程仕様（40秒構成、縦型9:16画像4枚指示、${characterName}の40秒語りかけ台本180〜220字、4シーン字幕、GEO対応キャプション、ハッシュタグ）を完全維持すること。
-5. 未確認事実や免責文言を台本・キャプションに入れないこと。
+5. 14工程仕様（40秒構成、縦型9:16画像4枚指示、${characterName}の40秒語りかけ台本180〜220字、4シーン字幕、GEO対応キャプション、ハッシュタグ）を完全維持すること。
+6. 未確認事実や免責文言を台本・キャプションに入れないこと。
 
 【店舗情報】
 - 店舗名: ${profile?.store_name} / 所在地: ${profile?.address || ""}
@@ -290,15 +351,24 @@ ${existingTitles.slice(-24).map((t) => `・${t}`).join("\n")}
 {
   "strategy_tag": "${slot.tag}",
   "target_audience": "${slot.audience}",
-  "title": "冒頭2秒フックが効いた具体的な動画タイトル",
-  "purpose": "狙い（1文）",
+  "growth_strategy": {
+    "target_viewer": "1. 狙う視聴者（具体像）",
+    "target_interest": "2. 狙う興味・関心（SNS上の関心クラスタ）",
+    "ai_algorithm_basis": "3. SNSのAIに評価されると考える根拠",
+    "engagement_triggers": "4. 視聴・保存・シェアを促す要素",
+    "store_interest_reason": "5. 店舗に興味を持たせる理由",
+    "visit_conversion_mechanism": "6. 来店につなげる仕掛け",
+    "post_verification_metrics": "7. 投稿後に検証する指標"
+  },
+  "title": "冒頭2秒でターゲットが手を止める具体的な動画タイトル",
+  "purpose": "SNS推薦獲得と来店獲得の狙い（1文）",
   "summary": "企画概要（2文）",
-  "story_40s": "0-10秒:... / 10-20秒:... / 20-30秒:... / 30-40秒:...",
+  "story_40s": "0-10秒(視聴維持フック):... / 10-20秒(興味喚起):... / 20-30秒(店舗固有価値):... / 30-40秒(保存・シェア・来店仕掛け):...",
   "images": ["画像1(縦9:16)", "画像2(縦9:16)", "画像3(縦9:16)", "画像4(縦9:16)"],
   "required_materials": "必要な縦型9:16写真4枚の具体リスト",
   "narration": "${characterName}の40秒音声セリフ原稿（180〜220字）",
   "subtitles": "4シーン分テロップ",
-  "caption": "SNS投稿キャプション",
+  "caption": "SNS投稿キャプション（AI検索/GEO＋来店導線）",
   "hashtags": "#ご縁ガール 等5〜6個"
 }`;
 
@@ -312,8 +382,8 @@ ${existingTitles.slice(-24).map((t) => `・${t}`).join("\n")}
     year,
     useWebSearch: false,
     reasoningEffort: "none",
-    maxOutputTokens: 1800,
-    timeoutMs: 20000,
+    maxOutputTokens: 2200,
+    timeoutMs: 22000,
     month,
     planNo,
     usageStoreOverride
@@ -341,6 +411,7 @@ ${existingTitles.slice(-24).map((t) => `・${t}`).join("\n")}
     subtitles: String(parsed?.subtitles || "").trim().slice(0, 800),
     caption: String(parsed?.caption || "").trim().slice(0, 1200),
     hashtags: Array.isArray(parsed?.hashtags) ? parsed.hashtags.join(" ") : String(parsed?.hashtags || "").trim().slice(0, 500),
+    growth_strategy: normalizeGrowthStrategy(parsed?.growth_strategy),
     evidence,
     quality_regenerated_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
