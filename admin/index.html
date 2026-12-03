@@ -3170,7 +3170,7 @@ function findSpotInAllLocalStorage(spotId) {
       }
       const spotAssets = filterDummySpotAssets(window.GoenSpotPhotos.collect({ ...s, assets: collectedAssets }));
       const entrancePhotos = [
-        { field: "map_entrance_photo", label: "横4:3" },
+        { field: "map_entrance_photo", label: "横16:9" },
         { field: "map_entrance_photo_portrait", label: "縦9:16" },
       ].map(photo => ({ ...photo, url: window.GoenSpotPhotos.source(s[photo.field]) }));
       const availablePhotoCount = spotAssets.filter(ast => window.GoenSpotPhotos.source(ast)).length;

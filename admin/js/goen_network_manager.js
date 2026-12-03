@@ -2701,7 +2701,7 @@ function renderLocalRegisteredSpotsSection() {
               const entranceLandscape = resolvePhotoSrc(s.map_entrance_photo || infoObj.map_entrance_photo);
               const entrancePortrait = resolvePhotoSrc(s.map_entrance_photo_portrait || infoObj.map_entrance_photo_portrait);
               const entranceList = [
-                entranceLandscape ? { label: '横4:3', src: entranceLandscape } : null,
+                entranceLandscape ? { label: '横16:9', src: entranceLandscape } : null,
                 entrancePortrait ? { label: '縦9:16', src: entrancePortrait } : null
               ].filter(Boolean);
 
