@@ -128,8 +128,8 @@ export default async (req) => {
 
   if (manageUrl) {
     textLines.push(
-      "【🎫 クーポン・割引券の登録／管理ページURL】",
-      "ご縁アプリに表示する割引券・クーポンを発行・編集できる貴店専用ページです。",
+      "【🎫 クーポン・割引券 ＆ 店舗正面入口写真の登録／管理ページURL】",
+      "ご縁アプリに表示する割引券・クーポンと、GO!!縁マップ店舗ページ・まちうけ用の正面入口写真（横16:9・縦9:16）を登録・編集できる貴店専用ページです。",
       "このメールを保存してお使いください。",
       manageUrl,
       ""
@@ -177,14 +177,14 @@ export default async (req) => {
     ? `
       <div style="background:#fff7ed;border:2px solid #ea580c;border-radius:10px;padding:16px;margin:16px 0;">
         <div style="font-size:14px;font-weight:800;color:#9a3412;margin-bottom:6px;">
-          🎫 クーポン・割引券の登録／管理ページURL
+          🎫 クーポン・割引券 ＆ 店舗正面入口写真の登録／管理ページURL
         </div>
         <p style="margin:0 0 10px;font-size:13px;color:#7c2d12;line-height:1.6;">
-          ご縁アプリに表示する割引券・クーポンをいつでも発行・編集できる貴店専用の管理ページです。このメールを保存してご利用ください。
+          ご縁アプリに表示する割引券・クーポンと、GO!!縁マップ店舗ページ・まちうけ用の正面入口写真（横16:9・縦9:16）を登録・編集できる貴店専用の管理ページです。このメールを保存してご利用ください。
         </p>
         <p style="margin:0 0 8px;">
           <a href="${escapeHtml(manageUrl)}" style="display:inline-block;background:#ea580c;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
-            クーポン・割引券の管理ページを開く ↗
+            クーポン・正面入口写真を登録する ↗
           </a>
         </p>
         <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(manageUrl)}</div>

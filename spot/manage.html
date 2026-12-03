@@ -19,21 +19,27 @@
     .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; margin-top: 10px; width: 100%; }
     .status { font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 20px; }
     .coupon-preview { background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 2px dashed #f97316; border-radius: 12px; padding: 16px; }
+    .photo-box { background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; padding: 14px; margin-top: 16px; }
+    .photo-slot { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-top: 10px; }
+    .photo-preview { display: block; margin-top: 8px; max-width: 100%; border-radius: 6px; border: 1px solid #e2e8f0; object-fit: cover; background: #f8fafc; }
+    .photo-preview.landscape { max-height: 180px; aspect-ratio: 16 / 9; }
+    .photo-preview.portrait { max-height: 220px; aspect-ratio: 9 / 16; }
+    .btn-photo { background: #0284c7; color: #fff; width: 100%; margin-top: 12px; }
   </style>
 </head>
 <body>
   <main class="wrap">
     <div class="card">
-      <span class="badge">🎟️ 全店舗共通・割引クーポン管理</span>
-      <h1>店舗管理ページ（割引券発行）</h1>
+      <span class="badge">🎟️ クーポン・店舗正面写真 管理</span>
+      <h1>店舗管理ページ（割引券・正面入口写真）</h1>
       <p class="sub" id="manage-store-meta">店舗情報を読み込んでいます…</p>
       <div id="manage-status" class="status" role="status"></div>
     </div>
 
     <div class="card" id="coupon-form-card" hidden>
-      <h2 style="margin: 0 0 6px; font-size: 17px;">割引券の登録・編集（1種類のみ登録可）</h2>
+      <h2 style="margin: 0 0 6px; font-size: 17px;">割引券 ＆ 店舗正面入口写真の登録・編集</h2>
       <p class="sub" style="margin-bottom: 10px;">
-        ご縁アプリ内の「ご縁クーポン」に表示されます。利用された会員の割引クーポンを使用済みにしてください。
+        ご縁アプリ内の「ご縁クーポン」および「GO!!縁マップ・まちうけ」に連動して表示されます。割引券と正面入口写真は一緒に保存できます（写真だけ先に保存することも可能です）。
       </p>
       <form id="coupon-form">
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">
@@ -73,7 +79,35 @@
             <input id="cpn-expires" type="date" required>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">💾 割引券を登録・更新する</button>
+
+        <!-- 📸 店舗の正面入口写真（紹介店舗データ詳細へ保存・GO!!縁マップ＆会員アプリ連動） -->
+        <div class="photo-box">
+          <div style="font-size: 14px; font-weight: 800; color: #0369a1; margin-bottom: 4px;">
+            📸 店舗の正面入口写真（GO!!縁マップ・会員アプリ連動）
+          </div>
+          <p style="margin: 0; font-size: 12px; color: #334155; line-height: 1.55;">
+            ここで登録した写真は紹介店舗データの詳細に保存され、GO!!縁マップの店舗ページと会員アプリのまちうけ画像に自動連動します（サイズ比率は自動調整されます）。
+          </p>
+
+          <div class="photo-slot">
+            <label for="manage-entrance-photo" style="margin-top: 0;">店舗の正面入口写真（横16:9・GO!!縁マップ店舗ページ用）</label>
+            <input id="manage-entrance-photo" type="file" accept="image/jpeg,image/png,image/webp">
+            <small style="display: block; margin-top: 4px; font-size: 11.5px; color: #64748b;">推奨1600×900px・10MB以内。入口と看板が入る写真をお選びください。</small>
+            <img id="preview-entrance-photo" class="photo-preview landscape" alt="店舗の正面入口写真（16:9）" hidden>
+          </div>
+
+          <div class="photo-slot">
+            <label for="manage-entrance-photo-portrait" style="margin-top: 0;">店舗の正面入口写真（縦9:16・GO!!縁マップまちうけ用）</label>
+            <input id="manage-entrance-photo-portrait" type="file" accept="image/jpeg,image/png,image/webp">
+            <small style="display: block; margin-top: 4px; font-size: 11.5px; color: #64748b;">推奨900×1600px・10MB以内。縦長の正面入口写真をお選びください。</small>
+            <img id="preview-entrance-photo-portrait" class="photo-preview portrait" alt="店舗の正面入口写真（縦9:16）" hidden>
+          </div>
+
+          <button type="button" id="btn-save-photos-only" class="btn btn-photo">📸 正面入口写真だけを登録・更新する</button>
+          <p id="photo-status" class="status" role="status" style="margin-bottom: 0;"></p>
+        </div>
+
+        <button type="submit" class="btn btn-primary">💾 割引券と正面入口写真を登録・更新する</button>
         <button type="button" id="btn-delete-coupon" class="btn btn-danger" hidden>🗑️ 登録中の割引券を取り下げる</button>
       </form>
       <p id="form-status" class="status" role="status"></p>
@@ -91,12 +125,106 @@
     </div>
   </main>
 
+  <!-- Firebase & 店舗正面写真永続保存（紹介店舗詳細・GO!!縁マップ・会員アプリ連動） -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="../js/firebase_config.js"></script>
+  <script src="../js/spot_media_store.js?v=20261103_same_origin"></script>
+  <script src="../js/map_entrance_photo.js?v=20261127_16x9"></script>
+
   <script>
     (function () {
       const $ = (s) => document.querySelector(s);
       const params = new URLSearchParams(location.search);
       const storeId = (params.get("spot_id") || params.get("store_id") || "").trim();
       const token = (params.get("token") || "").trim();
+
+      function resolvePhotoUrl(photoObj) {
+        if (!photoObj) return "";
+        if (typeof photoObj === "string") return photoObj;
+        return photoObj.url || photoObj.dataUrl || photoObj.data_url || photoObj.storage_url || "";
+      }
+
+      function showPhotoPreviews(spotDoc) {
+        if (!spotDoc) return;
+        const landUrl = resolvePhotoUrl(spotDoc.map_entrance_photo);
+        const portUrl = resolvePhotoUrl(spotDoc.map_entrance_photo_portrait);
+        const imgLand = $("#preview-entrance-photo");
+        const imgPort = $("#preview-entrance-photo-portrait");
+        if (imgLand && landUrl) {
+          imgLand.src = landUrl;
+          imgLand.hidden = false;
+        }
+        if (imgPort && portUrl) {
+          imgPort.src = portUrl;
+          imgPort.hidden = false;
+        }
+      }
+
+      async function loadExistingSpotPhotos() {
+        if (!storeId) return;
+        try {
+          const db = (window.GoenFirebase && window.GoenFirebase.db) ||
+            (typeof firebase !== "undefined" && typeof firebase.firestore === "function" ? firebase.firestore() : null);
+          if (!db) return;
+          const snap = await db.collection("shared_network_spots").doc(storeId).get({ source: "server" });
+          if (snap.exists) {
+            showPhotoPreviews(snap.data());
+          }
+        } catch (_) {}
+      }
+
+      async function saveEntrancePhotosIfSelected({ requireAtLeastOne = false } = {}) {
+        const landFile = $("#manage-entrance-photo")?.files?.[0] || null;
+        const portFile = $("#manage-entrance-photo-portrait")?.files?.[0] || null;
+        if (!landFile && !portFile) {
+          if (requireAtLeastOne) {
+            throw new Error("登録する正面入口写真（16:9 または 縦9:16）を選択してください。");
+          }
+          return false;
+        }
+        if (!window.prepareMapEntrancePhoto || !window.SpotMediaStore) {
+          throw new Error("写真保存機能を読み込めませんでした。ページを再読み込みしてお試しください。");
+        }
+        const patch = { spot_id: storeId };
+        if (landFile) {
+          patch.map_entrance_photo = await window.prepareMapEntrancePhoto(landFile);
+        }
+        if (portFile) {
+          patch.map_entrance_photo_portrait = await window.prepareMapEntrancePhoto(portFile, { portrait: true });
+        }
+        const saved = await window.SpotMediaStore.save(patch);
+        showPhotoPreviews(saved);
+        if ($("#manage-entrance-photo")) $("#manage-entrance-photo").value = "";
+        if ($("#manage-entrance-photo-portrait")) $("#manage-entrance-photo-portrait").value = "";
+        return true;
+      }
+
+      $("#manage-entrance-photo")?.addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const img = $("#preview-entrance-photo");
+        if (img) { img.src = URL.createObjectURL(f); img.hidden = false; }
+      });
+      $("#manage-entrance-photo-portrait")?.addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const img = $("#preview-entrance-photo-portrait");
+        if (img) { img.src = URL.createObjectURL(f); img.hidden = false; }
+      });
+
+      $("#btn-save-photos-only")?.addEventListener("click", async () => {
+        const statusEl = $("#photo-status");
+        statusEl.textContent = "⏳ 正面入口写真を保存しています…";
+        try {
+          await saveEntrancePhotosIfSelected({ requireAtLeastOne: true });
+          statusEl.textContent = "✅ 正面入口写真を保存しました！紹介店舗データ詳細・GO!!縁マップ・会員アプリへ反映されます。";
+        } catch (err) {
+          statusEl.textContent = "⚠️ " + (err?.message || "写真の保存に失敗しました。");
+        }
+      });
 
       function parseAddressArea(addr) {
         const s = String(addr || "").trim();
@@ -160,6 +288,7 @@
           $("#cpn-discount").value = c?.discountYen || "";
           $("#cpn-expires").value = c?.expiresAt || new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
           renderPreview(c);
+          loadExistingSpotPhotos();
         } catch (err) {
           $("#manage-status").textContent = "⚠️ " + (err.message || "読み込みに失敗しました。");
         }
@@ -187,8 +316,15 @@
           });
           const data = await res.json();
           if (!res.ok || !data.ok) throw new Error(data.error || "保存に失敗しました。");
-          $("#form-status").textContent = "✅ 割引券を登録しました！会員アプリの「ご縁クーポン」に表示されます。";
           renderPreview(data.coupon);
+
+          const photoSaved = await saveEntrancePhotosIfSelected({ requireAtLeastOne: false });
+          if (photoSaved) {
+            $("#photo-status").textContent = "✅ 正面入口写真もあわせて保存しました！";
+            $("#form-status").textContent = "✅ 割引券と正面入口写真を登録しました！会員アプリ・GO!!縁マップ・紹介店舗データ詳細へ連動します。";
+          } else {
+            $("#form-status").textContent = "✅ 割引券を登録しました！会員アプリの「ご縁クーポン」に表示されます。";
+          }
         } catch (err) {
           $("#form-status").textContent = "⚠️ " + err.message;
         }
