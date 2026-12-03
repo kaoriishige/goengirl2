@@ -459,13 +459,13 @@ async function runSingleWebResearch(apiKey, promptText, timeoutMs = 23500, usage
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: MODEL_RESEARCH,
+        model: MODEL_GENERATE,
         reasoning: { effort: "none" },
-        max_tool_calls: 2,
-        max_output_tokens: 1100,
+        max_tool_calls: 1,
+        max_output_tokens: 1000,
         tools: [{
           type: "web_search",
-          search_context_size: "medium",
+          search_context_size: "low",
           user_location: { type: "approximate", country: "JP" }
         }],
         tool_choice: "auto",
@@ -477,7 +477,7 @@ async function runSingleWebResearch(apiKey, promptText, timeoutMs = 23500, usage
     await recordAiUsageSafe({
       ...(usageCtx || {}),
       stage: "web_research",
-      model: MODEL_RESEARCH,
+      model: MODEL_GENERATE,
       data,
       responseHeaders: res.headers,
       durationMs: Date.now() - startedAt,
@@ -491,7 +491,7 @@ async function runSingleWebResearch(apiKey, promptText, timeoutMs = 23500, usage
     await recordAiUsageSafe({
       ...(usageCtx || {}),
       stage: "web_research",
-      model: MODEL_RESEARCH,
+      model: MODEL_GENERATE,
       data: null,
       durationMs: Date.now() - startedAt,
       success: false,
@@ -662,13 +662,14 @@ async function researchStoreUrlsOnly(apiKey, input, usageCtx = null) {
     : `\n※公式HPだけでなく、地域ニュース・Yahoo!マップ・Googleマップ・食べログ・じゃらん・楽天トラベル・ブログ・SNS等あらゆる公開情報から実態を徹底調査してください。`;
 
   const crossQueryPlan = buildCrossSearchQueries(input);
-  // URL直接取得＋Instagram公式Graph API (Business Discovery)＋14媒体横断Web徹底調査を並列実行
+  // URL直接取得＋Instagram公式Graph API (Business Discovery)＋2軸並列の14媒体横断Web徹底調査を並列実行
   const [
     officialFetch,
     mapsFetch,
     snsFetches,
     igDiscovery,
-    unifiedResearch
+    unifiedResearchPrimary,
+    unifiedResearchSecondary
   ] = await Promise.all([
     officialUrl ? fetchPublicPageExcerpt(officialUrl) : Promise.resolve(null),
     googleMapsUrl ? fetchPublicPageExcerpt(googleMapsUrl) : Promise.resolve(null),
@@ -676,16 +677,26 @@ async function researchStoreUrlsOnly(apiKey, input, usageCtx = null) {
     igHandleObj ? fetchInstagramBusinessDiscovery(igHandleObj.handle) : Promise.resolve(null),
     runSingleWebResearch(
       apiKey,
-      `「${storeName || "対象店舗"}」（業種:${crossQueryPlan.industry_label} / 所在地ヒント: ${addressHint || "不明"} / 公式HP: ${officialUrl || "なし"} / Googleマップ: ${googleMapsUrl || "なし"} / SNS: ${handleHint !== "なし" ? handleHint : snsSummary}${igHandleObj ? ` / 検索ヒント: site:instagram.com/${igHandleObj.handle} "@${igHandleObj.handle}"` : ""}）について、公式HPやGoogleマップに情報がなくても終了せず、以下の14媒体を横断Web検索し、確認できた事実・口コミ・出典URLのみを箇条書きで簡潔にまとめてください（未確認は創作しない）。
-対象媒体: 公式HP / Googleマップ / Instagram / Facebook / X / YouTube / 地域情報サイト / 地域新聞・ニュース / 自治体・観光協会 / 生産者・取引先サイト / 商品紹介・通販 / 口コミサイト / イベント・地域活動ページ / その他関連情報。
-検索軸: ${crossQueryPlan.queries.slice(0, 8).join(" / ")}
-1) [A:店舗発信 / B:自治体・公的 / C:第三者メディア] 正確な店舗名・実際の業種/小分類・住所・最寄り駅・営業時間・主力商品・生産者/取引先・イベント
-2) [D:利用者口コミ] 口コミ・評判・来店価値・お客様に喜ばれている特徴
-3) 確認できた出典URLと、取得できなかった媒体`,
-      23500,
+      `「${storeName || "対象店舗"}」（業種:${crossQueryPlan.industry_label} / 所在地:${addressHint || "不明"} / SNS:${handleHint !== "なし" ? handleHint : snsSummary}）について、公式HPやGoogleマップに情報がなくても終了せず、地域情報サイト（号外NET等）・地域ニュース・自治体/観光協会・Instagram/Facebook/X/YouTube公開情報・生産者/取引先サイトを横断検索し、確認できた事実と出典URLを箇条書きで簡潔にまとめてください（未確認は創作しない）。
+検索軸: ${crossQueryPlan.queries.slice(0, 5).join(" / ")}
+1) 正確な店舗名・業種/小分類・住所・開店時期・周辺目印・営業時間
+2) 主力商品・人気商品・生産者/取引先・コラボ品・店舗独自の強み`,
+      22000,
+      usageCtx
+    ),
+    runSingleWebResearch(
+      apiKey,
+      `「${storeName || "対象店舗"}」（業種:${crossQueryPlan.industry_label} / 所在地:${addressHint || "不明"}）について、口コミ・レビューサイト・地域活動/イベント紹介ページ・通販/商品紹介ページ・SNS投稿を横断検索し、確認できた評判・来店価値・季節商品・地域との関わりを箇条書きで簡潔にまとめてください（未確認は創作しない）。
+検索軸: ${crossQueryPlan.queries.slice(5, 10).join(" / ")}`,
+      22000,
       usageCtx
     )
   ]);
+
+  const unifiedResearch = [
+    unifiedResearchPrimary ? `【横断Web調査①：地域メディア・公式・商品・取引先】\n${unifiedResearchPrimary}` : "",
+    unifiedResearchSecondary ? `【横断Web調査②：口コミ・イベント・季節・来店価値】\n${unifiedResearchSecondary}` : ""
+  ].filter(Boolean).join("\n\n");
 
   // Instagramプロフィールに公式HPが載っていて未入力だった場合は自動で公式HPも取得
   let igLinkedWebsiteFetch = null;
@@ -842,20 +853,20 @@ ${webResearchNotes ? `【Web調査メモ】\n${webResearchNotes}\n` : ""}
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: MODEL_STRATEGY,
-        reasoning: { effort: "low" },
+        model: MODEL_GENERATE,
+        reasoning: { effort: "none" },
         max_output_tokens: 2400,
         text: { format: { type: "json_object" } },
         input: prompt
       }),
-      signal: AbortSignal.timeout(22000)
+      signal: AbortSignal.timeout(24000)
     });
     data = await res.json().catch(() => ({}));
   } catch (err) {
     await recordAiUsageSafe({
       ...(usageCtx || {}),
       stage: "strategy_synthesize",
-      model: MODEL_STRATEGY,
+      model: MODEL_GENERATE,
       data: null,
       durationMs: Date.now() - startedAt,
       success: false,
@@ -868,7 +879,7 @@ ${webResearchNotes ? `【Web調査メモ】\n${webResearchNotes}\n` : ""}
   await recordAiUsageSafe({
     ...(usageCtx || {}),
     stage: "strategy_synthesize",
-    model: MODEL_STRATEGY,
+    model: MODEL_GENERATE,
     data,
     responseHeaders: res.headers,
     durationMs: Date.now() - startedAt,
