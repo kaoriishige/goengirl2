@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-03T07:41:23.975Z",
-  "note": "Scoped lock update: netlify/functions,admin",
+  "updatedAt": "2026-12-03T07:49:56.098Z",
+  "note": "Scoped lock update: partner",
   "protectedDirs": [
     "spot",
     "lp",
@@ -252,7 +252,7 @@
     "netlify/functions/video-production-checkout.mjs": "a5df130715feea0e39b09e7ce29df36ae0f5762fa950c760ade2096afa8ef67a",
     "partner/index.html": "bd7953236e89677cbd450808ffad8e83e320c58f6ec9a746cca8dc84d889b5c0",
     "partner/js/industry_proposal_engine.js": "ab9e5e828b790d2f5aa2e2328350a4ff40002a9d8b5adfca859c1103ddf744eb",
-    "partner/js/partner_annual_plan.js": "cd67e334ff13e81f3bc5b6f7b3c2b39737fcccceab38a362c85b371dea4cbc68",
+    "partner/js/partner_annual_plan.js": "2c46a9c0a59cd3e8c868ee29be784a98adae66584b2ecc44238e5f1727a084e6",
     "partner/js/partner_coupon_manage.js": "e582ec10ee6b9a7dc0d3877075f2781280d4c42b7c19761219d606a70cc66ae1",
     "partner/js/partner_goen_network.js": "625acb7f4ef0d0bb087cd890599d67ada6045dc3e1a6d53a500807a21e2123c3",
     "partner/js/partner_monthly_video.js": "808e2d35e650bc807c4356d23d72375bec6f6bb7f6082f202ee1cce7c852e063",

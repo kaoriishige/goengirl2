@@ -1463,67 +1463,6 @@
             </div>
           </div>
 
-          <!-- 🎯 AIにも人にも選ばれる 貴店専用オーダーメイドSNS戦略パネル -->
-          ${state.snsStrategy ? `
-            <div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;border-radius:12px;padding:16px 18px;margin-bottom:18px;border:1.5px solid #38bdf8;">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-                <span style="font-size:11px;font-weight:800;background:${state.snsStrategy.is_custom ? "#16a34a" : "#0284c7"};color:#fff;padding:3px 10px;border-radius:999px;">
-                  ${state.snsStrategy.is_custom ? "🎯 AI調査済み｜貴店専用オーダーメイドSNS戦略" : "🎯 AIにも人にも選ばれる SNS投稿戦略（URL調査で貴店専用に最適化）"}
-                </span>
-                <span style="font-size:12px;font-weight:800;color:#7dd3fc;">
-                  ${esc(state.snsStrategy.industry_label || profile.plan_industry || "運営設定")}${state.snsStrategy.sub_category ? ` ＞ ${esc(state.snsStrategy.sub_category)}` : ""}
-                </span>
-              </div>
-              <div style="font-size:14.5px;font-weight:800;color:#fff;line-height:1.5;margin-bottom:6px;">
-                ${esc(state.snsStrategy.headline)}
-              </div>
-              ${state.snsStrategy.unique_strengths ? `
-                <div style="background:rgba(56,189,248,0.14);border:1px solid rgba(125,211,252,0.35);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12px;color:#e0f2fe;line-height:1.55;">
-                  <strong>💎 この店舗ならではの独自性・強み：</strong>${esc(state.snsStrategy.unique_strengths)}
-                </div>
-              ` : ""}
-              ${state.snsStrategy.customer_expectations || state.snsStrategy.reason_to_choose ? `
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:8px;">
-                  ${state.snsStrategy.customer_expectations ? `
-                    <div style="background:rgba(168,85,247,0.16);border:1px solid rgba(216,180,254,0.35);border-radius:8px;padding:8px 10px;font-size:11.5px;color:#f3e8ff;line-height:1.5;">
-                      <strong>💬 お客様がこのSNSに期待すること：</strong><br>${esc(state.snsStrategy.customer_expectations)}
-                    </div>
-                  ` : ""}
-                  ${state.snsStrategy.reason_to_choose ? `
-                    <div style="background:rgba(59,130,246,0.16);border:1px solid rgba(147,197,253,0.35);border-radius:8px;padding:8px 10px;font-size:11.5px;color:#dbeafe;line-height:1.5;">
-                      <strong>🏆 他店ではなく選ばれる理由：</strong><br>${esc(state.snsStrategy.reason_to_choose)}
-                    </div>
-                  ` : ""}
-                </div>
-              ` : ""}
-              ${state.snsStrategy.review_praise_points || state.snsStrategy.review_concerns_to_solve ? `
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:8px;">
-                  ${state.snsStrategy.review_praise_points ? `
-                    <div style="background:rgba(34,197,94,0.14);border:1px solid rgba(134,239,172,0.35);border-radius:8px;padding:8px 10px;font-size:11.5px;color:#dcfce7;line-height:1.5;">
-                      <strong>⭐ 口コミで高評価のリアルな強み：</strong><br>${esc(state.snsStrategy.review_praise_points)}
-                    </div>
-                  ` : ""}
-                  ${state.snsStrategy.review_concerns_to_solve ? `
-                    <div style="background:rgba(250,204,21,0.14);border:1px solid rgba(253,224,71,0.35);border-radius:8px;padding:8px 10px;font-size:11.5px;color:#fef9c3;line-height:1.5;">
-                      <strong>💡 口コミ・検索の不安（動画で先回り解消）：</strong><br>${esc(state.snsStrategy.review_concerns_to_solve)}
-                    </div>
-                  ` : ""}
-                </div>
-              ` : ""}
-              <p style="margin:0 0 10px;font-size:12px;color:#cbd5e1;line-height:1.6;">
-                ${esc(state.snsStrategy.audience_structure)}
-              </p>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
-                ${(state.snsStrategy.slots || []).map((slot, idx) => `
-                  <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(125,211,252,0.3);border-radius:8px;padding:8px 10px;">
-                    <div style="font-size:11px;font-weight:800;color:#7dd3fc;">毎月 ${idx + 1}本目｜${esc(slot.tag)}</div>
-                    <div style="font-size:10.5px;color:#e2e8f0;margin-top:2px;">👤 ${esc(slot.audience)}</div>
-                  </div>
-                `).join("")}
-              </div>
-            </div>
-          ` : ""}
-
           <!-- URL登録＆ワンクリックAI提案パネル（細かい入力欄は任意の折りたたみへ格納） -->
           ${state.profileFormOpen ? (() => {
             const guide = getIndustryGuide(profile.plan_industry);
