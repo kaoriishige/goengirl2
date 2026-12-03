@@ -465,6 +465,9 @@
         official_url: profile.official_url || ext.official_url || "",
         google_maps_url: profile.google_maps_url || ext.google_maps_url || "",
         sns_url: profile.sns_url || ext.sns_url || "",
+        sns_urls: (Array.isArray(profile.sns_urls) && profile.sns_urls.length > 0)
+          ? profile.sns_urls
+          : (ext.sns_url ? [ext.sns_url] : []),
         address: pick("address"),
         features: pick("features"),
         main_products: pick("main_products"),
@@ -556,10 +559,16 @@
       forceRegenerate = true;
     }
 
+    state.profile = profile;
     state.generating = true;
     state.error = "";
     state.lookupError = "";
     renderUI();
+
+    // 入力されたURL・プロフィールを調査開始前に即時保存（調査中のエラーや再読込でも消えないようにする）
+    try {
+      await apiFetch("POST", "", { action: "save_profile", year: state.year, profile });
+    } catch (_) {}
 
     try {
       // まずURL（または店舗名）からAIが自動で公式HP・Googleマップ・SNSを3軸調査し、オーダーメイドSNS戦略を策定（各段階2回まで自動リトライ）
