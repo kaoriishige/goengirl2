@@ -11,6 +11,30 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+  <!-- トークン照合中ローディングカバー（他店舗情報の一瞬表示を防止） -->
+  <div id="partner-boot-overlay" style="display: none; position: fixed; inset: 0; z-index: 99999; background: #f8fafc; align-items: center; justify-content: center; flex-direction: column; gap: 12px; font-family: 'Noto Sans JP', sans-serif;">
+    <div style="font-size: 32px;">🔐</div>
+    <div style="font-size: 15px; font-weight: 800; color: #0f172a;">店舗情報を読み込んでいます…</div>
+    <div style="font-size: 12px; color: #64748b;">専用URLの認証を確認しています</div>
+  </div>
+  <script>
+    (function () {
+      try {
+        var tok = new URLSearchParams(window.location.search).get("token");
+        if (!tok) return;
+        var raw = localStorage.getItem("goen_girl_partner_db");
+        var db = raw ? JSON.parse(raw) : {};
+        var found = false;
+        for (var k in db) {
+          if (db[k] && db[k].info && db[k].info.token === tok) { found = true; break; }
+        }
+        if (!found) {
+          var ov = document.getElementById("partner-boot-overlay");
+          if (ov) ov.style.display = "flex";
+        }
+      } catch (_) {}
+    })();
+  </script>
   <!-- 認証ロック・ゲート画面（専用招待URL認証） -->
   <div id="view-auth-gate" style="display: none; min-height: 100vh; width: 100%; background: radial-gradient(circle at top right, #e0f2fe, #f0f9ff, #f8fafc); align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;">
     <div style="background: #ffffff; border-radius: 16px; max-width: 480px; width: 100%; box-shadow: 0 12px 36px rgba(15,23,42,0.08); border: 1px solid #e2e8f0; overflow: hidden;">
@@ -63,9 +87,9 @@
       <div class="current-shop-box">
         <span class="shop-label">ログイン中の提携店舗</span>
         <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 8px 10px; margin-top: 4px;">
-          <strong id="display-partner-shop-name" style="display: block; font-size: 13px; font-weight: 700; color: #fff; line-height: 1.4; word-break: break-all;">那須ミッドシティホテル</strong>
+          <strong id="display-partner-shop-name" style="display: block; font-size: 13px; font-weight: 700; color: #fff; line-height: 1.4; word-break: break-all;">読み込み中…</strong>
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);">
-            <span id="display-partner-shop-id" style="font-size: 11px; background: rgba(99, 102, 241, 0.25); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-family: monospace;">ID: C001</span>
+            <span id="display-partner-shop-id" style="font-size: 11px; background: rgba(99, 102, 241, 0.25); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-family: monospace;">ID: ---</span>
             <button type="button" style="background: none; border: none; padding: 0; color: #f87171; cursor: pointer; font-size: 11px; font-weight: 600;" onclick="handlePartnerLogout()">ログアウト</button>
           </div>
         </div>
@@ -195,20 +219,20 @@
         <div class="shop-hero-card">
           <div class="shop-hero-content">
             <div class="shop-hero-badge">
-              <span>提携パートナーID: <strong id="hero-shop-id">C001</strong></span>
+              <span>提携パートナーID: <strong id="hero-shop-id">---</strong></span>
             </div>
-            <h2 class="shop-hero-title" id="hero-shop-name">那須ミッドシティホテル</h2>
+            <h2 class="shop-hero-title" id="hero-shop-name">読み込み中…</h2>
             <div class="shop-hero-meta">
-              <span id="hero-shop-addr">📍 栃木県那須塩原市方京1-1-10</span>
-              <span id="hero-shop-rep">👤 ご担当: 泉 道夫 様</span>
-              <span id="hero-shop-plan">📋 プラン: PR動画月4本プラン + 等身大パネル</span>
+              <span id="hero-shop-addr">📍 ---</span>
+              <span id="hero-shop-rep">👤 ご担当: ---</span>
+              <span id="hero-shop-plan">📋 プラン: ---</span>
             </div>
           </div>
           <div class="shop-hero-character">
-            <img src="../assets/karino-milk.png" alt="守護ガール" class="shop-hero-avatar" id="hero-char-avatar">
+            <img src="" alt="担当キャラクター" class="shop-hero-avatar" id="hero-char-avatar">
             <div>
-              <div class="shop-char-name" id="hero-char-name">狩野みるく</div>
-              <div class="shop-char-costume" id="hero-char-costume">ホテル制服コラボ衣装 設置中</div>
+              <div class="shop-char-name" id="hero-char-name">---</div>
+              <div class="shop-char-costume" id="hero-char-costume">読み込み中…</div>
             </div>
           </div>
         </div>

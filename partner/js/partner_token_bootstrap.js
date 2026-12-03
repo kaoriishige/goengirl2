@@ -83,9 +83,14 @@
             mergeShopRecord(resolved.shopId, resolved.shop);
             sessionStorage.setItem(reloadKey, String(Date.now()));
             window.location.reload();
+          } else {
+            const ov = document.getElementById("partner-boot-overlay");
+            if (ov) ov.style.display = "none";
           }
         });
       } else {
+        const ov = document.getElementById("partner-boot-overlay");
+        if (ov) ov.style.display = "none";
         resolveRemoteToken(urlToken).then((resolved) => {
           if (!resolved || !resolved.shopId || !resolved.shop) return;
           mergeShopRecord(resolved.shopId, resolved.shop);

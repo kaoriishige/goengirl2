@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-03T03:19:38.009Z",
-  "note": "Scoped lock update: spot,netlify/functions",
+  "updatedAt": "2026-12-03T03:41:08.923Z",
+  "note": "Scoped lock update: partner",
   "protectedDirs": [
     "spot",
     "lp",
@@ -236,7 +236,7 @@
     "netlify/functions/store-wallpaper.mjs": "c021b0fbcaec868fda9bb2a1c2c0263334825da547d2024bccff1be608b400db",
     "netlify/functions/tts.mjs": "a903ad5ea70496990215c5536666c12729685c6860a8f91dc703fa00ef35086c",
     "netlify/functions/video-production-checkout.mjs": "a5df130715feea0e39b09e7ce29df36ae0f5762fa950c760ade2096afa8ef67a",
-    "partner/index.html": "90e60aedb7cf6d37f675064f7ca66346ef376408a4482eaa453a5c357559ce8a",
+    "partner/index.html": "bd7953236e89677cbd450808ffad8e83e320c58f6ec9a746cca8dc84d889b5c0",
     "partner/js/industry_proposal_engine.js": "ab9e5e828b790d2f5aa2e2328350a4ff40002a9d8b5adfca859c1103ddf744eb",
     "partner/js/partner_annual_plan.js": "6e425f0fbdf15295c0042ca587797d1d864d860aa109ac8c6b63cedd4b2ea7be",
     "partner/js/partner_coupon_manage.js": "e582ec10ee6b9a7dc0d3877075f2781280d4c42b7c19761219d606a70cc66ae1",
@@ -245,7 +245,7 @@
     "partner/js/partner_self_network_listing.js": "a5a26090a99b022039c3cce6cf4d86f55f0f4e8818cd6e2c89735664091b1b81",
     "partner/js/partner_sns_engine_v2.js": "f4c51a458005c1fbc1bf465f00a94512bc30cd76ad7c5d765e275f3ae4f49224",
     "partner/js/partner_spots_list.js": "0d8d443aace43cbab45a2d1b51f77d105c294c8a71e29c05c1c3eddfd42afdf3",
-    "partner/js/partner_token_bootstrap.js": "1affa3a625596a9595e79b80a0ae35cd83006913f876b4373a9f93ed9425ea93",
+    "partner/js/partner_token_bootstrap.js": "97932e5f62c0e06afb209246196a1692671db68d0204e5b1fc16f961a5942573",
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
     "partner/partner.js": "3b170df779813762ff1cad50f1f2837c936fa9a71f2a6548afff7caafb586997",
