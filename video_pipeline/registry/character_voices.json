@@ -56,6 +56,66 @@
       },
       "sampleText": "こんにちは！那須塩原のご縁ガール、狩野みるくだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
       "sampleMp3Path": "deliverables/character_voices/karino-milk/official-sample-cgSgspJ2msm6clMCkdW9.mp3",
+      "referenceMasterAudio": {
+        "originalFileName": "狩野みるく音声.mp4",
+        "localPath": "video_pipeline/registry/voice_samples/karino-milk-master.mp4",
+        "extractedMp3Path": "video_pipeline/registry/voice_samples/karino-milk-master.mp3",
+        "ref20sMp3Path": "video_pipeline/registry/voice_samples/karino-milk-ref-20s.mp3",
+        "durationSeconds": 65.59,
+        "registeredAt": "2026-12-03T13:48:00+09:00",
+        "note": "那須塩原市キャラクター「狩野みるく」公式元音声データ（24bit 48kHz PCM / fal.ai Voice Cloning 参照用）"
+      },
+      "falVoiceCloning": {
+        "activeVideoVoice": {
+          "provider": "fal.ai",
+          "model": "MiniMax Speech 2.8 HD",
+          "endpoint": "fal-ai/minimax/speech-2.8-hd",
+          "cloneEndpoint": "fal-ai/minimax/voice-clone",
+          "customVoiceId": "voice_01a23a47dc227e31bddc5888ed5a11cf_a664d1a4feb95169_6962578dc37b86bbb5d5272b102302ac",
+          "voiceSetting": {
+            "speed": 1.05,
+            "vol": 1.0,
+            "pitch": 0,
+            "emotion": "happy"
+          },
+          "languageBoost": "Japanese",
+          "pricePer1kCharsUsd": 0.1,
+          "approvedAt": "2026-12-03T14:44:00+09:00",
+          "status": "active"
+        },
+        "minimaxCustomVoiceId": "voice_01a23a47dc227e31bddc5888ed5a11cf_a664d1a4feb95169_6962578dc37b86bbb5d5272b102302ac",
+        "recommendedPrimary": {
+          "provider": "fal.ai",
+          "model": "Chatterbox Multilingual",
+          "endpoint": "fal-ai/chatterbox/text-to-speech/multilingual",
+          "pricePer1kCharsUsd": 0.025,
+          "testSamplePath": "deliverables/character_voices/karino-milk/fal-test-chatterbox-karino-milk.wav",
+          "note": "最安級・感情誇張(exaggeration)対応でアニメキャラ表現向き"
+        },
+        "recommendedHighFidelity": {
+          "provider": "fal.ai",
+          "model": "MiniMax Voice Clone + Speech 2.8 HD",
+          "cloneEndpoint": "fal-ai/minimax/voice-clone",
+          "ttsEndpoint": "fal-ai/minimax/speech-2.8-hd",
+          "turboEndpoint": "fal-ai/minimax/speech-2.8-turbo",
+          "customVoiceId": "voice_01a23a47dc227e31bddc5888ed5a11cf_a664d1a4feb95169_6962578dc37b86bbb5d5272b102302ac",
+          "pricePer1kCharsUsd": 0.1,
+          "turboPricePer1kCharsUsd": 0.06,
+          "testSamplePath": "deliverables/character_voices/karino-milk/fal-test-minimax-2.8-hd-happy-karino-milk.mp3",
+          "turboTestSamplePath": "deliverables/character_voices/karino-milk/fal-test-minimax-2.8-turbo-happy-karino-milk.mp3",
+          "note": "最新2.8世代・感情指定(happy)対応で日本語イントネーション・声質再現精度が最高クラス"
+        },
+        "recommendedBalance": {
+          "provider": "fal.ai",
+          "model": "Qwen3-TTS Clone Voice (1.7B)",
+          "cloneEndpoint": "fal-ai/qwen-3-tts/clone-voice/1.7b",
+          "ttsEndpoint": "fal-ai/qwen-3-tts/text-to-speech/1.7b",
+          "speakerEmbeddingUrl": "https://v3b.fal.media/files/b/0ab4e5cf/EVfzD5wQtN42fIBohXYK6_tmpr_vl9xcp.safetensors",
+          "pricePer1kCharsUsd": 0.09,
+          "testSamplePath": "deliverables/character_voices/karino-milk/fal-test-qwen3-1.7b-karino-milk.mp3",
+          "note": "日本語対応ゼロショット音声クローン"
+        }
+      },
       "voiceDesignModelId": "eleven_multilingual_ttv_v2",
       "ttsModelId": "eleven_multilingual_v2",
       "voiceSettings": {

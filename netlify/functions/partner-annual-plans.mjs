@@ -1,5 +1,6 @@
 import { getStore, getDeployStore } from "@netlify/blobs";
 import { handleV2Phase1Action } from "./lib/sns_engine_v2/index.mjs";
+import { recordAiUsageSafe, loadAiUsageSummary } from "./lib/ai-usage-tracker.mjs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
@@ -447,7 +448,8 @@ function resolveEffectiveStrategy(profile, fallbackIndustry, fallbackIndustryOth
   };
 }
 
-async function runSingleWebResearch(apiKey, promptText, timeoutMs = 23500) {
+async function runSingleWebResearch(apiKey, promptText, timeoutMs = 23500, usageCtx = null) {
+  const startedAt = Date.now();
   try {
     const res = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -471,9 +473,30 @@ async function runSingleWebResearch(apiKey, promptText, timeoutMs = 23500) {
       signal: AbortSignal.timeout(timeoutMs)
     });
     const data = await res.json().catch(() => ({}));
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: "web_research",
+      model: MODEL_RESEARCH,
+      data,
+      responseHeaders: res.headers,
+      durationMs: Date.now() - startedAt,
+      success: res.ok,
+      httpStatus: res.status,
+      errorMessage: res.ok ? "" : (data?.error?.message || `HTTP ${res.status}`)
+    });
     if (!res.ok) return "";
     return extractOpenAiText(data).slice(0, 4800);
-  } catch (_) {
+  } catch (err) {
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: "web_research",
+      model: MODEL_RESEARCH,
+      data: null,
+      durationMs: Date.now() - startedAt,
+      success: false,
+      httpStatus: 0,
+      errorMessage: String(err?.message || "request_failed")
+    });
     return "";
   }
 }
@@ -612,7 +635,7 @@ function hasSufficientStoreInfo(profile = {}, extracted = null) {
   return false;
 }
 
-async function researchStoreUrlsOnly(apiKey, input) {
+async function researchStoreUrlsOnly(apiKey, input, usageCtx = null) {
   const storeName = String(input.store_name || "").trim();
   const industryLabel = input.plan_industry === "その他" && input.plan_industry_other
     ? `その他（${input.plan_industry_other}）`
@@ -655,7 +678,8 @@ async function researchStoreUrlsOnly(apiKey, input) {
 1) 正確な店舗名・実際の業種/小分類（何のお店か）・住所・最寄り駅・営業時間・定休日
 2) 主な取扱商品・看板メニュー・地元コラボ品・価格例・設備・イベント
 3) 口コミ/評判・お客様に喜ばれている特徴・Instagram検索キーワード`,
-      23500
+      23500,
+      usageCtx
     )
   ]);
 
@@ -708,7 +732,7 @@ async function researchStoreUrlsOnly(apiKey, input) {
   };
 }
 
-async function synthesizeStoreStrategyJson(apiKey, input, research = {}) {
+async function synthesizeStoreStrategyJson(apiKey, input, research = {}, usageCtx = null) {
   const storeName = String(input.store_name || "").trim();
   const industryLabel = input.plan_industry === "その他" && input.plan_industry_other
     ? `その他（${input.plan_industry_other}）`
@@ -801,23 +825,52 @@ ${webResearchNotes ? `【Web調査メモ】\n${webResearchNotes}\n` : ""}
   }
 }`;
 
-  const res = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
+  const startedAt = Date.now();
+  let res;
+  let data = {};
+  try {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL_STRATEGY,
+        reasoning: { effort: "low" },
+        max_output_tokens: 2400,
+        text: { format: { type: "json_object" } },
+        input: prompt
+      }),
+      signal: AbortSignal.timeout(22000)
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (err) {
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: "strategy_synthesize",
       model: MODEL_STRATEGY,
-      reasoning: { effort: "low" },
-      max_output_tokens: 2400,
-      text: { format: { type: "json_object" } },
-      input: prompt
-    }),
-    signal: AbortSignal.timeout(22000)
+      data: null,
+      durationMs: Date.now() - startedAt,
+      success: false,
+      httpStatus: 0,
+      errorMessage: String(err?.message || "request_failed")
+    });
+    throw err;
+  }
+
+  await recordAiUsageSafe({
+    ...(usageCtx || {}),
+    stage: "strategy_synthesize",
+    model: MODEL_STRATEGY,
+    data,
+    responseHeaders: res.headers,
+    durationMs: Date.now() - startedAt,
+    success: res.ok,
+    httpStatus: res.status,
+    errorMessage: res.ok ? "" : (data?.error?.message || `HTTP ${res.status}`)
   });
 
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
   }
@@ -870,15 +923,15 @@ ${webResearchNotes ? `【Web調査メモ】\n${webResearchNotes}\n` : ""}
   };
 }
 
-async function lookupStoreProfileFromUrls(apiKey, input, stage = "all", researchInput = null) {
+async function lookupStoreProfileFromUrls(apiKey, input, stage = "all", researchInput = null, usageCtx = null) {
   if (stage === "research") {
-    return researchStoreUrlsOnly(apiKey, input);
+    return researchStoreUrlsOnly(apiKey, input, usageCtx);
   }
   if (stage === "synthesize") {
-    return synthesizeStoreStrategyJson(apiKey, input, researchInput || {});
+    return synthesizeStoreStrategyJson(apiKey, input, researchInput || {}, usageCtx);
   }
-  const research = await researchStoreUrlsOnly(apiKey, input);
-  return synthesizeStoreStrategyJson(apiKey, input, research);
+  const research = await researchStoreUrlsOnly(apiKey, input, usageCtx);
+  return synthesizeStoreStrategyJson(apiKey, input, research, usageCtx);
 }
 
 function sanitizeProfile(raw = {}, fallbackName = "") {
@@ -971,7 +1024,7 @@ function extractOpenAiText(data) {
   return parts.join("\n");
 }
 
-async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, avoidTopics = []) {
+async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, avoidTopics = [], usageCtx = null) {
   const strategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
   const industryLabel = strategy.sub_category
     ? `${strategy.industry_label} ＞ ${strategy.sub_category}`
@@ -1009,23 +1062,53 @@ AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 160)}
 【出力JSON（必ずno:${startNo}〜${endNo}の24件）】
 {"topics":[{"no":${startNo},"m":${startMonth},"s":"主役(10字以内)","t":"思わず見たくなる具体企画タイトル(26字以内)","a":"狙う相手(10字以内)"}]}`;
 
-  const res = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
+  const bpStage = startMonth === 1 ? "blueprint_half1" : "blueprint_half2";
+  const startedAt = Date.now();
+  let res;
+  let data = {};
+  try {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL_STRATEGY,
+        reasoning: { effort: "none" },
+        max_output_tokens: 2200,
+        text: { format: { type: "json_object" } },
+        input: prompt
+      }),
+      signal: AbortSignal.timeout(22000)
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (err) {
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: bpStage,
       model: MODEL_STRATEGY,
-      reasoning: { effort: "none" },
-      max_output_tokens: 2200,
-      text: { format: { type: "json_object" } },
-      input: prompt
-    }),
-    signal: AbortSignal.timeout(22000)
+      data: null,
+      durationMs: Date.now() - startedAt,
+      success: false,
+      httpStatus: 0,
+      errorMessage: String(err?.message || "request_failed")
+    });
+    throw err;
+  }
+
+  await recordAiUsageSafe({
+    ...(usageCtx || {}),
+    stage: bpStage,
+    model: MODEL_STRATEGY,
+    data,
+    responseHeaders: res.headers,
+    durationMs: Date.now() - startedAt,
+    success: res.ok,
+    httpStatus: res.status,
+    errorMessage: res.ok ? "" : (data?.error?.message || `HTTP ${res.status}`)
   });
 
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
   }
@@ -1055,19 +1138,19 @@ AI検索軸: ${(strategy.ai_selection_rules || "").slice(0, 160)}
   return byNo;
 }
 
-async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール", half = 0, avoidTopics = []) {
+async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール", half = 0, avoidTopics = [], usageCtx = null) {
   if (half === 1) {
-    return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 1, 6, []);
+    return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 1, 6, [], usageCtx);
   }
   if (half === 2) {
-    return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 7, 12, avoidTopics);
+    return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 7, 12, avoidTopics, usageCtx);
   }
-  const firstHalf = await generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 1, 6, []);
-  const secondHalf = await generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 7, 12, Object.values(firstHalf));
+  const firstHalf = await generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 1, 6, [], usageCtx);
+  const secondHalf = await generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 7, 12, Object.values(firstHalf), usageCtx);
   return Object.assign({}, firstHalf, secondHalf);
 }
 
-async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName = "ご縁ガール", assignedTopic = null, existingTitles = []) {
+async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName = "ご縁ガール", assignedTopic = null, existingTitles = [], usageCtx = null) {
   const strategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
   const industryLabel = strategy.sub_category
     ? `${strategy.industry_label} ＞ ${strategy.sub_category}`
@@ -1154,23 +1237,57 @@ ${topicBlock}${dedupeBlock}
   "hashtags": "#${profile.store_name.replace(/\s+/g, "")} #ご縁ガール #${charLabel.replace(/\s+/g, "")} など5〜6個"
 }`;
 
-  const res = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
+  const planNo = (month - 1) * 4 + (slotIndex + 1);
+  const startedAt = Date.now();
+  let res;
+  let data = {};
+  try {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL_GENERATE,
+        reasoning: { effort: "none" },
+        max_output_tokens: 1800,
+        input: prompt,
+        text: { format: { type: "json_object" } }
+      }),
+      signal: AbortSignal.timeout(18000)
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (err) {
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: "plan_generate",
       model: MODEL_GENERATE,
-      reasoning: { effort: "none" },
-      max_output_tokens: 1800,
-      input: prompt,
-      text: { format: { type: "json_object" } }
-    }),
-    signal: AbortSignal.timeout(18000)
+      data: null,
+      durationMs: Date.now() - startedAt,
+      success: false,
+      httpStatus: 0,
+      month,
+      planNo,
+      errorMessage: String(err?.message || "request_failed")
+    });
+    throw err;
+  }
+
+  await recordAiUsageSafe({
+    ...(usageCtx || {}),
+    stage: "plan_generate",
+    model: MODEL_GENERATE,
+    data,
+    responseHeaders: res.headers,
+    durationMs: Date.now() - startedAt,
+    success: res.ok,
+    httpStatus: res.status,
+    month,
+    planNo,
+    errorMessage: res.ok ? "" : (data?.error?.message || `HTTP ${res.status}`)
   });
 
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
   }
@@ -1184,26 +1301,47 @@ ${topicBlock}${dedupeBlock}
   return normalizePlanItem(parsed || {}, month, slotIndex, spec);
 }
 
-async function generateSinglePlanWithRetry(apiKey, profile, year, month, slotIndex, characterName = "ご縁ガール", assignedTopic = null, existingTitles = []) {
+async function generateSinglePlanWithRetry(apiKey, profile, year, month, slotIndex, characterName = "ご縁ガール", assignedTopic = null, existingTitles = [], usageCtx = null) {
+  const baseRetry = Math.max(0, Number(usageCtx?.retryCount || 0));
   try {
-    return await generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName, assignedTopic, existingTitles);
+    return await generateSinglePlanWithOpenAi(
+      apiKey,
+      profile,
+      year,
+      month,
+      slotIndex,
+      characterName,
+      assignedTopic,
+      existingTitles,
+      usageCtx ? { ...usageCtx, retryCount: baseRetry } : null
+    );
   } catch (err) {
-    // 稀なOpenAI遅延・一時タイムアウト時はサーバー内で即1回再試行
-    return await generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIndex, characterName, assignedTopic, existingTitles);
+    // 稀なOpenAI遅延・一時タイムアウト時はサーバー内で即1回再試行（リトライも別リクエストとして記録）
+    return await generateSinglePlanWithOpenAi(
+      apiKey,
+      profile,
+      year,
+      month,
+      slotIndex,
+      characterName,
+      assignedTopic,
+      existingTitles,
+      usageCtx ? { ...usageCtx, retryCount: baseRetry + 1 } : null
+    );
   }
 }
 
-async function generateMonthPlansWithOpenAi(apiKey, profile, year, month, characterName = "ご縁ガール", blueprintByNo = null, existingTitles = []) {
+async function generateMonthPlansWithOpenAi(apiKey, profile, year, month, characterName = "ご縁ガール", blueprintByNo = null, existingTitles = [], usageCtx = null) {
   return Promise.all(
     [0, 1, 2, 3].map((slotIdx) => {
       const planNo = (month - 1) * 4 + (slotIdx + 1);
       const assigned = blueprintByNo ? blueprintByNo[planNo] || null : null;
-      return generateSinglePlanWithRetry(apiKey, profile, year, month, slotIdx, characterName, assigned, existingTitles);
+      return generateSinglePlanWithRetry(apiKey, profile, year, month, slotIdx, characterName, assigned, existingTitles, usageCtx);
     })
   );
 }
 
-async function reviseSinglePlanWithOpenAi(apiKey, profile, existingItem, revisionNote) {
+async function reviseSinglePlanWithOpenAi(apiKey, profile, existingItem, revisionNote, usageCtx = null) {
   const industryLabel = profile.plan_industry === "その他" && profile.plan_industry_other
     ? `その他（${profile.plan_industry_other}）`
     : profile.plan_industry;
@@ -1248,22 +1386,55 @@ ${revisionNote}
   "hashtags": ""
 }`;
 
-  const res = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
+  const startedAt = Date.now();
+  let res;
+  let data = {};
+  try {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL_GENERATE,
+        reasoning: { effort: "none" },
+        input: prompt,
+        text: { format: { type: "json_object" } }
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (err) {
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: "plan_revise",
       model: MODEL_GENERATE,
-      reasoning: { effort: "none" },
-      input: prompt,
-      text: { format: { type: "json_object" } }
-    }),
-    signal: AbortSignal.timeout(20000)
+      data: null,
+      durationMs: Date.now() - startedAt,
+      success: false,
+      httpStatus: 0,
+      month: existingItem?.month ?? null,
+      planNo: existingItem?.plan_no ?? null,
+      errorMessage: String(err?.message || "request_failed")
+    });
+    throw err;
+  }
+
+  await recordAiUsageSafe({
+    ...(usageCtx || {}),
+    stage: "plan_revise",
+    model: MODEL_GENERATE,
+    data,
+    responseHeaders: res.headers,
+    durationMs: Date.now() - startedAt,
+    success: res.ok,
+    httpStatus: res.status,
+    month: existingItem?.month ?? null,
+    planNo: existingItem?.plan_no ?? null,
+    errorMessage: res.ok ? "" : (data?.error?.message || `HTTP ${res.status}`)
   });
 
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
   }
@@ -1295,6 +1466,22 @@ export default async (request) => {
 
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204 });
+  }
+
+  // 運営管理画面向け：OpenAI API 利用実績・コスト集計（読み取り専用・管理者認証必須）
+  if (request.method === "GET" && url.searchParams.get("mode") === "ai_usage_summary") {
+    if (!hasValidAdminAuth(request)) {
+      return json({ ok: false, error: "管理者認証が必要です。" }, 401);
+    }
+    try {
+      const targetShopId = url.searchParams.get("shopId") || "";
+      const rawYear = url.searchParams.get("year");
+      const targetYear = rawYear && /^\d{4}$/.test(rawYear) ? Number(rawYear) : null;
+      const summary = await loadAiUsageSummary({ shopId: targetShopId, year: targetYear });
+      return json({ ok: true, ...summary }, 200);
+    } catch (err) {
+      return json({ ok: false, error: err?.message || "AI利用実績の取得に失敗しました。" }, 500);
+    }
   }
 
   let body = null;
@@ -1414,7 +1601,13 @@ export default async (request) => {
       }
       try {
         const stage = String(body?.stage || "all").trim();
-        const result = await lookupStoreProfileFromUrls(apiKey, mergedInput, stage, body?.research || null);
+        const usageCtx = {
+          shopId,
+          shopName: mergedInput.store_name || verified.shopName,
+          year,
+          retryCount: Math.max(0, Number(body?.retry_count || 0))
+        };
+        const result = await lookupStoreProfileFromUrls(apiKey, mergedInput, stage, body?.research || null, usageCtx);
         return json({ ok: true, shopId, ...result }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "URLからの店舗情報自動取得に失敗しました。" }, 502);
@@ -1442,7 +1635,13 @@ export default async (request) => {
         await store.setJSON(profileKey, profile);
         const half = Number(body?.half || 0);
         const avoidTopics = Array.isArray(body?.avoid_topics) ? body.avoid_topics : [];
-        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール", half, avoidTopics);
+        const usageCtx = {
+          shopId,
+          shopName: profile.store_name || verified.shopName,
+          year,
+          retryCount: Math.max(0, Number(body?.retry_count || 0))
+        };
+        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール", half, avoidTopics, usageCtx);
         return json({ ok: true, shopId, year, half, blueprint }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "年間48種類の企画設計図の作成に失敗しました。" }, 502);
@@ -1502,9 +1701,15 @@ export default async (request) => {
           .filter((p) => !requestedMonths.includes(Number(p.month)))
           .map((p) => `${p.month}月: ${p.title}`)
           .filter(Boolean);
+        const usageCtx = {
+          shopId,
+          shopName: profile.store_name || verified.shopName,
+          year,
+          retryCount: Math.max(0, Number(body?.retry_count || 0))
+        };
         const monthResults = await Promise.all(
           requestedMonths.map((m) =>
-            generateMonthPlansWithOpenAi(apiKey, profile, year, m, verified.character || "ご縁ガール", blueprintByNo, existingTitles)
+            generateMonthPlansWithOpenAi(apiKey, profile, year, m, verified.character || "ご縁ガール", blueprintByNo, existingTitles, usageCtx)
           )
         );
         const freshByNo = new Map(monthResults.flat().map((p) => [Number(p.plan_no), p]));
@@ -1570,7 +1775,13 @@ export default async (request) => {
         sanitizeProfile({ store_name: verified.shopName }, verified.shopName);
 
       try {
-        const revised = await reviseSinglePlanWithOpenAi(apiKey, profile, existingPlan.plans[idx], revisionNote);
+        const usageCtx = {
+          shopId,
+          shopName: profile.store_name || verified.shopName,
+          year,
+          retryCount: Math.max(0, Number(body?.retry_count || 0))
+        };
+        const revised = await reviseSinglePlanWithOpenAi(apiKey, profile, existingPlan.plans[idx], revisionNote, usageCtx);
         existingPlan.plans[idx] = revised;
         existingPlan.updated_at = new Date().toISOString();
         await store.setJSON(planKey, existingPlan);

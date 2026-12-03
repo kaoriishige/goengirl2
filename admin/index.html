@@ -48,6 +48,12 @@
       <button class="nav-item" data-tab="companies">
         <span class="nav-icon">🏢</span> 登録企業・店舗管理
       </button>
+      <button class="nav-item" data-tab="ai-usage" id="nav-btn-ai-usage" style="background: rgba(99, 102, 241, 0.16); border-left: 3px solid #6366f1; font-weight: 800; color: #e0e7ff;">
+        <span class="nav-icon">🤖</span> AI利用実績・コスト監視
+      </button>
+      <button class="nav-item" data-tab="sns-strategy" id="nav-btn-sns-strategy" style="background: rgba(14, 165, 233, 0.16); border-left: 3px solid #0ea5e9; font-weight: 800; color: #e0f2fe;">
+        <span class="nav-icon">🎯</span> SNS戦略・調査・改善
+      </button>
       <button class="nav-item" data-tab="payments">
         <span class="nav-icon">💳</span> 決済・請求ステータス
       </button>
@@ -997,6 +1003,16 @@
             </table>
           </div>
         </div>
+      </section>
+
+      <!-- AI利用実績・コスト監視タブ -->
+      <section class="tab-pane" id="tab-ai-usage">
+        <div id="admin-ai-usage-panel"></div>
+      </section>
+
+      <!-- SNS戦略・調査・改善タブ -->
+      <section class="tab-pane" id="tab-sns-strategy">
+        <div id="admin-sns-strategy-panel"></div>
       </section>
 
       <!-- 7. ANALYTICS TAB (要件20) -->
@@ -3806,6 +3822,8 @@ function findSpotInAllLocalStorage(spotId) {
   </script>
 
   <script src="admin-session.js?v=20261101_google_login"></script>
+  <script src="js/admin_ai_usage_panel.js?v=20261203_ai_usage"></script>
+  <script src="js/admin_sns_strategy_panel.js?v=20261203_sns_strategy"></script>
   <script>
     (function () {
       const TARGET_URL = "https://goengirl.com/spot/?ref=C000";

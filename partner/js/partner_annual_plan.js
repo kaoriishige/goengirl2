@@ -576,6 +576,7 @@
                 action: "lookup_urls",
                 stage: "research",
                 year: state.year,
+                retry_count: rAttempt - 1,
                 profile
               });
               break;
@@ -596,6 +597,7 @@
                 action: "lookup_urls",
                 stage: "synthesize",
                 year: state.year,
+                retry_count: sAttempt - 1,
                 profile,
                 research: {
                   fetched_text: researchData.fetched_text || "",
@@ -669,6 +671,7 @@
             action: "generate_blueprint",
             year: state.year,
             half: 1,
+            retry_count: bpAttempt - 1,
             profile
           });
           if (bp1?.blueprint && Object.keys(bp1.blueprint).length >= 16) {
@@ -695,6 +698,7 @@
             action: "generate_blueprint",
             year: state.year,
             half: 2,
+            retry_count: bpAttempt - 1,
             avoid_topics: firstHalfList,
             profile
           });
@@ -730,6 +734,7 @@
             const data = await apiFetch("POST", "", {
               action: "generate",
               year: state.year,
+              retry_count: attempt - 1,
               profile,
               months: b.months,
               blueprint: annualBlueprint,

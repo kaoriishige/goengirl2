@@ -907,6 +907,8 @@ function switchAdminTab(tabId) {
   const titleMap = {
     dashboard: "ダッシュボード（概要・KPI）",
     companies: "登録企業・店舗管理",
+    "ai-usage": "🤖 OpenAI API 利用実績・店舗別コスト監視",
+    "sns-strategy": "🎯 店舗別 SNS戦略・調査・改善システム",
     sales: "売上・サブスクリプションデータ",
     payments: "決済・請求ステータス",
     panels: "パネルデザイン＆設置情報",
