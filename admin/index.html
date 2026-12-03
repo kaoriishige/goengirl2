@@ -3398,10 +3398,13 @@ function findSpotInAllLocalStorage(spotId) {
                 </div>
               </div>
 
-              <!-- 🏢 基本公開情報 -->
+              <!-- 🏢 基本公開情報（編集対応） -->
               <div style="background:#f4f5f7; border:1px solid #dfe1e6; border-radius:8px; padding:14px; margin-bottom:16px;">
-                <h4 style="margin:0 0 8px; color:#0747a6;">🏢 基本公開情報</h4>
-                <table style="width:100%; font-size:13px; border-collapse:collapse;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                  <h4 style="margin:0; color:#0747a6;">🏢 基本公開情報</h4>
+                  <button type="button" data-toggle-basic-edit class="btn btn-secondary btn-sm" style="font-size:12px; padding:4px 12px; font-weight:700; background:#fff; border:1px solid #0052cc; color:#0052cc; border-radius:6px; cursor:pointer;">✏️ 施設名・所在地を編集</button>
+                </div>
+                <table data-basic-view-table style="width:100%; font-size:13px; border-collapse:collapse;">
                   <tr><th style="text-align:left; width:25%; padding:4px 0;">施設名</th><td><strong>${escapeHtmlSafe(s.name)}</strong> (${escapeHtmlSafe(s.name_kana || s.name)})</td></tr>
                   <tr><th style="text-align:left; padding:4px 0;">所在地</th><td>${escapeHtmlSafe(s.address)}</td></tr>
                   <tr><th style="text-align:left; padding:4px 0;">カテゴリー</th><td>${escapeHtmlSafe(s.category || '未設定')}</td></tr>
@@ -3409,6 +3412,41 @@ function findSpotInAllLocalStorage(spotId) {
                   <tr><th style="text-align:left; padding:4px 0;">営業時間/定休</th><td>${escapeHtmlSafe(s.business_hours || '未設定')} / ${escapeHtmlSafe(s.holiday || '未設定')}</td></tr>
                   <tr><th style="text-align:left; padding:4px 0;">制作適格性</th><td>${s.is_video_ready ? '<span style="color:green; font-weight:700;">制作可能</span>' : '<span style="color:red; font-weight:700;">制作不可</span>'}</td></tr>
                 </table>
+                <div data-basic-edit-form style="display:none; background:#fff; border:1.5px solid #93c5fd; border-radius:8px; padding:12px; margin-top:8px;">
+                  <div style="display:grid; gap:8px; font-size:13px;">
+                    <label style="display:block;">
+                      <span style="font-weight:700; color:#1e293b;">施設名</span>
+                      <input type="text" data-edit-field="name" value="${escapeHtmlSafe(s.name || '')}" style="width:100%; box-sizing:border-box; margin-top:3px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                    </label>
+                    <label style="display:block;">
+                      <span style="font-weight:700; color:#1e293b;">所在地（都道府県から日本語で入力すると該当県へ自動分類されます）</span>
+                      <input type="text" data-edit-field="address" value="${escapeHtmlSafe(s.address || '')}" placeholder="例: 栃木県日光市中宮祠2493" style="width:100%; box-sizing:border-box; margin-top:3px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                    </label>
+                    <label style="display:block;">
+                      <span style="font-weight:700; color:#1e293b;">カテゴリー</span>
+                      <input type="text" data-edit-field="category" value="${escapeHtmlSafe(s.category || '')}" style="width:100%; box-sizing:border-box; margin-top:3px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                    </label>
+                    <label style="display:block;">
+                      <span style="font-weight:700; color:#1e293b;">体験内容</span>
+                      <input type="text" data-edit-field="experience" value="${escapeHtmlSafe(s.experience || '')}" style="width:100%; box-sizing:border-box; margin-top:3px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                    </label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                      <label style="display:block;">
+                        <span style="font-weight:700; color:#1e293b;">営業時間</span>
+                        <input type="text" data-edit-field="business_hours" value="${escapeHtmlSafe(s.business_hours || '')}" style="width:100%; box-sizing:border-box; margin-top:3px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                      </label>
+                      <label style="display:block;">
+                        <span style="font-weight:700; color:#1e293b;">定休日</span>
+                        <input type="text" data-edit-field="holiday" value="${escapeHtmlSafe(s.holiday || '')}" style="width:100%; box-sizing:border-box; margin-top:3px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                      </label>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap;">
+                    <button type="button" data-save-basic-edit class="btn btn-primary btn-sm" style="background:#0052cc; color:#fff; border:none; padding:7px 16px; border-radius:6px; font-weight:800; cursor:pointer;">💾 変更を保存</button>
+                    <button type="button" data-cancel-basic-edit class="btn btn-secondary btn-sm" style="background:#e2e8f0; color:#334155; border:none; padding:7px 14px; border-radius:6px; font-weight:700; cursor:pointer;">キャンセル</button>
+                    <span data-basic-edit-status style="font-size:12px; font-weight:700; color:#0369a1;"></span>
+                  </div>
+                </div>
               </div>
 
               <!-- 🔒 非公開情報 -->
@@ -3424,6 +3462,74 @@ function findSpotInAllLocalStorage(spotId) {
           </div>
         </div>
       `;
+
+      const toggleBasicBtn = modalArea.querySelector("[data-toggle-basic-edit]");
+      const basicViewTable = modalArea.querySelector("[data-basic-view-table]");
+      const basicEditForm = modalArea.querySelector("[data-basic-edit-form]");
+      const saveBasicBtn = modalArea.querySelector("[data-save-basic-edit]");
+      const cancelBasicBtn = modalArea.querySelector("[data-cancel-basic-edit]");
+      const basicEditStatus = modalArea.querySelector("[data-basic-edit-status]");
+      if (toggleBasicBtn && basicEditForm && basicViewTable) {
+        toggleBasicBtn.onclick = () => {
+          const opening = basicEditForm.style.display === "none";
+          basicEditForm.style.display = opening ? "block" : "none";
+          basicViewTable.style.display = opening ? "none" : "table";
+          toggleBasicBtn.textContent = opening ? "✕ 編集を閉じる" : "✏️ 施設名・所在地を編集";
+        };
+      }
+      if (cancelBasicBtn && basicEditForm && basicViewTable && toggleBasicBtn) {
+        cancelBasicBtn.onclick = () => {
+          basicEditForm.style.display = "none";
+          basicViewTable.style.display = "table";
+          toggleBasicBtn.textContent = "✏️ 施設名・所在地を編集";
+        };
+      }
+      if (saveBasicBtn && basicEditForm) {
+        saveBasicBtn.onclick = async () => {
+          const nextName = basicEditForm.querySelector('[data-edit-field="name"]')?.value.trim() || "";
+          const nextAddress = basicEditForm.querySelector('[data-edit-field="address"]')?.value.trim() || "";
+          const nextCategory = basicEditForm.querySelector('[data-edit-field="category"]')?.value.trim() || "";
+          const nextExperience = basicEditForm.querySelector('[data-edit-field="experience"]')?.value.trim() || "";
+          const nextHours = basicEditForm.querySelector('[data-edit-field="business_hours"]')?.value.trim() || "";
+          const nextHoliday = basicEditForm.querySelector('[data-edit-field="holiday"]')?.value.trim() || "";
+          if (!nextName || !nextAddress) {
+            if (basicEditStatus) basicEditStatus.textContent = "⚠️ 施設名と所在地は必須です。";
+            return;
+          }
+          saveBasicBtn.disabled = true;
+          if (basicEditStatus) basicEditStatus.textContent = "☁️ クラウドへ保存中…";
+          try {
+            const spot = requireMediaSpot(s.spot_id);
+            const saved = await saveSpotToCloud({
+              spot_id: spot.spot_id,
+              name: nextName,
+              address: nextAddress,
+              category: nextCategory,
+              experience: nextExperience,
+              business_hours: nextHours,
+              holiday: nextHoliday
+            });
+            try {
+              const raw = localStorage.getItem("goen_spot_registrations_v1");
+              if (raw) {
+                const list = JSON.parse(raw);
+                if (Array.isArray(list)) {
+                  const idx = list.findIndex(item => item && item.spot_id === saved.spot_id);
+                  if (idx >= 0) {
+                    list[idx] = { ...list[idx], ...saved };
+                    localStorage.setItem("goen_spot_registrations_v1", JSON.stringify(list));
+                  }
+                }
+              }
+            } catch (_) {}
+            if (typeof window.renderGoenNetworkTab === "function") window.renderGoenNetworkTab();
+            refreshPersistedSpotPhotos(saved);
+          } catch (error) {
+            if (basicEditStatus) basicEditStatus.textContent = "⚠️ 保存失敗: " + (error?.message || "エラー");
+            saveBasicBtn.disabled = false;
+          }
+        };
+      }
 
       const portraitInput = modalArea.querySelector("[data-upload-entrance-portrait]");
       const portraitStatus = modalArea.querySelector("[data-entrance-status]");

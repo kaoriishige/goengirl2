@@ -298,35 +298,45 @@ function filter() {
       (!region || s.region === region || (s.address || "").trim().startsWith(region)) &&
       (!category || s.category === category),
   );
+  const panelStores = filtered.filter((s) => s.storeType === "panel");
+  const referralStores = filtered.filter((s) => s.storeType !== "panel");
+  const orderedFiltered = [...panelStores, ...referralStores];
+
   const municipalPanel = $("#municipal-stores");
   municipalPanel.hidden = !municipality;
   $("#municipal-store-count").textContent = municipality
-    ? municipality + "の設置店・紹介店（" + filtered.length + "件）"
+    ? municipality + "の設置店（" + panelStores.length + "件）・紹介店（" + referralStores.length + "件）"
     : "";
   const municipalResults = $("#municipal-store-results");
   municipalResults.replaceChildren();
   if (municipality) {
-    for (const store of filtered) {
-      const mobile = isMobileStore(store);
-      const button = el("button", store.name + (mobile ? "（移動店舗）" : ""), { type: "button" });
-      button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + (mobile ? " ｜ 移動店舗" : "") + " ｜ " + store.address));
-      button.addEventListener("click", () => {
-        following = false;
-        setGpsState("タップして現在地へ");
-        lookupVersion++;
-        addressController?.abort();
-        preview(store);
-        if (!mobile) setTimeout(() => focusMapOnStore(store, 17), 90);
-      });
-      municipalResults.append(button);
-    }
+    const appendMunicipalGroup = (title, groupStores, cls) => {
+      if (!groupStores.length) return;
+      municipalResults.append(el("div", title + "（" + groupStores.length + "件）", { class: "municipal-store-group-title " + cls }));
+      for (const store of groupStores) {
+        const mobile = isMobileStore(store);
+        const button = el("button", store.name + (mobile ? "（移動店舗）" : ""), { type: "button", class: cls });
+        button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + (mobile ? " ｜ 移動店舗" : "") + " ｜ " + store.address));
+        button.addEventListener("click", () => {
+          following = false;
+          setGpsState("タップして現在地へ");
+          lookupVersion++;
+          addressController?.abort();
+          preview(store);
+          if (!mobile) setTimeout(() => focusMapOnStore(store, 17), 90);
+        });
+        municipalResults.append(button);
+      }
+    };
+    appendMunicipalGroup("ご縁ガール設置店", panelStores, "is-panel");
+    appendMunicipalGroup("紹介店", referralStores, "is-referral");
   }
   visibleFacilities=selectFacilities(facilities,{q,type,region,category,municipality});
-  $("#result-count").textContent = "スポット一覧（" + (filtered.length+visibleFacilities.length) + "件）";
+  $("#result-count").textContent = "スポット一覧（" + (orderedFiltered.length+visibleFacilities.length) + "件）";
   $("#results").replaceChildren();
-  for (const s of filtered.slice(0, 100)) {
+  for (const s of orderedFiltered.slice(0, 100)) {
     const mobile = isMobileStore(s);
-    const button = el("button", s.name + (mobile ? "（移動店舗）" : ""));
+    const button = el("button", s.name + (mobile ? "（移動店舗）" : ""), { class: s.storeType === "panel" ? "is-panel" : "is-referral" });
     button.append(
       el(
         "small",

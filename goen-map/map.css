@@ -578,7 +578,14 @@ dialog img {
 
 #municipal-store-results { display: grid; gap: 6px; }
 #municipal-store-results button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+#municipal-store-results button.is-panel { background: #b81d66; color: #fff; }
+#municipal-store-results button.is-referral { background: #1d70b8; color: #fff; }
+#municipal-store-results .municipal-store-group-title { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; width: fit-content; margin-top: 2px; }
+#municipal-store-results .municipal-store-group-title.is-panel { background: #fce7f3; color: #9d174d; }
+#municipal-store-results .municipal-store-group-title.is-referral { background: #e0f2fe; color: #075985; margin-top: 6px; }
 #municipal-store-results small { display: block; font-size: 0.85em; }
+.store-list button.is-referral { border-left: 4px solid #1d70b8; }
+.store-list button.is-panel { border-left: 4px solid #b81d66; }
 .store-preview a + a { margin-inline-start: 8px; }
 
 .municipal-picker { padding: 8px 12px; background: #fffaf2; }
