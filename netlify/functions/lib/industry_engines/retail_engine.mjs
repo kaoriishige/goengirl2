@@ -53,7 +53,10 @@ export function sanitizeRetailProducts(rawList) {
     const name = String(item.name || "").trim().slice(0, 80);
     const features = String(item.features || "").trim().slice(0, 300);
     const appeal_points = String(item.appeal_points || "").trim().slice(0, 300);
-    const producer = String(item.producer || "").trim().slice(0, 120);
+    const has_producer_photo = Boolean(item.has_producer_photo);
+    const producer_name = String(item.producer_name || item.producer || "").trim().slice(0, 80);
+    const producer_location = String(item.producer_location || "").trim().slice(0, 120);
+    const producer = producer_name || String(item.producer || "").trim().slice(0, 120);
     const sales_period_note = String(item.sales_period_note || "").trim().slice(0, 80);
     if (!name && !features && !appeal_points && !producer) continue;
 
@@ -69,6 +72,9 @@ export function sanitizeRetailProducts(rawList) {
       features,
       appeal_points,
       producer,
+      has_producer_photo,
+      producer_name: has_producer_photo ? producer_name : "",
+      producer_location: has_producer_photo ? producer_location : "",
       all_year,
       sales_start_month: all_year ? 1 : sales_start_month,
       sales_end_month: all_year ? 12 : sales_end_month,
@@ -135,7 +141,15 @@ function formatProductDetailLine(p, idx) {
   const parts = [
     `${idx + 1}. 【${p.name}】（販売期間: ${formatProductPeriodLabel(p)}）`
   ];
-  if (p.producer) parts.push(`生産者: ${p.producer}`);
+  if (p.has_producer_photo) {
+    const pInfo = [
+      p.producer_name ? `氏名:${p.producer_name}` : "",
+      p.producer_location ? `産地・製造場所:${p.producer_location}` : ""
+    ].filter(Boolean).join(" / ");
+    parts.push(`生産者画像:【有り・生産者紹介動画OK】${pInfo ? `(${pInfo})` : ""}`);
+  } else {
+    parts.push("生産者画像:【無し・生産者紹介動画は禁止（商品/こだわり/スーパー比較等で企画）】");
+  }
   if (p.features) parts.push(`特徴: ${p.features}`);
   if (p.appeal_points) parts.push(`アピールポイント: ${p.appeal_points}`);
   return parts.join(" ／ ");
@@ -173,8 +187,10 @@ export function buildRetailBlueprintPrompt({ profile, year, monthsList, avoidTop
 1. **必ず各月の「販売中商品」の中から主役商品を選ぶこと**：
    - 販売期間外の商品をその月に割り当てることは**絶対禁止**。
    - 登録商品リストに存在しない架空の商品を勝手に創作することも**絶対禁止**。
-2. **「商品 × 切り口」の掛け合わせで毎回ちがう魅力を伝えること**：
-   - 登録商品（例：米・いちご・焼き芋・駄菓子・味噌・弁当）をバランスよく配分し、同じ商品が別月に再登場する場合も**必ず異なる切り口（例：商品そのもの → 生産者紹介 → こだわり → スーパーとの違い → 家族の楽しみ方）**に変え、同じ切り口・同じタイトルを二度と繰り返さないこと。
+2. **「商品 × 切り口」の掛け合わせ ＆ 生産者画像の有無の厳守**：
+   - 登録商品（例：米・いちご・焼き芋・駄菓子・味噌・弁当）をバランスよく配分し、同じ商品が別月に再登場する場合も**必ず異なる切り口**に変え、同じ切り口・同じタイトルを二度と繰り返さないこと。
+   - **生産者画像【有り】の商品**は、氏名・産地/製造場所を活かした**「生産者・作り手紹介」動画**を積極的に企画に含めること。
+   - **生産者画像【無し】の商品**は、生産者の顔写真がないため**「生産者・作り手紹介」動画は絶対に企画しないこと**（商品そのものの魅力・こだわり/製法・スーパーとの違い・家族の楽しみ方など商品写真で制作できる切り口のみを使うこと）。
    - 同じ月（4本）の中で同じ商品を連続させず、できる限り多様な商品と切り口を組み合わせること。
 3. **無価値な事務表現の完全禁止**：
    - 「店頭で表示を確認」「陳列を見てみよう」「葉と束を見てみよう」「袋の表示をチェック」「〇〇4選」「TOP5」「まとめ」は絶対禁止。
@@ -212,16 +228,24 @@ export function buildRetailSinglePlanPrompt({
   // assignedTopic の主役から該当商品を優先特定
   const topicText = `${assignedTopic?.main_subject || ""} ${assignedTopic?.theme_title || ""}`;
   const matchedProduct = availProducts.find((p) => topicText.includes(p.name)) || availProducts[slotIndex % Math.max(1, availProducts.length)] || products[0];
-  const matchedAngle = angles.find((a) => topicText.includes(a.name)) || angles[slotIndex % Math.max(1, angles.length)];
+  const allowedAngles = matchedProduct && !matchedProduct.has_producer_photo
+    ? angles.filter((a) => !/生産者|作り手/.test(a.name))
+    : angles;
+  const effectiveAngles = allowedAngles.length > 0 ? allowedAngles : angles;
+  const matchedAngle = effectiveAngles.find((a) => topicText.includes(a.name)) || effectiveAngles[slotIndex % Math.max(1, effectiveAngles.length)];
 
   const productBlock = availProducts.map((p, i) => formatProductDetailLine(p, i)).join("\n");
-  const angleBlock = angles.map((a, i) => `${i + 1}. 【${a.name}】${a.description ? `：${a.description}` : ""}`).join("\n");
+  const angleBlock = effectiveAngles.map((a, i) => `${i + 1}. 【${a.name}】${a.description ? `：${a.description}` : ""}`).join("\n");
+
+  const producerDetailLine = matchedProduct?.has_producer_photo
+    ? `- 生産者画像: 【有り】生産者紹介動画の制作可能（氏名: ${matchedProduct.producer_name || "地元生産者"} ／ 産地・製造場所: ${matchedProduct.producer_location || profile.address || "地元"}）`
+    : `- 生産者画像: 【無し】（生産者の顔写真を使うカット・生産者紹介企画は禁止。商品・売り場・食べ方の写真4枚で構成すること）`;
 
   const focusProductBlock = matchedProduct
     ? `\n【★★★ この動画の主役商品（販売期間確認済み） ★★★】\n` +
       `- 商品名: ${matchedProduct.name}\n` +
       `- 販売期間: ${formatProductPeriodLabel(matchedProduct)}\n` +
-      `- 生産者: ${matchedProduct.producer || "店舗・地元生産者"}\n` +
+      `${producerDetailLine}\n` +
       `- 特徴: ${matchedProduct.features || "店舗自慢の看板商品"}\n` +
       `- アピールポイント: ${matchedProduct.appeal_points || "鮮度・味・ここだけの価値"}\n` +
       `- 今回の切り口: 【${matchedAngle?.name || "商品そのものの魅力"}】${matchedAngle?.description ? `（${matchedAngle.description}）` : ""}\n`

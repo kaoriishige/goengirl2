@@ -67,6 +67,9 @@
         features: "",
         appeal_points: "",
         producer: "",
+        has_producer_photo: false,
+        producer_name: "",
+        producer_location: "",
         all_year: true,
         sales_start_month: 1,
         sales_end_month: 12,
@@ -112,7 +115,10 @@
         const name = card.querySelector(".ap-rp-name")?.value.trim() || "";
         const features = card.querySelector(".ap-rp-features")?.value.trim() || "";
         const appeal_points = card.querySelector(".ap-rp-appeal")?.value.trim() || "";
-        const producer = card.querySelector(".ap-rp-producer")?.value.trim() || "";
+        const has_producer_photo = card.querySelector(".ap-rp-has-producer-photo:checked")?.value === "yes";
+        const producer_name = has_producer_photo ? (card.querySelector(".ap-rp-producer-name")?.value.trim() || "") : "";
+        const producer_location = has_producer_photo ? (card.querySelector(".ap-rp-producer-location")?.value.trim() || "") : "";
+        const producer = producer_name;
         const all_year = Boolean(card.querySelector(".ap-rp-allyear")?.checked);
         const sales_start_month = Number(card.querySelector(".ap-rp-start-month")?.value || 1);
         const sales_end_month = Number(card.querySelector(".ap-rp-end-month")?.value || 12);
@@ -123,6 +129,9 @@
           features,
           appeal_points,
           producer,
+          has_producer_photo,
+          producer_name,
+          producer_location,
           all_year,
           sales_start_month: all_year ? 1 : sales_start_month,
           sales_end_month: all_year ? 12 : sales_end_month,
@@ -260,14 +269,38 @@
                   <button type="button" class="btn btn-secondary btn-sm ap-btn-remove-retail-product" data-prod-idx="${idx}" style="color:#b91c1c;font-size:11.5px;padding:4px 9px;">🗑️ 削除</button>
                 ` : ""}
               </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;">
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:12px;font-weight:800;">商品名 <span style="color:#dc2626;">*</span></label>
-                  <input type="text" class="form-input ap-rp-name" value="${esc(p.name)}" placeholder="例: 米、いちご、焼き芋、駄菓子、味噌、弁当">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:12px;font-weight:800;">商品名 <span style="color:#dc2626;">*</span></label>
+                <input type="text" class="form-input ap-rp-name" value="${esc(p.name)}" placeholder="例: 米、いちご、焼き芋、駄菓子、味噌、弁当">
+              </div>
+
+              <!-- 生産者画像の有り・無し選択（有りの場合のみ氏名・産地/製造場所を入力＆生産者紹介動画を自動企画） -->
+              <div style="margin-top:10px;background:#ffffff;border:1px solid ${p.has_producer_photo ? "#10b981" : "#e2e8f0"};border-radius:8px;padding:10px 12px;">
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                  <span style="font-size:12px;font-weight:800;color:#0f172a;">📷 生産者・作り手の画像：</span>
+                  <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:#065f46;cursor:pointer;">
+                    <input type="radio" name="ap-rp-photo-${idx}" class="ap-rp-has-producer-photo" value="yes" ${p.has_producer_photo ? "checked" : ""}>
+                    有り（生産者紹介動画を企画する）
+                  </label>
+                  <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;">
+                    <input type="radio" name="ap-rp-photo-${idx}" class="ap-rp-has-producer-photo" value="no" ${!p.has_producer_photo ? "checked" : ""}>
+                    無し
+                  </label>
                 </div>
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:12px;font-weight:800;">生産者・作り手</label>
-                  <input type="text" class="form-input ap-rp-producer" value="${esc(p.producer)}" placeholder="例: 地元契約農家〇〇さん、自家製、県内醸造元など">
+                <div class="ap-rp-producer-fields" style="display:${p.has_producer_photo ? "block" : "none"};margin-top:10px;padding-top:10px;border-top:1px dashed #a7f3d0;">
+                  <div style="font-size:11.5px;font-weight:700;color:#047857;margin-bottom:8px;">
+                    ✨ 「有り」を選択中：この商品の<strong>生産者紹介動画</strong>を自動で企画・制作対象に含めます。
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" style="font-size:12px;font-weight:800;">生産者・作り手の氏名</label>
+                      <input type="text" class="form-input ap-rp-producer-name" value="${esc(p.producer_name || p.producer || "")}" placeholder="例: 〇〇農園 佐藤さん／自家製〇〇">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" style="font-size:12px;font-weight:800;">産地・製造場所</label>
+                      <input type="text" class="form-input ap-rp-producer-location" value="${esc(p.producer_location || "")}" placeholder="例: 栃木県那須塩原市〇〇地区">
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -392,6 +425,9 @@
         features: "",
         appeal_points: "",
         producer: "",
+        has_producer_photo: false,
+        producer_name: "",
+        producer_location: "",
         all_year: true,
         sales_start_month: 1,
         sales_end_month: 12,
@@ -426,6 +462,17 @@
         const rangeEl = card?.querySelector(".ap-rp-period-range");
         if (rangeEl) {
           rangeEl.style.display = chk.checked ? "none" : "inline-flex";
+        }
+      });
+    });
+
+    container.querySelectorAll(".ap-rp-has-producer-photo").forEach((radio) => {
+      radio.addEventListener("change", () => {
+        const card = radio.closest(".ap-retail-product-card");
+        const fieldsEl = card?.querySelector(".ap-rp-producer-fields");
+        const isYes = card?.querySelector(".ap-rp-has-producer-photo:checked")?.value === "yes";
+        if (fieldsEl) {
+          fieldsEl.style.display = isYes ? "block" : "none";
         }
       });
     });
