@@ -912,11 +912,10 @@ ${webResearchNotes ? `【Web調査メモ】\n${webResearchNotes}\n` : ""}
     throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
   }
   const text = extractOpenAiText(data);
-  const match = text.match(/\{[\s\S]*\}/);
-  if (!match) {
+  const parsed = safeParseJsonObject(text);
+  if (!parsed) {
     throw new Error("URLからの店舗情報抽出結果（JSON）を解析できませんでした。");
   }
-  const parsed = JSON.parse(match[0]);
   const cleanField = (val, maxLen) => {
     const s = String(val || "").trim().slice(0, maxLen);
     return isUnconfirmedText(s) ? "" : s;
@@ -1063,6 +1062,30 @@ function extractOpenAiText(data) {
   return parts.join("\n");
 }
 
+function safeParseJsonObject(rawText) {
+  const cleaned = String(rawText || "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+  const candidate = match[0];
+  try {
+    return JSON.parse(candidate);
+  } catch (_) {
+    // 1. 文字列内の生改行・制御文字・末尾カンマを修復
+    const repaired = candidate
+      .replace(/,\s*([}\]])/g, "$1")
+      .replace(/[\u0000-\u001F]+/g, " ");
+    try {
+      return JSON.parse(repaired);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, avoidTopics = [], usageCtx = null) {
   const strategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
   const industryLabel = strategy.sub_category
@@ -1159,11 +1182,10 @@ ${avoidBlock}
     throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
   }
   const text = extractOpenAiText(data);
-  const match = text.match(/\{[\s\S]*\}/);
-  if (!match) {
+  const parsed = safeParseJsonObject(text);
+  if (!parsed) {
     throw new Error(`${startMonth}〜${endMonth}月の企画設計図JSONを解析できませんでした。`);
   }
-  const parsed = JSON.parse(match[0]);
   const rawTopics = Array.isArray(parsed.topics) ? parsed.topics : [];
   const byNo = {};
   for (let i = 0; i < rawTopics.length; i++) {
@@ -1313,7 +1335,7 @@ ${topicBlock}${dedupeBlock}
       body: JSON.stringify({
         model: MODEL_GENERATE,
         reasoning: { effort: "none" },
-        max_output_tokens: 2200,
+        max_output_tokens: 2800,
         input: prompt,
         text: { format: { type: "json_object" } }
       }),
@@ -1355,11 +1377,10 @@ ${topicBlock}${dedupeBlock}
   }
 
   const text = extractOpenAiText(data);
-  const match = text.match(/\{[\s\S]*\}/);
-  if (!match) {
+  const parsed = safeParseJsonObject(text);
+  if (!parsed) {
     throw new Error(`${month}月#${slotIndex + 1}の企画JSONを解析できませんでした。`);
   }
-  const parsed = JSON.parse(match[0]);
   return normalizePlanItem(parsed || {}, month, slotIndex, spec);
 }
 
@@ -1510,9 +1531,8 @@ ${revisionNote}
     throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
   }
   const text = extractOpenAiText(data);
-  const match = text.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("修正案のJSONを解析できませんでした。");
-  const parsed = JSON.parse(match[0]);
+  const parsed = safeParseJsonObject(text);
+  if (!parsed) throw new Error("修正案のJSONを解析できませんでした。");
   const updated = normalizePlanItem(parsed, existingItem.month, (existingItem.slot_in_month || 1) - 1);
   updated.plan_no = existingItem.plan_no;
   updated.review_status = "unreviewed";

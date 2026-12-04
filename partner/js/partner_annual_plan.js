@@ -936,7 +936,7 @@
               <div><label class="form-label">動画の目的</label><input id="ap-edit-purpose" class="form-input" value="${esc(item.purpose)}"></div>
               <div><label class="form-label">企画の概要</label><textarea id="ap-edit-summary" class="form-textarea" rows="2">${esc(item.summary)}</textarea></div>
               <div><label class="form-label">40秒のストーリー構成</label><textarea id="ap-edit-story" class="form-textarea" rows="3">${esc(item.story_40s)}</textarea></div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;">
                 ${[0, 1, 2, 3].map((i) => `
                   <div>
                     <label class="form-label">画像${i + 1}（${i * 10}〜${(i + 1) * 10}秒）</label>
@@ -983,7 +983,7 @@
               </div>
               <div>
                 <strong>🖼️ 画像1〜4の具体的な説明（各10秒）</strong>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:6px;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:6px;">
                   ${[0, 1, 2, 3].map((i) => `
                     <div style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;">
                       <div style="font-size:11.5px;font-weight:800;color:#0284c7;margin-bottom:4px;">画像${i + 1}（${i * 10}〜${(i + 1) * 10}秒）</div>
@@ -1392,7 +1392,7 @@
             </select>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-bottom:12px;">
           ${monthPlans.map((p, idx) => {
             const active = Number(p.plan_no) === Number(selectedItem.plan_no);
             const st = statusMeta(p.review_status);
@@ -1745,7 +1745,7 @@
                       </div>
                     </div>
                   ` : `
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;font-size:12px;line-height:1.5;color:#334155;">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;font-size:12px;line-height:1.55;color:#334155;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box;">
                       <div>
                         <div><strong style="color:#475569;">${esc(copy.frictionLabel)}:</strong> ${esc(s.friction)}</div>
                         <div style="margin-top:4px;"><strong style="color:#0f766e;">🎯 誰に:</strong> ${esc(s.target)}</div>
@@ -1813,7 +1813,7 @@
           ${state.error ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:700;margin-bottom:14px;">⚠️ ${esc(state.error)}</div>` : ""}
 
           <!-- 年間＆月別 確認進捗 -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:18px;">
             <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:14px;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                 <strong style="font-size:13.5px;color:#0f172a;">📊 年間確認進捗（全${stats.total || 48}本）</strong>
@@ -1884,7 +1884,7 @@
                       ${urlCheckBadge("official_url")}
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                      <input id="ap-official-url" type="url" class="form-input" style="flex:1;min-width:220px;" value="${esc(profile.official_url || "")}" placeholder="https://example.com/">
+                      <input id="ap-official-url" type="url" class="form-input" style="flex:1;min-width:min(100%,220px);" value="${esc(profile.official_url || "")}" placeholder="https://example.com/">
                       <button type="button" id="ap-btn-check-official-url" class="btn btn-secondary btn-sm" style="font-weight:700;white-space:nowrap;">🔗 開いて確認</button>
                     </div>
                   </div>
@@ -1894,7 +1894,7 @@
                       ${urlCheckBadge("google_maps_url")}
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                      <input id="ap-google-maps-url" type="url" class="form-input" style="flex:1;min-width:220px;" value="${esc(profile.google_maps_url || "")}" placeholder="https://maps.google.com/... または https://maps.app.goo.gl/...">
+                      <input id="ap-google-maps-url" type="url" class="form-input" style="flex:1;min-width:min(100%,220px);" value="${esc(profile.google_maps_url || "")}" placeholder="https://maps.google.com/... または https://maps.app.goo.gl/...">
                       <button type="button" id="ap-btn-check-maps-url" class="btn btn-secondary btn-sm" style="font-weight:700;white-space:nowrap;">🔗 開いて確認</button>
                     </div>
                   </div>
@@ -1922,7 +1922,7 @@
                         ];
                         return rows.map((u, idx) => `
                           <div class="ap-sns-url-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                            <input id="ap-sns-url-${idx}" type="url" class="form-input ap-sns-url-input" style="flex:1;min-width:220px;" value="${esc(u)}" placeholder="${placeholders[idx] || "https://..."}">
+                            <input id="ap-sns-url-${idx}" type="url" class="form-input ap-sns-url-input" style="flex:1;min-width:min(100%,220px);" value="${esc(u)}" placeholder="${placeholders[idx] || "https://..."}">
                             <button type="button" class="btn btn-secondary btn-sm ap-btn-check-sns-row" data-sns-idx="${idx}" style="font-weight:700;white-space:nowrap;">🔗 開いて確認</button>
                             ${rows.length > 1 ? `<button type="button" class="btn btn-secondary btn-sm ap-btn-remove-sns-row" data-sns-idx="${idx}" style="font-weight:700;color:#b91c1c;white-space:nowrap;">✕</button>` : ""}
                           </div>
@@ -1967,7 +1967,7 @@
                   <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#1e40af;line-height:1.55;">
                     💡 <strong>Instagram URL対応：</strong>公開ビジネス／クリエイターアカウントはInstagram公式APIおよびWeb検索からプロフィール・最新投稿を自動取得します（非公開アカウントや補足したい強みがある場合のみ下の欄へ追記してください）。
                   </div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;">
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label">店舗名</label>
                       <input id="ap-store-name" class="form-input" value="${esc(profile.store_name)}" placeholder="例: 那須ミッドシティホテル">
@@ -1983,7 +1983,7 @@
                       <input id="ap-address" class="form-input" value="${esc(profile.address)}" placeholder="例: 栃木県那須塩原市...">
                     </div>
                   </div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px;">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:12px;">
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label">${esc(guide.featuresLabel)}</label>
                       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">${renderChips("ap-features", guide.featuresChips, "\n")}</div>
@@ -2092,7 +2092,7 @@
                 該当する条件の企画はありません。
               </div>
             ` : `
-              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;">
                 ${visiblePlans.map(renderPlanCard).join("")}
               </div>
             `}
@@ -2186,7 +2186,7 @@
       row.className = "ap-sns-url-row";
       row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
       row.innerHTML = `
-        <input id="ap-sns-url-${idx}" type="url" class="form-input ap-sns-url-input" style="flex:1;min-width:220px;" value="" placeholder="${placeholders[idx] || "https://..."}">
+        <input id="ap-sns-url-${idx}" type="url" class="form-input ap-sns-url-input" style="flex:1;min-width:min(100%,220px);" value="" placeholder="${placeholders[idx] || "https://..."}">
         <button type="button" class="btn btn-secondary btn-sm ap-btn-check-sns-row" data-sns-idx="${idx}" style="font-weight:700;white-space:nowrap;">🔗 開いて確認</button>
         <button type="button" class="btn btn-secondary btn-sm ap-btn-remove-sns-row" data-sns-idx="${idx}" style="font-weight:700;color:#b91c1c;white-space:nowrap;">✕</button>
       `;
