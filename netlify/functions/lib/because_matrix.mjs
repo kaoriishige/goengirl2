@@ -28,7 +28,9 @@ export function sanitizeBecauseMatrix(raw) {
       const target = String(s.target || "").trim().slice(0, 220);
       const outcome = String(s.outcome || "").trim().slice(0, 260);
       const evidence = String(s.evidence || "").trim().slice(0, 300);
-      if (!title && !target && !evidence) return null;
+      // タイトルだけ・空欄・メタ表現（「〜の確認軸」）は無効扱いにして空データを保存させない
+      if (!title || /確認軸$/.test(title)) return null;
+      if (friction.length < 8 || target.length < 8 || outcome.length < 8 || evidence.length < 8) return null;
       return {
         id: String(s.id || `slot_${idx + 1}`).slice(0, 32),
         priority,
@@ -86,19 +88,21 @@ export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName
   const prompt = `あなたは書籍『顧客を買う気にさせる ビコーズ・フレームワーク』の専門マーケティング戦略家であり、地域店舗のショート動画SNS戦略のトップコンサルタントです。
 下記の【確定済み店舗情報】をもとに、**「大手競合（スーパー・量販店・大手チェーン・大型ホテル等）ではなく、あえてこのお店を選びたくなる5つの切り口（第1〜第5優先）」**を純粋なJSONのみで設計してください。
 
-【★★★ 絶対厳守ルール（これを外すとビコーズにならない） ★★★】
-1. **大手競合が勝つ一般論は絶対禁止**：
+【★★★ 絶対厳守ルール（1つでも違反したら即失格） ★★★】
+1. **すべての項目を必ず具体的な日本語文章で埋めること（空文字 "" や「〜の確認軸」のようなメタ表現は絶対禁止）**：
+   - \`title\`, \`friction\`, \`desired\`, \`target\`, \`outcome\`, \`evidence\` の6項目すべてを、5つの切り口それぞれに必ず40〜95文字の具体的な文章で出力すること。1つでも空文字にしてはならない。
+2. **大手競合が勝つ一般論は絶対禁止**：
    - 「安さ」「品揃え」「便利さ」「安心と信頼」「丁寧なサポート」など、大手スーパーや大手チェーンでも言えてしまう当たり障りのない切り口は絶対に作らないこと。
-2. **この店舗固有の実在する強みから逆算すること**：
-   - 下記の店舗情報（特徴・主力商品・口コミの強み等）にある具体的な強み（生産者の思い、商品づくりの手間ひま、地元ならではの鮮度や旬、店主やキャラとの距離感、ここだけの体験や品揃えなど）を5つの別々の切り口に昇華させること。
-   - 店舗情報に書かれていない架空の設備・サービス・プランは絶対に捏造しないこと。
-3. **ショート動画の台本にそのまま使える構造にすること**：
+3. **この店舗固有の強みと業種特性から逆算すること**：
+   - 下記の店舗情報（特徴・主力商品・口コミの強み等）にある具体的な強み（例：朝採れ地元野菜、旬の果物、地元農家の米、卵、駄菓子、生産者の思い、商品づくりの手間ひま、店主やキャラとの距離感、地域の交流拠点など）を5つの別々の切り口に昇華させること。
+   - 存在しない架空の大型設備（書いていないのに温泉・個室等）や嘘の価格・駅名は作らないこと。ただし、店舗情報に書かれた商品・業種（${industryLabel}）・地域性から自然に導かれる「お客様の悩み（friction）」「理想状態（desired）」「理想顧客（target）」「約束できる成果（outcome）」「選ばれる根拠（evidence）」は必ず具体的かつ魅力的に言語化すること。
+4. **ショート動画の台本にそのまま使える構造にすること**：
    - \`friction\`（顧客の洞察）：大手競合を利用していて感じるモヤモヤ・不満（ショート動画の冒頭3秒フックになる）。
    - \`desired\`（理想状態）：だからこそ手に入れたい、このお店ならではの体験。
    - \`target\`（誰に）：大手ではなく、あえてこのお店を選びたくなる具体的な理想の顧客像。
    - \`outcome\`（約束できる成果）：このお店を選ぶことで得られる嬉しい変化（「〜できる。」「〜を味わえる。」で終わる）。
    - \`evidence\`（信頼のビコーズ）：大手には真似できない、このお店固有の具体的な根拠（「〜ているから。」「〜があるから。」で終わる）。
-4. **優先順位（1〜5位）の明確な役割分担**：
+5. **優先順位（1〜5位）の明確な役割分担**：
    - 第1優先：このお店の「メイン看板（フラッグシップ）」となる最も強い選ばれる理由。
    - 第2〜5優先：それぞれ異なる顧客の悩み・来店シーンを狙うサブの切り口。
 
@@ -152,8 +156,8 @@ ${customStrat.review_praise_points ? `- 口コミで評価されている点: ${
       },
       body: JSON.stringify({
         model: modelName,
-        reasoning: { effort: "low" },
-        max_output_tokens: 2800,
+        reasoning: { effort: "none" },
+        max_output_tokens: 3200,
         text: { format: { type: "json_object" } },
         input: prompt
       }),
@@ -196,10 +200,41 @@ ${customStrat.review_praise_points ? `- 口コミで評価されている点: ${
     throw new Error("選ばれる理由AI（5つの切り口）のJSON解析に失敗しました。");
   }
   const parsed = JSON.parse(match[0]);
-  const sanitized = sanitizeBecauseMatrix({
+  let sanitized = sanitizeBecauseMatrix({
     ...parsed,
     updated_at: new Date().toISOString()
   });
+
+  // 万一1回目で空欄やメタ表現が含まれて5件に満たなかった場合、別モデル/強めの指示で1回だけ自動リトライ
+  if (!sanitized || sanitized.slots.length < 5) {
+    const retryRes = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "gpt-6-luna",
+        reasoning: { effort: "none" },
+        max_output_tokens: 3200,
+        text: { format: { type: "json_object" } },
+        input: prompt + "\n\n【再出力指示】前回は項目が空欄でした。今回は必ず5件すべての slots について、title・friction・desired・target・outcome・evidence を1つも空欄にせず、すべて40文字以上の具体的な日本語文章で出力してください。"
+      }),
+      signal: AbortSignal.timeout(22000)
+    });
+    if (retryRes.ok) {
+      const retryData = await retryRes.json().catch(() => ({}));
+      const retryText = extractResponseText(retryData);
+      const retryMatch = retryText.match(/\{[\s\S]*\}/);
+      if (retryMatch) {
+        const retryParsed = JSON.parse(retryMatch[0]);
+        sanitized = sanitizeBecauseMatrix({
+          ...retryParsed,
+          updated_at: new Date().toISOString()
+        });
+      }
+    }
+  }
 
   if (!sanitized || sanitized.slots.length < 5) {
     throw new Error("5つの切り口を十分に生成できませんでした。店舗情報をご確認のうえ再度お試しください。");
