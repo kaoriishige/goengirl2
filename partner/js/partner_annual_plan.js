@@ -1631,6 +1631,7 @@
     targetSlot.target = document.getElementById(`ap-bm-target-${slotIdx}`)?.value.trim() || targetSlot.target;
     targetSlot.outcome = document.getElementById(`ap-bm-outcome-${slotIdx}`)?.value.trim() || targetSlot.outcome;
     targetSlot.evidence = document.getElementById(`ap-bm-evidence-${slotIdx}`)?.value.trim() || targetSlot.evidence;
+    targetSlot.video_angle = document.getElementById(`ap-bm-video-angle-${slotIdx}`)?.value.trim() || "";
 
     const nextMatrix = { ...matrix, slots, updated_at: new Date().toISOString() };
     state.profile = { ...state.profile, because_matrix: nextMatrix };
@@ -1738,6 +1739,10 @@
                         <label style="font-size:11.5px;font-weight:700;color:#334155;">${esc(copy.evidenceLabel)}</label>
                         <textarea id="ap-bm-evidence-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.evidence)}</textarea>
                       </div>
+                      <div>
+                        <label style="font-size:11.5px;font-weight:700;color:#6d28d9;">🎥 大手との違いを見せるショート動画の企画切り口（例：地元生産者を案内する動画など）</label>
+                        <textarea id="ap-bm-video-angle-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.video_angle || "")}</textarea>
+                      </div>
                       <div style="display:flex;justify-content:flex-end;gap:8px;">
                         <button type="button" class="btn btn-primary btn-sm ap-bm-save-edit" data-slot-idx="${idx}" ${state.becauseSaving ? "disabled" : ""} style="background:#0d9488;border:none;font-weight:800;">
                           💾 この切り口を保存
@@ -1755,6 +1760,11 @@
                         <div style="margin-top:4px;"><strong style="color:#b45309;">${esc(copy.evidenceLabel)}:</strong> ${esc(s.evidence)}</div>
                       </div>
                     </div>
+                    ${s.video_angle ? `
+                      <div style="margin-top:8px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:6px;padding:6px 10px;font-size:12px;color:#4c1d95;line-height:1.45;overflow-wrap:anywhere;word-break:break-word;">
+                        <strong>🎥 この切り口で作る動画（大手との違いを見せる演出）:</strong> ${esc(s.video_angle)}
+                      </div>
+                    ` : ""}
                   `}
                 </div>
               `;
