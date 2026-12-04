@@ -283,7 +283,7 @@ function checkPartnerAuthentication() {
       updatePartnerAuthGateDisplay(true);
       return true;
     } else {
-      updatePartnerAuthGateDisplay(false, "指定された招待トークンが無効または見つかりません。最新のURLをご確認ください。");
+      updatePartnerAuthGateDisplay(false, "指定された認証キーが無効または見つかりません。最新のURLをご確認ください。");
       return false;
     }
   }
