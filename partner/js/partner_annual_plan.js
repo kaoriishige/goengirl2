@@ -1740,7 +1740,7 @@
                         <textarea id="ap-bm-evidence-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.evidence)}</textarea>
                       </div>
                       <div>
-                        <label style="font-size:11.5px;font-weight:700;color:#6d28d9;">🎥 大手との違いを見せるショート動画の企画切り口（例：地元生産者を案内する動画など）</label>
+                        <label style="font-size:11.5px;font-weight:700;color:#6d28d9;">🎥 他店・大手との違いが一目で伝わるショート動画の企画切り口</label>
                         <textarea id="ap-bm-video-angle-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.video_angle || "")}</textarea>
                       </div>
                       <div style="display:flex;justify-content:flex-end;gap:8px;">

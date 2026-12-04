@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T03:09:19.062Z",
+  "updatedAt": "2026-12-04T03:13:14.192Z",
   "note": "Scoped lock update: netlify/functions,partner",
   "protectedDirs": [
     "spot",
@@ -211,7 +211,7 @@
     "netlify/functions/hiroba.mjs": "3e443d27792abaf68264a5f548f6d94876766bb0aae47808ed8cbf613df481dd",
     "netlify/functions/instagram-publish.mjs": "5e854e636531caacc95ffec1fbaa87b376474865da147da721e001b9c90b34fc",
     "netlify/functions/lib/ai-usage-tracker.mjs": "5777e19bde1c791e6466509d7512ef2b7f20fa482767d471ae479df9f9ec935d",
-    "netlify/functions/lib/because_matrix.mjs": "1911d555921848489e9d7ae117fda23c79d5e7509a2b1474427ff078b6473683",
+    "netlify/functions/lib/because_matrix.mjs": "7d471c3cf10e4ee16e73d2b2babf12b37624b18b55adf0b1eaae762c07c53047",
     "netlify/functions/lib/sns_engine_v2/allocation_engine.mjs": "435f712abbb94c4e4818624fa5929117767b3788466800ef7367756ec718d0ad",
     "netlify/functions/lib/sns_engine_v2/blueprint_builder.mjs": "eecd044a1efc276985fd791a5dfcb58918aa790fbc51f307ffaa22d2418ba125",
     "netlify/functions/lib/sns_engine_v2/constants.mjs": "aa7869f061b44f40c8190ef1a2092a993810a1755e79777eda131e0137750345",
@@ -253,7 +253,7 @@
     "netlify/functions/video-production-checkout.mjs": "a5df130715feea0e39b09e7ce29df36ae0f5762fa950c760ade2096afa8ef67a",
     "partner/index.html": "22936c411c3cc49c53986dc3206c009fe792fb4d15723dd777832ecbb5a8854c",
     "partner/js/industry_proposal_engine.js": "ab9e5e828b790d2f5aa2e2328350a4ff40002a9d8b5adfca859c1103ddf744eb",
-    "partner/js/partner_annual_plan.js": "e64adda53a3b8103aa6a98f0c22e40f71f0823f3feecccaa965f4f6f7d2b1e95",
+    "partner/js/partner_annual_plan.js": "2f30a568de8ea7993bcc308258808d6d084a8962a4bfc9cc21dbc0045ac0c3b4",
     "partner/js/partner_coupon_manage.js": "e582ec10ee6b9a7dc0d3877075f2781280d4c42b7c19761219d606a70cc66ae1",
     "partner/js/partner_goen_network.js": "625acb7f4ef0d0bb087cd890599d67ada6045dc3e1a6d53a500807a21e2123c3",
     "partner/js/partner_monthly_video.js": "808e2d35e650bc807c4356d23d72375bec6f6bb7f6082f202ee1cce7c852e063",
