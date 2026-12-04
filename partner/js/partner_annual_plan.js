@@ -541,8 +541,16 @@
     }
   }
 
-  async function handleGenerateAnnualPlan(forceRegenerate = false) {
+  async function handleGenerateAnnualPlan(forceRegenerate = false, targetQuarter = 0) {
     if (state.generating || state.lookingUpUrls) return;
+    const isQuarterMode = targetQuarter >= 1 && targetQuarter <= 4;
+    const quarterMonths = isQuarterMode
+      ? [(targetQuarter - 1) * 3 + 1, (targetQuarter - 1) * 3 + 2, (targetQuarter - 1) * 3 + 3]
+      : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const quarterLabel = isQuarterMode
+      ? `第${targetQuarter}回（${quarterMonths[0]}〜${quarterMonths[2]}月・12本）`
+      : "年間48本（1〜12月）";
+
     let profile = cleanUnconfirmedProfileFields(
       document.getElementById("ap-official-url") ? readProfileForm() : (state.profile || buildDefaultProfileFromExistingShop())
     );
@@ -565,10 +573,11 @@
       return;
     }
 
-    const hasExisting = Boolean(state.planDoc && Array.isArray(state.planDoc.plans) && state.planDoc.plans.length === 48);
-    if (hasExisting && !forceRegenerate) {
+    const existingPlansAll = Array.isArray(state.planDoc?.plans) ? state.planDoc.plans : [];
+    const existingTargetCount = existingPlansAll.filter((p) => quarterMonths.includes(Number(p.month))).length;
+    if (existingTargetCount > 0 && !forceRegenerate) {
       const ok = confirm(
-        `年間48本企画はすでに存在します。\n最新のURL調査＆業種別SNS戦略で未確認の企画のみを再提案しますか？\n（※確認済み・修正希望・手動編集した企画は保護され、上書きされません）`
+        `${quarterLabel} の企画はすでに ${existingTargetCount} 本作成済みです。\n未確認の企画のみを最新の切り口で再提案しますか？\n（※確認済み・修正希望・手動編集した企画は保護され、上書きされません）`
       );
       if (!ok) return;
       forceRegenerate = true;
@@ -586,8 +595,8 @@
     } catch (_) {}
 
     try {
-      // まずURL（または店舗名）からAIが自動で公式HP・Googleマップ・SNSを3軸調査し、オーダーメイドSNS戦略を策定（各段階2回まで自動リトライ）
-      if (hasAnyUrl || !profile.features || !profile.main_products || !profile.custom_sns_strategy) {
+      // まだ店舗特徴・主力商品・戦略が未取得の場合のみ自動調査を実行（2回目以降は高速スキップ）
+      if ((!profile.features || !profile.main_products || !profile.custom_sns_strategy) && (hasAnyUrl || profile.store_name)) {
         try {
           let researchData = { fetched_text: "", web_research_notes: "", url_checks: null };
           for (let rAttempt = 1; rAttempt <= 2; rAttempt++) {
@@ -683,67 +692,103 @@
         }
       }
 
-      // ③ 48本すべてが異なる48種類の企画になるよう、前半1〜6月（24本）→既出24本を禁止リストにして後半7〜12月（24本）を直列策定
+      // ③ 重複ゼロの企画設計図を作成（四半期12本モードは1回のみ・既存他月の企画を重複禁止リストに渡す）
       let annualBlueprint = {};
-      for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
-        state.generatingProgress = bpAttempt === 1
-          ? "③-1 前半1〜6月（24種類）の重複ゼロ企画設計図を作成中…"
-          : "③-1 前半24種類の企画設計図を自動再試行中（2/2）…";
-        renderUI();
-        try {
-          const bp1 = await apiFetch("POST", "", {
-            action: "generate_blueprint",
-            year: state.year,
-            half: 1,
-            retry_count: bpAttempt - 1,
-            profile
-          });
-          if (bp1?.blueprint && Object.keys(bp1.blueprint).length >= 16) {
-            Object.assign(annualBlueprint, bp1.blueprint);
-            break;
+      if (isQuarterMode) {
+        const otherMonthTopics = existingPlansAll
+          .filter((p) => !quarterMonths.includes(Number(p.month)))
+          .map((p) => ({ main_subject: p.strategy_tag || "", theme_title: p.title || "" }))
+          .filter((x) => x.theme_title);
+        for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
+          state.generatingProgress = bpAttempt === 1
+            ? `${quarterLabel} の重複ゼロ企画設計図を作成中…`
+            : `${quarterLabel} の設計図を自動再試行中（2/2）…`;
+          renderUI();
+          try {
+            const bpQ = await apiFetch("POST", "", {
+              action: "generate_blueprint",
+              year: state.year,
+              quarter: targetQuarter,
+              retry_count: bpAttempt - 1,
+              avoid_topics: otherMonthTopics,
+              profile
+            });
+            if (bpQ?.blueprint && Object.keys(bpQ.blueprint).length >= 8) {
+              Object.assign(annualBlueprint, bpQ.blueprint);
+              break;
+            }
+          } catch (bpErr) {
+            if (String(bpErr?.message || "").includes("未確認")) {
+              state.profileFormOpen = true;
+              state.manualDetailsOpen = true;
+              throw bpErr;
+            }
+            if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
           }
-        } catch (bpErr) {
-          if (String(bpErr?.message || "").includes("未確認")) {
-            state.profileFormOpen = true;
-            state.manualDetailsOpen = true;
-            throw bpErr;
-          }
-          if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
         }
-      }
-      const firstHalfList = Object.values(annualBlueprint);
-      for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
-        state.generatingProgress = bpAttempt === 1
-          ? "③-2 前半と一切被らない後半7〜12月（24種類）の企画設計図を作成中…"
-          : "③-2 後半24種類の企画設計図を自動再試行中（2/2）…";
-        renderUI();
-        try {
-          const bp2 = await apiFetch("POST", "", {
-            action: "generate_blueprint",
-            year: state.year,
-            half: 2,
-            retry_count: bpAttempt - 1,
-            avoid_topics: firstHalfList,
-            profile
-          });
-          if (bp2?.blueprint && Object.keys(bp2.blueprint).length >= 16) {
-            Object.assign(annualBlueprint, bp2.blueprint);
-            break;
+        if (Object.keys(annualBlueprint).length < 8) annualBlueprint = null;
+      } else {
+        for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
+          state.generatingProgress = bpAttempt === 1
+            ? "③-1 前半1〜6月（24種類）の重複ゼロ企画設計図を作成中…"
+            : "③-1 前半24種類の企画設計図を自動再試行中（2/2）…";
+          renderUI();
+          try {
+            const bp1 = await apiFetch("POST", "", {
+              action: "generate_blueprint",
+              year: state.year,
+              half: 1,
+              retry_count: bpAttempt - 1,
+              profile
+            });
+            if (bp1?.blueprint && Object.keys(bp1.blueprint).length >= 16) {
+              Object.assign(annualBlueprint, bp1.blueprint);
+              break;
+            }
+          } catch (bpErr) {
+            if (String(bpErr?.message || "").includes("未確認")) {
+              state.profileFormOpen = true;
+              state.manualDetailsOpen = true;
+              throw bpErr;
+            }
+            if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
           }
-        } catch (bpErr) {
-          if (String(bpErr?.message || "").includes("未確認")) {
-            state.profileFormOpen = true;
-            state.manualDetailsOpen = true;
-            throw bpErr;
-          }
-          if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
         }
+        const firstHalfList = Object.values(annualBlueprint);
+        for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
+          state.generatingProgress = bpAttempt === 1
+            ? "③-2 前半と一切被らない後半7〜12月（24種類）の企画設計図を作成中…"
+            : "③-2 後半24種類の企画設計図を自動再試行中（2/2）…";
+          renderUI();
+          try {
+            const bp2 = await apiFetch("POST", "", {
+              action: "generate_blueprint",
+              year: state.year,
+              half: 2,
+              retry_count: bpAttempt - 1,
+              avoid_topics: firstHalfList,
+              profile
+            });
+            if (bp2?.blueprint && Object.keys(bp2.blueprint).length >= 16) {
+              Object.assign(annualBlueprint, bp2.blueprint);
+              break;
+            }
+          } catch (bpErr) {
+            if (String(bpErr?.message || "").includes("未確認")) {
+              state.profileFormOpen = true;
+              state.manualDetailsOpen = true;
+              throw bpErr;
+            }
+            if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
+          }
+        }
+        if (Object.keys(annualBlueprint).length < 24) annualBlueprint = null;
       }
-      if (Object.keys(annualBlueprint).length < 24) annualBlueprint = null;
 
-      const batches = Array.from({ length: 12 }, (_, idx) => ({
-        label: `${idx + 1}月分`,
-        months: [idx + 1]
+      const totalTargetPlans = quarterMonths.length * 4;
+      const batches = quarterMonths.map((m) => ({
+        label: `${m}月分`,
+        months: [m]
       }));
       for (let i = 0; i < batches.length; i++) {
         const b = batches[i];
@@ -751,8 +796,8 @@
         let lastErr = null;
         for (let attempt = 1; attempt <= 3; attempt++) {
           state.generatingProgress = attempt === 1
-            ? `④ 48種類の設計図から ${b.label}（4本）を詳細作成中…（${i * 4}/48本完了）`
-            : `${b.label} の通信が混み合っているため自動再試行中（${attempt}/3回目・${i * 4}/48本完了）…`;
+            ? `${b.label}（4本）を作成中…（${i * 4}/${totalTargetPlans}本完了）`
+            : `${b.label} の通信が混み合っているため自動再試行中（${attempt}/3回目・${i * 4}/${totalTargetPlans}本完了）…`;
           renderUI();
           try {
             const data = await apiFetch("POST", "", {
@@ -782,7 +827,10 @@
       }
       state.profile = profile;
       state.profileFormOpen = true;
-      alert(`✨ 「AIにも人にも選ばれる」年間48本SNS動画企画を提案・保存しました！\n各企画をご確認のうえ、「✔ 確認済み」または「✏️ 修正希望」をお選びください。`);
+      if (isQuarterMode) {
+        state.selectedMonth = quarterMonths[0];
+      }
+      alert(`✨ ${quarterLabel} のSNS動画企画を提案・保存しました！\n各企画をご確認のうえ、「✔ 確認済み」または「✏️ 修正希望」をお選びください。`);
     } catch (err) {
       const rawMsg = String(err?.message || "");
       state.error = /timeout|aborted/i.test(rawMsg)
@@ -2026,22 +2074,47 @@
 
           ${renderBecauseMatrixPanel(profile)}
 
-          <!-- STEP 3：確定した5つの切り口で年間48本企画をAI自動生成する実行パネル -->
-          <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:2px solid #0284c7;border-radius:12px;padding:16px 18px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-            <div>
+          <!-- STEP 3：12本（3ヶ月分）× 4回に分けてショート動画企画をAI自動生成する実行パネル -->
+          <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:2px solid #0284c7;border-radius:12px;padding:16px;margin-bottom:18px;box-sizing:border-box;">
+            <div style="margin-bottom:12px;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                 <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
-                <strong style="font-size:15px;color:#0c4a6e;">🎬 年間48本ショート動画企画をAI自動生成する</strong>
+                <strong style="font-size:15px;color:#0c4a6e;">🎬 動画企画をAI自動生成する（12本 × 4回 ＝ 年間48本）</strong>
               </div>
-              <div style="font-size:12px;color:#334155;line-height:1.5;">
+              <div style="font-size:12px;color:#334155;line-height:1.55;">
                 ${Array.isArray(profile?.because_matrix?.slots) && profile.because_matrix.slots.length > 0
-                  ? "✅ STEP 2の「選ばれる理由（5つの切り口）」がセット済みです！ボタンを押すと48本すべてに反映されます。"
-                  : "※ STEP 2で「選ばれる理由（5つの切り口）」を先に作ってから押すと、より選ばれる企画になります（そのまま押しても生成できます）。"}
+                  ? "✅ STEP 2の「選ばれる理由（5つの切り口）」がセット済みです！3ヶ月分（12本）ずつサクッと作成でき、他月の企画とも重複しません。"
+                  : "※ 3ヶ月分（12本）ずつ4回に分けて作成します（1回約20〜30秒）。STEP 2を先に作ると、より選ばれる企画になります。"}
               </div>
             </div>
-            <button type="button" id="ap-btn-generate" class="btn btn-primary" ${state.generating || state.lookingUpUrls || state.becauseGenerating ? "disabled" : ""} style="background:linear-gradient(135deg,#0284c7,#1d4ed8);border:none;font-weight:800;padding:12px 24px;font-size:14px;box-shadow:0 4px 12px rgba(2,132,199,0.25);">
-              ${state.generating ? `⏳ ${esc(state.generatingProgress || "AIが年間48本を提案中…")}` : (plans.length === 48 ? "🔄 最新の5つの切り口で未確認企画を再提案" : "✨ STEP 3：この5つの切り口で年間48本企画をAI自動生成")}
-            </button>
+            ${state.generating ? `
+              <div style="padding:12px 14px;background:#1d4ed8;color:#fff;border-radius:10px;font-size:13px;font-weight:800;text-align:center;margin-bottom:12px;">
+                ⏳ ${esc(state.generatingProgress || "AIが12本企画を作成中…")}
+              </div>
+            ` : ""}
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;">
+              ${[
+                { q: 1, title: "第1回（1〜3月）", months: [1, 2, 3], season: "冬〜早春" },
+                { q: 2, title: "第2回（4〜6月）", months: [4, 5, 6], season: "春〜初夏" },
+                { q: 3, title: "第3回（7〜9月）", months: [7, 8, 9], season: "夏〜初秋" },
+                { q: 4, title: "第4回（10〜12月）", months: [10, 11, 12], season: "秋〜年末" }
+              ].map((item) => {
+                const count = plans.filter((p) => item.months.includes(Number(p.month))).length;
+                const isDone = count >= 12;
+                return `
+                  <div style="background:#fff;border:1.5px solid ${isDone ? "#22c55e" : "#bae6fd"};border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <strong style="font-size:13.5px;color:#0f172a;">${item.title}</strong>
+                      <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${isDone ? "#dcfce7" : "#f1f5f9"};color:${isDone ? "#166534" : "#475569"};">${count}/12本</span>
+                    </div>
+                    <div style="font-size:11px;color:#64748b;">季節テーマ：${item.season}（各月4本）</div>
+                    <button type="button" class="btn btn-primary btn-sm ap-btn-generate-quarter" data-quarter="${item.q}" ${state.generating || state.lookingUpUrls || state.becauseGenerating ? "disabled" : ""} style="width:100%;background:${isDone ? "#0f766e" : "linear-gradient(135deg,#0284c7,#1d4ed8)"};border:none;font-weight:800;padding:9px 10px;font-size:12.5px;">
+                      ${isDone ? `🔄 ${item.title}の未確認を再提案` : `✨ ${item.title}（12本）を作成`}
+                    </button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
           </div>
 
           ${state.loading ? `
@@ -2220,7 +2293,13 @@
       });
     });
     document.getElementById("ap-btn-save-profile")?.addEventListener("click", handleSaveProfile);
-    document.getElementById("ap-btn-generate")?.addEventListener("click", () => handleGenerateAnnualPlan(false));
+    document.getElementById("ap-btn-generate")?.addEventListener("click", () => handleGenerateAnnualPlan(false, 0));
+    container.querySelectorAll(".ap-btn-generate-quarter").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = Number(btn.getAttribute("data-quarter") || 0);
+        if (q >= 1 && q <= 4) handleGenerateAnnualPlan(false, q);
+      });
+    });
     document.getElementById("ap-btn-generate-because")?.addEventListener("click", handleGenerateBecauseMatrix);
     document.getElementById("ap-btn-toggle-because")?.addEventListener("click", () => {
       state.becauseExpanded = !state.becauseExpanded;

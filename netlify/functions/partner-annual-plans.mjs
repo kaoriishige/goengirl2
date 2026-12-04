@@ -1093,11 +1093,17 @@ async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, charac
     : strategy.industry_label;
   const startNo = (startMonth - 1) * 4 + 1;
   const endNo = endMonth * 4;
-  const seasonNote = startMonth === 1
-    ? "1月(新春・真冬)〜2月(節分・バレンタイン・真冬)〜3月(卒業・早春・春休み)〜4月(新生活・桜・春)〜5月(GW・新緑・母の日)〜6月(初夏・梅雨・父の日)"
-    : "7月(夏休み・盛夏)〜8月(お盆・真夏・花火)〜9月(初秋・敬老の日・秋の味覚始まり)〜10月(紅葉・秋本番・新米・ハロウィン)〜11月(晩秋・冬の準備)〜12月(冬至・クリスマス・年末年始)";
+  const monthCount = endMonth - startMonth + 1;
+  const expectedCount = monthCount * 4;
+  const seasonTable = {
+    1: "1月(新春・真冬)", 2: "2月(節分・バレンタイン・真冬)", 3: "3月(卒業・早春・春休み)",
+    4: "4月(新生活・桜・春)", 5: "5月(GW・新緑・母の日)", 6: "6月(初夏・梅雨・父の日)",
+    7: "7月(夏休み・盛夏)", 8: "8月(お盆・真夏・花火)", 9: "9月(初秋・敬老の日・秋の味覚始まり)",
+    10: "10月(紅葉・秋本番・新米・ハロウィン)", 11: "11月(晩秋・冬の準備)", 12: "12月(冬至・クリスマス・年末年始)"
+  };
+  const seasonNote = Array.from({ length: monthCount }, (_, i) => seasonTable[startMonth + i] || `${startMonth + i}月`).join("〜");
   const avoidBlock = Array.isArray(avoidTopics) && avoidTopics.length > 0
-    ? `\n【★★★ 絶対重複禁止リスト（前半1〜6月で既に採用済みの24本：同じ主役・同じ商品名・同じコラボ店名・同じ切り口の再利用は絶対禁止） ★★★】\n${avoidTopics.map((x) => `・(${x.main_subject || x.s || ""}) ${x.theme_title || x.t || ""}`).join("\n")}\n`
+    ? `\n【★★★ 絶対重複禁止リスト（他月で既に採用済みの企画：同じ主役・同じ商品名・同じコラボ店名・同じ切り口の再利用は絶対禁止） ★★★】\n${avoidTopics.map((x) => `・(${x.main_subject || x.s || ""}) ${x.theme_title || x.t || x.title || ""}`).join("\n")}\n`
     : "";
 
   const slotGuideLines = (strategy.slots || []).map((s, idx) =>
@@ -1107,15 +1113,15 @@ async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, charac
   const becauseBlock = buildBecauseMatrixPromptBlock(profile, null, null);
 
   const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNSの推薦を獲得し、来店客を増やすための年間戦略を設計するSNSグロース戦略AI**です。
-企画の面白さを競うのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${startMonth}〜${endMonth}月（毎月4本×6ヶ月＝計24本、no:${startNo}〜${endNo}）の**完全重複ゼロ・毎月異なる主役＆来店動機の年間戦略設計図**をJSONのみで出力してください。
+企画の面白さを競うのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${startMonth}〜${endMonth}月（毎月4本×${monthCount}ヶ月＝計${expectedCount}本、no:${startNo}〜${endNo}）の**完全重複ゼロ・毎月異なる主役＆来店動機の戦略設計図**をJSONのみで出力してください。
 
 【★★★ 絶対厳守ルール（1つでも違反したら即失格） ★★★】
 1. **毎月の第1〜第4枠を下記「4つのマーケティング役割枠」に割り当てつつ、主役は毎月すべて変えること**：
 ${slotGuideLines}
 ${becauseBlock}
 2. **同じ商品・同じ主役の毎月使い回しを完全禁止**：
-   - 特定の1商品（例：小松菜、りんご、新米、特定の卵、駄菓子など）を主役にするのは **半年（24本）の中で最大1〜2回まで・連続月での再登場は絶対禁止**。
-   - 記事に載っていた数品だけを繰り返さず、その業種・地域・季節（${seasonNote}）で実際に来店客が求める旬の食材・季節行事・食卓シーン・親子体験・手土産・生産者ストーリーへ広げ、**24本すべて別の主役・別の切り口**にすること（存在しない設備や嘘の価格・駅名の捏造は禁止だが、季節の旬や食べ方・楽しみ方・来店体験は豊かに企画すること）。
+   - 特定の1商品（例：小松菜、りんご、新米、特定の卵、駄菓子など）を主役にするのは **この期間（${expectedCount}本）の中で最大1回まで・連続月での再登場は絶対禁止**。
+   - 記事に載っていた数品だけを繰り返さず、その業種・地域・季節（${seasonNote}）で実際に来店客が求める旬の食材・季節行事・食卓シーン・親子体験・手土産・生産者ストーリーへ広げ、**${expectedCount}本すべて別の主役・別の切り口**にすること（存在しない設備や嘘の価格・駅名の捏造は禁止だが、季節の旬や食べ方・楽しみ方・来店体験は豊かに企画すること）。
    - 下記「既出リスト」と同じ主役・切り口の再利用も絶対禁止。
 3. **無価値な事務表現・メタ表現の完全禁止**：
    - 「店頭で表示を確認」「陳列を見てみよう」「葉と束を見てみよう」「袋の表示をチェック」「撮影時の入荷を確認」「紹介時〇〇円」「〇〇4選」「TOP5」「まとめ」は絶対禁止。
@@ -1128,10 +1134,10 @@ ${avoidBlock}
 顧客期待: ${(strategy.customer_expectations || "").slice(0, 160)}
 選ばれる理由: ${(strategy.reason_to_choose || "").slice(0, 160)}
 
-【出力JSON（必ずno:${startNo}〜${endNo}の24件）】
+【出力JSON（必ずno:${startNo}〜${endNo}の${expectedCount}件）】
 {"topics":[{"no":${startNo},"m":${startMonth},"s":"主役(10字以内・重複禁止)","t":"視聴者が得して行きたくなる具体タイトル(28字以内)","a":"狙う視聴者(12字以内)"}]}`;
 
-  const bpStage = startMonth === 1 ? "blueprint_half1" : "blueprint_half2";
+  const bpStage = startMonth <= 6 ? "blueprint_half1" : "blueprint_half2";
   const startedAt = Date.now();
   let res;
   let data = {};
@@ -1206,7 +1212,12 @@ ${avoidBlock}
   return byNo;
 }
 
-async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール", half = 0, avoidTopics = [], usageCtx = null) {
+async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール", half = 0, avoidTopics = [], usageCtx = null, quarter = 0) {
+  if (quarter >= 1 && quarter <= 4) {
+    const startM = (quarter - 1) * 3 + 1;
+    const endM = startM + 2;
+    return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, startM, endM, avoidTopics, usageCtx);
+  }
   if (half === 1) {
     return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, 1, 6, [], usageCtx);
   }
@@ -1802,6 +1813,7 @@ export default async (request) => {
       try {
         await store.setJSON(profileKey, profile);
         const half = Number(body?.half || 0);
+        const quarter = Number(body?.quarter || 0);
         const avoidTopics = Array.isArray(body?.avoid_topics) ? body.avoid_topics : [];
         const usageCtx = {
           shopId,
@@ -1809,8 +1821,8 @@ export default async (request) => {
           year,
           retryCount: Math.max(0, Number(body?.retry_count || 0))
         };
-        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール", half, avoidTopics, usageCtx);
-        return json({ ok: true, shopId, year, half, blueprint }, 200);
+        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール", half, avoidTopics, usageCtx, quarter);
+        return json({ ok: true, shopId, year, half, quarter, blueprint }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "年間48種類の企画設計図の作成に失敗しました。" }, 502);
       }
