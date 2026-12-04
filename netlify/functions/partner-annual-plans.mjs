@@ -1689,7 +1689,7 @@ export default async (request) => {
           year,
           retryCount: Math.max(0, Number(body?.retry_count || 0))
         };
-        const genResult = await generateBecauseMatrixWithOpenAi(apiKey, mergedInput, MODEL_STRATEGY, usageCtx);
+        const genResult = await generateBecauseMatrixWithOpenAi(apiKey, mergedInput, MODEL_GENERATE, usageCtx);
         const becauseMatrix = genResult.because_matrix;
         const updatedProfile = {
           ...mergedInput,

@@ -249,7 +249,7 @@ export async function fetchWebEvidenceForStore(profile) {
   };
 }
 
-export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName = "gpt-6.1-terra", usageCtx = null) {
+export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName = "gpt-6-luna", usageCtx = null) {
   const industryLabel = profile.plan_industry === "その他" && profile.plan_industry_other
     ? `その他（${profile.plan_industry_other}）`
     : (profile.plan_industry || "店舗・サービス");
