@@ -290,13 +290,21 @@
   }
 
   function extractInstagramAccountFromUrls(snsUrls = []) {
+    const reserved = new Set(["p", "reel", "reels", "stories", "explore", "share", "accounts", "about", "developer", "legal", "direct"]);
     for (const raw of snsUrls || []) {
+      const text = String(raw || "").trim();
+      if (!text) continue;
+      // テキスト混じりペーストや https:// なしURLからも instagram.com/<username> を抽出
+      const reMatch = text.match(/(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/@?([a-zA-Z0-9._]{1,40})(?:[/?#]|$)/i);
+      if (reMatch && reMatch[1] && !reserved.has(reMatch[1].toLowerCase())) {
+        return `@${reMatch[1]}`;
+      }
       try {
-        const u = new URL(String(raw || "").trim());
+        const u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
         if (!u.hostname.toLowerCase().includes("instagram.com")) continue;
         const first = u.pathname.split("/").filter(Boolean)[0] || "";
         const clean = first.replace(/^@+/, "");
-        if (clean && !["p", "reel", "reels", "stories", "explore", "share"].includes(clean.toLowerCase())) {
+        if (clean && !reserved.has(clean.toLowerCase())) {
           return `@${clean}`;
         }
       } catch (_) {}
@@ -2110,15 +2118,35 @@
     document.getElementById("ap-btn-lookup-urls")?.addEventListener("click", handleLookupUrls);
     document.getElementById("ap-btn-check-official-url")?.addEventListener("click", () => openConfirmUrl("ap-official-url", "公式ホームページURL"));
     document.getElementById("ap-btn-check-maps-url")?.addEventListener("click", () => openConfirmUrl("ap-google-maps-url", "GoogleマップURL"));
-    container.querySelectorAll(".ap-sns-url-input").forEach((inp) => {
-      inp.addEventListener("change", () => {
-        const collabEl = document.getElementById("ap-instagram-collab-account");
-        if (collabEl && !collabEl.value.trim()) {
-          const detected = extractInstagramAccountFromUrls([inp.value]);
-          if (detected) collabEl.value = detected;
-        }
+    const collabInputEl = document.getElementById("ap-instagram-collab-account");
+    if (collabInputEl) {
+      collabInputEl.addEventListener("input", () => {
+        collabInputEl.dataset.autoFilled = "0";
       });
-    });
+    }
+    function syncInstagramAccountFromInputs(sourceEl = null) {
+      const collabEl = document.getElementById("ap-instagram-collab-account");
+      if (!collabEl) return;
+      const canOverwrite = !collabEl.value.trim() || collabEl.dataset.autoFilled === "1";
+      if (!canOverwrite) return;
+      const candidates = sourceEl && sourceEl.value
+        ? [sourceEl.value]
+        : Array.from(document.querySelectorAll(".ap-sns-url-input")).map((el) => el.value);
+      const detected = extractInstagramAccountFromUrls(candidates);
+      if (detected) {
+        collabEl.value = detected;
+        collabEl.dataset.autoFilled = "1";
+      }
+    }
+    function bindInstagramAutoFill(inp) {
+      if (!inp) return;
+      const handler = () => syncInstagramAccountFromInputs(inp);
+      inp.addEventListener("input", handler);
+      inp.addEventListener("change", handler);
+      inp.addEventListener("blur", handler);
+      inp.addEventListener("paste", () => setTimeout(handler, 0));
+    }
+    container.querySelectorAll(".ap-sns-url-input").forEach((inp) => bindInstagramAutoFill(inp));
     container.querySelectorAll(".ap-btn-check-sns-row").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = btn.getAttribute("data-sns-idx");
@@ -2163,6 +2191,7 @@
         <button type="button" class="btn btn-secondary btn-sm ap-btn-remove-sns-row" data-sns-idx="${idx}" style="font-weight:700;color:#b91c1c;white-space:nowrap;">✕</button>
       `;
       listEl.appendChild(row);
+      bindInstagramAutoFill(row.querySelector(".ap-sns-url-input"));
       row.querySelector(".ap-btn-check-sns-row")?.addEventListener("click", () => {
         openConfirmUrl(`ap-sns-url-${idx}`, `公式SNS URL（${idx + 1}件目）`);
       });
