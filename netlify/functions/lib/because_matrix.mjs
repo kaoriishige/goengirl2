@@ -322,6 +322,38 @@ function buildIndustryEssenceGuide(industryRaw, industryOther) {
   };
 }
 
+function hasDuplicateSlotAngles(slots) {
+  if (!Array.isArray(slots) || slots.length < 5) return true;
+  // 2-gramの重複率（Jaccard類似度）で同じ内容の言い換えを検知
+  const toBigrams = (str) => {
+    const clean = String(str || "").replace(/[\s、。・「」『』（）()！!？?]/g, "");
+    const set = new Set();
+    for (let i = 0; i < clean.length - 1; i++) {
+      set.add(clean.slice(i, i + 2));
+    }
+    return set;
+  };
+  const jaccard = (a, b) => {
+    if (a.size === 0 || b.size === 0) return 0;
+    let inter = 0;
+    for (const x of a) if (b.has(x)) inter++;
+    return inter / (a.size + b.size - inter);
+  };
+
+  for (let i = 0; i < slots.length; i++) {
+    for (let j = i + 1; j < slots.length; j++) {
+      const titleSim = jaccard(toBigrams(slots[i].title), toBigrams(slots[j].title));
+      const bodyA = toBigrams(`${slots[i].title}${slots[i].friction}${slots[i].evidence}`);
+      const bodyB = toBigrams(`${slots[j].title}${slots[j].friction}${slots[j].evidence}`);
+      const bodySim = jaccard(bodyA, bodyB);
+      if (titleSim >= 0.45 || bodySim >= 0.38) {
+        return { dupA: i + 1, dupB: j + 1, titleA: slots[i].title, titleB: slots[j].title };
+      }
+    }
+  }
+  return false;
+}
+
 export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName = "gpt-6-luna", usageCtx = null) {
   const industryLabel = profile.plan_industry === "その他" && profile.plan_industry_other
     ? `その他（${profile.plan_industry_other}）`
@@ -359,9 +391,11 @@ ${essenceGuide.perspectives}
    - \`target\`（誰に）：大手ではなく、あえてこのお店を選びたくなる具体的な理想の顧客像。
    - \`outcome\`（約束できる成果）：このお店を選ぶことで得られる嬉しい変化（「〜できる。」「〜を味わえる。」で終わる）。
    - \`evidence\`（信頼のビコーズ）：大手には真似できない、このお店固有の具体的な根拠（「〜ているから。」「〜があるから。」で終わる）。
-5. **優先順位（1〜5位）の明確な役割分担**：
-   - 第1優先：このお店の「メイン看板（フラッグシップ）」となる最も強い選ばれる理由。
-   - 第2〜5優先：それぞれ異なる顧客の悩み・来店シーンを狙うサブの切り口。
+5. **【★★★ 5切り口・完全重複禁止（1対1排他割り当て） ★★★】**：
+   - 5つの切り口（priority 1〜5）は、**必ず上の「視点A・視点B・視点C・視点D・視点E」の5つに1つずつ排他的に割り当て**、同じ内容の言い換えを絶対に作らないこと！
+   - 切り口1〜5の間で、**同じ主役・同じ不満（friction）・同じターゲット（target）・同じ動画企画（video_angle）の使い回しは即失格**。
+   - 5つ並べたときに「①人・作り手」「②品質・鮮度・製法」「③ここだけの希少品・名品」「④空間・体験・居場所」「⑤対話・楽しみ方・ギフト」のように、**誰が見ても完全に異なる5つの独立した切り口**になっていること。
+   - 第1優先は「メイン看板」、第2〜5優先はそれぞれ全く異なる顧客シーン・来店動機を狙うサブ切り口にすること。
 
 【確定済み店舗情報】
 - 店舗名: ${profile.store_name || "未入力"}
@@ -468,8 +502,12 @@ ${webEvidenceBlock}
     updated_at: new Date().toISOString()
   });
 
-  // 万一1回目で空欄やメタ表現が含まれて5件に満たなかった場合、別モデル/強めの指示で1回だけ自動リトライ
-  if (!sanitized || sanitized.slots.length < 5) {
+  // 万一1回目で空欄・メタ表現・または切り口同士の重複があった場合、具体的な指摘を添えて1回だけ自動リトライ
+  const dupInfo = sanitized && sanitized.slots.length === 5 ? hasDuplicateSlotAngles(sanitized.slots) : false;
+  if (!sanitized || sanitized.slots.length < 5 || dupInfo) {
+    const retryReason = dupInfo
+      ? `【重要・重複修正指示】前回の出力では、切り口${dupInfo.dupA}（「${dupInfo.titleA}」）と切り口${dupInfo.dupB}（「${dupInfo.titleB}」）が似た内容・同じ言い換えになっていました。5つの切り口は必ず「視点A・視点B・視点C・視点D・視点E」の完全に別の主役・別の悩み・別のターゲット・別の動画企画に振り分け、1つも重複しない5つの切り口を作り直してください。`
+      : `【再出力指示】前回は項目が空欄でした。今回は必ず5件すべての slots について、title・friction・desired・target・outcome・evidence・video_angle を1つも空欄にせず、重複ゼロの5つの切り口をすべて具体的な日本語文章で出力してください。`;
     const retryRes = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
@@ -479,9 +517,9 @@ ${webEvidenceBlock}
       body: JSON.stringify({
         model: "gpt-6-luna",
         reasoning: { effort: "none" },
-        max_output_tokens: 3200,
+        max_output_tokens: 3400,
         text: { format: { type: "json_object" } },
-        input: prompt + "\n\n【再出力指示】前回は項目が空欄でした。今回は必ず5件すべての slots について、title・friction・desired・target・outcome・evidence を1つも空欄にせず、すべて40文字以上の具体的な日本語文章で出力してください。"
+        input: prompt + "\n\n" + retryReason
       }),
       signal: AbortSignal.timeout(22000)
     });
