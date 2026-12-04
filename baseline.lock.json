@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T07:36:22.108Z",
-  "note": "Scoped lock update: netlify/functions,partner",
+  "updatedAt": "2026-12-04T07:56:59.101Z",
+  "note": "Scoped lock update: spot",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 261,
+  "fileCount": 262,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -266,8 +266,9 @@
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
     "partner/partner.js": "fb98def6cc48f41c934f03edb141c4f8152a6fd94dc28ced671796fc1ae52c68",
-    "spot/index.html": "bdc1791878be8d7549430481a2f503e915e7c362d5f144c47e30b41b115558db",
+    "spot/index.html": "96f4bc5efedf842099286f2c52b794a87464d8eb18ee68eb22356695d5843bda",
     "spot/js/spot_coupon_link.js": "ad35b02070b51ad375eafeab02a78c8af4ad2f16fd527081a104c46969475182",
+    "spot/js/spot_supporters_carousel.js": "b16709654a2258892a1cc3debbeb1ea25bde6849c8aedd9c5347aad96edd451c",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",
     "spot/manage.html": "8c5bd8cba4ffac1a9d02e8207bd79de996d6f90c73e5763f9354772e79407b1e",
     "spot/review.html": "d607b538b64428ae04d737dc60601afe448ce41c3705ae1bcb9f792900ea7367",
