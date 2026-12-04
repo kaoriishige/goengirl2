@@ -3,8 +3,9 @@
  * (partner/js/modules/retail_annual_plan.js)
  *
  * - 業種が「農産物直売所」「小売店」の店舗に対して、URLはそのままで自動的にこの専用画面を表示する。
- * - 「SNS動画の制作商品（商品名・特徴・アピールポイント・生産者・販売期間）」の複数登録と
- *   「商品をアピールする切り口（複数）」の設計をもとに、スタート月を選んで12本×4回（年間48本）を制作する。
+ * - 超シンプル2ステップ：
+ *   STEP 1：SNS動画の制作商品（商品名・販売期間・生産者・特徴・アピールポイント）を登録（おすすめ4〜6商品）
+ *   STEP 2：月を選んで「4本」を作成（1ヶ月単位・約10秒・切り口はAI側で自動設計）
  */
 (function () {
   "use strict";
@@ -91,11 +92,11 @@
     return m >= start || m <= end;
   }
 
-  function getProductsForQuarter(products, months) {
+  function getProductsForMonth(products, month) {
     const names = [];
     for (const p of products || []) {
       if (!p || !String(p.name || "").trim()) continue;
-      if (months.some((m) => isProductAvailableInMonth(p, m))) {
+      if (isProductAvailableInMonth(p, month)) {
         if (!names.includes(p.name.trim())) names.push(p.name.trim());
       }
     }
@@ -130,19 +131,8 @@
       });
     }
 
-    const angleRows = Array.from(document.querySelectorAll(".ap-retail-angle-row"));
-    let retail_angles = Array.isArray(currentProfile?.retail_angles) && currentProfile.retail_angles.length > 0
-      ? currentProfile.retail_angles
-      : DEFAULT_RETAIL_ANGLES.map((a) => ({ ...a }));
-    if (angleRows.length > 0) {
-      retail_angles = angleRows.map((row, idx) => ({
-        id: row.getAttribute("data-angle-id") || `angle_${idx + 1}`,
-        enabled: Boolean(row.querySelector(".ap-ra-enabled")?.checked),
-        name: row.querySelector(".ap-ra-name")?.value.trim() || "",
-        description: row.querySelector(".ap-ra-desc")?.value.trim() || ""
-      })).filter((a) => a.name);
-    }
-
+    // 切り口は店舗に選ばせず、AI側で5つの切り口を自動掛け合わせするためデフォルトを維持
+    const retail_angles = ensureAngles(currentProfile);
     return { retail_products, retail_angles };
   }
 
@@ -159,15 +149,15 @@
       state,
       plans,
       snsUrlList,
-      buildQuarterGroups
+      buildOrderedMonthsFromStart
     } = ctx;
 
     const products = ensureProducts(profile);
     const namedProducts = products.filter((p) => String(p.name || "").trim());
-    const angles = ensureAngles(profile);
-    const activeAngleCount = angles.filter((a) => a.enabled).length;
     const industryBadge = profile.plan_industry || "小売店・農産物直売所";
-    const quarterGroups = buildQuarterGroups(state.startMonth);
+    const orderedMonths = typeof buildOrderedMonthsFromStart === "function"
+      ? buildOrderedMonthsFromStart(state.startMonth)
+      : Array.from({ length: 12 }, (_, idx) => ((Number(state.startMonth || 1) - 1 + idx) % 12) + 1);
 
     return `
       <!-- 小売店・農産物直売所 専用ページ識別バナー -->
@@ -175,21 +165,21 @@
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
             <span style="background:#059669;color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;">🛒 ${esc(industryBadge)} 専用管理ページ</span>
-            <strong style="font-size:14.5px;color:#065f46;">商品×販売期間×切り口で年間48本の動画予定を設計</strong>
+            <strong style="font-size:14.5px;color:#065f46;">商品を登録 → 1ヶ月4本ずつカンタン作成</strong>
           </div>
           <div style="font-size:12px;color:#334155;line-height:1.5;">
-            長期的に販売できる商品と販売期間を登録すると、その時期に売っている商品だけで重複ゼロの動画企画を12本ずつ作成します。
+            長期的に販売できる商品を登録するだけで、AIが切り口（商品魅力・生産者・こだわり・スーパーとの違い等）を自動で設計し、毎月4本の動画企画を作成します。
           </div>
         </div>
         <button type="button" id="ap-btn-toggle-retail-urls" class="btn btn-secondary btn-sm" style="font-weight:700;white-space:nowrap;">
-          ${state.retailUrlsOpen ? "▲ URL設定をたたむ" : "🔗 店舗URL・SNS設定を開く"}
+          ${state.retailUrlsOpen ? "▲ URL設定をたたむ" : "🔗 店舗URL・SNS設定（任意）"}
         </button>
       </div>
 
-      <!-- STEP 1：店舗URL・Instagram共同投稿アカウント（必要時のみ展開） -->
+      <!-- 任意：店舗URL・Instagram共同投稿アカウント（折りたたみ） -->
       ${state.retailUrlsOpen ? `
         <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:14px 16px;margin-bottom:16px;box-sizing:border-box;">
-          <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:10px;">🔗 STEP 1：店舗URL・Instagram共同投稿アカウント</div>
+          <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:10px;">🔗 店舗URL・Instagram共同投稿アカウント（任意）</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;">
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" style="font-weight:700;">店舗名</label>
@@ -239,22 +229,26 @@
         </div>
       ` : ""}
 
-      <!-- STEP 2：SNS動画 制作商品リスト（複数登録・販売期間つき） -->
+      <!-- STEP 1：SNS動画の制作商品を登録する（複数登録可・目安明記） -->
       <div style="background:#ffffff;border:2px solid #059669;border-radius:12px;padding:16px;margin-bottom:16px;box-sizing:border-box;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div style="flex:1;min-width:min(100%,220px);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#059669;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2</span>
-              <strong style="font-size:15px;color:#065f46;">📦 SNS動画の制作商品を登録する（複数登録可）</strong>
-              <span style="font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">登録済み ${namedProducts.length}商品</span>
-            </div>
-            <div style="font-size:12px;color:#475569;line-height:1.55;">
-              販売期間が長期的な商品（例：米、いちご、焼き芋、駄菓子、味噌、弁当など）を登録してください。<strong>販売期間外の月には動画企画が出ない</strong>ように自動調整されます。
+              <span style="background:#059669;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 1</span>
+              <strong style="font-size:15px;color:#065f46;">📦 動画にしたい商品を登録する（複数登録可）</strong>
+              <span style="font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">現在 ${namedProducts.length}商品登録</span>
             </div>
           </div>
           <button type="button" id="ap-btn-add-retail-product" class="btn btn-primary btn-sm" style="background:#059669;border:none;font-weight:800;padding:8px 14px;white-space:nowrap;">
             ＋ 商品を追加
           </button>
+        </div>
+
+        <!-- 商品数と動画本数のわかりやすい目安ガイド -->
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#065f46;line-height:1.6;">
+          <strong>💡 何個登録すればいい？（おすすめ：まず 4〜6商品）</strong><br>
+          ・<strong>1商品につき切り口を変えて複数本（最大4〜8本）</strong>の動画を作れるため、<strong>4〜6商品</strong>（例：米・いちご・焼き芋・駄菓子・味噌・弁当）を登録すると、毎月4本・年間48本をバランス良く制作できます。<br>
+          ・1〜3商品からでも作成OK！<strong>販売期間外の月には動画が出ない</strong>よう自動調整されます。
         </div>
 
         <div id="ap-retail-product-list" style="display:flex;flex-direction:column;gap:12px;">
@@ -313,54 +307,22 @@
 
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;">
           <button type="button" id="ap-btn-add-retail-product-bottom" class="btn btn-secondary btn-sm" style="font-weight:800;">＋ もう1商品を追加する</button>
-          <button type="button" id="ap-btn-save-retail-products" class="btn btn-primary btn-sm" style="background:#059669;border:none;font-weight:800;padding:9px 18px;">💾 登録商品と切り口を保存する</button>
+          <button type="button" id="ap-btn-save-retail-products" class="btn btn-primary btn-sm" style="background:#059669;border:none;font-weight:800;padding:9px 18px;">💾 登録商品を保存する</button>
         </div>
       </div>
 
-      <!-- STEP 3：商品をアピールする切り口（複数選択・追加可） -->
-      <div style="background:#fffbeb;border:2px solid #d97706;border-radius:12px;padding:16px;margin-bottom:16px;box-sizing:border-box;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-          <div style="flex:1;min-width:min(100%,220px);">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#d97706;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
-              <strong style="font-size:15px;color:#92400e;">🎯 商品をアピールする切り口を選ぶ（複数可）</strong>
-              <span style="font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;">使用中 ${activeAngleCount}個</span>
-            </div>
-            <div style="font-size:12px;color:#78350f;line-height:1.55;">
-              同じ商品（例：米・いちご等）でも、<strong>商品そのもの／生産者紹介／こだわり／スーパーとの違い</strong>など複数の切り口で掛け合わせることで、年間を通して飽きられない動画になります。
-            </div>
-          </div>
-          <button type="button" id="ap-btn-add-retail-angle" class="btn btn-secondary btn-sm" style="font-weight:800;white-space:nowrap;">＋ 切り口を追加</button>
-        </div>
-
-        <div id="ap-retail-angle-list" style="display:flex;flex-direction:column;gap:8px;">
-          ${angles.map((a, idx) => `
-            <div class="ap-retail-angle-row" data-angle-id="${esc(a.id || `angle_${idx + 1}`)}" style="background:#ffffff;border:1px solid ${a.enabled ? "#f59e0b" : "#e2e8f0"};border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <input type="checkbox" class="ap-ra-enabled" ${a.enabled ? "checked" : ""} style="width:18px;height:18px;cursor:pointer;">
-                <input type="text" class="form-input ap-ra-name" style="flex:1;min-width:min(100%,180px);font-weight:800;padding:6px 10px;font-size:13px;" value="${esc(a.name)}" placeholder="切り口名（例：生産者紹介、スーパーとの違い）">
-                ${angles.length > 1 ? `
-                  <button type="button" class="btn btn-secondary btn-sm ap-btn-remove-retail-angle" data-angle-idx="${idx}" style="color:#b91c1c;font-size:11px;padding:4px 8px;">✕</button>
-                ` : ""}
-              </div>
-              <input type="text" class="form-input ap-ra-desc" style="font-size:12px;padding:6px 10px;color:#334155;" value="${esc(a.description)}" placeholder="この切り口で伝えたい内容（例：地元農家さんの育て方や想いを紹介する）">
-            </div>
-          `).join("")}
-        </div>
-      </div>
-
-      <!-- STEP 4：スタート月を選んで 12本（3ヶ月分）× 4回に分けてショート動画企画をAI自動生成 -->
+      <!-- STEP 2：月を選んで「4本」を作成する（1ヶ月単位・約10秒） -->
       <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:2px solid #0284c7;border-radius:12px;padding:16px;margin-bottom:18px;box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div style="flex:1;min-width:min(100%,240px);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 4</span>
-              <strong style="font-size:15px;color:#0c4a6e;">🎬 動画企画をAI自動生成する（12本 × 4回 ＝ 年間48本）</strong>
+              <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2</span>
+              <strong style="font-size:15px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本・約10秒）</strong>
             </div>
             <div style="font-size:12px;color:#334155;line-height:1.55;">
               ${namedProducts.length > 0
-                ? `✅ 登録された <strong>${namedProducts.length}商品 × ${activeAngleCount}個の切り口</strong> から、各月の販売期間に合う商品だけで12本ずつ作成します。`
-                : "⚠️ まず上の <strong>STEP 2</strong> で動画にしたい商品（例：米・いちご・焼き芋・駄菓子・味噌・弁当）を1つ以上入力してください。"}
+                ? `✅ 登録された <strong>${namedProducts.length}商品</strong> から、まずはスタート月の<strong>「4本を作成」</strong>を押してください。AIが切り口を自動で変え、他月とも被らない企画を作成します。`
+                : "⚠️ まず上の <strong>STEP 1</strong> で動画にしたい商品（おすすめ4〜6商品）を登録してからボタンを押してください。"}
             </div>
           </div>
           <div style="background:#fff;border:1.5px solid #0284c7;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -375,25 +337,26 @@
         </div>
         ${state.generating ? `
           <div style="padding:12px 14px;background:#1d4ed8;color:#fff;border-radius:10px;font-size:13px;font-weight:800;text-align:center;margin-bottom:12px;">
-            ⏳ ${esc(state.generatingProgress || "AIが12本企画を作成中…")}
+            ⏳ ${esc(state.generatingProgress || "AIが4本企画を作成中…")}
           </div>
         ` : ""}
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;">
-          ${quarterGroups.map((item) => {
-            const count = plans.filter((p) => item.months.includes(Number(p.month))).length;
-            const isDone = count >= 12;
-            const targetProdNames = getProductsForQuarter(namedProducts, item.months);
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;">
+          ${orderedMonths.map((m, idx) => {
+            const count = plans.filter((p) => Number(p.month) === m).length;
+            const isDone = count >= 4;
+            const isFirst = idx === 0;
+            const targetProdNames = getProductsForMonth(namedProducts, m);
             return `
-              <div style="background:#fff;border:1.5px solid ${isDone ? "#22c55e" : "#bae6fd"};border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;">
+              <div style="background:#fff;border:${isFirst ? "2px solid #0284c7" : `1.5px solid ${isDone ? "#22c55e" : "#bae6fd"}`};border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong style="font-size:13.5px;color:#0f172a;">${item.title}</strong>
-                  <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${isDone ? "#dcfce7" : "#f1f5f9"};color:${isDone ? "#166534" : "#475569"};">${count}/12本</span>
+                  <strong style="font-size:14px;color:#0f172a;">${m}月${isFirst ? " <span style='font-size:10px;background:#dbeafe;color:#1d4ed8;padding:1px 6px;border-radius:999px;'>スタート</span>" : ""}</strong>
+                  <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${isDone ? "#dcfce7" : "#f1f5f9"};color:${isDone ? "#166534" : "#475569"};">${count}/4本</span>
                 </div>
-                <div style="font-size:11px;color:#334155;line-height:1.45;overflow-wrap:anywhere;">
-                  <strong>対象商品：</strong>${targetProdNames.length > 0 ? esc(targetProdNames.join("・")) : "<span style='color:#94a3b8;'>STEP 2で商品を登録</span>"}
+                <div style="font-size:11px;color:#334155;line-height:1.4;overflow-wrap:anywhere;">
+                  <strong>対象：</strong>${targetProdNames.length > 0 ? esc(targetProdNames.join("・")) : "<span style='color:#94a3b8;'>STEP 1で登録</span>"}
                 </div>
-                <button type="button" class="btn btn-primary btn-sm ap-btn-generate-quarter" data-quarter="${item.q}" ${state.generating || state.lookingUpUrls ? "disabled" : ""} style="width:100%;background:${isDone ? "#0f766e" : "linear-gradient(135deg,#0284c7,#1d4ed8)"};border:none;font-weight:800;padding:9px 10px;font-size:12.5px;">
-                  ${isDone ? `🔄 ${item.title}の未確認を再提案` : `✨ ${item.title}（12本）を作成`}
+                <button type="button" class="btn btn-primary btn-sm ap-btn-generate-month" data-month="${m}" ${state.generating || state.lookingUpUrls ? "disabled" : ""} style="width:100%;background:${isDone ? "#0f766e" : "linear-gradient(135deg,#0284c7,#1d4ed8)"};border:none;font-weight:800;padding:8px 8px;font-size:12px;">
+                  ${isDone ? `🔄 ${m}月の未確認を再提案` : `✨ ${m}月の4本を作成`}
                 </button>
               </div>
             `;
@@ -464,39 +427,6 @@
         if (rangeEl) {
           rangeEl.style.display = chk.checked ? "none" : "inline-flex";
         }
-      });
-    });
-
-    document.getElementById("ap-btn-add-retail-angle")?.addEventListener("click", () => {
-      syncRetailToState();
-      const list = ensureAngles(state.profile);
-      if (list.length >= 12) {
-        alert("切り口は最大12個まで登録できます。");
-        return;
-      }
-      list.push({
-        id: `angle_${Date.now()}_${list.length + 1}`,
-        name: "",
-        description: "",
-        enabled: true
-      });
-      state.profile = { ...state.profile, retail_angles: list };
-      renderUI();
-      setTimeout(() => {
-        const rows = container.querySelectorAll(".ap-retail-angle-row");
-        const last = rows[rows.length - 1];
-        last?.querySelector(".ap-ra-name")?.focus();
-      }, 40);
-    });
-
-    container.querySelectorAll(".ap-btn-remove-retail-angle").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-angle-idx"));
-        syncRetailToState();
-        const list = ensureAngles(state.profile);
-        list.splice(idx, 1);
-        state.profile = { ...state.profile, retail_angles: list };
-        renderUI();
       });
     });
 

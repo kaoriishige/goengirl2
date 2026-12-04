@@ -588,17 +588,18 @@
     }
   }
 
-  async function handleGenerateAnnualPlan(forceRegenerate = false, targetQuarter = 0) {
+  async function handleGenerateAnnualPlan(forceRegenerate = false, targetQuarter = 0, targetMonth = 0) {
     if (state.generating || state.lookingUpUrls) return;
-    const isQuarterMode = targetQuarter >= 1 && targetQuarter <= 4;
+    const isSingleMonthMode = Number.isInteger(targetMonth) && targetMonth >= 1 && targetMonth <= 12;
+    const isQuarterMode = !isSingleMonthMode && targetQuarter >= 1 && targetQuarter <= 4;
     const quarterGroups = buildQuarterGroups(state.startMonth);
     const activeGroup = isQuarterMode ? quarterGroups[targetQuarter - 1] : null;
-    const quarterMonths = activeGroup
-      ? activeGroup.months
-      : buildOrderedMonthsFromStart(state.startMonth);
-    const quarterLabel = activeGroup
-      ? `${activeGroup.title}・12本`
-      : "年間48本（12ヶ月）";
+    const quarterMonths = isSingleMonthMode
+      ? [targetMonth]
+      : (activeGroup ? activeGroup.months : buildOrderedMonthsFromStart(state.startMonth));
+    const quarterLabel = isSingleMonthMode
+      ? `${targetMonth}月分（4本）`
+      : (activeGroup ? `${activeGroup.title}・12本` : "年間48本（12ヶ月）");
 
     let profile = cleanUnconfirmedProfileFields(
       (document.getElementById("ap-official-url") || document.querySelector(".ap-retail-product-card"))
@@ -610,7 +611,7 @@
       ? (Array.isArray(profile.retail_products) ? profile.retail_products.filter((p) => p && String(p.name || "").trim()) : [])
       : [];
     if (isRetailMode && validRetailProducts.length === 0) {
-      alert("まず STEP 2 で動画制作する商品（例：米、いちご、焼き芋、駄菓子、味噌、弁当）を1つ以上入力してください。");
+      alert("まず STEP 1 で動画制作する商品（例：米、いちご、焼き芋、駄菓子、味噌、弁当）を1つ以上入力してください。");
       document.querySelector(".ap-rp-name")?.focus();
       return;
     }
@@ -752,9 +753,10 @@
         }
       }
 
-      // ③ 重複ゼロの企画設計図を作成（四半期12本モードは1回のみ・既存他月の企画を重複禁止リストに渡す）
+      // ③ 重複ゼロの企画設計図を作成（単月4本・四半期12本モードは1回のみ・既存他月の企画を重複禁止リストに渡す）
       let annualBlueprint = {};
-      if (isQuarterMode) {
+      if (isSingleMonthMode || isQuarterMode) {
+        const minExpectedBp = isSingleMonthMode ? 3 : 8;
         const otherMonthTopics = existingPlansAll
           .filter((p) => !quarterMonths.includes(Number(p.month)))
           .map((p) => ({ main_subject: p.strategy_tag || "", theme_title: p.title || "" }))
@@ -768,13 +770,13 @@
             const bpQ = await apiFetch("POST", "", {
               action: "generate_blueprint",
               year: state.year,
-              quarter: targetQuarter,
+              quarter: isQuarterMode ? targetQuarter : 0,
               months: quarterMonths,
               retry_count: bpAttempt - 1,
               avoid_topics: otherMonthTopics,
               profile
             });
-            if (bpQ?.blueprint && Object.keys(bpQ.blueprint).length >= 8) {
+            if (bpQ?.blueprint && Object.keys(bpQ.blueprint).length >= minExpectedBp) {
               Object.assign(annualBlueprint, bpQ.blueprint);
               break;
             }
@@ -787,7 +789,7 @@
             if (bpAttempt < 2) await new Promise((r) => setTimeout(r, 1000));
           }
         }
-        if (Object.keys(annualBlueprint).length < 8) annualBlueprint = null;
+        if (Object.keys(annualBlueprint).length < minExpectedBp) annualBlueprint = null;
       } else {
         for (let bpAttempt = 1; bpAttempt <= 2; bpAttempt++) {
           state.generatingProgress = bpAttempt === 1
@@ -888,8 +890,9 @@
       }
       state.profile = profile;
       state.profileFormOpen = true;
-      if (isQuarterMode) {
+      if (isSingleMonthMode || isQuarterMode) {
         state.selectedMonth = quarterMonths[0];
+        state.viewMode = "month";
       }
       alert(`✨ ${quarterLabel} のSNS動画企画を提案・保存しました！\n各企画をご確認のうえ、「✔ 確認済み」または「✏️ 修正希望」をお選びください。`);
     } catch (err) {
@@ -1975,7 +1978,8 @@
             state,
             plans,
             snsUrlList: retailSnsUrlList,
-            buildQuarterGroups
+            buildQuarterGroups,
+            buildOrderedMonthsFromStart
           }) : `
           <!-- URL登録＆ワンクリックAI提案パネル（細かい入力欄は任意の折りたたみへ格納） -->
           ${state.profileFormOpen ? (() => {
@@ -2394,7 +2398,13 @@
     container.querySelectorAll(".ap-btn-generate-quarter").forEach((btn) => {
       btn.addEventListener("click", () => {
         const q = Number(btn.getAttribute("data-quarter") || 0);
-        if (q >= 1 && q <= 4) handleGenerateAnnualPlan(false, q);
+        if (q >= 1 && q <= 4) handleGenerateAnnualPlan(false, q, 0);
+      });
+    });
+    container.querySelectorAll(".ap-btn-generate-month").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const m = Number(btn.getAttribute("data-month") || 0);
+        if (m >= 1 && m <= 12) handleGenerateAnnualPlan(false, 0, m);
       });
     });
     document.getElementById("ap-btn-generate-because")?.addEventListener("click", handleGenerateBecauseMatrix);
