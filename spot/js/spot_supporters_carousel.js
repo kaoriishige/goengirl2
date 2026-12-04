@@ -161,6 +161,17 @@
     document.head.appendChild(style);
   }
 
+  function normalizeSupporterName(storeId, rawName, description) {
+    let name = String(rawName || storeId || "").trim();
+    if (storeId === "C003" && name === "サクセス研究社" && String(description || "").includes("高福寺")) {
+      name = "高野山真言宗 高福寺";
+    }
+    if (storeId === "C005" && name === "那須らいず") {
+      name = "那須らいず・ナスライガー";
+    }
+    return name;
+  }
+
   async function loadSupporterStores() {
     const [storesRes, overridesRes] = await Promise.all([
       fetch(MAP_STORES_URL, { cache: "no-store" })
@@ -179,12 +190,9 @@
       const ov = overrides[raw.storeId];
       if (ov?.deleted) continue;
       const merged = ov ? { ...raw, ...ov } : { ...raw };
-      if (merged.storeId === "C003" && merged.name === "サクセス研究社" && String(merged.description || "").includes("高福寺")) {
-        merged.name = "高野山真言宗 高福寺";
-      }
       byId.set(merged.storeId, {
         storeId: merged.storeId,
-        name: String(merged.name || merged.storeId).trim(),
+        name: normalizeSupporterName(merged.storeId, merged.name, merged.description),
         image: resolveCharImg(merged)
       });
     }
@@ -195,7 +203,7 @@
       if (!String(ov.name || "").trim()) continue;
       byId.set(storeId, {
         storeId,
-        name: String(ov.name).trim(),
+        name: normalizeSupporterName(storeId, ov.name, ov.description),
         image: resolveCharImg(ov)
       });
     }
