@@ -37,6 +37,8 @@
   const initialMonth = resolveInitialTargetMonth();
   const state = {
     year: new Date().getFullYear(),
+    startMonth: initialMonth,
+    userChangedStartMonth: false,
     viewMode: "month", // "month" | "all"
     selectedMonth: initialMonth,
     statusFilter: "all", // "all" | "unreviewed" | "approved" | "revision_requested"
@@ -215,6 +217,33 @@
     return { total, approved, revision, unreviewed, byMonth };
   }
 
+  function buildQuarterGroups(startMonth) {
+    const base = Number.isInteger(Number(startMonth)) && Number(startMonth) >= 1 && Number(startMonth) <= 12
+      ? Number(startMonth)
+      : 1;
+    const monthSeasonShort = {
+      1: "新春・冬", 2: "真冬", 3: "早春", 4: "春・桜", 5: "新緑・GW", 6: "初夏・梅雨",
+      7: "盛夏", 8: "真夏・お盆", 9: "初秋", 10: "秋本番", 11: "晩秋", 12: "冬・年末"
+    };
+    return [0, 1, 2, 3].map((idx) => {
+      const months = [0, 1, 2].map((offset) => ((base - 1 + idx * 3 + offset) % 12) + 1);
+      const labelMonths = months.map((m) => `${m}月`).join("・");
+      return {
+        q: idx + 1,
+        title: `第${idx + 1}回（${labelMonths}）`,
+        months,
+        season: `${monthSeasonShort[months[0]] || ""}〜${monthSeasonShort[months[2]] || ""}`
+      };
+    });
+  }
+
+  function buildOrderedMonthsFromStart(startMonth) {
+    const base = Number.isInteger(Number(startMonth)) && Number(startMonth) >= 1 && Number(startMonth) <= 12
+      ? Number(startMonth)
+      : 1;
+    return Array.from({ length: 12 }, (_, idx) => ((base - 1 + idx) % 12) + 1);
+  }
+
   async function loadAnnualPlan() {
     if (!state.monthInitialized) {
       const shopInfo = window.partnerStore?.getCurrentShop?.()?.info || null;
@@ -242,6 +271,14 @@
       state.planDoc = data.plan || null;
       state.snsStrategy = data.snsStrategy || data.plan?.sns_strategy || null;
       state.profile = data.profile || data.plan?.profile_snapshot || buildDefaultProfileFromExistingShop();
+      if (!state.userChangedStartMonth) {
+        const savedStart = Number(state.profile?.start_month);
+        if (Number.isInteger(savedStart) && savedStart >= 1 && savedStart <= 12) {
+          state.startMonth = savedStart;
+        } else if (state.selectedMonth >= 1 && state.selectedMonth <= 12) {
+          state.startMonth = state.selectedMonth;
+        }
+      }
       state.profileFormOpen = true;
     } catch (err) {
       state.error = err.message || "年間企画の読み込みに失敗しました。";
@@ -334,6 +371,7 @@
       store_name: document.getElementById("ap-store-name")?.value.trim() ?? (currentProfile.store_name || ""),
       plan_industry: currentProfile.plan_industry || "その他",
       plan_industry_other: currentProfile.plan_industry_other || "",
+      start_month: state.startMonth,
       official_url: document.getElementById("ap-official-url")?.value.trim() ?? (currentProfile.official_url || ""),
       google_maps_url: document.getElementById("ap-google-maps-url")?.value.trim() ?? (currentProfile.google_maps_url || ""),
       sns_url: snsUrls[0] || "",
@@ -544,12 +582,14 @@
   async function handleGenerateAnnualPlan(forceRegenerate = false, targetQuarter = 0) {
     if (state.generating || state.lookingUpUrls) return;
     const isQuarterMode = targetQuarter >= 1 && targetQuarter <= 4;
-    const quarterMonths = isQuarterMode
-      ? [(targetQuarter - 1) * 3 + 1, (targetQuarter - 1) * 3 + 2, (targetQuarter - 1) * 3 + 3]
-      : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-    const quarterLabel = isQuarterMode
-      ? `第${targetQuarter}回（${quarterMonths[0]}〜${quarterMonths[2]}月・12本）`
-      : "年間48本（1〜12月）";
+    const quarterGroups = buildQuarterGroups(state.startMonth);
+    const activeGroup = isQuarterMode ? quarterGroups[targetQuarter - 1] : null;
+    const quarterMonths = activeGroup
+      ? activeGroup.months
+      : buildOrderedMonthsFromStart(state.startMonth);
+    const quarterLabel = activeGroup
+      ? `${activeGroup.title}・12本`
+      : "年間48本（12ヶ月）";
 
     let profile = cleanUnconfirmedProfileFields(
       document.getElementById("ap-official-url") ? readProfileForm() : (state.profile || buildDefaultProfileFromExistingShop())
@@ -709,6 +749,7 @@
               action: "generate_blueprint",
               year: state.year,
               quarter: targetQuarter,
+              months: quarterMonths,
               retry_count: bpAttempt - 1,
               avoid_topics: otherMonthTopics,
               profile
@@ -2074,17 +2115,28 @@
 
           ${renderBecauseMatrixPanel(profile)}
 
-          <!-- STEP 3：12本（3ヶ月分）× 4回に分けてショート動画企画をAI自動生成する実行パネル -->
+          <!-- STEP 3：スタート月を選んで 12本（3ヶ月分）× 4回に分けてショート動画企画をAI自動生成する実行パネル -->
           <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:2px solid #0284c7;border-radius:12px;padding:16px;margin-bottom:18px;box-sizing:border-box;">
-            <div style="margin-bottom:12px;">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-                <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
-                <strong style="font-size:15px;color:#0c4a6e;">🎬 動画企画をAI自動生成する（12本 × 4回 ＝ 年間48本）</strong>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <div style="flex:1;min-width:min(100%,240px);">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
+                  <strong style="font-size:15px;color:#0c4a6e;">🎬 動画企画をAI自動生成する（12本 × 4回 ＝ 年間48本）</strong>
+                </div>
+                <div style="font-size:12px;color:#334155;line-height:1.55;">
+                  ${Array.isArray(profile?.because_matrix?.slots) && profile.because_matrix.slots.length > 0
+                    ? "✅ STEP 2の「選ばれる理由（5つの切り口）」がセット済みです！スタート月を選んで、3ヶ月分（12本）ずつ作成できます。"
+                    : "※ スタート月を選んで3ヶ月分（12本）ずつ4回に分けて作成します（1回約20〜30秒）。他月と重複せず年間48本が完成します。"}
+                </div>
               </div>
-              <div style="font-size:12px;color:#334155;line-height:1.55;">
-                ${Array.isArray(profile?.because_matrix?.slots) && profile.because_matrix.slots.length > 0
-                  ? "✅ STEP 2の「選ばれる理由（5つの切り口）」がセット済みです！3ヶ月分（12本）ずつサクッと作成でき、他月の企画とも重複しません。"
-                  : "※ 3ヶ月分（12本）ずつ4回に分けて作成します（1回約20〜30秒）。STEP 2を先に作ると、より選ばれる企画になります。"}
+              <div style="background:#fff;border:1.5px solid #0284c7;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label for="ap-start-month-select" style="font-size:12px;font-weight:800;color:#0c4a6e;white-space:nowrap;">🗓️ スタート月：</label>
+                <select id="ap-start-month-select" ${state.generating ? "disabled" : ""} style="font-size:13px;font-weight:800;padding:5px 10px;border-radius:8px;border:1px solid #94a3b8;background:#f8fafc;color:#0f172a;cursor:pointer;">
+                  ${Array.from({ length: 12 }, (_, idx) => {
+                    const m = idx + 1;
+                    return `<option value="${m}" ${Number(state.startMonth) === m ? "selected" : ""}>${m}月スタート</option>`;
+                  }).join("")}
+                </select>
               </div>
             </div>
             ${state.generating ? `
@@ -2093,12 +2145,7 @@
               </div>
             ` : ""}
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;">
-              ${[
-                { q: 1, title: "第1回（1〜3月）", months: [1, 2, 3], season: "冬〜早春" },
-                { q: 2, title: "第2回（4〜6月）", months: [4, 5, 6], season: "春〜初夏" },
-                { q: 3, title: "第3回（7〜9月）", months: [7, 8, 9], season: "夏〜初秋" },
-                { q: 4, title: "第4回（10〜12月）", months: [10, 11, 12], season: "秋〜年末" }
-              ].map((item) => {
+              ${buildQuarterGroups(state.startMonth).map((item) => {
                 const count = plans.filter((p) => item.months.includes(Number(p.month))).length;
                 const isDone = count >= 12;
                 return `
@@ -2153,10 +2200,9 @@
               </div>
             </div>
 
-            <!-- 1月〜12月 月別ナビ＆進捗チップ -->
+            <!-- スタート月から12ヶ月分の月別ナビ＆進捗チップ -->
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin-bottom:18px;">
-              ${Array.from({ length: 12 }, (_, idx) => {
-                const m = idx + 1;
+              ${buildOrderedMonthsFromStart(state.startMonth).map((m) => {
                 const ms = stats.byMonth[m] || { total: 0, approved: 0, revision: 0 };
                 const active = state.viewMode === "month" && Number(state.selectedMonth) === m;
                 const done = ms.total > 0 && ms.approved === ms.total;
@@ -2293,6 +2339,15 @@
       });
     });
     document.getElementById("ap-btn-save-profile")?.addEventListener("click", handleSaveProfile);
+    document.getElementById("ap-start-month-select")?.addEventListener("change", (e) => {
+      const m = Number(e.target.value);
+      if (Number.isInteger(m) && m >= 1 && m <= 12) {
+        state.startMonth = m;
+        state.userChangedStartMonth = true;
+        if (state.profile) state.profile = { ...state.profile, start_month: m };
+        renderUI();
+      }
+    });
     document.getElementById("ap-btn-generate")?.addEventListener("click", () => handleGenerateAnnualPlan(false, 0));
     container.querySelectorAll(".ap-btn-generate-quarter").forEach((btn) => {
       btn.addEventListener("click", () => {

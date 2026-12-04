@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T03:27:41.824Z",
+  "updatedAt": "2026-12-04T03:33:21.657Z",
   "note": "Scoped lock update: netlify/functions,partner",
   "protectedDirs": [
     "spot",
@@ -240,7 +240,7 @@
     "netlify/functions/lib/sns_strategy/strategy_integrator.mjs": "e5236b27ac50edaa86a4993b2b64bcfe2fe121389ba611d0bdefb6e0298ca414",
     "netlify/functions/line-login.mjs": "d450f0e68c1f8608302fec9ca88c1e2eb7f05e43f8bfdc2f935d5e7d516d0c8f",
     "netlify/functions/member-app.mjs": "b20cc2dba97010b0ac095e56aded6f173761ed8c2ca805d6abd970f1b28fa347",
-    "netlify/functions/partner-annual-plans.mjs": "75e3d5425313836aca7791e984c5c92fd05dc8b6e3032582533667af815b3bd3",
+    "netlify/functions/partner-annual-plans.mjs": "3b47a26991977b131cd1ecc4fafb89365c913e39e2161c2eecd909acac5b3d43",
     "netlify/functions/partner-auth.mjs": "48ba47a8aeff2b01a21775667f2fd25c8271f72c5a9aadea79f19170652d73b6",
     "netlify/functions/partner-requests.mjs": "ffe4266e86adb719331e55ed65d3bdfe26a0ead70315c5d162cff493f9d64405",
     "netlify/functions/random-background.js": "11f52e6895ff3763801945e6e916fca2b85812cd6826c515b599b779895abdef",
@@ -253,7 +253,7 @@
     "netlify/functions/video-production-checkout.mjs": "a5df130715feea0e39b09e7ce29df36ae0f5762fa950c760ade2096afa8ef67a",
     "partner/index.html": "22936c411c3cc49c53986dc3206c009fe792fb4d15723dd777832ecbb5a8854c",
     "partner/js/industry_proposal_engine.js": "ab9e5e828b790d2f5aa2e2328350a4ff40002a9d8b5adfca859c1103ddf744eb",
-    "partner/js/partner_annual_plan.js": "de817bc9866829945743afe30036f7d2dc77e9720a86b58d26a4c0348c92caad",
+    "partner/js/partner_annual_plan.js": "15a1052ac2a76712ff1d4b5b1feea80881eec0f97382861051452c0a012a0b86",
     "partner/js/partner_coupon_manage.js": "e582ec10ee6b9a7dc0d3877075f2781280d4c42b7c19761219d606a70cc66ae1",
     "partner/js/partner_goen_network.js": "625acb7f4ef0d0bb087cd890599d67ada6045dc3e1a6d53a500807a21e2123c3",
     "partner/js/partner_monthly_video.js": "808e2d35e650bc807c4356d23d72375bec6f6bb7f6082f202ee1cce7c852e063",

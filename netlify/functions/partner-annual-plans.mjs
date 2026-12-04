@@ -985,10 +985,15 @@ function sanitizeProfile(raw = {}, fallbackName = "") {
   const instagram_collab_account = rawCollab
     ? (rawCollab.startsWith("@") ? rawCollab : `@${rawCollab.replace(/^@+/, "")}`)
     : "";
+  const rawStartMonth = Number(raw.start_month);
+  const start_month = Number.isInteger(rawStartMonth) && rawStartMonth >= 1 && rawStartMonth <= 12
+    ? rawStartMonth
+    : null;
   return {
     store_name: String(raw.store_name || fallbackName || "").trim().slice(0, 120),
     plan_industry,
     plan_industry_other,
+    start_month,
     official_url: sanitizeHttpUrl(raw.official_url),
     google_maps_url: sanitizeHttpUrl(raw.google_maps_url),
     sns_url: snsUrls[0] || "",
@@ -1086,22 +1091,29 @@ function safeParseJsonObject(rawText) {
   }
 }
 
-async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, avoidTopics = [], usageCtx = null) {
+async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, startMonth, endMonth, avoidTopics = [], usageCtx = null, customMonths = null) {
   const strategy = resolveEffectiveStrategy(profile, profile.plan_industry, profile.plan_industry_other);
   const industryLabel = strategy.sub_category
     ? `${strategy.industry_label} ＞ ${strategy.sub_category}`
     : strategy.industry_label;
-  const startNo = (startMonth - 1) * 4 + 1;
-  const endNo = endMonth * 4;
-  const monthCount = endMonth - startMonth + 1;
+  const monthsList = Array.isArray(customMonths) && customMonths.length > 0
+    ? customMonths.map(Number).filter((m) => Number.isInteger(m) && m >= 1 && m <= 12)
+    : Array.from({ length: endMonth - startMonth + 1 }, (_, i) => startMonth + i);
+  const orderedNos = monthsList.flatMap((m) => [1, 2, 3, 4].map((slot) => (m - 1) * 4 + slot));
+  const allowedNoSet = new Set(orderedNos);
+  const monthCount = monthsList.length;
   const expectedCount = monthCount * 4;
+  const periodLabel = monthsList.map((m) => `${m}月`).join("・");
+  const noMappingGuide = monthsList.map((m) => `${m}月=no:${(m - 1) * 4 + 1}〜${m * 4}`).join(" / ");
+  const firstMonth = monthsList[0] || startMonth;
+  const firstNo = (firstMonth - 1) * 4 + 1;
   const seasonTable = {
     1: "1月(新春・真冬)", 2: "2月(節分・バレンタイン・真冬)", 3: "3月(卒業・早春・春休み)",
     4: "4月(新生活・桜・春)", 5: "5月(GW・新緑・母の日)", 6: "6月(初夏・梅雨・父の日)",
     7: "7月(夏休み・盛夏)", 8: "8月(お盆・真夏・花火)", 9: "9月(初秋・敬老の日・秋の味覚始まり)",
     10: "10月(紅葉・秋本番・新米・ハロウィン)", 11: "11月(晩秋・冬の準備)", 12: "12月(冬至・クリスマス・年末年始)"
   };
-  const seasonNote = Array.from({ length: monthCount }, (_, i) => seasonTable[startMonth + i] || `${startMonth + i}月`).join("〜");
+  const seasonNote = monthsList.map((m) => seasonTable[m] || `${m}月`).join("〜");
   const avoidBlock = Array.isArray(avoidTopics) && avoidTopics.length > 0
     ? `\n【★★★ 絶対重複禁止リスト（他月で既に採用済みの企画：同じ主役・同じ商品名・同じコラボ店名・同じ切り口の再利用は絶対禁止） ★★★】\n${avoidTopics.map((x) => `・(${x.main_subject || x.s || ""}) ${x.theme_title || x.t || x.title || ""}`).join("\n")}\n`
     : "";
@@ -1113,7 +1125,7 @@ async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, charac
   const becauseBlock = buildBecauseMatrixPromptBlock(profile, null, null);
 
   const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNSの推薦を獲得し、来店客を増やすための年間戦略を設計するSNSグロース戦略AI**です。
-企画の面白さを競うのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${startMonth}〜${endMonth}月（毎月4本×${monthCount}ヶ月＝計${expectedCount}本、no:${startNo}〜${endNo}）の**完全重複ゼロ・毎月異なる主役＆来店動機の戦略設計図**をJSONのみで出力してください。
+企画の面白さを競うのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${periodLabel}（毎月4本×${monthCount}ヶ月＝計${expectedCount}本｜${noMappingGuide}）の**完全重複ゼロ・毎月異なる主役＆来店動機の戦略設計図**をJSONのみで出力してください。
 
 【★★★ 絶対厳守ルール（1つでも違反したら即失格） ★★★】
 1. **毎月の第1〜第4枠を下記「4つのマーケティング役割枠」に割り当てつつ、主役は毎月すべて変えること**：
@@ -1134,10 +1146,10 @@ ${avoidBlock}
 顧客期待: ${(strategy.customer_expectations || "").slice(0, 160)}
 選ばれる理由: ${(strategy.reason_to_choose || "").slice(0, 160)}
 
-【出力JSON（必ずno:${startNo}〜${endNo}の${expectedCount}件）】
-{"topics":[{"no":${startNo},"m":${startMonth},"s":"主役(10字以内・重複禁止)","t":"視聴者が得して行きたくなる具体タイトル(28字以内)","a":"狙う視聴者(12字以内)"}]}`;
+【出力JSON（必ず ${noMappingGuide} の計${expectedCount}件）】
+{"topics":[{"no":${firstNo},"m":${firstMonth},"s":"主役(10字以内・重複禁止)","t":"視聴者が得して行きたくなる具体タイトル(28字以内)","a":"狙う視聴者(12字以内)"}]}`;
 
-  const bpStage = startMonth <= 6 ? "blueprint_half1" : "blueprint_half2";
+  const bpStage = firstMonth <= 6 ? "blueprint_half1" : "blueprint_half2";
   const startedAt = Date.now();
   let res;
   let data = {};
@@ -1190,17 +1202,18 @@ ${avoidBlock}
   const text = extractOpenAiText(data);
   const parsed = safeParseJsonObject(text);
   if (!parsed) {
-    throw new Error(`${startMonth}〜${endMonth}月の企画設計図JSONを解析できませんでした。`);
+    throw new Error(`${periodLabel}の企画設計図JSONを解析できませんでした。`);
   }
   const rawTopics = Array.isArray(parsed.topics) ? parsed.topics : [];
   const byNo = {};
   for (let i = 0; i < rawTopics.length; i++) {
     const item = rawTopics[i] || {};
-    const no = Number(item.no || item.plan_no) || (startNo + i);
-    if (no >= startNo && no <= endNo) {
+    const parsedNo = Number(item.no || item.plan_no);
+    const no = allowedNoSet.has(parsedNo) ? parsedNo : orderedNos[i];
+    if (no && allowedNoSet.has(no)) {
       byNo[no] = {
         plan_no: no,
-        month: Number(item.m || item.month) || (Math.floor((no - 1) / 4) + 1),
+        month: Math.floor((no - 1) / 4) + 1,
         slot: ((no - 1) % 4) + 1,
         theme_title: String(item.t || item.theme_title || "").trim().slice(0, 80),
         main_subject: String(item.s || item.main_subject || "").trim().slice(0, 80),
@@ -1212,7 +1225,13 @@ ${avoidBlock}
   return byNo;
 }
 
-async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール", half = 0, avoidTopics = [], usageCtx = null, quarter = 0) {
+async function generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, characterName = "ご縁ガール", half = 0, avoidTopics = [], usageCtx = null, quarter = 0, customMonths = null) {
+  if (Array.isArray(customMonths) && customMonths.length > 0) {
+    const cleanMonths = [...new Set(customMonths.map(Number).filter((m) => Number.isInteger(m) && m >= 1 && m <= 12))];
+    if (cleanMonths.length > 0) {
+      return generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, characterName, cleanMonths[0], cleanMonths[cleanMonths.length - 1], avoidTopics, usageCtx, cleanMonths);
+    }
+  }
   if (quarter >= 1 && quarter <= 4) {
     const startM = (quarter - 1) * 3 + 1;
     const endM = startM + 2;
@@ -1814,6 +1833,9 @@ export default async (request) => {
         await store.setJSON(profileKey, profile);
         const half = Number(body?.half || 0);
         const quarter = Number(body?.quarter || 0);
+        const requestedMonths = Array.isArray(body?.months)
+          ? [...new Set(body.months.map(Number).filter((m) => Number.isInteger(m) && m >= 1 && m <= 12))]
+          : null;
         const avoidTopics = Array.isArray(body?.avoid_topics) ? body.avoid_topics : [];
         const usageCtx = {
           shopId,
@@ -1821,8 +1843,8 @@ export default async (request) => {
           year,
           retryCount: Math.max(0, Number(body?.retry_count || 0))
         };
-        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール", half, avoidTopics, usageCtx, quarter);
-        return json({ ok: true, shopId, year, half, quarter, blueprint }, 200);
+        const blueprint = await generateAnnual48BlueprintWithOpenAi(apiKey, profile, year, verified.character || "ご縁ガール", half, avoidTopics, usageCtx, quarter, requestedMonths);
+        return json({ ok: true, shopId, year, half, quarter, months: requestedMonths, blueprint }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "年間48種類の企画設計図の作成に失敗しました。" }, 502);
       }
