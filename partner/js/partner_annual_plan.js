@@ -55,6 +55,12 @@
     activeDetailPlanNo: null,
     selectedRequestMonth: initialMonth,
     selectedRequestPlanNo: null,
+    becauseGenerating: false,
+    becauseSaving: false,
+    becauseMessage: "",
+    becauseError: "",
+    becauseEditingIdx: null,
+    becauseExpanded: true,
     error: ""
   };
 
@@ -332,7 +338,8 @@
       target_customers: document.getElementById("ap-target-customers")?.value.trim() ?? (currentProfile.target_customers || ""),
       seasonal_events: document.getElementById("ap-seasonal-events")?.value.trim() ?? (currentProfile.seasonal_events || ""),
       registered_photos: photosText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
-      custom_sns_strategy: currentProfile.custom_sns_strategy || null
+      custom_sns_strategy: currentProfile.custom_sns_strategy || null,
+      because_matrix: currentProfile.because_matrix || null
     };
   }
 
@@ -1413,6 +1420,281 @@
     });
   }
 
+  // ============================================================================
+  // 選ばれる理由AI（5つの切り口＆優先順位）ハンドラー＆UIレンダラー
+  // ============================================================================
+  const BECAUSE_ROLE_LABELS = {
+    1: "毎月の主力動画（第1枠）・メイン看板・プロフィール固定",
+    2: "季節・旬と掛け合わせる主力サブ動画（第2枠）・保存狙い",
+    3: "特定ニーズ・こだわり層向け動画（第3枠）・新規開拓",
+    4: "口コミ・AI検索(GEO)・よくある疑問解消動画（第4枠）",
+    5: "作り手の想い・紹介/手土産・ファン化動画（第4枠ローテーション）"
+  };
+
+  async function handleGenerateBecauseMatrix() {
+    if (state.becauseGenerating || state.generating) return;
+    let profile = cleanUnconfirmedProfileFields(readProfileForm());
+    const badUrls = validateUrlInputs(profile);
+    if (badUrls.length > 0) {
+      alert(`URL形式が正しくない項目があります（https:// から入力してください）：\n・${badUrls.map((b) => b.label).join("\n・")}`);
+      return;
+    }
+
+    state.becauseGenerating = true;
+    state.becauseError = "";
+    state.becauseMessage = "";
+    state.becauseEditingIdx = null;
+    state.becauseExpanded = true;
+    renderUI();
+
+    try {
+      // 店舗特徴・主力商品が未入力でURLがある場合は、先に自動でURL調査を実行
+      if ((!profile.features || !profile.main_products) && (profile.official_url || profile.google_maps_url || profile.sns_url || profile.store_name)) {
+        state.becauseMessage = "🔍 URL・Web上から店舗の強みを調査しています…";
+        renderUI();
+        try {
+          const step1 = await apiFetch("POST", "", { action: "lookup_urls", stage: "research", year: state.year, profile });
+          const step2 = await apiFetch("POST", "", {
+            action: "lookup_urls",
+            stage: "synthesize",
+            year: state.year,
+            profile,
+            research: step1?.research || {}
+          });
+          if (step2?.extracted) {
+            profile = {
+              ...profile,
+              features: profile.features || step2.extracted.features || "",
+              main_products: profile.main_products || step2.extracted.main_products || "",
+              price_range: profile.price_range || step2.extracted.price_range || "",
+              target_customers: profile.target_customers || step2.extracted.target_customers || "",
+              seasonal_events: profile.seasonal_events || step2.extracted.seasonal_events || "",
+              custom_sns_strategy: step2.extracted.custom_sns_strategy || profile.custom_sns_strategy || null
+            };
+          }
+        } catch (_) {}
+      }
+
+      state.becauseMessage = "👑 大手競合には真似できない「選ばれる理由（5つの切り口）」をAIが設計中…";
+      renderUI();
+
+      const res = await apiFetch("POST", "", {
+        action: "generate_because_matrix",
+        year: state.year,
+        profile
+      });
+      if (res?.profile) {
+        state.profile = res.profile;
+      } else if (res?.because_matrix) {
+        state.profile = { ...(state.profile || profile), because_matrix: res.because_matrix };
+      }
+      state.becauseMessage = "✅ 5つの切り口（ビコーズ）を生成・保存しました！このまま下の「✨ 年間48本企画」を押すと、この5つの切り口に完全連動した48本が作成されます。";
+    } catch (err) {
+      state.becauseError = err?.message || "選ばれる理由（5つの切り口）の生成に失敗しました。";
+      state.becauseMessage = "";
+    } finally {
+      state.becauseGenerating = false;
+      renderUI();
+    }
+  }
+
+  async function saveBecauseMatrixToServer(matrix, successMsg) {
+    state.becauseSaving = true;
+    state.becauseError = "";
+    try {
+      const profile = readProfileForm();
+      const res = await apiFetch("POST", "", {
+        action: "save_because_matrix",
+        year: state.year,
+        profile,
+        because_matrix: matrix
+      });
+      if (res?.profile) {
+        state.profile = res.profile;
+      } else {
+        state.profile = { ...(state.profile || profile), because_matrix: matrix };
+      }
+      if (successMsg) state.becauseMessage = successMsg;
+    } catch (err) {
+      state.becauseError = err?.message || "5つの切り口の保存に失敗しました。";
+    } finally {
+      state.becauseSaving = false;
+      renderUI();
+    }
+  }
+
+  function handleChangeBecausePriority(slotIdx, newPriorityNum) {
+    const matrix = state.profile?.because_matrix;
+    if (!matrix || !Array.isArray(matrix.slots)) return;
+    const newP = Math.min(matrix.slots.length, Math.max(1, Number(newPriorityNum) || 1));
+    const slots = matrix.slots.map((s) => ({ ...s }));
+    const current = slots[slotIdx];
+    if (!current || current.priority === newP) return;
+
+    const oldP = current.priority;
+    const swapTarget = slots.find((s, i) => i !== slotIdx && s.priority === newP);
+    if (swapTarget) {
+      swapTarget.priority = oldP;
+      swapTarget.marketingRole = BECAUSE_ROLE_LABELS[oldP] || swapTarget.marketingRole;
+    }
+    current.priority = newP;
+    current.marketingRole = BECAUSE_ROLE_LABELS[newP] || current.marketingRole;
+
+    slots.sort((a, b) => a.priority - b.priority);
+    const nextMatrix = { ...matrix, slots, updated_at: new Date().toISOString() };
+    state.profile = { ...state.profile, because_matrix: nextMatrix };
+    state.becauseEditingIdx = null;
+    renderUI();
+    saveBecauseMatrixToServer(nextMatrix, `✅ 優先順位を「第${newP}優先」に更新・保存しました（年間48本企画へ連動します）`);
+  }
+
+  function handleSaveBecauseSlotEdit(slotIdx) {
+    const matrix = state.profile?.because_matrix;
+    if (!matrix || !Array.isArray(matrix.slots) || !matrix.slots[slotIdx]) return;
+    const slots = matrix.slots.map((s) => ({ ...s }));
+    const targetSlot = slots[slotIdx];
+    targetSlot.title = document.getElementById(`ap-bm-title-${slotIdx}`)?.value.trim() || targetSlot.title;
+    targetSlot.friction = document.getElementById(`ap-bm-friction-${slotIdx}`)?.value.trim() || targetSlot.friction;
+    targetSlot.target = document.getElementById(`ap-bm-target-${slotIdx}`)?.value.trim() || targetSlot.target;
+    targetSlot.outcome = document.getElementById(`ap-bm-outcome-${slotIdx}`)?.value.trim() || targetSlot.outcome;
+    targetSlot.evidence = document.getElementById(`ap-bm-evidence-${slotIdx}`)?.value.trim() || targetSlot.evidence;
+
+    const nextMatrix = { ...matrix, slots, updated_at: new Date().toISOString() };
+    state.profile = { ...state.profile, because_matrix: nextMatrix };
+    state.becauseEditingIdx = null;
+    renderUI();
+    saveBecauseMatrixToServer(nextMatrix, `✅ 第${targetSlot.priority}優先「${targetSlot.title}」の手直し内容を保存しました！`);
+  }
+
+  function renderBecauseMatrixPanel(profile) {
+    const matrix = profile?.because_matrix || null;
+    const slots = Array.isArray(matrix?.slots) ? matrix.slots : [];
+    const hasMatrix = slots.length > 0;
+
+    return `
+      <div id="ap-because-matrix-panel" style="background:linear-gradient(135deg,#fffbeb,#f0fdfa);border:2px solid ${hasMatrix ? "#0d9488" : "#f59e0b"};border-radius:12px;padding:16px 18px;margin-bottom:18px;box-shadow:0 3px 10px rgba(13,148,136,0.08);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">👑 選ばれる理由AI 連動</span>
+              <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a;">大手競合ではなく「あえてこのお店が選ばれる」5つの切り口（ビコーズ）</h3>
+            </div>
+            <p style="margin:4px 0 0;font-size:12px;color:#334155;line-height:1.55;">
+              ここで決めた5つの切り口（第1〜第5優先）と強みが、<strong>そのまま年間48本のショート動画企画・キャラクター台本の核として自動反映</strong>されます。
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${hasMatrix ? `
+              <button type="button" id="ap-btn-toggle-because" class="btn btn-secondary btn-sm" style="font-weight:700;">
+                ${state.becauseExpanded ? "▲ 5つの切り口をたたむ" : "▼ 5つの切り口を開く（5件）"}
+              </button>
+            ` : ""}
+            <button type="button" id="ap-btn-generate-because" class="btn btn-primary btn-sm" ${state.becauseGenerating || state.generating ? "disabled" : ""} style="background:linear-gradient(135deg,#d97706,#0d9488);border:none;font-weight:800;padding:8px 16px;font-size:13px;">
+              ${state.becauseGenerating ? "⏳ 5つの切り口をAI設計中…" : (hasMatrix ? "🔄 選ばれる理由（5つの切り口）を再生成" : "✨ 選ばれる理由（5つの切り口）をAI自動生成")}
+            </button>
+          </div>
+        </div>
+
+        ${state.becauseMessage ? `<div style="margin-bottom:10px;background:#dcfce7;border:1px solid #86efac;color:#166534;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;line-height:1.5;">${esc(state.becauseMessage)}</div>` : ""}
+        ${state.becauseError ? `<div style="margin-bottom:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;line-height:1.5;">⚠️ ${esc(state.becauseError)}</div>` : ""}
+
+        ${!hasMatrix ? `
+          <div style="background:#ffffff;border:1.5px dashed #f59e0b;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#78350f;line-height:1.6;">
+            💡 <strong>おすすめ手順：</strong>まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、大手競合（スーパー・チェーン店等）には真似できない「このお店固有の5つの切り口」を作成・優先順位づけしてから、年間48本企画を生成すると動画の説得力が劇的に上がります。
+          </div>
+        ` : (state.becauseExpanded ? `
+          ${matrix.major_competitor ? `
+            <div style="background:#ffffff;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#334155;">
+              <strong style="color:#b45309;">⚔️ 想定される大手競合:</strong> ${esc(matrix.major_competitor)}
+              <span style="color:#64748b;">（ここに負ける一般論ではなく、下の5つの切り口を年間48本のショート動画で発信します）</span>
+            </div>
+          ` : ""}
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${slots.map((s, idx) => {
+              const isP1 = s.priority === 1;
+              const isEditing = state.becauseEditingIdx === idx;
+              return `
+                <div style="background:#ffffff;border:${isP1 ? "2px solid #d97706" : "1px solid #cbd5e1"};border-radius:10px;padding:12px 14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:${isP1 ? "#fef3c7" : "#f1f5f9"};color:${isP1 ? "#b45309" : "#334155"};border:1px solid ${isP1 ? "#f59e0b" : "#cbd5e1"};">
+                        ${isP1 ? "★ 第1優先（メイン看板）" : `第${s.priority}優先`}
+                      </span>
+                      <strong style="font-size:14px;color:#0f172a;">${esc(s.title)}</strong>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <select class="ap-bm-priority-select" data-slot-idx="${idx}" style="font-size:11.5px;font-weight:700;padding:3px 6px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">
+                        ${[1, 2, 3, 4, 5].map((p) => `<option value="${p}" ${s.priority === p ? "selected" : ""}>${p === 1 ? "★第1優先（第1枠）" : `第${p}優先`}</option>`).join("")}
+                      </select>
+                      <button type="button" class="btn btn-secondary btn-sm ap-bm-move-up" data-slot-idx="${idx}" ${idx === 0 ? "disabled" : ""} style="padding:2px 7px;font-size:11px;">▲</button>
+                      <button type="button" class="btn btn-secondary btn-sm ap-bm-move-down" data-slot-idx="${idx}" ${idx === slots.length - 1 ? "disabled" : ""} style="padding:2px 7px;font-size:11px;">▼</button>
+                      <button type="button" class="btn btn-secondary btn-sm ap-bm-toggle-edit" data-slot-idx="${idx}" style="font-size:11.5px;font-weight:700;padding:3px 9px;">
+                        ${isEditing ? "✕ 閉じる" : "✏️ 手直し"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style="font-size:11.5px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;border-radius:6px;padding:5px 9px;margin-bottom:8px;font-weight:700;">
+                    🎬 48本企画での役割: ${esc(s.marketingRole || BECAUSE_ROLE_LABELS[s.priority] || "")}
+                  </div>
+
+                  ${isEditing ? `
+                    <div style="background:#f8fafc;border:1.5px solid #0d9488;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+                      <div>
+                        <label style="font-size:11.5px;font-weight:700;color:#334155;">切り口テーマ名</label>
+                        <input id="ap-bm-title-${idx}" class="form-input" value="${esc(s.title)}" style="font-size:12.5px;padding:6px 8px;">
+                      </div>
+                      <div>
+                        <label style="font-size:11.5px;font-weight:700;color:#334155;">🔍 顧客の洞察（動画冒頭フック：大手競合への不満）</label>
+                        <textarea id="ap-bm-friction-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.friction)}</textarea>
+                      </div>
+                      <div>
+                        <label style="font-size:11.5px;font-weight:700;color:#334155;">🎯 理想の顧客（誰に）</label>
+                        <textarea id="ap-bm-target-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.target)}</textarea>
+                      </div>
+                      <div>
+                        <label style="font-size:11.5px;font-weight:700;color:#334155;">🎁 約束できる成果</label>
+                        <textarea id="ap-bm-outcome-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.outcome)}</textarea>
+                      </div>
+                      <div>
+                        <label style="font-size:11.5px;font-weight:700;color:#334155;">🛡️ 信頼のビコーズ（なぜなら・この店固有の根拠）</label>
+                        <textarea id="ap-bm-evidence-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.evidence)}</textarea>
+                      </div>
+                      <div style="display:flex;justify-content:flex-end;gap:8px;">
+                        <button type="button" class="btn btn-primary btn-sm ap-bm-save-edit" data-slot-idx="${idx}" ${state.becauseSaving ? "disabled" : ""} style="background:#0d9488;border:none;font-weight:800;">
+                          💾 この切り口を保存
+                        </button>
+                      </div>
+                    </div>
+                  ` : `
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;font-size:12px;line-height:1.5;color:#334155;">
+                      <div>
+                        <div><strong style="color:#475569;">🔍 冒頭フック（顧客の不満）:</strong> ${esc(s.friction)}</div>
+                        <div style="margin-top:4px;"><strong style="color:#0f766e;">🎯 誰に:</strong> ${esc(s.target)}</div>
+                      </div>
+                      <div>
+                        <div><strong style="color:#0369a1;">🎁 約束する成果:</strong> ${esc(s.outcome)}</div>
+                        <div style="margin-top:4px;"><strong style="color:#b45309;">🛡️ ビコーズ（根拠）:</strong> ${esc(s.evidence)}</div>
+                      </div>
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div style="margin-top:10px;font-size:12px;color:#065f46;font-weight:700;">
+            ✅ 選ばれる理由AI（5つの切り口）連動ON：上の「✨ URLをAI調査して年間48本企画を提案してもらう」または再生成を実行すると、この5つの切り口に沿って年間48本が作られます。
+          </div>
+        ` : `
+          <div style="font-size:12.5px;color:#065f46;font-weight:700;">
+            ✅ 5つの切り口（第1優先：${esc(slots[0]?.title || "")} など）が設定済み・年間48本企画と連動中です。
+          </div>
+        `)}
+      </div>
+    `;
+  }
+
   function renderUI() {
     const container =
       document.getElementById("partner-annual-plan-embedded") ||
@@ -1661,6 +1943,8 @@
             </div>
           `}
 
+          ${renderBecauseMatrixPanel(profile)}
+
           ${state.loading ? `
             <div style="text-align:center;padding:40px 20px;color:#64748b;font-weight:700;">⏳ 年間動画企画を読み込んでいます…</div>
           ` : plans.length === 0 ? `
@@ -1817,6 +2101,42 @@
     });
     document.getElementById("ap-btn-save-profile")?.addEventListener("click", handleSaveProfile);
     document.getElementById("ap-btn-generate")?.addEventListener("click", () => handleGenerateAnnualPlan(false));
+    document.getElementById("ap-btn-generate-because")?.addEventListener("click", handleGenerateBecauseMatrix);
+    document.getElementById("ap-btn-toggle-because")?.addEventListener("click", () => {
+      state.becauseExpanded = !state.becauseExpanded;
+      renderUI();
+    });
+    container.querySelectorAll(".ap-bm-priority-select").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        handleChangeBecausePriority(Number(sel.getAttribute("data-slot-idx")), Number(sel.value));
+      });
+    });
+    container.querySelectorAll(".ap-bm-move-up").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-slot-idx"));
+        const curP = state.profile?.because_matrix?.slots?.[idx]?.priority || (idx + 1);
+        handleChangeBecausePriority(idx, curP - 1);
+      });
+    });
+    container.querySelectorAll(".ap-bm-move-down").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-slot-idx"));
+        const curP = state.profile?.because_matrix?.slots?.[idx]?.priority || (idx + 1);
+        handleChangeBecausePriority(idx, curP + 1);
+      });
+    });
+    container.querySelectorAll(".ap-bm-toggle-edit").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-slot-idx"));
+        state.becauseEditingIdx = (state.becauseEditingIdx === idx) ? null : idx;
+        renderUI();
+      });
+    });
+    container.querySelectorAll(".ap-bm-save-edit").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        handleSaveBecauseSlotEdit(Number(btn.getAttribute("data-slot-idx")));
+      });
+    });
     document.getElementById("ap-mode-month")?.addEventListener("click", () => {
       state.viewMode = "month";
       renderUI();

@@ -3,6 +3,11 @@ import { handleV2Phase1Action } from "./lib/sns_engine_v2/index.mjs";
 import { recordAiUsageSafe, loadAiUsageSummary } from "./lib/ai-usage-tracker.mjs";
 import { buildCrossSearchQueries, TARGET_MEDIA_SOURCES } from "./lib/sns_strategy/cross_web_research.mjs";
 import { normalizeGrowthStrategy } from "./lib/sns_strategy/plan_connector.mjs";
+import {
+  sanitizeBecauseMatrix,
+  generateBecauseMatrixWithOpenAi,
+  buildBecauseMatrixPromptBlock
+} from "./lib/because_matrix.mjs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
@@ -990,6 +995,7 @@ function sanitizeProfile(raw = {}, fallbackName = "") {
     seasonal_events: String(raw.seasonal_events || "").trim().slice(0, 1000),
     registered_photos: photos,
     custom_sns_strategy: sanitizeCustomStrategy(raw.custom_sns_strategy, plan_industry, plan_industry_other),
+    because_matrix: sanitizeBecauseMatrix(raw.because_matrix),
     updated_at: new Date().toISOString()
   };
 }
@@ -1067,12 +1073,15 @@ async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, charac
     `- 毎月第${idx + 1}枠（${s.tag}）｜狙う視聴者:${s.audience}｜役割・切り口:${s.angle}`
   ).join("\n");
 
+  const becauseBlock = buildBecauseMatrixPromptBlock(profile, null, null);
+
   const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNSの推薦を獲得し、来店客を増やすための年間戦略を設計するSNSグロース戦略AI**です。
 企画の面白さを競うのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${startMonth}〜${endMonth}月（毎月4本×6ヶ月＝計24本、no:${startNo}〜${endNo}）の**完全重複ゼロ・毎月異なる主役＆来店動機の年間戦略設計図**をJSONのみで出力してください。
 
 【★★★ 絶対厳守ルール（1つでも違反したら即失格） ★★★】
 1. **毎月の第1〜第4枠を下記「4つのマーケティング役割枠」に割り当てつつ、主役は毎月すべて変えること**：
 ${slotGuideLines}
+${becauseBlock}
 2. **同じ商品・同じ主役の毎月使い回しを完全禁止**：
    - 特定の1商品（例：小松菜、りんご、新米、特定の卵、駄菓子など）を主役にするのは **半年（24本）の中で最大1〜2回まで・連続月での再登場は絶対禁止**。
    - 記事に載っていた数品だけを繰り返さず、その業種・地域・季節（${seasonNote}）で実際に来店客が求める旬の食材・季節行事・食卓シーン・親子体験・手土産・生産者ストーリーへ広げ、**24本すべて別の主役・別の切り口**にすること（存在しない設備や嘘の価格・駅名の捏造は禁止だが、季節の旬や食べ方・楽しみ方・来店体験は豊かに企画すること）。
@@ -1199,8 +1208,11 @@ async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIn
     ? `\n【重複禁止：すでに他月・他枠で採用済みの企画タイトル（これらと同じ主役・同じ設備・同じ切り口の使い回しは絶対禁止）】\n${existingTitles.slice(-28).map((t) => `・${t}`).join("\n")}\n`
     : "";
 
+  const becauseSingleBlock = buildBecauseMatrixPromptBlock(profile, slotIndex, month);
+
   const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNS推薦を獲得し、来店客を増やすための戦略を考え続けるSNSグロース戦略AI**です。
 企画の面白さを評価するのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${month}月・第${slotIndex + 1}本の戦略と14工程動画構成を純粋なJSONのみで設計してください。
+${becauseSingleBlock}
 
 【★★★ 最重要：全48本すべてに必ず設計する7項目（growth_strategy） ★★★】
 まず以下の7項目を具体的・検証可能に設計し、その7項目を実現する手段として40秒構成・画像4枚・台本・字幕・キャプション・ハッシュタグを作ること：
@@ -1625,7 +1637,14 @@ export default async (request) => {
     }
 
     if (action === "save_profile") {
-      const profile = applyAdminIndustry(sanitizeProfile(body?.profile, verified.shopName), verified);
+      const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
+      const mergedRaw = {
+        ...(body?.profile || {}),
+        because_matrix: body?.profile?.because_matrix !== undefined
+          ? body.profile.because_matrix
+          : (savedProfile?.because_matrix || null)
+      };
+      const profile = applyAdminIndustry(sanitizeProfile(mergedRaw, verified.shopName), verified);
       if (!profile.store_name) {
         return json({ ok: false, error: "店舗名を入力してください。" }, 400);
       }
@@ -1634,6 +1653,60 @@ export default async (request) => {
         return json({ ok: true, shopId, profile }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "店舗情報の保存に失敗しました。" }, 500);
+      }
+    }
+
+    // 選ばれる理由AI（5つの切り口・ビコーズ）を自動生成して店舗プロファイルへ保存
+    if (action === "generate_because_matrix") {
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        return json({ ok: false, error: "サーバー環境変数 OPENAI_API_KEY が未設定です。" }, 503);
+      }
+      const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
+      const mergedInput = applyAdminIndustry(
+        sanitizeProfile({ ...(savedProfile || {}), ...(body?.profile || {}) }, verified.shopName),
+        verified
+      );
+      if (!hasSufficientStoreInfo(mergedInput)) {
+        return json({
+          ok: false,
+          code: "INSUFFICIENT_INFO",
+          error: "お店の業種・取扱商品・特徴が未確認のため、「選ばれる理由（5つの切り口）」の生成を停止しました。先にURLを保存・自動取得するか、詳細補足欄へお店の特徴を2〜3行ご記入ください。"
+        }, 422);
+      }
+      try {
+        const usageCtx = {
+          shopId,
+          shopName: mergedInput.store_name || verified.shopName,
+          year,
+          retryCount: Math.max(0, Number(body?.retry_count || 0))
+        };
+        const becauseMatrix = await generateBecauseMatrixWithOpenAi(apiKey, mergedInput, MODEL_STRATEGY, usageCtx);
+        const updatedProfile = { ...mergedInput, because_matrix: becauseMatrix, updated_at: new Date().toISOString() };
+        await store.setJSON(profileKey, updatedProfile);
+        return json({ ok: true, shopId, profile: updatedProfile, because_matrix: becauseMatrix }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "選ばれる理由AI（5つの切り口）の生成に失敗しました。" }, 502);
+      }
+    }
+
+    // 選ばれる理由AI（5つの切り口・優先順位・手直し内容）を保存
+    if (action === "save_because_matrix") {
+      const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
+      const baseProfile = applyAdminIndustry(
+        sanitizeProfile({ ...(savedProfile || {}), ...(body?.profile || {}) }, verified.shopName),
+        verified
+      );
+      const sanitizedMatrix = sanitizeBecauseMatrix(body?.because_matrix);
+      if (!sanitizedMatrix) {
+        return json({ ok: false, error: "保存する5つの切り口データが不正です。" }, 400);
+      }
+      try {
+        const updatedProfile = { ...baseProfile, because_matrix: sanitizedMatrix, updated_at: new Date().toISOString() };
+        await store.setJSON(profileKey, updatedProfile);
+        return json({ ok: true, shopId, profile: updatedProfile, because_matrix: sanitizedMatrix }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "選ばれる理由（5つの切り口）の保存に失敗しました。" }, 500);
       }
     }
 
@@ -1672,7 +1745,10 @@ export default async (request) => {
       }
       const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
       const baseProfile = body?.profile
-        ? sanitizeProfile(body.profile, verified.shopName)
+        ? sanitizeProfile({
+            ...body.profile,
+            because_matrix: body.profile.because_matrix !== undefined ? body.profile.because_matrix : (savedProfile?.because_matrix || null)
+          }, verified.shopName)
         : (savedProfile || sanitizeProfile({ store_name: verified.shopName, address: verified.address }, verified.shopName));
       const profile = applyAdminIndustry(baseProfile, verified);
       if (!hasSufficientStoreInfo(profile)) {
@@ -1730,7 +1806,10 @@ export default async (request) => {
 
       const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
       const baseProfile = body?.profile
-        ? sanitizeProfile(body.profile, verified.shopName)
+        ? sanitizeProfile({
+            ...body.profile,
+            because_matrix: body.profile.because_matrix !== undefined ? body.profile.because_matrix : (savedProfile?.because_matrix || null)
+          }, verified.shopName)
         : (savedProfile || sanitizeProfile({ store_name: verified.shopName, address: verified.address }, verified.shopName));
       const profile = applyAdminIndustry(baseProfile, verified);
 

@@ -1,0 +1,251 @@
+/**
+ * 選ばれる理由AI（ビコーズ・フレームワーク）統合モジュール
+ * ご縁ガール「①-0 年間48本動画企画」の上流で、大手競合では真似できない
+ * 「この店舗固有の5つの切り口（第1〜第5優先）」を生成・正規化し、
+ * 年間48本設計図および個別40秒動画台本プロンプトへ直結させる。
+ */
+
+import { recordAiUsageSafe } from "./ai-usage-tracker.mjs";
+
+export const BECAUSE_PRIORITY_ROLES = {
+  1: "毎月の主力動画（第1枠）・プロフィール固定・メイン看板",
+  2: "季節・旬と掛け合わせる主力サブ動画（第2枠）・保存狙い",
+  3: "特定ニーズ・こだわり層向け動画（第3枠）・新規開拓",
+  4: "口コミ・AI検索(GEO)・よくある疑問解消動画（第4枠）",
+  5: "作り手の想い・紹介/手土産・ファン化動画（第4枠ローテーション）"
+};
+
+export function sanitizeBecauseMatrix(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const rawSlots = Array.isArray(raw.slots) ? raw.slots : [];
+  const slots = rawSlots
+    .map((s, idx) => {
+      if (!s || typeof s !== "object") return null;
+      const priority = Math.min(5, Math.max(1, Number(s.priority) || (idx + 1)));
+      const title = String(s.title || "").trim().slice(0, 60);
+      const friction = String(s.friction || "").trim().slice(0, 260);
+      const desired = String(s.desired || "").trim().slice(0, 260);
+      const target = String(s.target || "").trim().slice(0, 220);
+      const outcome = String(s.outcome || "").trim().slice(0, 260);
+      const evidence = String(s.evidence || "").trim().slice(0, 300);
+      if (!title && !target && !evidence) return null;
+      return {
+        id: String(s.id || `slot_${idx + 1}`).slice(0, 32),
+        priority,
+        title: title || `切り口${idx + 1}`,
+        marketingRole: String(s.marketingRole || BECAUSE_PRIORITY_ROLES[priority] || "").trim().slice(0, 140),
+        friction,
+        desired,
+        target,
+        outcome,
+        evidence
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.priority - b.priority)
+    .slice(0, 5)
+    .map((s, idx) => ({ ...s, priority: idx + 1 }));
+
+  if (slots.length === 0) return null;
+
+  const unique_strengths = Array.isArray(raw.unique_strengths)
+    ? raw.unique_strengths.map((x) => String(x || "").trim().slice(0, 180)).filter(Boolean).slice(0, 6)
+    : [];
+
+  return {
+    major_competitor: String(raw.major_competitor || "").trim().slice(0, 180),
+    unique_strengths,
+    slots,
+    updated_at: String(raw.updated_at || new Date().toISOString())
+  };
+}
+
+function extractResponseText(data) {
+  if (!data || typeof data !== "object") return "";
+  if (typeof data.output_text === "string" && data.output_text.trim()) return data.output_text.trim();
+  const outputs = Array.isArray(data.output) ? data.output : [];
+  for (const item of outputs) {
+    const contents = Array.isArray(item?.content) ? item.content : [];
+    for (const c of contents) {
+      if (typeof c?.text === "string" && c.text.trim()) return c.text.trim();
+    }
+  }
+  return "";
+}
+
+export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName = "gpt-6.1-terra", usageCtx = null) {
+  const industryLabel = profile.plan_industry === "その他" && profile.plan_industry_other
+    ? `その他（${profile.plan_industry_other}）`
+    : (profile.plan_industry || "店舗・サービス");
+
+  const customStrat = profile.custom_sns_strategy || {};
+  const snsUrlsText = Array.isArray(profile.sns_urls) && profile.sns_urls.length > 0
+    ? profile.sns_urls.join(" / ")
+    : (profile.sns_url || "未登録");
+
+  const prompt = `あなたは書籍『顧客を買う気にさせる ビコーズ・フレームワーク』の専門マーケティング戦略家であり、地域店舗のショート動画SNS戦略のトップコンサルタントです。
+下記の【確定済み店舗情報】をもとに、**「大手競合（スーパー・量販店・大手チェーン・大型ホテル等）ではなく、あえてこのお店を選びたくなる5つの切り口（第1〜第5優先）」**を純粋なJSONのみで設計してください。
+
+【★★★ 絶対厳守ルール（これを外すとビコーズにならない） ★★★】
+1. **大手競合が勝つ一般論は絶対禁止**：
+   - 「安さ」「品揃え」「便利さ」「安心と信頼」「丁寧なサポート」など、大手スーパーや大手チェーンでも言えてしまう当たり障りのない切り口は絶対に作らないこと。
+2. **この店舗固有の実在する強みから逆算すること**：
+   - 下記の店舗情報（特徴・主力商品・口コミの強み等）にある具体的な強み（生産者の思い、商品づくりの手間ひま、地元ならではの鮮度や旬、店主やキャラとの距離感、ここだけの体験や品揃えなど）を5つの別々の切り口に昇華させること。
+   - 店舗情報に書かれていない架空の設備・サービス・プランは絶対に捏造しないこと。
+3. **ショート動画の台本にそのまま使える構造にすること**：
+   - \`friction\`（顧客の洞察）：大手競合を利用していて感じるモヤモヤ・不満（ショート動画の冒頭3秒フックになる）。
+   - \`desired\`（理想状態）：だからこそ手に入れたい、このお店ならではの体験。
+   - \`target\`（誰に）：大手ではなく、あえてこのお店を選びたくなる具体的な理想の顧客像。
+   - \`outcome\`（約束できる成果）：このお店を選ぶことで得られる嬉しい変化（「〜できる。」「〜を味わえる。」で終わる）。
+   - \`evidence\`（信頼のビコーズ）：大手には真似できない、このお店固有の具体的な根拠（「〜ているから。」「〜があるから。」で終わる）。
+4. **優先順位（1〜5位）の明確な役割分担**：
+   - 第1優先：このお店の「メイン看板（フラッグシップ）」となる最も強い選ばれる理由。
+   - 第2〜5優先：それぞれ異なる顧客の悩み・来店シーンを狙うサブの切り口。
+
+【確定済み店舗情報】
+- 店舗名: ${profile.store_name || "未入力"}
+- 業種: ${industryLabel}
+- 所在地: ${profile.address || "未入力"}
+- 公式HP: ${profile.official_url || "未入力"}
+- Googleマップ: ${profile.google_maps_url || "未入力"}
+- SNS: ${snsUrlsText}
+- コンセプト・特徴: ${profile.features || "未入力"}
+- 主力商品・サービス: ${profile.main_products || "未入力"}
+- 価格帯: ${profile.price_range || "未入力"}
+- 想定顧客: ${profile.target_customers || "未入力"}
+- 季節・イベント: ${profile.seasonal_events || "未入力"}
+${customStrat.unique_strengths ? `- 既存調査の独自強み: ${customStrat.unique_strengths}` : ""}
+${customStrat.review_praise_points ? `- 口コミで評価されている点: ${customStrat.review_praise_points}` : ""}
+
+【出力JSONスキーマ（純粋なJSONのみ・slotsは必ずちょうど5件）】
+{
+  "major_competitor": "この店舗にとっての最大の大手競合・代替手段（例：大手スーパーや食品量販店 等）",
+  "unique_strengths": [
+    "大手競合には真似できない、この店舗固有の強み（ビコーズの種）1",
+    "強み2",
+    "強み3",
+    "強み4",
+    "強み5"
+  ],
+  "slots": [
+    {
+      "priority": 1,
+      "title": "この店舗固有の強みを活かした切り口名（10〜22文字・末尾に『軸』）",
+      "friction": "大手競合を利用していて感じるモヤモヤ・不満（40〜85文字）",
+      "desired": "だからこそ手に入れたい、この店舗ならではの理想状態（40〜85文字）",
+      "target": "大手ではなく、あえてこの店舗を選びたくなる理想の顧客像（35〜75文字）",
+      "outcome": "この店舗を選ぶことで手に入る具体的な嬉しい変化・成果（45〜90文字）",
+      "evidence": "大手競合には真似できない、この店舗固有の具体的な根拠（45〜95文字）"
+    }
+  ]
+}`;
+
+  const startedAt = Date.now();
+  let res;
+  let data = {};
+  try {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: modelName,
+        reasoning: { effort: "low" },
+        max_output_tokens: 2800,
+        text: { format: { type: "json_object" } },
+        input: prompt
+      }),
+      signal: AbortSignal.timeout(24000)
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (err) {
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: "because_matrix_generate",
+      model: modelName,
+      data: null,
+      durationMs: Date.now() - startedAt,
+      success: false,
+      httpStatus: 0,
+      errorMessage: String(err?.message || "request_failed")
+    });
+    throw err;
+  }
+
+  await recordAiUsageSafe({
+    ...(usageCtx || {}),
+    stage: "because_matrix_generate",
+    model: modelName,
+    data,
+    responseHeaders: res.headers,
+    durationMs: Date.now() - startedAt,
+    success: res.ok,
+    httpStatus: res.status,
+    errorMessage: res.ok ? "" : (data?.error?.message || `HTTP ${res.status}`)
+  });
+
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
+  }
+
+  const text = extractResponseText(data);
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) {
+    throw new Error("選ばれる理由AI（5つの切り口）のJSON解析に失敗しました。");
+  }
+  const parsed = JSON.parse(match[0]);
+  const sanitized = sanitizeBecauseMatrix({
+    ...parsed,
+    updated_at: new Date().toISOString()
+  });
+
+  if (!sanitized || sanitized.slots.length < 5) {
+    throw new Error("5つの切り口を十分に生成できませんでした。店舗情報をご確認のうえ再度お試しください。");
+  }
+  return sanitized;
+}
+
+/**
+ * 年間48本設計図・個別動画生成プロンプトへ注入する「選ばれる理由AI（ビコーズ）」ブロックを生成
+ * @param {object} profile
+ * @param {number|null} slotIndex 0〜3（個別動画生成時に指定）、nullなら年間設計図用の全5軸出力
+ * @param {number|null} month 1〜12（第4枠で優先4位と5位を月ごとに交互活用するため）
+ */
+export function buildBecauseMatrixPromptBlock(profile, slotIndex = null, month = null) {
+  const matrix = sanitizeBecauseMatrix(profile?.because_matrix);
+  if (!matrix || matrix.slots.length === 0) return "";
+
+  if (slotIndex === null || slotIndex === undefined) {
+    // 年間48本設計図用：5つの切り口すべてを最優先の戦略軸として渡す
+    const lines = matrix.slots.map((s) =>
+      `- 第${s.priority}優先【${s.title}】｜狙う顧客:${s.target}｜顧客の不満:${s.friction}｜約束する成果:${s.outcome}｜信頼のビコーズ:${s.evidence}`
+    ).join("\n");
+
+    return `
+【★★★ 最優先連動：確定済み「選ばれる理由AI（5つの切り口・ビコーズ）」 ★★★】
+- 想定される大手競合（ここに負ける一般論は禁止）: ${matrix.major_competitor || "この業種の大手競合"}
+- 毎月第1枠には「★第1優先」、第2枠には「第2優先」、第3枠には「第3優先」、第4枠には「第4・第5優先」の切り口を必ず連動させ、48本すべてが「大手競合ではなくあえてこの店舗を選ぶ理由（ビコーズ）」を持つ企画にすること：
+${lines}
+`;
+  }
+
+  // 個別動画生成用：毎月第1〜4枠に対応する切り口を1つピンポイントで割り当て
+  let targetSlotIdx = Number(slotIndex) || 0;
+  if (targetSlotIdx >= 3 && matrix.slots.length >= 5 && month && Number(month) % 2 === 0) {
+    targetSlotIdx = 4; // 偶数月の第4枠は第5優先を活用して5軸すべてを年間で網羅
+  }
+  const chosen = matrix.slots[Math.min(targetSlotIdx, matrix.slots.length - 1)] || matrix.slots[0];
+
+  return `
+【★★★ 最優先連動：この動画で貫く「選ばれる理由AI（第${chosen.priority}優先ビコーズ）」 ★★★】
+- 想定される大手競合: ${matrix.major_competitor || "この業種の大手競合"}
+- 採用する切り口テーマ: 第${chosen.priority}優先【${chosen.title}】
+- ① 顧客の洞察（冒頭0〜10秒のフックに活かす大手への不満）: ${chosen.friction}
+- ② 狙う理想顧客（誰に）: ${chosen.target}
+- ③ 約束できる成果（10〜20秒で示す嬉しい変化）: ${chosen.outcome}
+- ④ 信頼に足るビコーズ（20〜30秒でキャラが語るこの店固有の根拠）: ${chosen.evidence}
+※ 必ずこの「洞察 → 成果 → ビコーズ」の流れを、キャラクターの40秒セリフ（narration）と growth_strategy.store_interest_reason の核に据えること！
+`;
+}
