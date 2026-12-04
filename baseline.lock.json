@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T08:21:55.608Z",
-  "note": "Scoped lock update: lp",
+  "updatedAt": "2026-12-04T08:27:01.454Z",
+  "note": "Scoped lock update: spot",
   "protectedDirs": [
     "spot",
     "lp",
@@ -266,7 +266,7 @@
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
     "partner/partner.js": "fb98def6cc48f41c934f03edb141c4f8152a6fd94dc28ced671796fc1ae52c68",
-    "spot/index.html": "eea907d742c859ae63c83e9d38e8d2e8a39f298b4259c74ae56383943bf46807",
+    "spot/index.html": "299d9bbeeb765a296f6fc22dbaad4a5e9e9ce698301bcb126c21ad4cd4c44a80",
     "spot/js/spot_coupon_link.js": "ad35b02070b51ad375eafeab02a78c8af4ad2f16fd527081a104c46969475182",
     "spot/js/spot_supporters_carousel.js": "73f737afeb8f3a433b71b178c44c40035aac685cd2ccffaab1a371acefdc3e54",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",
