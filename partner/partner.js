@@ -288,7 +288,7 @@ function checkPartnerAuthentication() {
     }
   }
 
-  // 3. 既存セッションまたはローカルストレージの保存トークン確認
+  // 3. 同一タブ内のログイン済みセッションのみ維持（https://goengirl.com/partner/ を新規で開いた場合は必ず認証キー入力画面を表示する）
   const sessionRaw = sessionStorage.getItem(SESSION_AUTH_KEY);
   if (sessionRaw) {
     try {
@@ -301,30 +301,7 @@ function checkPartnerAuthentication() {
     } catch (_) {}
   }
 
-  const storedToken = localStorage.getItem(PARTNER_TOKEN_KEY);
-  if (storedToken) {
-    let matchedShopId = null;
-    for (const id in partnerStore.data) {
-      if (partnerStore.data[id]?.info?.token === storedToken) {
-        matchedShopId = id;
-        break;
-      }
-    }
-    if (matchedShopId) {
-      const shop = partnerStore.data[matchedShopId];
-      sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify({
-        shopId: matchedShopId,
-        shopName: shop.info?.name || matchedShopId,
-        token: storedToken,
-        loginAt: new Date().toISOString()
-      }));
-      partnerStore.setCurrentShop(matchedShopId);
-      updatePartnerAuthGateDisplay(true);
-      return true;
-    }
-  }
-
-  // 4. 未認証状態：認証ゲート画面を表示
+  // 4. 未認証状態：認証ゲート画面（認証キー手動入力）を表示
   updatePartnerAuthGateDisplay(false);
   return false;
 }
