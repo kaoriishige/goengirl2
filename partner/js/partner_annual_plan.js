@@ -63,6 +63,7 @@
     becauseError: "",
     becauseEditingIdx: null,
     becauseExpanded: true,
+    retailUrlsOpen: false,
     error: ""
   };
 
@@ -367,11 +368,19 @@
     const collabEl = document.getElementById("ap-instagram-collab-account");
     const rawCollab = collabEl ? collabEl.value : (currentProfile.instagram_collab_account || "");
     const normalizedCollab = normalizeInstagramCollabAccount(rawCollab);
+    const retailPatch = (window.GoenRetailAnnualPlan && window.GoenRetailAnnualPlan.isRetailProfile(currentProfile))
+      ? window.GoenRetailAnnualPlan.readRetailFieldsFromDom(currentProfile)
+      : {
+          retail_products: Array.isArray(currentProfile.retail_products) ? currentProfile.retail_products : [],
+          retail_angles: Array.isArray(currentProfile.retail_angles) ? currentProfile.retail_angles : []
+        };
     return {
       store_name: document.getElementById("ap-store-name")?.value.trim() ?? (currentProfile.store_name || ""),
       plan_industry: currentProfile.plan_industry || "その他",
       plan_industry_other: currentProfile.plan_industry_other || "",
       start_month: state.startMonth,
+      retail_products: retailPatch.retail_products,
+      retail_angles: retailPatch.retail_angles,
       official_url: document.getElementById("ap-official-url")?.value.trim() ?? (currentProfile.official_url || ""),
       google_maps_url: document.getElementById("ap-google-maps-url")?.value.trim() ?? (currentProfile.google_maps_url || ""),
       sns_url: snsUrls[0] || "",
@@ -592,8 +601,19 @@
       : "年間48本（12ヶ月）";
 
     let profile = cleanUnconfirmedProfileFields(
-      document.getElementById("ap-official-url") ? readProfileForm() : (state.profile || buildDefaultProfileFromExistingShop())
+      (document.getElementById("ap-official-url") || document.querySelector(".ap-retail-product-card"))
+        ? readProfileForm()
+        : (state.profile || buildDefaultProfileFromExistingShop())
     );
+    const isRetailMode = Boolean(window.GoenRetailAnnualPlan && window.GoenRetailAnnualPlan.isRetailProfile(profile));
+    const validRetailProducts = isRetailMode
+      ? (Array.isArray(profile.retail_products) ? profile.retail_products.filter((p) => p && String(p.name || "").trim()) : [])
+      : [];
+    if (isRetailMode && validRetailProducts.length === 0) {
+      alert("まず STEP 2 で動画制作する商品（例：米、いちご、焼き芋、駄菓子、味噌、弁当）を1つ以上入力してください。");
+      document.querySelector(".ap-rp-name")?.focus();
+      return;
+    }
     const badUrls = validateUrlInputs(profile);
     if (badUrls.length > 0) {
       state.profileFormOpen = true;
@@ -635,8 +655,8 @@
     } catch (_) {}
 
     try {
-      // まだ店舗特徴・主力商品・戦略が未取得の場合のみ自動調査を実行（2回目以降は高速スキップ）
-      if ((!profile.features || !profile.main_products || !profile.custom_sns_strategy) && (hasAnyUrl || profile.store_name)) {
+      // 小売店専用モードで商品が登録済みの場合は、登録商品×販売期間×切り口を最優先するためURL調査をスキップして高速生成
+      if (!isRetailMode && (!profile.features || !profile.main_products || !profile.custom_sns_strategy) && (hasAnyUrl || profile.store_name)) {
         try {
           let researchData = { fetched_text: "", web_research_notes: "", url_checks: null };
           for (let rAttempt = 1; rAttempt <= 2; rAttempt++) {
@@ -1894,6 +1914,11 @@
 
     const currentYear = new Date().getFullYear();
     const yearOptions = [currentYear, currentYear + 1, currentYear + 2];
+    const isRetailMode = Boolean(window.GoenRetailAnnualPlan && window.GoenRetailAnnualPlan.isRetailProfile(profile));
+    const retailSnsUrlList = (() => {
+      const list = getProfileSnsUrls(profile);
+      return list.length > 0 ? list : [""];
+    })();
 
     container.innerHTML = `
       <!-- ヘッダー＆年度切替 -->
@@ -1944,6 +1969,14 @@
             </div>
           </div>
 
+          <!-- 業種別自動出し分け：小売店・農産物直売所は専用管理ページを表示、他業種は既存画面を維持 -->
+          ${isRetailMode ? window.GoenRetailAnnualPlan.renderRetailSetupSections({
+            profile,
+            state,
+            plans,
+            snsUrlList: retailSnsUrlList,
+            buildQuarterGroups
+          }) : `
           <!-- URL登録＆ワンクリックAI提案パネル（細かい入力欄は任意の折りたたみへ格納） -->
           ${state.profileFormOpen ? (() => {
             const guide = getIndustryGuide(profile.plan_industry);
@@ -2163,6 +2196,7 @@
               }).join("")}
             </div>
           </div>
+          `}
 
           ${state.loading ? `
             <div style="text-align:center;padding:40px 20px;color:#64748b;font-weight:700;">⏳ 年間動画企画を読み込んでいます…</div>
@@ -2339,6 +2373,14 @@
       });
     });
     document.getElementById("ap-btn-save-profile")?.addEventListener("click", handleSaveProfile);
+    if (isRetailMode && window.GoenRetailAnnualPlan) {
+      window.GoenRetailAnnualPlan.bindRetailSetupEvents(container, {
+        state,
+        readProfileForm,
+        renderUI,
+        handleSaveProfile
+      });
+    }
     document.getElementById("ap-start-month-select")?.addEventListener("change", (e) => {
       const m = Number(e.target.value);
       if (Number.isInteger(m) && m >= 1 && m <= 12) {

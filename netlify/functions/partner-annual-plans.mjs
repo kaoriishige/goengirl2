@@ -8,6 +8,13 @@ import {
   generateBecauseMatrixWithOpenAi,
   buildBecauseMatrixPromptBlock
 } from "./lib/because_matrix.mjs";
+import {
+  isRetailIndustry,
+  sanitizeRetailProducts,
+  sanitizeRetailAngles,
+  buildRetailBlueprintPrompt,
+  buildRetailSinglePlanPrompt
+} from "./lib/industry_engines/retail_engine.mjs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
 const ADMIN_COOKIE = "__Secure-goen_admin";
@@ -633,6 +640,10 @@ function isUnconfirmedText(text) {
 }
 
 function hasSufficientStoreInfo(profile = {}, extracted = null) {
+  if (isRetailIndustry(profile.plan_industry) && Array.isArray(profile.retail_products)) {
+    const validRetailProducts = profile.retail_products.filter((p) => p && String(p.name || "").trim());
+    if (validRetailProducts.length > 0) return true;
+  }
   const manualFeatures = String(profile.features || "").trim();
   const manualProducts = String(profile.main_products || "").trim();
   if ((!isUnconfirmedText(manualFeatures) && manualFeatures.length >= 12) || (!isUnconfirmedText(manualProducts) && manualProducts.length >= 6)) {
@@ -989,11 +1000,17 @@ function sanitizeProfile(raw = {}, fallbackName = "") {
   const start_month = Number.isInteger(rawStartMonth) && rawStartMonth >= 1 && rawStartMonth <= 12
     ? rawStartMonth
     : null;
+  const retail_products = sanitizeRetailProducts(raw.retail_products);
+  const retail_angles = Array.isArray(raw.retail_angles) && raw.retail_angles.length > 0
+    ? sanitizeRetailAngles(raw.retail_angles)
+    : (isRetailIndustry(plan_industry) ? sanitizeRetailAngles([]) : []);
   return {
     store_name: String(raw.store_name || fallbackName || "").trim().slice(0, 120),
     plan_industry,
     plan_industry_other,
     start_month,
+    retail_products,
+    retail_angles,
     official_url: sanitizeHttpUrl(raw.official_url),
     google_maps_url: sanitizeHttpUrl(raw.google_maps_url),
     sns_url: snsUrls[0] || "",
@@ -1123,8 +1140,13 @@ async function generateHalfYearBlueprintWithOpenAi(apiKey, profile, year, charac
   ).join("\n");
 
   const becauseBlock = buildBecauseMatrixPromptBlock(profile, null, null);
+  const useRetailEngine = isRetailIndustry(profile.plan_industry) &&
+    Array.isArray(profile.retail_products) &&
+    profile.retail_products.some((p) => p && String(p.name || "").trim());
 
-  const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNSの推薦を獲得し、来店客を増やすための年間戦略を設計するSNSグロース戦略AI**です。
+  const prompt = useRetailEngine
+    ? buildRetailBlueprintPrompt({ profile, year, monthsList, avoidTopics, seasonTable })
+    : `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNSの推薦を獲得し、来店客を増やすための年間戦略を設計するSNSグロース戦略AI**です。
 企画の面白さを競うのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${periodLabel}（毎月4本×${monthCount}ヶ月＝計${expectedCount}本｜${noMappingGuide}）の**完全重複ゼロ・毎月異なる主役＆来店動機の戦略設計図**をJSONのみで出力してください。
 
 【★★★ 絶対厳守ルール（1つでも違反したら即失格） ★★★】
@@ -1269,8 +1291,22 @@ async function generateSinglePlanWithOpenAi(apiKey, profile, year, month, slotIn
     : "";
 
   const becauseSingleBlock = buildBecauseMatrixPromptBlock(profile, slotIndex, month);
+  const useRetailEngine = isRetailIndustry(profile.plan_industry) &&
+    Array.isArray(profile.retail_products) &&
+    profile.retail_products.some((p) => p && String(p.name || "").trim());
 
-  const prompt = `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNS推薦を獲得し、来店客を増やすための戦略を考え続けるSNSグロース戦略AI**です。
+  const prompt = useRetailEngine
+    ? buildRetailSinglePlanPrompt({
+        profile,
+        year,
+        month,
+        slotIndex,
+        characterName: charLabel,
+        assignedTopic,
+        existingTitles,
+        seasonHint
+      })
+    : `あなたは「動画を48本考える作家」ではなく、**店舗ごとにSNS推薦を獲得し、来店客を増やすための戦略を考え続けるSNSグロース戦略AI**です。
 企画の面白さを評価するのではなく、**①SNS推薦獲得（発見タブ・おすすめ・AI検索で届く設計）**と**②来店獲得（店舗に興味を持ち実際の来店行動につながる設計）**の2つだけを目的として、${year}年${month}月・第${slotIndex + 1}本の戦略と14工程動画構成を純粋なJSONのみで設計してください。
 ${becauseSingleBlock}
 
