@@ -47,6 +47,23 @@ const SEEDED_TOKENS = {
         token: "tok_shop_c007_u03df9xmwiz8dc1"
       }
     }
+  },
+  "tok_shop_c007_cxv7w3gmwzzxibk": {
+    shopId: "C007",
+    shop: {
+      info: {
+        id: "C007",
+        name: "のんのん屋",
+        address: "栃木県那須塩原市島方534-3",
+        plan_industry: "農産物直売所",
+        plan_industry_other: "",
+        character: "",
+        characterImg: "",
+        videoStartMonth: "2026-12",
+        status: "契約中",
+        token: "tok_shop_c007_cxv7w3gmwzzxibk"
+      }
+    }
   }
 };
 
@@ -207,15 +224,20 @@ export default async (request) => {
       return json({ ok: false, error: "Invalid shopId" }, 400);
     }
     const store = getTokenStore();
-    if (!token) {
-      try {
-        const shopRef = await store.get(`shop:${shopId}`, { type: "json" }).catch(() => null);
-        if (shopRef?.token) token = String(shopRef.token).trim();
-      } catch (_) {}
-      if (!token) {
-        const seededMatch = Object.entries(SEEDED_TOKENS).find(([, v]) => v.shopId === shopId);
-        if (seededMatch) token = seededMatch[0];
-      }
+    const forceRotate = Boolean(body?.forceRotate);
+
+    // すでにサーバー台帳またはSEEDEDに正規トークンがある場合は絶対に上書きせず、既存トークンを維持する
+    let canonicalToken = "";
+    try {
+      const shopRef = await store.get(`shop:${shopId}`, { type: "json" }).catch(() => null);
+      if (shopRef?.token) canonicalToken = String(shopRef.token).trim();
+    } catch (_) {}
+    if (!canonicalToken) {
+      const seededMatch = Object.entries(SEEDED_TOKENS).find(([, v]) => v.shopId === shopId);
+      if (seededMatch) canonicalToken = seededMatch[0];
+    }
+    if (canonicalToken && !forceRotate) {
+      token = canonicalToken;
     }
     if (!/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) {
       return json({ ok: false, error: "Invalid shopId or token" }, 400);

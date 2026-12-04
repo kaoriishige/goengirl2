@@ -28,6 +28,14 @@ const SEEDED_TOKENS = {
     plan_industry: "農産物直売所",
     plan_industry_other: "",
     character: "ご縁ガール"
+  },
+  "tok_shop_c007_cxv7w3gmwzzxibk": {
+    shopId: "C007",
+    shopName: "のんのん屋",
+    address: "栃木県那須塩原市島方534-3",
+    plan_industry: "農産物直売所",
+    plan_industry_other: "",
+    character: "ご縁ガール"
   }
 };
 

@@ -102,7 +102,7 @@ async function syncPartnerTokenMetadataToServer(shopId, info) {
     const safeCharImg = rawImg.startsWith("data:image/")
       ? `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopId)}`
       : rawImg;
-    await fetch("/.netlify/functions/partner-auth", {
+    const res = await fetch("/.netlify/functions/partner-auth", {
       method: "POST",
       credentials: "same-origin",
       headers,
@@ -118,7 +118,14 @@ async function syncPartnerTokenMetadataToServer(shopId, info) {
         token: info?.token || ""
       })
     });
-  } catch (_) {}
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.ok && data?.token) {
+      return { ok: true, token: String(data.token) };
+    }
+    return { ok: false, error: data?.error || `HTTP ${res.status}` };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || "network_error") };
+  }
 }
 
 function syncCompanyToPartnerDb(company) {
@@ -2515,7 +2522,7 @@ function renderCompanies() {
   }).join("");
 }
 
-function copyPartnerInviteUrl(companyId, copyMode = "message") {
+async function copyPartnerInviteUrl(companyId, copyMode = "message") {
   let partnerDb = {};
   try {
     const raw = localStorage.getItem("goen_girl_partner_db");
@@ -2557,8 +2564,17 @@ function copyPartnerInviteUrl(companyId, copyMode = "message") {
     syncCompanyOverrideToServer(company, true);
   }
 
-  // 別端末（店舗スマホ・PC）からも同じURLでログイン＆業種・キャラ画像自動連携できるようサーバー台帳へ同期
-  syncPartnerTokenMetadataToServer(companyId, shop.info);
+  // サーバー台帳を正本として同期完了を待機（既存正規トークンがあれば必ずそちらを採用し、別PCでも絶対にURLが変わらないようにする）
+  const syncRes = await syncPartnerTokenMetadataToServer(companyId, shop.info);
+  if (syncRes?.ok && syncRes.token) {
+    if (shop.info.token !== syncRes.token) {
+      shop.info.token = syncRes.token;
+      localStorage.setItem("goen_girl_partner_db", JSON.stringify(partnerDb));
+    }
+  } else if (syncRes && !syncRes.ok) {
+    alert(`⚠️ サーバー台帳へのURL登録に失敗しました（${syncRes.error || "通信エラー"}）。通信を確認して再度お試しください。`);
+    return;
+  }
 
   const origin = window.location.origin;
   const path = window.location.pathname.replace(/\/admin\/(index\.html)?$/, '') || '';
