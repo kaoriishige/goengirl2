@@ -1431,6 +1431,71 @@
     5: "作り手の想い・紹介/手土産・ファン化動画（第4枠ローテーション）"
   };
 
+  function getBecauseIndustryCopy(profile) {
+    const ind = String(profile?.plan_industry || "").trim();
+    const other = String(profile?.plan_industry_other || "").trim();
+    const map = {
+      "宿泊施設": {
+        headline: "大手ホテルや画一的な宿ではなく「あえてこの宿が選ばれる」5つの切り口（ビコーズ）",
+        sub: "ここで決めた5つの切り口（第1〜第5優先）と強みが、そのまま年間48本のショート動画企画（遠方旅行者向け＆地元利用向け）の核として自動反映されます。",
+        guide: "まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、大手ホテルや価格比較だけでは伝わらない「この宿固有の5つの切り口（客室・食事・立地・おもてなし・地元利用等）」を作成・優先順位づけしてから、年間48本企画を生成すると予約・来店につながる説得力が劇的に上がります。",
+        competitorLabel: "⚔️ 比較されやすい競合・代替先:",
+        frictionLabel: "🔍 宿泊検討者の不安・他宿へのモヤモヤ（冒頭フック）",
+        evidenceLabel: "🛡️ この宿ならではのビコーズ（選ばれる根拠）"
+      },
+      "農産物直売所": {
+        headline: "大手スーパーではなく「あえてこの直売所が選ばれる」5つの切り口（ビコーズ）",
+        sub: "ここで決めた5つの切り口（第1〜第5優先）と強みが、そのまま年間48本のショート動画企画・キャラクター台本の核として自動反映されます。",
+        guide: "まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、大手スーパーや量販店には真似できない「この直売所固有の5つの切り口（生産者の思い・朝採れの旬・商品づくり・地域の交流等）」を作成・優先順位づけしてから、年間48本企画を生成すると動画の説得力が劇的に上がります。",
+        competitorLabel: "⚔️ 想定される大手競合:",
+        frictionLabel: "🔍 冒頭フック（スーパー等への不満・モヤモヤ）",
+        evidenceLabel: "🛡️ ビコーズ（この直売所固有の根拠）"
+      },
+      "飲食店": {
+        headline: "大手チェーン店ではなく「あえてこのお店が選ばれる」5つの切り口（ビコーズ）",
+        sub: "ここで決めた5つの切り口（第1〜第5優先）と強みが、そのまま年間48本のショート動画企画・キャラクター台本の核として自動反映されます。",
+        guide: "まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、大手チェーン店には真似できない「このお店固有の5つの切り口（看板メニュー・仕込みや素材へのこだわり・居心地・店主の想い等）」を作成・優先順位づけしてから、年間48本企画を生成すると「今週末ここに行きたい！」と思わせる説得力が劇的に上がります。",
+        competitorLabel: "⚔️ 想定される大手競合:",
+        frictionLabel: "🔍 冒頭フック（チェーン店やお店選びのモヤモヤ）",
+        evidenceLabel: "🛡️ ビコーズ（このお店固有の根拠）"
+      },
+      "小売店": {
+        headline: "大手量販店や通販ではなく「あえてこのお店が選ばれる」5つの切り口（ビコーズ）",
+        sub: "ここで決めた5つの切り口（第1〜第5優先）と強みが、そのまま年間48本のショート動画企画・キャラクター台本の核として自動反映されます。",
+        guide: "まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、大手量販店やネット通販には真似できない「このお店固有の5つの切り口（店主の目利き・商品づくり・手土産ストーリー・直接相談等）」を作成・優先順位づけしてから、年間48本企画を生成すると動画の説得力が劇的に上がります。",
+        competitorLabel: "⚔️ 想定される大手競合:",
+        frictionLabel: "🔍 冒頭フック（量販店・通販でのモヤモヤ）",
+        evidenceLabel: "🛡️ ビコーズ（このお店固有の根拠）"
+      },
+      "観光施設": {
+        headline: "定番スポットではなく「あえてこの施設が選ばれる」5つの切り口（ビコーズ）",
+        sub: "ここで決めた5つの切り口（第1〜第5優先）と強みが、そのまま年間48本のショート動画企画・キャラクター台本の核として自動反映されます。",
+        guide: "まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、ありきたりなお出かけ先には真似できない「この施設固有の5つの切り口（ここだけの体験・季節の見どころ・子連れやカップルの安心等）」を作成・優先順位づけしてから、年間48本企画を生成すると保存・来場につながる説得力が劇的に上がります。",
+        competitorLabel: "⚔️ 比較されやすいお出かけ候補:",
+        frictionLabel: "🔍 冒頭フック（休日のお出かけ先選びの悩み）",
+        evidenceLabel: "🛡️ ビコーズ（この施設固有の魅力・根拠）"
+      },
+      "神社仏閣": {
+        headline: "参拝者や地域の人に「あえて訪れたいと思われる」5つの切り口（ビコーズ）",
+        sub: "ここで決めた5つの切り口（第1〜第5優先）と魅力が、そのまま年間48本のショート動画企画・キャラクター案内の核として自動反映されます。",
+        guide: "まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、歴史・ご利益・季節の行事・境内の見どころ・御朱印など「この神社仏閣固有の5つの切り口」を作成・優先順位づけしてから、年間48本企画を生成すると参拝したくなる魅力がしっかり伝わります。",
+        competitorLabel: "🌿 伝えるべき独自性の視点:",
+        frictionLabel: "🔍 冒頭フック（参拝者が求めている癒やし・願い）",
+        evidenceLabel: "🛡️ この神社仏閣ならではの由緒・魅力（根拠）"
+      }
+    };
+    if (map[ind]) return map[ind];
+    const label = other ? `${other}の` : "";
+    return {
+      headline: `大手や他社ではなく「あえて${label}ここが選ばれる」5つの切り口（ビコーズ）`,
+      sub: "ここで決めた5つの切り口（第1〜第5優先）と強みが、そのまま年間48本のショート動画企画・キャラクター台本の核として自動反映されます。",
+      guide: `まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、大手や他社には真似できない「自社固有の5つの切り口」を作成・優先順位づけしてから、年間48本企画を生成すると動画の説得力が劇的に上がります。`,
+      competitorLabel: "⚔️ 想定される大手競合・代替先:",
+      frictionLabel: "🔍 冒頭フック（顧客の不満・モヤモヤ）",
+      evidenceLabel: "🛡️ ビコーズ（自社固有の根拠）"
+    };
+  }
+
   async function handleGenerateBecauseMatrix() {
     if (state.becauseGenerating || state.generating) return;
     let profile = cleanUnconfirmedProfileFields(readProfileForm());
@@ -1570,17 +1635,21 @@
     const matrix = profile?.because_matrix || null;
     const slots = Array.isArray(matrix?.slots) ? matrix.slots : [];
     const hasMatrix = slots.length > 0;
+    const copy = getBecauseIndustryCopy(profile);
+    const indBadge = profile?.plan_industry === "その他" && profile?.plan_industry_other
+      ? profile.plan_industry_other
+      : (profile?.plan_industry || "");
 
     return `
       <div id="ap-because-matrix-panel" style="background:linear-gradient(135deg,#fffbeb,#f0fdfa);border:2px solid ${hasMatrix ? "#0d9488" : "#f59e0b"};border-radius:12px;padding:16px 18px;margin-bottom:18px;box-shadow:0 3px 10px rgba(13,148,136,0.08);">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">👑 選ばれる理由AI 連動</span>
-              <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a;">大手競合ではなく「あえてこのお店が選ばれる」5つの切り口（ビコーズ）</h3>
+              <span style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">👑 選ばれる理由AI 連動${indBadge ? `｜${esc(indBadge)}` : ""}</span>
+              <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a;">${esc(copy.headline)}</h3>
             </div>
             <p style="margin:4px 0 0;font-size:12px;color:#334155;line-height:1.55;">
-              ここで決めた5つの切り口（第1〜第5優先）と強みが、<strong>そのまま年間48本のショート動画企画・キャラクター台本の核として自動反映</strong>されます。
+              ${esc(copy.sub)}
             </p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1600,12 +1669,12 @@
 
         ${!hasMatrix ? `
           <div style="background:#ffffff;border:1.5px dashed #f59e0b;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#78350f;line-height:1.6;">
-            💡 <strong>おすすめ手順：</strong>まず上の <strong>「✨ 選ばれる理由（5つの切り口）をAI自動生成」</strong> を押して、大手競合（スーパー・チェーン店等）には真似できない「このお店固有の5つの切り口」を作成・優先順位づけしてから、年間48本企画を生成すると動画の説得力が劇的に上がります。
+            💡 <strong>おすすめ手順：</strong>${copy.guide}
           </div>
         ` : (state.becauseExpanded ? `
           ${matrix.major_competitor ? `
             <div style="background:#ffffff;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#334155;">
-              <strong style="color:#b45309;">⚔️ 想定される大手競合:</strong> ${esc(matrix.major_competitor)}
+              <strong style="color:#b45309;">${esc(copy.competitorLabel)}</strong> ${esc(matrix.major_competitor)}
               <span style="color:#64748b;">（ここに負ける一般論ではなく、下の5つの切り口を年間48本のショート動画で発信します）</span>
             </div>
           ` : ""}
@@ -1646,7 +1715,7 @@
                         <input id="ap-bm-title-${idx}" class="form-input" value="${esc(s.title)}" style="font-size:12.5px;padding:6px 8px;">
                       </div>
                       <div>
-                        <label style="font-size:11.5px;font-weight:700;color:#334155;">🔍 顧客の洞察（動画冒頭フック：大手競合への不満）</label>
+                        <label style="font-size:11.5px;font-weight:700;color:#334155;">${esc(copy.frictionLabel)}</label>
                         <textarea id="ap-bm-friction-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.friction)}</textarea>
                       </div>
                       <div>
@@ -1658,7 +1727,7 @@
                         <textarea id="ap-bm-outcome-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.outcome)}</textarea>
                       </div>
                       <div>
-                        <label style="font-size:11.5px;font-weight:700;color:#334155;">🛡️ 信頼のビコーズ（なぜなら・この店固有の根拠）</label>
+                        <label style="font-size:11.5px;font-weight:700;color:#334155;">${esc(copy.evidenceLabel)}</label>
                         <textarea id="ap-bm-evidence-${idx}" class="form-textarea" rows="2" style="font-size:12px;">${esc(s.evidence)}</textarea>
                       </div>
                       <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -1670,12 +1739,12 @@
                   ` : `
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;font-size:12px;line-height:1.5;color:#334155;">
                       <div>
-                        <div><strong style="color:#475569;">🔍 冒頭フック（顧客の不満）:</strong> ${esc(s.friction)}</div>
+                        <div><strong style="color:#475569;">${esc(copy.frictionLabel)}:</strong> ${esc(s.friction)}</div>
                         <div style="margin-top:4px;"><strong style="color:#0f766e;">🎯 誰に:</strong> ${esc(s.target)}</div>
                       </div>
                       <div>
                         <div><strong style="color:#0369a1;">🎁 約束する成果:</strong> ${esc(s.outcome)}</div>
-                        <div style="margin-top:4px;"><strong style="color:#b45309;">🛡️ ビコーズ（根拠）:</strong> ${esc(s.evidence)}</div>
+                        <div style="margin-top:4px;"><strong style="color:#b45309;">${esc(copy.evidenceLabel)}:</strong> ${esc(s.evidence)}</div>
                       </div>
                     </div>
                   `}
