@@ -1645,7 +1645,7 @@
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">👑 選ばれる理由AI 連動${indBadge ? `｜${esc(indBadge)}` : ""}</span>
+              <span style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2｜👑 選ばれる理由AI${indBadge ? `（${esc(indBadge)}）` : ""}</span>
               <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a;">${esc(copy.headline)}</h3>
             </div>
             <p style="margin:4px 0 0;font-size:12px;color:#334155;line-height:1.55;">
@@ -1753,7 +1753,7 @@
             }).join("")}
           </div>
           <div style="margin-top:10px;font-size:12px;color:#065f46;font-weight:700;">
-            ✅ 選ばれる理由AI（5つの切り口）連動ON：上の「✨ URLをAI調査して年間48本企画を提案してもらう」または再生成を実行すると、この5つの切り口に沿って年間48本が作られます。
+            ✅ STEP 2 完了：この5つの切り口がそのまま下の「STEP 3：年間48本企画をAI自動生成」に反映されます。
           </div>
         ` : `
           <div style="font-size:12.5px;color:#065f46;font-weight:700;">
@@ -1855,13 +1855,16 @@
             return `
             <div style="background:#ffffff;border:2px solid #0284c7;border-radius:12px;padding:18px;margin-bottom:18px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-                <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0c4a6e;">🌐 URLを入れるだけ｜AIが調査して年間48本のSNS戦略＆企画を提案</h3>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="background:#0284c7;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 1</span>
+                  <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0c4a6e;">🌐 自店のURL（HP・Googleマップ・SNS）を登録する</h3>
+                </div>
                 <span style="font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;">
                   手入力不要・URLだけでOK
                 </span>
               </div>
               <p style="margin:0 0 14px;font-size:12.5px;color:#475569;line-height:1.6;">
-                店舗情報の長文入力は不要です。自店の <strong>公式ホームページ・Googleマップ・SNSのURL</strong> を入れて「開いて確認」し、下のボタンを押すだけで、AIが貴店を調査して <strong>業種専用のSNS戦略に基づく年間48本企画</strong> をそのまま提案します。
+                まずは自店の <strong>公式ホームページ・Googleマップ・SNSのURL</strong> を入力して保存してください。そのあと下の <strong>STEP 2（選ばれる理由AI）→ STEP 3（年間48本企画）</strong> の順にボタンを押すだけで完成します。
               </p>
 
               <!-- URL登録・確認エリア -->
@@ -1939,10 +1942,7 @@
                     ${state.manualDetailsOpen ? "▲ 詳細補足欄を閉じる" : "⚙️ 店舗情報を手動で補足・確認したい場合（任意）"}
                   </button>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="ap-btn-save-profile" class="btn btn-secondary btn-sm" style="font-weight:700;">💾 URLを保存</button>
-                    <button type="button" id="ap-btn-generate" class="btn btn-primary" ${state.generating || state.lookingUpUrls ? "disabled" : ""} style="background:linear-gradient(135deg,#0284c7,#1d4ed8);border:none;font-weight:800;padding:11px 22px;font-size:14px;">
-                      ${state.generating ? `⏳ ${esc(state.generatingProgress || "AIがURL調査＆年間48本を提案中…")}` : (plans.length === 48 ? "🔄 最新URL調査＆SNS戦略で未確認企画を再提案" : `✨ URLをAI調査して年間48本企画を提案してもらう`)}
-                    </button>
+                    <button type="button" id="ap-btn-save-profile" class="btn btn-primary btn-sm" style="background:#0284c7;border:none;font-weight:800;padding:8px 16px;">💾 STEP 1：URLを保存する</button>
                   </div>
                 </div>
               </div>
@@ -2004,15 +2004,27 @@
               ` : ""}
             </div>
           `;
-          })() : `
-            <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
-              <button type="button" id="ap-btn-generate" class="btn btn-secondary btn-sm" ${state.generating ? "disabled" : ""} style="font-weight:700;">
-                ${state.generating ? "⏳ AI生成中…" : "🔄 未確認企画のみAI再生成（編集済み保護）"}
-              </button>
-            </div>
-          `}
+          })() : ``}
 
           ${renderBecauseMatrixPanel(profile)}
+
+          <!-- STEP 3：確定した5つの切り口で年間48本企画をAI自動生成する実行パネル -->
+          <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:2px solid #0284c7;border-radius:12px;padding:16px 18px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
+                <strong style="font-size:15px;color:#0c4a6e;">🎬 年間48本ショート動画企画をAI自動生成する</strong>
+              </div>
+              <div style="font-size:12px;color:#334155;line-height:1.5;">
+                ${Array.isArray(profile?.because_matrix?.slots) && profile.because_matrix.slots.length > 0
+                  ? "✅ STEP 2の「選ばれる理由（5つの切り口）」がセット済みです！ボタンを押すと48本すべてに反映されます。"
+                  : "※ STEP 2で「選ばれる理由（5つの切り口）」を先に作ってから押すと、より選ばれる企画になります（そのまま押しても生成できます）。"}
+              </div>
+            </div>
+            <button type="button" id="ap-btn-generate" class="btn btn-primary" ${state.generating || state.lookingUpUrls || state.becauseGenerating ? "disabled" : ""} style="background:linear-gradient(135deg,#0284c7,#1d4ed8);border:none;font-weight:800;padding:12px 24px;font-size:14px;box-shadow:0 4px 12px rgba(2,132,199,0.25);">
+              ${state.generating ? `⏳ ${esc(state.generatingProgress || "AIが年間48本を提案中…")}` : (plans.length === 48 ? "🔄 最新の5つの切り口で未確認企画を再提案" : "✨ STEP 3：この5つの切り口で年間48本企画をAI自動生成")}
+            </button>
+          </div>
 
           ${state.loading ? `
             <div style="text-align:center;padding:40px 20px;color:#64748b;font-weight:700;">⏳ 年間動画企画を読み込んでいます…</div>
