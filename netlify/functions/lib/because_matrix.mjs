@@ -75,6 +75,180 @@ function extractResponseText(data) {
   return "";
 }
 
+function decodeXmlEntities(str) {
+  return String(str || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function searchBingRssQuick(query) {
+  const url = `https://www.bing.com/search?format=rss&mkt=ja-JP&setlang=ja&q=${encodeURIComponent(query)}`;
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(5500),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "ja,en-US;q=0.9"
+      }
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = [];
+    for (const match of xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)) {
+      const b = match[1];
+      const title = decodeXmlEntities((b.match(/<title>([\s\S]*?)<\/title>/i) || [])[1]);
+      const link = decodeXmlEntities((b.match(/<link>([\s\S]*?)<\/link>/i) || [])[1]);
+      const snippet = decodeXmlEntities((b.match(/<description>([\s\S]*?)<\/description>/i) || [])[1]);
+      if (title && link && !/login\.gov|accounts\.google|\/login/i.test(link)) {
+        items.push({ title, url: link, snippet });
+      }
+    }
+    return items;
+  } catch (_) {
+    return [];
+  }
+}
+
+async function searchYahooQuick(query) {
+  const url = `https://search.yahoo.co.jp/search?p=${encodeURIComponent(query)}&ei=UTF-8`;
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(5500),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "ja-JP,ja;q=0.9"
+      }
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const items = [];
+    const blocks = html.split(/class="sw-CardBase/i).slice(1, 10);
+    for (const b of blocks) {
+      const hrefMatch = b.match(/href="(https?:\/\/[^"]+)"/i);
+      const titleMatch = b.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
+      const descMatch = b.match(/class="[^"]*sw-Card__summary[^"]*"[^>]*>([\s\S]*?)<\/p>/i)
+        || b.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
+      const link = hrefMatch ? decodeXmlEntities(hrefMatch[1]) : "";
+      const title = titleMatch ? decodeXmlEntities(titleMatch[1]) : "";
+      const snippet = descMatch ? decodeXmlEntities(descMatch[1]) : "";
+      if (title && link && !link.includes("yahoo.co.jp/search") && !/login\.gov|\/login/i.test(link)) {
+        items.push({ title, url: link, snippet });
+      }
+    }
+    return items;
+  } catch (_) {
+    return [];
+  }
+}
+
+async function fetchPublicPageTextQuick(targetUrl) {
+  if (!targetUrl || !targetUrl.startsWith("https://")) return "";
+  if (/instagram\.com|facebook\.com|x\.com|twitter\.com|google\.com\/maps|maps\.app\.goo\.gl|login\.gov/i.test(targetUrl)) return "";
+  try {
+    const res = await fetch(targetUrl, {
+      signal: AbortSignal.timeout(5000),
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "ja,en;q=0.8"
+      }
+    });
+    if (!res.ok) return "";
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (!ct.includes("text/html") && !ct.includes("text/plain")) return "";
+    const html = (await res.text()).slice(0, 200_000);
+    return decodeXmlEntities(
+      html
+        .replace(/<(script|style|noscript|nav|header|footer|svg|iframe)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+    ).slice(0, 900);
+  } catch (_) {
+    return "";
+  }
+}
+
+// 店舗名・住所・InstagramアカウントID等からWeb上の公開情報を横断収集する
+export async function fetchWebEvidenceForStore(profile) {
+  const storeName = String(profile?.store_name || "").trim();
+  const address = String(profile?.address || "").trim();
+  const shortAddr = address.replace(/[0-9０-９\-－丁目番地号].*$/, "").trim();
+  const snsList = Array.isArray(profile?.sns_urls) && profile.sns_urls.length > 0
+    ? profile.sns_urls
+    : (profile?.sns_url ? [profile.sns_url] : []);
+
+  const snsHandles = snsList.map((u) => {
+    try {
+      const parsed = new URL(u);
+      const seg = parsed.pathname.split("/").filter(Boolean)[0] || "";
+      return seg.replace(/^@/, "");
+    } catch (_) {
+      return "";
+    }
+  }).filter((h) => h && !/^(p|reel|stories|explore|accounts|login|watch|channel|home)$/i.test(h));
+
+  if (!storeName && snsHandles.length === 0) return { text: "", sources: [] };
+
+  const q1 = shortAddr ? `${storeName} ${shortAddr}` : storeName;
+  const q2 = shortAddr ? `${storeName} ${shortAddr} 口コミ 特徴` : `${storeName} 口コミ 特徴`;
+  const q3 = snsHandles.length > 0 ? `${storeName} ${snsHandles[0]}` : `${storeName} Instagram`;
+
+  const [y1, b1, b2, b3] = await Promise.all([
+    searchYahooQuick(q1),
+    searchBingRssQuick(q1),
+    searchBingRssQuick(q2),
+    searchBingRssQuick(q3)
+  ]);
+
+  const nameToken = storeName.replace(/株式会社|有限会社|合同会社|\s+/g, "").slice(0, 6);
+  const seen = new Set();
+  const merged = [];
+
+  for (const item of [...y1, ...b1, ...b2, ...b3]) {
+    if (!item.url || seen.has(item.url)) continue;
+    const combined = `${item.title} ${item.snippet}`;
+    const relevant = (nameToken && combined.includes(nameToken))
+      || (snsHandles.length > 0 && combined.toLowerCase().includes(snsHandles[0].toLowerCase()));
+    if (relevant) {
+      seen.add(item.url);
+      merged.push(item);
+      if (merged.length >= 8) break;
+    }
+  }
+
+  // 公式HPまたは上位の紹介記事（最大2件）の本文も取得
+  const pageUrls = [];
+  if (profile?.official_url) pageUrls.push(profile.official_url);
+  for (const m of merged) {
+    if (pageUrls.length >= 2) break;
+    if (!pageUrls.includes(m.url) && !/instagram\.com|facebook\.com|x\.com|twitter\.com|map\.yahoo/i.test(m.url)) {
+      pageUrls.push(m.url);
+    }
+  }
+
+  const excerpts = await Promise.all(pageUrls.map(async (u) => ({ url: u, text: await fetchPublicPageTextQuick(u) })));
+
+  const snippetBlock = merged
+    .map((m, i) => `[${i + 1}] ${m.title}\nURL: ${m.url}\n概要: ${m.snippet}`)
+    .join("\n\n");
+  const pageBlock = excerpts
+    .filter((e) => e.text)
+    .map((e) => `【Webページ抜粋: ${e.url}】\n${e.text}`)
+    .join("\n\n");
+
+  const combinedText = [snippetBlock, pageBlock].filter(Boolean).join("\n\n").slice(0, 3200);
+  return {
+    text: combinedText,
+    sources: merged.slice(0, 6).map((m) => ({ title: m.title, url: m.url }))
+  };
+}
+
 export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName = "gpt-6.1-terra", usageCtx = null) {
   const industryLabel = profile.plan_industry === "その他" && profile.plan_industry_other
     ? `その他（${profile.plan_industry_other}）`
@@ -84,6 +258,12 @@ export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName
   const snsUrlsText = Array.isArray(profile.sns_urls) && profile.sns_urls.length > 0
     ? profile.sns_urls.join(" / ")
     : (profile.sns_url || "未登録");
+
+  // Instagramのみ・特徴未入力でも確実に実在情報を拾うため、Web上の公開データを横断調査
+  const webEvidence = await fetchWebEvidenceForStore(profile);
+  const webEvidenceBlock = webEvidence.text
+    ? `\n【★★★ Web横断調査で自動取得した実在データ（ニュース記事・マップ・SNS・紹介記事等） ★★★】\n${webEvidence.text}\n`
+    : "";
 
   const prompt = `あなたは書籍『顧客を買う気にさせる ビコーズ・フレームワーク』の専門マーケティング戦略家であり、地域店舗のショート動画SNS戦略のトップコンサルタントです。
 下記の【確定済み店舗情報】をもとに、**「大手競合（スーパー・量販店・大手チェーン・大型ホテル等）ではなく、あえてこのお店を選びたくなる5つの切り口（第1〜第5優先）」**を純粋なJSONのみで設計してください。
@@ -120,9 +300,12 @@ export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName
 - 季節・イベント: ${profile.seasonal_events || "未入力"}
 ${customStrat.unique_strengths ? `- 既存調査の独自強み: ${customStrat.unique_strengths}` : ""}
 ${customStrat.review_praise_points ? `- 口コミで評価されている点: ${customStrat.review_praise_points}` : ""}
+${webEvidenceBlock}
 
 【出力JSONスキーマ（純粋なJSONのみ・slotsは必ずちょうど5件）】
 {
+  "extracted_features": "Web横断調査と店舗情報から分かった、このお店の特徴・強み・雰囲気の簡潔なまとめ（120〜260文字）",
+  "extracted_main_products": "Web横断調査と店舗情報から分かった、主な取扱商品・メニュー・サービス（読点区切り・60〜180文字）",
   "major_competitor": "この店舗にとっての最大の大手競合・代替手段（例：大手スーパーや食品量販店 等）",
   "unique_strengths": [
     "大手競合には真似できない、この店舗固有の強み（ビコーズの種）1",
@@ -200,6 +383,8 @@ ${customStrat.review_praise_points ? `- 口コミで評価されている点: ${
     throw new Error("選ばれる理由AI（5つの切り口）のJSON解析に失敗しました。");
   }
   const parsed = JSON.parse(match[0]);
+  let extractedFeatures = String(parsed.extracted_features || "").trim().slice(0, 600);
+  let extractedMainProducts = String(parsed.extracted_main_products || "").trim().slice(0, 500);
   let sanitized = sanitizeBecauseMatrix({
     ...parsed,
     updated_at: new Date().toISOString()
@@ -228,6 +413,12 @@ ${customStrat.review_praise_points ? `- 口コミで評価されている点: ${
       const retryMatch = retryText.match(/\{[\s\S]*\}/);
       if (retryMatch) {
         const retryParsed = JSON.parse(retryMatch[0]);
+        if (!extractedFeatures && retryParsed.extracted_features) {
+          extractedFeatures = String(retryParsed.extracted_features).trim().slice(0, 600);
+        }
+        if (!extractedMainProducts && retryParsed.extracted_main_products) {
+          extractedMainProducts = String(retryParsed.extracted_main_products).trim().slice(0, 500);
+        }
         sanitized = sanitizeBecauseMatrix({
           ...retryParsed,
           updated_at: new Date().toISOString()
@@ -239,7 +430,12 @@ ${customStrat.review_praise_points ? `- 口コミで評価されている点: ${
   if (!sanitized || sanitized.slots.length < 5) {
     throw new Error("5つの切り口を十分に生成できませんでした。店舗情報をご確認のうえ再度お試しください。");
   }
-  return sanitized;
+  return {
+    because_matrix: sanitized,
+    extracted_features: extractedFeatures,
+    extracted_main_products: extractedMainProducts,
+    web_sources: webEvidence.sources
+  };
 }
 
 /**

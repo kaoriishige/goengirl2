@@ -1657,6 +1657,7 @@ export default async (request) => {
     }
 
     // 選ばれる理由AI（5つの切り口・ビコーズ）を自動生成して店舗プロファイルへ保存
+    // ※ Instagramのみ・特徴未入力でも、店舗名・住所・SNSアカウントからWeb上の公開情報を横断調査して生成する
     if (action === "generate_because_matrix") {
       const apiKey = process.env.OPENAI_API_KEY;
       if (!apiKey) {
@@ -1667,12 +1668,11 @@ export default async (request) => {
         sanitizeProfile({ ...(savedProfile || {}), ...(body?.profile || {}) }, verified.shopName),
         verified
       );
-      if (!hasSufficientStoreInfo(mergedInput)) {
+      if (!mergedInput.store_name && !mergedInput.official_url && !mergedInput.google_maps_url && !mergedInput.sns_url) {
         return json({
           ok: false,
-          code: "INSUFFICIENT_INFO",
-          error: "お店の業種・取扱商品・特徴が未確認のため、「選ばれる理由（5つの切り口）」の生成を停止しました。先にURLを保存・自動取得するか、詳細補足欄へお店の特徴を2〜3行ご記入ください。"
-        }, 422);
+          error: "店舗名またはURL（公式HP・Googleマップ・SNS）を1つ以上入力してください。"
+        }, 400);
       }
       try {
         const usageCtx = {
@@ -1681,10 +1681,23 @@ export default async (request) => {
           year,
           retryCount: Math.max(0, Number(body?.retry_count || 0))
         };
-        const becauseMatrix = await generateBecauseMatrixWithOpenAi(apiKey, mergedInput, MODEL_STRATEGY, usageCtx);
-        const updatedProfile = { ...mergedInput, because_matrix: becauseMatrix, updated_at: new Date().toISOString() };
+        const genResult = await generateBecauseMatrixWithOpenAi(apiKey, mergedInput, MODEL_STRATEGY, usageCtx);
+        const becauseMatrix = genResult.because_matrix;
+        const updatedProfile = {
+          ...mergedInput,
+          features: mergedInput.features || genResult.extracted_features || "",
+          main_products: mergedInput.main_products || genResult.extracted_main_products || "",
+          because_matrix: becauseMatrix,
+          updated_at: new Date().toISOString()
+        };
         await store.setJSON(profileKey, updatedProfile);
-        return json({ ok: true, shopId, profile: updatedProfile, because_matrix: becauseMatrix }, 200);
+        return json({
+          ok: true,
+          shopId,
+          profile: updatedProfile,
+          because_matrix: becauseMatrix,
+          web_sources: genResult.web_sources || []
+        }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "選ばれる理由AI（5つの切り口）の生成に失敗しました。" }, 502);
       }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T01:50:18.061Z",
+  "updatedAt": "2026-12-04T01:58:25.785Z",
   "note": "Scoped lock update: netlify/functions",
   "protectedDirs": [
     "spot",
@@ -211,7 +211,7 @@
     "netlify/functions/hiroba.mjs": "3e443d27792abaf68264a5f548f6d94876766bb0aae47808ed8cbf613df481dd",
     "netlify/functions/instagram-publish.mjs": "5e854e636531caacc95ffec1fbaa87b376474865da147da721e001b9c90b34fc",
     "netlify/functions/lib/ai-usage-tracker.mjs": "5777e19bde1c791e6466509d7512ef2b7f20fa482767d471ae479df9f9ec935d",
-    "netlify/functions/lib/because_matrix.mjs": "4a1801a89a2de07d13a7b787b85f742d9165f3abe114e57e38e50d0ee287898b",
+    "netlify/functions/lib/because_matrix.mjs": "1382a0678f427d20812bcd83efb32dd6f459211c30315f99841708856276ea50",
     "netlify/functions/lib/sns_engine_v2/allocation_engine.mjs": "435f712abbb94c4e4818624fa5929117767b3788466800ef7367756ec718d0ad",
     "netlify/functions/lib/sns_engine_v2/blueprint_builder.mjs": "eecd044a1efc276985fd791a5dfcb58918aa790fbc51f307ffaa22d2418ba125",
     "netlify/functions/lib/sns_engine_v2/constants.mjs": "aa7869f061b44f40c8190ef1a2092a993810a1755e79777eda131e0137750345",
@@ -240,7 +240,7 @@
     "netlify/functions/lib/sns_strategy/strategy_integrator.mjs": "e5236b27ac50edaa86a4993b2b64bcfe2fe121389ba611d0bdefb6e0298ca414",
     "netlify/functions/line-login.mjs": "d450f0e68c1f8608302fec9ca88c1e2eb7f05e43f8bfdc2f935d5e7d516d0c8f",
     "netlify/functions/member-app.mjs": "b20cc2dba97010b0ac095e56aded6f173761ed8c2ca805d6abd970f1b28fa347",
-    "netlify/functions/partner-annual-plans.mjs": "403df502f79f7f1a07efc2efbf8c5c8d1c1c96e4a288b4ea47ff256b5bd99ef7",
+    "netlify/functions/partner-annual-plans.mjs": "2857a8369a690ea665d6c0264065b317329869645c6cf19913a5c7d06da18b92",
     "netlify/functions/partner-auth.mjs": "53fa74ba559fe780dd1037314ff95be88ec66c7829e834578d012c72fc84a270",
     "netlify/functions/partner-requests.mjs": "ffe4266e86adb719331e55ed65d3bdfe26a0ead70315c5d162cff493f9d64405",
     "netlify/functions/random-background.js": "11f52e6895ff3763801945e6e916fca2b85812cd6826c515b599b779895abdef",
