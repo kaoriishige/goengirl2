@@ -1756,6 +1756,18 @@ export default async (request) => {
       }
     }
 
+    if (action === "clear_plan") {
+      if (body?.confirm !== true) {
+        return json({ ok: false, error: "削除確認フラグ（confirm: true）が必要です。" }, 400);
+      }
+      try {
+        await store.delete(planKey);
+        return json({ ok: true, shopId, year, cleared: true }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "年間企画の削除に失敗しました。" }, 500);
+      }
+    }
+
     // 選ばれる理由AI（5つの切り口・ビコーズ）を自動生成して店舗プロファイルへ保存
     // ※ Instagramのみ・特徴未入力でも、店舗名・住所・SNSアカウントからWeb上の公開情報を横断調査して生成する
     if (action === "generate_because_matrix") {
