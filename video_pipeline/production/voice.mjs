@@ -3,6 +3,7 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {wavDuration} from '../omni_flash/core.mjs';
 import {synthesizeElevenLabsLine,getElevenLabsApiKey,loadVoiceRegistry} from './elevenlabs.mjs';
+import {synthesizeMinimaxVoiceLine,getFalApiKey,resolveMinimaxVoiceConfig} from './minimax_voice.mjs';
 export const ROOT=path.resolve(import.meta.dirname,'../..');
 export function localVoiceUrl(value=process.env.VOICEVOX_API_URL||'http://127.0.0.1:50021'){
  const url=new URL(value);if(url.protocol!=='http:'||!['127.0.0.1','localhost','[::1]'].includes(url.hostname))throw Error('VOICEVOX Engineは同じPCのループバックアドレスを指定してください');return url;
@@ -28,6 +29,30 @@ export async function synthesizeLine({text,character,catalog,base,fetcher=fetch}
 }
 export async function createAudioEngine({audioEngine='voicevox',enginePath,apiKey,fetcher=fetch,directory}={}){
  const mode=String(audioEngine||'voicevox').toLowerCase();
+ if(mode==='minimax'){
+  const falKey=getFalApiKey(apiKey);
+  const registry=loadVoiceRegistry();
+  let fallbackVoicevox=null;
+  return {
+   engineName:'MINIMAX_2_8_HD',
+   info:{engine:'MINIMAX_2_8_HD',version:'fal-ai/minimax/speech-2.8-hd',activeCharacters:Object.keys(registry.voices||{}).filter(id=>Boolean(resolveMinimaxVoiceConfig(id,registry)))},
+   base:null,
+   async synthesize({text,character,sceneIndex,lineIndex}){
+    const cfg=resolveMinimaxVoiceConfig(character.id,registry);
+    if(cfg){
+     const mp3File=directory&&sceneIndex!==undefined&&lineIndex!==undefined?path.join(directory,`line-${sceneIndex}-${lineIndex}.mp3`):undefined;
+     return synthesizeMinimaxVoiceLine({text,character,characterId:character.id,outputMp3Path:mp3File,apiKey:falKey,fetcher,registry});
+    }
+    // 未定キャラクター（狩野みるく以外）が共演に含まれた場合はVOICEVOXへ安全フォールバック
+    if(!fallbackVoicevox){
+     const eng=await ensureVoicevox({enginePath,fetcher});
+     const cat=await speakerCatalog(eng.base,fetcher);
+     fallbackVoicevox={base:eng.base,catalog:cat};
+    }
+    return synthesizeLine({text,character,catalog:fallbackVoicevox.catalog,base:fallbackVoicevox.base,fetcher});
+   }
+  };
+ }
  if(mode==='elevenlabs'){
   const key=getElevenLabsApiKey(apiKey);
   const registry=loadVoiceRegistry();

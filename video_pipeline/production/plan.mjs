@@ -36,8 +36,8 @@ export function planProduction(record){
  const hashtags=[...new Set((record.hashtags||['#ご縁ガール','#'+record.name.replace(/\s+/g,''),'#店舗紹介',...characters.map(c=>'#'+c.name)]).map(t=>'#'+String(t).replace(/[#＃\s]/g,'')))];
  const bgm=path.resolve(ROOT,record.bgmPath||'assets/bgm_default.mp3');if(!fs.existsSync(bgm))throw Error('BGMファイルがありません');
  const audioEngine=record.audioEngine?String(record.audioEngine).toLowerCase():undefined;
- if(audioEngine&&!['voicevox','elevenlabs'].includes(audioEngine))throw Error('不明な音声エンジン: '+audioEngine);
- const useVoicevoxLipSync=model==='minimax'&&audioEngine!=='elevenlabs'&&!characters.some(c=>c.id.startsWith('custom-')||!['karino-milk','moo-chan'].includes(c.id));
+ if(audioEngine&&!['voicevox','elevenlabs','minimax'].includes(audioEngine))throw Error('不明な音声エンジン: '+audioEngine);
+ const useVoicevoxLipSync=model==='minimax'&&audioEngine!=='elevenlabs'&&audioEngine!=='minimax'&&!characters.some(c=>c.id.startsWith('custom-')||!['karino-milk','moo-chan'].includes(c.id));
  const nativeAudio=model==='seedance'&&record.nativeAudio!==false;
  return {version:1,...(useVoicevoxLipSync?{lipSync:'voicevox-phoneme',lipSyncVersion:2}:{}),...(nativeAudio?{nativeAudio:true}:{}),...(audioEngine?{audioEngine}:{}),...(record.campaignId?{campaignId:String(record.campaignId)}:{}),...(record.edition?{edition:String(record.edition)}:{}),name:record.name,photos,characters,model,scenes,hook:String(record.hook||record.name+'で見つけるご縁'),hookSeconds:2,bgm,caption,hashtags,totalSceneSeconds:scenes.reduce((sum,s)=>sum+s.duration,0)};
 }
