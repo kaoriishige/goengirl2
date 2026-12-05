@@ -174,16 +174,23 @@ function getIndustrySnsStrategy(planIndustry, planIndustryOther = "") {
   return { industry_label: label, ...base };
 }
 
-function getTokenStore() {
-  const production = process.env.CONTEXT === "production";
-  return production
+function isProductionEnv(request = null) {
+  const host = (() => {
+    try { return new URL(request?.url || "").hostname; } catch (_) { return ""; }
+  })();
+  const isPreview = process.env.CONTEXT === "deploy-preview" || process.env.CONTEXT === "branch-deploy";
+  const isProdHost = host === "goengirl.com" || host === "www.goengirl.com" || process.env.CONTEXT === "production";
+  return isProdHost || !isPreview;
+}
+
+function getTokenStore(request = null) {
+  return isProductionEnv(request)
     ? getStore({ name: "goen-partner-tokens-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-partner-tokens-preview-v1", consistency: "strong" });
 }
 
-function getAnnualPlanStore() {
-  const production = process.env.CONTEXT === "production";
-  return production
+function getAnnualPlanStore(request = null) {
+  return isProductionEnv(request)
     ? getStore({ name: "goen-partner-annual-plans-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-partner-annual-plans-preview-v1", consistency: "strong" });
 }
@@ -252,10 +259,9 @@ function mapCategoryToPlanIndustry(rawCat) {
   return "その他";
 }
 
-async function lookupStoreOverrideMeta(shopId) {
+async function lookupStoreOverrideMeta(shopId, request = null) {
   try {
-    const production = process.env.CONTEXT === "production";
-    const wpStore = production
+    const wpStore = isProductionEnv(request)
       ? getStore({ name: "goen-store-wallpapers-v1", consistency: "strong" })
       : getDeployStore({ name: "goen-store-wallpapers-preview-v1", consistency: "strong" });
     const raw = await wpStore.get("overrides/stores.json", { type: "text" }).catch(() => null);
@@ -1675,7 +1681,7 @@ export default async (request) => {
 
   const shopId = verified.shopId;
   const year = sanitizeYear(url.searchParams.get("year") || body?.year);
-  const store = getAnnualPlanStore();
+  const store = getAnnualPlanStore(request);
   const planKey = `plan:${shopId}:${year}`;
   const profileKey = `profile:${shopId}`;
 
