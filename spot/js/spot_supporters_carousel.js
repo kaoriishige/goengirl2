@@ -225,21 +225,24 @@
           <p class="spot-supporters-sub">👈 横にスクロールしてご覧ください 👉</p>
         </div>
         <div class="spot-supporters-track">
-          ${stores.map((s) => `
+          ${stores.map((s) => {
+            const displayName = String(s.name || "").endsWith("様") ? s.name : `${s.name}様`;
+            return `
             <article class="spot-supporter-card">
               <div class="spot-supporter-img-wrap">
                 <img
                   class="spot-supporter-img"
                   src="${esc(s.image)}"
-                  alt="${esc(s.name)} キャラクター画像"
+                  alt="${esc(displayName)} キャラクター画像"
                   loading="lazy"
                   onerror="this.onerror=null;this.src='../assets/karino-milk.png';"
                 >
               </div>
-              <div class="spot-supporter-name">${esc(s.name)}</div>
-              <p class="spot-supporter-msg">${esc(s.name)}は、ご縁ガールプロジェクトを応援しています。</p>
+              <div class="spot-supporter-name">${esc(displayName)}</div>
+              <p class="spot-supporter-msg">${esc(displayName)}は、ご縁ガールプロジェクトを応援しています。</p>
             </article>
-          `).join("")}
+          `;
+          }).join("")}
         </div>
       </div>
     `;
