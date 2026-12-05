@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T02:48:17.923Z",
-  "note": "Scoped lock update: netlify/functions",
+  "updatedAt": "2026-12-05T03:45:17.182Z",
+  "note": "Scoped lock update: netlify/functions,admin,spot",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 262,
+  "fileCount": 264,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -45,6 +45,7 @@
     "admin/js/municipality_character_manager.js": "579b93f0f0ca15cb1ec0884c8e3c8d48278bc02576f1c66c05cbe3ad17e1bda0",
     "admin/js/panel_design_studio.js": "f41e1c0c3105a1bce3c02f72dbe0fc9362c62e641a92ffc1203dfe29d8dc9a42",
     "admin/js/pipeline_15steps_manager.js": "8ea203179f3cca1abecb6f6dd4f54795769edbe68522e2e0bfc0c42bad2f289c",
+    "admin/js/production_photo_safety.js": "5040ea48b9851a831e7af4f811e003f6be4987b74dd64fd93f3ee04a42c49f20",
     "admin/js/spot_photo_view.js": "4eb6454c7e69a0efc626554e84434021c80e6d8bf2cd8a51f3a827d2317bc092",
     "admin/js/video_constants.js": "eb6f0f0cedb84cda3580a78363d5bdc47410b314f6c400b013dd7205d2e85e17",
     "admin/js/video_manager.js": "ff954e9fcdfcde5e9ed0ffb3022284993688377bc226b99f3ef088fda7ff5ad8",
@@ -55,7 +56,7 @@
     "admin/manual-video.html": "1f095e4b00e82f3e39d811a3472ec99a2e1cf2b873e65b71af70ce632374c51c",
     "admin/manual-video.js": "786d10b22e44cde02562acb31136f3c9706b17f223cc0230531426763b47a2b0",
     "admin/production.css": "67ae41e734832af184b1f574b714a1724501af340b1c99a3a64e3ce4de5a6be5",
-    "admin/production.html": "eb24e7800c7e8043912e6f1f8ee85f31e6cc6d4cde1180f6292077b532c98b66",
+    "admin/production.html": "3161255b50059e7e4a80f33aef5ea72d16c82761a13f24dcf5b3540a9b6bae3e",
     "admin/production.js": "62cb7b3ffb495098313b47114c33a09e7dfe24e61dd04f30ab6aab68caef4686",
     "admin/vrm-studio.html": "67bf7e151952c11a063fb2601df304947138cbe7a2ff91be7166901be070cc46",
     "admin/vrm-studio.js": "4252264279cfa990eb8bd49441018c175a2456876e9c52601a467c76baae3aa8",
@@ -204,6 +205,7 @@
     "netlify/edge-functions/goen-map.mjs": "1524c1f8912c03879df11b77954c26828a54ee2de27ad2991d13b1264fdb1f7b",
     "netlify/edge-functions/production-control.mjs": "cb21eff6e52a2bf8db97df583d6d7dd6f25bceb870f52a1e7cdaddd90fcdb882",
     "netlify/edge-functions/spot-media.mjs": "5e32d646d5f060cac686b2f3c70623242604db5b912c667b919bf58eac18ce98",
+    "netlify/functions/admin-photo-safety-check.mjs": "6eec3865c349a23fc2f71213e228630ef0d2796b4f8e86c9f72df34eb781fb9a",
     "netlify/functions/alarm-voices.mjs": "878c0bbc5c0c2cfbe6de9eedfc464e9d2fb8db7855d9b88d434328bff8891f0d",
     "netlify/functions/coupons.mjs": "aa79f43357cce10f85afba077df7ffef6c340aa21fe2b9fb8ea977d31a6b3359",
     "netlify/functions/elevenlabs-voice.mjs": "5aaee6ee08eba5d44f4922c75fc8207bf0cefa24a1de75d886a9db9ae1e9d50e",
@@ -266,7 +268,7 @@
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
     "partner/partner.js": "fb98def6cc48f41c934f03edb141c4f8152a6fd94dc28ced671796fc1ae52c68",
-    "spot/index.html": "4c80f25af9c494e5f9d8f81cb59faf3193b148aeac3c9f9171a7d27d88a984f8",
+    "spot/index.html": "cb1dbb06abbef8ca44cb6a29e4b47fd1fe94563bb0b1f1da76e69a63b3773937",
     "spot/js/spot_coupon_link.js": "ad35b02070b51ad375eafeab02a78c8af4ad2f16fd527081a104c46969475182",
     "spot/js/spot_supporters_carousel.js": "e8a232b25ce9649b92df09e94f93bb41255fad3711c7df0b2fc942da13c0ca1d",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",
