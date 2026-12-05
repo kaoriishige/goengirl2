@@ -63,7 +63,7 @@
     becauseError: "",
     becauseEditingIdx: null,
     becauseExpanded: true,
-    retailUrlsOpen: false,
+    retailUrlsOpen: true,
     error: ""
   };
 

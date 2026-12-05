@@ -181,14 +181,17 @@
           </div>
         </div>
         <button type="button" id="ap-btn-toggle-retail-urls" class="btn btn-secondary btn-sm" style="font-weight:700;white-space:nowrap;">
-          ${state.retailUrlsOpen ? "▲ URL設定をたたむ" : "🔗 店舗URL・SNS設定（任意）"}
+          ${state.retailUrlsOpen ? "▲ URL設定をたたむ" : "▼ URL設定を開く"}
         </button>
       </div>
 
-      <!-- 任意：店舗URL・Instagram共同投稿アカウント（折りたたみ） -->
+      <!-- STEP 1：公式ホームページ・Googleマップ・SNS URL・Instagram共同投稿アカウント（初期表示で展開） -->
       ${state.retailUrlsOpen ? `
-        <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:14px 16px;margin-bottom:16px;box-sizing:border-box;">
-          <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:10px;">🔗 店舗URL・Instagram共同投稿アカウント（任意）</div>
+        <div style="background:#ffffff;border:2px solid #0284c7;border-radius:12px;padding:16px;margin-bottom:16px;box-sizing:border-box;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <span style="background:#0284c7;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 1</span>
+            <strong style="font-size:15px;color:#0c4a6e;">🌐 公式ホームページ・Googleマップ・SNS URLを登録する</strong>
+          </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;">
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" style="font-weight:700;">店舗名</label>
@@ -238,12 +241,12 @@
         </div>
       ` : ""}
 
-      <!-- STEP 1：SNS動画の制作商品を登録する（複数登録可・目安明記） -->
+      <!-- STEP 2：SNS動画の制作商品を登録する（複数登録可・目安明記） -->
       <div style="background:#ffffff;border:2px solid #059669;border-radius:12px;padding:16px;margin-bottom:16px;box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div style="flex:1;min-width:min(100%,220px);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#059669;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 1</span>
+              <span style="background:#059669;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2</span>
               <strong style="font-size:15px;color:#065f46;">📦 動画にしたい商品を登録する（複数登録可）</strong>
               <span style="font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">現在 ${namedProducts.length}商品登録</span>
             </div>
@@ -344,18 +347,18 @@
         </div>
       </div>
 
-      <!-- STEP 2：月を選んで「4本」を作成する（1ヶ月単位・約10秒） -->
+      <!-- STEP 3：月を選んで「4本」を作成する（1ヶ月単位・約10秒） -->
       <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:2px solid #0284c7;border-radius:12px;padding:16px;margin-bottom:18px;box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div style="flex:1;min-width:min(100%,240px);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2</span>
+              <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
               <strong style="font-size:15px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本・約10秒）</strong>
             </div>
             <div style="font-size:12px;color:#334155;line-height:1.55;">
               ${namedProducts.length > 0
                 ? `✅ 登録された <strong>${namedProducts.length}商品</strong> から、まずはスタート月の<strong>「4本を作成」</strong>を押してください。AIが切り口を自動で変え、他月とも被らない企画を作成します。`
-                : "⚠️ まず上の <strong>STEP 1</strong> で動画にしたい商品（おすすめ4〜6商品）を登録してからボタンを押してください。"}
+                : "⚠️ まず上の <strong>STEP 2</strong> で動画にしたい商品（おすすめ4〜6商品）を登録してからボタンを押してください。"}
             </div>
           </div>
           <div style="background:#fff;border:1.5px solid #0284c7;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -386,7 +389,7 @@
                   <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${isDone ? "#dcfce7" : "#f1f5f9"};color:${isDone ? "#166534" : "#475569"};">${count}/4本</span>
                 </div>
                 <div style="font-size:11px;color:#334155;line-height:1.4;overflow-wrap:anywhere;">
-                  <strong>対象：</strong>${targetProdNames.length > 0 ? esc(targetProdNames.join("・")) : "<span style='color:#94a3b8;'>STEP 1で登録</span>"}
+                  <strong>対象：</strong>${targetProdNames.length > 0 ? esc(targetProdNames.join("・")) : "<span style='color:#94a3b8;'>STEP 2で登録</span>"}
                 </div>
                 <button type="button" class="btn btn-primary btn-sm ap-btn-generate-month" data-month="${m}" ${state.generating || state.lookingUpUrls ? "disabled" : ""} style="width:100%;background:${isDone ? "#0f766e" : "linear-gradient(135deg,#0284c7,#1d4ed8)"};border:none;font-weight:800;padding:8px 8px;font-size:12px;">
                   ${isDone ? `🔄 ${m}月の未確認を再提案` : `✨ ${m}月の4本を作成`}
