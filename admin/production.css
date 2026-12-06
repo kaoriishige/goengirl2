@@ -1,7 +1,438 @@
-*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#20314c;font:16px system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:28px}header{margin-bottom:22px}h1{font-size:28px}h2{font-size:20px;margin-top:0}h3{font-size:17px}a{color:#165ac0}section{padding:24px;background:#fff;border:1px solid #dde5f0;border-radius:14px;min-width:0}.columns{display:grid;grid-template-columns:1.1fr 1fr;gap:24px}.row{display:flex;gap:16px}.row>*{flex:1}label{display:block;margin:14px 0;font-weight:600}input:not([type=checkbox]),textarea,select{display:block;width:100%;border:1px solid #bcc9d9;border-radius:8px;padding:10px;margin-top:6px;font:inherit;background:white}fieldset{border:1px solid #d5dfeb;border-radius:8px}fieldset label{display:inline-block;margin:6px 16px 6px 0}button,.download{border:1px solid #a5b8cf;border-radius:8px;background:#f7faff;color:#19395d;padding:10px 14px;font:inherit;cursor:pointer;margin:5px 6px 5px 0;text-decoration:none;display:inline-block}.primary{background:#1558b7;color:white;border-color:#1558b7}button:disabled{opacity:.5;cursor:not-allowed}.error{background:#fff0f0;color:#912e35;padding:14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.hint{color:#5c6b81;font-size:14px}.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.photo{margin:0;padding:8px;border:1px solid #d8e2ed;border-radius:8px;font-size:13px}.photo img{width:100%;height:150px;object-fit:cover}.scene{border:1px solid #d8e2ed;border-radius:10px;padding:16px;margin:18px 0}.scene h3{margin-top:0}.scene textarea{font-size:15px}.job-list{max-height:210px;overflow:auto;display:grid;gap:5px;margin:14px 0}.job-list button{text-align:left;margin:0}.job-list .selected{background:#e7f0ff;border-color:#2771cc}.status{background:#edf3fb;padding:12px;border-radius:8px}.preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.preview img{width:100%;max-height:300px;object-fit:contain}video{width:100%;max-height:650px;background:#111;border-radius:8px;margin-top:14px}.approval{padding:12px;border:1px solid #d8e2ed;border-radius:8px;margin-top:12px}#connection{padding:12px;background:#eaf0f9;border-radius:8px}.metric{font-size:14px;line-height:1.8}pre{white-space:pre-wrap}@media(max-width:900px){.columns{grid-template-columns:1fr}main{padding:14px}.row{display:block}}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+a { color: #0284c7; text-decoration: none; }
+a:hover { text-decoration: underline; }
 
-.stage-reviews{border:2px solid #3768ad;border-radius:12px;padding:14px;margin:18px 0}.stage-review{border-bottom:1px solid #dce4ef;padding:12px 0}.stage-review p{white-space:pre-wrap}.stage-review video{width:100%;max-height:65vh}.stage-review h3{font-size:17px}
+/* ヘッダー */
+.prod-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+.prod-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.prod-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.prod-back-link:hover {
+  background: rgba(255, 255, 255, 0.24);
+  text-decoration: none;
+}
+.prod-header h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.prod-header-sub {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: #dbeafe;
+}
 
-.production-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
-.production-gallery figure{margin:0;min-width:0}
-.production-gallery img,.production-gallery video{display:block;width:100%;max-height:320px;object-fit:contain;background:#172033;border-radius:8px}
+/* 4ステップガイドバー */
+.step-guide-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.step-guide-item {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #ffffff;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.step-guide-item strong {
+  display: block;
+  font-size: 13px;
+  color: #fde047;
+  margin-bottom: 2px;
+}
+
+#connection {
+  margin: 0;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #e0f2fe;
+  font-weight: 600;
+}
+
+.error {
+  background: #fef2f2;
+  border: 2px solid #f87171;
+  color: #991b1b;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-weight: 700;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+
+/* 2カラムレイアウト */
+.columns {
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 22px;
+  align-items: start;
+}
+
+/* セクション・ステップカード */
+section {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 20px 22px;
+  min-width: 0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+.step-card {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.step-card.step-highlight {
+  background: #f0f9ff;
+  border-color: #7dd3fc;
+}
+.step-card.step-green {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.step-badge {
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+.step-badge.green { background: #059669; }
+.step-badge.amber { background: #d97706; }
+.step-badge.indigo { background: #4f46e5; }
+.step-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 900;
+  color: #0f172a;
+}
+.step-desc {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.55;
+}
+
+/* フォーム部品 */
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+label {
+  display: block;
+  margin: 10px 0;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #1e293b;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  display: block;
+  width: 100%;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 5px;
+  font: inherit;
+  font-size: 14px;
+  background: #ffffff;
+  color: #0f172a;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  margin-right: 6px;
+  accent-color: #0284c7;
+  cursor: pointer;
+}
+fieldset {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #ffffff;
+  margin: 12px 0;
+}
+fieldset legend {
+  font-weight: 800;
+  font-size: 13.5px;
+  color: #0f172a;
+  padding: 0 6px;
+}
+fieldset label {
+  display: inline-flex;
+  align-items: center;
+  margin: 6px 14px 6px 0;
+  cursor: pointer;
+}
+
+/* ボタン */
+button,
+.download {
+  border: 1.5px solid #94a3b8;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  margin: 5px 6px 5px 0;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s, transform 0.08s;
+}
+button:hover:not(:disabled),
+.download:hover {
+  background: #f1f5f9;
+  text-decoration: none;
+}
+.primary,
+button.primary {
+  background: linear-gradient(135deg, #0284c7, #1d4ed8);
+  color: #ffffff;
+  border-color: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+}
+.primary:hover:not(:disabled),
+button.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0369a1, #1e40af);
+}
+.btn-big {
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 15px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 折りたたみ（手動アップロード・詳細ツール） */
+details.prod-accordion {
+  background: #ffffff;
+  border: 1.5px dashed #94a3b8;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+details.prod-accordion.featured-manual {
+  border: 2px solid #059669;
+  background: #f0fdf4;
+}
+details.prod-accordion > summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 14px;
+  color: #0f172a;
+  list-style: none;
+}
+details.prod-accordion > summary::-webkit-details-marker { display: none; }
+
+.hint {
+  color: #475569;
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+/* 写真グリッド */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.photo {
+  margin: 0;
+  padding: 8px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.photo img {
+  width: 100%;
+  height: 145px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+  margin: 6px 0;
+}
+
+/* シーン編集カード */
+.scene {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: #ffffff;
+}
+.scene h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #0369a1;
+}
+
+/* 右カラム：ジョブ一覧＆進行管理 */
+.job-list {
+  max-height: 240px;
+  overflow: auto;
+  display: grid;
+  gap: 7px;
+  margin: 12px 0 16px;
+}
+.job-list button {
+  text-align: left;
+  justify-content: flex-start;
+  margin: 0;
+  width: 100%;
+  padding: 11px 14px;
+}
+.job-list .selected {
+  background: #dbeafe;
+  border-color: #1d4ed8;
+  color: #1e3a8a;
+}
+.status {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+.metric {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.7;
+}
+video {
+  width: 100%;
+  max-height: 600px;
+  background: #0f172a;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+.approval {
+  padding: 12px 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  margin-top: 12px;
+  background: #f8fafc;
+}
+.stage-reviews {
+  border: 2px solid #0284c7;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  background: #ffffff;
+}
+.stage-review {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 12px 0;
+}
+.stage-review:last-child { border-bottom: none; }
+.stage-review p { white-space: pre-wrap; margin: 6px 0; font-size: 13.5px; }
+.stage-review video { width: 100%; max-height: 60vh; }
+.stage-review h3 { font-size: 15.5px; margin: 0 0 6px; color: #0f172a; }
+
+.production-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+.production-gallery figure { margin: 0; min-width: 0; }
+.production-gallery img,
+.production-gallery video {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  background: #0f172a;
+  border-radius: 8px;
+}
+
+/* 受け取った制作依頼カード */
+#received-request {
+  border: 2.5px solid #0284c7;
+  background: linear-gradient(135deg, #f0f9ff, #ffffff);
+  margin-bottom: 18px;
+}
+
+@media (max-width: 960px) {
+  .columns { grid-template-columns: 1fr; }
+  .step-guide-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main { padding: 12px; }
+}
+@media (max-width: 520px) {
+  .step-guide-bar { grid-template-columns: 1fr; }
+}
