@@ -1394,38 +1394,28 @@
           </div>
         </div>
 
-        <!-- 3. 現在の納品済み動画一覧（店舗別管理） -->
+        <!-- 3. 現在の納品済み動画一覧（全国1,000店舗対応：設置店／紹介店分離 ＆ 都道府県→市町村→店舗ドリルダウン） -->
         <div class="card">
-          <div class="card-header">
+          <div class="card-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
             <div>
-              <h3 class="card-title">納品済みの動画</h3>
-              <p class="card-subtitle">月4本のPR動画（自店動画＋近隣紹介動画）の納品データ・タイトル・キャプション・タグ</p>
+              <h3 class="card-title">📦 納品済みの動画（全国1,000店舗対応）</h3>
+              <p class="card-subtitle">設置店（自店動画）と紹介店（近隣紹介動画）を分離し、都道府県 → 市町村 → 店舗の順に絞り込んで管理できます</p>
             </div>
-            <div style="display: flex; gap: 8px;">
-              <select id="select-filter-delivery-shop" style="font-size: 12px; padding: 4px 8px; border: 1px solid var(--admin-line); border-radius: 4px;">
+            <div style="display: flex; gap: 8px; flex-wrap:wrap; align-items:center;">
+              <select id="select-filter-delivery-shop" style="display:none;">
                 <option value="ALL">すべての店舗</option>
               </select>
               <button type="button" class="btn btn-primary btn-sm" onclick="openAdminAddDeliveryModal()">完成MP4を納品</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="syncSavedManualDeliveries()">旧納品を同期</button>
-              <button class="btn btn-secondary btn-sm" onclick="renderAdminDeliveries()">🔄 更新</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="renderAdminDeliveries()">🔄 更新</button>
             </div>
           </div>
-          <div class="table-container">
+          <div id="admin-deliveries-scale-root" style="padding: 4px 0;">
+            <!-- Rendered by js/admin_deliveries_scale.js -->
+          </div>
+          <div class="table-container" style="display:none;" aria-hidden="true">
             <table class="data-table">
-              <thead>
-                <tr>
-                  <th>対象店舗</th>
-                  <th>動画種別</th>
-                  <th>タイトル</th>
-                  <th>紹介先店舗 / アカウント</th>
-                  <th>納品日</th>
-                  <th>店舗投稿</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="table-admin-deliveries-body">
-                <!-- Rendered by JS -->
-              </tbody>
+              <tbody id="table-admin-deliveries-body"></tbody>
             </table>
           </div>
         </div>
@@ -2805,6 +2795,7 @@
   <script src="js/video_constants.js?v=20261026_video_fix_v9"></script>
   <script src="js/video_manager.js?v=production-overview"></script>
   <script src="js/video_production_scale_queue.js?v=20261206_scale_v3"></script>
+  <script src="js/admin_deliveries_scale.js?v=20261206_scale_v1"></script>
   <script src="js/voice_talent_manager.js?v=20261026_video_fix_v9"></script>
   <script src="js/character_voice_studio.js?v=20261112_elevenlabs_v1"></script>
   <script src="js/instagram_collab_publisher.js?v=20261112_ig_collab_v1"></script>

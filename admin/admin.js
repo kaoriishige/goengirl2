@@ -4076,13 +4076,18 @@ window.triggerAutoPipelineForRequest = function(shopName, videoWish) {
 
 // 3. 納品済み動画一覧
 function renderAdminDeliveries() {
-  const tbody = document.getElementById("table-admin-deliveries-body");
-  const filterSelect = document.getElementById("select-filter-delivery-shop");
-  if (!tbody) return;
-
   const db = getPartnerDb();
   if (!db) return;
   autoSyncLocalDeliveriesOnce(db);
+
+  if (window.GoenAdminDeliveriesScale && typeof window.GoenAdminDeliveriesScale.render === "function") {
+    window.GoenAdminDeliveriesScale.render();
+    return;
+  }
+
+  const tbody = document.getElementById("table-admin-deliveries-body");
+  const filterSelect = document.getElementById("select-filter-delivery-shop");
+  if (!tbody) return;
 
   const selectedShop = filterSelect ? filterSelect.value : "ALL";
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T03:58:15.014Z",
+  "updatedAt": "2026-12-06T04:06:09.645Z",
   "note": "Scoped lock update: admin",
   "protectedDirs": [
     "spot",
@@ -22,17 +22,18 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 265,
+  "fileCount": 266,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
     "admin/admin.css": "36df0742a797266f8c6fe7ba8e7f7485b208baf97f557c3468038fc31d1113c9",
-    "admin/admin.js": "ed51457cc7c9b7405571363baf908da2c4b319eda6c1099c3f24474cd5e1199d",
+    "admin/admin.js": "7c00352ba364c3f564a7e7aac4f2aad893ad7f6150cb7b52d851e7713254a772",
     "admin/company_panel_reference.mjs": "6a25a3549cc1c4abd762302dc04627718639305b152ac2fd6189384523c950e9",
     "admin/index.backup.html": "3105927bbd923025a9ad8fda1d1dd32b69aa1db956f59abf41be9a1db4c9060b",
-    "admin/index.html": "a42ac839212d0592cf5a50571ab6bc720c4a0b31c62e1b29bc836ad08cf68215",
+    "admin/index.html": "3b9e86d4501c5f0f7a438fb1b75a74bd55d52e8ba0e4d6e71bbd3553392c8e71",
     "admin/js/admin_ai_usage_panel.js": "ebcd17380439de844a180902c0358e275ab73c47bf6194f3f1d203f72eef3a23",
     "admin/js/admin_coupon_manage.js": "bcbd62c9787be386c8c6bf87cbfef7c8c8b4664397c2acdd38a35feb0a324af9",
+    "admin/js/admin_deliveries_scale.js": "41c8458486d79b8fef26ae5a6d95689ac7850ab4e5b6da41144bceed6a798881",
     "admin/js/admin_sns_strategy_panel.js": "79e0c93281fd3e0935db40f56732d6d5d6157abf38a12319d29aa725a4a51525",
     "admin/js/ai_costume_studio.js": "057cccad85e073000b612018495957f1675ed0df4de71ff9a7648979885f62af",
     "admin/js/character_binding.js": "907865eb29cca4c54557c4f789d74c7c962e82e0aa4c2ed6bf4647680a415f7f",
