@@ -38,10 +38,11 @@ export async function createAudioEngine({audioEngine='voicevox',enginePath,apiKe
    info:{engine:'MINIMAX_2_8_HD',version:'fal-ai/minimax/speech-2.8-hd',activeCharacters:Object.keys(registry.voices||{}).filter(id=>Boolean(resolveMinimaxVoiceConfig(id,registry)))},
    base:null,
    async synthesize({text,character,sceneIndex,lineIndex}){
-    const cfg=resolveMinimaxVoiceConfig(character.id,registry);
+    const voiceCharId=character.voiceCharacterId||(String(character.id||'').startsWith('custom-')?'karino-milk':character.id);
+    const cfg=resolveMinimaxVoiceConfig(voiceCharId,registry);
     if(cfg){
      const mp3File=directory&&sceneIndex!==undefined&&lineIndex!==undefined?path.join(directory,`line-${sceneIndex}-${lineIndex}.mp3`):undefined;
-     return synthesizeMinimaxVoiceLine({text,character,characterId:character.id,outputMp3Path:mp3File,apiKey:falKey,fetcher,registry});
+     return synthesizeMinimaxVoiceLine({text,character,characterId:voiceCharId,outputMp3Path:mp3File,apiKey:falKey,fetcher,registry});
     }
     // 未定キャラクター（狩野みるく以外）が共演に含まれた場合はVOICEVOXへ安全フォールバック
     if(!fallbackVoicevox){

@@ -12,7 +12,7 @@ const currentStore=()=>stores.find(store=>store.id===$('store').value);const cha
 const characterName=id=>[...document.querySelectorAll('input[name=character]')].find(input=>input.value===id)?.closest('label')?.textContent.trim()||id;
 function changed(){intent=crypto.randomUUID();}
 function showSource(){const source=currentStore();$('photos').replaceChildren();$('scenes').replaceChildren();$('save').disabled=true;$('build').disabled=!source;$('store-info').replaceChildren();if(!source)return;$('hashtags').value='';$('hook').value=source.name+'をご案内';$('caption').value=source.name+'を、ご縁ガールのキャラクターがご紹介します。';$('store-info').append(node('p',source.address),node('p','① データ元：'+(source.origin==='manual'?'手動入力 / 非公開保存':'紹介先台帳 / '+(source.origin||'shared_network_spots'))+' / 店舗ID：'+source.id+' / 閲覧可能写真：'+source.photos.length+'枚'),node('p','登録時の紹介元：'+(source.sourceStoreName||'未登録')+' / 企業ID：'+(source.sourceCompanyId||'未登録')),node('p','登録要望：'+(source.videoWish||'未登録')),node('p','特徴：'+source.features.join(' / ')),node('p',source.consented?'画像・URL利用許諾：登録あり':'画像・URL利用許諾を確認してください','hint'));
- renderLinks();$('openai-script').disabled=!session?.scriptEnabled;source.photos.forEach((photo,index)=>{const label=node('label',undefined,'photo'),check=document.createElement('input');check.type='checkbox';check.value=photo.id;check.checked=index===0;check.addEventListener('change',()=>{changed();$('save').disabled=true;});const img=document.createElement('img');img.src=photo.previewUrl||photo.url;img.alt=photo.caption||'店舗写真';label.append(check,img,node('span',photo.caption||'写真'+(index+1)));$('photos').append(label);});changed();}
+ renderLinks();$('openai-script').disabled=!session?.scriptEnabled;source.photos.forEach((photo,index)=>{const label=node('label',undefined,'photo'),check=document.createElement('input');check.type='checkbox';check.value=photo.id;check.checked=index===0;check.addEventListener('change',()=>{changed();$('save').disabled=true;});const img=document.createElement('img');img.src=photo.previewUrl||photo.url;img.alt=photo.caption||'店舗写真';label.append(check,img,node('span',photo.caption||'写真'+(index+1)));$('photos').append(label);});changed();autoSelectStoreCharacter(source).catch(()=>{});}
 function scenes(manual=false){const source=currentStore(),photos=photoIds(),actors=characters(),mode=$('mode').value;if(!source||!actors.length||photos.length<(mode==='40s'?4:1))throw Error('店舗・出演者・必要枚数の写真を選択してください');if(mode==='40s'&&source.origin!=='manual'&&source.features.length<2)throw Error('40秒の台本には登録済みの特徴が2項目以上必要です');$('scenes').replaceChildren();
  const count=mode==='40s'?4:1;for(let index=0;index<count;index++){const card=node('div',undefined,'scene');card.dataset.index=index;card.append(node('h3','シーン'+(index+1)+'（'+(mode==='40s'?10:5)+'秒）'));
  const titleLabel=node('label','見出し'),title=document.createElement('input');title.className='scene-title';title.maxLength=60;title.value=manual?'':index===0?source.name:index===count-1?'素敵なご縁を':'お店の魅力';titleLabel.append(title);card.append(titleLabel);
@@ -42,7 +42,7 @@ function renderStageReviews(job,container){
 function showJob(job){const container=$('job-detail');container.replaceChildren(node('h3',job.name),node('p',job.cancelRequested&&job.status==='running'?'停止を要求しています':statusNames[job.status]||job.status,'status'));const progress=node('p',job.scenes.map(s=>'シーン'+s.index+': '+phase(s.status)).join(' / ')||'準備待ち','hint');progress.id='job-progress';container.append(progress,node('p','映像の推定 $'+Number(job.estimatedUsd).toFixed(4)+' / 予算余裕込み $'+Number(job.quoteReservedUsd).toFixed(4)+'（実請求額ではありません）','metric'));if(job.error)container.append(node('p',job.error,'error'));renderStageReviews(job,container);
  const busy=['dispatching','dispatch_unknown','running'].includes(job.status),finished=['awaiting_review','approved'].includes(job.status);container.append(actionButton('画像合成を準備（有料映像なし）','prepare',{},busy||finished||job.status==='prepared'||!job.workflow?.stages.find(s=>s.id==='script')?.approved));
  const label=node('label','この制作の予算上限（USD）'),budget=document.createElement('input');budget.type='number';budget.min='.01';budget.max=String(session?.maxJobBudgetUsd||3);budget.step='.01';budget.value=job.workflow?.stages.find(s=>s.id==='production')?.approval?.budgetUsd||job.budgetUsd||(job.record.scenes?.[0]?.duration===5?.30:2);label.append(budget);container.append(label);const paidLabel=node('label'),paid=document.createElement('input');paid.type='checkbox';paidLabel.append(paid,document.createTextNode('予算を確認し、有料映像生成を開始する'));container.append(paidLabel);
- const startLabel=job.record?.audioEngine==='elevenlabs'?'ElevenLabs方式（固定Voice ID）で制作開始':'VOICEVOX方式で制作開始';const start=actionButton(startLabel,'generate',()=>{if(!paid.checked)throw Error('有料実行のチェックを入れてください');return {confirmPaid:true,budgetUsd:Number(budget.value)};},busy||finished||!session?.paidEnabled||(session?.activeBudgetCap??session?.monthlyCap)<=0||!job.workflow?.stages.find(s=>s.id==='production')?.approved);start.className='primary';container.append(start);if(!session?.paidEnabled||(session?.activeBudgetCap??session?.monthlyCap)<=0)container.append(node('p','現在、有料生成はサーバー側で停止しています。準備・確認用動画の閲覧はできます。','hint'));if(busy)container.append(actionButton('停止を要求','cancel'));
+ const startLabel=job.record?.audioEngine==='minimax'?'MiniMax Speech 2.8 HD（AIクローン）で制作開始':(job.record?.audioEngine==='elevenlabs'?'ElevenLabs方式（固定Voice ID）で制作開始':'VOICEVOX方式で制作開始');const start=actionButton(startLabel,'generate',()=>{if(!paid.checked)throw Error('有料実行のチェックを入れてください');return {confirmPaid:true,budgetUsd:Number(budget.value)};},busy||finished||!session?.paidEnabled||(session?.activeBudgetCap??session?.monthlyCap)<=0||!job.workflow?.stages.find(s=>s.id==='production')?.approved);start.className='primary';container.append(start);if(!session?.paidEnabled||(session?.activeBudgetCap??session?.monthlyCap)<=0)container.append(node('p','現在、有料生成はサーバー側で停止しています。準備・確認用動画の閲覧はできます。','hint'));if(busy)container.append(actionButton('停止を要求','cancel'));
  const images=job.composites||[], clips=job.scenes.filter(scene=>scene.status==='edited').map(scene=>scene.index);
  for(const [title,indices,isVideo] of [['合成画像一覧',images,false],['生成動画一覧',clips,true]]){
   if(!indices.length)continue;
@@ -189,10 +189,73 @@ function addCharacterOption(character,selected=false){
  input.onchange=()=>{changed();$('save').disabled=true;};
  label.append(input,document.createTextNode(' '+character.name));options.append(label);
 }
+let registeredCustomCharacters=[];
+let storeOverridesCache=null;
+async function loadStoreOverridesOnce(){
+ if(storeOverridesCache)return storeOverridesCache;
+ try{
+  const r=await fetch('/.netlify/functions/store-wallpaper?type=store-overrides',{cache:'no-store'});
+  if(r.ok){const j=await r.json();storeOverridesCache=j.overrides||{};return storeOverridesCache;}
+ }catch(_){}
+ return {};
+}
+async function resolveStoreShopIdForCharacter(source){
+ const directCandidates=[source?.id,source?.sourceCompanyId,$('company-id')?.value,receivedProductionRequest?.shopId].map(v=>String(v||'').trim()).filter(Boolean);
+ for(const id of directCandidates){
+  if(/^C\d{3,}$/i.test(id))return id.toUpperCase();
+ }
+ const overrides=await loadStoreOverridesOnce();
+ const targetName=String(source?.name||$('company-name')?.value||'').trim();
+ if(targetName){
+  for(const [sid,ov]of Object.entries(overrides)){
+   if(ov&&!ov.deleted&&String(ov.name||'').trim()===targetName)return sid;
+  }
+ }
+ return '';
+}
+async function autoSelectStoreCharacter(source){
+ const status=$('character-status');
+ const shopId=await resolveStoreShopIdForCharacter(source);
+ if(!shopId)return;
+ const charUrl='/.netlify/functions/store-wallpaper?type=character&storeId='+encodeURIComponent(shopId);
+ const res=await fetch(charUrl,{cache:'no-store'});
+ if(!res.ok)return;
+ const blob=await res.blob();
+ const charLabel=(String(source?.name||shopId).trim().slice(0,28)+' 専用キャラ').slice(0,40);
+ let targetChar=registeredCustomCharacters.find(c=>c.name===charLabel);
+ if(!targetChar){
+  if(status)status.textContent=charLabel+' を自動読み込みしています…';
+  const objUrl=URL.createObjectURL(blob);
+  try{
+   const img=new Image();img.src=objUrl;await img.decode();
+   let data='';
+   for(const maxSide of [1024,768,512]){
+    const canvas=node('canvas'),scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    const candidate=canvas.toDataURL('image/png');
+    if(candidate.length<=733360){data=candidate;break;}
+   }
+   if(!data)throw Error('店舗専用キャラクター画像のサイズ圧縮に失敗しました');
+   const created=await call('/characters',{method:'POST',body:{name:charLabel,image:data}});
+   targetChar=created.character;
+   registeredCustomCharacters=registeredCustomCharacters.filter(c=>c.id!==targetChar.id).concat(targetChar);
+  }finally{URL.revokeObjectURL(objUrl);}
+ }
+ for(const input of document.querySelectorAll('input[name="character"]')){
+  input.checked=false;
+ }
+ addCharacterOption(targetChar,true);
+ changed();
+ $('save').disabled=true;
+ if(status)status.textContent='✨ 店舗専用キャラクター「'+targetChar.name+'」を自動選択しました（音声：狩野みるく統一音声）';
+}
 async function loadCharacters(){
  try{
   const {characters}=await call('/characters');
-  characters.forEach(character=>addCharacterOption(character));
+  registeredCustomCharacters=Array.isArray(characters)?characters:[];
+  registeredCustomCharacters.forEach(character=>addCharacterOption(character));
   $('character-save').disabled=false;
  }catch(e){$('character-status').textContent='キャラクター一覧を取得できません。制作APIへの接続を確認してください。';}
 }
