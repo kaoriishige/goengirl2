@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T06:20:35.645Z",
-  "note": "Scoped lock update: admin",
+  "updatedAt": "2026-12-06T01:24:57.481Z",
+  "note": "Scoped lock update: partner",
   "protectedDirs": [
     "spot",
     "lp",
@@ -254,9 +254,9 @@
     "netlify/functions/store-wallpaper.mjs": "c021b0fbcaec868fda9bb2a1c2c0263334825da547d2024bccff1be608b400db",
     "netlify/functions/tts.mjs": "a903ad5ea70496990215c5536666c12729685c6860a8f91dc703fa00ef35086c",
     "netlify/functions/video-production-checkout.mjs": "a5df130715feea0e39b09e7ce29df36ae0f5762fa950c760ade2096afa8ef67a",
-    "partner/index.html": "0315e48f58ba8a1ab8b0fb460b1ec39715c2633fdf66711759361088048caa3e",
+    "partner/index.html": "2787b2458fb0a3b15ced1a18bfcfdf739644165954f8ef33c2cf8e1b3dea0ea0",
     "partner/js/industry_proposal_engine.js": "ab9e5e828b790d2f5aa2e2328350a4ff40002a9d8b5adfca859c1103ddf744eb",
-    "partner/js/modules/retail_annual_plan.js": "0764715eb59a9cc4b404fdff61810bf0e9562b6744f284048e58f3397b8b2363",
+    "partner/js/modules/retail_annual_plan.js": "a852f2bddeaa799e816e59ee9661f6a25893296ef460973abe3b011c3f72e037",
     "partner/js/partner_annual_plan.js": "933841bd6feaf1d9565051ff247d8e28043caf85afb90eab5f9bd229892baf4c",
     "partner/js/partner_coupon_manage.js": "e582ec10ee6b9a7dc0d3877075f2781280d4c42b7c19761219d606a70cc66ae1",
     "partner/js/partner_goen_network.js": "625acb7f4ef0d0bb087cd890599d67ada6045dc3e1a6d53a500807a21e2123c3",

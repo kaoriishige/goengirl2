@@ -258,9 +258,9 @@
 
         <!-- 商品数と動画本数のわかりやすい目安ガイド -->
         <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#065f46;line-height:1.6;">
-          <strong>💡 何個登録すればいい？（おすすめ：まず 4〜6商品）</strong><br>
-          ・<strong>1商品につき切り口を変えて複数本（最大4〜8本）</strong>の動画を作れるため、<strong>4〜6商品</strong>（例：米・いちご・焼き芋・駄菓子・味噌・弁当）を登録すると、毎月4本・年間48本をバランス良く制作できます。<br>
-          ・1〜3商品からでも作成OK！<strong>販売期間外の月には動画が出ない</strong>よう自動調整されます。
+          <strong>💡 何個登録すればいい？（1ヶ月4本なら 4商品 がちょうどおすすめ！）</strong><br>
+          ・<strong>1ヶ月（動画4本）</strong>を作る場合、<strong>4商品</strong>を登録すると1商品＝1本ずつバランス良く制作できます（1〜3商品でも切り口を変えて4本作成OK）。<br>
+          ・翌月は不要な商品を「🗑️ 削除」して新しい商品に入れ替えできます（作成済み・依頼済みの前月企画は消えません）。
         </div>
 
         <div id="ap-retail-product-list" style="display:flex;flex-direction:column;gap:12px;">
@@ -268,9 +268,7 @@
             <div class="ap-retail-product-card" data-prod-id="${esc(p.id || `prod_${idx + 1}`)}" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px 14px;box-sizing:border-box;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
                 <strong style="font-size:13.5px;color:#0f172a;">📦 商品 #${idx + 1}${p.name ? `：${esc(p.name)}` : ""}</strong>
-                ${products.length > 1 ? `
-                  <button type="button" class="btn btn-secondary btn-sm ap-btn-remove-retail-product" data-prod-idx="${idx}" style="color:#b91c1c;font-size:11.5px;padding:4px 9px;">🗑️ 削除</button>
-                ` : ""}
+                <button type="button" class="btn btn-secondary btn-sm ap-btn-remove-retail-product" data-prod-idx="${idx}" style="color:#b91c1c;font-size:11.5px;padding:4px 9px;">🗑️ 削除</button>
               </div>
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" style="font-size:12px;font-weight:800;">商品名 <span style="color:#dc2626;">*</span></label>
@@ -453,8 +451,12 @@
         const idx = Number(btn.getAttribute("data-prod-idx"));
         syncRetailToState();
         const list = [...(state.profile.retail_products || [])];
-        list.splice(idx, 1);
-        state.profile = { ...state.profile, retail_products: list };
+        if (list.length <= 1) {
+          state.profile = { ...state.profile, retail_products: [] };
+        } else {
+          list.splice(idx, 1);
+          state.profile = { ...state.profile, retail_products: list };
+        }
         renderUI();
       });
     });
