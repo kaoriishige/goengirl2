@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T02:45:47.176Z",
+  "updatedAt": "2026-12-06T03:02:27.149Z",
   "note": "Scoped lock update: admin",
   "protectedDirs": [
     "spot",
@@ -30,7 +30,7 @@
     "admin/admin.js": "ed51457cc7c9b7405571363baf908da2c4b319eda6c1099c3f24474cd5e1199d",
     "admin/company_panel_reference.mjs": "6a25a3549cc1c4abd762302dc04627718639305b152ac2fd6189384523c950e9",
     "admin/index.backup.html": "3105927bbd923025a9ad8fda1d1dd32b69aa1db956f59abf41be9a1db4c9060b",
-    "admin/index.html": "7c8eb0d57d52d358ed8057797c6286a42d180f03a53cc5839ff460a6c6191bb9",
+    "admin/index.html": "3edf249110f224fc056d3038c6e2710236dfb8c14dfc4d9baa4848bfcdeff488",
     "admin/js/admin_ai_usage_panel.js": "ebcd17380439de844a180902c0358e275ab73c47bf6194f3f1d203f72eef3a23",
     "admin/js/admin_coupon_manage.js": "bcbd62c9787be386c8c6bf87cbfef7c8c8b4664397c2acdd38a35feb0a324af9",
     "admin/js/admin_sns_strategy_panel.js": "79e0c93281fd3e0935db40f56732d6d5d6157abf38a12319d29aa725a4a51525",
@@ -49,7 +49,7 @@
     "admin/js/spot_photo_view.js": "4eb6454c7e69a0efc626554e84434021c80e6d8bf2cd8a51f3a827d2317bc092",
     "admin/js/video_constants.js": "eb6f0f0cedb84cda3580a78363d5bdc47410b314f6c400b013dd7205d2e85e17",
     "admin/js/video_manager.js": "ff954e9fcdfcde5e9ed0ffb3022284993688377bc226b99f3ef088fda7ff5ad8",
-    "admin/js/video_production_scale_queue.js": "625a7b1a33ec59f5f6c69d31ddfc94e2fc555e2d3d6fd80d52f0e03a6ded65ae",
+    "admin/js/video_production_scale_queue.js": "277cbbdd63860e87b632805d146aa61a59249eef2dde9cccb5fd4130dd176bad",
     "admin/js/voice_talent_manager.js": "739fdcbd284244d5c147a9d1bd333559c0e595eededd4c4093b73157345723bf",
     "admin/login.css": "63f228735f9ec1d5306008e4cac100fe3ab95892e47cce34a392106451ef9501",
     "admin/login.html": "6060c22076ddd3f54797078fdd7247774cd3e086af4ca2deb7077b83d5b32911",

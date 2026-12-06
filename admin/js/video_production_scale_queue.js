@@ -12,6 +12,7 @@
 
   const REQUESTS_API = "/api/goen-map/admin/production-requests";
   const JOBS_API = "/admin/production-api/jobs";
+  const STORES_API = "/admin/production-api/stores";
   const OVERRIDES_API = "/.netlify/functions/store-wallpaper?type=store-overrides";
 
   const state = {
@@ -20,6 +21,7 @@
     error: "",
     items: [],
     statusFilter: "all", // all | new | working | review | attention | overdue | done
+    routeFilter: "all", // all | partner_self | partner_referral | admin_referral | admin_manual
     search: "",
     areaFilter: "all",
     industryFilter: "all",
@@ -29,6 +31,21 @@
     selectedIds: new Set(),
     lastUpdatedAt: ""
   };
+
+  function routeBadgeMeta(routeType) {
+    switch (routeType) {
+      case "partner_self":
+        return { label: "① 設置店・自社", bg: "#e0f2fe", color: "#0369a1", border: "#7dd3fc" };
+      case "partner_referral":
+        return { label: "② 設置店・紹介店", bg: "#f3e8ff", color: "#7e22ce", border: "#d8b4fe" };
+      case "admin_referral":
+        return { label: "③ 運営・紹介店", bg: "#ffedd5", color: "#c2410c", border: "#fdba74" };
+      case "admin_manual":
+        return { label: "④ 運営・手動", bg: "#dcfce7", color: "#15803d", border: "#86efac" };
+      default:
+        return { label: "制作案件", bg: "#f1f5f9", color: "#475569", border: "#cbd5e1" };
+    }
+  }
 
   function esc(str) {
     return String(str ?? "")
@@ -146,11 +163,14 @@
 
     const headers = { Authorization: `Bearer ${token}` };
     try {
-      const [requests, jobsRes, overridesRes] = await Promise.all([
+      const [requests, jobsRes, storesRes, overridesRes] = await Promise.all([
         fetchAllProductionRequests(headers).catch(() => []),
         fetch(JOBS_API, { headers, credentials: "same-origin", cache: "no-store" })
           .then((r) => (r.ok ? r.json() : { jobs: [] }))
           .catch(() => ({ jobs: [] })),
+        fetch(STORES_API, { headers, credentials: "same-origin", cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : { stores: [] }))
+          .catch(() => ({ stores: [] })),
         fetch(OVERRIDES_API, { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : { overrides: {} }))
           .catch(() => ({ overrides: {} }))
@@ -158,17 +178,20 @@
 
       const overrides = overridesRes?.overrides || {};
       const jobs = Array.isArray(jobsRes?.jobs) ? jobsRes.jobs : [];
+      const registeredStores = Array.isArray(storesRes?.stores) ? storesRes.stores : [];
 
       const jobByRequestId = new Map();
+      const jobStoreIds = new Set();
       const usedJobIds = new Set();
       for (const job of jobs) {
         const reqId = job.partnerLink?.requestId || job.requestId || "";
         if (reqId) jobByRequestId.set(reqId, job);
+        if (job.storeId) jobStoreIds.add(job.storeId);
       }
 
       const unified = [];
 
-      // 1. 店舗からの制作依頼を起点にレコード化
+      // 1. ①設置店・自社 / ②設置店・紹介店（クラウド制作依頼）
       for (const entry of requests) {
         const req = entry?.req || {};
         const shopId = String(entry?.shopId || "").trim();
@@ -184,10 +207,12 @@
 
         const titleMatch = String(req.video_wish || "").match(/タイトル:\s*([^\n/]+)/);
         const title = titleMatch ? titleMatch[1].trim().slice(0, 50) : (req.theme || "自店の魅力PR動画制作");
+        const isReferralReq = linkedJob?.deliveryKind === "referral" || /紹介先|他店紹介/.test(String(req.theme || ""));
 
         unified.push({
           uid: `req_${shopId}_${req.id || unified.length}`,
           kind: "request",
+          routeType: isReferralReq ? "partner_referral" : "partner_self",
           shopId,
           shopName: String(entry?.shopName || ov.name || shopId || "未設定店舗"),
           area: extractArea(ov.address || ""),
@@ -206,7 +231,7 @@
         });
       }
 
-      // 2. 依頼未紐づけの制作ジョブ（手動作成・5秒テスト等）も統合表示
+      // 2. ④運営・手動 および 既存制作ジョブ
       for (const job of jobs) {
         if (usedJobIds.has(job.id)) continue;
         const shopId = String(job.partnerLink?.companyId || job.storeId || "").trim();
@@ -214,10 +239,15 @@
         const bucket = mapJobStatusToBucket(job.status, job.deliveryReady);
         const createdAt = job.updatedAt || job.createdAt || "";
         const elapsedHours = computeElapsedHours(createdAt);
+        const isManualJob = String(job.storeId || "").startsWith("manual-") || !job.partnerLink?.requestId;
+        const routeType = isManualJob
+          ? "admin_manual"
+          : (job.deliveryKind === "referral" ? "partner_referral" : "partner_self");
 
         unified.push({
           uid: `job_${job.id}`,
           kind: "job",
+          routeType,
           shopId: shopId || "-",
           shopName: String(job.name || ov.name || "制作案件"),
           area: extractArea(ov.address || ""),
@@ -233,6 +263,33 @@
           elapsedHours,
           isOverdue: bucket !== "done" && elapsedHours >= 48,
           openUrl: `/admin/production.html#production-progress`
+        });
+      }
+
+      // 3. ③運営・紹介店（承認済み紹介先台帳のうち、まだ動画ジョブ未作成の店舗）
+      for (const st of registeredStores) {
+        if (!st || !st.id || String(st.id).startsWith("manual-") || jobStoreIds.has(st.id)) continue;
+        if (st.origin === "manual") continue;
+        const isAdminRef = !st.sourceCompanyId || st.sourceCompanyId === "C000";
+        unified.push({
+          uid: `spot_${st.id}`,
+          kind: "spot",
+          routeType: isAdminRef ? "admin_referral" : "partner_referral",
+          shopId: st.id,
+          shopName: String(st.name || st.id),
+          area: extractArea(st.address || ""),
+          industry: String(st.category || "紹介店舗"),
+          requestId: "",
+          jobId: "",
+          title: st.videoWish ? String(st.videoWish).slice(0, 48) : "紹介先台帳（承諾済み・動画未作成）",
+          photoCount: Array.isArray(st.photos) ? st.photos.length : 0,
+          bucket: "new",
+          rawStatus: "spot_ready",
+          deliveryReady: false,
+          createdAt: st.updatedAt || st.createdAt || "",
+          elapsedHours: 0,
+          isOverdue: false,
+          openUrl: `/admin/production.html`
         });
       }
 
@@ -255,6 +312,7 @@
       } else if (state.statusFilter !== "all" && item.bucket !== state.statusFilter) {
         return false;
       }
+      if (state.routeFilter !== "all" && item.routeType !== state.routeFilter) return false;
       if (state.areaFilter !== "all" && item.area !== state.areaFilter) return false;
       if (state.industryFilter !== "all" && item.industry !== state.industryFilter) return false;
       if (q) {
@@ -357,8 +415,11 @@
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <a href="/admin/production.html" class="btn btn-primary btn-sm" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);border:none;font-weight:800;padding:8px 14px;text-decoration:none;">
-              🎬 動画制作スタジオを開く ↗
+            <a href="/admin/production.html#manual-input" class="btn btn-primary btn-sm" style="background:linear-gradient(135deg,#059669,#16a34a);border:none;font-weight:800;padding:8px 14px;text-decoration:none;color:#fff;">
+              ➕ ④ 運営・手動で動画を作る（5秒テスト） ↗
+            </a>
+            <a href="/admin/production.html" class="btn btn-primary btn-sm" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);border:none;font-weight:800;padding:8px 14px;text-decoration:none;color:#fff;">
+              🎬 動画制作スタジオ ↗
             </a>
             <button type="button" id="vsq-btn-refresh" class="btn btn-secondary btn-sm" ${state.loading ? "disabled" : ""} style="font-weight:800;">
               ${state.loading ? "⏳ 更新中…" : "🔄 最新に更新"}
@@ -385,8 +446,15 @@
         </div>
 
         <!-- 検索＆フィルタバー -->
-        <div style="display:grid;grid-template-columns:minmax(min(100%,240px),2fr) repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-bottom:12px;background:#f8fafc;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;">
+        <div style="display:grid;grid-template-columns:minmax(min(100%,220px),2fr) repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-bottom:12px;background:#f8fafc;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;">
           <input id="vsq-search" type="search" class="form-input" value="${esc(state.search)}" placeholder="🔍 店舗名・店舗ID・企画名・地域で検索…" style="margin:0;padding:8px 10px;font-size:13px;">
+          <select id="vsq-route" class="form-input" style="margin:0;padding:8px 10px;font-size:13px;font-weight:700;">
+            <option value="all" ${state.routeFilter === "all" ? "selected" : ""}>🔀 すべての制作ルート（4種）</option>
+            <option value="partner_self" ${state.routeFilter === "partner_self" ? "selected" : ""}>① 設置店・自社</option>
+            <option value="partner_referral" ${state.routeFilter === "partner_referral" ? "selected" : ""}>② 設置店・紹介店</option>
+            <option value="admin_referral" ${state.routeFilter === "admin_referral" ? "selected" : ""}>③ 運営・紹介店</option>
+            <option value="admin_manual" ${state.routeFilter === "admin_manual" ? "selected" : ""}>④ 運営・手動</option>
+          </select>
           <select id="vsq-area" class="form-input" style="margin:0;padding:8px 10px;font-size:13px;">
             <option value="all">📍 すべての地域</option>
             ${areas.map((a) => `<option value="${esc(a)}" ${state.areaFilter === a ? "selected" : ""}>${esc(a)}</option>`).join("")}
@@ -435,6 +503,7 @@
                 <tr><td colspan="6" style="padding:28px;text-align:center;color:#64748b;">該当する動画制作案件はありません。</td></tr>
               ` : pageItems.map((item) => {
                 const sb = statusBadgeMeta(item.bucket, item.rawStatus);
+                const rb = routeBadgeMeta(item.routeType);
                 const dl = deadlineMeta(item);
                 const checked = state.selectedIds.has(item.uid);
                 return `
@@ -443,6 +512,7 @@
                       <input type="checkbox" class="vsq-row-check" data-uid="${esc(item.uid)}" ${checked ? "checked" : ""}>
                     </td>
                     <td style="padding:9px 8px;">
+                      <div style="margin-bottom:3px;"><span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:800;background:${rb.bg};color:${rb.color};border:1px solid ${rb.border};">${rb.label}</span></div>
                       <div style="font-weight:800;color:#0f172a;">${esc(item.shopName)} <span style="font-size:11px;color:#64748b;font-weight:700;">(${esc(item.shopId)})</span></div>
                       <div style="font-size:11px;color:#64748b;">📍 ${esc(item.area)} ／ ${esc(item.industry)}</div>
                     </td>
@@ -513,6 +583,11 @@
       }
     });
 
+    document.getElementById("vsq-route")?.addEventListener("change", (e) => {
+      state.routeFilter = e.target.value;
+      state.page = 1;
+      render();
+    });
     document.getElementById("vsq-area")?.addEventListener("change", (e) => {
       state.areaFilter = e.target.value;
       state.page = 1;
