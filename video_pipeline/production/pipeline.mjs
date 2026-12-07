@@ -5,6 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as pause} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {ROOT,planProduction,readJson,atomic,digest,silentInput} from './plan.mjs';
+import {analyzePhotoAutoLayout} from './auto_layout.mjs';
 import {ensureVoicevox,speakerCatalog,synthesizeLine,createAudioEngine} from './voice.mjs';
 import {validateLipSync,preparePhonemes,renderLipSync} from './lip_sync.mjs';
 import {editor} from './voice_editor.mjs';
@@ -43,7 +44,19 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
   await save();
   if(['awaiting_review','approved'].includes(state.status)&&fs.existsSync(path.join(directory,'review.mp4'))){if(fileHash(path.join(directory,'review.mp4'))!==state.reviewSha256)throw Error('保存済み動画が変更されています');return {directory,state};}
   for(const scene of plan.scenes){
-   const output=path.join(directory,'composite-'+scene.index+'.png');const config={background:photos[scene.imageIndex].file,characters:plan.characters,output};const input=path.join(directory,'composite-'+scene.index+'.json');atomic(input,config);
+   const output=path.join(directory,'composite-'+scene.index+'.png');
+   let sceneChars=plan.characters;
+   if(plan.autoLayout!==false&&!fs.existsSync(output)){
+    const layout=await analyzePhotoAutoLayout({photoPath:photos[scene.imageIndex].file,shopName:plan.name,sceneTitle:scene.title,preferredHeightRatio:plan.characters[0]?.heightRatio||0.68});
+    if(layout){
+     sceneChars=plan.characters.map((c,idx)=>idx===0?{...c,centerX:layout.centerX,heightRatio:layout.heightRatio,bottomRatio:layout.bottomRatio}:c);
+     const st=state.scenes[scene.index]||={};
+     st.autoLayout=layout;
+     if(!scene.motionCustom&&layout.motion)scene.motion=layout.motion;
+     onProgress('AI自動レイアウト(シーン'+scene.index+'): '+layout.reason+' (x='+layout.centerX+', h='+layout.heightRatio+')');
+    }
+   }
+   const config={background:photos[scene.imageIndex].file,characters:sceneChars,output};const input=path.join(directory,'composite-'+scene.index+'.json');atomic(input,config);
    if(!fs.existsSync(output)){execFileSync(python(),[path.join(ROOT,'video_pipeline/production/composite.py'),input],{cwd:ROOT,stdio:['ignore','pipe','pipe'],timeout:60000});}aborted();
   }
   if(!execute){state.status='prepared';await save();onProgress('画像自動合成済み。--executeなしのためVOICEVOX・有料映像生成は未実行: '+directory);return {directory,state};}

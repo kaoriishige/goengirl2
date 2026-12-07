@@ -210,9 +210,10 @@
                 <label class="field">
                   <span class="field-label">📍 横の配置</span>
                   <select id="char-pos-select">
-                    <option value="0.28">左寄り（右側の商品・お店を見せる）</option>
-                    <option value="0.50" selected>中央</option>
-                    <option value="0.72">右寄り（左側の商品・お店を見せる）</option>
+                    <option value="auto" selected>🤖 AI自動最適配置（人物・商品に被らない位置を自動判定・おすすめ）</option>
+                    <option value="0.28">左寄りに固定（右側の商品・お店を見せる）</option>
+                    <option value="0.50">中央に固定</option>
+                    <option value="0.72">右寄りに固定（左側の商品・お店を見せる）</option>
                   </select>
                 </label>
               </div>
@@ -379,7 +380,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" integrity="sha384-EkqK+ezBWJuvO3hfrSx2iVqr3YQbhmnzn8kPhOpBZ+0GMVU5oGSgptwIu8D84HjE" crossorigin="anonymous"></script>
   <script src="/js/firebase_config.js"></script>
   <script src="admin-session.js?v=20261101_google_login"></script>
-  <script src="production.js?v=20261207_company_char_v3"></script>
+  <script src="production.js?v=20261207_autolayout_v4"></script>
   <script src="js/production_photo_safety.js?v=20261205_v1"></script>
 </body>
 </html>

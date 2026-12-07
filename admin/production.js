@@ -817,9 +817,11 @@
     if (!actors.length) throw Error("出演キャラクターを1体以上選んでください");
 
     const selectedEngine = $("audio-engine")?.value;
+    const posVal = $("char-pos-select")?.value || "auto";
+    const autoLayout = posVal === "auto";
     const characterPlacement = {
-      heightRatio: Number($("char-size-select")?.value || 0.66),
-      centerX: Number($("char-pos-select")?.value || 0.50),
+      heightRatio: Number($("char-size-select")?.value || 0.68),
+      centerX: autoLayout ? 0.50 : Number(posVal || 0.50),
       bottomRatio: 0.96
     };
     setProgressText("📝 台本と制作データを登録しています…");
@@ -835,6 +837,7 @@
         ...(selectedEngine && selectedEngine !== "voicevox" ? { audioEngine: selectedEngine } : {}),
         photoIds: usePhotoIds,
         characterIds: actors,
+        autoLayout,
         characterPlacement,
         scenes: sceneInput(),
         hook: $("hook").value.trim() || (source.name + "をご案内"),

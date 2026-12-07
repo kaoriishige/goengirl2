@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T04:09:38.681Z",
+  "updatedAt": "2026-12-07T04:32:18.143Z",
   "note": "Scoped lock update: admin",
   "protectedDirs": [
     "spot",
@@ -58,8 +58,8 @@
     "admin/manual-video.html": "1f095e4b00e82f3e39d811a3472ec99a2e1cf2b873e65b71af70ce632374c51c",
     "admin/manual-video.js": "786d10b22e44cde02562acb31136f3c9706b17f223cc0230531426763b47a2b0",
     "admin/production.css": "2dbb667bf3a3a99f0d60d6e1d5206adf57ebfb9a2f9e54db219a2bea71d59f55",
-    "admin/production.html": "525f8392c7a0fe7e90855f62c7a1b6049d80789b2bbc3b24e4b53623d1635ad7",
-    "admin/production.js": "7b4408e2c3ae0b70dc6e3620f501df650416c69bdc73d0d2cce44333111b1877",
+    "admin/production.html": "2bff9994335335b046c16a0d35ebbbc238376bcfc9d28eff00fe7a25a2ce109f",
+    "admin/production.js": "fb9d3324c8cad441e2e5f90ec17d363e17fd6428ba41978eacfae7eec2792c78",
     "admin/vrm-studio.html": "67bf7e151952c11a063fb2601df304947138cbe7a2ff91be7166901be070cc46",
     "admin/vrm-studio.js": "4252264279cfa990eb8bd49441018c175a2456876e9c52601a467c76baae3aa8",
     "apply/apply.css": "58b1fddb92417f602faa56fd9c85bc632103c3fefea351f141d19dcf23610cdc",

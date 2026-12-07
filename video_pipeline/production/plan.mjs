@@ -39,7 +39,7 @@ export function planProduction(record){
  if(audioEngine&&!['voicevox','elevenlabs','minimax'].includes(audioEngine))throw Error('不明な音声エンジン: '+audioEngine);
  const useVoicevoxLipSync=model==='minimax'&&audioEngine!=='elevenlabs'&&audioEngine!=='minimax'&&!characters.some(c=>c.id.startsWith('custom-')||!['karino-milk','moo-chan'].includes(c.id));
  const nativeAudio=model==='seedance'&&record.nativeAudio!==false;
- return {version:1,...(useVoicevoxLipSync?{lipSync:'voicevox-phoneme',lipSyncVersion:2}:{}),...(nativeAudio?{nativeAudio:true}:{}),...(audioEngine?{audioEngine}:{}),...(record.campaignId?{campaignId:String(record.campaignId)}:{}),...(record.edition?{edition:String(record.edition)}:{}),name:record.name,photos,characters,model,scenes,hook:String(record.hook||record.name+'で見つけるご縁'),hookSeconds:2,bgm,caption,hashtags,totalSceneSeconds:scenes.reduce((sum,s)=>sum+s.duration,0)};
+ return {version:1,...(useVoicevoxLipSync?{lipSync:'voicevox-phoneme',lipSyncVersion:2}:{}),...(nativeAudio?{nativeAudio:true}:{}),...(audioEngine?{audioEngine}:{}),...(record.autoLayout===false?{autoLayout:false}:{autoLayout:true}),...(record.campaignId?{campaignId:String(record.campaignId)}:{}),...(record.edition?{edition:String(record.edition)}:{}),name:record.name,photos,characters,model,scenes,hook:String(record.hook||record.name+'で見つけるご縁'),hookSeconds:2,bgm,caption,hashtags,totalSceneSeconds:scenes.reduce((sum,s)=>sum+s.duration,0)};
 }
 export function silentInput(model,imageUrl,scene,schema){
  if(model==='minimax')return minimaxInput(imageUrl,scene,schema);
