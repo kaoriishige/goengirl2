@@ -24,18 +24,17 @@ def compose(config):
         if not bounds:
             raise ValueError('Character asset is empty')
         sprite = source.crop(bounds)
-        ratio = float(actor.get('heightRatio', 0.5 if index == 0 else 0.33))
+        ratio = float(actor.get('heightRatio', 0.66 if index == 0 else 0.38))
         center = float(actor.get('centerX', 0.32 if index == 0 else 0.70))
-        bottom = float(actor.get('bottomRatio', 0.94))
-        if not 0.15 <= ratio <= 0.75 or not 0.1 <= center <= 0.9 or not 0.75 <= bottom <= 0.98:
+        bottom = float(actor.get('bottomRatio', 0.96))
+        if not 0.15 <= ratio <= 0.78 or not 0.1 <= center <= 0.9 or not 0.75 <= bottom <= 0.98:
             raise ValueError('Character placement is outside the supported safe range')
         target_height = int(height * ratio)
-        scale = min(target_height / sprite.height, (width * 0.42) / sprite.width)
+        scale = min(target_height / sprite.height, (width * 0.72) / sprite.width)
         size = (max(1, round(sprite.width * scale)), max(1, round(sprite.height * scale)))
         sprite = sprite.resize(size, Image.Resampling.LANCZOS)
-        x, y = round(width * center - size[0] / 2), round(height * bottom - size[1])
-        if x < 8 or y < 8 or x + size[0] > width - 8 or y + size[1] > height - 8:
-            raise ValueError('Character would be cropped; revise placement')
+        x = max(8, min(width - size[0] - 8, round(width * center - size[0] / 2)))
+        y = max(8, min(height - size[1] - 8, round(height * bottom - size[1])))
         shadow = Image.new('RGBA', canvas.size)
         draw = ImageDraw.Draw(shadow)
         draw.ellipse((x + size[0] * 0.1, y + size[1] - 8, x + size[0] * 0.9, y + size[1] + 10), fill=(0, 0, 0, 65))

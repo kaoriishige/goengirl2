@@ -17,7 +17,7 @@ export function planProduction(record){
   const known=custom?{name:c.name,voice:registry.find(r=>r.id==='karino-milk').voice}:registry.find(r=>r.id===c.id&&r.status==='active');if(!known)throw Error('登録されていないキャラクター: '+c.id);
   const overrides={'karino-milk':'assets/production_characters/karino_milk_gray_suit_v1.png','moo-chan':'assets/production_characters/moo_chan_d_v1.png'};
   const image=custom?path.join(tmpdir(),'goen-production-characters',c.hash+'.png'):path.resolve(ROOT,c.image||overrides[c.id]||known.images.default);if(!custom&&!fs.existsSync(image))throw Error('指定キャラクター素材がありません: '+c.id);
-  return {id:c.id,name:known.name,image,voice:known.voice,heightRatio:c.heightRatio??(index===0?.5:model==='minimax'?.23:.33),centerX:c.centerX??(index===0?(model==='minimax'?.42:.32):(model==='minimax'?.62:.70)),bottomRatio:c.bottomRatio??.94};
+  return {id:c.id,name:known.name,image,voice:known.voice,heightRatio:c.heightRatio??(index===0?.66:model==='minimax'?.28:.35),centerX:c.centerX??(index===0?(model==='minimax'?.42:.32):(model==='minimax'?.66:.70)),bottomRatio:c.bottomRatio??.96};
  });
  if(new Set(characters.map(c=>c.id)).size!==characters.length)throw Error('同じキャラクターを二重配置しません');
  const photos=record.photos||[];if(!Array.isArray(photos)||!photos.length)throw Error('実際の店舗写真が必要です');

@@ -200,7 +200,7 @@
     changed();
   }
 
-  // ======================== 店舗専用キャラ自動読み込み ========================
+  // ======================== 企業・店舗登録の店舗キャラ完全連動 ========================
   async function loadStoreOverridesOnce() {
     if (storeOverridesCache) return storeOverridesCache;
     try {
@@ -214,8 +214,110 @@
     return {};
   }
 
+  function renderActiveCharPreview(imgSrc, labelText) {
+    const box = $("active-char-preview");
+    if (!box) return;
+    box.replaceChildren();
+    if (!imgSrc) {
+      box.append(node("div", labelText || "店舗を選ぶと、企業・店舗登録のキャラクターが表示されます", "active-char-empty"));
+      return;
+    }
+    const img = document.createElement("img");
+    img.src = imgSrc;
+    img.alt = labelText || "出演キャラクター";
+    box.append(img, node("div", labelText || "出演キャラ", "active-char-caption"));
+  }
+
+  // 外周（四隅）から繋がる白背景だけを綺麗に透明化する（服や目の白は残す）
+  function removeOuterWhiteBackground(ctx, w, h) {
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    const isTransparentAlready =
+      d[3] === 0 || d[((w - 1) * 4) + 3] === 0 || d[((h - 1) * w * 4) + 3] === 0 || d[(((h - 1) * w + (w - 1)) * 4) + 3] === 0;
+    if (isTransparentAlready) return;
+
+    const isWhiteLike = (idx) => d[idx] >= 232 && d[idx + 1] >= 232 && d[idx + 2] >= 232;
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0;
+    let tail = 0;
+
+    const pushIfWhite = (x, y) => {
+      const p = y * w + x;
+      if (visited[p]) return;
+      if (!isWhiteLike(p * 4)) return;
+      visited[p] = 1;
+      queue[tail++] = p;
+    };
+
+    for (let x = 0; x < w; x++) {
+      pushIfWhite(x, 0);
+      pushIfWhite(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      pushIfWhite(0, y);
+      pushIfWhite(w - 1, y);
+    }
+
+    while (head < tail) {
+      const p = queue[head++];
+      const x = p % w;
+      const y = (p - x) / w;
+      d[p * 4 + 3] = 0;
+      if (x > 0) pushIfWhite(x - 1, y);
+      if (x + 1 < w) pushIfWhite(x + 1, y);
+      if (y > 0) pushIfWhite(x, y - 1);
+      if (y + 1 < h) pushIfWhite(x, y + 1);
+    }
+
+    // 境界の1px白フチを軽くフェザー処理
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const p = y * w + x;
+        const idx = p * 4;
+        if (d[idx + 3] === 0) continue;
+        if (d[idx] >= 210 && d[idx + 1] >= 210 && d[idx + 2] >= 210) {
+          if (visited[p - 1] || visited[p + 1] || visited[p - w] || visited[p + w]) {
+            d[idx + 3] = 80;
+          }
+        }
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  async function populateRegisteredCompanyPickers() {
+    const overrides = await loadStoreOverridesOnce();
+    const list = Object.entries(overrides)
+      .filter(([id, ov]) => /^C\d{3,}$/i.test(id) && ov && !ov.deleted && ov.name)
+      .sort(([a], [b]) => a.localeCompare(b, "en"));
+
+    const picker = $("registered-company-picker");
+    if (picker) {
+      picker.replaceChildren(node("option", "▼ 企業・店舗登録から選ぶと専用キャラが自動で入ります"));
+      picker.firstChild.value = "";
+      for (const [sid, ov] of list) {
+        const opt = node("option", `${sid}｜${ov.name}`);
+        opt.value = sid;
+        picker.append(opt);
+      }
+    }
+
+    const charSel = $("company-character-select");
+    if (charSel) {
+      charSel.replaceChildren(node("option", "▼ 出演させる店舗の登録キャラクターを選ぶ"));
+      charSel.firstChild.value = "";
+      for (const [sid, ov] of list) {
+        const opt = node("option", `🏢 ${ov.name}（${sid}）の登録キャラ`);
+        opt.value = sid;
+        charSel.append(opt);
+      }
+    }
+  }
+
   async function resolveStoreShopIdForCharacter(source, manualNameOverride = "") {
     const directCandidates = [
+      $("registered-company-picker")?.value,
       source?.id,
       source?.sourceCompanyId,
       $("company-id")?.value,
@@ -228,8 +330,13 @@
     const overrides = await loadStoreOverridesOnce();
     const targetName = String(manualNameOverride || source?.name || $("company-name")?.value || "").trim();
     if (targetName) {
+      // 完全一致優先 → 部分一致フォールバック
       for (const [sid, ov] of Object.entries(overrides)) {
         if (ov && !ov.deleted && String(ov.name || "").trim() === targetName) return sid;
+      }
+      for (const [sid, ov] of Object.entries(overrides)) {
+        const nm = String(ov?.name || "").trim();
+        if (ov && !ov.deleted && nm && (nm.includes(targetName) || targetName.includes(nm))) return sid;
       }
     }
     return "";
@@ -256,50 +363,86 @@
     options.append(label);
   }
 
-  async function autoSelectStoreCharacter(source, manualNameOverride = "") {
+  async function selectCompanyCharacterByShopId(shopId, fallbackName = "") {
     const status = $("character-status");
+    const overrides = await loadStoreOverridesOnce();
+    const ov = overrides[shopId] || {};
+    const storeName = String(ov.name || fallbackName || shopId).trim();
+
+    if ($("company-character-select") && $("company-character-select").value !== shopId) {
+      $("company-character-select").value = shopId;
+    }
+
+    const charUrl = "/.netlify/functions/store-wallpaper?type=character&storeId=" + encodeURIComponent(shopId);
+    if (status) status.textContent = `⏳ 「${storeName}」の企業・店舗登録キャラクターを読み込んでいます…`;
+
+    const res = await fetch(charUrl, { cache: "no-store" });
+    if (!res.ok) {
+      // C001（那須ミッドシティホテル）などデフォルト立ち絵フォールバック
+      if (shopId === "C001") {
+        document.querySelectorAll('input[name="character"]').forEach((i) => { i.checked = i.value === "karino-milk"; });
+        renderActiveCharPreview("/assets/production_characters/karino_milk_gray_suit_v1.png", `${storeName} 専用キャラ`);
+        if (status) status.textContent = `✨ 「${storeName}」の専用キャラクターを選択しました`;
+        ensureScenesPopulated(true);
+        changed();
+        return;
+      }
+      renderActiveCharPreview("", `⚠️ 「${storeName}」は企業・店舗登録にキャラクター画像が未登録です`);
+      if (status) status.textContent = `⚠️ 「${storeName}」の専用キャラ画像が見つかりません（企業・店舗登録で登録してください）`;
+      return;
+    }
+
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    let data = "";
+    try {
+      const img = new Image();
+      img.src = objUrl;
+      await img.decode();
+      for (const maxSide of [1024, 768, 512]) {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        removeOuterWhiteBackground(ctx, canvas.width, canvas.height);
+        const candidate = canvas.toDataURL("image/png");
+        if (candidate.length <= 733360) {
+          data = candidate;
+          break;
+        }
+      }
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+
+    if (!data) {
+      if (status) status.textContent = `⚠️ 「${storeName}」のキャラクター画像の透過変換に失敗しました`;
+      return;
+    }
+
+    const charLabel = `${storeName.slice(0, 24)}（${shopId}）`.slice(0, 40);
+    renderActiveCharPreview(data, `✨ ${storeName} の登録キャラ（背景透過済）`);
+
+    try {
+      const created = await call("/characters", { method: "POST", body: { name: charLabel, image: data } });
+      const targetChar = created.character;
+      registeredCustomCharacters = registeredCustomCharacters.filter((c) => c.id !== targetChar.id).concat(targetChar);
+      document.querySelectorAll('input[name="character"]').forEach((i) => { i.checked = false; });
+      addCharacterOption(targetChar, true);
+      if (status) status.textContent = `✅ 企業・店舗登録の「${storeName}」専用キャラをセットしました（音声：狩野みるく統一音声）`;
+      ensureScenesPopulated(true);
+      changed();
+    } catch (e) {
+      if (status) status.textContent = `⚠️ キャラクター登録エラー：${e.message}`;
+    }
+  }
+
+  async function autoSelectStoreCharacter(source, manualNameOverride = "") {
     const shopId = await resolveStoreShopIdForCharacter(source, manualNameOverride);
     if (!shopId) return;
-    const charUrl = "/.netlify/functions/store-wallpaper?type=character&storeId=" + encodeURIComponent(shopId);
-    const res = await fetch(charUrl, { cache: "no-store" });
-    if (!res.ok) return;
-    const blob = await res.blob();
-    const baseName = String(manualNameOverride || source?.name || shopId).trim();
-    const charLabel = (baseName.slice(0, 28) + " 専用キャラ").slice(0, 40);
-    let targetChar = registeredCustomCharacters.find((c) => c.name === charLabel);
-    if (!targetChar) {
-      if (status) status.textContent = "✨ " + charLabel + " を読み込んでいます…";
-      const objUrl = URL.createObjectURL(blob);
-      try {
-        const img = new Image();
-        img.src = objUrl;
-        await img.decode();
-        let data = "";
-        for (const maxSide of [1024, 768, 512]) {
-          const canvas = document.createElement("canvas");
-          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          const candidate = canvas.toDataURL("image/png");
-          if (candidate.length <= 733360) {
-            data = candidate;
-            break;
-          }
-        }
-        if (!data) return;
-        const created = await call("/characters", { method: "POST", body: { name: charLabel, image: data } });
-        targetChar = created.character;
-        registeredCustomCharacters = registeredCustomCharacters.filter((c) => c.id !== targetChar.id).concat(targetChar);
-      } finally {
-        URL.revokeObjectURL(objUrl);
-      }
-    }
-    document.querySelectorAll('input[name="character"]').forEach((i) => { i.checked = false; });
-    addCharacterOption(targetChar, true);
-    if (status) status.textContent = "✨ 店舗専用キャラ「" + targetChar.name + "」を自動選択しました（音声：狩野みるく統一音声）";
-    ensureScenesPopulated(true);
-    changed();
+    await selectCompanyCharacterByShopId(shopId, manualNameOverride || source?.name || "");
   }
 
   // ======================== 台本・セリフ自動入力 ========================
@@ -399,15 +542,26 @@
     buildSceneCards(forceRebuild);
   }
 
+  function buildMotionInstruction() {
+    const preset = ($("char-motion-preset")?.value || "").trim();
+    const custom = ($("char-motion-custom")?.value || "").trim();
+    if (custom) {
+      return `${preset} Additional direction: ${custom}`.slice(0, 300);
+    }
+    return preset || undefined;
+  }
+
   function sceneInput() {
     const cards = [...document.querySelectorAll("#scenes .scene")];
     if (!cards.length) {
       buildSceneCards(true);
     }
+    const motion = buildMotionInstruction();
     return [...document.querySelectorAll("#scenes .scene")].map((card) => ({
       title: card.querySelector(".scene-title").value.trim() || "ご案内",
       imageIndex: Number(card.querySelector(".scene-photo").value || 0),
       duration: $("mode").value === "40s" ? 10 : 5,
+      ...(motion ? { motion } : {}),
       dialogue: [...card.querySelectorAll("textarea")].map((t) => ({
         characterId: t.dataset.character,
         text: t.value.trim() || "ご紹介します！"
@@ -663,6 +817,11 @@
     if (!actors.length) throw Error("出演キャラクターを1体以上選んでください");
 
     const selectedEngine = $("audio-engine")?.value;
+    const characterPlacement = {
+      heightRatio: Number($("char-size-select")?.value || 0.66),
+      centerX: Number($("char-pos-select")?.value || 0.50),
+      bottomRatio: 0.96
+    };
     setProgressText("📝 台本と制作データを登録しています…");
     const result = await call("/jobs", {
       method: "POST",
@@ -676,6 +835,7 @@
         ...(selectedEngine && selectedEngine !== "voicevox" ? { audioEngine: selectedEngine } : {}),
         photoIds: usePhotoIds,
         characterIds: actors,
+        characterPlacement,
         scenes: sceneInput(),
         hook: $("hook").value.trim() || (source.name + "をご案内"),
         caption: $("caption").value.trim() || (source.name + "をご紹介します！"),
@@ -1192,7 +1352,7 @@
 
   async function initialize() {
     session = await call("/session");
-    await loadCharacters();
+    await Promise.all([loadCharacters(), populateRegisteredCompanyPickers()]);
 
     $("manual-save").disabled = !session.manualInputEnabled;
     $("manual-status").textContent = session.manualInputEnabled
@@ -1241,6 +1401,35 @@
 
   $("store-search").addEventListener("input", (e) => populateStoreSelect(e.target.value));
   $("store").onchange = showSource;
+
+  if ($("registered-company-picker")) {
+    $("registered-company-picker").addEventListener("change", async (e) => {
+      const sid = e.target.value;
+      if (!sid) return;
+      const overrides = await loadStoreOverridesOnce();
+      const ov = overrides[sid] || {};
+      if (ov.name) $("manual-name").value = ov.name;
+      if (ov.address) $("manual-address").value = ov.address;
+      if (ov.category) $("manual-category").value = ov.category;
+      manualIntent = crypto.randomUUID();
+      ensureScenesPopulated(true);
+      updateLaunchChecklist();
+      await selectCompanyCharacterByShopId(sid, ov.name || "").catch(showError);
+    });
+  }
+
+  if ($("company-character-select")) {
+    $("company-character-select").addEventListener("change", async (e) => {
+      const sid = e.target.value;
+      if (!sid) return;
+      await selectCompanyCharacterByShopId(sid).catch(showError);
+    });
+  }
+
+  if ($("char-size-select")) $("char-size-select").addEventListener("change", changed);
+  if ($("char-pos-select")) $("char-pos-select").addEventListener("change", changed);
+  if ($("char-motion-preset")) $("char-motion-preset").addEventListener("change", changed);
+  if ($("char-motion-custom")) $("char-motion-custom").addEventListener("input", changed);
 
   $("btn-switch-to-manual-with-name").onclick = () => {
     const s = currentStore();
