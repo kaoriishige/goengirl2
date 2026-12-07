@@ -4,257 +4,328 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>動画制作・仮納品・本納品スタジオ | ご縁ガール運営</title>
-  <link rel="stylesheet" href="production.css?v=20261206_clean_v1">
+  <title>ご縁ガール 動画制作スタジオ | 運営管理</title>
+  <link rel="stylesheet" href="production.css?v=20261207_simple_v2">
 </head>
 <body>
-  <main>
-    <!-- 上部ヘッダー＆4ステップ案内 -->
-    <header class="prod-header">
-      <div class="prod-header-top">
-        <a class="prod-back-link" href="/admin/#video-production">← 管理画面に戻る</a>
+  <main class="studio-shell">
+    <!-- ヘッダー -->
+    <header class="studio-header">
+      <div class="studio-header-row">
+        <a class="studio-back-link" href="/admin/#video-production">← 管理画面に戻る</a>
+        <div id="connection" class="studio-conn-pill" role="status">接続状態を確認しています…</div>
       </div>
       <h1>🎬 ご縁ガール 動画制作スタジオ</h1>
-      <p class="prod-header-sub">
-        STEP 1〜4 の順番に進めるだけで、店舗専用キャラクター × AIクローン音声の動画を作成・仮納品・本納品できます。
+      <p class="studio-lead">
+        やることは<strong>「① 店舗と写真を選ぶ → ② セリフを確認 → ③ 動画を作るボタンを押す」</strong>の3つだけ。できた動画は右のタブからすぐ再生・保存できます。
       </p>
-      <div class="step-guide-bar" aria-label="動画制作の4ステップ">
-        <div class="step-guide-item">
-          <strong>STEP 1｜店舗と写真を用意</strong>
-          店舗を選ぶか、写真を直接アップロードします（依頼なしでもテストOK）
-        </div>
-        <div class="step-guide-item">
-          <strong>STEP 2｜長さ・キャラ・音声</strong>
-          5秒テスト／40秒を選びます（店舗専用キャラは自動選択）
-        </div>
-        <div class="step-guide-item">
-          <strong>STEP 3｜台本を作って登録</strong>
-          台詞・キャプションを確認して制作リストへ登録（ここまで無料）
-        </div>
-        <div class="step-guide-item">
-          <strong>STEP 4｜動画生成・納品</strong>
-          右側のリストから承認して動画を生成 → 仮納品 → 本納品
-        </div>
-      </div>
-      <p id="connection" role="status">接続状態と残り予算を確認しています…</p>
+
+      <!-- 上部2タブ切替（画面をゴチャゴチャさせない） -->
+      <nav class="studio-tabs" role="tablist" aria-label="スタジオメニュー">
+        <button type="button" id="tab-btn-create" class="studio-tab active" role="tab" aria-selected="true">
+          ✨ 1. 新しく動画を作る
+        </button>
+        <button type="button" id="tab-btn-jobs" class="studio-tab" role="tab" aria-selected="false">
+          📂 2. 制作中・完成動画を見る <span id="tab-jobs-count" class="tab-badge">0</span>
+        </button>
+      </nav>
     </header>
 
-    <p id="error" class="error" role="alert" hidden></p>
+    <div id="error" class="studio-alert error" role="alert" hidden></div>
+    <div id="studio-toast" class="studio-alert success" role="status" hidden></div>
 
-    <!-- 店舗から届いた制作依頼（依頼リンクから開いたときのみ表示） -->
-    <section id="received-request" hidden aria-label="店舗から届いた制作依頼">
-      <div class="step-header">
-        <span class="step-badge">📩 店舗からの依頼</span>
-        <h2 class="step-title">届いている制作依頼の内容</h2>
+    <!-- 店舗から届いた制作依頼（リンクから開いたときのみ表示） -->
+    <section id="received-request" class="studio-card received-card" hidden aria-label="店舗から届いた制作依頼">
+      <div class="card-head">
+        <span class="step-num amber">📩 届いている依頼</span>
+        <h2>店舗からの制作依頼</h2>
       </div>
       <div id="received-request-content" role="status"></div>
     </section>
 
-    <div class="columns">
-      <!-- 左カラム：STEP 1〜3（準備〜制作リストへ登録） -->
-      <section id="production-input">
-        <h2 style="margin:0 0 14px;font-size:19px;color:#0f172a;">🛠️ 新しい動画を準備する（STEP 1 〜 3）</h2>
+    <!-- ======================== タブ1：新しく動画を作る ======================== -->
+    <section id="production-input" class="tab-panel active">
 
-        <!-- STEP 1：店舗と写真を用意する -->
-        <div class="step-card step-highlight">
-          <div class="step-header">
-            <span class="step-badge">STEP 1</span>
-            <h3 class="step-title">店舗と写真を用意する</h3>
+      <!-- ステップ1：店舗と写真を選ぶ -->
+      <div class="studio-card">
+        <div class="card-head">
+          <span class="step-num">STEP 1</span>
+          <div>
+            <h2>店舗と写真を選ぶ</h2>
+            <p class="card-sub">手元の写真をそのままアップするか、登録済みの店舗から選んでください。</p>
           </div>
-          <p class="step-desc">
-            <strong>【方法A】</strong> 登録済みの店舗を選ぶか、<strong>【方法B】</strong> 手元の店舗写真をそのままアップロードしてください（店舗からの依頼がなくてもテスト動画を作れます）。
-          </p>
+        </div>
 
-          <!-- 方法B：写真アップロードして新しく作る（依頼なし・5秒テストに最適） -->
-          <details id="manual-input" class="prod-accordion featured-manual">
-            <summary>📷 【方法B】手元の写真を使って新しく動画を作る（依頼なし・5秒テストはこちら） ▼</summary>
-            <div style="margin-top:12px;">
-              <p id="manual-status" class="hint">準備状況を確認しています…</p>
-              <label>
-                店舗名（必須）
+        <!-- 入力方法の切替（大きく2択） -->
+        <div class="source-switch" role="group" aria-label="写真の用意方法">
+          <button type="button" id="mode-btn-manual" class="source-switch-btn active">
+            <strong>📷 手元の写真から作る</strong>
+            <span>5秒テスト・手動制作におすすめ（1枚からOK）</span>
+          </button>
+          <button type="button" id="mode-btn-registered" class="source-switch-btn">
+            <strong>🏢 登録済みの店舗から選ぶ</strong>
+            <span>すでに写真が登録されている店舗を使う</span>
+          </button>
+        </div>
+
+        <!-- 方法1：手元の写真から作る（デフォルト表示） -->
+        <div id="panel-manual-source" class="source-panel active">
+          <div id="manual-input">
+            <div class="form-grid-2">
+              <label class="field">
+                <span class="field-label">店舗名 <em class="req">必須</em></span>
                 <input id="manual-name" maxlength="160" placeholder="例：のんのん屋" required>
               </label>
-              <label>
-                使う店舗写真（5秒テストは1枚〜／40秒は4枚〜・最大5枚）
-                <input id="manual-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-              </label>
-              <div id="manual-photo-previews" class="photos" aria-live="polite"></div>
-
-              <details class="prod-accordion" style="margin-top:10px;">
-                <summary>📝 住所・特徴・要望も入力したい場合（任意）</summary>
-                <label>住所<input id="manual-address" maxlength="500" placeholder="例：栃木県那須塩原市島方534-3"></label>
-                <label>業種<input id="manual-category" maxlength="100" placeholder="例：農産物直売所"></label>
-                <label>お店の特徴（1行に1つ）<textarea id="manual-features" rows="2" placeholder="例：地元農家の朝採れ野菜と完熟いちご"></textarea></label>
-                <label>動画の要望<textarea id="manual-wish" maxlength="1500" rows="2" placeholder="例：完熟いちごの甘さをPRしたい"></textarea></label>
-                <label>各写真の説明（1行ずつ）<textarea id="manual-photo-captions" rows="2"></textarea></label>
-              </details>
-
-              <label style="background:#ffffff;padding:10px 12px;border-radius:8px;border:1px solid #86efac;cursor:pointer;">
-                <input type="checkbox" id="manual-rights">
-                この写真・情報を動画に使用する許可があります
-              </label>
-              <button type="button" id="manual-save" class="primary btn-big" disabled>
-                ✅ 写真を登録して STEP 2 へ進む
-              </button>
-            </div>
-          </details>
-
-          <!-- 方法A：登録済み店舗から選ぶ -->
-          <div style="background:#ffffff;border:1.5px solid #bae6fd;border-radius:10px;padding:12px 14px;margin-top:12px;">
-            <strong style="font-size:13.5px;color:#0369a1;display:block;margin-bottom:6px;">🏢 【方法A】登録済みの店舗から選ぶ</strong>
-            <div class="row">
-              <label style="margin:4px 0;">
-                店舗を選ぶ
-                <select id="store" disabled><option value="">読み込み中…</option></select>
-              </label>
-              <label style="margin:4px 0;">
-                動画の種類
+              <label class="field">
+                <span class="field-label">動画の種類</span>
                 <select id="delivery-kind">
                   <option value="self">設置店の自社PR動画</option>
                   <option value="referral">他店の紹介動画</option>
                 </select>
               </label>
             </div>
-            <div id="store-info" style="font-size:12.5px;color:#475569;margin-top:6px;"></div>
-          </div>
 
-          <!-- 使う店舗写真の一覧（AI写真安全チェックはここに自動表示される） -->
-          <div style="margin-top:14px;">
-            <strong style="font-size:14px;color:#0f172a;">📸 動画に使う店舗写真を選ぶ</strong>
-            <p class="hint" style="margin:2px 0 6px;">5秒テストは1枚以上、40秒は4枚以上にチェックを入れてください。</p>
-            <div id="photos" class="photos"></div>
-          </div>
-        </div>
+            <div class="upload-box">
+              <label class="upload-label" for="manual-photos">
+                <span class="upload-icon">🖼️</span>
+                <span class="upload-title">ここをクリックして店舗写真を選ぶ（1〜5枚）</span>
+                <span class="upload-sub">5秒テストは1枚でOK ／ 本番40秒は4枚必要（JPEG・PNG・WebP）</span>
+              </label>
+              <input id="manual-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="upload-input">
+            </div>
 
-        <!-- STEP 2：長さ・キャラクター・音声を選ぶ -->
-        <div class="step-card">
-          <div class="step-header">
-            <span class="step-badge green">STEP 2</span>
-            <h3 class="step-title">動画の長さ・キャラクター・音声を選ぶ</h3>
-          </div>
-          <div class="row">
-            <label>
-              動画の長さ
-              <select id="mode">
-                <option value="5s">5秒テスト（写真1枚＋冒頭2秒）</option>
-                <option value="40s">本番40秒（写真4枚×10秒＋冒頭2秒）</option>
-              </select>
-            </label>
-            <label>
-              キャラクター音声
-              <select id="audio-engine">
-                <option value="minimax" selected>MiniMax AIクローン（狩野みるく統一音声・推奨）</option>
-                <option value="voicevox">VOICEVOX（標準音声）</option>
-                <option value="elevenlabs">ElevenLabs（固定Voice ID）</option>
-              </select>
-            </label>
-            <label>
-              管理メモ・番号（任意）
-              <input id="edition" maxlength="64" placeholder="例：12月 テスト1本目">
-            </label>
-          </div>
+            <div id="manual-photo-previews" class="photo-grid" aria-live="polite"></div>
 
-          <fieldset>
-            <legend>出演キャラクター（※店舗を選ぶと「店舗専用キャラ」が自動選択されます）</legend>
-            <label><input type="checkbox" name="character" value="karino-milk" checked> 狩野みるく（標準）</label>
-            <label><input type="checkbox" name="character" value="moo-chan"> モーちゃん</label>
-            <label><input type="checkbox" name="character" value="nasuno-tsutsuji"> 那須乃つつじ</label>
-            <label><input type="checkbox" name="character" value="otawara-chika"> 大俵ちか</label>
-            <div id="custom-characters"></div>
-            <p id="character-status" class="hint" role="status" style="font-weight:700;color:#047857;"></p>
-            <details class="prod-accordion" style="margin-top:8px;">
-              <summary>＋ 別のキャラクター画像を手動で追加する（任意）</summary>
-              <p class="hint">背景が透明なPNG立ち絵を登録できます。</p>
-              <label>キャラクター名<input id="character-name" maxlength="40"></label>
-              <label>立ち絵PNG<input id="character-file" type="file" accept="image/png,.png"></label>
-              <button type="button" id="character-save" disabled>登録して出演に追加</button>
+            <label class="check-card">
+              <input type="checkbox" id="manual-rights">
+              <span>この写真・情報を動画制作に使用する許可があります</span>
+            </label>
+
+            <details class="sub-accordion">
+              <summary>📝 住所・特徴・動画の要望も入力したい場合（任意・空欄でもOK）</summary>
+              <div class="sub-accordion-body">
+                <div class="form-grid-2">
+                  <label class="field"><span class="field-label">住所</span><input id="manual-address" maxlength="500" placeholder="例：栃木県那須塩原市島方534-3"></label>
+                  <label class="field"><span class="field-label">業種</span><input id="manual-category" maxlength="100" placeholder="例：農産物直売所"></label>
+                </div>
+                <label class="field"><span class="field-label">お店の特徴（1行に1つ）</span><textarea id="manual-features" rows="2" placeholder="例：地元農家の朝採れ野菜と完熟いちご"></textarea></label>
+                <label class="field"><span class="field-label">動画の要望</span><textarea id="manual-wish" maxlength="1500" rows="2" placeholder="例：完熟いちごの甘さをPRしたい"></textarea></label>
+                <label class="field"><span class="field-label">各写真の説明（1行ずつ）</span><textarea id="manual-photo-captions" rows="2"></textarea></label>
+              </div>
             </details>
-          </fieldset>
+
+            <div class="manual-action-row">
+              <button type="button" id="manual-save" class="btn-secondary" disabled>
+                📤 先に写真だけアップロードして確認する
+              </button>
+              <span id="manual-status" class="status-inline">準備状況を確認しています…</span>
+            </div>
+          </div>
         </div>
 
-        <!-- STEP 3：台本・キャプションを作って制作リストへ登録 -->
-        <div class="step-card step-green">
-          <div class="step-header">
-            <span class="step-badge indigo">STEP 3</span>
-            <h3 class="step-title">台本を作って制作リストへ登録する（ここまで無料）</h3>
-          </div>
-          <p class="step-desc">
-            下のボタンを押すと台本の下書きが自動で作られます。内容を確認・修正してから「制作リストへ登録」を押してください。
-          </p>
-
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
-            <button type="button" id="build" class="primary" disabled>✨ 写真から台本を自動作成（無料）</button>
-          </div>
-
-          <details class="prod-accordion" style="margin-bottom:12px;">
-            <summary>🤖 OpenAIで40秒台本を自動作成したい場合（有料・1回 $0.05）</summary>
-            <label style="cursor:pointer;">
-              <input type="checkbox" id="script-paid">
-              OpenAI台本作成（1回 $0.05）の実行を確認しました
+        <!-- 方法2：登録済み店舗から選ぶ -->
+        <div id="panel-registered-source" class="source-panel">
+          <div class="form-grid-2">
+            <label class="field">
+              <span class="field-label">店舗名で絞り込む</span>
+              <input id="store-search" type="search" placeholder="例：のんのん屋、那須ミッドシティ…">
             </label>
-            <button type="button" id="openai-script" disabled>OpenAIで40秒台本・投稿文を作成</button>
-          </details>
+            <label class="field">
+              <span class="field-label">登録済み店舗を選ぶ</span>
+              <select id="store" disabled><option value="">読み込み中…</option></select>
+            </label>
+          </div>
+          <div id="store-info" class="store-meta-box"></div>
+          <div id="store-no-photo-guide" class="no-photo-guide" hidden>
+            ⚠️ この店舗はまだ写真が登録されていません。
+            <button type="button" id="btn-switch-to-manual-with-name" class="btn-inline-primary">📷 手元の写真から作るへ切替</button>
+          </div>
+          <div id="registered-photos-wrap" style="margin-top:12px;">
+            <div class="field-label">動画に使う写真（チェックが入っている写真を使います）</div>
+            <div id="photos" class="photo-grid"></div>
+          </div>
+        </div>
+      </div>
 
-          <div id="scenes"></div>
+      <!-- ステップ2：長さ・キャラクター・セリフ確認 -->
+      <div class="studio-card">
+        <div class="card-head">
+          <span class="step-num green">STEP 2</span>
+          <div>
+            <h2>動画の長さ・キャラクター・セリフを確認</h2>
+            <p class="card-sub">セリフは自動で入ります。気になるところだけ書き換えてください。</p>
+          </div>
+        </div>
 
-          <label>冒頭2秒のキャッチ見出し<input id="hook" maxlength="60" placeholder="例：のんのん屋をご案内"></label>
-          <label>SNS投稿キャプション<textarea id="caption" maxlength="2000" rows="3"></textarea></label>
-          <label>ハッシュタグ<input id="hashtags" maxlength="500" placeholder="#ご縁ガール #のんのん屋"></label>
-
-          <button type="button" id="save" class="primary btn-big" disabled>
-            💾 STEP 4（動画生成リスト）へ登録する（まだ課金されません）
+        <!-- 動画の長さ（わかりやすい2カード） -->
+        <div class="length-cards" role="group" aria-label="動画の長さ">
+          <button type="button" class="length-card active" data-mode-val="5s">
+            <div class="length-title">⚡ 5秒テスト動画</div>
+            <div class="length-desc">写真1枚 ＋ 冒頭2秒 ／ 目安 約$0.30</div>
+          </button>
+          <button type="button" class="length-card" data-mode-val="40s">
+            <div class="length-title">🎬 本番40秒動画</div>
+            <div class="length-desc">写真4枚×10秒 ＋ 冒頭2秒 ／ 目安 約$2.00</div>
           </button>
         </div>
+        <!-- 互換用 select（JSから同期） -->
+        <select id="mode" hidden>
+          <option value="5s" selected>5秒テスト</option>
+          <option value="40s">本番40秒</option>
+        </select>
 
-        <!-- 詳細管理ツール（普段は折りたたんで画面をスッキリ保つ） -->
-        <details class="prod-accordion">
-          <summary>⚙️ 詳細設定・管理ツール（通常は操作不要）</summary>
-          <div style="margin-top:10px;">
-            <h4 style="margin:0 0 6px;">店舗依頼の紐づけ・照合</h4>
-            <label>端末内の依頼<select id="local-request"><option value="">選択または下にIDを入力</option></select></label>
-            <label>企業ID<input id="company-id" maxlength="160"></label>
-            <label>企業名<input id="company-name" maxlength="160"></label>
-            <label>依頼ID<input id="request-id" maxlength="160"></label>
-            <label>制作要望<textarea id="request-wish" maxlength="1500" rows="2"></textarea></label>
-            <label><input type="checkbox" id="link-confirm">店舗と依頼の一致を確認しました</label>
-            <button type="button" id="link-save">照合結果を保存</button>
-            <label>使用する照合記録<select id="source-link"><option value="">照合なし</option></select></label>
-            <p id="link-status" class="hint"></p>
-
-            <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;">
-            <h4 style="margin:0 0 6px;">登録店舗の資料チェック（生成なし）</h4>
-            <p id="auto-status" class="hint">確認のみ行い、課金は発生しません。</p>
-            <button type="button" id="auto-scan" disabled>制作可能な店舗を一覧チェック</button>
-            <div id="auto-result" aria-live="polite"></div>
+        <!-- キャラクター選択 -->
+        <div class="char-box">
+          <div class="field-label">出演キャラクター（店舗を選ぶと専用キャラが自動選択されます）</div>
+          <div class="char-list">
+            <label class="char-chip"><input type="checkbox" name="character" value="karino-milk" checked> 狩野みるく（標準）</label>
+            <label class="char-chip"><input type="checkbox" name="character" value="moo-chan"> モーちゃん</label>
+            <label class="char-chip"><input type="checkbox" name="character" value="nasuno-tsutsuji"> 那須乃つつじ</label>
+            <label class="char-chip"><input type="checkbox" name="character" value="otawara-chika"> 大俵ちか</label>
+            <span id="custom-characters" class="char-list-inline"></span>
           </div>
-        </details>
-      </section>
+          <p id="character-status" class="char-status" role="status"></p>
 
-      <!-- 右カラム：STEP 4（動画生成・確認・仮納品・本納品） -->
-      <section id="production-progress">
-        <div class="step-header">
-          <span class="step-badge amber">STEP 4</span>
-          <h2 class="step-title">動画を作る・確認（仮納品）・本納品</h2>
+          <details class="sub-accordion">
+            <summary>⚙️ 音声エンジン変更・別キャラPNG追加・管理メモ（通常は変更不要）</summary>
+            <div class="sub-accordion-body">
+              <div class="form-grid-2">
+                <label class="field">
+                  <span class="field-label">キャラクター音声</span>
+                  <select id="audio-engine">
+                    <option value="minimax" selected>MiniMax AIクローン（狩野みるく統一音声・推奨）</option>
+                    <option value="voicevox">VOICEVOX（標準音声）</option>
+                    <option value="elevenlabs">ElevenLabs（固定Voice ID）</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">管理メモ・版番号（任意）</span>
+                  <input id="edition" maxlength="64" placeholder="例：12月 テスト1本目">
+                </label>
+              </div>
+              <hr class="divider">
+              <div class="field-label">別のキャラクター立ち絵PNGを追加する</div>
+              <div class="form-grid-2">
+                <label class="field"><span class="field-label">キャラクター名</span><input id="character-name" maxlength="40"></label>
+                <label class="field"><span class="field-label">透過PNGファイル</span><input id="character-file" type="file" accept="image/png,.png"></label>
+              </div>
+              <button type="button" id="character-save" class="btn-secondary" disabled>キャラを登録して出演に追加</button>
+            </div>
+          </details>
         </div>
-        <p class="step-desc">
-          STEP 3 で登録した動画が下に並びます。クリックして開き、順番に「承認」→「制作開始」を押すと動画が自動生成されます。
-        </p>
-        <button type="button" id="refresh">🔄 リストを最新に更新</button>
-        <div id="jobs" class="job-list"></div>
-        <div id="job-detail">
-          <div style="background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:10px;padding:18px;text-align:center;color:#475569;font-size:13.5px;">
-            上のリストから動画を選ぶと、ここに<strong>台本承認・動画生成ボタン・完成動画の再生プレイヤー・仮納品／本納品ボタン</strong>が表示されます。
+
+        <!-- 台本・セリフ（自動生成済み・編集OK） -->
+        <div class="script-box">
+          <div class="script-box-head">
+            <div class="field-label" style="margin:0;">🗣️ シーンごとのセリフ・見出し</div>
+            <button type="button" id="build" class="btn-outline-sm">🔄 セリフを自動で入れ直す（無料）</button>
+          </div>
+          <div id="scenes" class="scenes-wrap"></div>
+
+          <div class="form-grid-2" style="margin-top:12px;">
+            <label class="field">
+              <span class="field-label">冒頭2秒のキャッチ見出し</span>
+              <input id="hook" maxlength="60" placeholder="例：のんのん屋をご案内">
+            </label>
+            <label class="field">
+              <span class="field-label">ハッシュタグ（空白区切り）</span>
+              <input id="hashtags" maxlength="500" placeholder="#ご縁ガール #のんのん屋">
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">SNS投稿キャプション</span>
+            <textarea id="caption" maxlength="2000" rows="2" placeholder="店舗名を入れると自動で入ります"></textarea>
+          </label>
+
+          <details class="sub-accordion">
+            <summary>🤖 OpenAIに40秒台本を自動執筆させる（有料 1回 $0.05・任意）</summary>
+            <div class="sub-accordion-body">
+              <label class="check-card" style="margin:0 0 8px;">
+                <input type="checkbox" id="script-paid">
+                <span>OpenAI台本作成（1回 $0.05）の実行を確認しました</span>
+              </label>
+              <button type="button" id="openai-script" class="btn-secondary" disabled>OpenAIで40秒台本・投稿文を作成</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- ステップ3：ワンクリックで動画生成開始 -->
+      <div class="studio-card launch-card">
+        <div class="card-head">
+          <span class="step-num indigo">STEP 3</span>
+          <div>
+            <h2>動画を生成する</h2>
+            <p class="card-sub">下の緑ボタンを押すだけで、写真の保存〜台本確認〜動画生成まで自動でスタートします。</p>
           </div>
         </div>
-      </section>
-    </div>
+
+        <div id="launch-checklist" class="launch-checklist"></div>
+
+        <div class="launch-actions">
+          <button type="button" id="btn-oneclick-generate" class="btn-hero-generate">
+            🚀 この内容で動画を自動生成する
+          </button>
+          <button type="button" id="save" class="btn-secondary-large">
+            💾 下書きだけ保存する（まだ生成しない）
+          </button>
+        </div>
+        <p id="launch-progress-text" class="launch-progress-text" role="status" hidden></p>
+      </div>
+
+      <!-- 開発者・詳細管理用（普段は隠す） -->
+      <details class="sub-accordion" style="margin-top:16px;">
+        <summary>🔧 運営上級者向けツール（依頼ID照合・資料一括チェック）</summary>
+        <div class="sub-accordion-body">
+          <div class="form-grid-2">
+            <label class="field"><span class="field-label">端末内の依頼</span><select id="local-request"><option value="">選択または下にIDを入力</option></select></label>
+            <label class="field"><span class="field-label">使用する照合記録</span><select id="source-link"><option value="">照合なし</option></select></label>
+            <label class="field"><span class="field-label">企業ID</span><input id="company-id" maxlength="160"></label>
+            <label class="field"><span class="field-label">企業名</span><input id="company-name" maxlength="160"></label>
+            <label class="field"><span class="field-label">依頼ID</span><input id="request-id" maxlength="160"></label>
+            <label class="field"><span class="field-label">制作要望</span><textarea id="request-wish" maxlength="1500" rows="2"></textarea></label>
+          </div>
+          <label class="check-card"><input type="checkbox" id="link-confirm"><span>店舗と依頼の一致を確認しました</span></label>
+          <button type="button" id="link-save" class="btn-secondary">照合結果を保存</button>
+          <p id="link-status" class="status-inline"></p>
+          <hr class="divider">
+          <p id="auto-status" class="status-inline">確認のみ行い、課金は発生しません。</p>
+          <button type="button" id="auto-scan" class="btn-secondary" disabled>制作可能な店舗を一覧チェック</button>
+          <div id="auto-result" aria-live="polite"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ======================== タブ2：制作中・完成動画を見る ======================== -->
+    <section id="production-progress" class="tab-panel">
+      <div class="jobs-layout">
+        <!-- 左：案件一覧 -->
+        <aside class="jobs-sidebar studio-card">
+          <div class="jobs-sidebar-head">
+            <h2>📂 動画一覧</h2>
+            <button type="button" id="refresh" class="btn-outline-sm">🔄 更新</button>
+          </div>
+          <input type="search" id="jobs-search" class="jobs-search" placeholder="🔎 店舗名で絞り込み…">
+          <div id="jobs" class="job-list"></div>
+        </aside>
+
+        <!-- 右：選択した動画のプレイヤー＆操作 -->
+        <div id="job-detail" class="jobs-detail studio-card">
+          <div class="empty-detail">
+            <div style="font-size:32px;margin-bottom:8px;">🎬</div>
+            <strong>左の一覧から動画を選んでください</strong>
+            <p>ここに完成動画の再生プレイヤー・ダウンロード・仮納品／本納品ボタンが表示されます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" integrity="sha384-sEVIly94UBRLKWdkYoPpSG7GD/e79YHMrxVyZaOk712Ga7+EAw6w1EFi+xBzBdd+" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" integrity="sha384-EkqK+ezBWJuvO3hfrSx2iVqr3YQbhmnzn8kPhOpBZ+0GMVU5oGSgptwIu8D84HjE" crossorigin="anonymous"></script>
   <script src="/js/firebase_config.js"></script>
   <script src="admin-session.js?v=20261101_google_login"></script>
-  <script src="production.js?v=20261206_store_char_auto"></script>
+  <script src="production.js?v=20261207_simple_v2"></script>
   <script src="js/production_photo_safety.js?v=20261205_v1"></script>
 </body>
 </html>
