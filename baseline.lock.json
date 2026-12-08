@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T02:30:46.676Z",
+  "updatedAt": "2026-12-08T03:20:39.674Z",
   "note": "Scoped lock update: partner",
   "protectedDirs": [
     "spot",
@@ -259,7 +259,7 @@
     "partner/index.html": "342dfd9d7bf5855645638af0c14fd258fc95006c3c442a238384dfb591a78ec5",
     "partner/js/industry_proposal_engine.js": "ab9e5e828b790d2f5aa2e2328350a4ff40002a9d8b5adfca859c1103ddf744eb",
     "partner/js/modules/retail_annual_plan.js": "a852f2bddeaa799e816e59ee9661f6a25893296ef460973abe3b011c3f72e037",
-    "partner/js/partner_annual_plan.js": "933841bd6feaf1d9565051ff247d8e28043caf85afb90eab5f9bd229892baf4c",
+    "partner/js/partner_annual_plan.js": "db491f11988ce2f8a5c8ff15e4f5bbaa3d7b5ecde3b4ba88e869a77a5ff0cc0a",
     "partner/js/partner_coupon_manage.js": "e582ec10ee6b9a7dc0d3877075f2781280d4c42b7c19761219d606a70cc66ae1",
     "partner/js/partner_goen_network.js": "625acb7f4ef0d0bb087cd890599d67ada6045dc3e1a6d53a500807a21e2123c3",
     "partner/js/partner_monthly_video.js": "6bf460dc14e5100dcfd553b58ac4999e00f3a4e21114f9377c461f4fa7b2e6c6",

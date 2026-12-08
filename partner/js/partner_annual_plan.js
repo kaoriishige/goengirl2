@@ -555,7 +555,10 @@
       // 自動取得した情報をプロフィールへ保存しておく
       try {
         const saved = await apiFetch("POST", "", { action: "save_profile", year: state.year, profile: merged });
-        if (saved?.profile) state.profile = saved.profile;
+        if (saved?.profile) {
+          state.profile = saved.profile;
+          syncProfileUrlsToNetworkListing(state.profile);
+        }
       } catch (_) {}
     } catch (err) {
       state.lookupError = err.message || "URLからの自動取得に失敗しました。手入力でもそのまま企画生成できます。";
@@ -563,6 +566,23 @@
       state.lookingUpUrls = false;
       renderUI();
     }
+  }
+
+  function syncProfileUrlsToNetworkListing(profile) {
+    if (!profile || typeof window.syncSelfUrlToNetworkListing !== "function") return;
+    const hpUrl = String(profile.official_url || "").trim();
+    const googleUrl = String(profile.google_maps_url || "").trim();
+    const snsList = typeof getProfileSnsUrls === "function" ? getProfileSnsUrls(profile) : [];
+    const snsUrl = snsList.length > 0 ? snsList.join("\n") : String(profile.sns_url || "").trim();
+    if (!hpUrl && !googleUrl && !snsUrl) return;
+    const shopId = getCurrentShopId() || "C001";
+    const storeName = String(profile.store_name || getCurrentShopObj()?.info?.name || shopId).trim();
+    // 画像不要：ホームページ・Googleマップ・SNS等のURLと基本情報だけで紹介先台帳（ご縁ネットワーク管理）へ自動掲載
+    window.syncSelfUrlToNetworkListing(shopId, storeName, hpUrl, googleUrl, snsUrl, {
+      mapDescription: String(profile.features || "").trim()
+    }).catch((err) => {
+      console.warn("設置店URLの紹介先台帳自動掲載エラー:", err);
+    });
   }
 
   async function handleSaveProfile() {
@@ -581,7 +601,11 @@
     try {
       const data = await apiFetch("POST", "", { action: "save_profile", year: state.year, profile });
       state.profile = data.profile;
-      alert("✅ URLと動画企画用の店舗情報を保存しました。");
+      syncProfileUrlsToNetworkListing(state.profile);
+      const hasUrl = Boolean(state.profile?.official_url || state.profile?.google_maps_url || (typeof getProfileSnsUrls === "function" && getProfileSnsUrls(state.profile).length > 0));
+      alert(hasUrl
+        ? "✅ URLと店舗情報を保存しました。\n登録されたHP・Googleマップ・SNS情報をもとに、紹介先企業・店舗一覧（ご縁ネットワーク）へも自動掲載されました（画像不要）。"
+        : "✅ 動画企画用の店舗情報を保存しました。");
       renderUI();
     } catch (err) {
       alert("保存エラー: " + err.message);
@@ -652,7 +676,8 @@
 
     // 入力されたURL・プロフィールを調査開始前に即時保存（調査中のエラーや再読込でも消えないようにする）
     try {
-      await apiFetch("POST", "", { action: "save_profile", year: state.year, profile });
+      const preSaved = await apiFetch("POST", "", { action: "save_profile", year: state.year, profile });
+      syncProfileUrlsToNetworkListing(preSaved?.profile || profile);
     } catch (_) {}
 
     try {
