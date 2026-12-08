@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T03:20:39.674Z",
-  "note": "Scoped lock update: partner",
+  "updatedAt": "2026-12-08T03:26:20.355Z",
+  "note": "Scoped lock update: lp",
   "protectedDirs": [
     "spot",
     "lp",
@@ -190,7 +190,7 @@
     "js/random_background.js": "7bdab1d40dbafe26a57071a307a52ffac479d4520d6ae1b9f65bab4a3d21002d",
     "js/spot_media_store.js": "c7e638222202693b9c6dcdca1c113618bcdc510ccde0e7473ee3ae9e79e443c5",
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
-    "lp/index.html": "fc816081d441cc56b9af3efea731fd5f94919340d43817395dad0307c5be7f29",
+    "lp/index.html": "7d1f0bb742df7daabcc5bf0cf99fa8ebae60d644d3ec4a9829a5b78fb2622b6d",
     "member/app.css": "f1317302d335bcc9247eed153735fe234813fabfba9ab0486f2e758dfacae675",
     "member/app.mjs": "521d87f06935b0222434fd46bdc3c1ce0cc146c2224a3acf3be08cd98e2c8a95",
     "member/goen-photo.mjs": "6d47dfc549cc13586ec921389882d2b29124ae592fe7eaad76b062c170dd0639",
