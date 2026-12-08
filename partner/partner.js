@@ -832,6 +832,34 @@ function setupForms() {
       }
 
       const submitBtn = formRequest.querySelector('button[type="submit"]');
+      const originalSubmitHtml = submitBtn ? submitBtn.innerHTML : "";
+      const setSubmittingUi = (active, progressMsg = "") => {
+        if (submitBtn) {
+          submitBtn.disabled = active;
+          submitBtn.style.opacity = active ? "0.75" : "";
+          submitBtn.style.cursor = active ? "wait" : "pointer";
+          if (active) {
+            submitBtn.innerHTML = `<span>⏳ 登録中... しばらくお待ちください</span>`;
+          } else if (originalSubmitHtml) {
+            submitBtn.innerHTML = originalSubmitHtml;
+          }
+        }
+        if (statusEl) {
+          if (active) {
+            statusEl.style.display = "block";
+            statusEl.style.padding = "10px 14px";
+            statusEl.style.borderRadius = "8px";
+            statusEl.style.background = "#eff6ff";
+            statusEl.style.border = "1.5px solid #93c5fd";
+            statusEl.style.color = "#1d4ed8";
+            statusEl.style.fontWeight = "700";
+            statusEl.textContent = progressMsg || "⏳ 運営事務局へ登録中です... 画面を閉じずにそのままお待ちください。";
+          } else if (!statusEl.textContent || statusEl.textContent.startsWith("⏳")) {
+            statusEl.style.display = "none";
+          }
+        }
+      };
+
       const targetSpotName = submitBtn?.getAttribute('data-target-spot-name') || '';
       const isNeighborMode = Boolean(targetSpotName);
       if (!isNeighborMode) {
@@ -879,12 +907,17 @@ function setupForms() {
           bitmap.close();
         }
       };
+      if (formRequest.dataset.submittingVideoRequest === "true") return;
+      formRequest.dataset.submittingVideoRequest = "true";
+      setSubmittingUi(true, "⏳ 登録中... 入力内容と写真を準備しています（画面を閉じずにそのままお待ちください）");
+
+      try {
       const hasMapMediaOrDesc = Boolean(entranceFile || portraitFile || mapDescription);
       const hasSelfProfileUrls = Boolean(hpUrl || googleUrl || snsUrl);
       if (!isNeighborMode && (hasMapMediaOrDesc || hasSelfProfileUrls)) {
         if (formRequest.dataset.savingMap === "true") return;
         formRequest.dataset.savingMap = "true";
-        if (submitBtn) submitBtn.disabled = true;
+        setSubmittingUi(true, "⏳ 登録中（1/3）：店舗情報・正面入口写真を準備しています...");
         try {
           const user = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
           const photo = await window.prepareMapEntrancePhoto(entranceFile);
@@ -933,7 +966,6 @@ function setupForms() {
           }
         } finally {
           delete formRequest.dataset.savingMap;
-          if (submitBtn) submitBtn.disabled = false;
         }
       }
 
@@ -981,7 +1013,7 @@ function setupForms() {
       // 自店PR動画（self）も近隣おすすめ店の紹介動画（spot）も両方クラウドへ確実に送信する
       if (formRequest.dataset.savingRequest === "true") return;
       formRequest.dataset.savingRequest = "true";
-      if (submitBtn) submitBtn.disabled = true;
+      setSubmittingUi(true, "⏳ 登録中（2/3）：動画制作依頼と写真を運営事務局へ送信しています...");
       try {
         const firebaseUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
         const partnerToken = localStorage.getItem("goen_partner_auth_token_v1") || shop?.info?.token || "";
@@ -1019,7 +1051,6 @@ function setupForms() {
         return;
       } finally {
         delete formRequest.dataset.savingRequest;
-        if (submitBtn) submitBtn.disabled = false;
       }
       if (!shop.requests) shop.requests = [];
       shop.requests.push(newRequest);
@@ -1053,6 +1084,7 @@ function setupForms() {
       // 【自店舗を紹介先企業・店舗リストへ完全自動登録（Firestore shared_network_spots へもクラウド同期）】
       let networkSyncResult = { cloudSaved: false };
       if (!isNeighborMode) {
+        setSubmittingUi(true, "⏳ 登録中（3/3）：最終登録処理を行っています...");
         networkSyncResult = await syncSelfUrlToNetworkListing(
           partnerStore.currentShopId,
           shop.info?.name || "自店",
@@ -1086,10 +1118,15 @@ function setupForms() {
 
       if (statusEl) {
         statusEl.style.display = "block";
-        statusEl.style.color = "var(--success)";
+        statusEl.style.padding = "10px 14px";
+        statusEl.style.borderRadius = "8px";
+        statusEl.style.background = "#ecfdf5";
+        statusEl.style.border = "1.5px solid #6ee7b7";
+        statusEl.style.color = "#065f46";
+        statusEl.style.fontWeight = "700";
         statusEl.textContent = mapSkipped
           ? "✔ 動画制作依頼を受け付けました。マップ掲載情報は接続後に登録してください。"
-          : "✔ 依頼完了：URLを受け付けました。運営事務局にて動画制作を開始いたします。";
+          : "✔ 依頼完了：内容を受け付けました。運営事務局にて動画制作を開始いたします。";
       }
 
       if (typeof renderPartnerMonthlyVideoSection === "function") {
@@ -1103,6 +1140,10 @@ function setupForms() {
         clearSelectedSpotMode();
       }
       syncAndPopulateSelfUrls();
+      } finally {
+        delete formRequest.dataset.submittingVideoRequest;
+        setSubmittingUi(false);
+      }
     });
   }
 

@@ -1377,7 +1377,7 @@ function clearSelectedSpotMode() {
 
   const submitBtn = document.querySelector('#form-video-request button[type="submit"]');
   if (submitBtn) {
-    submitBtn.innerHTML = `<span>🎬 上記URLで運営へ動画制作を依頼する</span>`;
+    submitBtn.innerHTML = `<span>🎬 上記内容で運営へ動画制作を依頼する</span>`;
     submitBtn.removeAttribute('data-target-spot-name');
     submitBtn.removeAttribute('data-target-spot-id');
   }

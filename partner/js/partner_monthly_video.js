@@ -788,7 +788,7 @@ function openPartnerVideoRequestModal(storeId, storeName) {
           <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e2e8f0; padding-top:16px;">
             <button type="button" class="btn btn-secondary" onclick="document.getElementById('partner-video-request-modal').remove()">キャンセル</button>
             <button type="submit" class="btn btn-primary" style="font-weight:700; padding:9px 24px; background:#0284c7; color:#fff; border:none; border-radius:6px; cursor:pointer;">
-              🎬 上記URLで運営へ動画制作を依頼する
+              🎬 上記内容で運営へ動画制作を依頼する
             </button>
           </div>
         </form>
