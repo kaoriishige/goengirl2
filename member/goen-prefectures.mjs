@@ -27,18 +27,6 @@
       prefCode: "tochigi",
       girls: [
         {
-          id: "karino-milk",
-          name: "狩野みるく",
-          kana: "かりの みるく",
-          municipality: "那須塩原市",
-          cityMatchKeywords: ["那須塩原"],
-          image: "img/main-karino-milk.png",
-          accentColor: "#ec4899",
-          softBg: "#fdf2f8",
-          tagline: "那須塩原市のメインご縁ガール",
-          bio: "栃木県那須塩原市を代表するメインご縁ガール。市内の設置店ごとに異なる専用衣装キャラクター＆限定グッズで街歩きを盛り上げます。"
-        },
-        {
           id: "otawara-chika",
           name: "大俵ちか",
           kana: "おおたわら ちか",
@@ -51,23 +39,35 @@
           bio: "栃木県大田原市を代表するメインご縁ガール。歴史ある寺社や地元のお店で、大田原ならではの店舗キャラクター＆限定グッズを展開しています。"
         },
         {
+          id: "karino-milk",
+          name: "狩野みるく",
+          kana: "かりの みるく",
+          municipality: "那須塩原市",
+          cityMatchKeywords: ["那須塩原"],
+          image: "",
+          accentColor: "#ec4899",
+          softBg: "#fdf2f8",
+          tagline: "那須塩原市のメインご縁ガール",
+          bio: "栃木県那須塩原市を代表するメインご縁ガール（メイン立ち絵は現在準備中です）。市内の設置店では店舗専用キャラクター＆限定グッズを展開しています。"
+        },
+        {
           id: "nasuno-tsutsuji",
           name: "那須乃つつじ",
           kana: "なすの つつじ",
           municipality: "那須町",
           cityMatchKeywords: ["那須町", "那須郡那須町"],
-          image: "img/main-nasuno-tsutsuji.png",
+          image: "",
           accentColor: "#e11d48",
           softBg: "#fff1f2",
           tagline: "那須町のメインご縁ガール",
-          bio: "栃木県那須町を代表するメインご縁ガール。那須高原の名刹・観光スポット・地元店舗で、店舗専用キャラクター＆限定グッズと出会えます。"
+          bio: "栃木県那須町を代表するメインご縁ガール（メイン立ち絵は現在準備中です）。那須高原の名刹・観光スポット・地元店舗で店舗専用キャラクター＆限定グッズを展開しています。"
         }
       ]
     }
   ];
 
   let activeRegion = "all";
-  let activeGirlId = "karino-milk"; // デフォルトで那須塩原市・狩野みるくを選択表示
+  let activeGirlId = "otawara-chika"; // メインキャラ公開済みの大田原市・大俵ちかを初期表示
   let storeOverrides = {};
   let storesLoaded = false;
 
@@ -192,14 +192,20 @@
         const selectorHtml = p.girls.map((g) => {
           const isSel = g.id === selectedGirl.id;
           const cnt = findStoresForGirl(g).length;
+          const thumbHtml = g.image
+            ? `<img src="${esc(g.image)}" alt="${esc(g.name)}" loading="lazy"
+                style="width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:#ffffff;">`
+            : `<div style="width:100%;aspect-ratio:1/1;border-radius:8px;background:#f8fafc;border:1.5px dashed #cbd5e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#64748b;font-size:10px;font-weight:800;padding:4px;">
+                 <span style="font-size:18px;">🎨</span>
+                 <span>メイン準備中</span>
+               </div>`;
           return `
             <button type="button" data-select-girl="${esc(g.id)}"
               style="text-align:center;padding:8px 4px;border-radius:14px;border:2px solid ${isSel ? g.accentColor : "#e2e8f0"};background:${isSel ? g.softBg : "#ffffff"};cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:${isSel ? "0 4px 12px rgba(190,24,93,0.16)" : "none"};">
               <span style="font-size:10px;font-weight:900;color:#ffffff;background:${isSel ? g.accentColor : "#64748b"};padding:2px 7px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                 ${esc(g.municipality)}
               </span>
-              <img src="${esc(g.image)}" alt="${esc(g.name)}" loading="lazy"
-                style="width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:#ffffff;">
+              ${thumbHtml}
               <strong style="font-size:12px;font-weight:900;color:#0f172a;line-height:1.2;">${esc(g.name)}</strong>
               <span style="font-size:9.5px;font-weight:800;color:${isSel ? g.accentColor : "#64748b"};">店舗${cnt}・グッズ${cnt * 2}</span>
             </button>
@@ -207,14 +213,20 @@
         }).join("");
 
         // 1. メインキャラクターカード
+        const mainVisualHtml = selectedGirl.image
+          ? `<img src="${esc(selectedGirl.image)}" alt="${esc(selectedGirl.name)}"
+              style="width:104px;height:136px;object-fit:contain;border-radius:12px;background:#ffffff;border:1.5px solid #fbcfe8;padding:3px;flex-shrink:0;">`
+          : `<div style="width:104px;height:136px;border-radius:12px;background:#f8fafc;border:1.5px dashed #cbd5e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:#64748b;font-size:10.5px;font-weight:800;padding:6px;flex-shrink:0;">
+               <span style="font-size:24px;">🎨</span>
+               <span>メインキャラ<br>準備中</span>
+             </div>`;
         const mainGirlHtml = `
           <div style="margin-top:12px;border-radius:16px;border:2px solid ${selectedGirl.accentColor};background:linear-gradient(135deg,${selectedGirl.softBg} 0%,#ffffff 100%);padding:12px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
               <span style="font-size:11px;font-weight:900;background:${selectedGirl.accentColor};color:#ffffff;padding:2px 10px;border-radius:999px;">⭐ ${esc(p.prefecture)} ${esc(selectedGirl.municipality)} メインキャラクター</span>
             </div>
             <div style="display:flex;gap:12px;align-items:center;">
-              <img src="${esc(selectedGirl.image)}" alt="${esc(selectedGirl.name)}"
-                style="width:92px;height:120px;object-fit:contain;border-radius:12px;background:#ffffff;border:1.5px solid #fbcfe8;padding:3px;flex-shrink:0;">
+              ${mainVisualHtml}
               <div style="min-width:0;flex:1;">
                 <div style="font-size:11px;color:#64748b;font-weight:700;">${esc(selectedGirl.kana)}</div>
                 <strong style="display:block;font-size:19px;font-weight:900;color:#0f172a;margin:1px 0 4px;">${esc(selectedGirl.name)}</strong>
