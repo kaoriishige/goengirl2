@@ -2,9 +2,9 @@
  * のんのん屋（および全設置店展開対応）専用Webアプリ
  * (store-app/app.js)
  *
- * - 入口①（店舗LINE・非会員OK）と入口②（ご縁マップ・ご縁むすび会員）で同一アプリを使用
+ * - 入口①（店舗LINE・非会員OK）と入口②（ご縁マップ・縁musubi会員）で同一アプリを使用
  * - 共通会員番号（GOEN-XXXX-XXXX）および既存 /api/line-login/session による安全な会員認証
- * - 店舗独自スタンプカード と ご縁むすび共通ポイント を完全分離管理
+ * - 店舗独自スタンプカード と 縁musubi共通ポイント を完全分離管理
  * - FCM Webプッシュ通知（firebase-messaging-sw.js + トークン安全登録 + タップ時ディープリンク遷移）
  */
 (function () {
@@ -109,7 +109,7 @@
     }
   }
 
-  // ======================== ご縁むすび会員認証（既存方式準拠） ========================
+  // ======================== 縁musubi会員認証（既存方式準拠） ========================
   async function tryRestoreMemberSession() {
     // 1. URLパラメータに member_id=GOEN-XXXX-XXXX がある場合（ご縁マップ等からの遷移）
     const urlMemberId = (params.get("member_id") || "").trim().toUpperCase();
@@ -162,7 +162,7 @@
       renderAll();
       if (!silent) {
         closeSheet();
-        showToast(`🌸 ご縁むすび会員（${state.member.memberId}）として認証しました！`);
+        showToast(`🌸 縁musubi会員（${state.member.memberId}）として認証しました！`);
       }
       return true;
     } catch (e) {
@@ -185,16 +185,16 @@
 
   function openMemberAuthSheet() {
     if (state.member) {
-      openSheet("🌸 ご縁むすび会員 認証済み", `
+      openSheet("🌸 縁musubi会員 認証済み", `
         <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:16px;margin-bottom:14px;">
           <div style="font-size:12px;font-weight:800;color:#166534;">共通会員番号（本人識別ID）</div>
           <div style="font-size:22px;font-weight:900;color:#14532d;margin-top:4px;">${esc(state.member.memberId)}</div>
           <div style="font-size:12.5px;color:#374151;margin-top:6px;">
-            ご縁むすび会員限定割引券および共通ポイント（現在 <strong>${state.commonPoints.balance.toLocaleString()} P</strong>）をご利用いただけます。
+            縁musubi会員限定割引券および共通ポイント（現在 <strong>${state.commonPoints.balance.toLocaleString()} P</strong>）をご利用いただけます。
           </div>
         </div>
         <a href="/member/?member_id=${encodeURIComponent(state.member.memberId)}" class="btn-pink-lg" style="margin-bottom:10px;">
-          🌸 ご縁むすび会員アプリを開く
+          🌸 縁musubi会員アプリを開く
         </a>
         <button type="button" id="btn-sheet-logout" class="btn-outline-lg">ログアウト（認証解除）</button>
       `);
@@ -202,9 +202,9 @@
       return;
     }
 
-    openSheet("🌸 ご縁むすび会員 認証", `
+    openSheet("🌸 縁musubi会員 認証", `
       <p style="font-size:13.5px;color:#374151;margin-top:0;">
-        ご縁むすびの<strong>共通会員番号（GOEN-XXXX-XXXX）</strong>を入力すると、会員限定割引券と共通ポイントをご利用いただけます。<br>
+        縁musubiの<strong>共通会員番号（GOEN-XXXX-XXXX）</strong>を入力すると、会員限定割引券と共通ポイントをご利用いただけます。<br>
         <small style="color:#6b7280;">※非会員のお客様も、商品・入荷情報・のんのん屋独自特典・来店スタンプはそのままご利用いただけます。</small>
       </p>
       <label style="font-size:13px;font-weight:800;display:block;">共通会員番号（GOEN-XXXX-XXXX）</label>
@@ -213,8 +213,8 @@
         ✅ 会員番号で認証する
       </button>
       <div style="border-top:1px solid #e5e7eb;padding-top:14px;">
-        <p style="font-size:12.5px;color:#4b5563;margin:0 0 8px;">まだご縁むすび会員でない方・会員番号を確認したい方：</p>
-        <a href="/api/line-login/start" class="btn-outline-lg">🌸 ご縁むすび会員登録・LINEログインへ</a>
+        <p style="font-size:12.5px;color:#4b5563;margin:0 0 8px;">まだ縁musubi会員でない方・会員番号を確認したい方：</p>
+        <a href="/api/line-login/start" class="btn-outline-lg">🌸 縁musubi会員登録・LINEログインへ</a>
       </div>
     `);
     $("btn-do-member-auth").onclick = async () => {
@@ -307,7 +307,7 @@
 
     banner.classList.remove("enabled");
     titleEl.textContent = "新着・入荷情報をスマホにお届け";
-    statusEl.textContent = "完熟いちご・焼き芋などの入荷お知らせを、通知でいち早く受け取れます（いつでも解除可能）。";
+    statusEl.textContent = "完熟いちご・焼き芋などの入荷お知らせを、通知でいち早く受け取れますので、下記をクリック（いつでも解除可能）。";
     enableBtn.hidden = false;
     enableBtn.disabled = false;
     enableBtn.textContent = "🔔 新着情報を受け取る";
@@ -470,7 +470,7 @@
         </div>` : "",
       disc0 ? `
         <div class="discount-card" data-go-tab="benefits" style="cursor:pointer;">
-          <span class="pill-tag pink">🌸 ご縁むすび会員限定</span>
+          <span class="pill-tag pink">🌸 縁musubi会員限定</span>
           <div class="discount-amount">${esc(disc0.discountText)}</div>
           <div style="font-size:14px;font-weight:800;">${esc(disc0.title)}</div>
           <div style="font-size:11.5px;color:#6b7280;margin-top:4px;">${esc(disc0.condition)}</div>
@@ -540,16 +540,16 @@
       </div>
     `).join("");
 
-    // ご縁むすび会員認証バナー
+    // 縁musubi会員認証バナー
     const authBox = $("member-discounts-auth-box");
     if (!state.member) {
       authBox.innerHTML = `
         <div style="background:#fdf2f8;border:1.5px solid #f9a8d4;border-radius:14px;padding:14px;margin-bottom:12px;">
-          <strong style="display:block;font-size:14.5px;color:#9d174d;margin-bottom:4px;">🔒 ご縁むすび会員様限定の機能です</strong>
+          <strong style="display:block;font-size:14.5px;color:#9d174d;margin-bottom:4px;">🔒 縁musubi会員様限定の機能です</strong>
           <p style="font-size:12.5px;color:#4b5563;margin:0 0 10px;">
-            すでに会員の方は共通会員番号で認証、非会員の方はご縁むすび会員登録を行うと割引券をご利用いただけます。
+            すでに会員の方は共通会員番号で認証、非会員の方は縁musubi会員登録を行うと割引券をご利用いただけます。
           </p>
-          <button type="button" class="btn-pink-lg" data-open-member-auth="1">🌸 ご縁むすび会員認証・登録へ</button>
+          <button type="button" class="btn-pink-lg" data-open-member-auth="1">🌸 縁musubi会員認証・登録へ</button>
         </div>
       `;
     } else {
@@ -566,7 +566,7 @@
       return `
         <div class="discount-card ${isUsed ? "used" : ""}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="pill-tag pink">ご縁むすび会員限定</span>
+            <span class="pill-tag pink">縁musubi会員限定</span>
             <span style="font-size:11.5px;color:#6b7280;">期限：${esc(d.expiresAt)}</span>
           </div>
           <div class="discount-amount">${esc(d.discountText)}</div>
@@ -631,16 +631,16 @@
       ? histRows.join("")
       : `<p class="section-note" style="margin:6px 0;">まだスタンプ履歴はありません。</p>`;
 
-    // ご縁むすび共通ポイント
+    // 縁musubi共通ポイント
     const cpBody = $("common-points-body");
     if (!state.member) {
       cpBody.innerHTML = `
         <div class="point-balance-card">
-          <div style="font-size:13px;font-weight:800;color:#9d174d;">ご縁むすび会員様向けの共通ポイントです</div>
+          <div style="font-size:13px;font-weight:800;color:#9d174d;">縁musubi会員様向けの共通ポイントです</div>
           <p style="font-size:12.5px;color:#4b5563;margin:8px 0 14px;">
             共通会員番号で認証すると、現在の保有ポイント・利用履歴を確認し、対象の設置店でご利用いただけます。
           </p>
-          <button type="button" class="btn-pink-lg" data-open-member-auth="1">🌸 ご縁むすび会員認証を行う</button>
+          <button type="button" class="btn-pink-lg" data-open-member-auth="1">🌸 縁musubi会員認証を行う</button>
         </div>
       `;
     } else {
@@ -660,7 +660,7 @@
           </div>
         </div>
         <div class="rule-callout" style="margin-bottom:12px;">
-          📌 <strong>ポイント利用条件：</strong>ご縁むすび共通ポイントは対象設置店でご利用いただけます。<strong>ご縁むすび会員限定割引券との併用はできません。</strong>
+          📌 <strong>ポイント利用条件：</strong>縁musubi共通ポイントは対象設置店でご利用いただけます。<strong>縁musubi会員限定割引券との併用はできません。</strong>
         </div>
         <a href="/member/?member_id=${encodeURIComponent(state.member.memberId)}" class="btn-pink-lg" style="margin-bottom:10px;">
           🌸 共通ポイントを使う・ご縁アプリへ
@@ -775,7 +775,7 @@
   async function redeemDiscount(couponId) {
     const d = (state.store?.memberDiscounts || []).find((x) => x.id === couponId);
     if (!d) return;
-    if (!confirm(`【スタッフ確認】\n「${d.title}（${d.discountText}）」を使用済みにしますか？\n\n※ご縁むすび共通ポイントとの併用はできません。\n※一度使用済みにすると元に戻せません。`)) {
+    if (!confirm(`【スタッフ確認】\n「${d.title}（${d.discountText}）」を使用済みにしますか？\n\n※縁musubi共通ポイントとの併用はできません。\n※一度使用済みにすると元に戻せません。`)) {
       return;
     }
     try {

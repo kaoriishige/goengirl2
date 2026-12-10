@@ -3,7 +3,7 @@
  * (netlify/functions/store-app.mjs)
  *
  * - 既存の会員認証（GOEN-XXXX-XXXX / LINEセッショントークン / Firebase認証）および
- *   ご縁むすび共通ポイント（/api/goen-map/history・/api/coupons）を壊さず読み取り連携
+ *   縁musubi共通ポイント（/api/goen-map/history・/api/coupons）を壊さず読み取り連携
  * - 店舗ごとの商品・入荷・お知らせ・独自特典・会員限定割引券・来店スタンプ・動画・FCMトークンを
  *   店舗ID（storeId）キーで完全分離して管理（後工程の店舗管理ページとそのまま接続可能）
  */
@@ -217,7 +217,7 @@ function buildDefaultStoreData(storeId) {
           date: "2026-12-01",
           title: "のんのん屋 専用Webアプリ＆来店スタンプカードがスタート！",
           summary: "ご来店ごとに貯まる独自スタンプカードが登場！5個貯まるとのんのん屋オリジナル特典をプレゼントします。",
-          body: "のんのん屋のお客様専用のWebアプリが誕生しました！\n\n・新着入荷やおすすめ商品をスマホですぐ確認\n・ご来店QRで貯まる「のんのん屋 来店スタンプカード」\n・ご縁むすび会員様向けの限定割引券＆共通ポイント\n\nぜひホーム画面に追加＆通知を許可してご活用ください。"
+          body: "のんのん屋のお客様専用のWebアプリが誕生しました！\n\n・新着入荷やおすすめ商品をスマホですぐ確認\n・ご来店QRで貯まる「のんのん屋 来店スタンプカード」\n・縁musubi会員様向けの限定割引券＆共通ポイント\n\nぜひホーム画面に追加＆通知を許可してご活用ください。"
         }
       ],
       products: [
@@ -297,18 +297,18 @@ function buildDefaultStoreData(storeId) {
       memberDiscounts: [
         {
           id: "disc_c007_welcome",
-          title: "ご縁むすび会員限定 100円割引券",
+          title: "縁musubi会員限定 100円割引券",
           discountText: "100円 OFF",
           condition: "1,000円（税込）以上のお買い上げで1回ご利用いただけます。",
-          restrictions: "※ご縁むすび会員様限定／ご縁むすび共通ポイントとの併用はできません／お一人様1回限り（使用済みロック）",
+          restrictions: "※縁musubi会員様限定／縁musubi共通ポイントとの併用はできません／お一人様1回限り（使用済みロック）",
           expiresAt: "2027-03-31"
         },
         {
           id: "disc_c007_season",
-          title: "ご縁むすび会員限定 焼き芋・旬果 50円割引券",
+          title: "縁musubi会員限定 焼き芋・旬果 50円割引券",
           discountText: "50円 OFF",
           condition: "焼き芋または旬のくだものご購入時に1回ご利用いただけます。",
-          restrictions: "※ご縁むすび会員様限定／ご縁むすび共通ポイントとの併用はできません／他割引券との併用不可",
+          restrictions: "※縁musubi会員様限定／縁musubi共通ポイントとの併用はできません／他割引券との併用不可",
           expiresAt: "2027-03-31"
         }
       ],
@@ -316,7 +316,7 @@ function buildDefaultStoreData(storeId) {
         title: "のんのん屋 来店スタンプカード",
         goal: 5,
         rewardTitle: "のんのん屋おすすめ季節の逸品（または手作り味噌ミニ等）1点プレゼント",
-        ruleNote: "※ご縁むすび共通ポイントとは別の、のんのん屋独自スタンプです。1日1回、店頭QRコード読み取りで1個付与されます。（スタンプ数・特典は仮表示）",
+        ruleNote: "※縁musubi共通ポイントとは別の、のんのん屋独自スタンプです。1日1回、店頭QRコード読み取りで1個付与されます。（スタンプ数・特典は仮表示）",
         validQrTokens: ["NONNONYA_C007_VISIT_QR", "C007_STAMP_2026"]
       },
       videos: [
@@ -341,7 +341,7 @@ function buildDefaultStoreData(storeId) {
   return {
     storeId,
     slug: storeId.toLowerCase(),
-    name: `ご縁むすび設置店（${storeId}）`,
+    name: `縁musubi設置店（${storeId}）`,
     tagline: "地域の魅力をお届けする店舗専用Webアプリ",
     category: "設置店",
     themeColor: "#2e6b3e",
@@ -362,7 +362,7 @@ function buildDefaultStoreData(storeId) {
       validQrTokens: [`${storeId}_VISIT_QR`]
     },
     videos: [],
-    pushSettings: { defaultTitle: "ご縁むすび設置店", sampleBody: "新着情報があります！" }
+    pushSettings: { defaultTitle: "縁musubi設置店", sampleBody: "新着情報があります！" }
   };
 }
 
@@ -480,11 +480,11 @@ export default async (request, context) => {
     const storeId = sanitizeStoreId(body?.storeId || "C007");
     const config = await loadStoreConfig(store, storeId);
 
-    // 1. ご縁むすび会員限定割引券の使用済み確定（サーバー側二重利用防止）
+    // 1. 縁musubi会員限定割引券の使用済み確定（サーバー側二重利用防止）
     if (action === "redeem_discount") {
       const member = await resolveMemberAuth(request);
       if (!member) {
-        return json({ ok: false, error: "ご縁むすび会員の認証が必要です。" }, 401);
+        return json({ ok: false, error: "縁musubi会員の認証が必要です。" }, 401);
       }
       const couponId = String(body?.couponId || "").trim();
       const target = (config.memberDiscounts || []).find((d) => d.id === couponId);
