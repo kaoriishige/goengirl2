@@ -156,11 +156,33 @@ html, body {
   box-shadow: 0 8px 22px rgba(46, 107, 62, 0.16);
 }
 
+.hero-media {
+  position: relative;
+  overflow: hidden;
+}
+
 .hero-img {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   display: block;
+}
+
+.hero-character {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 31%;
+  max-width: 146px;
+  max-height: calc(100% - 20px);
+  aspect-ratio: 475 / 640;
+  object-fit: cover;
+  object-position: center top;
+  background: #ffffff;
+  border: 3px solid rgba(255, 255, 255, 0.96);
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(20, 83, 45, 0.24);
+  pointer-events: none;
 }
 
 .hero-overlay {

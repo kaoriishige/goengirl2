@@ -431,6 +431,25 @@
     $("hdr-store-name").textContent = s.name;
     $("hdr-store-sub").textContent = `${s.storeInfo?.address?.replace(/^栃木県/, "").slice(0, 12) || ""}・${s.category}`;
     $("home-hero-img").src = s.heroImage;
+    const charImg = $("home-character-img");
+    if (charImg) {
+      if (s.characterImage) {
+        charImg.alt = `${s.name} キャラクター`;
+        charImg.onerror = () => {
+          charImg.hidden = true;
+        };
+        charImg.onload = () => {
+          charImg.hidden = false;
+        };
+        if (charImg.getAttribute("src") !== s.characterImage) {
+          charImg.src = s.characterImage;
+        } else if (charImg.complete && charImg.naturalWidth > 0) {
+          charImg.hidden = false;
+        }
+      } else {
+        charImg.hidden = true;
+      }
+    }
     $("home-category-badge").textContent = s.category;
     $("home-store-title").textContent = s.name;
     $("home-store-tagline").textContent = s.tagline;
