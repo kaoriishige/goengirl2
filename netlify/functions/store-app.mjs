@@ -12,6 +12,50 @@ import { getStore, getDeployStore } from "@netlify/blobs";
 import { verifyLineSessionToken, formatMemberId } from "../../member_service/domain.mjs";
 import { verifyMember } from "../../map_service/auth.mjs";
 
+const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
+const ADMIN_COOKIE = "__Secure-goen_admin";
+
+function parseCookies(header) {
+  return Object.fromEntries(
+    String(header || "")
+      .split(";")
+      .map((part) => {
+        const i = part.indexOf("=");
+        return i < 0 ? ["", ""] : [part.slice(0, i).trim(), part.slice(i + 1).trim()];
+      })
+      .filter(([k]) => k)
+  );
+}
+
+function isValidAdminJwt(token) {
+  if (!token) return false;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const payloadJson = Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const claims = JSON.parse(payloadJson);
+    return (
+      claims.email_verified === true &&
+      typeof claims.email === "string" &&
+      claims.email.toLowerCase() === ADMIN_EMAIL &&
+      typeof claims.exp === "number" &&
+      claims.exp > Math.floor(Date.now() / 1000)
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function hasValidAdminAuth(request) {
+  const jar = parseCookies(request.headers.get("cookie"));
+  if (isValidAdminJwt(jar[ADMIN_COOKIE])) return true;
+  const authHeader = String(request.headers.get("authorization") || "");
+  if (/^Bearer\s+/i.test(authHeader)) {
+    return isValidAdminJwt(authHeader.replace(/^Bearer\s+/i, "").trim());
+  }
+  return false;
+}
+
 function isProductionEnv(request, context) {
   if (context?.deploy?.published === true) return true;
   if (process.env.CONTEXT === "production") return true;
@@ -407,6 +451,18 @@ export default async (request, context) => {
         usedDiscounts,
         commonPoints
       });
+    }
+
+    if (action === "list_push_tokens") {
+      if (!hasValidAdminAuth(request)) {
+        return json({ ok: false, error: "Admin authentication required" }, 401);
+      }
+      const { blobs } = await store.list({ prefix: `push:${storeId}:` });
+      const items = await Promise.all(
+        blobs.map((b) => store.get(b.key, { type: "json" }).catch(() => null))
+      );
+      const tokens = items.filter((x) => x && x.token && x.enabled !== false);
+      return json({ ok: true, storeId, count: tokens.length, tokens });
     }
 
     return json({ ok: false, error: "Unsupported GET action" }, 400);
