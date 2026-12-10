@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T03:26:20.355Z",
-  "note": "Scoped lock update: lp",
+  "updatedAt": "2026-12-10T01:22:11.953Z",
+  "note": "Scoped lock update: netlify/functions,netlify.toml",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 266,
+  "fileCount": 267,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -202,7 +202,7 @@
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",
-    "netlify.toml": "5dabde1dd9901591fbf197edbc42e779fa22ac2bc9896cee1cc549bcb7f3b1cc",
+    "netlify.toml": "f8922d583c1fc2d14fdbc344093af2907cbf0ac2710e7d8517e786ecc6b381fd",
     "netlify/edge-functions/admin-access.mjs": "34cd996191fc2c57772de9618d355a81ab9aff6c02010bac4dda8fe7946167ec",
     "netlify/edge-functions/goen-map.mjs": "1524c1f8912c03879df11b77954c26828a54ee2de27ad2991d13b1264fdb1f7b",
     "netlify/edge-functions/production-control.mjs": "cb21eff6e52a2bf8db97df583d6d7dd6f25bceb870f52a1e7cdaddd90fcdb882",
@@ -252,6 +252,7 @@
     "netlify/functions/sns-strategy.mjs": "40528dfb7356e6c175032c772a70fa70e61fdcbbc74fa76f24ba2f3b7c8de700",
     "netlify/functions/spot-confirmation-email.mjs": "6eb2aa920b642a8371575db82081dfa1c6b4f0703f7d4813703db9bc374e178e",
     "netlify/functions/spot-url-lookup.mjs": "9eaf26c8c4badc1a0c466f273c6ed3eb096b3b64e3c77ef7de440c34424f28b7",
+    "netlify/functions/store-app.mjs": "4f22b31ee0b975e8642c1208d7158303b847ea3c34f2f163fbfa101e3241fa1f",
     "netlify/functions/store-route.mjs": "80e932edade97a2ea10236cfb9138f2172f43fd47e230b74bd8750249c7f4d40",
     "netlify/functions/store-wallpaper.mjs": "c021b0fbcaec868fda9bb2a1c2c0263334825da547d2024bccff1be608b400db",
     "netlify/functions/tts.mjs": "a903ad5ea70496990215c5536666c12729685c6860a8f91dc703fa00ef35086c",

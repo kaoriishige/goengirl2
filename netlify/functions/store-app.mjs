@@ -1,0 +1,579 @@
+/**
+ * 店舗専用Webアプリ 共通バックエンドAPI（マルチテナント設計：店舗ID単位で完全分離）
+ * (netlify/functions/store-app.mjs)
+ *
+ * - 既存の会員認証（GOEN-XXXX-XXXX / LINEセッショントークン / Firebase認証）および
+ *   ご縁むすび共通ポイント（/api/goen-map/history・/api/coupons）を壊さず読み取り連携
+ * - 店舗ごとの商品・入荷・お知らせ・独自特典・会員限定割引券・来店スタンプ・動画・FCMトークンを
+ *   店舗ID（storeId）キーで完全分離して管理（後工程の店舗管理ページとそのまま接続可能）
+ */
+import crypto from "node:crypto";
+import { getStore, getDeployStore } from "@netlify/blobs";
+import { verifyLineSessionToken, formatMemberId } from "../../member_service/domain.mjs";
+import { verifyMember } from "../../map_service/auth.mjs";
+
+function isProductionEnv(request, context) {
+  if (context?.deploy?.published === true) return true;
+  if (process.env.CONTEXT === "production") return true;
+  try {
+    const host = new URL(request.url).hostname.toLowerCase();
+    return host === "goengirl.com" || host === "www.goengirl.com";
+  } catch (_) {
+    return false;
+  }
+}
+
+function getAppStore(request, context) {
+  return isProductionEnv(request, context)
+    ? getStore({ name: "goen-store-app-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-store-app-preview-v1", consistency: "strong" });
+}
+
+function getCouponStore(request, context) {
+  return isProductionEnv(request, context)
+    ? getStore({ name: "goen-coupons-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-coupons-preview-v1", consistency: "strong" });
+}
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function jstToday(now = Date.now()) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date(now));
+}
+
+function sanitizeStoreId(raw) {
+  const s = String(raw || "C007").trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{2,40}$/.test(s)) return "C007";
+  return s;
+}
+
+function sanitizeActorKey(raw) {
+  const s = String(raw || "").trim();
+  if (!/^[A-Za-z0-9_-]{4,120}$/.test(s)) return "";
+  return s;
+}
+
+async function resolveMemberAuth(request) {
+  const authHeader = request.headers.get("authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return null;
+
+  const lineUser = verifyLineSessionToken(token, process.env);
+  const lineUid = lineUser?.sub || lineUser?.uid;
+  if (lineUid) {
+    return {
+      uid: lineUid,
+      memberId: formatMemberId(lineUid),
+      authType: "line_session",
+      bearer: token
+    };
+  }
+  try {
+    const fbUser = await verifyMember(token);
+    const fbUid = fbUser?.sub || fbUser?.uid;
+    if (fbUid) {
+      return {
+        uid: fbUid,
+        memberId: formatMemberId(fbUid),
+        authType: "firebase",
+        bearer: token
+      };
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function fetchGoenCommonPoints(member) {
+  if (!member?.bearer) return { available: false, earnedPoints: 0, spentPoints: 0, balance: 0, history: [] };
+  let earnedPoints = 0;
+  let history = [];
+  const rawApi = process.env.GOEN_MAP_API_URL || "";
+  if (rawApi) {
+    try {
+      const u = new URL(rawApi);
+      const res = await fetch(`${u.origin}/api/goen-map/history`, {
+        headers: { Authorization: "Bearer " + member.bearer },
+        signal: AbortSignal.timeout(7000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        earnedPoints = Number.isFinite(Number(data?.points)) ? Math.max(0, Number(data.points)) : 0;
+        history = Array.isArray(data?.stamps)
+          ? data.stamps.slice(0, 10).map((s) => ({
+              date: s.checkedInAt || s.date || "",
+              label: s.storeName || s.storeId || "設置店チェックイン",
+              delta: Number(s.points || 100)
+            }))
+          : [];
+      }
+    } catch (_) {}
+  }
+  return { available: true, earnedPoints, history };
+}
+
+/**
+ * 店舗ごとの初期シードデータ（後工程で店舗管理ページから Blobs へ保存したデータが自動で優先される）
+ */
+function buildDefaultStoreData(storeId) {
+  if (storeId === "C007") {
+    return {
+      storeId: "C007",
+      slug: "nonnonya",
+      name: "のんのん屋",
+      kana: "のんのんや",
+      tagline: "那須塩原・地元農家の朝採れ野菜と旬の恵み",
+      category: "農産物直売所",
+      themeColor: "#2e6b3e",
+      accentColor: "#d96b27",
+      heroImage: "/store-app/img/hero-nonnonya.svg",
+      logoText: "のんのん屋",
+      characterImage: "/.netlify/functions/store-wallpaper?type=character&storeId=C007",
+      storeInfo: {
+        address: "栃木県那須塩原市島方534-3",
+        hours: "9:00〜17:00（※仮表示・管理画面から更新可能）",
+        closedDays: "不定休（Instagramでお知らせ）",
+        phone: "準備中（管理画面から設定可能）",
+        access: "JR那須塩原駅から車で約10分・駐車場あり",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=%E6%A0%83%E6%9C%A8%E7%9C%8C%E9%82%A3%E9%A0%88%E5%A1%A9%E5%8E%9F%E5%B8%82%E5%B3%B6%E6%96%B9534-3+%E3%81%AE%E3%82%93%E3%81%AE%E3%82%93%E5%B1%8B",
+        sns: [
+          { label: "Instagram（@nonnonwu5）", url: "https://www.instagram.com/nonnonwu5/", type: "instagram" }
+        ]
+      },
+      announcements: [
+        {
+          id: "news_001",
+          category: "入荷情報",
+          isNew: true,
+          date: "2026-12-10",
+          title: "【朝採れ】完熟いちご・蜜たっぷり焼き芋が入荷しました！",
+          summary: "今朝も地元農家さんから甘い完熟いちごと、ほかほかの蜜とろ焼き芋が届いています。数に限りがありますのでお早めにどうぞ。",
+          body: "いつも「のんのん屋」をご利用いただきありがとうございます。\n\n今朝も地元農家さん直送の朝採れ完熟いちごと、じっくり焼き上げた蜜たっぷり焼き芋が店頭に並びました。\n\nお取り置きや最新入荷状況は、アプリのプッシュ通知をONにしていただくとリアルタイムでお知らせが届きます！"
+        },
+        {
+          id: "news_002",
+          category: "季節のおすすめ",
+          isNew: true,
+          date: "2026-12-08",
+          title: "那須塩原産の新米コシヒカリ、精米したてで販売中",
+          summary: "つやと甘みが自慢の地元産コシヒカリ。5kg・10kgのほか、お試しサイズもご用意しています。",
+          body: "地元農家さんが丹精込めて育てた那須塩原産コシヒカリを、農家直送価格で販売しています。\n\n炊き立ての香りとふっくらした甘みを、ぜひ毎日の食卓でお楽しみください。"
+        },
+        {
+          id: "news_003",
+          category: "お店からのお知らせ",
+          isNew: false,
+          date: "2026-12-01",
+          title: "のんのん屋 専用Webアプリ＆来店スタンプカードがスタート！",
+          summary: "ご来店ごとに貯まる独自スタンプカードが登場！5個貯まるとのんのん屋オリジナル特典をプレゼントします。",
+          body: "のんのん屋のお客様専用のWebアプリが誕生しました！\n\n・新着入荷やおすすめ商品をスマホですぐ確認\n・ご来店QRで貯まる「のんのん屋 来店スタンプカード」\n・ご縁むすび会員様向けの限定割引券＆共通ポイント\n\nぜひホーム画面に追加＆通知を許可してご活用ください。"
+        }
+      ],
+      products: [
+        {
+          id: "prod_ichigo",
+          name: "朝採れ 完熟いちご",
+          category: "旬のくだもの",
+          priceText: "店頭価格（時価）",
+          badge: "NEW・入荷",
+          isNew: true,
+          isRecommended: true,
+          arrivalNote: "毎朝9時ごろ農家さん直送で入荷",
+          shortDesc: "摘みたての濃い甘みと華やかな香り。スーパーでは味わえない完熟の鮮度です。",
+          description: "那須塩原の地元農家さんが、一番甘い完熟のタイミングで朝摘みした自慢のいちごです。箱入り・パック売りをご用意しており、ご家庭用にも手土産にも大人気です。",
+          seasonNote: "12月〜5月限定",
+          image: "/store-app/img/prod-ichigo.svg"
+        },
+        {
+          id: "prod_yakiimo",
+          name: "蜜とろ 焼き芋",
+          category: "店内焼き上げ",
+          priceText: "1本 350円〜（仮表示）",
+          badge: "おすすめ",
+          isNew: true,
+          isRecommended: true,
+          arrivalNote: "毎日10:00〜順次焼き上がり",
+          shortDesc: "じっくり丁寧に焼き上げた、ねっとり濃厚で蜜たっぷりの甘い焼き芋。",
+          description: "低温で時間をかけて焼き上げることで、さつまいも本来の甘みを最大限に引き出しました。割ると中から蜜があふれる、冬の定番ご褒美おやつです。",
+          seasonNote: "10月〜4月限定",
+          image: "/store-app/img/prod-yakiimo.svg"
+        },
+        {
+          id: "prod_rice",
+          name: "那須塩原産 コシヒカリ（新米）",
+          category: "お米",
+          priceText: "5kg 店頭表示価格",
+          badge: "定番人気",
+          isNew: false,
+          isRecommended: true,
+          arrivalNote: "通年販売（精米したて）",
+          shortDesc: "那須連山の清らかな水で育った地元産コシヒカリ。冷めても美味しい甘み。",
+          description: "地元農家から直接仕入れる那須塩原産コシヒカリ。つや・香り・粘りのバランスが抜群で、おにぎりやお弁当にもぴったりです。",
+          seasonNote: "通年販売",
+          image: "/store-app/img/prod-rice.svg"
+        },
+        {
+          id: "prod_miso",
+          name: "地元 手作り無添加味噌",
+          category: "加工品・発酵食品",
+          priceText: "1パック 550円（仮表示）",
+          badge: "こだわり",
+          isNew: false,
+          isRecommended: false,
+          arrivalNote: "入荷中",
+          shortDesc: "地元産の大豆と米麹でじっくり熟成させた、深いコクと優しい香りの手作り味噌。",
+          description: "添加物を一切使わず、昔ながらの製法でじっくり仕込んだ手作り味噌です。毎日の味噌汁がぐっと美味しくなるとリピーター続出の逸品です。",
+          seasonNote: "通年販売",
+          image: "/store-app/img/prod-miso.svg"
+        }
+      ],
+      storePerks: [
+        {
+          id: "perk_001",
+          title: "旬の採れたて野菜・おまけ1品プレゼント",
+          tag: "アプリ提示特典",
+          condition: "1,000円以上お買い上げ時にこの画面をスタッフへご提示ください（値引きではなく商品サービス特典）",
+          note: "※内容は当日の入荷状況により変わります（仮表示）"
+        },
+        {
+          id: "perk_002",
+          title: "完熟いちご・限定商品の入荷先行お知らせ",
+          tag: "通知ON限定",
+          condition: "トップページの「新着情報を受け取る」をONにされたお客様へ、限定商品の入荷をいち早くお届けします。",
+          note: "※売り切れ次第終了の希少品も優先チェックできます"
+        }
+      ],
+      memberDiscounts: [
+        {
+          id: "disc_c007_welcome",
+          title: "ご縁むすび会員限定 100円割引券",
+          discountText: "100円 OFF",
+          condition: "1,000円（税込）以上のお買い上げで1回ご利用いただけます。",
+          restrictions: "※ご縁むすび会員様限定／ご縁むすび共通ポイントとの併用はできません／お一人様1回限り（使用済みロック）",
+          expiresAt: "2027-03-31"
+        },
+        {
+          id: "disc_c007_season",
+          title: "ご縁むすび会員限定 焼き芋・旬果 50円割引券",
+          discountText: "50円 OFF",
+          condition: "焼き芋または旬のくだものご購入時に1回ご利用いただけます。",
+          restrictions: "※ご縁むすび会員様限定／ご縁むすび共通ポイントとの併用はできません／他割引券との併用不可",
+          expiresAt: "2027-03-31"
+        }
+      ],
+      stampCard: {
+        title: "のんのん屋 来店スタンプカード",
+        goal: 5,
+        rewardTitle: "のんのん屋おすすめ季節の逸品（または手作り味噌ミニ等）1点プレゼント",
+        ruleNote: "※ご縁むすび共通ポイントとは別の、のんのん屋独自スタンプです。1日1回、店頭QRコード読み取りで1個付与されます。（スタンプ数・特典は仮表示）",
+        validQrTokens: ["NONNONYA_C007_VISIT_QR", "C007_STAMP_2026"]
+      },
+      videos: [
+        {
+          id: "vid_001",
+          title: "のんのん屋 ご案内ショート動画（ご縁ガール紹介）",
+          category: "店舗紹介",
+          description: "那須塩原の農産物直売所「のんのん屋」の魅力をご縁ガールがご紹介します。（※テスト再生用サンプル）",
+          videoUrl: "/assets/goengirl-pr-web.mp4",
+          posterUrl: "/store-app/img/hero-nonnonya.svg",
+          durationLabel: "PR動画"
+        }
+      ],
+      pushSettings: {
+        defaultTitle: "のんのん屋",
+        sampleBody: "新商品が入荷しました！"
+      }
+    };
+  }
+
+  // 将来の他設置店向け汎用フォールバック
+  return {
+    storeId,
+    slug: storeId.toLowerCase(),
+    name: `ご縁むすび設置店（${storeId}）`,
+    tagline: "地域の魅力をお届けする店舗専用Webアプリ",
+    category: "設置店",
+    themeColor: "#2e6b3e",
+    accentColor: "#d96b27",
+    heroImage: "/store-app/img/hero-nonnonya.svg",
+    logoText: storeId,
+    characterImage: `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`,
+    storeInfo: { address: "", hours: "", closedDays: "", phone: "", access: "", mapUrl: "", sns: [] },
+    announcements: [],
+    products: [],
+    storePerks: [],
+    memberDiscounts: [],
+    stampCard: {
+      title: "来店スタンプカード",
+      goal: 5,
+      rewardTitle: "店舗オリジナル特典プレゼント",
+      ruleNote: "※1日1回、店頭QRコード読み取りで1個付与されます。",
+      validQrTokens: [`${storeId}_VISIT_QR`]
+    },
+    videos: [],
+    pushSettings: { defaultTitle: "ご縁むすび設置店", sampleBody: "新着情報があります！" }
+  };
+}
+
+async function loadStoreConfig(store, storeId) {
+  const saved = await store.get(`store:${storeId}:config`, { type: "json" }).catch(() => null);
+  const fallback = buildDefaultStoreData(storeId);
+  if (!saved || typeof saved !== "object") return fallback;
+  return {
+    ...fallback,
+    ...saved,
+    storeId,
+    storeInfo: { ...fallback.storeInfo, ...(saved.storeInfo || {}) },
+    stampCard: { ...fallback.stampCard, ...(saved.stampCard || {}) }
+  };
+}
+
+export default async (request, context) => {
+  const url = new URL(request.url);
+  const store = getAppStore(request, context);
+  const today = jstToday();
+
+  if (request.method === "GET") {
+    const action = String(url.searchParams.get("action") || "bootstrap").trim();
+    const storeId = sanitizeStoreId(url.searchParams.get("storeId") || url.searchParams.get("store") || "C007");
+
+    if (action === "bootstrap") {
+      const config = await loadStoreConfig(store, storeId);
+      const vapidPublicKey = String(process.env.FCM_WEB_VAPID_KEY || "").trim();
+      // validQrTokens はクライアントへ生の秘密一覧を出さず、検証はサーバーで行う
+      const safeConfig = {
+        ...config,
+        stampCard: {
+          title: config.stampCard.title,
+          goal: config.stampCard.goal,
+          rewardTitle: config.stampCard.rewardTitle,
+          ruleNote: config.stampCard.ruleNote
+        }
+      };
+      return json({
+        ok: true,
+        today,
+        store: safeConfig,
+        pushConfig: {
+          fcmEnabled: Boolean(vapidPublicKey),
+          vapidPublicKey: vapidPublicKey || ""
+        }
+      });
+    }
+
+    if (action === "member_state") {
+      const member = await resolveMemberAuth(request);
+      const visitorId = sanitizeActorKey(url.searchParams.get("visitorId") || "");
+      const actorKey = member ? `member_${member.memberId}` : (visitorId ? `guest_${visitorId}` : "");
+
+      let stampState = { count: 0, totalEarned: 0, lastStampDay: "", history: [], rewardHistory: [] };
+      if (actorKey) {
+        const savedStamp = await store.get(`stamp:${storeId}:${actorKey}`, { type: "json" }).catch(() => null);
+        if (savedStamp) stampState = savedStamp;
+      }
+
+      let usedDiscounts = {};
+      let commonPoints = { available: false, earnedPoints: 0, spentPoints: 0, balance: 0, history: [] };
+      if (member) {
+        const discRec = await store.get(`discounts:${storeId}:${member.memberId}`, { type: "json" }).catch(() => null);
+        usedDiscounts = discRec?.used || {};
+
+        const earned = await fetchGoenCommonPoints(member);
+        const couponStore = getCouponStore(request, context);
+        const usageRec = await couponStore.get(`usage/${member.uid}.json`, { type: "json" }).catch(() => null);
+        const spentPoints = Number(usageRec?.spentPoints) || 0;
+        commonPoints = {
+          available: true,
+          earnedPoints: earned.earnedPoints,
+          spentPoints,
+          balance: Math.max(0, earned.earnedPoints - spentPoints),
+          history: earned.history
+        };
+      }
+
+      return json({
+        ok: true,
+        today,
+        authenticated: Boolean(member),
+        member: member ? { memberId: member.memberId, authType: member.authType } : null,
+        stampState,
+        usedDiscounts,
+        commonPoints
+      });
+    }
+
+    return json({ ok: false, error: "Unsupported GET action" }, 400);
+  }
+
+  if (request.method === "POST") {
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ ok: false, error: "Invalid JSON" }, 400);
+    }
+
+    const action = String(body?.action || "").trim();
+    const storeId = sanitizeStoreId(body?.storeId || "C007");
+    const config = await loadStoreConfig(store, storeId);
+
+    // 1. ご縁むすび会員限定割引券の使用済み確定（サーバー側二重利用防止）
+    if (action === "redeem_discount") {
+      const member = await resolveMemberAuth(request);
+      if (!member) {
+        return json({ ok: false, error: "ご縁むすび会員の認証が必要です。" }, 401);
+      }
+      const couponId = String(body?.couponId || "").trim();
+      const target = (config.memberDiscounts || []).find((d) => d.id === couponId);
+      if (!target) {
+        return json({ ok: false, error: "指定された割引券が見つかりません。" }, 404);
+      }
+      if (target.expiresAt && target.expiresAt < today) {
+        return json({ ok: false, error: "この割引券は有効期限が切れています。" }, 400);
+      }
+
+      const key = `discounts:${storeId}:${member.memberId}`;
+      const rec = (await store.get(key, { type: "json" }).catch(() => null)) || { used: {} };
+      if (rec.used[couponId]) {
+        return json({ ok: false, error: "この割引券はすでに使用済みです（不正な複数利用は防止されています）。", alreadyUsed: true }, 409);
+      }
+
+      const usedAt = new Date().toISOString();
+      rec.used[couponId] = {
+        couponId,
+        title: target.title,
+        usedAt,
+        usedDay: today,
+        memberId: member.memberId
+      };
+      await store.setJSON(key, rec);
+      return json({ ok: true, couponId, usedAt, usedDiscounts: rec.used });
+    }
+
+    // 2. 店舗独自の来店スタンプ付与（QRトークン検証＋同一日重複防止）
+    if (action === "collect_stamp") {
+      const member = await resolveMemberAuth(request);
+      const visitorId = sanitizeActorKey(body?.visitorId || "");
+      const actorKey = member ? `member_${member.memberId}` : (visitorId ? `guest_${visitorId}` : "");
+      if (!actorKey) {
+        return json({ ok: false, error: "端末識別IDを確認できませんでした。" }, 400);
+      }
+
+      const qrToken = String(body?.qrToken || "").trim();
+      const validTokens = Array.isArray(config.stampCard?.validQrTokens) ? config.stampCard.validQrTokens : [];
+      if (!qrToken || !validTokens.includes(qrToken)) {
+        return json({ ok: false, error: "店頭の正規QRコードを読み取ってください（自己申告や無効コードでは付与できません）。" }, 403);
+      }
+
+      const key = `stamp:${storeId}:${actorKey}`;
+      const cur = (await store.get(key, { type: "json" }).catch(() => null)) || {
+        count: 0,
+        totalEarned: 0,
+        lastStampDay: "",
+        history: [],
+        rewardHistory: []
+      };
+
+      if (cur.lastStampDay === today) {
+        return json({ ok: false, error: "本日の来店スタンプはすでに付与済みです（同一来店での重複付与防止）。", alreadyStampedToday: true, stampState: cur }, 409);
+      }
+
+      const goal = Number(config.stampCard?.goal || 5);
+      const nextCount = Math.min(goal, Number(cur.count || 0) + 1);
+      const nowIso = new Date().toISOString();
+      const updated = {
+        count: nextCount,
+        totalEarned: Number(cur.totalEarned || 0) + 1,
+        lastStampDay: today,
+        history: [{ id: "ST_" + Date.now(), date: today, at: nowIso, delta: 1, note: "店頭QR来店スタンプ" }, ...(cur.history || [])].slice(0, 30),
+        rewardHistory: cur.rewardHistory || []
+      };
+      await store.setJSON(key, updated);
+      return json({ ok: true, stampState: updated });
+    }
+
+    // 3. スタンプ達成特典の交換（5個到達時のみ）
+    if (action === "exchange_stamp_reward") {
+      const member = await resolveMemberAuth(request);
+      const visitorId = sanitizeActorKey(body?.visitorId || "");
+      const actorKey = member ? `member_${member.memberId}` : (visitorId ? `guest_${visitorId}` : "");
+      if (!actorKey) {
+        return json({ ok: false, error: "端末識別IDを確認できませんでした。" }, 400);
+      }
+
+      const key = `stamp:${storeId}:${actorKey}`;
+      const cur = (await store.get(key, { type: "json" }).catch(() => null)) || {
+        count: 0,
+        totalEarned: 0,
+        lastStampDay: "",
+        history: [],
+        rewardHistory: []
+      };
+      const goal = Number(config.stampCard?.goal || 5);
+      if (Number(cur.count || 0) < goal) {
+        return json({ ok: false, error: `特典交換にはスタンプが${goal}個必要です（現在 ${cur.count || 0}個）。` }, 400);
+      }
+
+      const nowIso = new Date().toISOString();
+      const updated = {
+        ...cur,
+        count: Number(cur.count || 0) - goal,
+        rewardHistory: [
+          {
+            id: "RW_" + Date.now(),
+            date: today,
+            at: nowIso,
+            rewardTitle: config.stampCard?.rewardTitle || "店舗独自特典",
+            usedStamps: goal
+          },
+          ...(cur.rewardHistory || [])
+        ].slice(0, 30)
+      };
+      await store.setJSON(key, updated);
+      return json({ ok: true, stampState: updated });
+    }
+
+    // 4. FCM Webプッシュ通知トークンの安全登録（重複排除・店舗ID別管理）
+    if (action === "register_push_token") {
+      const fcmToken = String(body?.token || "").trim();
+      if (!fcmToken || fcmToken.length < 20 || fcmToken.length > 4096) {
+        return json({ ok: false, error: "有効な通知トークンではありません。" }, 400);
+      }
+      const member = await resolveMemberAuth(request);
+      const tokenHash = crypto.createHash("sha256").update(fcmToken).digest("hex").slice(0, 24);
+      const key = `push:${storeId}:${tokenHash}`;
+      const record = {
+        storeId,
+        tokenHash,
+        token: fcmToken,
+        memberId: member?.memberId || null,
+        visitorId: sanitizeActorKey(body?.visitorId || "") || null,
+        platform: String(body?.platform || "").slice(0, 60),
+        enabled: true,
+        updatedAt: new Date().toISOString()
+      };
+      await store.setJSON(key, record);
+      return json({ ok: true, registered: true, tokenHash });
+    }
+
+    // 5. 不要になったFCMトークンの解除・整理
+    if (action === "unregister_push_token") {
+      const fcmToken = String(body?.token || "").trim();
+      if (!fcmToken) return json({ ok: true, unregistered: true });
+      const tokenHash = crypto.createHash("sha256").update(fcmToken).digest("hex").slice(0, 24);
+      await store.delete(`push:${storeId}:${tokenHash}`).catch(() => {});
+      return json({ ok: true, unregistered: true });
+    }
+
+    return json({ ok: false, error: "Unsupported POST action" }, 400);
+  }
+
+  return json({ ok: false, error: "Method not allowed" }, 405);
+};

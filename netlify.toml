@@ -24,6 +24,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/store-app"
+  to = "/.netlify/functions/store-app"
+  status = 200
+
+[[redirects]]
   from = "/api/tts"
   to = "/.netlify/functions/tts"
   status = 200
@@ -103,6 +108,16 @@
   from = "/touch"
   to = "/touch/"
   status = 301
+
+[[redirects]]
+  from = "/store-app"
+  to = "/store-app/"
+  status = 301
+
+[[redirects]]
+  from = "/nonnonya"
+  to = "/store-app/?store=C007"
+  status = 302
 
 [[redirects]]
   from = "/video-studio"

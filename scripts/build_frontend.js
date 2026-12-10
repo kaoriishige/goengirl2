@@ -43,7 +43,8 @@ const ROOT_FILES = [
   'contract-terms.html',
   'proposal-sheet.html',
   'sync.html',
-  'background-demo.html'
+  'background-demo.html',
+  'firebase-messaging-sw.js'
 ];
 
 for (const file of ROOT_FILES) {
@@ -106,7 +107,7 @@ function copyDirRecursive(srcDir, destDir) {
   }
 }
 
-const PUBLIC_DIRS = ['assets', 'js', 'member', 'partner', 'admin', 'portal', 'spot', 'lp', 'join', 'apply', 'illustrator', 'voice', 'touch', 'video-studio', 'goen-map'];
+const PUBLIC_DIRS = ['assets', 'js', 'member', 'partner', 'admin', 'portal', 'spot', 'lp', 'join', 'apply', 'illustrator', 'voice', 'touch', 'video-studio', 'goen-map', 'store-app'];
 for (const dir of PUBLIC_DIRS) {
   const src = path.join(ROOT_DIR, dir);
   const dest = path.join(DIST_DIR, dir);

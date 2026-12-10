@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="60%" stop-color="#fef9c3"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2e6b3e"/>
+      <stop offset="100%" stop-color="#166534"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="810" cy="105" r="56" fill="#fde047" opacity="0.85"/>
+  <path d="M0 370 Q240 270 480 340 T960 310 L960 540 L0 540 Z" fill="#86efac" opacity="0.7"/>
+  <path d="M0 410 Q320 340 620 400 T960 380 L960 540 L0 540 Z" fill="url(#hill)"/>
+  <rect x="64" y="64" width="230" height="44" rx="22" fill="#2e6b3e"/>
+  <text x="179" y="93" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="20" fill="#ffffff">那須塩原・農家直送</text>
+  <text x="68" y="195" font-family="sans-serif" font-weight="900" font-size="72" fill="#14532d">のんのん屋</text>
+  <text x="72" y="248" font-family="sans-serif" font-weight="700" font-size="28" fill="#3f6212">朝採れ完熟いちご・蜜とろ焼き芋・地元新米</text>
+  <g transform="translate(68, 286)">
+    <rect width="150" height="48" rx="12" fill="#dc2626"/>
+    <text x="75" y="31" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="20" fill="#fff">🍓 完熟いちご</text>
+    <rect x="166" width="142" height="48" rx="12" fill="#d97706"/>
+    <text x="237" y="31" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="20" fill="#fff">🍠 焼き芋</text>
+    <rect x="324" width="142" height="48" rx="12" fill="#15803d"/>
+    <text x="395" y="31" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="20" fill="#fff">🌾 新米</text>
+  </g>
+</svg>
