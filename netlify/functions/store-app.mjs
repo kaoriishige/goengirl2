@@ -179,7 +179,7 @@ function buildDefaultStoreData(storeId) {
       accentColor: "#d96b27",
       heroImage: "/store-app/img/hero-nonnonya.svg",
       logoText: "のんのん屋",
-      characterImage: "/.netlify/functions/store-wallpaper?type=character&storeId=C007",
+      characterImage: "/store-app/img/char-nonnonya.png",
       storeInfo: {
         address: "栃木県那須塩原市島方534-3",
         hours: "9:00〜17:00（※仮表示・管理画面から更新可能）",

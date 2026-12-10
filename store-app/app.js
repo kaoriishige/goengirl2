@@ -171,57 +171,7 @@
     }
   }
 
-  function logoutMember() {
-    state.memberToken = "";
-    state.member = null;
-    try {
-      localStorage.removeItem(STORAGE_MEMBER_TOKEN_KEY);
-      localStorage.removeItem(STORAGE_MEMBER_ID_KEY);
-    } catch (_) {}
-    loadMemberState().then(renderAll);
-    closeSheet();
-    showToast("会員認証を解除しました（通常のお客様としてご利用いただけます）");
-  }
-
-  function openMemberAuthSheet() {
-    if (state.member) {
-      openSheet("🌸 縁musubi会員 認証済み", `
-        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:16px;margin-bottom:14px;">
-          <div style="font-size:12px;font-weight:800;color:#166534;">共通会員番号（本人識別ID）</div>
-          <div style="font-size:22px;font-weight:900;color:#14532d;margin-top:4px;">${esc(state.member.memberId)}</div>
-          <div style="font-size:12.5px;color:#374151;margin-top:6px;">
-            縁musubi会員限定割引券および共通ポイント（現在 <strong>${state.commonPoints.balance.toLocaleString()} P</strong>）をご利用いただけます。
-          </div>
-        </div>
-        <a href="/member/?member_id=${encodeURIComponent(state.member.memberId)}" class="btn-pink-lg" style="margin-bottom:10px;">
-          🌸 縁musubi会員アプリを開く
-        </a>
-        <button type="button" id="btn-sheet-logout" class="btn-outline-lg">ログアウト（認証解除）</button>
-      `);
-      $("btn-sheet-logout").onclick = logoutMember;
-      return;
-    }
-
-    openSheet("🌸 縁musubi会員 認証", `
-      <p style="font-size:13.5px;color:#374151;margin-top:0;">
-        縁musubiの<strong>共通会員番号（GOEN-XXXX-XXXX）</strong>を入力すると、会員限定割引券と共通ポイントをご利用いただけます。<br>
-        <small style="color:#6b7280;">※非会員のお客様も、商品・入荷情報・のんのん屋独自特典・来店スタンプはそのままご利用いただけます。</small>
-      </p>
-      <label style="font-size:13px;font-weight:800;display:block;">共通会員番号（GOEN-XXXX-XXXX）</label>
-      <input id="input-member-id" class="sheet-input" placeholder="例：GOEN-1A2B-3C4D" autocomplete="off">
-      <button type="button" id="btn-do-member-auth" class="btn-pink-lg" style="margin-bottom:14px;">
-        ✅ 会員番号で認証する
-      </button>
-      <div style="border-top:1px solid #e5e7eb;padding-top:14px;">
-        <p style="font-size:12.5px;color:#4b5563;margin:0 0 8px;">まだ縁musubi会員でない方・会員番号を確認したい方：</p>
-        <a href="/api/line-login/start" class="btn-outline-lg">🌸 縁musubi会員登録・LINEログインへ</a>
-      </div>
-    `);
-    $("btn-do-member-auth").onclick = async () => {
-      const val = $("input-member-id").value;
-      await authenticateWithMemberId(val);
-    };
-  }
+  // （のんのん屋ページ上での手入力会員認証UIは非設置：縁musubi公式LINE／ご縁マップ経由の連携のみ対応）
 
   // ======================== APIデータ取得 ========================
   async function loadBootstrap() {
@@ -454,20 +404,11 @@
     $("home-store-title").textContent = s.name;
     $("home-store-tagline").textContent = s.tagline;
 
-    const hdrBtn = $("btn-header-member");
-    if (state.member) {
-      hdrBtn.textContent = `🌸 ${state.member.memberId}`;
-      hdrBtn.classList.add("verified");
-    } else {
-      hdrBtn.textContent = "👤 会員認証";
-      hdrBtn.classList.remove("verified");
-    }
-
     const goal = s.stampCard?.goal || 5;
     $("home-stamp-summary").textContent = `${state.stampState.count || 0} / ${goal}個`;
     $("home-point-summary").textContent = state.member
       ? `${state.commonPoints.balance.toLocaleString()} P`
-      : "会員認証で確認";
+      : "縁musubi連携";
 
     // ホーム：お知らせ（最新3件）
     const newsHtml = (s.announcements || []).slice(0, 3).map((n) => renderNewsCardHtml(n)).join("");
@@ -559,22 +500,22 @@
       </div>
     `).join("");
 
-    // 縁musubi会員認証バナー
+    // 縁musubi会員案内バナー
     const authBox = $("member-discounts-auth-box");
     if (!state.member) {
       authBox.innerHTML = `
         <div style="background:#fdf2f8;border:1.5px solid #f9a8d4;border-radius:14px;padding:14px;margin-bottom:12px;">
           <strong style="display:block;font-size:14.5px;color:#9d174d;margin-bottom:4px;">🔒 縁musubi会員様限定の機能です</strong>
           <p style="font-size:12.5px;color:#4b5563;margin:0 0 10px;">
-            すでに会員の方は共通会員番号で認証、非会員の方は縁musubi会員登録を行うと割引券をご利用いただけます。
+            縁musubi公式LINE（ご縁マップ）からこのページを開くと割引券をご利用いただけます。
           </p>
-          <button type="button" class="btn-pink-lg" data-open-member-auth="1">🌸 縁musubi会員認証・登録へ</button>
+          <a href="/api/line-login/start" class="btn-pink-lg">🌸 縁musubi公式LINE・会員登録へ</a>
         </div>
       `;
     } else {
       authBox.innerHTML = `
         <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:10px 13px;margin-bottom:12px;font-size:13px;font-weight:800;color:#166534;">
-          ✅ 会員認証済み（${esc(state.member.memberId)}）｜店頭レジでスタッフへご提示ください
+          ✅ 縁musubi会員連携中（${esc(state.member.memberId)}）｜店頭レジでスタッフへご提示ください
         </div>
       `;
     }
@@ -596,7 +537,7 @@
             ? `<button type="button" class="btn-pink-lg" disabled>✔ 使用済み（${esc(usedRec.usedDay || "")}）</button>`
             : state.member
               ? `<button type="button" class="btn-pink-lg" data-redeem-discount="${esc(d.id)}">🎫 この割引券を使用する（レジ提示）</button>`
-              : `<button type="button" class="btn-outline-lg" data-open-member-auth="1">🔒 会員認証して利用する</button>`
+              : `<a href="/api/line-login/start" class="btn-outline-lg">🌸 縁musubiから開いて利用する</a>`
           }
         </div>
       `;
@@ -657,9 +598,9 @@
         <div class="point-balance-card">
           <div style="font-size:13px;font-weight:800;color:#9d174d;">縁musubi会員様向けの共通ポイントです</div>
           <p style="font-size:12.5px;color:#4b5563;margin:8px 0 14px;">
-            共通会員番号で認証すると、現在の保有ポイント・利用履歴を確認し、対象の設置店でご利用いただけます。
+            縁musubi公式LINE（ご縁マップ）からこのページを開くと、現在の保有ポイントや利用履歴を確認できます。
           </p>
-          <button type="button" class="btn-pink-lg" data-open-member-auth="1">🌸 縁musubi会員認証を行う</button>
+          <a href="/api/line-login/start" class="btn-pink-lg">🌸 縁musubi公式LINE・会員登録へ</a>
         </div>
       `;
     } else {
@@ -895,7 +836,6 @@
 
   // ======================== イベントバインド ========================
   function bindGlobalEvents() {
-    $("btn-header-member").onclick = openMemberAuthSheet;
     $("btn-sheet-close").onclick = closeSheet;
     $("sheet-backdrop").addEventListener("click", (e) => {
       if (e.target === $("sheet-backdrop")) closeSheet();
@@ -935,11 +875,6 @@
       const tabBtn = e.target.closest("[data-go-tab]");
       if (tabBtn) {
         switchTab(tabBtn.getAttribute("data-go-tab"), tabBtn.getAttribute("data-focus") || "");
-        return;
-      }
-      const authBtn = e.target.closest("[data-open-member-auth]");
-      if (authBtn) {
-        openMemberAuthSheet();
         return;
       }
       const discBtn = e.target.closest("[data-redeem-discount]");
