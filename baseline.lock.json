@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T04:55:11.671Z",
-  "note": "Scoped lock update: admin",
+  "updatedAt": "2026-12-11T05:02:37.636Z",
+  "note": "Scoped lock update: netlify/functions",
   "protectedDirs": [
     "spot",
     "lp",
@@ -249,7 +249,7 @@
     "netlify/functions/member-app.mjs": "b20cc2dba97010b0ac095e56aded6f173761ed8c2ca805d6abd970f1b28fa347",
     "netlify/functions/partner-annual-plans.mjs": "1c7328f10734d34358110b29f1c582b2d79ead1c3880b1868d4b4d65e9ea0a3b",
     "netlify/functions/partner-auth.mjs": "48ba47a8aeff2b01a21775667f2fd25c8271f72c5a9aadea79f19170652d73b6",
-    "netlify/functions/partner-requests.mjs": "ffe4266e86adb719331e55ed65d3bdfe26a0ead70315c5d162cff493f9d64405",
+    "netlify/functions/partner-requests.mjs": "dffbaffa8a93670e60ccbfd9de8bcb418de6fd33c1dbde1e33937db844b6f7f1",
     "netlify/functions/random-background.js": "11f52e6895ff3763801945e6e916fca2b85812cd6826c515b599b779895abdef",
     "netlify/functions/sns-strategy.mjs": "40528dfb7356e6c175032c772a70fa70e61fdcbbc74fa76f24ba2f3b7c8de700",
     "netlify/functions/spot-confirmation-email.mjs": "6eb2aa920b642a8371575db82081dfa1c6b4f0703f7d4813703db9bc374e178e",

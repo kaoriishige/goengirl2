@@ -8,16 +8,25 @@ const SEEDED_TOKENS = {
   "tok_shop_c007_u03df9xmwiz8dc1": { shopId: "C007", shopName: "のんのん屋" }
 };
 
-function getTokenStore() {
-  const production = process.env.CONTEXT === "production";
-  return production
+function isProductionEnv(request, context) {
+  if (context?.deploy?.published === true) return true;
+  if (process.env.CONTEXT === "production") return true;
+  try {
+    const host = new URL(request.url).hostname.toLowerCase();
+    return host === "goengirl.com" || host === "www.goengirl.com";
+  } catch (_) {
+    return false;
+  }
+}
+
+function getTokenStore(request, context) {
+  return isProductionEnv(request, context)
     ? getStore({ name: "goen-partner-tokens-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-partner-tokens-preview-v1", consistency: "strong" });
 }
 
-function getRequestStore() {
-  const production = process.env.CONTEXT === "production";
-  return production
+function getRequestStore(request, context) {
+  return isProductionEnv(request, context)
     ? getStore({ name: "goen-partner-requests-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-partner-requests-preview-v1", consistency: "strong" });
 }
@@ -152,10 +161,10 @@ async function syncPartnerSelfSpotToFirestore(record, shopMeta = {}) {
   return { synced: patchRes.ok, spotId: targetSpotId, status: patchRes.status };
 }
 
-async function resolvePartnerToken(token) {
+async function resolvePartnerToken(token, request, context) {
   if (!token || !/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) return null;
   try {
-    const record = await getTokenStore().get(`token:${token}`, { type: "json" });
+    const record = await getTokenStore(request, context).get(`token:${token}`, { type: "json" });
     if (record && record.shopId) {
       return {
         shopId: record.shopId,
@@ -168,6 +177,53 @@ async function resolvePartnerToken(token) {
   return SEEDED_TOKENS[token] || null;
 }
 
+async function fetchFirestoreFallbackPartnerRequests(store) {
+  try {
+    const listRes = await fetch(`${FIRESTORE_SPOTS_BASE}?pageSize=200`);
+    if (!listRes.ok) return [];
+    const listJson = await listRes.json();
+    const docs = Array.isArray(listJson.documents) ? listJson.documents : [];
+    let deletedIds = [];
+    for (const d of docs) {
+      if (d.name.split("/").pop() === "master") {
+        deletedIds = (d.fields?.deleted_ids?.arrayValue?.values || []).map((v) => v.stringValue).filter(Boolean);
+      }
+    }
+    const out = [];
+    for (const d of docs) {
+      const docId = d.name.split("/").pop();
+      if (docId === "master" || deletedIds.includes(docId)) continue;
+      const f = d.fields || {};
+      if (f.category_type?.stringValue !== "PARTNER_STORE") continue;
+      const videoWish = String(f.video_wish?.stringValue || "").trim();
+      if (!videoWish) continue;
+      const fallbackId = `REQ_FS_${docId}`;
+      const dismissed = await store.get(`dismissed:${fallbackId}`, { type: "json" }).catch(() => null);
+      if (dismissed) continue;
+      const titleMatch = videoWish.match(/タイトル:\s*([^\n]+)/);
+      const theme = titleMatch ? titleMatch[1].trim() : `${f.name?.stringValue || f.store_id?.stringValue || "提携店舗"} 動画制作依頼`;
+      out.push({
+        id: fallbackId,
+        store_id: f.store_id?.stringValue || "",
+        store_name: f.name?.stringValue || f.store_id?.stringValue || "提携店舗",
+        theme,
+        type: "self",
+        hp_url: f.official_url?.stringValue || "",
+        google_url: f.google_maps_url?.stringValue || "",
+        sns_url: f.sns_other_url?.stringValue || "",
+        video_wish: videoWish,
+        description: videoWish,
+        status: "依頼受付済み",
+        source: "firestore_partner_sync",
+        created_at: f.updated_at?.stringValue || d.updateTime || ""
+      });
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -178,7 +234,7 @@ function json(body, status = 200) {
   });
 }
 
-export default async (request) => {
+export default async (request, context) => {
   const url = new URL(request.url);
 
   if (request.method === "GET") {
@@ -189,7 +245,7 @@ export default async (request) => {
     if (typeParam === "deliveries") {
       let targetShopId = "";
       if (tokenParam) {
-        const verified = await resolvePartnerToken(tokenParam);
+        const verified = await resolvePartnerToken(tokenParam, request, context);
         if (!verified) return json({ ok: false, error: "Invalid partner token" }, 401);
         targetShopId = verified.shopId;
       } else if (hasValidAdminCookie(request)) {
@@ -198,7 +254,7 @@ export default async (request) => {
         return json({ ok: false, error: "Authentication required" }, 401);
       }
       try {
-        const store = getRequestStore();
+        const store = getRequestStore(request, context);
         const prefix = targetShopId ? `deliv:${targetShopId}:` : "deliv:";
         const { blobs } = await store.list({ prefix });
         const items = await Promise.all(
@@ -219,21 +275,30 @@ export default async (request) => {
     const storeIdParam = (url.searchParams.get("storeId") || "").trim();
     if (typeParam === "entrance-portrait" && /^[A-Za-z0-9_-]{1,160}$/.test(storeIdParam)) {
       try {
-        const data = await getRequestStore().get(`portrait:${storeIdParam}`, { type: "json" }).catch(() => null);
+        const data = await getRequestStore(request, context).get(`portrait:${storeIdParam}`, { type: "json" }).catch(() => null);
         return json({ ok: true, dataUrl: data?.dataUrl || "" }, 200);
       } catch (_) {
         return json({ ok: true, dataUrl: "" }, 200);
       }
     }
     try {
-      const store = getRequestStore();
+      const store = getRequestStore(request, context);
       const { blobs } = await store.list({ prefix: "req:" });
       const items = await Promise.all(
         blobs.map((b) => store.get(b.key, { type: "json" }).catch(() => null))
       );
-      const requests = items
-        .filter((x) => x && x.id)
-        .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+      const blobRequests = items.filter((x) => x && x.id);
+      const fsFallback = await fetchFirestoreFallbackPartnerRequests(store);
+      const existingSig = new Set(blobRequests.map((r) => `${r.store_id}::${String(r.video_wish || "").slice(0, 80)}`));
+      const merged = [...blobRequests];
+      for (const fr of fsFallback) {
+        const sig = `${fr.store_id}::${String(fr.video_wish || "").slice(0, 80)}`;
+        if (!existingSig.has(sig)) {
+          existingSig.add(sig);
+          merged.push(fr);
+        }
+      }
+      const requests = merged.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
       return json({ ok: true, requests }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to list requests" }, 500);
@@ -254,7 +319,7 @@ export default async (request) => {
     }
 
     const token = String(body?.token || "").trim();
-    const verified = await resolvePartnerToken(token);
+    const verified = await resolvePartnerToken(token, request, context);
     if (!verified) {
       return json({ ok: false, error: "Invalid partner token" }, 401);
     }
@@ -304,9 +369,10 @@ export default async (request) => {
     };
 
     try {
-      await getRequestStore().setJSON(`req:${reqId}`, record);
+      const reqStore = getRequestStore(request, context);
+      await reqStore.setJSON(`req:${reqId}`, record);
       if (portraitDataUrl) {
-        await getRequestStore().setJSON(`portrait:${verified.shopId}`, {
+        await reqStore.setJSON(`portrait:${verified.shopId}`, {
           dataUrl: portraitDataUrl,
           updated_at: new Date().toISOString()
         });
@@ -360,7 +426,7 @@ export default async (request) => {
       updated_at: new Date().toISOString()
     };
     try {
-      await getRequestStore().setJSON(`deliv:${shopId}:${delivId}`, record);
+      await getRequestStore(request, context).setJSON(`deliv:${shopId}:${delivId}`, record);
       return json({ ok: true, delivery: record }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to save delivery" }, 500);
@@ -377,7 +443,7 @@ export default async (request) => {
       const delivId = String(url.searchParams.get("id") || "").replace(/[^A-Za-z0-9_-]/g, "");
       if (!shopId || !delivId) return json({ ok: false, error: "shopId and id required" }, 400);
       try {
-        await getRequestStore().delete(`deliv:${shopId}:${delivId}`);
+        await getRequestStore(request, context).delete(`deliv:${shopId}:${delivId}`);
         return json({ ok: true, id: delivId }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "Failed to delete delivery" }, 500);
@@ -388,7 +454,11 @@ export default async (request) => {
       return json({ ok: false, error: "Request ID required" }, 400);
     }
     try {
-      await getRequestStore().delete(`req:${reqId}`);
+      const reqStore = getRequestStore(request, context);
+      await reqStore.delete(`req:${reqId}`);
+      if (reqId.startsWith("REQ_FS_")) {
+        await reqStore.setJSON(`dismissed:${reqId}`, { dismissedAt: new Date().toISOString() });
+      }
       return json({ ok: true, id: reqId }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to delete request" }, 500);
