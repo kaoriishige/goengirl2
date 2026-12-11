@@ -3822,9 +3822,36 @@ let cloudProductionRequests = [];
 let cloudBlobPartnerRequests = [];
 let cloudBlobPartnerRequestsLoaded = false;
 
+async function getAdminAuthHeadersForPartnerRequests() {
+  const headers = {};
+  try {
+    const auth = window.GoenFirebase?.auth;
+    let user = auth?.currentUser || null;
+    if (!user && auth && typeof auth.onAuthStateChanged === "function") {
+      user = await new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => { if (!settled) { settled = true; unsub(); resolve(auth.currentUser || null); } }, 3000);
+        const unsub = auth.onAuthStateChanged((u) => {
+          if (!settled) { settled = true; clearTimeout(timer); unsub(); resolve(u || null); }
+        });
+      });
+    }
+    if (user) {
+      const idToken = await user.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+  } catch (_) {}
+  return headers;
+}
+
 async function loadBlobPartnerRequests() {
   try {
-    const res = await fetch("/.netlify/functions/partner-requests", { cache: "no-store" });
+    const headers = await getAdminAuthHeadersForPartnerRequests();
+    const res = await fetch("/.netlify/functions/partner-requests", {
+      cache: "no-store",
+      credentials: "same-origin",
+      headers,
+    });
     if (!res.ok) return;
     const data = await res.json();
     if (data && data.ok && Array.isArray(data.requests)) {
@@ -4017,8 +4044,11 @@ window.deleteBlobPartnerRequest = async function(button) {
   button.disabled = true;
   try {
     const reqId = button.dataset.request;
+    const headers = await getAdminAuthHeadersForPartnerRequests();
     const res = await fetch("/.netlify/functions/partner-requests?id=" + encodeURIComponent(reqId), {
       method: "DELETE",
+      credentials: "same-origin",
+      headers,
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));

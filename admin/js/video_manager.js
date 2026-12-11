@@ -1849,8 +1849,30 @@ let cloudPartnerRequestsLoaded = false;
 async function syncCloudPartnerRequests(force = false) {
   if (cloudPartnerRequestsLoaded && !force) return cloudPartnerRequestsCache;
   const merged = new Map();
+  let adminToken = "";
   try {
-    const res = await fetch("/.netlify/functions/partner-requests", { cache: "no-store" });
+    const auth = window.GoenFirebase?.auth;
+    let user = auth?.currentUser || null;
+    if (!user && auth && typeof auth.onAuthStateChanged === "function") {
+      user = await new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => { if (!settled) { settled = true; unsub(); resolve(auth.currentUser || null); } }, 3000);
+        const unsub = auth.onAuthStateChanged((u) => {
+          if (!settled) { settled = true; clearTimeout(timer); unsub(); resolve(u || null); }
+        });
+      });
+    }
+    if (user) {
+      adminToken = await user.getIdToken().catch(() => "");
+    }
+  } catch (_) {}
+  try {
+    const headers = adminToken ? { Authorization: "Bearer " + adminToken } : {};
+    const res = await fetch("/.netlify/functions/partner-requests", {
+      cache: "no-store",
+      credentials: "same-origin",
+      headers,
+    });
     if (res.ok) {
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.requests)) {
@@ -1859,11 +1881,9 @@ async function syncCloudPartnerRequests(force = false) {
     }
   } catch (_) {}
   try {
-    const user = window.GoenFirebase?.auth?.currentUser;
-    if (user) {
-      const token = await user.getIdToken();
+    if (adminToken) {
       const res2 = await fetch("/api/goen-map/admin/production-requests", {
-        headers: { Authorization: "Bearer " + token },
+        headers: { Authorization: "Bearer " + adminToken },
         cache: "no-store",
       });
       if (res2.ok) {
