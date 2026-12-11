@@ -1856,9 +1856,9 @@ async function syncCloudPartnerRequests(force = false) {
     if (!user && auth && typeof auth.onAuthStateChanged === "function") {
       user = await new Promise((resolve) => {
         let settled = false;
-        const timer = setTimeout(() => { if (!settled) { settled = true; unsub(); resolve(auth.currentUser || null); } }, 3000);
+        const timer = setTimeout(() => { if (!settled) { settled = true; unsub(); resolve(auth.currentUser || null); } }, 4000);
         const unsub = auth.onAuthStateChanged((u) => {
-          if (!settled) { settled = true; clearTimeout(timer); unsub(); resolve(u || null); }
+          if (u && !settled) { settled = true; clearTimeout(timer); unsub(); resolve(u); }
         });
       });
     }

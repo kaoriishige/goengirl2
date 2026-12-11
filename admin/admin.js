@@ -3822,17 +3822,17 @@ let cloudProductionRequests = [];
 let cloudBlobPartnerRequests = [];
 let cloudBlobPartnerRequestsLoaded = false;
 
-async function getAdminAuthHeadersForPartnerRequests() {
+async function getAdminAuthHeadersForPartnerRequests(explicitUser = null) {
   const headers = {};
   try {
     const auth = window.GoenFirebase?.auth;
-    let user = auth?.currentUser || null;
+    let user = explicitUser || auth?.currentUser || null;
     if (!user && auth && typeof auth.onAuthStateChanged === "function") {
       user = await new Promise((resolve) => {
         let settled = false;
-        const timer = setTimeout(() => { if (!settled) { settled = true; unsub(); resolve(auth.currentUser || null); } }, 3000);
+        const timer = setTimeout(() => { if (!settled) { settled = true; unsub(); resolve(auth.currentUser || null); } }, 4000);
         const unsub = auth.onAuthStateChanged((u) => {
-          if (!settled) { settled = true; clearTimeout(timer); unsub(); resolve(u || null); }
+          if (u && !settled) { settled = true; clearTimeout(timer); unsub(); resolve(u); }
         });
       });
     }
@@ -3844,9 +3844,10 @@ async function getAdminAuthHeadersForPartnerRequests() {
   return headers;
 }
 
-async function loadBlobPartnerRequests() {
+async function loadBlobPartnerRequests(explicitUser = null) {
   try {
-    const headers = await getAdminAuthHeadersForPartnerRequests();
+    const headers = await getAdminAuthHeadersForPartnerRequests(explicitUser);
+    if (!headers.Authorization) return;
     const res = await fetch("/.netlify/functions/partner-requests", {
       cache: "no-store",
       credentials: "same-origin",
@@ -3890,7 +3891,7 @@ async function loadCloudProductionRequests(user) {
   if (Array.isArray(store?.data?.companies)) {
     syncAllCompanyOverridesSerial(store.data.companies);
   }
-  loadBlobPartnerRequests();
+  loadBlobPartnerRequests(user);
   try {
     const token = await user.getIdToken();
     const rows = [];
@@ -3922,7 +3923,6 @@ function renderAdminPartnerRequests() {
   const countBadge = document.getElementById("admin-partner-req-count");
   if (!tbody) return;
   if (!cloudBlobPartnerRequestsLoaded) {
-    cloudBlobPartnerRequestsLoaded = true;
     loadBlobPartnerRequests();
   }
 
