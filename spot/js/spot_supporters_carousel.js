@@ -22,6 +22,11 @@
   }
 
   function resolveCharImg(store) {
+    const sid = String(store?.storeId || "").trim().toUpperCase();
+    const sname = String(store?.name || "").trim();
+    if (sid === "C001" || sname.includes("那須ミッドシティホテル")) {
+      return "img/supporter-nasu-midcity-hotel.jpg";
+    }
     let raw = String(store?.characterIconUrl || "").trim();
     if (!raw) return "../assets/karino-milk.png";
     if (raw.startsWith("https://goengirl.com/")) {
@@ -227,13 +232,15 @@
         <div class="spot-supporters-track">
           ${stores.map((s) => {
             const displayName = String(s.name || "").endsWith("様") ? s.name : `${s.name}様`;
+            const isPhoto = s.storeId === "C001" || String(s.name || "").includes("那須ミッドシティホテル");
             return `
             <article class="spot-supporter-card">
               <div class="spot-supporter-img-wrap">
                 <img
                   class="spot-supporter-img"
                   src="${esc(s.image)}"
-                  alt="${esc(displayName)} キャラクター画像"
+                  alt="${esc(displayName)}${isPhoto ? " 外観画像" : " キャラクター画像"}"
+                  ${isPhoto ? 'style="object-fit: cover;"' : ""}
                   loading="lazy"
                   onerror="this.onerror=null;this.src='../assets/karino-milk.png';"
                 >
