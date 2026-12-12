@@ -21,12 +21,21 @@
       .replace(/'/g, "&#39;");
   }
 
+  function resolveCustomSupporterPhoto(storeId, name) {
+    const sid = String(storeId || "").trim().toUpperCase();
+    const sname = String(name || "").trim();
+    if (sid === "C001" || sname.includes("那須ミッドシティホテル")) return "img/supporter-nasu-midcity-hotel.jpg";
+    if (sid === "C003" || sname.includes("高福寺")) return "img/supporter-koufukuji.jpg";
+    if (sid === "C004" || sname.includes("光丸山") || sname.includes("法輪寺")) return "img/supporter-komarusan.jpg";
+    if (sid === "C005" || sname.includes("那須らいず") || sname.includes("ナスライガー")) return "img/supporter-nasuraiger.jpg";
+    if (sid === "C006" || sname.includes("那須山千春")) return "img/supporter-nasuyama-chiharu.jpg";
+    if (sid === "C007" || sname.includes("のんのん屋")) return "img/supporter-nonnonya.jpg";
+    return "";
+  }
+
   function resolveCharImg(store) {
-    const sid = String(store?.storeId || "").trim().toUpperCase();
-    const sname = String(store?.name || "").trim();
-    if (sid === "C001" || sname.includes("那須ミッドシティホテル")) {
-      return "img/supporter-nasu-midcity-hotel.jpg";
-    }
+    const customPhoto = resolveCustomSupporterPhoto(store?.storeId, store?.name);
+    if (customPhoto) return customPhoto;
     let raw = String(store?.characterIconUrl || "").trim();
     if (!raw) return "../assets/karino-milk.png";
     if (raw.startsWith("https://goengirl.com/")) {
@@ -232,14 +241,14 @@
         <div class="spot-supporters-track">
           ${stores.map((s) => {
             const displayName = String(s.name || "").endsWith("様") ? s.name : `${s.name}様`;
-            const isPhoto = s.storeId === "C001" || String(s.name || "").includes("那須ミッドシティホテル");
+            const isPhoto = Boolean(resolveCustomSupporterPhoto(s.storeId, s.name));
             return `
             <article class="spot-supporter-card">
               <div class="spot-supporter-img-wrap">
                 <img
                   class="spot-supporter-img"
                   src="${esc(s.image)}"
-                  alt="${esc(displayName)}${isPhoto ? " 外観画像" : " キャラクター画像"}"
+                  alt="${esc(displayName)}${isPhoto ? " 写真" : " キャラクター画像"}"
                   ${isPhoto ? 'style="object-fit: cover;"' : ""}
                   loading="lazy"
                   onerror="this.onerror=null;this.src='../assets/karino-milk.png';"
