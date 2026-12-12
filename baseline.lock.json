@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T05:02:37.636Z",
-  "note": "Scoped lock update: netlify/functions",
+  "updatedAt": "2026-12-12T01:32:18.964Z",
+  "note": "Scoped lock update: spot",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 269,
+  "fileCount": 270,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -273,7 +273,8 @@
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
     "partner/partner.js": "e38dea7382c2956544c6ad1f93657bd3f5e16e4cff25fa757bb774d56f87a967",
-    "spot/index.html": "cb1dbb06abbef8ca44cb6a29e4b47fd1fe94563bb0b1f1da76e69a63b3773937",
+    "spot/img/machiaruki-map-your-store.png": "a95e0efe81695e7a2271a59ac09159601e273252cc5d64a046cf242485102ce0",
+    "spot/index.html": "a616d4db7652409ca17ba06e0b7aa4c89fd4f5e23a401ab92cecd1ca4320b867",
     "spot/js/spot_coupon_link.js": "ad35b02070b51ad375eafeab02a78c8af4ad2f16fd527081a104c46969475182",
     "spot/js/spot_supporters_carousel.js": "e8a232b25ce9649b92df09e94f93bb41255fad3711c7df0b2fc942da13c0ca1d",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",
