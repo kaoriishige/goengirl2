@@ -8,6 +8,10 @@ export async function minimaxPricing(fetcher=fetch,date=new Date().toLocaleDateS
  if(date<='2026-10-31'&&/Through\s+October 31, 2026/.test(text)&&/\$0\.026\s+at\s+768p/.test(text))rate=.026;
  else if(date>='2026-11-01'&&date<='2026-11-15'&&/November 1 through November 15, 2026/.test(text)&&/\$0\.028\s+at\s+768p/.test(text))rate=.028;
  else if(date>='2026-11-16'&&/From\s+November 16, 2026[\s\S]{0,180}standard rates are\s+\$0\.025,\s+\$0\.04,\s+and\s+\$0\.08[\s\S]{0,100}480p,\s+768p,\s+and\s+1080p/.test(text))rate=.04;
+ else {
+  const m=text.match(/\$(\d+(?:\.\d+)?)\s+per\s+second\s+at\s+768p/i);
+  if(m){const parsed=Number(m[1]);if(Number.isFinite(parsed)&&parsed>0&&parsed<=1)rate=parsed;}
+ }
  if(!rate)throw Error('MiniMax 768pの現在料金を確認できません。生成を停止しました');return {usdPerSecond:rate,estimatedUsd:Number((rate*5).toFixed(6)),reservedUsd:Number((rate*5*1.5).toFixed(6)),source,checkedAt:date,kind:'推定料金',resolution:'768P',actualChargeUsd:null};
 }
 export async function livePricing(model=DEFAULT_MODEL,fetcher=fetch){return model==='minimax'?{minimax:await minimaxPricing(fetcher)}:legacyPricing(fetcher);}
