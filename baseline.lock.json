@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12T02:35:02.308Z",
-  "note": "Scoped lock update: spot",
+  "updatedAt": "2026-12-14T04:05:54.298Z",
+  "note": "Scoped lock update: admin,netlify/functions,netlify.toml",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 276,
+  "fileCount": 277,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -57,9 +57,9 @@
     "admin/login.js": "0645926f7bba9b389a59a31957a120b01b03ea2146cef04090b16ece1e276470",
     "admin/manual-video.html": "1f095e4b00e82f3e39d811a3472ec99a2e1cf2b873e65b71af70ce632374c51c",
     "admin/manual-video.js": "786d10b22e44cde02562acb31136f3c9706b17f223cc0230531426763b47a2b0",
-    "admin/production.css": "2dbb667bf3a3a99f0d60d6e1d5206adf57ebfb9a2f9e54db219a2bea71d59f55",
-    "admin/production.html": "2bff9994335335b046c16a0d35ebbbc238376bcfc9d28eff00fe7a25a2ce109f",
-    "admin/production.js": "fb9d3324c8cad441e2e5f90ec17d363e17fd6428ba41978eacfae7eec2792c78",
+    "admin/production.css": "2cb65607f9a23fd929b6032fcaf8eb9e97d62a0af9a7b986d8afb82a1c5dab3b",
+    "admin/production.html": "eda0835e5ad36d58e77e62c633c942a324babe1ed51fd7694fbd2e49317adfd1",
+    "admin/production.js": "1421ddb5f1e3902d4c21ddd2026c9f174ed79acdfaac5eae4bc055b58df96510",
     "admin/vrm-studio.html": "67bf7e151952c11a063fb2601df304947138cbe7a2ff91be7166901be070cc46",
     "admin/vrm-studio.js": "4252264279cfa990eb8bd49441018c175a2456876e9c52601a467c76baae3aa8",
     "apply/apply.css": "58b1fddb92417f602faa56fd9c85bc632103c3fefea351f141d19dcf23610cdc",
@@ -204,7 +204,7 @@
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",
-    "netlify.toml": "f8922d583c1fc2d14fdbc344093af2907cbf0ac2710e7d8517e786ecc6b381fd",
+    "netlify.toml": "3d6414e67e4e7d65bbd837f872349f777176eacdc1040f2c4477501584792453",
     "netlify/edge-functions/admin-access.mjs": "34cd996191fc2c57772de9618d355a81ab9aff6c02010bac4dda8fe7946167ec",
     "netlify/edge-functions/goen-map.mjs": "1524c1f8912c03879df11b77954c26828a54ee2de27ad2991d13b1264fdb1f7b",
     "netlify/edge-functions/production-control.mjs": "cb21eff6e52a2bf8db97df583d6d7dd6f25bceb870f52a1e7cdaddd90fcdb882",
@@ -257,6 +257,7 @@
     "netlify/functions/store-app.mjs": "6ae23cfa0859f9833245b7d699cdff6508f2730de784111add0cfac3f358c674",
     "netlify/functions/store-route.mjs": "80e932edade97a2ea10236cfb9138f2172f43fd47e230b74bd8750249c7f4d40",
     "netlify/functions/store-wallpaper.mjs": "c021b0fbcaec868fda9bb2a1c2c0263334825da547d2024bccff1be608b400db",
+    "netlify/functions/studio-media-extract.mjs": "20245d8916f4dc698dce0f14a0d21dcd0d01049149d1d04804a38add57a0cf23",
     "netlify/functions/tts.mjs": "a903ad5ea70496990215c5536666c12729685c6860a8f91dc703fa00ef35086c",
     "netlify/functions/video-production-checkout.mjs": "a5df130715feea0e39b09e7ce29df36ae0f5762fa950c760ade2096afa8ef67a",
     "partner/index.html": "342dfd9d7bf5855645638af0c14fd258fc95006c3c442a238384dfb591a78ec5",

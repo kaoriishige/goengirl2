@@ -29,6 +29,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/studio-media-extract"
+  to = "/.netlify/functions/studio-media-extract"
+  status = 200
+
+[[redirects]]
   from = "/api/tts"
   to = "/.netlify/functions/tts"
   status = 200

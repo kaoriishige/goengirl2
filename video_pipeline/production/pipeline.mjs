@@ -45,6 +45,13 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
   if(['awaiting_review','approved'].includes(state.status)&&fs.existsSync(path.join(directory,'review.mp4'))){if(fileHash(path.join(directory,'review.mp4'))!==state.reviewSha256)throw Error('保存済み動画が変更されています');return {directory,state};}
   for(const scene of plan.scenes){
    const output=path.join(directory,'composite-'+scene.index+'.png');
+   if(plan.precomposed===true){
+    if(!fs.existsSync(output)){
+     execFileSync(python(),['-c','import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert("RGB");im.save(sys.argv[2],"PNG")',photos[scene.imageIndex].file,output],{cwd:ROOT,stdio:['ignore','pipe','pipe'],timeout:30000});
+    }
+    aborted();
+    continue;
+   }
    let sceneChars=plan.characters;
    if(plan.autoLayout!==false&&!fs.existsSync(output)){
     const layout=await analyzePhotoAutoLayout({photoPath:photos[scene.imageIndex].file,shopName:plan.name,sceneTitle:scene.title,preferredHeightRatio:plan.characters[0]?.heightRatio||0.68});
@@ -107,9 +114,9 @@ export async function produce(record,{execute=false,budgetUsd=0,signal,frozenPla
    }
    const metadata=mp4Metadata(fs.readFileSync(rawFile));if(!metadata.portrait9x16||!metadata.atLeast720p||(plan.model==='minimax'&&metadata.width<768)||metadata.durationSeconds<scene.duration-.2)throw Error('映像の尺・縦横比・解像度が指定条件を満たしていません');
    let editedRaw=raw;if(plan.lipSync==='voicevox-phoneme'){const sync=renderLipSync({directory,index:scene.index,raw,duration:scene.duration,plan});editedRaw=sync.file;step.lipSync=sync.report;await save();}
-   const out='scene-'+scene.index+'.mp4';edit.scene({raw:editedRaw,audio:'narration-'+scene.index+'.wav',title:scene.title,lines:step.lines,duration:scene.duration,index:scene.index,output:out,nativeAudio:plan.nativeAudio});parts.push(out);step.status='edited';await save();
+   const out='scene-'+scene.index+'.mp4';const outDur=(Number.isFinite(scene.trimDuration)&&scene.trimDuration>=2&&scene.trimDuration<=scene.duration)?scene.trimDuration:scene.duration;edit.scene({raw:editedRaw,audio:'narration-'+scene.index+'.wav',title:scene.telop||scene.title,lines:step.lines,duration:outDur,index:scene.index,output:out,nativeAudio:plan.nativeAudio});parts.push(out);step.status='edited';await save();
   }
-  edit.hook({image:'composite-1.png',text:plan.hook});edit.finish({parts:['hook.mp4',...parts],bgm:plan.bgm});edit.thumbnail('review.mp4');
+  if(plan.skipStaticHook===true){edit.finish({parts,bgm:plan.bgm});}else{edit.hook({image:'composite-1.png',text:plan.hook});edit.finish({parts:['hook.mp4',...parts],bgm:plan.bgm});}edit.thumbnail('review.mp4');
   state.metadata=mp4Metadata(fs.readFileSync(path.join(directory,'review.mp4')));state.reviewSha256=fileHash(path.join(directory,'review.mp4'));state.approvals={};state.status='awaiting_review';await save();report(state,plan,directory);await save();onProgress('VOICEVOX方式の確認用動画完成: '+directory);return {directory,state};
  }catch(error){if(signal?.aborted&&activeRequest?.step.requestId){try{await activeRequest.adapter.cancel(activeRequest.step.requestId);}catch(_){}activeRequest.step.status='cancel_requested';}if(secret)error.message=String(error.message).split(secret).join('[REDACTED]');state.error={message:error.message,at:new Date().toISOString()};state.status='needs_attention';await save();throw error;}finally{fs.closeSync(descriptor);fs.unlinkSync(lock);}
 }
