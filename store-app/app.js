@@ -13,7 +13,9 @@
   "use strict";
 
   const API_URL = "/api/store-app";
+  const COUPONS_API_URL = "/api/coupons";
   const STORAGE_PUSH_TOKEN_PREFIX = "goen_store_app_fcm_token_";
+  const STORAGE_LINE_SESSION_TOKEN = "goen_line_session_token";
   const params = new URLSearchParams(location.search);
   const rawStore = String(params.get("store") || params.get("storeId") || "C007").trim();
   const STORE_ID = /^c\d+$/i.test(rawStore) ? rawStore.toUpperCase() : rawStore;
@@ -22,7 +24,12 @@
     store: null,
     pushConfig: { fcmEnabled: false, vapidPublicKey: "" },
     activeTab: "home",
-    pushRegistered: false
+    pushRegistered: false,
+    memberToken: "",
+    availablePoints: null,
+    coupons: [],
+    couponsLoaded: false,
+    couponStatusMsg: {}
   };
 
   const $ = (id) => document.getElementById(id);
@@ -306,21 +313,8 @@
     $("home-enmusubi-box").innerHTML = enHtml;
     $("enmusubi-features-body").innerHTML = enHtml;
 
-    // 縁musubi会員限定クーポン（実登録クーポン）
-    const coupons = Array.isArray(s.liveCoupons) ? s.liveCoupons : [];
-    $("enmusubi-coupons-list").innerHTML = coupons.length
-      ? coupons
-          .map(
-            (c) => `
-          <div class="discount-card">
-            <span class="pill-tag pink">縁musubi会員限定</span>
-            <div style="font-size:15.5px;font-weight:900;margin-top:6px;">${esc(c.title)}</div>
-            ${c.description ? `<p style="font-size:13px;color:#374151;margin:6px 0 0;">${esc(c.description)}</p>` : ""}
-            ${c.requiredPoints > 0 ? `<div style="font-size:12px;color:#9d174d;font-weight:800;margin-top:6px;">必要ポイント：${c.requiredPoints} P</div>` : ""}
-          </div>`
-          )
-          .join("")
-      : `<p class="section-note">現在公開中の店舗クーポンはありません（登録されると自動で表示されます）。</p>`;
+    // 縁musubi会員限定 割引券（実登録クーポン＋店員タップで使用済み＆ポイント引き落とし＆翌日復活）
+    renderCoupons();
 
     // 店舗アクセス
     $("enmusubi-store-info").innerHTML = `
@@ -332,6 +326,225 @@
     updatePushBannerUi();
   }
 
+  // ======================== 縁musubi会員限定 割引券（店員確認→使用済み→ポイント消費→翌日復活） ========================
+  async function getMemberBearerToken() {
+    try {
+      const lineTok = String(localStorage.getItem(STORAGE_LINE_SESSION_TOKEN) || "").trim();
+      if (lineTok) return lineTok;
+    } catch (_) {}
+    try {
+      if (window.firebase && typeof window.firebase.auth === "function") {
+        const user = window.firebase.auth().currentUser;
+        if (user && typeof user.getIdToken === "function") {
+          const fbTok = await user.getIdToken().catch(() => "");
+          if (fbTok) return fbTok;
+        }
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function normalizeBootstrapCoupons(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList.map((c, idx) => ({
+      couponId: c.couponId || c.id || `${STORE_ID}_${idx}`,
+      storeId: c.storeId || STORE_ID,
+      storeName: state.store?.name || STORE_ID,
+      productName: c.productName || c.title || "割引クーポン",
+      discountYen: Number(c.discountYen || c.requiredPoints || 0),
+      expiresAt: c.expiresAt || "",
+      storeType: c.storeType || "panel",
+      usedToday: Boolean(c.usedToday),
+      remainingCount: typeof c.remainingCount === "number" ? c.remainingCount : null
+    }));
+  }
+
+  async function loadCouponsAndPoints() {
+    const token = await getMemberBearerToken();
+    state.memberToken = token;
+    const headers = token ? { Authorization: "Bearer " + token } : {};
+
+    try {
+      const reqs = [
+        fetch(`${COUPONS_API_URL}?storeId=${encodeURIComponent(STORE_ID)}`, { headers, cache: "no-store" })
+      ];
+      if (token) {
+        reqs.push(fetch(`${COUPONS_API_URL}?action=my-usage`, { headers, cache: "no-store" }));
+      }
+      const [cpnRes, usageRes] = await Promise.all(reqs);
+      if (cpnRes && cpnRes.ok) {
+        const cpnData = await cpnRes.json().catch(() => null);
+        if (cpnData?.ok && Array.isArray(cpnData.coupons)) {
+          state.coupons = cpnData.coupons;
+          state.couponsLoaded = true;
+        }
+      }
+      if (usageRes && usageRes.ok) {
+        const usageData = await usageRes.json().catch(() => null);
+        if (usageData?.ok && Number.isFinite(Number(usageData.availablePoints))) {
+          state.availablePoints = Number(usageData.availablePoints);
+        }
+      } else if (usageRes && usageRes.status === 401) {
+        state.memberToken = "";
+        state.availablePoints = null;
+      }
+    } catch (_) {}
+
+    if (!state.couponsLoaded) {
+      state.coupons = normalizeBootstrapCoupons(state.store?.liveCoupons);
+      state.couponsLoaded = true;
+    }
+    renderCoupons();
+  }
+
+  function renderPointsBarHtml() {
+    if (!state.memberToken || state.availablePoints === null) return "";
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#fdf2f8,#fff7ed);border:1.5px solid #f9a8d4;margin-bottom:10px;">
+        <span style="font-size:12.5px;font-weight:800;color:#9d174d;">🌸 現在の保有ポイント</span>
+        <strong style="font-size:18px;font-weight:900;color:#be185d;">${Number(state.availablePoints).toLocaleString()} P</strong>
+      </div>
+    `;
+  }
+
+  function renderCouponCardHtml(c) {
+    const cid = String(c.couponId || c.storeId || STORE_ID);
+    const yen = Number(c.discountYen || 0);
+    const isUsed = Boolean(c.usedToday);
+    const isLoggedIn = Boolean(state.memberToken);
+    const remainNote =
+      c.storeType === "referral" && typeof c.remainingCount === "number"
+        ? ` ／ 残り ${c.remainingCount} 回`
+        : " ／ 翌日0時に自動復活";
+    const statusMsg = state.couponStatusMsg[cid] || "";
+
+    let actionBtnHtml = "";
+    if (isUsed) {
+      actionBtnHtml = `
+        <button type="button" disabled style="width:100%;padding:13px 14px;border:none;border-radius:12px;background:#9ca3af;color:#fff;font-size:14.5px;font-weight:900;cursor:not-allowed;margin-top:10px;">
+          ✅ 本日使用済み（翌日に復活します）
+        </button>`;
+    } else if (isLoggedIn) {
+      actionBtnHtml = `
+        <button type="button" data-redeem-coupon="${esc(cid)}" style="width:100%;padding:13px 14px;border:none;border-radius:12px;background:linear-gradient(135deg,#db2777,#be185d);color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;margin-top:10px;box-shadow:0 4px 12px rgba(190,24,93,.22);">
+          🎟️ 店員確認：割引券を使用する（${yen.toLocaleString()}P消費）
+        </button>`;
+    } else {
+      const memberUrl = state.store?.memberAppUrl || "/member/";
+      actionBtnHtml = `
+        <a href="${esc(memberUrl)}" class="btn-pink-lg" style="margin-top:10px;">
+          🌸 縁musubi会員ログインして使う ↗
+        </a>`;
+    }
+
+    return `
+      <div class="discount-card" style="border:2px dashed ${isUsed ? "#cbd5e1" : "#f472b6"};background:${isUsed ? "#f8fafc" : "linear-gradient(135deg,#fff1f2,#ffffff)"};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="pill-tag ${isUsed ? "green" : "pink"}" style="${isUsed ? "background:#64748b;color:#fff;" : ""}">
+            ${isUsed ? "本日使用済み（翌日復活）" : "縁musubi会員限定 割引券"}
+          </span>
+          ${c.expiresAt ? `<span style="font-size:11.5px;color:#6b7280;">有効期限：${esc(c.expiresAt)}</span>` : ""}
+        </div>
+        <div style="font-size:16px;font-weight:900;color:#111827;margin-top:8px;">
+          ${esc(c.productName || "割引クーポン")}
+        </div>
+        <div style="font-size:20px;font-weight:900;color:${isUsed ? "#64748b" : "#be185d"};margin-top:2px;">
+          ${yen.toLocaleString()}円引き <span style="font-size:13px;font-weight:800;">（${yen.toLocaleString()}P使用）</span>
+        </div>
+        <p style="font-size:12px;color:#4b5563;margin:6px 0 0;line-height:1.5;">
+          お会計時にこの画面をご提示いただき、<strong>店員様がボタンを押して使用済み</strong>にしてください${esc(remainNote)}。
+        </p>
+        ${actionBtnHtml}
+        ${statusMsg ? `<div style="margin-top:8px;font-size:12.5px;font-weight:800;color:#15803d;">${esc(statusMsg)}</div>` : ""}
+      </div>
+    `;
+  }
+
+  function renderCoupons() {
+    const pointsHtml = renderPointsBarHtml();
+    ["home-points-bar", "enmusubi-points-bar"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.innerHTML = pointsHtml;
+      el.hidden = !pointsHtml;
+    });
+
+    const list = Array.isArray(state.coupons) ? state.coupons : [];
+    const cardsHtml = list.length
+      ? list.map(renderCouponCardHtml).join("")
+      : `<p class="section-note">現在公開中の店舗割引券はありません（店舗管理ページから登録されると自動で表示されます）。</p>`;
+
+    const homeList = $("home-coupons-list");
+    const enList = $("enmusubi-coupons-list");
+    if (homeList) homeList.innerHTML = cardsHtml;
+    if (enList) enList.innerHTML = cardsHtml;
+  }
+
+  async function handleRedeemCoupon(couponId, btnEl) {
+    const target = (state.coupons || []).find((c) => String(c.couponId || c.storeId) === String(couponId));
+    if (!target || target.usedToday) return;
+
+    const token = await getMemberBearerToken();
+    if (!token) {
+      showToast("⚠️ 割引券を使用するには縁musubi会員ログインが必要です。", 5000);
+      return;
+    }
+
+    const yen = Number(target.discountYen || 0);
+    const storeName = target.storeName || state.store?.name || STORE_ID;
+    const ok = window.confirm(
+      `【店員様確認】\n${storeName} の割引券「${target.productName}（${yen.toLocaleString()}円引き）」を使用済みにしますか？\n\n・会員の保有ポイントから ${yen.toLocaleString()}P が差し引かれます。\n・本日使用済みとなり、翌日0時に自動復活します。`
+    );
+    if (!ok) return;
+
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳ 使用処理中…";
+    }
+    try {
+      const res = await fetch(COUPONS_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({
+          action: "redeem",
+          storeId: target.storeId || STORE_ID,
+          couponId: target.couponId || target.storeId || STORE_ID
+        })
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) {
+        throw new Error(out.error || "割引券の使用処理に失敗しました。");
+      }
+
+      if (Number.isFinite(Number(out.availablePoints))) {
+        state.availablePoints = Number(out.availablePoints);
+      }
+      target.usedToday = true;
+      if (typeof out.remainingCount === "number") {
+        target.remainingCount = out.remainingCount;
+      }
+
+      if (target.storeType === "referral" && out.remainingCount === 0) {
+        state.coupons = state.coupons.filter((item) => String(item.couponId || item.storeId) !== String(couponId));
+        showToast(
+          `✅ 使用済みになりました！${Number(out.usedPoints).toLocaleString()}P消費（残り ${Number(out.availablePoints).toLocaleString()}P）。上限3回に達しました。`,
+          6000
+        );
+      } else {
+        const msg = `✅ 使用済みになりました！${Number(out.usedPoints).toLocaleString()}Pを消費（残りポイント：${Number(out.availablePoints).toLocaleString()}P）`;
+        state.couponStatusMsg[String(couponId)] = msg;
+        showToast(msg, 6000);
+      }
+      renderCoupons();
+    } catch (e) {
+      showToast("⚠️ " + (e.message || e), 6000);
+      renderCoupons();
+    }
+  }
+
   function bindEvents() {
     $("btn-push-enable").onclick = enableWebPush;
     $("btn-push-disable").onclick = disableWebPush;
@@ -339,6 +552,11 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
     $("app-main").addEventListener("click", (e) => {
+      const redeemBtn = e.target.closest("[data-redeem-coupon]");
+      if (redeemBtn) {
+        handleRedeemCoupon(redeemBtn.getAttribute("data-redeem-coupon"), redeemBtn);
+        return;
+      }
       const tabBtn = e.target.closest("[data-go-tab]");
       if (tabBtn) switchTab(tabBtn.getAttribute("data-go-tab"));
     });
@@ -353,6 +571,7 @@
       state.store = data.store;
       state.pushConfig = data.pushConfig || state.pushConfig;
       renderAll();
+      loadCouponsAndPoints();
       const tabParam = params.get("tab");
       if (tabParam) switchTab(tabParam);
     } catch (e) {
