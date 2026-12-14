@@ -3984,19 +3984,32 @@ function renderAdminPartnerRequests() {
       ? `<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🤝 近隣紹介 (${escapeHtml(targetName)})</span>`
       : `<span style="background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🏢 自店体験</span>`;
 
-    // 6スロット画像とコメントのHTML生成
+    // 6スロット画像とコメントのHTML生成（サムネイル表示＋拡大＋保存対応）
     const imagesList = req.images && req.images.length > 0 ? req.images : [];
     const imagesHtml = imagesList.length > 0 ? `
       <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 14px;">
-        <div style="font-size: 11.5px; font-weight: 800; color: #166534; margin-bottom: 6px;">
+        <div style="font-size: 11.5px; font-weight: 800; color: #166534; margin-bottom: 8px;">
           📸 指定画像（${imagesList.length}枚 / 予備含む）＆ シーン別コメント:
         </div>
-        <div style="display: flex; flex-direction: column; gap: 4px;">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
           ${imagesList.map(img => `
-            <div style="font-size: 11px; color: #14532d; display: flex; align-items: baseline; gap: 6px; background: rgba(255,255,255,0.85); padding: 4px 8px; border-radius: 4px;">
-              <span style="font-weight: 800; color: #16a34a; white-space: nowrap;">[スロット${img.slot}]</span>
-              <span style="font-weight: 700; color: #0f172a; white-space: nowrap;">${escapeHtml(img.fileName)}:</span>
-              <span style="color: #334155;">${escapeHtml(img.comment)}</span>
+            <div style="font-size: 11px; color: #14532d; display: flex; align-items: flex-start; gap: 10px; background: rgba(255,255,255,0.92); padding: 8px 10px; border-radius: 6px; border: 1px solid #dcfce7;">
+              ${img.photoUrl ? `
+                <a href="${escapeHtml(img.photoUrl)}" target="_blank" rel="noopener noreferrer" title="クリックで元サイズ表示" style="flex-shrink:0; display:block;">
+                  <img src="${escapeHtml(img.photoUrl)}" alt="${escapeHtml(img.fileName || '添付画像')}" style="width:72px; height:72px; object-fit:cover; border-radius:6px; border:1px solid #86efac; display:block; background:#f8fafc;">
+                </a>
+              ` : ''}
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
+                  <span style="font-weight: 800; color: #16a34a; white-space: nowrap;">[スロット${img.slot}]</span>
+                  <span style="font-weight: 700; color: #0f172a; word-break: break-all;">${escapeHtml(img.fileName)}</span>
+                  ${img.photoUrl ? `
+                    <a href="${escapeHtml(img.photoUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px; font-weight:700; color:#0284c7; text-decoration:none; background:#e0f2fe; padding:2px 7px; border-radius:4px;">🔍 拡大</a>
+                    <a href="${escapeHtml(img.photoUrl)}" download="${escapeHtml(img.fileName || `slot${img.slot}.jpg`)}" style="font-size:10.5px; font-weight:700; color:#15803d; text-decoration:none; background:#dcfce7; padding:2px 7px; border-radius:4px;">⬇ 保存</a>
+                  ` : ''}
+                </div>
+                <div style="color: #334155; line-height: 1.5; word-break: break-word;">${escapeHtml(img.comment)}</div>
+              </div>
             </div>
           `).join("")}
         </div>

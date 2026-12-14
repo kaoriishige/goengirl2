@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { getStore, getDeployStore } from "@netlify/blobs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
@@ -241,6 +242,40 @@ export default async (request, context) => {
     const typeParam = url.searchParams.get("type") || "";
     const tokenParam = String(url.searchParams.get("token") || "").trim();
 
+    // 店舗制作依頼に添付された画像バイナリの取得（管理者認証または推測不能キー一致）
+    if (typeParam === "request-photo") {
+      const reqId = String(url.searchParams.get("reqId") || "").replace(/[^A-Za-z0-9_-]/g, "");
+      const slot = Number(url.searchParams.get("slot") || 0);
+      const accessKey = String(url.searchParams.get("k") || "").trim();
+      if (!reqId || !Number.isInteger(slot) || slot < 1 || slot > 6) {
+        return new Response("Bad Request", { status: 400 });
+      }
+      try {
+        const saved = await getRequestStore(request, context)
+          .get(`req-photo:${reqId}:slot${slot}`, { type: "json" })
+          .catch(() => null);
+        if (!saved || !saved.dataUrl) {
+          return new Response("Not Found", { status: 404 });
+        }
+        const keyOk = Boolean(saved.key && accessKey && saved.key === accessKey);
+        if (!keyOk && !hasValidAdminCookie(request)) {
+          return new Response("Unauthorized", { status: 401 });
+        }
+        const m = String(saved.dataUrl).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        if (!m) return new Response("Invalid Image", { status: 500 });
+        const bytes = Buffer.from(m[2], "base64");
+        return new Response(bytes, {
+          status: 200,
+          headers: {
+            "Content-Type": m[1],
+            "Cache-Control": "private, max-age=3600"
+          }
+        });
+      } catch (_) {
+        return new Response("Error", { status: 500 });
+      }
+    }
+
     // 設置店ポータルからの納品動画一覧取得（設置店トークンまたは管理者Cookieで認証）
     if (typeParam === "deliveries") {
       let targetShopId = "";
@@ -346,6 +381,47 @@ export default async (request, context) => {
       ? String(body.entrance_data_url)
       : "";
 
+    const rawImages = Array.isArray(body?.images) ? body.images.slice(0, 6) : [];
+    const photoBlobsToSave = [];
+    const savedImagesMeta = [];
+    for (let i = 0; i < rawImages.length; i++) {
+      const item = rawImages[i];
+      if (!item || typeof item !== "object") continue;
+      const slotNum = Number.isInteger(Number(item.slot)) && Number(item.slot) >= 1 && Number(item.slot) <= 6
+        ? Number(item.slot)
+        : i + 1;
+      const fileName = String(item.fileName || `画像${slotNum}`).slice(0, 180);
+      const comment = String(item.comment || "（コメントなし）").slice(0, 500);
+      const rawDataUrl = String(item.dataUrl || "");
+      const validDataUrl = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,1800000}$/.test(rawDataUrl)
+        ? rawDataUrl
+        : "";
+      let photoUrl = "";
+      if (validDataUrl) {
+        const photoKey = crypto.randomBytes(16).toString("hex");
+        photoBlobsToSave.push({
+          key: `req-photo:${reqId}:slot${slotNum}`,
+          value: {
+            reqId,
+            storeId: verified.shopId,
+            slot: slotNum,
+            fileName,
+            key: photoKey,
+            dataUrl: validDataUrl,
+            updated_at: new Date().toISOString()
+          }
+        });
+        photoUrl = `/.netlify/functions/partner-requests?type=request-photo&reqId=${encodeURIComponent(reqId)}&slot=${slotNum}&k=${photoKey}`;
+      }
+      savedImagesMeta.push({
+        slot: slotNum,
+        fileName,
+        comment,
+        hasPhoto: Boolean(validDataUrl),
+        ...(photoUrl ? { photoUrl } : {})
+      });
+    }
+
     const record = {
       id: reqId,
       store_id: verified.shopId,
@@ -357,6 +433,7 @@ export default async (request, context) => {
       google_url: googleUrl,
       sns_url: snsUrl,
       video_wish: videoWish,
+      ...(savedImagesMeta.length > 0 ? { images: savedImagesMeta } : {}),
       ...(mapDesc ? { map_description: mapDesc } : {}),
       ...(portraitDataUrl ? { has_entrance_portrait: true } : {}),
       ...(entranceDataUrl ? { has_entrance_photo: true } : {}),
@@ -371,6 +448,9 @@ export default async (request, context) => {
     try {
       const reqStore = getRequestStore(request, context);
       await reqStore.setJSON(`req:${reqId}`, record);
+      if (photoBlobsToSave.length > 0) {
+        await Promise.all(photoBlobsToSave.map((p) => reqStore.setJSON(p.key, p.value)));
+      }
       if (portraitDataUrl) {
         await reqStore.setJSON(`portrait:${verified.shopId}`, {
           dataUrl: portraitDataUrl,
@@ -456,6 +536,7 @@ export default async (request, context) => {
     try {
       const reqStore = getRequestStore(request, context);
       await reqStore.delete(`req:${reqId}`);
+      await Promise.all([1, 2, 3, 4, 5, 6].map((slot) => reqStore.delete(`req-photo:${reqId}:slot${slot}`).catch(() => null)));
       if (reqId.startsWith("REQ_FS_")) {
         await reqStore.setJSON(`dismissed:${reqId}`, { dismissedAt: new Date().toISOString() });
       }

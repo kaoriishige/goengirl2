@@ -1990,6 +1990,21 @@ function renderVideoRequestsTab(container, skipCloudSync = false) {
                   ${r.hp_url ? `<div style="margin-top:4px;">🌐 HP: <a href="${escapeHtml(r.hp_url)}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;">${escapeHtml(r.hp_url)}</a></div>` : ''}
                   ${r.google_url ? `<div>📍 Google: <a href="${escapeHtml(r.google_url)}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;">${escapeHtml(r.google_url)}</a></div>` : ''}
                   ${r.sns_url ? `<div>📱 SNS: ${escapeHtml(r.sns_url)}</div>` : ''}
+                  ${Array.isArray(r.images) && r.images.length > 0 ? `
+                    <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+                      <div style="font-weight:800; color:#166534; margin-bottom:6px;">📸 添付画像（${r.images.length}枚）:</div>
+                      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                        ${r.images.map(img => `
+                          <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px; width:148px;">
+                            ${img.photoUrl ? `<a href="${escapeHtml(img.photoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(img.photoUrl)}" alt="${escapeHtml(img.fileName || '')}" style="width:100%; height:96px; object-fit:cover; border-radius:4px; display:block; margin-bottom:4px;"></a>` : ''}
+                            <div style="font-size:10.5px; font-weight:700; color:#0f172a; word-break:break-all;">[${img.slot}] ${escapeHtml(img.fileName || '')}</div>
+                            <div style="font-size:10.5px; color:#475569; margin-top:2px;">${escapeHtml(img.comment || '')}</div>
+                            ${img.photoUrl ? `<div style="margin-top:4px; display:flex; gap:6px;"><a href="${escapeHtml(img.photoUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:10px; color:#0284c7; font-weight:700;">拡大</a><a href="${escapeHtml(img.photoUrl)}" download="${escapeHtml(img.fileName || `slot${img.slot}.jpg`)}" style="font-size:10px; color:#15803d; font-weight:700;">保存</a></div>` : ''}
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
                 </div>
 
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; font-size:12px; color:#555; margin-bottom:14px; border-top:1px dashed #e2e8f0; padding-top:10px;">

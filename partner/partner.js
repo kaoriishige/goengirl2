@@ -1024,11 +1024,24 @@ function setupForms() {
           newRequest.cloudReceived = true;
         }
         if (partnerToken) {
+          // 選択されたスロット画像（最大6枚）を軽量JPEG圧縮して運営サーバーへ確実に同梱送信する
+          const photoDataBySlot = new Map();
+          for (const photo of requestPhotos) {
+            try {
+              const dataUrl = await compressPartnerImage(photo.file, 1080, 0.74);
+              if (dataUrl) photoDataBySlot.set(photo.slot, dataUrl);
+            } catch (_) {}
+          }
+          const cloudImagesPayload = imageSlots.map((slotItem) => ({
+            ...slotItem,
+            ...(photoDataBySlot.has(slotItem.slot) ? { dataUrl: photoDataBySlot.get(slotItem.slot) } : {})
+          }));
           const res = await fetch("/.netlify/functions/partner-requests", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               ...newRequest,
+              images: cloudImagesPayload,
               token: partnerToken,
               store_name: shop.info?.name || "自店",
               map_description: mapDescription,
