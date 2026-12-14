@@ -94,9 +94,9 @@ function jstToday(now = Date.now()) {
 }
 
 function sanitizeStoreId(raw) {
-  const s = String(raw || "C007").trim().toUpperCase();
-  if (!/^[A-Z0-9_-]{2,40}$/.test(s)) return "C007";
-  return s;
+  const s = String(raw || "C007").trim();
+  if (!/^[A-Za-z0-9_-]{2,120}$/.test(s)) return "C007";
+  return /^c\d+$/i.test(s) ? s.toUpperCase() : s;
 }
 
 function sanitizeActorKey(raw) {
@@ -366,17 +366,91 @@ function buildDefaultStoreData(storeId) {
   };
 }
 
+async function fetchDynamicStoreMeta(storeId) {
+  // 1. 設置店マスタ（store-overrides）から検索
+  try {
+    const ovStore = getStore({ name: "goen-store-overrides-v1", consistency: "strong" });
+    const ov = await ovStore.get(`override:${storeId}`, { type: "json" }).catch(() => null);
+    if (ov && !ov.deleted && ov.name) {
+      return {
+        name: String(ov.name),
+        address: String(ov.address || ""),
+        category: String(ov.category || ov.industry || "設置店"),
+        tagline: String(ov.description || `${ov.name}の公式Webアプリ`).slice(0, 120),
+        sns: [],
+        officialUrl: String(ov.url || ov.officialUrl || ""),
+        googleMapUrl: ov.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ov.address + " " + ov.name)}` : ""
+      };
+    }
+  } catch (_) {}
+
+  // 2. 紹介店台帳（Firestore shared_network_spots）から検索
+  try {
+    const fsRes = await fetch(
+      `https://firestore.googleapis.com/v1/projects/goengirl-95ce6/databases/(default)/documents/shared_network_spots/${encodeURIComponent(storeId)}`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (fsRes.ok) {
+      const doc = await fsRes.json();
+      const f = doc?.fields || {};
+      const name = f.name?.stringValue || "";
+      if (name) {
+        const address = f.address?.stringValue || "";
+        const officialUrl = f.official_url?.stringValue || f.hp_url?.stringValue || "";
+        const snsUrl = f.sns_other_url?.stringValue || f.sns_url?.stringValue || "";
+        const mapUrl =
+          f.google_maps_url?.stringValue ||
+          (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address + " " + name)}` : "");
+        const sns = [];
+        if (officialUrl) sns.push({ label: "公式ホームページ", url: officialUrl, type: "web" });
+        if (snsUrl) sns.push({ label: "公式SNS", url: snsUrl, type: "sns" });
+        return {
+          name,
+          address,
+          category: f.category?.stringValue || "提携・紹介店舗",
+          tagline: (f.main_feature?.stringValue || f.experience?.stringValue || `${name}の店舗専用Webアプリ`).slice(0, 120),
+          sns,
+          officialUrl,
+          googleMapUrl: mapUrl
+        };
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
 async function loadStoreConfig(store, storeId) {
   const saved = await store.get(`store:${storeId}:config`, { type: "json" }).catch(() => null);
   const fallback = buildDefaultStoreData(storeId);
-  if (!saved || typeof saved !== "object") return fallback;
-  return {
-    ...fallback,
-    ...saved,
-    storeId,
-    storeInfo: { ...fallback.storeInfo, ...(saved.storeInfo || {}) },
-    stampCard: { ...fallback.stampCard, ...(saved.stampCard || {}) }
-  };
+  if (saved && typeof saved === "object") {
+    return {
+      ...fallback,
+      ...saved,
+      storeId,
+      storeInfo: { ...fallback.storeInfo, ...(saved.storeInfo || {}) },
+      stampCard: { ...fallback.stampCard, ...(saved.stampCard || {}) }
+    };
+  }
+  if (storeId !== "C007") {
+    const meta = await fetchDynamicStoreMeta(storeId);
+    if (meta) {
+      return {
+        ...fallback,
+        name: meta.name,
+        logoText: meta.name,
+        category: meta.category,
+        tagline: meta.tagline,
+        storeInfo: {
+          ...fallback.storeInfo,
+          address: meta.address,
+          mapUrl: meta.googleMapUrl,
+          sns: meta.sns
+        },
+        pushSettings: { defaultTitle: meta.name, sampleBody: "新着情報があります！" }
+      };
+    }
+  }
+  return fallback;
 }
 
 export default async (request, context) => {

@@ -2494,6 +2494,10 @@ function renderCompanies() {
         <td>
           <div style="font-weight: 700; color: #172b4d;">${escapeHtml(c.name)}</div>
           <small style="color: #6b778c;">${escapeHtml(c.address)}</small>
+          <div style="margin-top: 5px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center;">
+            <a href="/store-app/?store=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: #15803d; background: #f0fdf4; border: 1px solid #86efac; padding: 2px 7px; border-radius: 5px; text-decoration: none;">📱 Webアプリ ↗</a>
+            <button type="button" data-admin-copy-webapp="${location.origin}/store-app/?store=${encodeURIComponent(c.id)}" style="font-size: 11px; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #93c5fd; padding: 2px 7px; border-radius: 5px; cursor: pointer;">📋 コピー</button>
+          </div>
         </td>
         <td><span class="status-pill ${statusClass}">${c.status}</span></td>
         <td>${escapeHtml(c.industry)}</td>
