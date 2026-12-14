@@ -6,54 +6,52 @@
   <meta name="theme-color" content="#2e6b3e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="のんのん屋">
-  <title>のんのん屋 公式Webアプリ | 農産物直売所・入荷情報・スタンプ</title>
+  <meta name="apple-mobile-web-app-title" content="店舗Webアプリ">
+  <title>ご縁ガール 店舗専用Webアプリ</title>
   <link rel="manifest" href="/store-app/manifest.json">
   <link rel="icon" href="/store-app/img/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/store-app/img/app-icon.svg">
-  <link rel="stylesheet" href="/store-app/app.css?v=20261210_v3">
+  <link rel="stylesheet" href="/store-app/app.css?v=20261214_common_v1">
 </head>
 <body>
   <div class="app-frame">
-    <!-- 上部アプリヘッダー -->
+    <!-- 上部ヘッダー -->
     <header class="app-header">
       <div class="header-brand">
         <img id="hdr-logo-img" class="header-logo" src="/store-app/img/app-icon.svg" alt="店舗ロゴ">
         <div>
-          <div id="hdr-store-name" class="header-title">のんのん屋</div>
-          <div id="hdr-store-sub" class="header-sub">那須塩原・農産物直売所</div>
+          <div id="hdr-store-name" class="header-title">読み込み中…</div>
+          <div id="hdr-store-sub" class="header-sub">ご縁ガール 店舗専用Webアプリ</div>
         </div>
       </div>
     </header>
 
-    <!-- 入口・トースト通知バー -->
+    <!-- トースト通知バー -->
     <div id="app-toast" class="app-toast" role="status" hidden></div>
 
-    <!-- メインスクロール領域 -->
     <main class="app-main" id="app-main">
-
-      <!-- ==================== ① ホーム（トップページ） ==================== -->
+      <!-- ==================== ① トップ ==================== -->
       <section class="view active" id="view-home" data-view="home">
-        <!-- メインビジュアル -->
+        <!-- 16:9 店舗正面入り口画像 ＋ 右上店舗キャラクター -->
         <div class="hero-card">
           <div class="hero-media">
-            <img id="home-hero-img" class="hero-img" src="/store-app/img/hero-nonnonya.svg" alt="のんのん屋 メイン画像">
-            <img id="home-character-img" class="hero-character" alt="のんのん屋 キャラクター" hidden>
+            <img id="home-hero-img" class="hero-img" src="/store-app/img/hero-nonnonya.svg" alt="店舗正面入り口画像">
+            <img id="home-character-img" class="hero-character" alt="店舗キャラクター" hidden>
           </div>
           <div class="hero-overlay">
-            <span id="home-category-badge" class="hero-badge">農産物直売所</span>
-            <h1 id="home-store-title" class="hero-title">のんのん屋</h1>
-            <p id="home-store-tagline" class="hero-tagline">那須塩原・地元農家の朝採れ野菜と旬の恵み</p>
+            <span id="home-category-badge" class="hero-badge">提携店舗</span>
+            <h1 id="home-store-title" class="hero-title">読み込み中…</h1>
+            <p id="home-store-tagline" class="hero-tagline"></p>
           </div>
         </div>
 
-        <!-- 最重要機能：Webプッシュ通知登録カード -->
+        <!-- Webプッシュ通知バナー -->
         <section class="push-banner" id="push-banner" aria-label="新着情報のプッシュ通知">
           <div class="push-banner-top">
             <div class="push-icon">🔔</div>
             <div class="push-copy">
-              <strong id="push-title">新着・入荷情報をスマホにお届け</strong>
-              <p id="push-status-text">完熟いちご・焼き芋などの入荷お知らせを、通知でいち早く受け取れますので、下記をクリック（いつでも解除可能）。</p>
+              <strong id="push-title">新着・お知らせをスマホにお届け</strong>
+              <p id="push-status-text">お店からの新着お知らせを、通知でいち早く受け取れますので、下記をクリック（いつでも解除可能）。</p>
             </div>
           </div>
           <div class="push-actions">
@@ -69,238 +67,110 @@
           </p>
         </section>
 
-        <!-- クイックダッシュボード（独自スタンプ ＋ 共通ポイント） -->
-        <div class="quick-cards">
-          <button type="button" class="quick-card stamp" data-go-tab="stamp">
-            <span class="quick-label">🎫 のんのん屋スタンプ</span>
-            <strong id="home-stamp-summary" class="quick-value">0 / 5個</strong>
-            <span class="quick-sub">店舗独自の来店特典</span>
-          </button>
-          <button type="button" class="quick-card point" data-go-tab="stamp" data-focus="points">
-            <span class="quick-label">🌸 縁musubi共通P</span>
-            <strong id="home-point-summary" class="quick-value">縁musubi連携</strong>
-            <span class="quick-sub">対象設置店で利用可能</span>
-          </button>
-        </div>
-
-        <!-- お店からのお知らせ・新着入荷 -->
+        <!-- 公式リンク集（公式HP / Googleページ / 公式SNS） -->
         <section class="section-block">
           <div class="section-head">
-            <h2>📢 お知らせ・入荷情報</h2>
-            <button type="button" class="link-more" id="btn-open-all-news">すべて見る ›</button>
+            <h2>🔗 公式ホームページ・地図・SNS</h2>
           </div>
-          <div id="home-news-list" class="news-list"></div>
+          <div id="home-official-links" class="stack-list"></div>
         </section>
 
-        <!-- おすすめ商品・新着商品 -->
+        <!-- 今日のお知らせ（写真1枚＋ひとこと） -->
         <section class="section-block">
           <div class="section-head">
-            <h2>🍓 新商品・おすすめ商品</h2>
-            <button type="button" class="link-more" data-go-tab="products">商品一覧 ›</button>
+            <h2>📢 お店からの今日のお知らせ</h2>
+            <button type="button" class="link-more" data-go-tab="news">すべて見る ›</button>
           </div>
-          <div id="home-products-grid" class="product-grid"></div>
+          <div id="home-posts-list" class="stack-list"></div>
         </section>
 
-        <!-- 店舗独自特典 ＆ 縁musubi会員限定割引券 ハイライト -->
+        <!-- 制作したショート動画一覧（プレビュー） -->
         <section class="section-block">
           <div class="section-head">
-            <h2>🎁 特典・会員限定割引券</h2>
-            <button type="button" class="link-more" data-go-tab="benefits">すべて見る ›</button>
-          </div>
-          <div id="home-benefits-preview" class="stack-list"></div>
-        </section>
-
-        <!-- 動画プレビュー -->
-        <section class="section-block">
-          <div class="section-head">
-            <h2>🎬 のんのん屋 紹介動画</h2>
-            <button type="button" class="link-more" data-go-tab="info">動画一覧 ›</button>
+            <h2>🎬 ショート動画</h2>
+            <button type="button" class="link-more" data-go-tab="videos">動画一覧 ›</button>
           </div>
           <div id="home-video-preview"></div>
         </section>
 
-        <!-- 営業時間・アクセス簡易カード -->
+        <!-- 縁musubiアプリでできること -->
         <section class="section-block">
           <div class="section-head">
-            <h2>📍 営業時間・アクセス</h2>
-            <button type="button" class="link-more" data-go-tab="info">店舗詳細 ›</button>
+            <h2>🌸 縁musubiアプリでできること</h2>
+            <button type="button" class="link-more" data-go-tab="enmusubi">詳しく見る ›</button>
           </div>
-          <div id="home-store-info-card" class="info-card"></div>
+          <div id="home-enmusubi-box" class="stack-list"></div>
         </section>
       </section>
 
-      <!-- ==================== ② 商品・入荷情報 ==================== -->
-      <section class="view" id="view-products" data-view="products">
+      <!-- ==================== ② お知らせ ==================== -->
+      <section class="view" id="view-news" data-view="news">
         <div class="view-header">
-          <h1>🍓 商品・入荷情報</h1>
-          <p>タップすると商品の詳しい説明・入荷状況を確認できます。</p>
+          <h1>📢 お店からのお知らせ</h1>
+          <p>旬の入荷・おすすめ・営業案内など、お店からの最新ひとことです。</p>
         </div>
-        <div class="filter-chips" id="product-filter-chips">
-          <button type="button" class="chip active" data-prod-filter="all">すべて</button>
-          <button type="button" class="chip" data-prod-filter="new">🆕 新着・入荷</button>
-          <button type="button" class="chip" data-prod-filter="recommended">⭐ おすすめ</button>
-        </div>
-        <div id="products-list" class="product-grid"></div>
+        <div id="all-posts-list" class="stack-list"></div>
       </section>
 
-      <!-- ==================== ④ 店舗独自特典 ＆ ⑤ 縁musubi会員限定割引券 ==================== -->
-      <section class="view" id="view-benefits" data-view="benefits">
+      <!-- ==================== ③ ショート動画一覧 ==================== -->
+      <section class="view" id="view-videos" data-view="videos">
         <div class="view-header">
-          <h1>🎁 特典・会員限定割引券</h1>
-          <p>のんのん屋独自の特典と、縁musubi会員様限定の割引券をご利用いただけます。</p>
+          <h1>🎬 ショート動画一覧</h1>
+          <p>お店の魅力やおすすめを縦型ショート動画でご覧いただけます。</p>
         </div>
-
-        <section class="section-block">
-          <div class="section-head">
-            <h2>🌿 のんのん屋 独自の特典</h2>
-            <span class="pill-tag green">どなたでもOK</span>
-          </div>
-          <p class="section-note">値引きではなく、採れたて商品や先行案内などお店ならではのサービス特典です。</p>
-          <div id="store-perks-list" class="stack-list"></div>
-        </section>
-
-        <section class="section-block">
-          <div class="section-head">
-            <h2>🌸 縁musubi会員限定 割引券</h2>
-            <span class="pill-tag pink">会員限定</span>
-          </div>
-          <div class="rule-callout">
-            ⚠️ <strong>ご利用条件：</strong>縁musubi会員様限定です（縁musubi公式LINE・ご縁マップからアクセスした場合にご利用いただけます）。<strong>縁musubi共通ポイントとの併用はできません。</strong>使用済み処理を行うと再使用できません。
-          </div>
-          <div id="member-discounts-auth-box"></div>
-          <div id="member-discounts-list" class="stack-list"></div>
-        </section>
+        <div id="videos-list" class="stack-list"></div>
       </section>
 
-      <!-- ==================== ⑥ のんのん屋独自スタンプ ＆ ⑦ 縁musubi共通ポイント ==================== -->
-      <section class="view" id="view-stamp" data-view="stamp">
+      <!-- ==================== ④ 縁musubi（チェックイン・100Pリアルカード・クーポン） ==================== -->
+      <section class="view" id="view-enmusubi" data-view="enmusubi">
         <div class="view-header">
-          <h1>🎫 スタンプ・共通ポイント</h1>
-          <p>「のんのん屋独自の来店スタンプ」と「縁musubi共通ポイント」は別の仕組みとして管理されます。</p>
+          <h1>🌸 縁musubiアプリでできること</h1>
+          <p>現地チェックインでポイントを貯めて、ご縁リアルカードや会員特典と交換しよう！</p>
         </div>
 
-        <!-- ⑥ のんのん屋独自 来店スタンプカード -->
-        <section class="stamp-card-panel">
-          <div class="stamp-panel-head">
-            <div>
-              <span class="pill-tag green">のんのん屋 独自スタンプ</span>
-              <h2 id="stamp-card-title">のんのん屋 来店スタンプカード</h2>
-            </div>
-            <div class="stamp-counter">
-              <strong id="stamp-current-num">0</strong>
-              <span>/ <span id="stamp-goal-num">5</span>個</span>
-            </div>
+        <div id="enmusubi-features-body" class="stack-list"></div>
+
+        <section class="section-block" style="margin-top:16px;">
+          <div class="section-head">
+            <h2>🎫 縁musubi会員限定クーポン</h2>
           </div>
-
-          <div id="stamp-grid" class="stamp-grid" aria-label="スタンプ台紙"></div>
-
-          <div class="stamp-reward-box">
-            <div class="stamp-reward-label">🎁 5個達成でもらえる店舗独自特典（仮表示）</div>
-            <strong id="stamp-reward-title">のんのん屋おすすめ季節の逸品 1点プレゼント</strong>
-          </div>
-
-          <div class="stamp-actions">
-            <button type="button" id="btn-open-qr-stamp" class="btn-primary-lg">
-              📷 店頭QRコードでスタンプを貯める
-            </button>
-            <button type="button" id="btn-exchange-reward" class="btn-accent-lg" hidden>
-              🎉 スタンプ特典を交換する（スタッフ確認）
-            </button>
-          </div>
-          <p id="stamp-rule-note" class="stamp-rule-note"></p>
-
-          <details class="history-accordion">
-            <summary>📋 スタンプ獲得・特典交換の履歴を見る</summary>
-            <div id="stamp-history-list" class="history-list"></div>
-          </details>
+          <div id="enmusubi-coupons-list" class="stack-list"></div>
         </section>
 
-        <!-- ⑦ 縁musubi共通ポイント（独自スタンプとは完全分離） -->
-        <section class="common-points-panel" id="section-common-points">
-          <div class="points-panel-head">
-            <div>
-              <span class="pill-tag pink">縁musubi 共通ポイント</span>
-              <h2>🌸 縁musubi共通ポイント</h2>
-            </div>
+        <section class="section-block" style="margin-top:16px;">
+          <div class="section-head">
+            <h2>📍 店舗アクセス</h2>
           </div>
-          <p class="section-note">
-            対象の「縁musubi設置店」すべてで共通して使えるポイントです（のんのん屋独自スタンプとは別管理）。
-          </p>
-          <div id="common-points-body"></div>
+          <div id="enmusubi-store-info" class="info-card"></div>
         </section>
       </section>
-
-      <!-- ==================== ⑧ 動画 ＆ ⑨ 店舗情報 ==================== -->
-      <section class="view" id="view-info" data-view="info">
-        <div class="view-header">
-          <h1>🏪 動画・店舗情報</h1>
-          <p>のんのん屋の紹介動画と、営業時間・アクセスをご案内します。</p>
-        </div>
-
-        <section class="section-block">
-          <div class="section-head">
-            <h2>🎬 のんのん屋の動画</h2>
-          </div>
-          <div id="videos-list" class="stack-list"></div>
-        </section>
-
-        <section class="section-block">
-          <div class="section-head">
-            <h2>📢 すべてのお知らせ</h2>
-          </div>
-          <div id="all-news-list" class="news-list"></div>
-        </section>
-
-        <section class="section-block">
-          <div class="section-head">
-            <h2>📍 店舗情報・アクセス</h2>
-          </div>
-          <div id="full-store-info-card" class="info-card"></div>
-        </section>
-      </section>
-
     </main>
 
-    <!-- ボトムナビゲーション（スマホ親指操作最優先） -->
-    <nav class="bottom-nav" aria-label="アプリメニュー">
+    <!-- 下部ナビ（迷わない4タブ） -->
+    <nav class="bottom-nav" style="grid-template-columns: repeat(4, 1fr);" aria-label="アプリメニュー">
       <button type="button" class="nav-item active" data-tab="home">
         <span class="nav-ico">🏠</span>
-        <span class="nav-lbl">ホーム</span>
+        <span class="nav-lbl">トップ</span>
       </button>
-      <button type="button" class="nav-item" data-tab="products">
-        <span class="nav-ico">🍓</span>
-        <span class="nav-lbl">商品・入荷</span>
+      <button type="button" class="nav-item" data-tab="news">
+        <span class="nav-ico">📢</span>
+        <span class="nav-lbl">お知らせ</span>
       </button>
-      <button type="button" class="nav-item" data-tab="benefits">
-        <span class="nav-ico">🎁</span>
-        <span class="nav-lbl">特典・割引</span>
+      <button type="button" class="nav-item" data-tab="videos">
+        <span class="nav-ico">🎬</span>
+        <span class="nav-lbl">動画一覧</span>
       </button>
-      <button type="button" class="nav-item" data-tab="stamp">
-        <span class="nav-ico">🎫</span>
-        <span class="nav-lbl">スタンプ</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="info">
-        <span class="nav-ico">🏪</span>
-        <span class="nav-lbl">動画・店舗</span>
+      <button type="button" class="nav-item" data-tab="enmusubi">
+        <span class="nav-ico">🌸</span>
+        <span class="nav-lbl">縁musubi</span>
       </button>
     </nav>
   </div>
 
-  <!-- 共通ボトムシートモーダル（商品詳細・お知らせ詳細・会員認証・QRスタンプ） -->
-  <div id="sheet-backdrop" class="sheet-backdrop" hidden>
-    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <div class="sheet-head">
-        <h3 id="sheet-title">詳細</h3>
-        <button type="button" id="btn-sheet-close" class="sheet-close" aria-label="閉じる">✕</button>
-      </div>
-      <div id="sheet-body" class="sheet-body"></div>
-    </div>
-  </div>
-
-  <!-- Firebase SDK (FCM Web Push & Auth 連携用) -->
+  <!-- Firebase SDK (FCM Web Push 用) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" integrity="sha384-sEVIly94UBRLKWdkYoPpSG7GD/e79YHMrxVyZaOk712Ga7+EAw6w1EFi+xBzBdd+" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js" crossorigin="anonymous"></script>
   <script src="/js/firebase_config.js"></script>
-  <script src="/store-app/app.js?v=20261210_v4"></script>
+  <script src="/store-app/app.js?v=20261214_common_v1"></script>
 </body>
 </html>

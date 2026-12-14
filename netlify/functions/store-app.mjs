@@ -366,91 +366,217 @@ function buildDefaultStoreData(storeId) {
   };
 }
 
+const SEEDED_PARTNER_TOKENS = {
+  "tok_shop_c001_da63x9dmvfxzljd": { shopId: "C001", shopName: "那須ミッドシティホテル" },
+  "tok_shop_c007_u03df9xmwiz8dc1": { shopId: "C007", shopName: "のんのん屋" }
+};
+
+function getPartnerTokenStore(request, context) {
+  return isProductionEnv(request, context)
+    ? getStore({ name: "goen-partner-tokens-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-partner-tokens-preview-v1", consistency: "strong" });
+}
+
+function getDeliveryStore(request, context) {
+  return isProductionEnv(request, context)
+    ? getStore({ name: "goen-partner-requests-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-partner-requests-preview-v1", consistency: "strong" });
+}
+
+async function resolvePartnerToken(token, request, context) {
+  if (!token || !/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) return null;
+  try {
+    const rec = await getPartnerTokenStore(request, context).get(`token:${token}`, { type: "json" }).catch(() => null);
+    if (rec && rec.shopId) return { shopId: String(rec.shopId).trim(), shopName: rec.shop?.info?.name || rec.shopId };
+  } catch (_) {}
+  return SEEDED_PARTNER_TOKENS[token] || null;
+}
+
+async function fetchStoreDeliveries(request, context, storeId) {
+  try {
+    const dStore = getDeliveryStore(request, context);
+    const { blobs = [] } = await dStore.list({ prefix: `deliv:${storeId}:` }).catch(() => ({ blobs: [] }));
+    const items = await Promise.all(blobs.map((b) => dStore.get(b.key, { type: "json" }).catch(() => null)));
+    return items
+      .filter((x) => x && x.id && !x.deleted && x.videoSrc)
+      .sort((a, b) => String(b.deliveryDate || b.updated_at || "").localeCompare(String(a.deliveryDate || a.updated_at || "")))
+      .map((x) => ({
+        id: x.id,
+        title: x.title || "PRショート動画",
+        category: x.type === "neighbor" ? "近隣紹介動画" : "自店ショート動画",
+        description: x.caption || "",
+        videoUrl: x.videoSrc,
+        deliveryDate: x.deliveryDate || ""
+      }));
+  } catch (_) {
+    return [];
+  }
+}
+
+async function fetchStoreCoupons(request, context, storeId) {
+  try {
+    const cStore = getCouponStore(request, context);
+    const list = await cStore.get(`store/${storeId}.json`, { type: "json" }).catch(() => null);
+    const items = Array.isArray(list?.coupons) ? list.coupons : Array.isArray(list) ? list : [];
+    return items
+      .filter((c) => c && c.active !== false && !c.deleted)
+      .slice(0, 10)
+      .map((c) => ({
+        id: c.id || "",
+        title: c.title || "縁musubi会員特典",
+        description: c.description || c.condition || "",
+        requiredPoints: Number(c.requiredPoints || c.points || 0)
+      }));
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchDynamicStoreMeta(storeId) {
+  let meta = null;
   // 1. 設置店マスタ（store-overrides）から検索
   try {
     const ovStore = getStore({ name: "goen-store-overrides-v1", consistency: "strong" });
     const ov = await ovStore.get(`override:${storeId}`, { type: "json" }).catch(() => null);
     if (ov && !ov.deleted && ov.name) {
-      return {
+      meta = {
         name: String(ov.name),
         address: String(ov.address || ""),
         category: String(ov.category || ov.industry || "設置店"),
-        tagline: String(ov.description || `${ov.name}の公式Webアプリ`).slice(0, 120),
-        sns: [],
+        tagline: String(ov.description || `${ov.name}の店舗専用Webアプリ`).slice(0, 140),
+        entrancePhoto: String(ov.entrancePhotoUrl || ov.photoUrl || ""),
         officialUrl: String(ov.url || ov.officialUrl || ""),
-        googleMapUrl: ov.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ov.address + " " + ov.name)}` : ""
+        googleMapUrl:
+          String(ov.googleMapUrl || ov.googleMapsUrl || "") ||
+          (ov.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ov.address + " " + ov.name)}` : ""),
+        snsUrl: String(ov.snsUrl || ov.instagramUrl || "")
       };
     }
   } catch (_) {}
 
-  // 2. 紹介店台帳（Firestore shared_network_spots）から検索
-  try {
-    const fsRes = await fetch(
-      `https://firestore.googleapis.com/v1/projects/goengirl-95ce6/databases/(default)/documents/shared_network_spots/${encodeURIComponent(storeId)}`,
-      { signal: AbortSignal.timeout(5000) }
-    );
-    if (fsRes.ok) {
+  // 2. 紹介店台帳（Firestore shared_network_spots）から検索（storeId直接 または PARTNER_<storeId>）
+  const tryDocIds = [storeId];
+  if (/^C\d+$/i.test(storeId)) tryDocIds.push(`PARTNER_${storeId}`);
+  for (const docId of tryDocIds) {
+    try {
+      const fsRes = await fetch(
+        `https://firestore.googleapis.com/v1/projects/goengirl-95ce6/databases/(default)/documents/shared_network_spots/${encodeURIComponent(docId)}`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (!fsRes.ok) continue;
       const doc = await fsRes.json();
       const f = doc?.fields || {};
       const name = f.name?.stringValue || "";
-      if (name) {
-        const address = f.address?.stringValue || "";
-        const officialUrl = f.official_url?.stringValue || f.hp_url?.stringValue || "";
-        const snsUrl = f.sns_other_url?.stringValue || f.sns_url?.stringValue || "";
-        const mapUrl =
-          f.google_maps_url?.stringValue ||
-          (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address + " " + name)}` : "");
-        const sns = [];
-        if (officialUrl) sns.push({ label: "公式ホームページ", url: officialUrl, type: "web" });
-        if (snsUrl) sns.push({ label: "公式SNS", url: snsUrl, type: "sns" });
-        return {
-          name,
-          address,
-          category: f.category?.stringValue || "提携・紹介店舗",
-          tagline: (f.main_feature?.stringValue || f.experience?.stringValue || `${name}の店舗専用Webアプリ`).slice(0, 120),
-          sns,
-          officialUrl,
-          googleMapUrl: mapUrl
-        };
+      if (!name) continue;
+      const address = f.address?.stringValue || meta?.address || "";
+      const officialUrl = f.official_url?.stringValue || f.hp_url?.stringValue || meta?.officialUrl || "";
+      const snsUrl = f.sns_other_url?.stringValue || f.sns_url?.stringValue || meta?.snsUrl || "";
+      const mapUrl =
+        f.google_maps_url?.stringValue ||
+        meta?.googleMapUrl ||
+        (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address + " " + name)}` : "");
+      const assets = f.assets?.arrayValue?.values || [];
+      const firstAssetUrl = assets
+        .map((v) => v?.mapValue?.fields?.url?.stringValue || v?.stringValue || "")
+        .find((u) => /^https?:\/\//i.test(u)) || "";
+      const entrancePhoto =
+        f.entrance_photo_url?.stringValue ||
+        f.entrance_16x9_url?.stringValue ||
+        meta?.entrancePhoto ||
+        firstAssetUrl ||
+        "";
+      return {
+        name: meta?.name || name,
+        address,
+        category: f.category?.stringValue || meta?.category || "提携・紹介店舗",
+        tagline: (f.main_feature?.stringValue || f.experience?.stringValue || meta?.tagline || `${name}の店舗専用Webアプリ`).slice(0, 140),
+        entrancePhoto,
+        officialUrl,
+        googleMapUrl: mapUrl,
+        snsUrl
+      };
+    } catch (_) {}
+  }
+
+  // 3. C007等の場合、Firestore一覧から store_id == storeId の最新 PARTNER_STORE を補完
+  if (/^C\d+$/i.test(storeId) && (!meta?.entrancePhoto || !meta?.googleMapUrl || !meta?.snsUrl)) {
+    try {
+      const listRes = await fetch(
+        "https://firestore.googleapis.com/v1/projects/goengirl-95ce6/databases/(default)/documents/shared_network_spots?pageSize=200",
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (listRes.ok) {
+        const listJson = await listRes.json();
+        const hit = (listJson.documents || []).find((d) => d?.fields?.store_id?.stringValue === storeId);
+        if (hit) {
+          const f = hit.fields || {};
+          meta = {
+            name: meta?.name || f.name?.stringValue || storeId,
+            address: meta?.address || f.address?.stringValue || "",
+            category: meta?.category || f.category?.stringValue || "設置店",
+            tagline: meta?.tagline || `${f.name?.stringValue || storeId}の店舗専用Webアプリ`,
+            entrancePhoto: meta?.entrancePhoto || f.entrance_photo_url?.stringValue || "",
+            officialUrl: meta?.officialUrl || f.official_url?.stringValue || "",
+            googleMapUrl: meta?.googleMapUrl || f.google_maps_url?.stringValue || "",
+            snsUrl: meta?.snsUrl || f.sns_other_url?.stringValue || ""
+          };
+        }
       }
-    }
-  } catch (_) {}
-  return null;
+    } catch (_) {}
+  }
+  return meta;
 }
 
-async function loadStoreConfig(store, storeId) {
+async function loadStoreConfig(store, storeId, request, context) {
   const saved = await store.get(`store:${storeId}:config`, { type: "json" }).catch(() => null);
   const fallback = buildDefaultStoreData(storeId);
-  if (saved && typeof saved === "object") {
-    return {
-      ...fallback,
-      ...saved,
-      storeId,
-      storeInfo: { ...fallback.storeInfo, ...(saved.storeInfo || {}) },
-      stampCard: { ...fallback.stampCard, ...(saved.stampCard || {}) }
-    };
-  }
-  if (storeId !== "C007") {
-    const meta = await fetchDynamicStoreMeta(storeId);
-    if (meta) {
-      return {
+  const [meta, liveVideos, liveCoupons, postsRec] = await Promise.all([
+    fetchDynamicStoreMeta(storeId),
+    fetchStoreDeliveries(request, context, storeId),
+    fetchStoreCoupons(request, context, storeId),
+    store.get(`store:${storeId}:posts`, { type: "json" }).catch(() => null)
+  ]);
+
+  const base = saved && typeof saved === "object"
+    ? {
         ...fallback,
-        name: meta.name,
-        logoText: meta.name,
-        category: meta.category,
-        tagline: meta.tagline,
-        storeInfo: {
-          ...fallback.storeInfo,
-          address: meta.address,
-          mapUrl: meta.googleMapUrl,
-          sns: meta.sns
-        },
-        pushSettings: { defaultTitle: meta.name, sampleBody: "新着情報があります！" }
-      };
-    }
-  }
-  return fallback;
+        ...saved,
+        storeId,
+        storeInfo: { ...fallback.storeInfo, ...(saved.storeInfo || {}) },
+        stampCard: { ...fallback.stampCard, ...(saved.stampCard || {}) }
+      }
+    : fallback;
+
+  const officialUrl = meta?.officialUrl || (base.storeInfo?.sns || []).find((x) => x.type === "web")?.url || "";
+  const snsUrl = meta?.snsUrl || (base.storeInfo?.sns || []).find((x) => x.type === "instagram" || x.type === "sns")?.url || "";
+  const googleMapUrl = meta?.googleMapUrl || base.storeInfo?.mapUrl || "";
+  const entrancePhoto = meta?.entrancePhoto || (storeId === "C007" ? "/spot/img/supporter-nonnonya.jpg" : storeId === "C001" ? "/spot/img/supporter-nasu-midcity-hotel.jpg" : storeId === "C003" ? "/spot/img/supporter-koufukuji.jpg" : storeId === "C004" ? "/spot/img/supporter-komarusan.jpg" : storeId === "C005" ? "/spot/img/supporter-nasuraiger.jpg" : storeId === "C006" ? "/spot/img/supporter-nasuyama-chiharu.jpg" : base.heroImage);
+
+  const posts = Array.isArray(postsRec?.items) ? postsRec.items.slice(0, 20) : [];
+  const videos = liveVideos.length ? liveVideos : (storeId === "C007" ? base.videos : []);
+
+  return {
+    ...base,
+    name: storeId === "C007" ? base.name : (meta?.name || base.name),
+    category: storeId === "C007" ? base.category : (meta?.category || base.category),
+    tagline: storeId === "C007" ? base.tagline : (meta?.tagline || base.tagline),
+    heroImage: entrancePhoto || base.heroImage,
+    links: {
+      officialUrl,
+      googleMapUrl,
+      snsUrl
+    },
+    storeInfo: {
+      ...base.storeInfo,
+      address: meta?.address || base.storeInfo?.address || "",
+      mapUrl: googleMapUrl
+    },
+    videos,
+    liveCoupons,
+    posts,
+    goenMapUrl: `/goen-map/store.html?id=${encodeURIComponent(storeId)}`,
+    memberAppUrl: "/member/"
+  };
 }
 
 export default async (request, context) => {
@@ -463,7 +589,7 @@ export default async (request, context) => {
     const storeId = sanitizeStoreId(url.searchParams.get("storeId") || url.searchParams.get("store") || "C007");
 
     if (action === "bootstrap") {
-      const config = await loadStoreConfig(store, storeId);
+      const config = await loadStoreConfig(store, storeId, request, context);
       const vapidPublicKey = String(process.env.FCM_WEB_VAPID_KEY || "").trim();
       // validQrTokens はクライアントへ生の秘密一覧を出さず、検証はサーバーで行う
       const safeConfig = {
@@ -552,7 +678,42 @@ export default async (request, context) => {
 
     const action = String(body?.action || "").trim();
     const storeId = sanitizeStoreId(body?.storeId || "C007");
-    const config = await loadStoreConfig(store, storeId);
+    const config = await loadStoreConfig(store, storeId, request, context);
+
+    // 0. 設置店からの「今日のお知らせ（写真1枚＋ひとこと）」投稿・削除（設置店トークンまたは運営管理者認証必須）
+    if (action === "create_post" || action === "delete_post") {
+      const partnerToken = String(body?.partnerToken || "").trim();
+      const verified = partnerToken ? await resolvePartnerToken(partnerToken, request, context) : null;
+      const isAdminOk = hasValidAdminAuth(request);
+      if (!isAdminOk && (!verified || verified.shopId.toUpperCase() !== storeId.toUpperCase())) {
+        return json({ ok: false, error: "店舗の認証が必要です。" }, 401);
+      }
+      const postsKey = `store:${storeId}:posts`;
+      const cur = (await store.get(postsKey, { type: "json" }).catch(() => null)) || { items: [] };
+      let items = Array.isArray(cur.items) ? cur.items : [];
+
+      if (action === "delete_post") {
+        const postId = String(body?.postId || "").trim();
+        items = items.filter((x) => x && x.id !== postId);
+        await store.setJSON(postsKey, { items, updatedAt: new Date().toISOString() });
+        return json({ ok: true, posts: items });
+      }
+
+      const text = String(body?.text || "").trim().slice(0, 400);
+      if (!text) return json({ ok: false, error: "お知らせのひとことを入力してください。" }, 400);
+      const photoRaw = String(body?.photoDataUrl || "").trim();
+      const photoDataUrl = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,900000}$/.test(photoRaw) ? photoRaw : "";
+      const newPost = {
+        id: "POST_" + Date.now(),
+        date: today,
+        createdAt: new Date().toISOString(),
+        text,
+        ...(photoDataUrl ? { photoDataUrl } : {})
+      };
+      items = [newPost, ...items].slice(0, 20);
+      await store.setJSON(postsKey, { items, updatedAt: new Date().toISOString() });
+      return json({ ok: true, post: newPost, posts: items });
+    }
 
     // 1. 縁musubi会員限定割引券の使用済み確定（サーバー側二重利用防止）
     if (action === "redeem_discount") {

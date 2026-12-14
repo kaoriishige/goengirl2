@@ -239,6 +239,24 @@
               </a>
             </div>
           </div>
+
+          <!-- 📢 10秒で更新：Webアプリへ今日のお知らせ（写真1枚＋ひとこと） -->
+          <details style="margin-top: 12px; background: #ffffff; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 14px;">
+            <summary style="cursor: pointer; font-size: 13px; font-weight: 800; color: #166534;">
+              📢 Webアプリへ「今日のお知らせ（写真1枚＋ひとこと）」を投稿する（10秒更新）
+            </summary>
+            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+              <textarea id="input-store-post-text" rows="2" maxlength="400" placeholder="例：本日も完熟いちごと焼き芋が入荷しました！ / 今週末はまだ空室がございます！" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-family: inherit;"></textarea>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <input type="file" id="input-store-post-photo" accept="image/jpeg,image/png,image/webp" style="font-size: 12px;">
+                <button type="button" id="btn-submit-store-post" style="background: #15803d; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 12.5px; font-weight: 800; cursor: pointer;">
+                  📢 Webアプリへ公開する
+                </button>
+                <span id="status-store-post" style="font-size: 12px; color: #15803d; font-weight: 700;"></span>
+              </div>
+              <div id="list-my-store-posts" style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;"></div>
+            </div>
+          </details>
         </div>
         
         <!-- 店舗ヒーローカード -->
@@ -1135,7 +1153,7 @@
   <script src="js/partner_coupon_manage.js?v=20261120_coupon_v6"></script>
   <script src="js/modules/retail_annual_plan.js?v=20261206_retail_v3"></script>
   <script src="js/partner_annual_plan.js?v=20261205_retail_v2"></script>
-  <script src="js/partner_webapp_url.js?v=20261214_v1"></script>
+  <script src="js/partner_webapp_url.js?v=20261214_v2"></script>
   <script>
   (function purgeObsoletePartnerSpots() {
     try {

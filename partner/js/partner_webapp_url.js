@@ -66,7 +66,135 @@
     });
   }
 
-  document.addEventListener("click", (e) => {
+  let loadedPostsShopId = "";
+
+  function getPartnerAuthToken() {
+    return (
+      localStorage.getItem("goen_partner_auth_token_v1") ||
+      window.partnerStore?.getCurrentShop?.()?.info?.token ||
+      new URLSearchParams(location.search).get("token") ||
+      ""
+    );
+  }
+
+  async function compressPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const im = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+      const scale = Math.min(1, 960 / Math.max(im.width, im.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * scale));
+      c.height = Math.max(1, Math.round(im.height * scale));
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.82);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function escHtml(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  async function loadMyStorePosts(shopId) {
+    const box = document.getElementById("list-my-store-posts");
+    if (!box || !shopId || shopId === "---") return;
+    try {
+      const r = await fetch(`/api/store-app?action=bootstrap&storeId=${encodeURIComponent(shopId)}`, { cache: "no-store" });
+      const d = await r.json();
+      const posts = Array.isArray(d?.store?.posts) ? d.store.posts : [];
+      box.innerHTML = posts.length
+        ? posts
+            .slice(0, 5)
+            .map(
+              (p) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;">
+              <div style="min-width:0;flex:1;"><strong>${escHtml(p.date || "")}</strong> ${escHtml(p.text || "")}</div>
+              <button type="button" data-delete-store-post="${escHtml(p.id)}" style="background:#fff;border:1px solid #fca5a5;color:#b91c1c;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;flex-shrink:0;">削除</button>
+            </div>`
+            )
+            .join("")
+        : `<div style="font-size:11.5px;color:#64748b;">まだ投稿はありません。</div>`;
+    } catch (_) {}
+  }
+
+  function bindPostForm() {
+    const btn = document.getElementById("btn-submit-store-post");
+    if (!btn || btn.dataset.bound === "1") return;
+    btn.dataset.bound = "1";
+    btn.onclick = async () => {
+      const shopId =
+        window.partnerStore?.currentShopId ||
+        String(document.getElementById("hero-shop-id")?.textContent || "").trim();
+      const textEl = document.getElementById("input-store-post-text");
+      const fileEl = document.getElementById("input-store-post-photo");
+      const stEl = document.getElementById("status-store-post");
+      const text = String(textEl?.value || "").trim();
+      if (!shopId || shopId === "---") return;
+      if (!text) {
+        alert("お知らせのひとことを入力してください。");
+        return;
+      }
+      btn.disabled = true;
+      stEl.textContent = "⏳ 投稿中…";
+      try {
+        let photoDataUrl = "";
+        if (fileEl?.files?.[0]) {
+          photoDataUrl = await compressPhoto(fileEl.files[0]);
+        }
+        const res = await fetch("/api/store-app", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "create_post",
+            storeId: shopId,
+            partnerToken: getPartnerAuthToken(),
+            text,
+            photoDataUrl
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "投稿に失敗しました");
+        textEl.value = "";
+        if (fileEl) fileEl.value = "";
+        stEl.textContent = "✅ Webアプリへ公開しました！";
+        await loadMyStorePosts(shopId);
+      } catch (e) {
+        stEl.textContent = "⚠️ " + (e.message || e);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
+  document.addEventListener("click", async (e) => {
+    const delBtn = e.target.closest("[data-delete-store-post]");
+    if (delBtn) {
+      if (!confirm("このお知らせを削除しますか？")) return;
+      const shopId =
+        window.partnerStore?.currentShopId ||
+        String(document.getElementById("hero-shop-id")?.textContent || "").trim();
+      const postId = delBtn.getAttribute("data-delete-store-post");
+      try {
+        const res = await fetch("/api/store-app", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "delete_post",
+            storeId: shopId,
+            partnerToken: getPartnerAuthToken(),
+            postId
+          })
+        });
+        if (res.ok) await loadMyStorePosts(shopId);
+      } catch (_) {}
+      return;
+    }
     const copyBtn = e.target.closest("[data-copy-webapp]");
     if (copyBtn) {
       e.stopPropagation();
@@ -79,13 +207,27 @@
 
   function boot() {
     updateMyWebAppCard();
+    bindPostForm();
     injectLinksIntoPartnerSpotCards();
+    const syncPosts = () => {
+      const sid = window.partnerStore?.currentShopId || String(document.getElementById("hero-shop-id")?.textContent || "").trim();
+      if (sid && sid !== "---" && sid !== loadedPostsShopId) {
+        loadedPostsShopId = sid;
+        loadMyStorePosts(sid);
+      }
+    };
+    syncPosts();
     const obs = new MutationObserver(() => {
       updateMyWebAppCard();
+      bindPostForm();
+      syncPosts();
       injectLinksIntoPartnerSpotCards();
     });
     obs.observe(document.body, { childList: true, subtree: true });
-    setInterval(updateMyWebAppCard, 1500);
+    setInterval(() => {
+      updateMyWebAppCard();
+      syncPosts();
+    }, 1500);
   }
 
   if (document.readyState === "loading") {
