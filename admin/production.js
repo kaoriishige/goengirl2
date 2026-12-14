@@ -490,8 +490,63 @@
 
       renderJobs();
       renderLaunchSummary();
+      applyIncomingRequestPrefill();
     } catch (e) {
       showError(e);
+    }
+  }
+
+  function applyIncomingRequestPrefill() {
+    const qp = new URLSearchParams(location.search);
+    const qShop = String(qp.get("shop") || "").trim();
+    const qReq = String(qp.get("request") || "").trim();
+    let prefill = null;
+    try {
+      const raw = sessionStorage.getItem("goen_studio_prefill_request_v1");
+      if (raw) prefill = JSON.parse(raw);
+    } catch (_) {}
+
+    const shopId = qShop || prefill?.shopId || "";
+    if (!shopId && !prefill) return;
+
+    const picker = $("studio-store-picker");
+    if (picker && shopId) {
+      const companyOpt = Array.from(picker.options).find((o) => o.value === `company:${shopId}`);
+      const spotOpt = Array.from(picker.options).find((o) => o.value === `spot:${shopId}` || o.value === `spot:PARTNER_${shopId}`);
+      const chosen = companyOpt || spotOpt;
+      if (chosen) {
+        picker.value = chosen.value;
+        picker.dispatchEvent(new Event("change"));
+      }
+    }
+
+    if (prefill && (!qReq || !prefill.reqId || prefill.reqId === qReq)) {
+      if (prefill.shopName && !$("studio-shop-name").value.trim()) {
+        $("studio-shop-name").value = prefill.shopName;
+      }
+      if (prefill.theme && !$("thumb-title-input").value.trim()) {
+        $("thumb-title-input").value = prefill.theme.slice(0, 40);
+      }
+      if (prefill.video_wish) {
+        $("studio-shop-wish").value = prefill.video_wish;
+      } else if (prefill.theme) {
+        $("studio-shop-wish").value = prefill.theme;
+      }
+      if (prefill.hp_url) $("extract-hp-url").value = prefill.hp_url;
+      if (prefill.sns_url) $("extract-sns-url").value = prefill.sns_url;
+      const attachedPhotos = (Array.isArray(prefill.images) ? prefill.images : [])
+        .filter((img) => img && img.photoUrl)
+        .map((img, idx) => ({
+          url: img.photoUrl,
+          title: `[スロット${img.slot || idx + 1}] ${img.comment || img.fileName || "店舗添付画像"}`,
+          source: "店舗依頼添付"
+        }));
+      if (attachedPhotos.length > 0) {
+        state.extractedImages = [...attachedPhotos, ...state.extractedImages];
+        renderExtractedGallery();
+      }
+      renderThumbnailCanvas();
+      showToast(`📩 ${prefill.shopName || shopId} の制作依頼内容をスタジオへ読み込みました`);
     }
   }
 

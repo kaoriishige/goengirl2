@@ -4034,15 +4034,15 @@ function renderAdminPartnerRequests() {
         <td style="vertical-align: middle; text-align: center;">
           <span style="font-size:11.5px; color:#065f46; font-weight:800; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>
           <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
-            ${item.cloud ? `<a class="btn btn-primary btn-sm" href="/admin/production.html?shop=${encodeURIComponent(item.shopId)}&amp;request=${encodeURIComponent(req.id)}">依頼を見て制作する</a>
+            ${item.cloud ? `<button type="button" class="btn btn-primary btn-sm" onclick="openStudioForPartnerRequest(this)" data-shop-id="${escapeHtml(item.shopId)}" data-req-id="${escapeHtml(req.id)}">🎬 制作実行</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="deleteCloudProductionRequest(this)" data-shop="${escapeHtml(item.shopId)}" data-request="${escapeHtml(req.id)}">削除</button>` : item.blobCloud ? `
-            <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openStudioForPartnerRequest(this)" data-shop-id="${escapeHtml(item.shopId)}" data-req-id="${escapeHtml(req.id)}" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
               <span>🎬</span> 制作実行
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="deleteBlobPartnerRequest(this)" data-request="${escapeHtml(req.id)}" style="color: #dc2626; border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; display:inline-flex; align-items:center; gap:3px;" title="このクラウド依頼を削除">
               <span>🗑️</span> 削除
             </button>` : `
-            <button type="button" class="btn btn-primary btn-sm" onclick="triggerAutoPipelineForRequest('${escapeHtml(item.shopName)}', '${escapeHtml(req.video_wish || '')}')" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openStudioForPartnerRequest(this)" data-shop-id="${escapeHtml(item.shopId)}" data-req-id="${escapeHtml(req.id || '')}" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
               <span>🎬</span> 制作実行
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="deleteAdminPartnerRequest('${item.shopId}', ${item.reqIndex})" style="color: #dc2626; border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; display:inline-flex; align-items:center; gap:3px;" title="このリクエストを削除">
@@ -4116,9 +4116,51 @@ window.deleteAdminPartnerRequest = function(shopId, reqIndex) {
   }
 };
 
-// パイプライン実行ハンドラ
+// パイプライン実行ハンドラ（動画制作スタジオへ店舗・要望・添付画像を自動引き継ぎして開く）
+window.openStudioForPartnerRequest = function(button) {
+  const shopId = String(button?.dataset?.shopId || "").trim();
+  const reqId = String(button?.dataset?.reqId || "").trim();
+  let matched = null;
+
+  const findInList = (list) => (list || []).find((item) => item && item.req && (
+    (reqId && String(item.req.id || "") === reqId) ||
+    (!reqId && shopId && String(item.shopId || "") === shopId)
+  ));
+
+  matched = findInList(cloudBlobPartnerRequests) || findInList(cloudProductionRequests);
+  if (!matched && shopId) {
+    const db = getPartnerDb() || {};
+    const shop = db[shopId];
+    if (shop && Array.isArray(shop.requests)) {
+      const foundReq = shop.requests.find((r) => !reqId || String(r.id || "") === reqId) || shop.requests[0];
+      if (foundReq) {
+        matched = { shopId, shopName: shop.info?.name || shopId, req: foundReq };
+      }
+    }
+  }
+
+  try {
+    const req = matched?.req || {};
+    sessionStorage.setItem("goen_studio_prefill_request_v1", JSON.stringify({
+      shopId: matched?.shopId || shopId,
+      shopName: matched?.shopName || "",
+      reqId: req.id || reqId,
+      theme: req.themeTitle || req.theme || "",
+      video_wish: req.video_wish || "",
+      description: req.desc || req.description || "",
+      hp_url: req.hp_url || "",
+      google_url: req.google_url || "",
+      sns_url: req.sns_url || "",
+      images: Array.isArray(req.images) ? req.images : []
+    }));
+  } catch (_) {}
+
+  const targetUrl = `/admin/production.html?shop=${encodeURIComponent(shopId)}&request=${encodeURIComponent(reqId)}`;
+  window.location.href = targetUrl;
+};
+
 window.triggerAutoPipelineForRequest = function(shopName, videoWish) {
-  alert(`【動画自動制作パイプラインを起動】\n対象店舗: ${shopName}\nご希望テーマ: ${videoWish || 'URLから自動選定'}\n\nバックエンドの「orchestrator.ts」と連携し、\n1. 4〜5シーンの台本策定\n2. 6枚画像からのキービジュアル自動生成\n3. Flow用プロンプト・動画合体・音声・BGM・サムネイル・SNS一式の完全納品パッケージを出力します。`);
+  window.location.href = "/admin/production.html";
 };
 
 // 3. 納品済み動画一覧
