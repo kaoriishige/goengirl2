@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T08:52:28.009Z",
-  "note": "Scoped lock update: admin,netlify/functions",
+  "updatedAt": "2026-12-15T09:13:38.739Z",
+  "note": "Scoped lock update: admin,assets,netlify/functions",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 279,
+  "fileCount": 280,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -59,8 +59,8 @@
     "admin/manual-video.html": "1f095e4b00e82f3e39d811a3472ec99a2e1cf2b873e65b71af70ce632374c51c",
     "admin/manual-video.js": "786d10b22e44cde02562acb31136f3c9706b17f223cc0230531426763b47a2b0",
     "admin/production.css": "2cb65607f9a23fd929b6032fcaf8eb9e97d62a0af9a7b986d8afb82a1c5dab3b",
-    "admin/production.html": "d883841f9ffaefad5a3135042404e8e7dceafe7b7a4b560fadcb673827ac3812",
-    "admin/production.js": "01c70b751e117a56e4542afc3bb4f796f0f3c9c447c8768dd49c3ea17b1ac1e0",
+    "admin/production.html": "fbfe68d1177541c25bf7bbdc2e81f99ae44a7871fd56314d5283c84354416381",
+    "admin/production.js": "14c5b5c5c389511a3a25d167d134d2f95f4ea09dca6f676bbb99c6592c8fc195",
     "admin/vrm-studio.html": "67bf7e151952c11a063fb2601df304947138cbe7a2ff91be7166901be070cc46",
     "admin/vrm-studio.js": "4252264279cfa990eb8bd49441018c175a2456876e9c52601a467c76baae3aa8",
     "apply/apply.css": "58b1fddb92417f602faa56fd9c85bc632103c3fefea351f141d19dcf23610cdc",
@@ -77,6 +77,7 @@
     "assets/goen-photo-logo.png": "8cdf6dfc5471a11389a7d7517606b05fe1f2cd8e1e2ac88cb016060b1fe92e89",
     "assets/goengirl-pr-web.mp4": "992c9b977059cfa9818f412a93dea6f6baa9bbc7c2f11356684d7f24c3c71587",
     "assets/goengirl-studio-logo.png": "39181dbeaa2cd05bffff0afb692aed63b25153e7926ff0d0963bc8f7162f6e6d",
+    "assets/goengirl-video-logo.png": "35ce84240c6fb51963d3954115ab2d8f375c814a7a5c3ba29021dae81acb9d02",
     "assets/hybrid-studio-sample.mp4": "1ffb260ed35eda7f8f74b50e701e840c526734c23c811f74e320544b506c85eb",
     "assets/karino-milk-reference-web.mp4": "7d207ea858a4527c6089bb777b5c1be47ac4f19dc992e207135426ef90cc9ffd",
     "assets/karino-milk-sample-web.mp4": "547a3ba8d2c902dd2a61cc50aceab5d2493e30fbdb57f1939615db9dab4cb6f3",
@@ -258,7 +259,7 @@
     "netlify/functions/store-app.mjs": "38c649f77fecdeaf4f03002e87fbcd7a8bb3d83b09c59eb6233a98f492a35c45",
     "netlify/functions/store-route.mjs": "80e932edade97a2ea10236cfb9138f2172f43fd47e230b74bd8750249c7f4d40",
     "netlify/functions/store-wallpaper.mjs": "c021b0fbcaec868fda9bb2a1c2c0263334825da547d2024bccff1be608b400db",
-    "netlify/functions/studio-media-extract.mjs": "20245d8916f4dc698dce0f14a0d21dcd0d01049149d1d04804a38add57a0cf23",
+    "netlify/functions/studio-media-extract.mjs": "7aacb9cd4ba4d5ad97c435ee40f12508ab06f9e60beaae69624166036eca53a9",
     "netlify/functions/tts.mjs": "a903ad5ea70496990215c5536666c12729685c6860a8f91dc703fa00ef35086c",
     "netlify/functions/video-production-checkout.mjs": "a5df130715feea0e39b09e7ce29df36ae0f5762fa950c760ade2096afa8ef67a",
     "partner/index.html": "1703e61db0f95410943358bd42f5bec4b9f415d401508d952382e39818bf2b8f",

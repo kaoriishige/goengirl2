@@ -13,6 +13,7 @@
   const $ = (id) => document.getElementById(id);
   const PROD_API = "/admin/production-api";
   const STUDIO_HELPER_API = "/api/studio-media-extract";
+  const GOEN_VIDEO_LOGO_URL = "/assets/goengirl-video-logo.png";
 
   const POSE_PRESETS = [
     { label: "笑顔でカメラに手を振る", prompt: "smiling warmly at the camera and gently waving one hand" },
@@ -51,8 +52,8 @@
       mode: "ai", // "ai" | "paste"
       posePreset: POSE_PRESETS[index % POSE_PRESETS.length].prompt,
       poseCustom: "",
-      sizePercent: 64,
-      position: index % 2 === 0 ? "right" : "left",
+      sizePercent: 65,
+      position: "auto",
       dialogue: "",
       motion: POSE_PRESETS[index % POSE_PRESETS.length].prompt,
       telop: "",
@@ -195,14 +196,18 @@
     const dh = bg.height * scale;
     ctx.drawImage(bg, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
 
-    // キャラクターをサイズ％・位置で描画
+    // キャラクターを大きめサイズ（52〜85%）＆右上45%ロゴ帯・下部テロップ帯を避けて描画
     if (state.activeCharDataUrl) {
       const ch = await loadImg(state.activeCharDataUrl);
-      const targetH = c.height * (Math.min(95, Math.max(30, Number(slot.sizePercent || 64))) / 100);
+      const targetH = c.height * (Math.min(85, Math.max(52, Number(slot.sizePercent || 65))) / 100);
       const targetW = targetH * (ch.width / ch.height);
-      const cxRatio = slot.position === "left" ? 0.28 : slot.position === "right" ? 0.72 : 0.5;
+      const effectivePos = slot.position === "auto" ? "left" : slot.position;
+      const cxRatio = effectivePos === "left" ? 0.27 : effectivePos === "right" ? 0.73 : 0.5;
       const dx = Math.max(8, Math.min(c.width - targetW - 8, c.width * cxRatio - targetW / 2));
-      const dy = c.height - targetH - 22;
+      // 下部テロップ帯（下端から約20%）に顔・上半身がかぶらず、かつ右上45%ロゴ帯（上端18%）にも頭がかぶらない高さに配置
+      const minTopY = effectivePos === "right" ? Math.round(c.height * 0.19) : Math.round(c.height * 0.12);
+      const desiredBottomY = Math.round(c.height * 0.86);
+      const dy = Math.max(minTopY, Math.min(c.height - targetH - 16, desiredBottomY - targetH));
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,0.28)";
       ctx.shadowBlur = 18;
@@ -302,6 +307,8 @@
           </div>
           <div class="slot-preview" data-zoom-slot="${idx}">
             ${previewSrc ? `<img src="${esc(previewSrc)}" alt="${esc(s.label)}">` : `<span style="font-size:12px;color:#64748b;text-align:center;padding:10px;">背景画像を選ぶか<br>HP/SNSから割当</span>`}
+            ${previewSrc ? `<img src="${GOEN_VIDEO_LOGO_URL}" alt="ご縁ガール公式ロゴ" style="position:absolute;top:2.2%;right:2.5%;width:45%;height:auto;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.28));">` : ""}
+            ${previewSrc ? `<div style="position:absolute;left:0;right:0;bottom:0;height:20%;border-top:1.5px dashed rgba(254,240,138,0.85);background:linear-gradient(to top,rgba(0,0,0,0.38),transparent);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;"><span style="font-size:9.5px;font-weight:800;color:#fef08a;text-shadow:0 1px 2px #000;">テロップ専用帯（被り禁止）</span></div>` : ""}
             <span class="${badgeCls}">${badgeText}</span>
           </div>
           <label class="field">
@@ -324,11 +331,12 @@
           <div class="form-grid-2" style="gap:6px;margin-bottom:0;">
             <label class="field">
               <span class="slot-mini-label">サイズ (${s.sizePercent}%)</span>
-              <input type="range" min="30" max="95" value="${s.sizePercent}" data-slot-field="sizePercent" data-slot="${idx}" style="padding:2px;">
+              <input type="range" min="52" max="85" value="${Math.max(52, Number(s.sizePercent || 65))}" data-slot-field="sizePercent" data-slot="${idx}" style="padding:2px;">
             </label>
             <label class="field">
               <span class="slot-mini-label">位置</span>
               <select data-slot-field="position" data-slot="${idx}">
+                <option value="auto" ${s.position === "auto" ? "selected" : ""}>🤖 AI最適（自動）</option>
                 <option value="left" ${s.position === "left" ? "selected" : ""}>左</option>
                 <option value="center" ${s.position === "center" ? "selected" : ""}>中央</option>
                 <option value="right" ${s.position === "right" ? "selected" : ""}>右</option>
@@ -383,6 +391,21 @@
         ctx.drawImage(im, (canvas.width - im.width * scale) / 2, (canvas.height - im.height * scale) / 2, im.width * scale, im.height * scale);
       } catch (_) {}
     }
+
+    // 右上 45% 幅にご縁ガール公式ロゴを必ず描画
+    try {
+      const logoImg = await loadImg(GOEN_VIDEO_LOGO_URL);
+      const logoW = Math.round(canvas.width * 0.45);
+      const logoH = Math.round(logoW * (logoImg.height / logoImg.width));
+      const padX = Math.round(canvas.width * 0.025);
+      const padY = Math.round(canvas.height * 0.018);
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.28)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 2;
+      ctx.drawImage(logoImg, canvas.width - logoW - padX, padY, logoW, logoH);
+      ctx.restore();
+    } catch (_) {}
 
     const title = $("thumb-title-input").value.trim() || $("studio-shop-name").value.trim() || "ご縁ガール紹介動画";
     const sub = $("thumb-sub-input").value.trim();

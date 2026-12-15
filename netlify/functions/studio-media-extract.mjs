@@ -343,21 +343,26 @@ async function composeWithAi({ backgroundDataUrl, characterDataUrl, posePrompt, 
   }
   const posText =
     position === "left"
-      ? "on the left side of the frame (leaving the right side open for the store/product)"
+      ? "prominently on the lower-left foreground (leaving the right side open for the store/product)"
       : position === "right"
-        ? "on the right side of the frame (leaving the left side open for the store/product)"
-        : "centered naturally in the lower foreground";
-  const sizeNum = Math.min(95, Math.max(30, Number(sizePercent || 66)));
+        ? "prominently on the lower-right foreground (leaving the left side open for the store/product, while staying below the top-right logo area)"
+        : position === "center"
+          ? "prominently centered in the mid-lower foreground"
+          : "in the optimal empty foreground side (choose left or right automatically so the main subject/food/product/storefront in Image 1 is NEVER blocked; prefer lower-left if both sides are equally open so the top-right logo area stays completely clear)";
+  const sizeNum = Math.min(85, Math.max(52, Number(sizePercent || 65)));
   const poseText = String(posePrompt || "").trim() || "smiling warmly toward the camera and gently introducing the shop";
 
   const prompt = [
     "Create a single vertical 9:16 promotional photograph combining Image 1 (the real store/background photo) and Image 2 (the anime character).",
     "Keep the real background from Image 1 intact, sharp, and natural (do NOT alter store signs, food, products, or architecture).",
-    `Place the anime character from Image 2 ${posText}, occupying approximately ${sizeNum}% of the frame height, standing naturally in the scene with realistic ground shadow and lighting matching Image 1.`,
+    `Place the anime character from Image 2 ${posText}, LARGE and prominent — occupying approximately ${sizeNum}% of the vertical frame height (never tiny or distant), with realistic lighting and subtle shadow matching Image 1.`,
+    "LAYOUT SAFETY ZONES (MANDATORY):",
+    "1) Reserve the bottom 20% of the frame for Japanese subtitle telops: NEVER place the character's face, upper chest, or key hand gestures inside the bottom 20% strip (legs/lower torso may extend downward cleanly, or frame as knee-up/waist-up above the subtitle band).",
+    "2) Reserve the top-right 45% width x top 18% height corner for the official brand logo: keep the character's head, hair, and hands completely OUTSIDE that top-right logo zone.",
     `Character pose and expression instruction: ${poseText}.`,
     "CRITICAL: Preserve the exact face, hairstyle, hair colors, eyes, outfit, accessories, and identity of the character from Image 2.",
     shopName ? `Context: promotional shot for "${shopName}".` : "",
-    "No extra text, no watermarks, no extra characters."
+    "Do NOT draw any text, logos, captions, watermarks, or extra characters."
   ]
     .filter(Boolean)
     .join(" ");
