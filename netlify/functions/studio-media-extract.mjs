@@ -336,7 +336,18 @@ async function fetchImageAsDataUrl(imageUrl) {
 /**
  * AIポーズ変更＆背景合成（fal.ai Nano Banana Pro Edit）
  */
-async function composeWithAi({ backgroundDataUrl, characterDataUrl, posePrompt, sizePercent, position, shopName }) {
+async function composeWithAi({
+  backgroundDataUrl,
+  characterDataUrl,
+  posePrompt,
+  sizePercent,
+  position,
+  shopName,
+  dialogue,
+  telop,
+  motion,
+  sceneLabel
+}) {
   const falKey = String(process.env.FAL_API_KEY || process.env.FAL_KEY || "").trim();
   if (!falKey) {
     throw new Error("サーバー側に FAL_API_KEY が設定されていません（「そのまま配置合成」モードをご利用ください）");
@@ -350,7 +361,28 @@ async function composeWithAi({ backgroundDataUrl, characterDataUrl, posePrompt, 
           ? "prominently centered in the mid-lower foreground"
           : "in the optimal empty foreground side (choose left or right automatically so the main subject/food/product/storefront in Image 1 is NEVER blocked; prefer lower-left if both sides are equally open so the top-right logo area stays completely clear)";
   const sizeNum = Math.min(85, Math.max(52, Number(sizePercent || 65)));
-  const poseText = String(posePrompt || "").trim() || "smiling warmly toward the camera and gently introducing the shop";
+  const rawPose = String(posePrompt || "").trim();
+  const isAutoPose = !rawPose || rawPose.includes("AUTO_BY_BG_AND_SCRIPT");
+  const cleanCustomPose = rawPose.replace(/AUTO_BY_BG_AND_SCRIPT/g, "").replace(/^\.\s*|\s*\.$/g, "").trim();
+  const scriptDialogue = String(dialogue || "").trim();
+  const scriptTelop = String(telop || "").trim();
+  const scriptMotion = String(motion || "").trim();
+  const sceneCtx = String(sceneLabel || "").trim();
+
+  const poseInstruction = isAutoPose
+    ? [
+        "DYNAMIC POSE & EXPRESSION ADAPTATION (MANDATORY): Inspect Image 1 (the actual background scene: food, produce, storefront, interior, shrine/temple, hotel room, or scenery) AND the scene script below, then choose a fresh, natural, expressive pose and facial expression tailored specifically to this scene (do NOT reuse the stiff standing pose from Image 2).",
+        "Examples: if Image 1 shows food/products, gesture enthusiastically toward the item with sparkling eyes and a warm smile; if Image 1 is a storefront/entrance, welcome visitors with an open inviting hand wave; if the script is an opening hook, lean slightly forward with an excited friendly smile; if the script is a closing invite, wave warmly.",
+        cleanCustomPose ? `Additional manual pose note: ${cleanCustomPose}.` : ""
+      ].filter(Boolean).join(" ")
+    : `Character pose and expression instruction: ${rawPose} (naturally adapted to match the subject of Image 1 and the scene script).`;
+
+  const scriptContextParts = [
+    sceneCtx ? `Scene slot: "${sceneCtx}".` : "",
+    scriptDialogue ? `Character spoken line in this scene: "${scriptDialogue}".` : "",
+    scriptTelop ? `On-screen topic/telop: "${scriptTelop}".` : "",
+    scriptMotion && !scriptMotion.includes("AUTO_BY_BG_AND_SCRIPT") ? `Intended action/motion: "${scriptMotion}".` : ""
+  ].filter(Boolean);
 
   const prompt = [
     "Create a single vertical 9:16 promotional photograph combining Image 1 (the real store/background photo) and Image 2 (the anime character).",
@@ -359,7 +391,8 @@ async function composeWithAi({ backgroundDataUrl, characterDataUrl, posePrompt, 
     "LAYOUT SAFETY ZONES (MANDATORY):",
     "1) Reserve the bottom 20% of the frame for Japanese subtitle telops: NEVER place the character's face, upper chest, or key hand gestures inside the bottom 20% strip (legs/lower torso may extend downward cleanly, or frame as knee-up/waist-up above the subtitle band).",
     "2) Reserve the top-right 45% width x top 18% height corner for the official brand logo: keep the character's head, hair, and hands completely OUTSIDE that top-right logo zone.",
-    `Character pose and expression instruction: ${poseText}.`,
+    poseInstruction,
+    ...scriptContextParts,
     "CRITICAL: Preserve the exact face, hairstyle, hair colors, eyes, outfit, accessories, and identity of the character from Image 2.",
     shopName ? `Context: promotional shot for "${shopName}".` : "",
     "Do NOT draw any text, logos, captions, watermarks, or extra characters."
@@ -540,7 +573,11 @@ export default async (request) => {
         posePrompt: body?.posePrompt,
         sizePercent: body?.sizePercent,
         position: body?.position,
-        shopName: body?.shopName
+        shopName: body?.shopName,
+        dialogue: body?.dialogue,
+        telop: body?.telop,
+        motion: body?.motion,
+        sceneLabel: body?.sceneLabel
       });
       return json({ ok: true, ...out });
     }

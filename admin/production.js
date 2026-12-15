@@ -16,6 +16,7 @@
   const GOEN_VIDEO_LOGO_URL = "/assets/goengirl-video-logo.png";
 
   const POSE_PRESETS = [
+    { label: "🤖 背景画像＆台本に合わせて自動ポーズ", prompt: "AUTO_BY_BG_AND_SCRIPT" },
     { label: "笑顔でカメラに手を振る", prompt: "smiling warmly at the camera and gently waving one hand" },
     { label: "横の商品・お店を指差して紹介", prompt: "smiling brightly and gesturing with one hand toward the store products beside them" },
     { label: "両手でおすすめを紹介するポーズ", prompt: "happy welcoming pose presenting the shop and specialty with both open hands" },
@@ -50,12 +51,12 @@
       bgDataUrl: "",
       composedDataUrl: "",
       mode: "ai", // "ai" | "paste"
-      posePreset: POSE_PRESETS[index % POSE_PRESETS.length].prompt,
+      posePreset: "AUTO_BY_BG_AND_SCRIPT",
       poseCustom: "",
       sizePercent: 65,
       position: "auto",
       dialogue: "",
-      motion: POSE_PRESETS[index % POSE_PRESETS.length].prompt,
+      motion: POSE_PRESETS[(index % (POSE_PRESETS.length - 1)) + 1].prompt,
       telop: "",
       visualApproved: false,
       busy: false
@@ -240,7 +241,11 @@
           posePrompt,
           sizePercent: slot.sizePercent,
           position: slot.position,
-          shopName: $("studio-shop-name").value.trim()
+          shopName: $("studio-shop-name").value.trim(),
+          dialogue: slot.dialogue || "",
+          telop: slot.telop || "",
+          motion: slot.motion || "",
+          sceneLabel: slot.label || ""
         });
         // 9:16 768x1366 JPEG へ正規化（アップロードサイズ最適化）
         const im = await loadImg(res.dataUrl);
