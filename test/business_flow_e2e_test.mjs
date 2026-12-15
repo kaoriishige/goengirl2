@@ -489,4 +489,91 @@ test("6. フロントエンド連携契約（改行onclick地雷ゼロ・画像�
   // 店舗専用Webアプリがトップページで割引券表示＆店員確認redeemに対応していること
   assert.ok(storeAppHtml.includes('id="home-coupons-list"'), "store-app トップページに割引券表示枠があること");
   assert.ok(storeAppJs.includes("data-redeem-coupon") && storeAppJs.includes('action: "redeem"'), "store-app に店員確認の割引券使用処理があること");
+
+  // 管理画面の「店舗からの制作依頼」が1,000店舗対応（未処理優先・県/市町村/店舗検索・ページ分割）を備えていること
+  const adminHtml = fs.readFileSync(path.join(root, "admin/index.html"), "utf8");
+  assert.ok(adminHtml.includes('id="req-filter-pref"'), "制作依頼に都道府県フィルタがあること");
+  assert.ok(adminHtml.includes('id="req-filter-muni"'), "制作依頼に市町村フィルタがあること");
+  assert.ok(adminHtml.includes('id="req-filter-query"'), "制作依頼に店舗・キーワード検索があること");
+  assert.ok(adminHtml.includes('id="admin-partner-req-pagination"'), "制作依頼にページ分割バーがあること");
+  assert.ok(adminJs.includes("toggleBlobPartnerRequestStatus"), "制作依頼の完了/未処理ステータス切替があること");
+});
+
+test("7. 1,000店舗対応：制作依頼の都道府県・市町村・未処理絞り込み・ページ分割・ステータス更新(PATCH)", async () => {
+  // 3地域×複数件の依頼を投入
+  const samples = [
+    { id: "REQ_SCALE_1", address: "栃木県那須塩原市島方534-3", theme: "那須塩原のいちご", type: "self" },
+    { id: "REQ_SCALE_2", address: "栃木県大田原市本町1-1", theme: "大田原ランチ", type: "spot", target_spot: "大田原食堂" },
+    { id: "REQ_SCALE_3", address: "福島県白河市新白河1-1", theme: "白河ラーメン", type: "self" }
+  ];
+  for (const s of samples) {
+    const r = await partnerRequestsHandler(
+      new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...s,
+          token: NONNONYA_TOKEN,
+          store_name: s.theme
+        })
+      }),
+      {}
+    );
+    assert.equal(r.status, 200);
+  }
+
+  // 都道府県＋市町村絞り込み
+  const prefRes = await (
+    await partnerRequestsHandler(
+      new Request("https://goengirl.com/.netlify/functions/partner-requests?prefecture=%E6%A0%83%E6%9C%A8%E7%9C%8C&municipality=%E5%A4%A7%E7%94%B0%E5%8E%9F%E5%B8%82", {
+        headers: { Authorization: ADMIN_BEARER }
+      }),
+      {}
+    )
+  ).json();
+  assert.equal(prefRes.requests.length, 1);
+  assert.equal(prefRes.requests[0].id, "REQ_SCALE_2");
+
+  // ページ分割（pageSize=2）
+  const page1 = await (
+    await partnerRequestsHandler(
+      new Request("https://goengirl.com/.netlify/functions/partner-requests?page=1&pageSize=2", {
+        headers: { Authorization: ADMIN_BEARER }
+      }),
+      {}
+    )
+  ).json();
+  assert.equal(page1.requests.length, 2);
+  assert.equal(page1.totalPages >= 2, true);
+
+  // PATCH で REQ_SCALE_1 を「納品済み」へ更新 → status=pending からは除外、status=done に出現
+  const patchRes = await partnerRequestsHandler(
+    new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: ADMIN_BEARER },
+      body: JSON.stringify({ id: "REQ_SCALE_1", status: "納品済み" })
+    }),
+    {}
+  );
+  assert.equal(patchRes.status, 200);
+
+  const pendingOnly = await (
+    await partnerRequestsHandler(
+      new Request("https://goengirl.com/.netlify/functions/partner-requests?status=pending", {
+        headers: { Authorization: ADMIN_BEARER }
+      }),
+      {}
+    )
+  ).json();
+  assert.ok(!pendingOnly.requests.some((r) => r.id === "REQ_SCALE_1"), "納品済みは未処理フィルタから除外されること");
+
+  const doneOnly = await (
+    await partnerRequestsHandler(
+      new Request("https://goengirl.com/.netlify/functions/partner-requests?status=done", {
+        headers: { Authorization: ADMIN_BEARER }
+      }),
+      {}
+    )
+  ).json();
+  assert.ok(doneOnly.requests.some((r) => r.id === "REQ_SCALE_1"), "納品済みフィルタで取得できること");
 });

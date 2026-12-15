@@ -225,6 +225,25 @@ async function fetchFirestoreFallbackPartnerRequests(store) {
   }
 }
 
+function parseAreaFromAddress(addr) {
+  const s = String(addr || "").trim();
+  const pm = s.match(/^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)/);
+  const prefecture = pm ? pm[1] : "";
+  const rest = prefecture ? s.slice(prefecture.length) : s;
+  const mm = rest.match(/^([^0-9０-９\-－\s]+?郡[^0-9０-９\-－\s]+?[町村]|[^0-9０-９\-－\s]+?[市区町村])/);
+  let municipality = mm ? mm[1] : "";
+  if (municipality.includes("郡")) {
+    const sub = municipality.split("郡")[1];
+    if (sub) municipality = sub;
+  }
+  return { prefecture, municipality };
+}
+
+function isCompletedStatus(status) {
+  const s = String(status || "");
+  return s.includes("納品済") || s.includes("完了");
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -333,8 +352,67 @@ export default async (request, context) => {
           merged.push(fr);
         }
       }
-      const requests = merged.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-      return json({ ok: true, requests }, 200);
+      const requestsAll = merged
+        .map((r) => {
+          const area = parseAreaFromAddress(r.address || "");
+          return {
+            ...r,
+            prefecture: r.prefecture || area.prefecture || "",
+            municipality: r.municipality || area.municipality || ""
+          };
+        })
+        .sort((a, b) => {
+          const aDone = isCompletedStatus(a.status) ? 1 : 0;
+          const bDone = isCompletedStatus(b.status) ? 1 : 0;
+          if (aDone !== bDone) return aDone - bDone;
+          return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+        });
+
+      const pendingCount = requestsAll.filter((r) => !isCompletedStatus(r.status)).length;
+      const prefFilter = String(url.searchParams.get("prefecture") || "").trim();
+      const muniFilter = String(url.searchParams.get("municipality") || "").trim();
+      const storeFilter = String(url.searchParams.get("storeId") || "").trim();
+      const kindFilter = String(url.searchParams.get("kind") || "").trim();
+      const statusFilter = String(url.searchParams.get("status") || "").trim();
+      const qFilter = String(url.searchParams.get("q") || "").trim().toLowerCase();
+
+      const filtered = requestsAll.filter((r) => {
+        if (prefFilter && r.prefecture !== prefFilter) return false;
+        if (muniFilter && r.municipality !== muniFilter) return false;
+        if (storeFilter && String(r.store_id || "") !== storeFilter) return false;
+        if (kindFilter === "self" && r.type !== "self") return false;
+        if (kindFilter === "spot" && r.type !== "spot") return false;
+        if (statusFilter === "pending" && isCompletedStatus(r.status)) return false;
+        if (statusFilter === "done" && !isCompletedStatus(r.status)) return false;
+        if (qFilter) {
+          const hay = `${r.store_id || ""} ${r.store_name || ""} ${r.theme || ""} ${r.video_wish || ""} ${r.target_spot || ""} ${r.address || ""}`.toLowerCase();
+          if (!hay.includes(qFilter)) return false;
+        }
+        return true;
+      });
+
+      const pageParam = Number(url.searchParams.get("page") || 0);
+      const pageSizeParam = Number(url.searchParams.get("pageSize") || 0);
+      const total = filtered.length;
+      if (pageSizeParam > 0) {
+        const pageSize = Math.min(100, Math.max(1, Math.floor(pageSizeParam)));
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        const page = Math.min(totalPages, Math.max(1, Math.floor(pageParam || 1)));
+        const start = (page - 1) * pageSize;
+        const paged = filtered.slice(start, start + pageSize);
+        return json({
+          ok: true,
+          requests: paged,
+          total,
+          totalAll: requestsAll.length,
+          pendingCount,
+          page,
+          pageSize,
+          totalPages
+        }, 200);
+      }
+
+      return json({ ok: true, requests: filtered, total, totalAll: requestsAll.length, pendingCount }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to list requests" }, 500);
     }
@@ -422,10 +500,16 @@ export default async (request, context) => {
       });
     }
 
+    const resolvedAddress = String(body?.address || verified.address || "").slice(0, 300);
+    const resolvedArea = parseAreaFromAddress(resolvedAddress);
+
     const record = {
       id: reqId,
       store_id: verified.shopId,
       store_name: String(body?.store_name || verified.shopName).slice(0, 200),
+      ...(resolvedAddress ? { address: resolvedAddress } : {}),
+      ...(resolvedArea.prefecture ? { prefecture: resolvedArea.prefecture } : {}),
+      ...(resolvedArea.municipality ? { municipality: resolvedArea.municipality } : {}),
       theme,
       type,
       target_spot: targetSpot || undefined,
@@ -510,6 +594,39 @@ export default async (request, context) => {
       return json({ ok: true, delivery: record }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to save delivery" }, 500);
+    }
+  }
+
+  if (request.method === "PATCH") {
+    if (!hasValidAdminCookie(request)) {
+      return json({ ok: false, error: "Admin authentication required" }, 401);
+    }
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ ok: false, error: "Invalid JSON" }, 400);
+    }
+    const reqId = String(body?.id || "").replace(/[^A-Za-z0-9_-]/g, "");
+    const nextStatus = String(body?.status || "").trim().slice(0, 40);
+    if (!reqId || !nextStatus) {
+      return json({ ok: false, error: "id and status are required" }, 400);
+    }
+    try {
+      const reqStore = getRequestStore(request, context);
+      const existing = await reqStore.get(`req:${reqId}`, { type: "json" }).catch(() => null);
+      if (!existing) {
+        return json({ ok: false, error: "Request not found" }, 404);
+      }
+      const updated = {
+        ...existing,
+        status: nextStatus,
+        updated_at: new Date().toISOString()
+      };
+      await reqStore.setJSON(`req:${reqId}`, updated);
+      return json({ ok: true, request: updated }, 200);
+    } catch (err) {
+      return json({ ok: false, error: err?.message || "Failed to update request status" }, 500);
     }
   }
 

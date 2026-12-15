@@ -3879,6 +3879,9 @@ async function loadBlobPartnerRequests(explicitUser = null) {
           google_url: r.google_url || "",
           sns_url: r.sns_url || "",
           video_wish: r.video_wish || "",
+          address: r.address || "",
+          prefecture: r.prefecture || "",
+          municipality: r.municipality || "",
           images: Array.isArray(r.images) ? r.images : [],
           status: r.status || "依頼受付済み",
         }
@@ -3922,15 +3925,109 @@ window.addEventListener("focus", () => {
   const user = window.GoenFirebase?.auth?.currentUser;
   if (user) loadCloudProductionRequests(user);
 });
+// 1,000店舗対応：店舗からの制作依頼 フィルタ＆ページング状態
+const adminReqFilterState = {
+  status: "pending", // pending | all | done
+  kind: "all",       // all | self | spot
+  prefecture: "",
+  municipality: "",
+  query: "",
+  page: 1,
+  pageSize: 20
+};
+
+function parseAdminReqArea(addr) {
+  const s = String(addr || "").trim();
+  const pm = s.match(/^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)/);
+  const prefecture = pm ? pm[1] : "";
+  const rest = prefecture ? s.slice(prefecture.length) : s;
+  const mm = rest.match(/^([^0-9０-９\-－\s]+?郡[^0-9０-９\-－\s]+?[町村]|[^0-9０-９\-－\s]+?[市区町村])/);
+  let municipality = mm ? mm[1] : "";
+  if (municipality.includes("郡")) {
+    const sub = municipality.split("郡")[1];
+    if (sub) municipality = sub;
+  }
+  return { prefecture, municipality };
+}
+
+function isAdminReqCompleted(status) {
+  const s = String(status || "");
+  return s.includes("納品済") || s.includes("完了");
+}
+
+window.setAdminReqFilter = function(patch) {
+  Object.assign(adminReqFilterState, patch || {});
+  renderAdminPartnerRequests();
+};
+
+window.resetAdminReqFilters = function() {
+  Object.assign(adminReqFilterState, {
+    status: "pending",
+    kind: "all",
+    prefecture: "",
+    municipality: "",
+    query: "",
+    page: 1
+  });
+  const qEl = document.getElementById("req-filter-query");
+  if (qEl) qEl.value = "";
+  const kEl = document.getElementById("req-filter-kind");
+  if (kEl) kEl.value = "all";
+  renderAdminPartnerRequests();
+};
+
+window.refreshAdminPartnerRequestsFromCloud = async function() {
+  cloudBlobPartnerRequestsLoaded = false;
+  await loadBlobPartnerRequests();
+  const user = window.GoenFirebase?.auth?.currentUser;
+  if (user) await loadCloudProductionRequests(user);
+  renderAdminPartnerRequests();
+};
+
+window.toggleBlobPartnerRequestStatus = async function(button) {
+  const reqId = String(button?.dataset?.request || "").trim();
+  const nextStatus = String(button?.dataset?.nextStatus || "").trim();
+  if (!reqId || !nextStatus) return;
+  button.disabled = true;
+  try {
+    const headers = { "Content-Type": "application/json" };
+    const authUser = window.GoenFirebase?.auth?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+    const res = await fetch("/.netlify/functions/partner-requests", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({ id: reqId, status: nextStatus })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) throw new Error(out.error || "ステータス更新に失敗しました");
+    const hit = cloudBlobPartnerRequests.find((row) => row?.req?.id === reqId);
+    if (hit) hit.req.status = nextStatus;
+    renderAdminPartnerRequests();
+  } catch (err) {
+    alert(err?.message || "ステータス更新に失敗しました");
+  } finally {
+    button.disabled = false;
+  }
+};
+
 function renderAdminPartnerRequests() {
   const tbody = document.getElementById("table-admin-partner-requests");
   const countBadge = document.getElementById("admin-partner-req-count");
+  const paginationEl = document.getElementById("admin-partner-req-pagination");
   if (!tbody) return;
   if (!cloudBlobPartnerRequestsLoaded) {
     loadBlobPartnerRequests();
   }
 
   const db = getPartnerDb() || {};
+  const companyMap = new Map();
+  (store?.data?.companies || []).forEach((c) => {
+    if (c && c.id) companyMap.set(String(c.id), c);
+  });
 
   let allRequests = [];
   Object.keys(db).forEach(shopId => {
@@ -3961,25 +4058,130 @@ function renderAdminPartnerRequests() {
     }
   });
 
+  // 店舗マスタ住所から都道府県・市町村を補完
+  allRequests.forEach((item) => {
+    const comp = companyMap.get(String(item.shopId || ""));
+    const addr = item.req.address || comp?.address || db?.[item.shopId]?.info?.address || "";
+    const area = parseAdminReqArea(addr);
+    item.prefecture = item.req.prefecture || comp?.prefecture || area.prefecture || "";
+    item.municipality = item.req.municipality || comp?.municipality || area.municipality || "";
+    item.completed = isAdminReqCompleted(item.req.status);
+  });
+
+  // 未処理を常に先頭、その中で新しい順
   allRequests.sort((a, b) => {
+    if (a.completed !== b.completed) return a.completed ? 1 : -1;
     const tb = String(b.req.created_at || b.req.date || "");
     const ta = String(a.req.created_at || a.req.date || "");
     return tb.localeCompare(ta);
   });
 
-  if (countBadge) {
-    countBadge.textContent = `受付 ${allRequests.length}件`;
+  const pendingTotal = allRequests.filter((x) => !x.completed).length;
+  const doneTotal = allRequests.length - pendingTotal;
+
+  // 状態タブのアクティブ表示＆件数更新
+  const tabPending = document.getElementById("req-tab-pending");
+  const tabAll = document.getElementById("req-tab-all");
+  const tabDone = document.getElementById("req-tab-done");
+  if (tabPending && tabAll && tabDone) {
+    tabPending.textContent = `未処理のみ (${pendingTotal})`;
+    tabAll.textContent = `すべて (${allRequests.length})`;
+    tabDone.textContent = `納品済み (${doneTotal})`;
+    [
+      [tabPending, "pending"],
+      [tabAll, "all"],
+      [tabDone, "done"]
+    ].forEach(([el, key]) => {
+      const active = adminReqFilterState.status === key;
+      el.style.background = active ? "#0284c7" : "#fff";
+      el.style.color = active ? "#fff" : "#334155";
+      el.style.fontWeight = active ? "800" : "700";
+    });
   }
 
-  if (allRequests.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:#64748b; font-size:13px; font-weight:600;">店舗からの素材リクエストは現在ありません</td></tr>`;
+  // 都道府県・市町村プルダウンを動的に同期
+  const prefSel = document.getElementById("req-filter-pref");
+  const muniSel = document.getElementById("req-filter-muni");
+  if (prefSel) {
+    const prefs = Array.from(new Set(allRequests.map((x) => x.prefecture).filter(Boolean))).sort();
+    const curPref = adminReqFilterState.prefecture;
+    prefSel.innerHTML = `<option value="">すべての都道府県 (${prefs.length})</option>` +
+      prefs.map((p) => `<option value="${escapeHtml(p)}" ${p === curPref ? "selected" : ""}>${escapeHtml(p)}</option>`).join("");
+  }
+  if (muniSel) {
+    const munis = Array.from(
+      new Set(
+        allRequests
+          .filter((x) => !adminReqFilterState.prefecture || x.prefecture === adminReqFilterState.prefecture)
+          .map((x) => x.municipality)
+          .filter(Boolean)
+      )
+    ).sort();
+    const curMuni = adminReqFilterState.municipality;
+    muniSel.innerHTML = `<option value="">すべての市町村 (${munis.length})</option>` +
+      munis.map((m) => `<option value="${escapeHtml(m)}" ${m === curMuni ? "selected" : ""}>${escapeHtml(m)}</option>`).join("");
+  }
+
+  // 絞り込み適用
+  const qLower = String(adminReqFilterState.query || "").trim().toLowerCase();
+  const filtered = allRequests.filter((item) => {
+    const req = item.req;
+    const isNeighbor = req.type === "neighbor" || req.type === "spot";
+    if (adminReqFilterState.status === "pending" && item.completed) return false;
+    if (adminReqFilterState.status === "done" && !item.completed) return false;
+    if (adminReqFilterState.kind === "self" && isNeighbor) return false;
+    if (adminReqFilterState.kind === "spot" && !isNeighbor) return false;
+    if (adminReqFilterState.prefecture && item.prefecture !== adminReqFilterState.prefecture) return false;
+    if (adminReqFilterState.municipality && item.municipality !== adminReqFilterState.municipality) return false;
+    if (qLower) {
+      const hay = `${item.shopId || ""} ${item.shopName || ""} ${item.prefecture || ""} ${item.municipality || ""} ${req.themeTitle || req.theme || ""} ${req.video_wish || ""} ${req.targetShop || req.target_spot || ""}`.toLowerCase();
+      if (!hay.includes(qLower)) return false;
+    }
+    return true;
+  });
+
+  if (countBadge) {
+    countBadge.textContent = `未処理 ${pendingTotal}件 / 全 ${allRequests.length}件`;
+  }
+
+  // 20件ごとのページング
+  const pageSize = adminReqFilterState.pageSize || 20;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (adminReqFilterState.page > totalPages) adminReqFilterState.page = totalPages;
+  if (adminReqFilterState.page < 1) adminReqFilterState.page = 1;
+  const startIdx = (adminReqFilterState.page - 1) * pageSize;
+  const pageItems = filtered.slice(startIdx, startIdx + pageSize);
+
+  if (paginationEl) {
+    if (filtered.length === 0) {
+      paginationEl.innerHTML = `<span style="font-size:12px; color:#64748b;">表示対象: 0件</span>`;
+    } else {
+      paginationEl.innerHTML = `
+        <span style="font-size:12px; color:#475569; font-weight:700;">
+          絞り込み結果 ${filtered.length}件中 ${startIdx + 1}〜${Math.min(filtered.length, startIdx + pageItems.length)}件を表示（ページ ${adminReqFilterState.page} / ${totalPages}）
+        </span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn btn-secondary btn-sm" ${adminReqFilterState.page <= 1 ? "disabled" : ""} onclick="setAdminReqFilter({page: ${adminReqFilterState.page - 1}})">← 前へ</button>
+          <button type="button" class="btn btn-secondary btn-sm" ${adminReqFilterState.page >= totalPages ? "disabled" : ""} onclick="setAdminReqFilter({page: ${adminReqFilterState.page + 1}})">次へ →</button>
+        </div>
+      `;
+    }
+  }
+
+  if (pageItems.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:#64748b; font-size:13px; font-weight:600;">${
+      allRequests.length === 0
+        ? "店舗からの素材リクエストは現在ありません"
+        : "この条件に一致する制作依頼はありません（「すべて」または「リセット」で全件表示できます）"
+    }</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = allRequests.map(item => {
+  tbody.innerHTML = pageItems.map(item => {
     const req = item.req;
     const isNeighborReq = req.type === "neighbor" || req.type === "spot";
     const targetName = req.targetShop || req.target_spot || "";
+    const areaText = [item.prefecture, item.municipality].filter(Boolean).join(" ");
     const typeBadge = isNeighborReq
       ? `<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🤝 近隣紹介 (${escapeHtml(targetName)})</span>`
       : `<span style="background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:4px; font-size:11.5px; font-weight:800;">🏢 自店体験</span>`;
@@ -4019,7 +4221,8 @@ function renderAdminPartnerRequests() {
     return `
       <tr>
         <td style="vertical-align: top;">
-          <div style="font-weight:800; color:#1e293b; font-size:13.5px;">${escapeHtml(item.shopName)}</div>
+          <div style="font-weight:800; color:#1e293b; font-size:13.5px;">${escapeHtml(item.shopName)} <span style="font-size:11px; color:#64748b; font-weight:600;">(${escapeHtml(item.shopId || "")})</span></div>
+          ${areaText ? `<div style="font-size:11px; color:#0369a1; font-weight:700; margin-top:2px;">📍 ${escapeHtml(areaText)}</div>` : ""}
           <small style="color:#64748b; font-weight:600;">${escapeHtml(req.date || "")}</small>
         </td>
         <td style="vertical-align: top;">
@@ -4038,6 +4241,9 @@ function renderAdminPartnerRequests() {
             <button type="button" class="btn btn-secondary btn-sm" onclick="deleteCloudProductionRequest(this)" data-shop="${escapeHtml(item.shopId)}" data-request="${escapeHtml(req.id)}">削除</button>` : item.blobCloud ? `
             <button type="button" class="btn btn-primary btn-sm" onclick="openStudioForPartnerRequest(this)" data-shop-id="${escapeHtml(item.shopId)}" data-req-id="${escapeHtml(req.id)}" style="font-size: 11.5px; padding: 6px 14px; font-weight: 800; background: linear-gradient(135deg, #0284c7, #4f46e5); color:#fff; border:none; border-radius:6px; cursor:pointer; box-shadow:0 2px 6px rgba(2,132,199,0.3); display:inline-flex; align-items:center; gap:5px;">
               <span>🎬</span> 制作実行
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleBlobPartnerRequestStatus(this)" data-request="${escapeHtml(req.id)}" data-next-status="${item.completed ? '依頼受付済み' : '納品済み'}" style="color: ${item.completed ? '#475569' : '#15803d'}; border: 1px solid ${item.completed ? '#cbd5e1' : '#86efac'}; background: ${item.completed ? '#f8fafc' : '#f0fdf4'}; padding: 6px 10px; font-size: 11px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+              ${item.completed ? '↩ 未処理に戻す' : '✅ 完了にする'}
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="deleteBlobPartnerRequest(this)" data-request="${escapeHtml(req.id)}" style="color: #dc2626; border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; display:inline-flex; align-items:center; gap:3px;" title="このクラウド依頼を削除">
               <span>🗑️</span> 削除
