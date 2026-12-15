@@ -302,17 +302,28 @@
     </section>
   </main>
 
-  <!-- 拡大プレビューモーダル -->
+  <!-- 拡大プレビューモーダル（目視確認＋右上45%ロゴ＋下部20%テロップ帯ガイド付き） -->
   <div id="img-modal" class="img-modal" hidden>
-    <div class="img-modal-box">
+    <div class="img-modal-box" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
       <button type="button" id="btn-close-img-modal" class="img-modal-close">✕ 閉じる</button>
-      <img id="img-modal-pic" alt="拡大プレビュー">
+      <div style="position:relative;display:inline-block;max-height:78vh;overflow:hidden;border-radius:10px;">
+        <img id="img-modal-pic" alt="拡大プレビュー" style="display:block;max-height:78vh;max-width:90vw;">
+        <img id="img-modal-logo" src="/assets/goengirl-video-logo.png" alt="ご縁ガール公式ロゴ" style="position:absolute;top:2.2%;right:2.5%;width:45%;height:auto;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
+        <div style="position:absolute;left:0;right:0;bottom:0;height:20%;border-top:2px dashed rgba(254,240,138,0.9);background:linear-gradient(to top,rgba(0,0,0,0.42),transparent);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;">
+          <span style="font-size:12px;font-weight:800;color:#fef08a;text-shadow:0 1px 3px #000;">テロップ専用帯（キャラ顔・重要文字の被り禁止）</span>
+        </div>
+      </div>
+      <div id="img-modal-actions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;">
+        <button type="button" id="btn-approve-modal-slot" class="btn-primary" style="padding:10px 22px;font-size:14px;font-weight:800;background:#16a34a;border:none;" hidden>
+          ✅ この合成画像でOK（目視確認完了）
+        </button>
+      </div>
     </div>
   </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" integrity="sha384-sEVIly94UBRLKWdkYoPpSG7GD/e79YHMrxVyZaOk712Ga7+EAw6w1EFi+xBzBdd+" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" crossorigin="anonymous"></script>
   <script src="/js/firebase_config.js"></script>
-  <script src="production.js?v=20261215_logo45_auto"></script>
+  <script src="production.js?v=20261215_visual_gate"></script>
 </body>
 </html>

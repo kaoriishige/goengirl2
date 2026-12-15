@@ -57,6 +57,7 @@
       dialogue: "",
       motion: POSE_PRESETS[index % POSE_PRESETS.length].prompt,
       telop: "",
+      visualApproved: false,
       busy: false
     };
   }
@@ -253,7 +254,8 @@
       } else {
         slot.composedDataUrl = await composePasteLocal(slot);
       }
-      showToast(`✅ ${slot.label} の合成画像を作成しました！`);
+      slot.visualApproved = false;
+      showToast(`✅ ${slot.label} の合成画像を作成しました！画像を拡大して目視確認してください。`);
       if (index === 0) renderThumbnailCanvas();
     } catch (e) {
       showError(`${slot.label}: ${e.message}`);
@@ -294,10 +296,17 @@
     grid.innerHTML = state.slots
       .map((s, idx) => {
         const previewSrc = s.composedDataUrl || s.bgDataUrl;
-        const badgeText = s.busy ? "⏳ 合成中…" : s.composedDataUrl ? "✅ 合成済み" : s.bgDataUrl ? "背景のみ" : "未設定";
-        const badgeCls = s.composedDataUrl ? "slot-badge ok" : "slot-badge";
+        const badgeText = s.busy
+          ? "⏳ 合成中…"
+          : s.composedDataUrl
+            ? (s.visualApproved ? "✅ 目視OK" : "👁️ 目視確認待ち")
+            : s.bgDataUrl
+              ? "背景のみ"
+              : "未設定";
+        const badgeCls = s.composedDataUrl && s.visualApproved ? "slot-badge ok" : "slot-badge";
+        const badgeStyle = s.composedDataUrl && !s.visualApproved ? ' style="background:#d97706;color:#fff;"' : "";
         return `
-        <div class="slot-card ${s.composedDataUrl ? "done" : ""}" data-slot-card="${idx}">
+        <div class="slot-card ${s.composedDataUrl && s.visualApproved ? "done" : ""}" data-slot-card="${idx}">
           <div class="slot-head">
             <span>${esc(s.label)}</span>
             <label class="btn-secondary-sm file-btn" style="padding:3px 7px;font-size:11px;">
@@ -309,7 +318,7 @@
             ${previewSrc ? `<img src="${esc(previewSrc)}" alt="${esc(s.label)}">` : `<span style="font-size:12px;color:#64748b;text-align:center;padding:10px;">背景画像を選ぶか<br>HP/SNSから割当</span>`}
             ${previewSrc ? `<img src="${GOEN_VIDEO_LOGO_URL}" alt="ご縁ガール公式ロゴ" style="position:absolute;top:2.2%;right:2.5%;width:45%;height:auto;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.28));">` : ""}
             ${previewSrc ? `<div style="position:absolute;left:0;right:0;bottom:0;height:20%;border-top:1.5px dashed rgba(254,240,138,0.85);background:linear-gradient(to top,rgba(0,0,0,0.38),transparent);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;"><span style="font-size:9.5px;font-weight:800;color:#fef08a;text-shadow:0 1px 2px #000;">テロップ専用帯（被り禁止）</span></div>` : ""}
-            <span class="${badgeCls}">${badgeText}</span>
+            <span class="${badgeCls}"${badgeStyle}>${badgeText}</span>
           </div>
           <label class="field">
             <span class="slot-mini-label">合成方式</span>
@@ -346,6 +355,16 @@
           <button type="button" class="btn-primary" style="padding:8px;font-size:13px;" data-compose-slot="${idx}" ${s.busy || !s.bgDataUrl ? "disabled" : ""}>
             ${s.busy ? "⏳ 合成中…" : s.composedDataUrl ? "🔄 作り直す" : "✨ この1枚を合成"}
           </button>
+          ${s.composedDataUrl ? `
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button type="button" class="btn-secondary-sm" style="flex:1;padding:7px 6px;font-size:11.5px;font-weight:700;" data-zoom-slot="${idx}">
+                🔍 拡大確認
+              </button>
+              <button type="button" data-approve-slot="${idx}" style="flex:1.2;padding:7px 6px;font-size:11.5px;font-weight:800;border-radius:6px;cursor:pointer;border:1.5px solid ${s.visualApproved ? "#16a34a" : "#f59e0b"};background:${s.visualApproved ? "#dcfce7" : "#fffbeb"};color:${s.visualApproved ? "#15803d" : "#b45309"};">
+                ${s.visualApproved ? "✅ 目視OK済み" : "👁️ 目視OKにする"}
+              </button>
+            </div>
+          ` : ""}
         </div>`;
       })
       .join("");
@@ -440,14 +459,32 @@
   function renderLaunchSummary() {
     const mode = $("studio-generate-mode").value;
     const needed = mode === "5s" ? 1 : 5;
-    const readyCount = state.slots.slice(0, needed).filter((s) => Boolean(s.composedDataUrl)).length;
+    const targetSlots = state.slots.slice(0, needed);
+    const readyCount = targetSlots.filter((s) => Boolean(s.composedDataUrl)).length;
+    const approvedCount = targetSlots.filter((s) => Boolean(s.composedDataUrl && s.visualApproved)).length;
+    const allApproved = approvedCount === needed;
     const introSec = Number($("intro-seconds-select").value || 3);
     const estPrice = state.session ? (mode === "5s" ? state.session.price5s : (state.session.price5s || 0.2) + (state.session.price40s || 1.6)) : null;
+
+    const launchBtn = $("btn-start-video-generation");
+    if (launchBtn) {
+      launchBtn.disabled = !allApproved;
+      launchBtn.style.opacity = allApproved ? "1" : "0.55";
+      launchBtn.style.cursor = allApproved ? "pointer" : "not-allowed";
+    }
+
+    const remainApprove = needed - approvedCount;
+    const gateHtml = allApproved
+      ? `<div style="margin-top:6px;color:#15803d;font-weight:800;">✅ 全 ${needed} 枚の合成画像が目視確認済みです。動画生成を開始できます。</div>`
+      : `<div style="margin-top:6px;color:#b91c1c;font-weight:800;">⚠️ ムダ課金防止：STEP 1 で全 ${needed} 枚の合成画像を目視確認し「👁️ 目視OKにする」を押すまで動画生成ボタンは押せません（あと ${remainApprove} 枚未確認）。</div>`;
+
     $("launch-summary-box").innerHTML = `
       <strong>現在の準備状況：</strong>
-      合成画像 <strong>${readyCount} / ${needed} 枚</strong> 確定済み ／
+      合成済み <strong>${readyCount} / ${needed} 枚</strong> ／
+      目視確認OK <strong>${approvedCount} / ${needed} 枚</strong> ／
       構成：${mode === "5s" ? `冒頭 ${introSec}秒テスト` : `冒頭 ${introSec}秒 ＋ 本編 10秒×4（計5本）`}
       ${estPrice ? ` ／ 推定生成費 約 $${estPrice.toFixed(2)}` : ""}
+      ${gateHtml}
     `;
   }
 
@@ -595,6 +632,11 @@
     const targetSlots = state.slots.slice(0, needed);
     if (targetSlots.some((s) => !s.composedDataUrl)) {
       showError(`STEP 1 で ${needed} 枚すべての合成画像を作成してから動画生成を開始してください。`);
+      return;
+    }
+    if (targetSlots.some((s) => !s.visualApproved)) {
+      const unapprovedLabels = targetSlots.filter((s) => !s.visualApproved).map((s) => s.label).join("・");
+      showError(`ムダ課金防止のため、先に合成画像を目視確認して「✅ 目視OK」にしてください（未確認：${unapprovedLabels}）。`);
       return;
     }
     if (targetSlots.some((s) => !s.dialogue.trim())) {
@@ -929,7 +971,9 @@
         try {
           state.slots[slotIdx].bgDataUrl = await urlToDataUrl(ext.url);
           state.slots[slotIdx].composedDataUrl = "";
+          state.slots[slotIdx].visualApproved = false;
           renderSlots();
+          renderLaunchSummary();
           if (slotIdx === 0) renderThumbnailCanvas();
           showToast(`✅ ${state.slots[slotIdx].label} の背景に割り当てました`);
         } catch (err) {
@@ -946,12 +990,34 @@
         return;
       }
 
+      const approveBtn = e.target.closest("[data-approve-slot]");
+      if (approveBtn) {
+        const idx = Number(approveBtn.dataset.approveSlot);
+        const s = state.slots[idx];
+        if (s && s.composedDataUrl) {
+          s.visualApproved = !s.visualApproved;
+          renderSlots();
+          renderLaunchSummary();
+          showToast(s.visualApproved ? `✅ ${s.label} を目視確認OKにしました` : `↩ ${s.label} の目視確認を解除しました`);
+        }
+        return;
+      }
+
       const zoomBox = e.target.closest("[data-zoom-slot]");
       if (zoomBox) {
-        const s = state.slots[Number(zoomBox.dataset.zoomSlot)];
+        const idx = Number(zoomBox.dataset.zoomSlot);
+        const s = state.slots[idx];
         const src = s?.composedDataUrl || s?.bgDataUrl;
         if (src) {
           $("img-modal-pic").src = src;
+          const modalApproveBtn = $("btn-approve-modal-slot");
+          if (modalApproveBtn) {
+            modalApproveBtn.hidden = !s?.composedDataUrl;
+            modalApproveBtn.dataset.slotIndex = String(idx);
+            modalApproveBtn.textContent = s?.visualApproved
+              ? "✅ 目視確認済み（閉じる）"
+              : "✅ この合成画像でOK（目視確認完了）";
+          }
           $("img-modal").hidden = false;
         }
         return;
@@ -969,7 +1035,9 @@
         const idx = Number(bgFile.dataset.slotBgFile);
         state.slots[idx].bgDataUrl = await fileToResizedDataUrl(bgFile.files[0], 1080, "image/jpeg");
         state.slots[idx].composedDataUrl = "";
+        state.slots[idx].visualApproved = false;
         renderSlots();
+        renderLaunchSummary();
         if (idx === 0) renderThumbnailCanvas();
         return;
       }
@@ -1039,6 +1107,20 @@
         showError(e);
       }
     };
+    const modalApproveBtn = $("btn-approve-modal-slot");
+    if (modalApproveBtn) {
+      modalApproveBtn.onclick = () => {
+        const idx = Number(modalApproveBtn.dataset.slotIndex);
+        const s = state.slots[idx];
+        if (s && s.composedDataUrl) {
+          s.visualApproved = true;
+          renderSlots();
+          renderLaunchSummary();
+          showToast(`✅ ${s.label} を目視確認OKにしました`);
+        }
+        $("img-modal").hidden = true;
+      };
+    }
     $("btn-close-img-modal").onclick = () => { $("img-modal").hidden = true; };
     $("img-modal").onclick = (e) => { if (e.target === $("img-modal")) $("img-modal").hidden = true; };
   }
