@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T08:34:14.399Z",
-  "note": "Scoped lock update: admin",
+  "updatedAt": "2026-12-15T07:51:45.510Z",
+  "note": "Scoped lock update: netlify/functions",
   "protectedDirs": [
     "spot",
     "lp",
@@ -212,7 +212,7 @@
     "netlify/edge-functions/spot-media.mjs": "5e32d646d5f060cac686b2f3c70623242604db5b912c667b919bf58eac18ce98",
     "netlify/functions/admin-photo-safety-check.mjs": "6eec3865c349a23fc2f71213e228630ef0d2796b4f8e86c9f72df34eb781fb9a",
     "netlify/functions/alarm-voices.mjs": "878c0bbc5c0c2cfbe6de9eedfc464e9d2fb8db7855d9b88d434328bff8891f0d",
-    "netlify/functions/coupons.mjs": "aa79f43357cce10f85afba077df7ffef6c340aa21fe2b9fb8ea977d31a6b3359",
+    "netlify/functions/coupons.mjs": "5202405765ae5d2faf37168dccf0b940a1ca0da521d2ef09a96aa2e0901f56f2",
     "netlify/functions/elevenlabs-voice.mjs": "5aaee6ee08eba5d44f4922c75fc8207bf0cefa24a1de75d886a9db9ae1e9d50e",
     "netlify/functions/generate-script.js": "4a3efc841f7a807aee22c62e1a17794fafcdd324d2eca40dd0487e8e19e44414",
     "netlify/functions/hiroba.mjs": "3e443d27792abaf68264a5f548f6d94876766bb0aae47808ed8cbf613df481dd",
@@ -249,7 +249,7 @@
     "netlify/functions/line-login.mjs": "d450f0e68c1f8608302fec9ca88c1e2eb7f05e43f8bfdc2f935d5e7d516d0c8f",
     "netlify/functions/member-app.mjs": "b20cc2dba97010b0ac095e56aded6f173761ed8c2ca805d6abd970f1b28fa347",
     "netlify/functions/partner-annual-plans.mjs": "1c7328f10734d34358110b29f1c582b2d79ead1c3880b1868d4b4d65e9ea0a3b",
-    "netlify/functions/partner-auth.mjs": "48ba47a8aeff2b01a21775667f2fd25c8271f72c5a9aadea79f19170652d73b6",
+    "netlify/functions/partner-auth.mjs": "f740723843a0a198272f266e51dd65c1fd0399b54e51740b8ae52fda4f6501c0",
     "netlify/functions/partner-requests.mjs": "96986d83713c55cdd88396b6193bcad3ed84dd3e16f2a435d986fcf68ccb7397",
     "netlify/functions/random-background.js": "11f52e6895ff3763801945e6e916fca2b85812cd6826c515b599b779895abdef",
     "netlify/functions/sns-strategy.mjs": "40528dfb7356e6c175032c772a70fa70e61fdcbbc74fa76f24ba2f3b7c8de700",

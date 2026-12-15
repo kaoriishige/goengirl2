@@ -9,16 +9,25 @@ const COUPONS_KEY = "coupons/all.json";
 const TOKENS_KEY = "coupons/manage_tokens.json";
 const DELETED_STORES_KEY = "coupons/deleted_stores.json";
 
-function getCouponStore(context) {
-  const production = context?.deploy?.published === true || process.env.CONTEXT === "production";
-  return production
+function isProductionEnv(request, context) {
+  if (context?.deploy?.published === true) return true;
+  if (process.env.CONTEXT === "production") return true;
+  try {
+    const host = new URL(request.url).hostname.toLowerCase();
+    return host === "goengirl.com" || host === "www.goengirl.com";
+  } catch (_) {
+    return false;
+  }
+}
+
+function getCouponStore(request, context) {
+  return isProductionEnv(request, context)
     ? getStore({ name: "goen-coupons-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-coupons-preview-v1", consistency: "strong" });
 }
 
-function getPartnerTokenStore(context) {
-  const production = context?.deploy?.published === true || process.env.CONTEXT === "production";
-  return production
+function getPartnerTokenStore(request, context) {
+  return isProductionEnv(request, context)
     ? getStore({ name: "goen-partner-tokens-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-partner-tokens-preview-v1", consistency: "strong" });
 }
@@ -49,9 +58,7 @@ function parseCookies(header) {
   );
 }
 
-function hasValidAdminCookie(request) {
-  const jar = parseCookies(request.headers.get("cookie"));
-  const token = jar[ADMIN_COOKIE];
+function isValidAdminJwt(token) {
   if (!token) return false;
   try {
     const parts = token.split(".");
@@ -68,6 +75,16 @@ function hasValidAdminCookie(request) {
   } catch (_) {
     return false;
   }
+}
+
+function hasValidAdminCookie(request) {
+  const jar = parseCookies(request.headers.get("cookie"));
+  if (isValidAdminJwt(jar[ADMIN_COOKIE])) return true;
+  const authHeader = String(request.headers.get("authorization") || "");
+  if (/^Bearer\s+/i.test(authHeader)) {
+    return isValidAdminJwt(authHeader.replace(/^Bearer\s+/i, "").trim());
+  }
+  return false;
 }
 
 async function resolveMemberAuth(request) {
@@ -110,7 +127,7 @@ async function verifyManageAccess(request, context, store, storeId, token) {
     return { ok: true, meta: tokens[storeId] };
   }
   if (/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) {
-    const partnerRec = await getPartnerTokenStore(context).get(`token:${token}`, { type: "json" }).catch(() => null);
+    const partnerRec = await getPartnerTokenStore(request, context).get(`token:${token}`, { type: "json" }).catch(() => null);
     if (partnerRec && partnerRec.shopId === storeId) {
       return { ok: true, meta: { storeName: partnerRec.shop?.info?.name || storeId, storeType: "panel" } };
     }
@@ -120,7 +137,7 @@ async function verifyManageAccess(request, context, store, storeId, token) {
 
 export default async function handler(request, context) {
   const url = new URL(request.url);
-  const store = getCouponStore(context);
+  const store = getCouponStore(request, context);
   const today = jstToday();
 
   if (request.method === "GET") {

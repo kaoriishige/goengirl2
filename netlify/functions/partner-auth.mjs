@@ -67,9 +67,19 @@ const SEEDED_TOKENS = {
   }
 };
 
-function getTokenStore() {
-  const production = process.env.CONTEXT === "production";
-  return production
+function isProductionEnv(request, context) {
+  if (context?.deploy?.published === true) return true;
+  if (process.env.CONTEXT === "production") return true;
+  try {
+    const host = new URL(request.url).hostname.toLowerCase();
+    return host === "goengirl.com" || host === "www.goengirl.com";
+  } catch (_) {
+    return false;
+  }
+}
+
+function getTokenStore(request, context) {
+  return isProductionEnv(request, context)
     ? getStore({ name: "goen-partner-tokens-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-partner-tokens-preview-v1", consistency: "strong" });
 }
@@ -125,20 +135,19 @@ function json(body, status = 200) {
   });
 }
 
-function getWallpaperStoreForAuth() {
-  const production = process.env.CONTEXT === "production";
-  return production
+function getWallpaperStoreForAuth(request, context) {
+  return isProductionEnv(request, context)
     ? getStore({ name: "goen-store-wallpapers-v1", consistency: "strong" })
     : getDeployStore({ name: "goen-store-wallpapers-preview-v1", consistency: "strong" });
 }
 
-async function resolveFallbackCharacterImg(shopId, currentImg) {
+async function resolveFallbackCharacterImg(shopId, currentImg, request, context) {
   const clean = String(currentImg || "").trim();
   if (clean && !(shopId !== "C001" && clean.includes("karino-milk.png"))) {
     return clean;
   }
   try {
-    const wpStore = getWallpaperStoreForAuth();
+    const wpStore = getWallpaperStoreForAuth(request, context);
     const meta = await wpStore.getMetadata(`stores/${shopId}/character`).catch(() => null);
     if (meta && meta.metadata) {
       return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(shopId)}`;
@@ -155,7 +164,7 @@ async function resolveFallbackCharacterImg(shopId, currentImg) {
   return clean;
 }
 
-export default async (request) => {
+export default async (request, context) => {
   const url = new URL(request.url);
 
   if (request.method === "GET") {
@@ -165,10 +174,10 @@ export default async (request) => {
     }
 
     try {
-      const store = getTokenStore();
+      const store = getTokenStore(request, context);
       const record = await store.get(`token:${token}`, { type: "json" });
       if (record && record.shopId && record.shop) {
-        const resolvedImg = await resolveFallbackCharacterImg(record.shopId, record.shop?.info?.characterImg);
+        const resolvedImg = await resolveFallbackCharacterImg(record.shopId, record.shop?.info?.characterImg, request, context);
         const shopOut = {
           ...record.shop,
           info: {
@@ -184,7 +193,7 @@ export default async (request) => {
 
     if (SEEDED_TOKENS[token]) {
       const seeded = SEEDED_TOKENS[token];
-      const resolvedImg = await resolveFallbackCharacterImg(seeded.shopId, seeded.shop?.info?.characterImg);
+      const resolvedImg = await resolveFallbackCharacterImg(seeded.shopId, seeded.shop?.info?.characterImg, request, context);
       return json({
         ok: true,
         shopId: seeded.shopId,
@@ -223,7 +232,7 @@ export default async (request) => {
     if (!shopId) {
       return json({ ok: false, error: "Invalid shopId" }, 400);
     }
-    const store = getTokenStore();
+    const store = getTokenStore(request, context);
     const forceRotate = Boolean(body?.forceRotate);
 
     // すでにサーバー台帳またはSEEDEDに正規トークンがある場合は絶対に上書きせず、既存トークンを維持する
