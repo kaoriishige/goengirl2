@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T09:34:22.388Z",
-  "note": "Scoped lock update: admin,netlify/functions",
+  "updatedAt": "2026-12-17T08:00:47.919Z",
+  "note": "Scoped lock update: lp,assets",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 280,
+  "fileCount": 281,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -68,6 +68,7 @@
     "apply/index.html": "603a679fb4fd08d0e9afc48be3f0b21bcb0648dcfbf37836a005aa1e404851f1",
     "assets/ai-production-sample.mp4": "1ffb260ed35eda7f8f74b50e701e840c526734c23c811f74e320544b506c85eb",
     "assets/bgm_default.mp3": "fa088abb88d4cd261dd478695068b7d98f1f76934b80e2c148854aed507bb338",
+    "assets/en-yui.png": "0746aff373875d8c372fefd1e2f0431089d41ee72a3effeeaeb9c5d1a1b590f8",
     "assets/goen-girl-contract-summary.pdf": "c7ba78bbcf824d85519d07941db6cd47ab8efdbf63b451e0d96095be50cb4789",
     "assets/goen-girl-logo-transparent.png": "df932adf0f4483e5f10514074e1c53dac6314f82c33604dd5c3b67090f7a4504",
     "assets/goen-girl-logo-white-outline.png": "17c33a88cf55a4cde60d352dd1a5f5f755d2773e70159784f008114453bf72d8",
@@ -192,7 +193,7 @@
     "js/random_background.js": "7bdab1d40dbafe26a57071a307a52ffac479d4520d6ae1b9f65bab4a3d21002d",
     "js/spot_media_store.js": "c7e638222202693b9c6dcdca1c113618bcdc510ccde0e7473ee3ae9e79e443c5",
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
-    "lp/index.html": "d0e09d242981f3a5ed9b2846ca4039748a9adbb75d643c4a35370163d61a8217",
+    "lp/index.html": "d3c4eb716515c21a49f2173e4ed85569d62aa2d585471977714c8dcb61424939",
     "member/app.css": "f1317302d335bcc9247eed153735fe234813fabfba9ab0486f2e758dfacae675",
     "member/app.mjs": "521d87f06935b0222434fd46bdc3c1ce0cc146c2224a3acf3be08cd98e2c8a95",
     "member/goen-photo.mjs": "6d47dfc549cc13586ec921389882d2b29124ae592fe7eaad76b062c170dd0639",
