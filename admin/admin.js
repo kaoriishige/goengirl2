@@ -3984,6 +3984,106 @@ window.refreshAdminPartnerRequestsFromCloud = async function() {
   renderAdminPartnerRequests();
 };
 
+window.adminUploadPhotosToPartnerRequest = async function(inputEl) {
+  const files = Array.from(inputEl?.files || []).slice(0, 6);
+  const reqId = String(inputEl?.dataset?.request || "").trim();
+  const shopId = String(inputEl?.dataset?.shopId || "").trim();
+  if (!files.length || !reqId) return;
+
+  const labelEl = inputEl.closest("label");
+  const origLabelHtml = labelEl ? labelEl.innerHTML : "";
+  if (labelEl) {
+    labelEl.style.pointerEvents = "none";
+    labelEl.style.opacity = "0.7";
+  }
+
+  try {
+    const compressOne = async (file) => {
+      const bitmap = await createImageBitmap(file);
+      try {
+        const scale = Math.min(1, 1080 / Math.max(bitmap.width, bitmap.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(bitmap.width * scale));
+        c.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+        return c.toDataURL("image/jpeg", 0.74);
+      } finally {
+        bitmap.close();
+      }
+    };
+
+    const imagesPayload = [];
+    for (const file of files) {
+      const dataUrl = await compressOne(file);
+      imagesPayload.push({
+        fileName: file.name || "追加画像.jpg",
+        comment: "運営追加素材",
+        dataUrl
+      });
+    }
+
+    const matched = cloudBlobPartnerRequests.find((row) => row?.req?.id === reqId);
+    const fallbackRecord = matched
+      ? {
+          store_id: matched.shopId || shopId,
+          store_name: matched.shopName || shopId,
+          address: matched.req.address || "",
+          theme: matched.req.theme || "",
+          type: matched.req.type || "self",
+          target_spot: matched.req.target_spot || "",
+          hp_url: matched.req.hp_url || "",
+          google_url: matched.req.google_url || "",
+          sns_url: matched.req.sns_url || "",
+          video_wish: matched.req.video_wish || "",
+          description: matched.req.description || "",
+          status: matched.req.status || "依頼受付済み",
+          created_at: matched.req.created_at || ""
+        }
+      : { store_id: shopId, store_name: shopId };
+
+    const headers = { "Content-Type": "application/json" };
+    const authUser = window.GoenFirebase?.auth?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+
+    const res = await fetch("/.netlify/functions/partner-requests", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({
+        id: reqId,
+        images: imagesPayload,
+        fallbackRecord
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) throw new Error(out.error || "画像の追加に失敗しました");
+
+    if (matched && out.request) {
+      matched.req.images = Array.isArray(out.request.images) ? out.request.images : [];
+    } else {
+      cloudBlobPartnerRequestsLoaded = false;
+      await loadBlobPartnerRequests();
+    }
+    renderAdminPartnerRequests();
+    alert(`✅ ${imagesPayload.length}枚の画像をこの動画依頼へ合体して保存しました！`);
+  } catch (err) {
+    alert("⚠️ " + (err?.message || "画像の追加に失敗しました"));
+  } finally {
+    inputEl.value = "";
+    if (labelEl) {
+      labelEl.style.pointerEvents = "";
+      labelEl.style.opacity = "";
+      if (origLabelHtml) labelEl.innerHTML = origLabelHtml;
+    }
+  }
+};
+
 window.toggleBlobPartnerRequestStatus = async function(button) {
   const reqId = String(button?.dataset?.request || "").trim();
   const nextStatus = String(button?.dataset?.nextStatus || "").trim();
@@ -4233,6 +4333,15 @@ function renderAdminPartnerRequests() {
         </td>
         <td style="vertical-align: top;">
           ${imagesHtml}
+          ${req.id ? `
+            <div style="margin-top:8px;">
+              <label style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:6px; background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:11.5px; font-weight:800; cursor:pointer;">
+                <span>📷</span>
+                <span>この依頼に画像を追加（複数可）</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request="${escapeHtml(req.id)}" data-shop-id="${escapeHtml(item.shopId)}" onchange="adminUploadPhotosToPartnerRequest(this)" style="display:none;">
+              </label>
+            </div>
+          ` : ""}
         </td>
         <td style="vertical-align: middle; text-align: center;">
           <span style="font-size:11.5px; color:#065f46; font-weight:800; display:block; margin-bottom:8px;">${escapeHtml(req.status || "受付済")}</span>

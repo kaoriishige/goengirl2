@@ -581,3 +581,74 @@ test("7. 1,000店舗対応：制作依頼の都道府県・市町村・未処理
   ).json();
   assert.ok(doneOnly.requests.some((r) => r.id === "REQ_SCALE_1"), "納品済みフィルタで取得できること");
 });
+
+test("8. 同一企画の自動合体（文章先送り→後から画像再送で1件に統合）＆運営PATCH画像追記", async () => {
+  const wishHeader = "【年間企画 2026年12月 第2本（#46）】\nタイトル: 完熟摘みのとちあいか";
+  // 1回目：文章だけ先に送信
+  const r1 = await partnerRequestsHandler(
+    new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: "REQ_MERGE_FIRST",
+        token: NONNONYA_TOKEN,
+        store_name: "のんのん屋",
+        type: "self",
+        video_wish: wishHeader
+      })
+    }),
+    {}
+  );
+  assert.equal(r1.status, 200);
+  const d1 = await r1.json();
+  assert.equal(d1.merged, false);
+
+  // 2回目：別IDで同じ企画に画像付きで再送信 → 別件にならず REQ_MERGE_FIRST へ自動合体されること
+  const r2 = await partnerRequestsHandler(
+    new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: "REQ_MERGE_SECOND",
+        token: NONNONYA_TOKEN,
+        store_name: "のんのん屋",
+        type: "self",
+        video_wish: wishHeader,
+        images: [{ slot: 1, fileName: "ichigo1.jpg", comment: "完熟とちあいか", dataUrl: TINY_JPEG_DATA_URL }]
+      })
+    }),
+    {}
+  );
+  assert.equal(r2.status, 200);
+  const d2 = await r2.json();
+  assert.equal(d2.merged, true, "同一企画の再送信は既存依頼へ自動合体されること");
+  assert.equal(d2.request.id, "REQ_MERGE_FIRST");
+  assert.equal(d2.request.images.length, 1);
+  assert.equal(d2.request.images[0].hasPhoto, true);
+
+  // 3回目：運営側から PATCH でさらに画像を追記（空きスロット2へ自動割当）
+  const r3 = await partnerRequestsHandler(
+    new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: ADMIN_BEARER },
+      body: JSON.stringify({
+        id: "REQ_MERGE_FIRST",
+        images: [{ fileName: "ichigo2.jpg", comment: "運営追加素材", dataUrl: TINY_JPEG_DATA_URL }]
+      })
+    }),
+    {}
+  );
+  assert.equal(r3.status, 200);
+  const d3 = await r3.json();
+  assert.equal(d3.request.images.length, 2, "既存スロット1を保持したままスロット2へ追記されること");
+  assert.equal(d3.request.images[0].slot, 1);
+  assert.equal(d3.request.images[1].slot, 2);
+
+  // 追記されたスロット2の画像バイナリが取得できること
+  const img2Res = await partnerRequestsHandler(
+    new Request("https://goengirl.com" + d3.request.images[1].photoUrl),
+    {}
+  );
+  assert.equal(img2Res.status, 200);
+  assert.equal(img2Res.headers.get("content-type"), "image/jpeg");
+});

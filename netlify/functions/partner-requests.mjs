@@ -244,6 +244,89 @@ function isCompletedStatus(status) {
   return s.includes("納品済") || s.includes("完了");
 }
 
+function extractPlanMergeKey({ theme = "", video_wish = "", target_spot = "" } = {}) {
+  const wish = String(video_wish || "").trim();
+  const planHead = wish.match(/【年間企画[^】]{2,80}】/);
+  if (planHead) return "plan:" + planHead[0].replace(/\s+/g, " ").trim();
+  const titleLine = wish.match(/タイトル:\s*([^\n]{2,100})/);
+  if (titleLine) return "title:" + titleLine[1].trim();
+  const spot = String(target_spot || "").trim();
+  if (spot) return "spot:" + spot;
+  const t = String(theme || "").trim();
+  if (t && t !== "自店の魅力PR動画制作" && t !== "動画企画リクエスト") {
+    return "theme:" + t;
+  }
+  return "";
+}
+
+async function saveAndMergeRequestImages(reqStore, reqId, storeId, existingImages = [], rawImages = []) {
+  const slotMap = new Map();
+  if (Array.isArray(existingImages)) {
+    for (const ex of existingImages) {
+      const s = Number(ex?.slot);
+      if (Number.isInteger(s) && s >= 1 && s <= 6) {
+        slotMap.set(s, { ...ex });
+      }
+    }
+  }
+  const photoBlobsToSave = [];
+  const incoming = Array.isArray(rawImages) ? rawImages.slice(0, 6) : [];
+  for (let i = 0; i < incoming.length; i++) {
+    const item = incoming[i];
+    if (!item || typeof item !== "object") continue;
+    let slotNum = Number.isInteger(Number(item.slot)) && Number(item.slot) >= 1 && Number(item.slot) <= 6
+      ? Number(item.slot)
+      : 0;
+    if (!slotNum) {
+      // スロット未指定なら空いている最小スロット（1〜6）へ自動割当
+      for (let cand = 1; cand <= 6; cand++) {
+        if (!slotMap.has(cand) || !slotMap.get(cand).hasPhoto) {
+          slotNum = cand;
+          break;
+        }
+      }
+      if (!slotNum) slotNum = (i % 6) + 1;
+    }
+    const prev = slotMap.get(slotNum) || {};
+    const fileName = String(item.fileName || prev.fileName || `画像${slotNum}`).slice(0, 180);
+    const comment = String(item.comment || prev.comment || "（コメントなし）").slice(0, 500);
+    const rawDataUrl = String(item.dataUrl || "");
+    const validDataUrl = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,1800000}$/.test(rawDataUrl)
+      ? rawDataUrl
+      : "";
+    if (validDataUrl) {
+      const photoKey = crypto.randomBytes(16).toString("hex");
+      photoBlobsToSave.push({
+        key: `req-photo:${reqId}:slot${slotNum}`,
+        value: {
+          reqId,
+          storeId,
+          slot: slotNum,
+          fileName,
+          key: photoKey,
+          dataUrl: validDataUrl,
+          updated_at: new Date().toISOString()
+        }
+      });
+      slotMap.set(slotNum, {
+        slot: slotNum,
+        fileName,
+        comment,
+        hasPhoto: true,
+        photoUrl: `/.netlify/functions/partner-requests?type=request-photo&reqId=${encodeURIComponent(reqId)}&slot=${slotNum}&k=${photoKey}`
+      });
+    } else if (prev.hasPhoto && prev.photoUrl) {
+      slotMap.set(slotNum, { ...prev, fileName, comment });
+    } else {
+      slotMap.set(slotNum, { slot: slotNum, fileName, comment, hasPhoto: false });
+    }
+  }
+  if (photoBlobsToSave.length > 0) {
+    await Promise.all(photoBlobsToSave.map((p) => reqStore.setJSON(p.key, p.value)));
+  }
+  return Array.from(slotMap.values()).sort((a, b) => a.slot - b.slot);
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -460,81 +543,78 @@ export default async (request, context) => {
       : "";
 
     const rawImages = Array.isArray(body?.images) ? body.images.slice(0, 6) : [];
-    const photoBlobsToSave = [];
-    const savedImagesMeta = [];
-    for (let i = 0; i < rawImages.length; i++) {
-      const item = rawImages[i];
-      if (!item || typeof item !== "object") continue;
-      const slotNum = Number.isInteger(Number(item.slot)) && Number(item.slot) >= 1 && Number(item.slot) <= 6
-        ? Number(item.slot)
-        : i + 1;
-      const fileName = String(item.fileName || `画像${slotNum}`).slice(0, 180);
-      const comment = String(item.comment || "（コメントなし）").slice(0, 500);
-      const rawDataUrl = String(item.dataUrl || "");
-      const validDataUrl = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,1800000}$/.test(rawDataUrl)
-        ? rawDataUrl
-        : "";
-      let photoUrl = "";
-      if (validDataUrl) {
-        const photoKey = crypto.randomBytes(16).toString("hex");
-        photoBlobsToSave.push({
-          key: `req-photo:${reqId}:slot${slotNum}`,
-          value: {
-            reqId,
-            storeId: verified.shopId,
-            slot: slotNum,
-            fileName,
-            key: photoKey,
-            dataUrl: validDataUrl,
-            updated_at: new Date().toISOString()
-          }
-        });
-        photoUrl = `/.netlify/functions/partner-requests?type=request-photo&reqId=${encodeURIComponent(reqId)}&slot=${slotNum}&k=${photoKey}`;
-      }
-      savedImagesMeta.push({
-        slot: slotNum,
-        fileName,
-        comment,
-        hasPhoto: Boolean(validDataUrl),
-        ...(photoUrl ? { photoUrl } : {})
-      });
-    }
-
     const resolvedAddress = String(body?.address || verified.address || "").slice(0, 300);
     const resolvedArea = parseAreaFromAddress(resolvedAddress);
 
-    const record = {
-      id: reqId,
-      store_id: verified.shopId,
-      store_name: String(body?.store_name || verified.shopName).slice(0, 200),
-      ...(resolvedAddress ? { address: resolvedAddress } : {}),
-      ...(resolvedArea.prefecture ? { prefecture: resolvedArea.prefecture } : {}),
-      ...(resolvedArea.municipality ? { municipality: resolvedArea.municipality } : {}),
-      theme,
-      type,
-      target_spot: targetSpot || undefined,
-      hp_url: hpUrl,
-      google_url: googleUrl,
-      sns_url: snsUrl,
-      video_wish: videoWish,
-      ...(savedImagesMeta.length > 0 ? { images: savedImagesMeta } : {}),
-      ...(mapDesc ? { map_description: mapDesc } : {}),
-      ...(portraitDataUrl ? { has_entrance_portrait: true } : {}),
-      ...(entranceDataUrl ? { has_entrance_photo: true } : {}),
-      description:
-        String(body?.description || "").slice(0, 3000) ||
-        `【URL連携依頼】公式HP: ${hpUrl || "なし"} / Google: ${googleUrl || "なし"} / SNS: ${snsUrl || "なし"}${videoWish ? `\n【動画内容のご希望】: ${videoWish}` : ""}`,
-      status: "依頼受付済み",
-      source: "partner_cloud",
-      created_at: String(body?.created_at || new Date().toISOString())
-    };
-
     try {
       const reqStore = getRequestStore(request, context);
-      await reqStore.setJSON(`req:${reqId}`, record);
-      if (photoBlobsToSave.length > 0) {
-        await Promise.all(photoBlobsToSave.map((p) => reqStore.setJSON(p.key, p.value)));
+      // 同一店舗・同一企画の未完了依頼がすでにあれば別件にせず自動で1件に合体する
+      const incomingMergeKey = extractPlanMergeKey({ theme, video_wish: videoWish, target_spot: targetSpot });
+      let existingRecord = null;
+      if (incomingMergeKey) {
+        const { blobs } = await reqStore.list({ prefix: "req:" });
+        const existingItems = await Promise.all(
+          blobs.map((b) => reqStore.get(b.key, { type: "json" }).catch(() => null))
+        );
+        existingRecord = existingItems.find(
+          (r) =>
+            r &&
+            r.id &&
+            r.store_id === verified.shopId &&
+            !isCompletedStatus(r.status) &&
+            extractPlanMergeKey(r) === incomingMergeKey
+        ) || null;
       }
+
+      const targetReqId = existingRecord ? existingRecord.id : reqId;
+      const savedImagesMeta = await saveAndMergeRequestImages(
+        reqStore,
+        targetReqId,
+        verified.shopId,
+        existingRecord?.images || [],
+        rawImages
+      );
+
+      const finalHpUrl = hpUrl || existingRecord?.hp_url || "";
+      const finalGoogleUrl = googleUrl || existingRecord?.google_url || "";
+      const finalSnsUrl = snsUrl || existingRecord?.sns_url || "";
+      const finalVideoWish = videoWish || existingRecord?.video_wish || "";
+      const finalTheme =
+        (theme && theme !== "自店の魅力PR動画制作")
+          ? theme
+          : (existingRecord?.theme || theme);
+      const finalDesc =
+        String(body?.description || "").slice(0, 3000) ||
+        existingRecord?.description ||
+        `【URL連携依頼】公式HP: ${finalHpUrl || "なし"} / Google: ${finalGoogleUrl || "なし"} / SNS: ${finalSnsUrl || "なし"}${finalVideoWish ? `\n【動画内容のご希望】: ${finalVideoWish}` : ""}`;
+
+      const record = {
+        ...(existingRecord || {}),
+        id: targetReqId,
+        store_id: verified.shopId,
+        store_name: String(body?.store_name || existingRecord?.store_name || verified.shopName).slice(0, 200),
+        ...(resolvedAddress || existingRecord?.address ? { address: resolvedAddress || existingRecord.address } : {}),
+        ...(resolvedArea.prefecture || existingRecord?.prefecture ? { prefecture: resolvedArea.prefecture || existingRecord.prefecture } : {}),
+        ...(resolvedArea.municipality || existingRecord?.municipality ? { municipality: resolvedArea.municipality || existingRecord.municipality } : {}),
+        theme: finalTheme,
+        type,
+        target_spot: targetSpot || existingRecord?.target_spot || undefined,
+        hp_url: finalHpUrl,
+        google_url: finalGoogleUrl,
+        sns_url: finalSnsUrl,
+        video_wish: finalVideoWish,
+        ...(savedImagesMeta.length > 0 ? { images: savedImagesMeta } : {}),
+        ...(mapDesc || existingRecord?.map_description ? { map_description: mapDesc || existingRecord.map_description } : {}),
+        ...(portraitDataUrl || existingRecord?.has_entrance_portrait ? { has_entrance_portrait: true } : {}),
+        ...(entranceDataUrl || existingRecord?.has_entrance_photo ? { has_entrance_photo: true } : {}),
+        description: finalDesc,
+        status: existingRecord?.status || "依頼受付済み",
+        source: existingRecord?.source || "partner_cloud",
+        created_at: existingRecord?.created_at || String(body?.created_at || new Date().toISOString()),
+        updated_at: new Date().toISOString()
+      };
+
+      await reqStore.setJSON(`req:${targetReqId}`, record);
       if (portraitDataUrl) {
         await reqStore.setJSON(`portrait:${verified.shopId}`, {
           dataUrl: portraitDataUrl,
@@ -549,7 +629,7 @@ export default async (request, context) => {
           networkSpotSync = { synced: false, error: syncErr?.message || "sync failed" };
         }
       }
-      return json({ ok: true, request: record, networkSpotSync }, 200);
+      return json({ ok: true, merged: Boolean(existingRecord), request: record, networkSpotSync }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to save request" }, 500);
     }
@@ -609,24 +689,49 @@ export default async (request, context) => {
     }
     const reqId = String(body?.id || "").replace(/[^A-Za-z0-9_-]/g, "");
     const nextStatus = String(body?.status || "").trim().slice(0, 40);
-    if (!reqId || !nextStatus) {
-      return json({ ok: false, error: "id and status are required" }, 400);
+    const incomingImages = Array.isArray(body?.images) ? body.images.slice(0, 6) : [];
+    if (!reqId || (!nextStatus && incomingImages.length === 0)) {
+      return json({ ok: false, error: "id and (status or images) are required" }, 400);
     }
     try {
       const reqStore = getRequestStore(request, context);
-      const existing = await reqStore.get(`req:${reqId}`, { type: "json" }).catch(() => null);
+      let existing = await reqStore.get(`req:${reqId}`, { type: "json" }).catch(() => null);
+      if (!existing && body?.fallbackRecord && typeof body.fallbackRecord === "object") {
+        const fb = body.fallbackRecord;
+        existing = {
+          id: reqId,
+          store_id: String(fb.store_id || "").slice(0, 80),
+          store_name: String(fb.store_name || fb.store_id || "提携店舗").slice(0, 200),
+          address: String(fb.address || "").slice(0, 300),
+          theme: String(fb.theme || "動画企画リクエスト").slice(0, 300),
+          type: fb.type === "spot" ? "spot" : "self",
+          target_spot: String(fb.target_spot || "").slice(0, 200) || undefined,
+          hp_url: String(fb.hp_url || "").slice(0, 500),
+          google_url: String(fb.google_url || "").slice(0, 500),
+          sns_url: String(fb.sns_url || "").slice(0, 1000),
+          video_wish: String(fb.video_wish || "").slice(0, 2000),
+          description: String(fb.description || "").slice(0, 3000),
+          status: String(fb.status || "依頼受付済み").slice(0, 40),
+          source: "admin_promoted",
+          created_at: String(fb.created_at || new Date().toISOString())
+        };
+      }
       if (!existing) {
         return json({ ok: false, error: "Request not found" }, 404);
       }
+      const mergedImages = incomingImages.length > 0
+        ? await saveAndMergeRequestImages(reqStore, reqId, existing.store_id || "", existing.images || [], incomingImages)
+        : (existing.images || []);
       const updated = {
         ...existing,
-        status: nextStatus,
+        ...(nextStatus ? { status: nextStatus } : {}),
+        ...(mergedImages.length > 0 ? { images: mergedImages } : {}),
         updated_at: new Date().toISOString()
       };
       await reqStore.setJSON(`req:${reqId}`, updated);
       return json({ ok: true, request: updated }, 200);
     } catch (err) {
-      return json({ ok: false, error: err?.message || "Failed to update request status" }, 500);
+      return json({ ok: false, error: err?.message || "Failed to update request" }, 500);
     }
   }
 
