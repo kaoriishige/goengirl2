@@ -274,6 +274,40 @@
     $("home-store-title").textContent = s.name;
     $("home-store-tagline").textContent = s.tagline || "";
 
+    // お店のご紹介・おすすめ商品（URL自動抽出＋店舗登録データ）
+    const aboutSec = $("home-about-section");
+    const aboutBox = $("home-about-box");
+    const aboutParts = [];
+    if (s.description) {
+      aboutParts.push(`
+        <div class="perk-card" style="background:#fff;border-color:#e5e7eb;">
+          <div style="font-size:14px;color:#1f2937;line-height:1.75;white-space:pre-wrap;">${esc(s.description)}</div>
+        </div>
+      `);
+    }
+    const highlights = Array.isArray(s.highlights) ? s.highlights : [];
+    if (highlights.length) {
+      aboutParts.push(
+        highlights
+          .map(
+            (h) => `
+          <article class="perk-card" style="border-color:#bbf7d0;background:linear-gradient(135deg,#f0fdf4,#ffffff);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:15.5px;color:#14532d;">${esc(h.title)}</strong>
+              ${h.badge ? `<span class="pill-tag green">${esc(h.badge)}</span>` : ""}
+            </div>
+            ${h.summary ? `<p style="font-size:13px;color:#374151;margin:6px 0 0;line-height:1.65;white-space:pre-wrap;">${esc(h.summary)}</p>` : ""}
+            ${h.producer ? `<div style="font-size:12px;color:#166534;font-weight:700;margin-top:6px;">🧑‍🌾 生産者：${esc(h.producer)}</div>` : ""}
+          </article>`
+          )
+          .join("")
+      );
+    }
+    if (aboutSec && aboutBox) {
+      aboutBox.innerHTML = aboutParts.join("");
+      aboutSec.hidden = aboutParts.length === 0;
+    }
+
     // 公式リンク集（公式HP / Googleページ / SNS）
     const links = s.links || {};
     const linkBtns = [];
@@ -316,12 +350,24 @@
     // 縁musubi会員限定 割引券（実登録クーポン＋店員タップで使用済み＆ポイント引き落とし＆翌日復活）
     renderCoupons();
 
-    // 店舗アクセス
-    $("enmusubi-store-info").innerHTML = `
+    // 店舗の基本情報・アクセス（トップページ＆縁musubiタブ両方へ表示）
+    const info = s.storeInfo || {};
+    const telClean = String(info.phone || "").replace(/[^0-9+]/g, "");
+    const storeInfoHtml = `
       <div class="info-row"><span class="info-key">🏪 店舗名</span><span class="info-val">${esc(s.name)}</span></div>
-      <div class="info-row"><span class="info-key">📍 所在地</span><span class="info-val">${esc(s.storeInfo?.address || "-")}</span></div>
-      ${links.googleMapUrl ? `<a href="${esc(links.googleMapUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary-lg" style="margin-top:12px;">🗺️ Googleマップで道順を見る</a>` : ""}
+      ${s.category ? `<div class="info-row"><span class="info-key">🏷️ 業種</span><span class="info-val">${esc(s.category)}</span></div>` : ""}
+      ${info.address ? `<div class="info-row"><span class="info-key">📍 所在地</span><span class="info-val">${esc(info.address)}</span></div>` : ""}
+      ${info.hours ? `<div class="info-row"><span class="info-key">⏰ 営業時間</span><span class="info-val">${esc(info.hours)}</span></div>` : ""}
+      ${info.closedDays ? `<div class="info-row"><span class="info-key">🗓️ 定休日</span><span class="info-val">${esc(info.closedDays)}</span></div>` : ""}
+      ${info.phone ? `<div class="info-row"><span class="info-key">📞 電話番号</span><span class="info-val">${telClean ? `<a href="tel:${esc(telClean)}" style="color:#15803d;font-weight:800;text-decoration:none;">${esc(info.phone)} ↗</a>` : esc(info.phone)}</span></div>` : ""}
+      ${info.access ? `<div class="info-row"><span class="info-key">🚗 アクセス</span><span class="info-val">${esc(info.access)}</span></div>` : ""}
+      ${info.instagramAccount ? `<div class="info-row"><span class="info-key">📷 Instagram</span><span class="info-val">${esc(info.instagramAccount)}</span></div>` : ""}
+      ${(!info.hours && !info.phone && (links.officialUrl || links.googleMapUrl)) ? `<p style="font-size:12px;color:#6b7280;margin:8px 0 0;">※最新の営業時間・定休日は公式ホームページまたはGoogleページをご確認ください。</p>` : ""}
+      ${links.googleMapUrl ? `<a href="${esc(links.googleMapUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary-lg" style="margin-top:12px;">🗺️ Googleマップで道順・営業時間を見る ↗</a>` : ""}
     `;
+    const homeInfoEl = $("home-store-info");
+    if (homeInfoEl) homeInfoEl.innerHTML = storeInfoHtml;
+    $("enmusubi-store-info").innerHTML = storeInfoHtml;
 
     updatePushBannerUi();
   }

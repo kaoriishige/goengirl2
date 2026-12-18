@@ -79,6 +79,213 @@ function getCouponStore(request, context) {
     : getDeployStore({ name: "goen-coupons-preview-v1", consistency: "strong" });
 }
 
+function getAnnualPlanStore(request, context) {
+  return isProductionEnv(request, context)
+    ? getStore({ name: "goen-partner-annual-plans-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-partner-annual-plans-preview-v1", consistency: "strong" });
+}
+
+function isSafePublicHttpUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || "").trim());
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase();
+    if (
+      h === "localhost" ||
+      h === "127.0.0.1" ||
+      h === "::1" ||
+      h.endsWith(".local") ||
+      /^10\./.test(h) ||
+      /^192\.168\./.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+      /^169\.254\./.test(h)
+    ) {
+      return false;
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function decodeHtmlEntities(str) {
+  return String(str || "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripHtmlTags(html) {
+  return decodeHtmlEntities(
+    String(html || "")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|tr|dd|dt|h[1-6]|section)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+  );
+}
+
+async function fetchPartnerAnnualProfile(request, context, storeId) {
+  try {
+    const planStore = getAnnualPlanStore(request, context);
+    const prof = await planStore.get(`profile:${storeId}`, { type: "json" }).catch(() => null);
+    return prof && typeof prof === "object" ? prof : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function extractStoreInfoFromUrl(appStore, storeId, targetUrl) {
+  if (!isSafePublicHttpUrl(targetUrl)) return null;
+  const cacheKey = `store:${storeId}:url_meta_v1`;
+  const TTL_MS = 24 * 60 * 60 * 1000;
+  try {
+    const cached = await appStore.get(cacheKey, { type: "json" }).catch(() => null);
+    if (cached && cached.url === targetUrl && cached.fetchedAt && Date.now() - cached.fetchedAt < TTL_MS) {
+      return cached.data || null;
+    }
+  } catch (_) {}
+
+  const out = {
+    description: "",
+    phone: "",
+    hours: "",
+    closedDays: "",
+    access: "",
+    address: "",
+    ogImage: ""
+  };
+
+  try {
+    const res = await fetch(targetUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; GoenGirlStoreBot/1.0; +https://goengirl.com)",
+        Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ja,en-US;q=0.8,en;q=0.7"
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(4500)
+    });
+    if (!res.ok) return null;
+    const ct = String(res.headers.get("content-type") || "").toLowerCase();
+    if (!ct.includes("text/html") && !ct.includes("application/xhtml")) return null;
+    const html = (await res.text()).slice(0, 350000);
+
+    // 1) JSON-LD（Schema.org）から一次情報を優先抽出
+    const ldBlocks = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
+    for (const block of ldBlocks.slice(0, 8)) {
+      const inner = block.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
+      try {
+        const parsed = JSON.parse(inner);
+        const nodes = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed?.["@graph"])
+            ? parsed["@graph"]
+            : [parsed];
+        for (const n of nodes) {
+          if (!n || typeof n !== "object") continue;
+          if (!out.description && typeof n.description === "string") {
+            out.description = decodeHtmlEntities(n.description).slice(0, 320);
+          }
+          if (!out.phone && typeof n.telephone === "string") {
+            out.phone = decodeHtmlEntities(n.telephone).slice(0, 40);
+          }
+          if (!out.hours) {
+            if (typeof n.openingHours === "string") {
+              out.hours = decodeHtmlEntities(n.openingHours).slice(0, 120);
+            } else if (Array.isArray(n.openingHours) && n.openingHours.length) {
+              out.hours = n.openingHours.map((x) => String(x)).join(" / ").slice(0, 140);
+            }
+          }
+          if (!out.address && n.address) {
+            if (typeof n.address === "string") {
+              out.address = decodeHtmlEntities(n.address).slice(0, 160);
+            } else if (typeof n.address === "object") {
+              const parts = [
+                n.address.addressRegion,
+                n.address.addressLocality,
+                n.address.streetAddress
+              ].filter(Boolean);
+              if (parts.length) out.address = decodeHtmlEntities(parts.join("")).slice(0, 160);
+            }
+          }
+          if (!out.ogImage && n.image) {
+            const img = typeof n.image === "string"
+              ? n.image
+              : Array.isArray(n.image)
+                ? (typeof n.image[0] === "string" ? n.image[0] : n.image[0]?.url)
+                : n.image?.url;
+            if (img && isSafePublicHttpUrl(img)) out.ogImage = img;
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 2) meta / OGP タグ補完
+    const metaDesc =
+      html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{10,400})["']/i)?.[1] ||
+      html.match(/<meta[^>]+content=["']([^"']{10,400})["'][^>]+name=["']description["']/i)?.[1] ||
+      html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']{10,400})["']/i)?.[1] ||
+      html.match(/<meta[^>]+content=["']([^"']{10,400})["'][^>]+property=["']og:description["']/i)?.[1] ||
+      "";
+    if (!out.description && metaDesc) {
+      out.description = decodeHtmlEntities(metaDesc).slice(0, 320);
+    }
+
+    const ogImgRaw =
+      html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1] ||
+      "";
+    if (!out.ogImage && ogImgRaw) {
+      try {
+        const absImg = new URL(ogImgRaw, targetUrl).href;
+        if (isSafePublicHttpUrl(absImg)) out.ogImage = absImg;
+      } catch (_) {}
+    }
+
+    // 3) tel: リンク・HTML本文から電話番号・営業時間・定休日・アクセスを抽出
+    if (!out.phone) {
+      const telMatch = html.match(/href=["']tel:([0-9+\-\s()]{9,20})["']/i);
+      if (telMatch) out.phone = telMatch[1].trim();
+    }
+
+    const plainLines = stripHtmlTags(html)
+      .split(/\n+/)
+      .map((l) => l.trim())
+      .filter((l) => l.length >= 2 && l.length <= 240);
+    const plainJoined = plainLines.join("\n");
+
+    if (!out.phone) {
+      const jpPhone = plainJoined.match(/(?:TEL|電話|お問い合わせ|☎|📞)?\s*(0\d{1,4}[-\s‐−–ー]\d{1,4}[-\s‐−–ー]\d{3,4})/i);
+      if (jpPhone) out.phone = jpPhone[1].replace(/[‐−–ー\s]+/g, "-").trim();
+    }
+    if (!out.hours) {
+      const hrMatch = plainJoined.match(/(?:営業時間|拝観時間|受付時間|チェックイン)[\s：:／/]*([^\n]{3,90})/);
+      if (hrMatch) out.hours = hrMatch[1].trim().slice(0, 100);
+    }
+    if (!out.closedDays) {
+      const clMatch = plainJoined.match(/(?:定休日|休業日|休館日)[\s：:／/]*([^\n]{1,60})/);
+      if (clMatch) out.closedDays = clMatch[1].trim().slice(0, 80);
+    }
+    if (!out.access) {
+      const acMatch = plainJoined.match(/(?:アクセス|交通案内|駐車場)[\s：:／/]*([^\n]{4,110})/);
+      if (acMatch) out.access = acMatch[1].trim().slice(0, 120);
+    }
+
+    await appStore.setJSON(cacheKey, { url: targetUrl, fetchedAt: Date.now(), data: out }).catch(() => null);
+    return out;
+  } catch (_) {
+    return null;
+  }
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -480,6 +687,11 @@ async function fetchDynamicStoreMeta(storeId) {
         address,
         category: f.category?.stringValue || meta?.category || "提携・紹介店舗",
         tagline: (f.main_feature?.stringValue || f.experience?.stringValue || meta?.tagline || `${name}の店舗専用Webアプリ`).slice(0, 140),
+        description: f.experience?.stringValue || f.main_feature?.stringValue || "",
+        hours: f.business_hours?.stringValue || f.hours?.stringValue || "",
+        closedDays: f.closed_days?.stringValue || "",
+        phone: f.phone?.stringValue || f.tel?.stringValue || "",
+        access: f.access?.stringValue || "",
         entrancePhoto,
         officialUrl,
         googleMapUrl: mapUrl,
@@ -520,8 +732,9 @@ async function fetchDynamicStoreMeta(storeId) {
 async function loadStoreConfig(store, storeId, request, context) {
   const saved = await store.get(`store:${storeId}:config`, { type: "json" }).catch(() => null);
   const fallback = buildDefaultStoreData(storeId);
-  const [meta, liveVideos, liveCoupons, postsRec] = await Promise.all([
+  const [meta, annualProfile, liveVideos, liveCoupons, postsRec] = await Promise.all([
     fetchDynamicStoreMeta(storeId),
+    fetchPartnerAnnualProfile(request, context, storeId),
     fetchStoreDeliveries(request, context, storeId),
     fetchStoreCoupons(request, context, storeId),
     store.get(`store:${storeId}:posts`, { type: "json" }).catch(() => null)
@@ -537,28 +750,134 @@ async function loadStoreConfig(store, storeId, request, context) {
       }
     : fallback;
 
-  const officialUrl = meta?.officialUrl || (base.storeInfo?.sns || []).find((x) => x.type === "web")?.url || "";
-  const snsUrl = meta?.snsUrl || (base.storeInfo?.sns || []).find((x) => x.type === "instagram" || x.type === "sns")?.url || "";
-  const googleMapUrl = meta?.googleMapUrl || base.storeInfo?.mapUrl || "";
-  const entrancePhoto = meta?.entrancePhoto || (storeId === "C007" ? "/spot/img/supporter-nonnonya.jpg" : storeId === "C001" ? "/spot/img/supporter-nasu-midcity-hotel.jpg" : storeId === "C003" ? "/spot/img/supporter-koufukuji.jpg" : storeId === "C004" ? "/spot/img/supporter-komarusan.jpg" : storeId === "C005" ? "/spot/img/supporter-nasuraiger.jpg" : storeId === "C006" ? "/spot/img/supporter-nasuyama-chiharu.jpg" : base.heroImage);
+  const officialUrl =
+    meta?.officialUrl ||
+    annualProfile?.official_url ||
+    (base.storeInfo?.sns || []).find((x) => x.type === "web")?.url ||
+    "";
+  const snsUrl =
+    meta?.snsUrl ||
+    annualProfile?.sns_url ||
+    (Array.isArray(annualProfile?.sns_urls) ? annualProfile.sns_urls[0] : "") ||
+    (base.storeInfo?.sns || []).find((x) => x.type === "instagram" || x.type === "sns")?.url ||
+    "";
+  const googleMapUrl =
+    meta?.googleMapUrl ||
+    annualProfile?.google_maps_url ||
+    base.storeInfo?.mapUrl ||
+    "";
+
+  // 登録済み公式HP URLから営業時間・定休日・電話番号・紹介文・アクセスを自動抽出（24時間Blobsキャッシュ）
+  const urlExtracted = officialUrl
+    ? await extractStoreInfoFromUrl(store, storeId, officialUrl)
+    : null;
+
+  const entrancePhoto =
+    meta?.entrancePhoto ||
+    (storeId === "C007"
+      ? "/spot/img/supporter-nonnonya.jpg"
+      : storeId === "C001"
+        ? "/spot/img/supporter-nasu-midcity-hotel.jpg"
+        : storeId === "C003"
+          ? "/spot/img/supporter-koufukuji.jpg"
+          : storeId === "C004"
+            ? "/spot/img/supporter-komarusan.jpg"
+            : storeId === "C005"
+              ? "/spot/img/supporter-nasuraiger.jpg"
+              : storeId === "C006"
+                ? "/spot/img/supporter-nasuyama-chiharu.jpg"
+                : urlExtracted?.ogImage || base.heroImage);
+
+  // 店舗紹介文（公式HP抽出 ＞ 台帳の店舗紹介 ＞ 年間企画プロフィール）
+  const cleanMetaDesc = String(meta?.description || "").startsWith("【提携企業・店舗】")
+    ? ""
+    : String(meta?.description || "").trim();
+  const description =
+    urlExtracted?.description ||
+    cleanMetaDesc ||
+    String(annualProfile?.features || "").trim() ||
+    (storeId === "C007"
+      ? "那須塩原市島方の農産物直売所「のんのん屋」。地元農家さんが愛情込めて育てた完熟いちごや新米、低温でじっくり焼き上げた紅はるかの焼き芋など、那須塩原の旬の恵みをお届けしています。"
+      : "");
+
+  // おすすめ商品・特徴リスト（店舗管理ページの登録済み商品・特徴から自動生成）
+  const highlights = [];
+  if (Array.isArray(annualProfile?.retail_products)) {
+    for (const p of annualProfile.retail_products) {
+      if (!p || !p.name) continue;
+      const period = p.all_year
+        ? "通年販売"
+        : (p.sales_start_month && p.sales_end_month ? `${p.sales_start_month}月〜${p.sales_end_month}月頃` : "");
+      highlights.push({
+        title: String(p.name).trim(),
+        badge: period || "おすすめ商品",
+        summary: [p.features, p.appeal_points].filter(Boolean).join("\n").trim(),
+        producer: p.producer_name ? `${p.producer_location ? p.producer_location + "・" : ""}${p.producer_name}` : ""
+      });
+    }
+  } else if (annualProfile?.main_products) {
+    highlights.push({
+      title: "おすすめ・主な取扱商品",
+      badge: "店舗登録情報",
+      summary: String(annualProfile.main_products).trim(),
+      producer: ""
+    });
+  }
+
+  // 仮表示文言は出力せず、実データがある項目だけ返す
+  const cleanInfoField = (v) => {
+    const s = String(v || "").trim();
+    if (!s || s.includes("仮表示") || s.includes("準備中（管理画面")) return "";
+    return s;
+  };
+
+  const resolvedAddress =
+    cleanInfoField(meta?.address) ||
+    cleanInfoField(annualProfile?.address) ||
+    cleanInfoField(urlExtracted?.address) ||
+    cleanInfoField(base.storeInfo?.address);
+  const resolvedHours =
+    cleanInfoField(urlExtracted?.hours) ||
+    cleanInfoField(meta?.hours) ||
+    cleanInfoField(base.storeInfo?.hours);
+  const resolvedClosedDays =
+    cleanInfoField(urlExtracted?.closedDays) ||
+    cleanInfoField(meta?.closedDays) ||
+    cleanInfoField(base.storeInfo?.closedDays);
+  const resolvedPhone =
+    cleanInfoField(urlExtracted?.phone) ||
+    cleanInfoField(meta?.phone) ||
+    cleanInfoField(base.storeInfo?.phone);
+  const resolvedAccess =
+    cleanInfoField(urlExtracted?.access) ||
+    cleanInfoField(meta?.access) ||
+    cleanInfoField(base.storeInfo?.access);
 
   const posts = Array.isArray(postsRec?.items) ? postsRec.items.slice(0, 20) : [];
   const videos = liveVideos;
 
   return {
     ...base,
-    name: storeId === "C007" ? base.name : (meta?.name || base.name),
-    category: storeId === "C007" ? base.category : (meta?.category || base.category),
-    tagline: storeId === "C007" ? base.tagline : (meta?.tagline || base.tagline),
+    name: storeId === "C007" ? base.name : (meta?.name || annualProfile?.store_name || base.name),
+    category: storeId === "C007" ? base.category : (meta?.category || annualProfile?.plan_industry || base.category),
+    tagline: storeId === "C007" ? base.tagline : (meta?.tagline || (description ? description.slice(0, 90) : base.tagline)),
+    description,
+    highlights,
     heroImage: entrancePhoto || base.heroImage,
     links: {
       officialUrl,
-      googleMapUrl,
+      googleMapUrl:
+        googleMapUrl ||
+        (resolvedAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(resolvedAddress + " " + (meta?.name || base.name))}` : ""),
       snsUrl
     },
     storeInfo: {
-      ...base.storeInfo,
-      address: meta?.address || base.storeInfo?.address || "",
+      address: resolvedAddress,
+      hours: resolvedHours,
+      closedDays: resolvedClosedDays,
+      phone: resolvedPhone,
+      access: resolvedAccess,
+      instagramAccount: annualProfile?.instagram_collab_account || "",
       mapUrl: googleMapUrl
     },
     videos,

@@ -67,6 +67,14 @@
           </p>
         </section>
 
+        <!-- 店舗の紹介・おすすめ商品・特徴（登録データ・公式URLから自動表示） -->
+        <section class="section-block" id="home-about-section" hidden>
+          <div class="section-head">
+            <h2>🏪 お店のご紹介・おすすめ</h2>
+          </div>
+          <div id="home-about-box" class="stack-list"></div>
+        </section>
+
         <!-- 縁musubi会員限定 割引券（トップページですぐ提示・店員タップで使用済み＆翌日復活） -->
         <section class="section-block" id="home-coupons-section">
           <div class="section-head">
@@ -110,6 +118,14 @@
             <button type="button" class="link-more" data-go-tab="enmusubi">詳しく見る ›</button>
           </div>
           <div id="home-enmusubi-box" class="stack-list"></div>
+        </section>
+
+        <!-- 店舗の基本情報（営業時間・定休日・電話番号・住所・アクセス） -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2>📋 店舗の基本情報・アクセス</h2>
+          </div>
+          <div id="home-store-info" class="info-card"></div>
         </section>
       </section>
 
@@ -182,6 +198,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" integrity="sha384-sEVIly94UBRLKWdkYoPpSG7GD/e79YHMrxVyZaOk712Ga7+EAw6w1EFi+xBzBdd+" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js" crossorigin="anonymous"></script>
   <script src="/js/firebase_config.js"></script>
-  <script src="/store-app/app.js?v=20261214_coupon_redeem_v1"></script>
+  <script src="/store-app/app.js?v=20261218_storeinfo_v1"></script>
 </body>
 </html>
