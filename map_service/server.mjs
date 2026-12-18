@@ -83,25 +83,91 @@ export function makeServer({ repo, handler, serveStatic = false } = {}) {
     }
   });
 }
-async function resolveReferralAddress(address) {
-  const normalize = value => value.normalize("NFKC").replace(/\s/g, "")
-    .replace(/丁目|番地?|号/g, "-").replace(/[‐−ー]/g, "-").replace(/-+$/g, "");
-  const url = new URL("https://msearch.gsi.go.jp/address-search/AddressSearch");
-  url.searchParams.set("q", address.trim());
-  const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
-  if (!response.ok) return null;
-  const rows = await response.json();
-  if (!Array.isArray(rows)) return null;
-  const points = new Map();
-  for (const row of rows) {
-    if (row?.geometry?.type !== "Point" || typeof row.properties?.title !== "string" ||
-        normalize(row.properties.title) !== normalize(address)) continue;
-    const [longitude, latitude] = row.geometry.coordinates || [];
-    if (Number.isFinite(longitude) && longitude >= 122 && longitude <= 154 &&
-        Number.isFinite(latitude) && latitude >= 20 && latitude <= 46)
-      points.set(longitude + ":" + latitude, { longitude, latitude });
+const PREFECTURE_RE = /^(北海道|(?:東京|京都|大阪)府|.{2,3}県)/;
+const KANJI_DIGITS = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+function kanjiNumToAscii(str) {
+  return String(str).replace(/([一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])(?=丁目|番地?|号)/g, (m) => {
+    if (m.includes("十")) {
+      const [hi, lo] = m.split("十");
+      return String((hi ? KANJI_DIGITS[hi] : 1) * 10 + (lo ? KANJI_DIGITS[lo] : 0));
+    }
+    return String(KANJI_DIGITS[m] || m);
+  });
+}
+function normalizeAddress(value) {
+  return kanjiNumToAscii(String(value || "").normalize("NFKC"))
+    .replace(/^〒?\d{3}-?\d{4}/, "")
+    .replace(/\s+/g, "")
+    .replace(/丁目|番地?|号/g, "-")
+    .replace(/[‐−ー－―]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/-+$/g, "");
+}
+function stripBuildingSuffix(address) {
+  const s = String(address || "").normalize("NFKC").replace(/^〒?\d{3}-?\d{4}\s*/, "").trim();
+  const m = s.match(/^(.+?\d+(?:[-‐−ー－―]\d+)*)(?:\s+.*|[^\d\-‐−ー－―丁目番地号].*)$/);
+  return m ? m[1].trim() : s;
+}
+function hasSubLocality(normTitle) {
+  const withoutPref = normTitle.replace(PREFECTURE_RE, "");
+  return /[市区町村].+/.test(withoutPref);
+}
+export async function resolveReferralAddress(address) {
+  const raw = String(address || "").trim();
+  if (!raw) return null;
+  const queries = [raw];
+  const stripped = stripBuildingSuffix(raw);
+  if (stripped && stripped !== raw) queries.push(stripped);
+  const normInput = normalizeAddress(raw);
+  const normStripped = normalizeAddress(stripped);
+
+  for (const q of queries) {
+    const url = new URL("https://msearch.gsi.go.jp/address-search/AddressSearch");
+    url.searchParams.set("q", q);
+    const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
+    if (!response.ok) continue;
+    const rows = await response.json();
+    if (!Array.isArray(rows) || rows.length === 0) continue;
+
+    let bestLen = -1;
+    const bestPoints = new Map();
+    for (const row of rows) {
+      if (row?.geometry?.type !== "Point" || typeof row.properties?.title !== "string") continue;
+      const [longitude, latitude] = row.geometry.coordinates || [];
+      if (!Number.isFinite(longitude) || longitude < 122 || longitude > 154 ||
+          !Number.isFinite(latitude) || latitude < 20 || latitude > 46) continue;
+      const title = row.properties.title.trim();
+      const normTitle = normalizeAddress(title);
+      if (!normTitle || !hasSubLocality(normTitle)) continue;
+      const titleNoPref = normTitle.replace(PREFECTURE_RE, "");
+      const prefMatch = title.match(PREFECTURE_RE);
+      const region = prefMatch ? prefMatch[1] : "";
+
+      const matched =
+        normTitle === normInput ||
+        normTitle === normStripped ||
+        normInput.startsWith(normTitle) ||
+        normStripped.startsWith(normTitle) ||
+        (!PREFECTURE_RE.test(normInput) && (
+          titleNoPref === normInput ||
+          titleNoPref === normStripped ||
+          normInput.startsWith(titleNoPref) ||
+          normStripped.startsWith(titleNoPref)
+        ));
+      if (!matched) continue;
+
+      const scoreLen = normTitle.length;
+      if (scoreLen > bestLen) {
+        bestLen = scoreLen;
+        bestPoints.clear();
+        bestPoints.set(longitude + ":" + latitude, { longitude, latitude, region });
+      } else if (scoreLen === bestLen) {
+        bestPoints.set(longitude + ":" + latitude, { longitude, latitude, region });
+      }
+    }
+    if (bestPoints.size === 1) return bestPoints.values().next().value;
   }
-  return points.size === 1 ? points.values().next().value : null;
+  return null;
 }
 
 export function main() {

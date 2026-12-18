@@ -102,8 +102,9 @@ export function createApi({
       if (attempt.until <= now()) referralAttempts.delete(sid);
     const jobs = [];
     for (const [sid, record] of candidates) {
-      if (jobs.length >= 8) break;
+      if (jobs.length >= 16) break;
       if (typeof sid !== "string" || !/^[A-Za-z0-9_-]{1,160}$/.test(sid) || sid === "master" ||
+          sid.startsWith("PARTNER_") ||
           master?.deleted_ids?.includes(sid) || !eligible(record, byId.get(sid))) continue;
       const attempt = referralAttempts.get(sid);
       if (attempt?.address === record.address) continue;
@@ -122,11 +123,14 @@ export function createApi({
             const old = await tx.get(path);
             if (latestMaster?.deleted_ids?.includes(sid) || !eligible(latest, old) ||
                 latest.address !== record.address) return null;
+            const resolvedRegion = (coordinates.region && REGIONS.includes(coordinates.region))
+              ? coordinates.region
+              : (REGIONS.find(region => latest.address.trim().startsWith(region)) || "");
             const value = {
               ...(old || { sourceCollection: "shared_network_spots", storeType: "referral", videoCount: 0 }),
               latitude: coordinates.latitude,
               longitude: coordinates.longitude,
-              region: REGIONS.find(region => latest.address.trim().startsWith(region)) || "",
+              region: resolvedRegion,
               status: "published",
               mapMarkerHidden: false,
             };
@@ -136,6 +140,52 @@ export function createApi({
           if (setting) byId.set(sid, setting);
         } catch (error) {
           console.warn("紹介店の自動掲載を保留しました", sid, error.name);
+        }
+      })());
+    }
+    const eligiblePanel = (record, setting) =>
+      record && record.deleted !== true &&
+      typeof record.address === "string" && record.address.trim() &&
+      (!setting || (setting.storeType === "panel" &&
+        setting.sourceCollection === "stores" &&
+        setting.mapMarkerHidden !== true && setting.status === "published" &&
+        !Number.isFinite(setting.latitude) && !Number.isFinite(setting.longitude)));
+    for (const [key, record] of records) {
+      if (jobs.length >= 16) break;
+      if (!key.startsWith("stores/")) continue;
+      const sid = record.id;
+      if (typeof sid !== "string" || !/^[A-Za-z0-9_-]{1,160}$/.test(sid) ||
+          !eligiblePanel(record, byId.get(sid))) continue;
+      const attempt = referralAttempts.get("panel:" + sid);
+      if (attempt?.address === record.address) continue;
+      if (referralAttempts.size >= 4096) referralAttempts.delete(referralAttempts.keys().next().value);
+      referralAttempts.set("panel:" + sid, { address: record.address, until: now() + 600000 });
+      jobs.push((async () => {
+        try {
+          const coordinates = await resolveReferralAddress(record.address);
+          if (!coordinates || !Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude) ||
+              Math.abs(coordinates.latitude) > 90 || Math.abs(coordinates.longitude) > 180) return;
+          const path = "map_store_settings/" + sid;
+          const setting = await repo.atomic(async tx => {
+            const latest = await tx.get("stores/" + sid);
+            const old = await tx.get(path);
+            if (!eligiblePanel(latest, old) || latest.address !== record.address) return null;
+            const resolvedRegion = (coordinates.region && REGIONS.includes(coordinates.region))
+              ? coordinates.region
+              : (REGIONS.find(region => latest.address.trim().startsWith(region)) || "");
+            const value = {
+              ...(old || { sourceCollection: "stores", storeType: "panel", videoCount: 0 }),
+              latitude: coordinates.latitude,
+              longitude: coordinates.longitude,
+              region: resolvedRegion,
+              status: "published",
+            };
+            tx.set(path, value);
+            return { ...value, id: sid };
+          });
+          if (setting) byId.set(sid, setting);
+        } catch (error) {
+          console.warn("設置店の自動掲載を保留しました", sid, error.name);
         }
       })());
     }

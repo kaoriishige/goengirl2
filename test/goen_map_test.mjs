@@ -843,3 +843,30 @@ test("eligible referral registration gets a map pin and public detail automatica
     assert.equal((await call("/stores/" + id)).status, 404);
   }
 });
+
+test("new panel stores auto-publish, PARTNER_ duplicate referrals are skipped, and region is inferred", async () => {
+  const { repo, call } = setup({
+    resolveReferralAddress: async address => {
+      if (address === "佐野市若松町179") return { latitude: 36.315, longitude: 139.579, region: "栃木県" };
+      if (address === "栃木県那須塩原市島方534-3") return { latitude: 36.93, longitude: 140.02, region: "栃木県" };
+      return null;
+    },
+  });
+  repo.docs.set("stores/C900", { name: "New Panel Store", address: "栃木県那須塩原市島方534-3", category: "物産店" });
+  repo.docs.set("shared_network_spots/AUTO_SANO", {
+    name: "Sano Ramen", address: "佐野市若松町179",
+    network_status: "ACTIVE", url_usage_consent: true,
+  });
+  repo.docs.set("shared_network_spots/PARTNER_C900_12345", {
+    name: "New Panel Store", address: "栃木県那須塩原市島方534-3",
+    network_status: "ACTIVE", url_usage_consent: true,
+  });
+
+  const all = await call("/stores");
+  assert.equal(all.status, 200);
+  const panel = all.body.stores.find(s => s.storeId === "C900");
+  assert.ok(panel && panel.storeType === "panel" && panel.region === "栃木県");
+  const ref = all.body.stores.find(s => s.storeId === "AUTO_SANO");
+  assert.ok(ref && ref.storeType === "referral" && ref.region === "栃木県");
+  assert.ok(!all.body.stores.some(s => s.storeId === "PARTNER_C900_12345"));
+});
