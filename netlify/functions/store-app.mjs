@@ -319,17 +319,7 @@ function buildDefaultStoreData(storeId) {
         ruleNote: "※縁musubi共通ポイントとは別の、のんのん屋独自スタンプです。1日1回、店頭QRコード読み取りで1個付与されます。（スタンプ数・特典は仮表示）",
         validQrTokens: ["NONNONYA_C007_VISIT_QR", "C007_STAMP_2026"]
       },
-      videos: [
-        {
-          id: "vid_001",
-          title: "のんのん屋 ご案内ショート動画（ご縁ガール紹介）",
-          category: "店舗紹介",
-          description: "那須塩原の農産物直売所「のんのん屋」の魅力をご縁ガールがご紹介します。（※テスト再生用サンプル）",
-          videoUrl: "/assets/goengirl-pr-web.mp4",
-          posterUrl: "/store-app/img/hero-nonnonya.svg",
-          durationLabel: "PR動画"
-        }
-      ],
+      videos: [],
       pushSettings: {
         defaultTitle: "のんのん屋",
         sampleBody: "新商品が入荷しました！"
@@ -553,7 +543,7 @@ async function loadStoreConfig(store, storeId, request, context) {
   const entrancePhoto = meta?.entrancePhoto || (storeId === "C007" ? "/spot/img/supporter-nonnonya.jpg" : storeId === "C001" ? "/spot/img/supporter-nasu-midcity-hotel.jpg" : storeId === "C003" ? "/spot/img/supporter-koufukuji.jpg" : storeId === "C004" ? "/spot/img/supporter-komarusan.jpg" : storeId === "C005" ? "/spot/img/supporter-nasuraiger.jpg" : storeId === "C006" ? "/spot/img/supporter-nasuyama-chiharu.jpg" : base.heroImage);
 
   const posts = Array.isArray(postsRec?.items) ? postsRec.items.slice(0, 20) : [];
-  const videos = liveVideos.length ? liveVideos : (storeId === "C007" ? base.videos : []);
+  const videos = liveVideos;
 
   return {
     ...base,
