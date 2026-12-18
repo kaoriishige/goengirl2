@@ -56,6 +56,14 @@ export function sanitizeRetailProducts(rawList) {
     const has_producer_photo = Boolean(item.has_producer_photo);
     const producer_name = String(item.producer_name || item.producer || "").trim().slice(0, 80);
     const producer_location = String(item.producer_location || "").trim().slice(0, 120);
+    const rawPhotoUrl = String(item.producer_photo_data_url || "").trim();
+    const producer_photo_data_url =
+      has_producer_photo && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,900000}$/.test(rawPhotoUrl)
+        ? rawPhotoUrl
+        : "";
+    const producer_photo_name = has_producer_photo && producer_photo_data_url
+      ? String(item.producer_photo_name || "生産者写真.jpg").trim().slice(0, 120)
+      : "";
     const producer = producer_name || String(item.producer || "").trim().slice(0, 120);
     const sales_period_note = String(item.sales_period_note || "").trim().slice(0, 80);
     if (!name && !features && !appeal_points && !producer) continue;
@@ -75,6 +83,7 @@ export function sanitizeRetailProducts(rawList) {
       has_producer_photo,
       producer_name: has_producer_photo ? producer_name : "",
       producer_location: has_producer_photo ? producer_location : "",
+      ...(producer_photo_data_url ? { producer_photo_data_url, producer_photo_name } : {}),
       all_year,
       sales_start_month: all_year ? 1 : sales_start_month,
       sales_end_month: all_year ? 12 : sales_end_month,

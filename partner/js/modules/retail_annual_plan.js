@@ -118,6 +118,9 @@
         const has_producer_photo = card.querySelector(".ap-rp-has-producer-photo:checked")?.value === "yes";
         const producer_name = has_producer_photo ? (card.querySelector(".ap-rp-producer-name")?.value.trim() || "") : "";
         const producer_location = has_producer_photo ? (card.querySelector(".ap-rp-producer-location")?.value.trim() || "") : "";
+        const photoHolder = card.querySelector(".ap-rp-producer-photo-data");
+        const producer_photo_data_url = has_producer_photo ? (photoHolder?.value || "") : "";
+        const producer_photo_name = has_producer_photo ? (photoHolder?.dataset?.fileName || "") : "";
         const producer = producer_name;
         const all_year = Boolean(card.querySelector(".ap-rp-allyear")?.checked);
         const sales_start_month = Number(card.querySelector(".ap-rp-start-month")?.value || 1);
@@ -132,6 +135,7 @@
           has_producer_photo,
           producer_name,
           producer_location,
+          ...(producer_photo_data_url ? { producer_photo_data_url, producer_photo_name } : {}),
           all_year,
           sales_start_month: all_year ? 1 : sales_start_month,
           sales_end_month: all_year ? 12 : sales_end_month,
@@ -300,6 +304,21 @@
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label" style="font-size:12px;font-weight:800;">産地・製造場所</label>
                       <input type="text" class="form-input ap-rp-producer-location" value="${esc(p.producer_location || "")}" placeholder="例: 栃木県那須塩原市〇〇地区">
+                    </div>
+                  </div>
+                  <div style="margin-top:10px;padding:10px;background:#f0fdf4;border:1px dashed #6ee7b7;border-radius:8px;">
+                    <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:6px;">📸 生産者・作り手の写真（スマホ・PCから選択）</div>
+                    <input type="hidden" class="ap-rp-producer-photo-data" value="${esc(p.producer_photo_data_url || "")}" data-file-name="${esc(p.producer_photo_name || "")}">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                      <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:6px;background:#059669;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">
+                        <span>📷 写真を選ぶ</span>
+                        <input type="file" accept="image/jpeg,image/png,image/webp" class="ap-rp-producer-photo-file" style="display:none;">
+                      </label>
+                      <button type="button" class="ap-rp-producer-photo-clear" style="display:${p.producer_photo_data_url ? "inline-flex" : "none"};padding:6px 10px;border-radius:6px;background:#fff;border:1px solid #fca5a5;color:#b91c1c;font-size:11.5px;font-weight:700;cursor:pointer;">🗑️ 写真を削除</button>
+                      <span class="ap-rp-producer-photo-status" style="font-size:11.5px;color:#047857;font-weight:700;">${p.producer_photo_data_url ? `✅ 登録済み（${esc(p.producer_photo_name || "生産者写真")}）` : "未選択（保存ボタンを押すと確定します）"}</span>
+                    </div>
+                    <div class="ap-rp-producer-photo-preview" style="margin-top:8px;display:${p.producer_photo_data_url ? "block" : "none"};">
+                      ${p.producer_photo_data_url ? `<img src="${esc(p.producer_photo_data_url)}" alt="生産者写真プレビュー" style="max-width:160px;max-height:160px;object-fit:cover;border-radius:8px;border:1.5px solid #34d399;display:block;">` : ""}
                     </div>
                   </div>
                 </div>
@@ -479,6 +498,78 @@
         if (fieldsEl) {
           fieldsEl.style.display = isYes ? "block" : "none";
         }
+      });
+    });
+
+    const compressProducerPhoto = async (file) => {
+      const objUrl = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = reject;
+          im.src = objUrl;
+        });
+        const scale = Math.min(1, 720 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.78);
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
+    };
+
+    container.querySelectorAll(".ap-rp-producer-photo-file").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const card = input.closest(".ap-retail-product-card");
+        const holder = card?.querySelector(".ap-rp-producer-photo-data");
+        const statusEl = card?.querySelector(".ap-rp-producer-photo-status");
+        const previewEl = card?.querySelector(".ap-rp-producer-photo-preview");
+        const clearBtn = card?.querySelector(".ap-rp-producer-photo-clear");
+        if (statusEl) statusEl.textContent = "⏳ 写真を圧縮して読み込み中…";
+        try {
+          const dataUrl = await compressProducerPhoto(file);
+          if (holder) {
+            holder.value = dataUrl;
+            holder.dataset.fileName = file.name || "生産者写真.jpg";
+          }
+          if (previewEl) {
+            previewEl.innerHTML = `<img src="${esc(dataUrl)}" alt="生産者写真プレビュー" style="max-width:160px;max-height:160px;object-fit:cover;border-radius:8px;border:1.5px solid #34d399;display:block;">`;
+            previewEl.style.display = "block";
+          }
+          if (clearBtn) clearBtn.style.display = "inline-flex";
+          if (statusEl) statusEl.textContent = `✅ 選択済み（${file.name || "生産者写真.jpg"}）※下の「保存」ボタンで確定します`;
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "⚠️ 写真の読み込みに失敗しました";
+        }
+      });
+    });
+
+    container.querySelectorAll(".ap-rp-producer-photo-clear").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".ap-retail-product-card");
+        const holder = card?.querySelector(".ap-rp-producer-photo-data");
+        const fileInput = card?.querySelector(".ap-rp-producer-photo-file");
+        const statusEl = card?.querySelector(".ap-rp-producer-photo-status");
+        const previewEl = card?.querySelector(".ap-rp-producer-photo-preview");
+        if (holder) {
+          holder.value = "";
+          holder.dataset.fileName = "";
+        }
+        if (fileInput) fileInput.value = "";
+        if (previewEl) {
+          previewEl.innerHTML = "";
+          previewEl.style.display = "none";
+        }
+        btn.style.display = "none";
+        if (statusEl) statusEl.textContent = "未選択（保存ボタンを押すと反映されます）";
       });
     });
 

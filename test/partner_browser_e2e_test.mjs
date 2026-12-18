@@ -254,17 +254,39 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, { token, expectedNa
   const targetUrl = `${baseUrl}/partner/?token=${encodeURIComponent(token)}`;
   await cdp.send("Page.navigate", { url: targetUrl });
 
-  // 初回ロード（partner_token_bootstrap がリロードする場合も含めて最大5秒待機）
-  await new Promise((r) => setTimeout(r, 2800));
+  // 初回ロード（partner_token_bootstrap のリロード完了＆店舗名反映まで最大8秒ポーリング）
+  let alive = null;
+  let dashState = null;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    await new Promise((r) => setTimeout(r, 350));
+    try {
+      alive = await cdp.eval(
+        `new Promise(resolve => {
+          const t0 = performance.now();
+          requestAnimationFrame(() => setTimeout(() => resolve({ ok: true, ms: Math.round(performance.now() - t0) }), 30));
+        })`,
+        2500
+      );
+      dashState = await cdp.eval(`(() => {
+        const ov = document.getElementById("partner-boot-overlay");
+        const ovVisible = ov ? getComputedStyle(ov).display !== "none" : false;
+        const shopName = (document.getElementById("display-partner-shop-name")?.textContent || document.getElementById("hero-shop-name")?.textContent || "").trim();
+        const postInput = document.getElementById("input-store-post-text");
+        let postEditable = false;
+        if (postInput) {
+          postInput.value = "テストお知らせ入力";
+          postEditable = postInput.value === "テストお知らせ入力" && !postInput.disabled;
+          postInput.value = "";
+        }
+        return { ovVisible, shopName, hasPostInput: Boolean(postInput), postEditable };
+      })()`);
+      if (dashState && !dashState.ovVisible && dashState.shopName.includes(expectedName)) {
+        break;
+      }
+    } catch (_) {}
+  }
 
-  // 1) メインスレッド応答テスト（無限ループフリーズ検知：1.5秒以内に rAF + setTimeout が返ること）
-  const alive = await cdp.eval(
-    `new Promise(resolve => {
-      const t0 = performance.now();
-      requestAnimationFrame(() => setTimeout(() => resolve({ ok: true, ms: Math.round(performance.now() - t0) }), 30));
-    })`,
-    2500
-  );
+  // 1) メインスレッド応答テスト（無限ループフリーズ検知）
   assert.equal(alive?.ok, true, `${expectedName}(${expectedId}): メインスレッドが応答しません（フリーズ検知）`);
   assert.ok(alive.ms < 2000, `${expectedName}(${expectedId}): メインスレッド応答が極端に遅い (${alive.ms}ms)`);
 
@@ -283,19 +305,7 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, { token, expectedNa
   );
 
   // 3) 認証オーバーレイ解除 ＆ 店舗名・WebアプリURL・お知らせ入力欄の確認
-  const dashState = await cdp.eval(`(() => {
-    const ov = document.getElementById("partner-boot-overlay");
-    const ovVisible = ov ? getComputedStyle(ov).display !== "none" : false;
-    const shopName = (document.getElementById("display-partner-shop-name")?.textContent || document.getElementById("hero-shop-name")?.textContent || "").trim();
-    const postInput = document.getElementById("input-store-post-text");
-    let postEditable = false;
-    if (postInput) {
-      postInput.value = "テストお知らせ入力";
-      postEditable = postInput.value === "テストお知らせ入力" && !postInput.disabled;
-      postInput.value = "";
-    }
-    return { ovVisible, shopName, hasPostInput: Boolean(postInput), postEditable };
-  })()`);
+  assert.ok(dashState, `${expectedName}: 画面状態を取得できませんでした`);
   assert.equal(dashState.ovVisible, false, `${expectedName}: 認証ローディングカバーが消えていません`);
   assert.ok(
     dashState.shopName.includes(expectedName),
