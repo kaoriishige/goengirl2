@@ -213,15 +213,20 @@
   });
 
   function boot() {
+    const safeRun = (fn) => {
+      try { fn(); } catch (err) { console.warn("[partner_webapp_url] isolated warning:", err?.message || err); }
+    };
     const syncAll = () => {
-      updateMyWebAppCard();
-      bindPostForm();
-      injectLinksIntoPartnerSpotCards();
-      const sid = window.partnerStore?.currentShopId || String(document.getElementById("hero-shop-id")?.textContent || "").trim();
-      if (sid && sid !== "---" && sid !== loadedPostsShopId) {
-        loadedPostsShopId = sid;
-        loadMyStorePosts(sid);
-      }
+      safeRun(updateMyWebAppCard);
+      safeRun(bindPostForm);
+      safeRun(injectLinksIntoPartnerSpotCards);
+      safeRun(() => {
+        const sid = window.partnerStore?.currentShopId || String(document.getElementById("hero-shop-id")?.textContent || "").trim();
+        if (sid && sid !== "---" && sid !== loadedPostsShopId) {
+          loadedPostsShopId = sid;
+          loadMyStorePosts(sid);
+        }
+      });
     };
     syncAll();
     // MutationObserver による自己書き換え無限ループを防ぐため、軽い定期同期＋クリック後同期のみ使用

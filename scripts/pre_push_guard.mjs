@@ -46,4 +46,16 @@ if (verify.status !== 0) {
   process.exit(verify.status || 1);
 }
 
+// 3. 店舗管理ページ（partner/）実ブラウザ自動操作＆フリーズ検知ガード
+const browserCheck = spawnSync(
+  process.execPath,
+  [path.join(ROOT, "test", "partner_browser_e2e_test.mjs")],
+  { cwd: ROOT, stdio: "inherit" }
+);
+
+if (browserCheck.status !== 0) {
+  console.error("\n🚨 【git push 強制停止】店舗管理ページ(partner/)の実ブラウザ自動検証でエラーまたはフリーズを検知したためプッシュを中止しました。");
+  process.exit(browserCheck.status || 1);
+}
+
 console.log("✅ pre-push 物理保護ガード全項目クリア。プッシュを許可します。");

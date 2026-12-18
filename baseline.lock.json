@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T00:46:48.647Z",
-  "note": "Scoped lock update: admin,netlify/functions",
+  "updatedAt": "2026-12-18T00:57:31.567Z",
+  "note": "Scoped lock update: partner",
   "protectedDirs": [
     "spot",
     "lp",
@@ -275,7 +275,7 @@
     "partner/js/partner_sns_engine_v2.js": "f4c51a458005c1fbc1bf465f00a94512bc30cd76ad7c5d765e275f3ae4f49224",
     "partner/js/partner_spots_list.js": "0104dc289acd892f13864effc5542966e7d81cbec7a34934fdcf73413613bea6",
     "partner/js/partner_token_bootstrap.js": "97932e5f62c0e06afb209246196a1692671db68d0204e5b1fc16f961a5942573",
-    "partner/js/partner_webapp_url.js": "6dbedad890d4994d922152f13db4c885f65b44f5bc51d8594fcd003fe1b457da",
+    "partner/js/partner_webapp_url.js": "43cf62cb627c813701f5ea27033e281aca84b2061809b018890c2bd7bfa4c83f",
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
     "partner/partner.js": "22f8e1aeb5356108026391b2f33481387deff23040a603df1534b0867559a000",
