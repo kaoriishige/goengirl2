@@ -497,6 +497,10 @@ test("6. フロントエンド連携契約（改行onclick地雷ゼロ・画像�
   assert.ok(adminHtml.includes('id="req-filter-query"'), "制作依頼に店舗・キーワード検索があること");
   assert.ok(adminHtml.includes('id="admin-partner-req-pagination"'), "制作依頼にページ分割バーがあること");
   assert.ok(adminJs.includes("toggleBlobPartnerRequestStatus"), "制作依頼の完了/未処理ステータス切替があること");
+
+  // partner_webapp_url.js にフリーズ原因となる document.body MutationObserver が存在しないこと
+  const partnerWebappJs = fs.readFileSync(path.join(root, "partner/js/partner_webapp_url.js"), "utf8");
+  assert.ok(!partnerWebappJs.includes("new MutationObserver"), "partner_webapp_url.js で無限ループ誘発の MutationObserver を使ってはならない");
 });
 
 test("7. 1,000店舗対応：制作依頼の都道府県・市町村・未処理絞り込み・ページ分割・ステータス更新(PATCH)", async () => {

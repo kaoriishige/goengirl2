@@ -12,6 +12,8 @@
     return `${location.origin}/store-app/?store=${encodeURIComponent(id)}`;
   }
 
+  let lastRenderedShopId = "";
+
   function updateMyWebAppCard() {
     const input = document.getElementById("input-my-store-webapp-url");
     const openLink = document.getElementById("link-open-my-store-webapp");
@@ -22,6 +24,8 @@
       window.partnerStore?.currentShopId ||
       String(document.getElementById("hero-shop-id")?.textContent || "").trim();
     if (!shopId || shopId === "---") return;
+    if (lastRenderedShopId === shopId && input.value) return;
+    lastRenderedShopId = shopId;
 
     const url = buildStoreAppUrl(shopId);
     if (input.value !== url) input.value = url;
@@ -29,7 +33,10 @@
 
     if (shortWrap) {
       if (shopId.toUpperCase() === "C007") {
-        shortWrap.innerHTML = `短縮URL：<a href="${location.origin}/nonnonya" target="_blank" rel="noopener" style="color:#15803d;font-weight:700;">${location.origin}/nonnonya</a>`;
+        if (shortWrap.dataset.renderedShop !== "C007") {
+          shortWrap.innerHTML = `短縮URL：<a href="${location.origin}/nonnonya" target="_blank" rel="noopener" style="color:#15803d;font-weight:700;">${location.origin}/nonnonya</a>`;
+          shortWrap.dataset.renderedShop = "C007";
+        }
         shortWrap.style.display = "block";
       } else {
         shortWrap.style.display = "none";
@@ -206,28 +213,24 @@
   });
 
   function boot() {
-    updateMyWebAppCard();
-    bindPostForm();
-    injectLinksIntoPartnerSpotCards();
-    const syncPosts = () => {
+    const syncAll = () => {
+      updateMyWebAppCard();
+      bindPostForm();
+      injectLinksIntoPartnerSpotCards();
       const sid = window.partnerStore?.currentShopId || String(document.getElementById("hero-shop-id")?.textContent || "").trim();
       if (sid && sid !== "---" && sid !== loadedPostsShopId) {
         loadedPostsShopId = sid;
         loadMyStorePosts(sid);
       }
     };
-    syncPosts();
-    const obs = new MutationObserver(() => {
-      updateMyWebAppCard();
-      bindPostForm();
-      syncPosts();
-      injectLinksIntoPartnerSpotCards();
+    syncAll();
+    // MutationObserver による自己書き換え無限ループを防ぐため、軽い定期同期＋クリック後同期のみ使用
+    setInterval(syncAll, 2000);
+    document.addEventListener("click", (e) => {
+      if (e.target.closest(".nav-item, .tab-btn, #select-active-partner-shop")) {
+        setTimeout(syncAll, 250);
+      }
     });
-    obs.observe(document.body, { childList: true, subtree: true });
-    setInterval(() => {
-      updateMyWebAppCard();
-      syncPosts();
-    }, 1500);
   }
 
   if (document.readyState === "loading") {
