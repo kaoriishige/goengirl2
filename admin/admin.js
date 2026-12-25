@@ -4180,33 +4180,47 @@ function renderAdminPartnerRequests() {
     if (c && c.id) companyMap.set(String(c.id), c);
   });
 
+  // 同一店舗・同一企画の重複判定キー（Netlify Blobs の正データとローカル残骸を確実に1本へ統合）
+  const buildReqDedupKey = (shopId, req) => {
+    const sid = String(shopId || req?.store_id || "").trim();
+    if (!sid || !req) return "";
+    const txt = String(req.video_wish || req.desc || req.description || "");
+    const m = txt.match(/【年間企画\s*(\d{4})年(\d{1,2})月\s*第(\d+)本/);
+    if (m) return `${sid}|plan:${m[1]}-${m[2]}-${m[3]}`;
+    const th = String(req.theme || "").trim();
+    if (th && th !== "自店の魅力PR動画制作") return `${sid}|theme:${th}`;
+    return "";
+  };
+
+  // 1. Netlify Blobs (partner-requests) を最優先の正データとして登録
   let allRequests = [];
+  const seenKeys = new Set();
+  const seenIds = new Set();
+  const seenDedupKeys = new Set();
+  const pushUniqueReq = (item) => {
+    if (!item || !item.req || !item.req.id) return;
+    const k = item.shopId + "/" + item.req.id;
+    const dk = buildReqDedupKey(item.shopId, item.req);
+    if (seenKeys.has(k) || seenIds.has(item.req.id)) return;
+    if (dk && seenDedupKeys.has(dk)) return;
+    seenKeys.add(k);
+    seenIds.add(item.req.id);
+    if (dk) seenDedupKeys.add(dk);
+    allRequests.push(item);
+  };
+
+  cloudBlobPartnerRequests.forEach(item => pushUniqueReq(item));
+  cloudProductionRequests.forEach(item => pushUniqueReq({ ...item, cloud: true }));
   Object.keys(db).forEach(shopId => {
     const shop = db[shopId];
     (shop.requests || []).forEach((req, reqIndex) => {
-      allRequests.push({
+      pushUniqueReq({
         shopId,
         shopName: shop.info?.name || shopId,
         req,
         reqIndex
       });
     });
-  });
-
-  const cloudKeys = new Set(cloudProductionRequests.map(item => item.shopId + "/" + item.req.id));
-  allRequests = allRequests.filter(item => !cloudKeys.has(item.shopId + "/" + item.req.id));
-  allRequests.push(...cloudProductionRequests.map(item => ({ ...item, cloud: true })));
-
-  // Netlify Blobs (partner-requests) に届いている依頼も統合（IDおよび同時刻重複を排除）
-  const existingKeys = new Set(allRequests.map(item => item.shopId + "/" + item.req.id));
-  const existingIds = new Set(allRequests.map(item => item.req.id));
-  cloudBlobPartnerRequests.forEach(item => {
-    const k = item.shopId + "/" + item.req.id;
-    if (!existingKeys.has(k) && !existingIds.has(item.req.id)) {
-      existingKeys.add(k);
-      existingIds.add(item.req.id);
-      allRequests.push(item);
-    }
   });
 
   // 店舗マスタ住所から都道府県・市町村を補完

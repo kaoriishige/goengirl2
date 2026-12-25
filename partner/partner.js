@@ -1046,6 +1046,14 @@ function setupForms() {
             }),
           });
           if (res.ok) {
+            const resData = await res.json().catch(() => ({}));
+            if (resData?.request?.id) {
+              newRequest.id = resData.request.id;
+            }
+            if (Array.isArray(resData?.request?.images) && resData.request.images.length > 0) {
+              newRequest.images = resData.request.images;
+            }
+            newRequest.merged = Boolean(resData?.merged);
             newRequest.cloudReceived = true;
           } else {
             const errData = await res.json().catch(() => ({}));
@@ -1071,7 +1079,25 @@ function setupForms() {
         delete formRequest.dataset.savingRequest;
       }
       if (!shop.requests) shop.requests = [];
-      shop.requests.push(newRequest);
+      const extractLocalPlanKey = (r) => {
+        const txt = String(r?.video_wish || r?.description || "");
+        const m = txt.match(/【年間企画\s*(\d{4})年(\d{1,2})月\s*第(\d+)本/);
+        if (m) return `plan:${m[1]}-${m[2]}-${m[3]}`;
+        const th = String(r?.theme || "").trim();
+        return th && th !== "自店の魅力PR動画制作" ? `theme:${th}` : "";
+      };
+      const newLocalKey = extractLocalPlanKey(newRequest);
+      const existingLocalIdx = shop.requests.findIndex(
+        (r) =>
+          r &&
+          (r.id === newRequest.id ||
+            (newLocalKey && extractLocalPlanKey(r) === newLocalKey))
+      );
+      if (existingLocalIdx >= 0) {
+        shop.requests[existingLocalIdx] = { ...shop.requests[existingLocalIdx], ...newRequest };
+      } else {
+        shop.requests.push(newRequest);
+      }
       partnerStore.save(partnerStore.data);
 
       if (window.videoStore) {
