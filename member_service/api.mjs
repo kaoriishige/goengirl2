@@ -45,10 +45,31 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     const city=cities.get(input.municipalityCode);
     if(!nickname||[...nickname].length>24||/[\u0000-\u001f\u007f]/u.test(nickname))fail("ニックネームは1〜24文字で入力してください。");
     if(!city||city.prefecture!==input.prefecture)fail("都道府県と市町村を選択してください。");
+    let birthMonth=null,birthDay=null;
+    if(input.birthMonth!==undefined||input.birthDay!==undefined){
+     const bm=Number(input.birthMonth),bd=Number(input.birthDay);
+     const maxDays=[0,31,29,31,30,31,30,31,31,30,31,30,31];
+     if(!Number.isInteger(bm)||bm<1||bm>12||!Number.isInteger(bd)||bd<1||bd>maxDays[bm]){
+      fail("誕生日の月と日を正しく選択してください。");
+     }
+     birthMonth=bm;
+     birthDay=bd;
+    }
     return json(await repo.atomic(key, state=>{
      const memberId=state.memberId||formatMemberId(uid);
      state.memberId=memberId;
-     state.profile={memberId,nickname,prefecture:city.prefecture,municipality:city.name,municipalityCode:city.code,registeredAt:state.profile?.registeredAt||now,updatedAt:now};
+     const nextBirthMonth=birthMonth??state.profile?.birthMonth??null;
+     const nextBirthDay=birthDay??state.profile?.birthDay??null;
+     state.profile={
+      memberId,
+      nickname,
+      prefecture:city.prefecture,
+      municipality:city.name,
+      municipalityCode:city.code,
+      ...(nextBirthMonth&&nextBirthDay?{birthMonth:nextBirthMonth,birthDay:nextBirthDay}:{}),
+      registeredAt:state.profile?.registeredAt||now,
+      updatedAt:now
+     };
      return publicState(state,now,uid);
     }));
    }

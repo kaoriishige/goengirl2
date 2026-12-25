@@ -1,0 +1,285 @@
+/**
+ * 縁musubi デジタル会員証モジュール（トップページ最上部）
+ * (member/goen-card.mjs)
+ *
+ * 機能：
+ * - 背景色の選択（7色グラデーション・localStorage保存）
+ * - ご縁ロゴ（img/goen-card-watermark.png）を背景で浮かび上がらせる透かし演出
+ * - 会員画像：スマホの写真から取り込み（軽量圧縮保存） OR ご縁ガールキャラクターから選択
+ * - 会員ID・ニックネーム・誕生日（月/日）・登録地域・会員ランクを表示
+ */
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "goen_musubi_digital_card_v1";
+
+  const CARD_THEMES = [
+    { id: "purple", label: "パープル", swatch: "#b84ad8", bg: "linear-gradient(135deg, #c85ce2 0%, #9b30c7 52%, #7c22ad 100%)", border: "#e9b3ff" },
+    { id: "sakura", label: "さくらピンク", swatch: "#ec4899", bg: "linear-gradient(135deg, #f472b6 0%, #db2777 55%, #be185d 100%)", border: "#fbcfe8" },
+    { id: "sky", label: "スカイブルー", swatch: "#0284c7", bg: "linear-gradient(135deg, #38bdf8 0%, #0284c7 52%, #1d4ed8 100%)", border: "#bae6fd" },
+    { id: "emerald", label: "エメラルド", swatch: "#10b981", bg: "linear-gradient(135deg, #34d399 0%, #059669 55%, #047857 100%)", border: "#a7f3d0" },
+    { id: "gold", label: "ゴールド", swatch: "#d97706", bg: "linear-gradient(135deg, #f59e0b 0%, #d97706 55%, #b45309 100%)", border: "#fde68a" },
+    { id: "crimson", label: "えんじ", swatch: "#dc2626", bg: "linear-gradient(135deg, #ef4444 0%, #b91c1c 55%, #7f1d1d 100%)", border: "#fecaca" },
+    { id: "noir", label: "プレミアム黒", swatch: "#1e293b", bg: "linear-gradient(135deg, #334155 0%, #0f172a 60%, #020617 100%)", border: "#94a3b8" }
+  ];
+
+  const GOEN_CHARACTERS = [
+    { id: "en-yui", name: "縁 ゆい", sub: "特別キャラクター", img: "../assets/en-yui.webp", fallback: "../assets/en-yui.png" },
+    { id: "otawara-chika", name: "大俵ちか", sub: "大田原市", img: "img/main-otawara-chika.png", fallback: "" },
+    { id: "karino-milk", name: "狩野みるく", sub: "那須塩原市", img: "../assets/production_characters/karino_milk_gray_suit_v1.png", fallback: "../assets/karino-milk.png" },
+    { id: "nasuno-tsutsuji", name: "那須乃つつじ", sub: "那須町", img: "../assets/nasuno-tsutsuji.png", fallback: "" },
+    { id: "moo-chan", name: "むーちゃん", sub: "那須塩原市", img: "../assets/touch/milk-moo.webp", fallback: "" }
+  ];
+
+  let memberCtx = { state: null, currentUser: null, policy: null, memberId: null, openEdit: null };
+  let charPickerOpen = false;
+  let customizeOpen = false;
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch (_) {}
+    return { themeId: "purple", avatarMode: "character", charId: "en-yui", photoDataUrl: "" };
+  }
+
+  function savePrefs(patch) {
+    const next = { ...loadPrefs(), ...patch };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch (_) {}
+    return next;
+  }
+
+  async function compressUploadedImage(file) {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const maxDim = 480;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      return canvas.toDataURL("image/jpeg", 0.82);
+    } finally {
+      bitmap.close();
+    }
+  }
+
+  function resolveAvatar(prefs) {
+    if (prefs.avatarMode === "photo" && prefs.photoDataUrl) {
+      return { src: prefs.photoDataUrl, fallback: "", alt: "会員写真", isPhoto: true };
+    }
+    const ch = GOEN_CHARACTERS.find((c) => c.id === prefs.charId) || GOEN_CHARACTERS[0];
+    return { src: ch.img, fallback: ch.fallback || "", alt: ch.name, isPhoto: false };
+  }
+
+  function render() {
+    const root = document.getElementById("member-digital-card-root");
+    if (!root) return;
+
+    const prefs = loadPrefs();
+    const theme = CARD_THEMES.find((t) => t.id === prefs.themeId) || CARD_THEMES[0];
+    const avatar = resolveAvatar(prefs);
+
+    const profile = memberCtx.state?.profile || null;
+    const memberId = memberCtx.memberId || profile?.memberId || memberCtx.state?.memberId || "";
+    const nickname = (profile?.nickname || memberCtx.currentUser?.displayName || "").trim();
+    const prefName = profile?.prefecture || "";
+    const muniName = profile?.municipality || "";
+    const locationText = [prefName, muniName].filter(Boolean).join(" ");
+    const birthMonth = Number(profile?.birthMonth || 0);
+    const birthDay = Number(profile?.birthDay || 0);
+    const hasBirthday = birthMonth >= 1 && birthMonth <= 12 && birthDay >= 1 && birthDay <= 31;
+    const planLabel = memberCtx.policy?.name || (memberCtx.currentUser ? "無料会員" : "ゲスト");
+
+    const avatarImgHtml = avatar.isPhoto
+      ? `<img src="${esc(avatar.src)}" alt="${esc(avatar.alt)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
+      : `<img src="${esc(avatar.src)}" alt="${esc(avatar.alt)}" ${avatar.fallback ? `onerror="this.onerror=null;this.src='${esc(avatar.fallback)}';"` : ""} style="width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;background:rgba(255,255,255,0.92);">`;
+
+    const colorSwatchesHtml = CARD_THEMES.map((t) => {
+      const selected = t.id === theme.id;
+      return `
+        <button type="button" data-card-theme="${esc(t.id)}" title="${esc(t.label)}" aria-label="背景色：${esc(t.label)}"
+          style="width:30px;height:30px;border-radius:999px;background:${t.bg};border:${selected ? "3px solid #0f172a" : "2px solid #ffffff"};box-shadow:${selected ? "0 0 0 2px #f59e0b" : "0 2px 6px rgba(15,23,42,0.2)"};cursor:pointer;padding:0;flex-shrink:0;">
+        </button>
+      `;
+    }).join("");
+
+    const charPickerHtml = charPickerOpen ? `
+      <div style="margin-top:10px;padding:10px;border-radius:14px;background:#ffffff;border:1.5px solid #fbcfe8;box-shadow:0 4px 14px rgba(15,23,42,0.08);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <strong style="font-size:12.5px;color:#831843;">🎀 ご縁ガールキャラクターから選ぶ</strong>
+          <button type="button" data-toggle-char-picker style="border:none;background:#f1f5f9;color:#475569;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;cursor:pointer;">閉じる</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px;">
+          ${GOEN_CHARACTERS.map((c) => {
+            const isSel = prefs.avatarMode !== "photo" && prefs.charId === c.id;
+            return `
+              <button type="button" data-pick-char="${esc(c.id)}"
+                style="padding:6px 4px;border-radius:12px;border:2px solid ${isSel ? "#db2777" : "#e2e8f0"};background:${isSel ? "#fdf2f8" : "#ffffff"};cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;">
+                <img src="${esc(c.img)}" alt="${esc(c.name)}" ${c.fallback ? `onerror="this.onerror=null;this.src='${esc(c.fallback)}';"` : ""}
+                  style="width:100%;height:74px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;">
+                <strong style="font-size:11px;color:#0f172a;line-height:1.2;">${esc(c.name)}</strong>
+                <span style="font-size:9.5px;color:#64748b;">${esc(c.sub)}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    ` : "";
+
+    root.innerHTML = `
+      <div style="position:relative;border-radius:20px;background:${theme.bg};border:1.5px solid ${theme.border};padding:16px 16px 18px;color:#ffffff;box-shadow:0 12px 28px rgba(15,23,42,0.22);overflow:hidden;">
+        <!-- 背景に浮かび上がるご縁ロゴ透かし（ウォーターマーク） -->
+        <img src="img/goen-card-watermark.png" alt="" aria-hidden="true"
+          style="position:absolute;right:-24px;bottom:-18px;width:270px;max-width:74%;height:auto;opacity:0.24;pointer-events:none;user-select:none;filter:drop-shadow(0 2px 6px rgba(255,255,255,0.25));">
+        <!-- 光沢アクセント -->
+        <div style="position:absolute;top:-50px;left:-40px;width:190px;height:190px;border-radius:999px;background:radial-gradient(circle,rgba(255,255,255,0.24) 0%,rgba(255,255,255,0) 70%);pointer-events:none;"></div>
+
+        <!-- カード上部ヘッダー -->
+        <div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:9px;margin-bottom:13px;border-bottom:1px solid rgba(255,255,255,0.52);">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:15px;">🌸</span>
+            <strong style="font-size:15.5px;font-weight:900;letter-spacing:0.06em;text-shadow:0 1px 3px rgba(0,0,0,0.22);">縁musubi 会員証</strong>
+          </div>
+          <span style="font-size:10.5px;font-weight:800;background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.48);color:#ffffff;padding:2px 9px;border-radius:999px;backdrop-filter:blur(4px);">
+            ${esc(planLabel)}
+          </span>
+        </div>
+
+        <!-- カード本体（左：会員画像 / 右：会員情報） -->
+        <div style="position:relative;z-index:2;display:flex;gap:14px;align-items:center;">
+          <!-- 左：会員画像枠 -->
+          <div style="width:106px;height:136px;border-radius:10px;overflow:hidden;border:2.5px solid rgba(255,255,255,0.92);background:#ffffff;box-shadow:0 6px 14px rgba(0,0,0,0.24);flex-shrink:0;">
+            ${avatarImgHtml}
+          </div>
+
+          <!-- 右：会員番号・ニックネーム・誕生日・地域 -->
+          <div style="min-width:0;flex:1;text-shadow:0 1px 3px rgba(0,0,0,0.26);">
+            <div style="font-size:12.5px;font-weight:800;letter-spacing:0.06em;opacity:0.95;margin-bottom:4px;word-break:break-all;">
+              No. ${esc(memberId || "未発行")}
+            </div>
+            <div style="font-size:21px;font-weight:900;line-height:1.25;margin-bottom:8px;word-break:break-word;">
+              ${nickname ? `${esc(nickname)} <span style="font-size:14px;font-weight:700;">様</span>` : "ご縁の仲間 <span style='font-size:14px;font-weight:700;'>様</span>"}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;">
+              <div>
+                ${hasBirthday
+                  ? `🎂 誕生日：${birthMonth}月${birthDay}日 <span style="font-size:10px;background:rgba(255,255,255,0.24);padding:1px 6px;border-radius:999px;margin-left:4px;">🎁特典対象</span>`
+                  : `<button type="button" data-open-profile-edit style="border:1px solid rgba(255,255,255,0.7);background:rgba(255,255,255,0.2);color:#ffffff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;cursor:pointer;">🎂 誕生日を登録（🎁プレゼントあり）</button>`}
+              </div>
+              ${locationText ? `<div style="opacity:0.95;">📍 ${esc(locationText)}</div>` : ""}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 会員証カスタマイズ操作パネル -->
+      <div style="margin-top:10px;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:16px;padding:11px 12px;box-shadow:0 3px 10px rgba(15,23,42,0.05);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px;">
+          <span style="font-size:12px;font-weight:900;color:#334155;">🎨 会員証の背景色</span>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            ${colorSwatchesHtml}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;">
+          <label style="display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 8px;border-radius:10px;background:#eff6ff;border:1.5px solid #93c5fd;color:#1d4ed8;font-size:12px;font-weight:800;cursor:pointer;text-align:center;">
+            <span>📱</span>
+            <span>スマホ画像から選ぶ</span>
+            <input type="file" accept="image/*" data-card-photo-input style="display:none;">
+          </label>
+          <button type="button" data-toggle-char-picker
+            style="display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 8px;border-radius:10px;background:#fdf2f8;border:1.5px solid #f9a8d4;color:#be185d;font-size:12px;font-weight:800;cursor:pointer;">
+            <span>🎀</span>
+            <span>ご縁ガールから選ぶ</span>
+          </button>
+        </div>
+        ${memberCtx.currentUser ? `
+          <button type="button" data-open-profile-edit
+            style="margin-top:8px;width:100%;padding:7px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:11.5px;font-weight:800;cursor:pointer;">
+            ✏️ ニックネーム・誕生日・地域を変更する
+          </button>
+        ` : ""}
+        ${charPickerHtml}
+      </div>
+    `;
+
+    root.querySelectorAll("[data-card-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        savePrefs({ themeId: btn.getAttribute("data-card-theme") || "purple" });
+        render();
+      });
+    });
+
+    const photoInput = root.querySelector("[data-card-photo-input]");
+    if (photoInput) {
+      photoInput.addEventListener("change", async () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressUploadedImage(file);
+          savePrefs({ avatarMode: "photo", photoDataUrl: dataUrl });
+          charPickerOpen = false;
+          render();
+        } catch (err) {
+          alert("画像の読み込みに失敗しました。別の画像でお試しください。");
+        }
+      });
+    }
+
+    root.querySelectorAll("[data-toggle-char-picker]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        charPickerOpen = !charPickerOpen;
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-pick-char]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        savePrefs({ avatarMode: "character", charId: btn.getAttribute("data-pick-char") || "en-yui" });
+        charPickerOpen = false;
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-open-profile-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (typeof memberCtx.openEdit === "function") {
+          memberCtx.openEdit();
+        } else {
+          const editBtn = document.getElementById("profile-edit");
+          if (editBtn) editBtn.click();
+        }
+      });
+    });
+  }
+
+  window.addEventListener("goen:member-state", (ev) => {
+    memberCtx = { ...memberCtx, ...(ev.detail || {}) };
+    render();
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", render);
+  } else {
+    render();
+  }
+})();

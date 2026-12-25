@@ -170,6 +170,7 @@ function renderState(){
  $("#login").textContent=currentUser?"ログアウト":"LINEで無料登録・ログイン";
  $("#talk-upgrade").hidden=!state||state.talk.remaining>0;
  renderPlans();renderCommunityGate();
+ try{window.dispatchEvent(new CustomEvent("goen:member-state",{detail:{state,currentUser,policy,memberId,openEdit:()=>openRegistration(authGeneration)}}));}catch{}
  if(currentView==="fortune")initFortuneView();
 }
 function renderTiles(){const box=$("#content-buttons");for(const [id,name,icon,tagline,status,color]of CONTENTS){const a=el("a",undefined,{href:"#"+id,class:"content-button","data-content":id});a.style.setProperty("--tile-color",color);a.append(el("span",status,{class:"tile-status"}),el("span",icon,{class:"tile-icon","aria-hidden":"true"}),el("strong",name),el("small",tagline));box.append(a);}}
@@ -2443,9 +2444,36 @@ const registration = $("#registration-dialog");
 const registrationForm = $("#registration-form");
 const prefecturePicker = $("#registration-prefecture");
 const cityPicker = $("#registration-city");
+const birthMonthPicker = $("#registration-birth-month");
+const birthDayPicker = $("#registration-birth-day");
 const registrationStatus = $("#registration-status");
 const registrationSave = $("#registration-save");
 let registrationCities;
+
+function initBirthDatePickers(){
+ if(!birthMonthPicker||!birthDayPicker)return;
+ if(birthMonthPicker.options.length<=1){
+  birthMonthPicker.replaceChildren(
+   registrationOption("月を選択",""),
+   ...Array.from({length:12},(_,i)=>registrationOption(`${i+1}月`,String(i+1)))
+  );
+ }
+ fillBirthDays();
+}
+function fillBirthDays(){
+ if(!birthMonthPicker||!birthDayPicker)return;
+ const m=Number(birthMonthPicker.value)||0;
+ const maxMap=[0,31,29,31,30,31,30,31,31,30,31,30,31];
+ const maxDay=m>=1&&m<=12?maxMap[m]:31;
+ const prev=birthDayPicker.value;
+ birthDayPicker.replaceChildren(
+  registrationOption("日を選択",""),
+  ...Array.from({length:maxDay},(_,i)=>registrationOption(`${i+1}日`,String(i+1)))
+ );
+ if(prev&&Number(prev)<=maxDay)birthDayPicker.value=prev;
+}
+if(birthMonthPicker)birthMonthPicker.onchange=fillBirthDays;
+initBirthDatePickers();
 
 function userNeedsRegistration(data) {
  const forceReg = new URLSearchParams(location.search).get("register") === "1";
@@ -2483,6 +2511,12 @@ async function openRegistration(generation){
    fillRegistrationCities();
   }
   if(state?.profile?.nickname&&!$("#registration-nickname").value)$("#registration-nickname").value=state.profile.nickname;
+  initBirthDatePickers();
+  if(state?.profile?.birthMonth&&birthMonthPicker&&!birthMonthPicker.value){
+   birthMonthPicker.value=String(state.profile.birthMonth);
+   fillBirthDays();
+   if(state?.profile?.birthDay&&birthDayPicker)birthDayPicker.value=String(state.profile.birthDay);
+  }
   if(state?.profile?.prefecture&&!prefecturePicker.value){
    prefecturePicker.value=state.profile.prefecture;
    fillRegistrationCities();
@@ -2500,8 +2534,17 @@ async function openRegistration(generation){
   if(!currentUser){
    throw Error("先に公式LINE（/touch/）から無料登録手続きを行ってください。");
   }
+  const birthMonth=Number(birthMonthPicker?.value||0);
+  const birthDay=Number(birthDayPicker?.value||0);
+  if(!birthMonth||!birthDay){
+   throw Error("誕生日の月と日を選択してください（誕生日プレゼントのお届けに必要です）。");
+  }
   const result=await request("/profile",{method:"POST",body:{
-   nickname:$("#registration-nickname").value,prefecture:prefecturePicker.value,municipalityCode:cityPicker.value,
+   nickname:$("#registration-nickname").value,
+   birthMonth,
+   birthDay,
+   prefecture:prefecturePicker.value,
+   municipalityCode:cityPicker.value,
   }});
   try{localStorage.setItem("goen_member_registered","1");}catch{}
   document.documentElement.classList.remove("registration-first");

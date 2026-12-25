@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T04:01:02.800Z",
+  "updatedAt": "2026-12-25T07:31:42.309Z",
   "note": "Scoped lock update: member",
   "protectedDirs": [
     "spot",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 282,
+  "fileCount": 284,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -196,15 +196,17 @@
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
     "lp/index.html": "3f3ba404cf20804bd969188e03d1b16beb86112a229eb42bb47055c4ba721ebd",
     "member/app.css": "f1317302d335bcc9247eed153735fe234813fabfba9ab0486f2e758dfacae675",
-    "member/app.mjs": "521d87f06935b0222434fd46bdc3c1ce0cc146c2224a3acf3be08cd98e2c8a95",
+    "member/app.mjs": "42425cca6ca63fe340e50cfe2b587c8b21d3f01ea235e4138632c958d5729e79",
+    "member/goen-card.mjs": "432d18dd0105f05287cca4775166ff1c50e4f188edb0566f0e10234d406cfc47",
     "member/goen-photo.mjs": "6d47dfc549cc13586ec921389882d2b29124ae592fe7eaad76b062c170dd0639",
     "member/goen-prefectures.mjs": "09e178e01e90a4090c4ca44ca053bd2baf8305614f85eefd622729322eb4f66f",
     "member/goen-stamps.mjs": "7882a0225d12c6a0123fc3c12ac3b34040ca887c5a3f2e9fea5205b967bf44bb",
     "member/hiroba-guide.html": "b1781a39328393e19d41837d7761cfaa06d18aedd5d7443701a5a01372a9fdfc",
     "member/hiroba.js": "b2734ed09512265869baa4cf4e0cc6236b0d33da68586c5d923d7757540c8b3e",
+    "member/img/goen-card-watermark.png": "6d19d7ee592c4fd144fcf1c5ff3c208dc0e93498ea4b4a4b58f57233e7d22b66",
     "member/img/main-otawara-chika.png": "f8b0c9b64d4450203f31a4d7917d1b375c422f07726dbc7f7d3f63aa0a711353",
     "member/index.backup.html": "9383691bd4d5329ba1dcb25798007c425fb1577d38c4441e604f66887b5af588",
-    "member/index.html": "ff84fc5fdb62728f23affeaa86cc657088d89efd6df7212509c76ea60d6d93b8",
+    "member/index.html": "6f953681949b25bdab33ec20aea93f66c47320810ad6e070dd5d85637402d118",
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",

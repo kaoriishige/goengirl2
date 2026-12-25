@@ -105,3 +105,13 @@ test("/api/line-login/start and /api/line-login/enter redirect with member_id at
  assert.equal(claims.goen_line_member,true);
  assert.match(claims.sub,/^line_/);
 });
+
+test("profile registration saves valid birthMonth/birthDay and rejects invalid dates",async()=>{
+ const {api}=setup();
+ const bad=await call(api,"/profile",{method:"POST",body:{nickname:"誕生日テスト",birthMonth:2,birthDay:30,prefecture:"栃木県",municipalityCode:"09213"}});
+ assert.equal(bad.status,400);
+ const ok=await call(api,"/profile",{method:"POST",body:{nickname:"誕生日テスト",birthMonth:8,birthDay:22,prefecture:"栃木県",municipalityCode:"09213"}});
+ assert.equal(ok.status,200);
+ assert.equal(ok.data.profile.birthMonth,8);
+ assert.equal(ok.data.profile.birthDay,22);
+});
