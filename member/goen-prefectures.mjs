@@ -319,7 +319,36 @@
       }).join("");
     }
 
+    const masterBannerHtml = `
+      <div id="member-goen-master-card" style="margin-bottom:16px;border-radius:18px;border:2px solid #b91c1c;background:linear-gradient(135deg,#fff5f5 0%,#ffffff 52%,#fffbeb 100%);padding:14px 12px;box-shadow:0 6px 20px rgba(185,28,28,0.12);overflow:hidden;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;background:linear-gradient(135deg,#991b1b 0%,#dc2626 100%);color:#ffffff;padding:3px 10px;border-radius:999px;letter-spacing:0.03em;">
+            👑 ご縁ガール トップ
+          </span>
+          <span style="font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;padding:2px 9px;border-radius:999px;">
+            全国のご縁を束ねる公式マスター
+          </span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;">
+          <picture style="flex-shrink:0;display:block;">
+            <source srcset="../assets/en-yui.webp" type="image/webp">
+            <img src="../assets/en-yui.png" alt="ご縁ガールマスター 縁ゆい" fetchpriority="high" decoding="async"
+              style="width:124px;height:192px;object-fit:contain;display:block;filter:drop-shadow(0 6px 12px rgba(127,29,29,0.18));">
+          </picture>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11px;font-weight:800;color:#b91c1c;letter-spacing:0.06em;">ご縁ガールマスター</div>
+            <div style="font-size:11px;color:#64748b;font-weight:700;margin-top:2px;">えにし ゆい</div>
+            <strong style="display:block;font-size:22px;font-weight:900;color:#0f172a;line-height:1.2;margin:2px 0 6px;">縁 ゆい</strong>
+            <p style="margin:0;font-size:12px;color:#334155;line-height:1.6;">
+              全国の地域ご縁ガールたちを束ねるトップキャラクター。地域のお店・寺社・観光スポットとお客様をつなぎ、日本全国へ温かいご縁を広げます。
+            </p>
+          </div>
+        </div>
+      </div>
+    `;
+
     root.innerHTML = `
+      ${masterBannerHtml}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
         <div style="display:flex;align-items:center;gap:7px;">
           <span style="font-size:20px;">🌸</span>

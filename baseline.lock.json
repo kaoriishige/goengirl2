@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:34:46.555Z",
-  "note": "Scoped lock update: admin",
+  "updatedAt": "2026-12-25T03:45:00.358Z",
+  "note": "Scoped lock update: member",
   "protectedDirs": [
     "spot",
     "lp",
@@ -198,7 +198,7 @@
     "member/app.css": "f1317302d335bcc9247eed153735fe234813fabfba9ab0486f2e758dfacae675",
     "member/app.mjs": "521d87f06935b0222434fd46bdc3c1ce0cc146c2224a3acf3be08cd98e2c8a95",
     "member/goen-photo.mjs": "6d47dfc549cc13586ec921389882d2b29124ae592fe7eaad76b062c170dd0639",
-    "member/goen-prefectures.mjs": "0f543e60c13a8f76123db35b01ce0566fd1fe0a15bb4907400c0d42de9c3b96b",
+    "member/goen-prefectures.mjs": "760117565a8ee439e69d1996d847371338edf45c93d1374efdacd4e8b18eac5e",
     "member/goen-stamps.mjs": "7882a0225d12c6a0123fc3c12ac3b34040ca887c5a3f2e9fea5205b967bf44bb",
     "member/hiroba-guide.html": "b1781a39328393e19d41837d7761cfaa06d18aedd5d7443701a5a01372a9fdfc",
     "member/hiroba.js": "b2734ed09512265869baa4cf4e0cc6236b0d33da68586c5d923d7757540c8b3e",
