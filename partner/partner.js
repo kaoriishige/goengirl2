@@ -1017,14 +1017,10 @@ function setupForms() {
       try {
         const firebaseUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth().currentUser;
         const partnerToken = localStorage.getItem("goen_partner_auth_token_v1") || shop?.info?.token || "";
-        if (firebaseUser && !isNeighborMode) {
-          await saveCloudProductionRequest(partnerStore.currentShopId, newRequest);
-          for (const photo of requestPhotos) await saveCloudProductionPhoto(partnerStore.currentShopId, newRequest.id, photo);
-          delete formRequest.dataset.cloudRequestId;
-          newRequest.cloudReceived = true;
-        }
+        let lastCloudError = null;
+
+        // 1. 本命の運営サーバー（partner-requests / Netlify Blobs：画像同梱・同一企画自動合体）へ最優先で送信
         if (partnerToken) {
-          // 選択されたスロット画像（最大6枚）を軽量JPEG圧縮して運営サーバーへ確実に同梱送信する
           const photoDataBySlot = new Map();
           for (const photo of requestPhotos) {
             try {
@@ -1051,12 +1047,21 @@ function setupForms() {
           });
           if (res.ok) {
             newRequest.cloudReceived = true;
-          } else if (!newRequest.cloudReceived) {
+          } else {
             const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || `運営サーバーへの送信に失敗しました (HTTP ${res.status})`);
+            lastCloudError = new Error(errData.error || `運営サーバーへの送信に失敗しました (HTTP ${res.status})`);
           }
-        } else if (!newRequest.cloudReceived) {
-          throw new Error("店舗認証トークンが確認できませんでした。専用ログインURLから開き直してから再送信してください。");
+        }
+
+        // 2. Firebaseログイン時は補助経路（goen-map API）にも同期（本命が成功済みなら補助経路の失敗で止めない）
+        if (firebaseUser && !isNeighborMode && !newRequest.cloudReceived) {
+          await saveCloudProductionRequest(partnerStore.currentShopId, newRequest);
+          for (const photo of requestPhotos) await saveCloudProductionPhoto(partnerStore.currentShopId, newRequest.id, photo);
+          newRequest.cloudReceived = true;
+        }
+
+        if (!newRequest.cloudReceived) {
+          throw lastCloudError || new Error("店舗認証トークンが確認できませんでした。専用ログインURLから開き直してから再送信してください。");
         }
         delete formRequest.dataset.cloudRequestId;
       } catch (error) {

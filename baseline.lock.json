@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T08:30:21.571Z",
-  "note": "Scoped lock update: partner,netlify/functions",
+  "updatedAt": "2026-12-25T23:37:01.240Z",
+  "note": "Scoped lock update: partner",
   "protectedDirs": [
     "spot",
     "lp",
@@ -281,7 +281,7 @@
     "partner/js/partner_webapp_url.js": "43cf62cb627c813701f5ea27033e281aca84b2061809b018890c2bd7bfa4c83f",
     "partner/login.html": "ede1f577d595ccb9880da8325131f6028b2e27cadcd5ad0312e8b7f6f1c2b8c8",
     "partner/partner.css": "4e878351ccf6e2af9bcf13c555b6a055d0ad5905d8b1b13aba6b3d1ccf30ac14",
-    "partner/partner.js": "22f8e1aeb5356108026391b2f33481387deff23040a603df1534b0867559a000",
+    "partner/partner.js": "bb038f7e24855cc710cf735f1f3680e10ffd8af9f5b1440fa3fe8091fd942d02",
     "spot/img/machiaruki-map-your-store.png": "a95e0efe81695e7a2271a59ac09159601e273252cc5d64a046cf242485102ce0",
     "spot/img/supporter-komarusan.jpg": "b482bb03e187343a54196e69ea97b6f31a0f4f52bfd1ce970557aab97cfdf46f",
     "spot/img/supporter-koufukuji.jpg": "b9142caee9065fe9867af1a246749eb20171413cd302f0e1e4f27f1a87c22e63",
