@@ -4114,6 +4114,57 @@ window.toggleBlobPartnerRequestStatus = async function(button) {
   }
 };
 
+// 年間企画や動画依頼の長文を「1本ごとの項目（年月・第何本・タイトル・戦略枠・40秒構成・セリフ・テロップ等）」へ自動分解
+function parsePartnerRequestStructured(req) {
+  const rawTheme = String(req?.themeTitle || req?.theme || "").trim();
+  const rawWish = String(req?.video_wish || "").trim();
+  const rawDesc = String(req?.desc || req?.description || "").trim();
+  // desc と video_wish が同一（または包含）の場合は重複させない
+  const primaryText = rawWish || rawDesc;
+  const secondaryText = (rawDesc && rawWish && rawDesc !== rawWish && !rawDesc.includes(rawWish.slice(0, 40))) ? rawDesc : "";
+
+  const planMatch = primaryText.match(/【年間企画\s*([^】]+)】/);
+  const planBadge = planMatch ? planMatch[1].trim() : "";
+  const monthMatch = planBadge.match(/(\d{4}年\d{1,2}月)/);
+  const slotMatch = planBadge.match(/(第\d+本(?:\s*[（(]#\d+[）)])?)/);
+
+  const pickField = (labelPattern) => {
+    const re = new RegExp(`(?:^|\\n)\\s*(?:${labelPattern})\\s*[:：]\\s*([\\s\\S]*?)(?=\\n\\s*(?:タイトル|戦略枠|目的|40秒構成|画像1〜4[^:：]*|キャラ音声セリフ|テロップ|キャプション|ハッシュタグ|Instagram共同投稿用アカウント|【)\\s*[:：]?|$)`);
+    const m = primaryText.match(re);
+    return m ? m[1].trim() : "";
+  };
+
+  const title = pickField("タイトル") || rawTheme || "（動画タイトル未設定）";
+  const strategy = pickField("戦略枠");
+  const purpose = pickField("目的");
+  const structure = pickField("40秒構成");
+  const imageGuides = pickField("画像1〜4[^:：]*");
+  const script = pickField("キャラ音声セリフ");
+  const telop = pickField("テロップ");
+  const caption = pickField("キャプション");
+  const hashtags = pickField("ハッシュタグ");
+  const igCollab = pickField("Instagram共同投稿用アカウント");
+
+  const isStructured = Boolean(planBadge || strategy || structure || script || telop);
+  return {
+    isStructured,
+    planBadge,
+    monthLabel: monthMatch ? monthMatch[1] : "",
+    slotLabel: slotMatch ? slotMatch[1] : "",
+    title,
+    strategy,
+    purpose,
+    structure,
+    imageGuides,
+    script,
+    telop,
+    caption,
+    hashtags,
+    igCollab,
+    rawFallback: !isStructured ? [secondaryText, primaryText].filter(Boolean).join("\n") : secondaryText
+  };
+}
+
 function renderAdminPartnerRequests() {
   const tbody = document.getElementById("table-admin-partner-requests");
   const countBadge = document.getElementById("admin-partner-req-count");
@@ -4280,18 +4331,33 @@ function renderAdminPartnerRequests() {
         const bd = isSelected ? "#0284c7" : "#cbd5e1";
         return `
           <button type="button" onclick="setAdminReqFilter({query: '${escapeHtml(st.shopName).replace(/'/g, "\\'")}', status: 'all', page: 1})"
-            style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; border:1.5px solid ${bd}; background:${bg}; cursor:pointer; font-size:11.5px; color:#0f172a; font-weight:700;">
+            style="display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; border:1.5px solid ${bd}; background:${bg}; cursor:pointer; font-size:11.5px; color:#0f172a; font-weight:700;">
             <span>🏪 ${escapeHtml(st.shopName)}</span>
-            <span style="background:#e2e8f0; color:#334155; padding:1px 6px; border-radius:999px; font-size:10.5px;">全${st.total}件</span>
-            ${st.ready > 0 ? `<span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:999px; font-size:10.5px;">画像揃い ${st.ready}</span>` : ""}
-            ${st.noPhoto > 0 ? `<span style="background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:999px; font-size:10.5px;">画像不足/待ち ${st.noPhoto}</span>` : ""}
-            ${st.done > 0 ? `<span style="background:#e0e7ff; color:#3730a3; padding:1px 6px; border-radius:999px; font-size:10.5px;">納品済 ${st.done}</span>` : ""}
+            <span style="background:#0f172a; color:#fff; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800;">計 ${st.total}本分</span>
+            ${st.ready > 0 ? `<span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:999px; font-size:10.5px;">制作OK ${st.ready}本</span>` : ""}
+            ${st.noPhoto > 0 ? `<span style="background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:999px; font-size:10.5px;">画像待ち ${st.noPhoto}本</span>` : ""}
+            ${st.done > 0 ? `<span style="background:#e0e7ff; color:#3730a3; padding:1px 6px; border-radius:999px; font-size:10.5px;">納品済 ${st.done}本</span>` : ""}
           </button>
         `;
       }).join("");
-      summaryEl.innerHTML = `<span style="font-size:11.5px; font-weight:800; color:#475569; margin-right:4px;">📊 店舗別の到着状況:</span>${chips}`;
+      summaryEl.innerHTML = `<span style="font-size:11.5px; font-weight:800; color:#475569; margin-right:4px;">📊 店舗別の動画本数:</span>${chips}`;
     }
   }
+
+  // 店舗ごとの通し番号（1本目/全4本 など）を計算
+  const storeTotalMap = new Map();
+  filtered.forEach((item) => {
+    const k = item.shopId || item.shopName || "UNKNOWN";
+    storeTotalMap.set(k, (storeTotalMap.get(k) || 0) + 1);
+  });
+  const storeOrderCursor = new Map();
+  filtered.forEach((item) => {
+    const k = item.shopId || item.shopName || "UNKNOWN";
+    const idx = (storeOrderCursor.get(k) || 0) + 1;
+    storeOrderCursor.set(k, idx);
+    item._storeVideoIndex = idx;
+    item._storeVideoTotal = storeTotalMap.get(k) || 1;
+  });
 
   // 20件ごとのページング
   const pageSize = adminReqFilterState.pageSize || 20;
@@ -4303,11 +4369,11 @@ function renderAdminPartnerRequests() {
 
   if (paginationEl) {
     if (filtered.length === 0) {
-      paginationEl.innerHTML = `<span style="font-size:12px; color:#64748b;">表示対象: 0件</span>`;
+      paginationEl.innerHTML = `<span style="font-size:12px; color:#64748b;">表示対象: 0本</span>`;
     } else {
       paginationEl.innerHTML = `
         <span style="font-size:12px; color:#475569; font-weight:700;">
-          絞り込み結果 ${filtered.length}件中 ${startIdx + 1}〜${Math.min(filtered.length, startIdx + pageItems.length)}件を表示（ページ ${adminReqFilterState.page} / ${totalPages}）
+          絞り込み結果 ${filtered.length}本中 ${startIdx + 1}〜${Math.min(filtered.length, startIdx + pageItems.length)}本目を表示（ページ ${adminReqFilterState.page} / ${totalPages}）
         </span>
         <div style="display:flex; gap:6px; align-items:center;">
           <button type="button" class="btn btn-secondary btn-sm" ${adminReqFilterState.page <= 1 ? "disabled" : ""} onclick="setAdminReqFilter({page: ${adminReqFilterState.page - 1}})">← 前へ</button>
@@ -4326,49 +4392,67 @@ function renderAdminPartnerRequests() {
     return;
   }
 
-  tbody.innerHTML = pageItems.map((item, idxOnPage) => {
+  tbody.innerHTML = pageItems.map((item) => {
     const req = item.req;
-    const rowNo = startIdx + idxOnPage + 1;
+    const parsed = parsePartnerRequestStructured(req);
     const isNeighborReq = req.type === "neighbor" || req.type === "spot";
     const targetName = req.targetShop || req.target_spot || "";
     const areaText = [item.prefecture, item.municipality].filter(Boolean).join(" ");
     const typeBadge = isNeighborReq
       ? `<span style="background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:4px; font-size:11px; font-weight:800;">🤝 近隣紹介 (${escapeHtml(targetName)})</span>`
-      : `<span style="background:#fee2e2; color:#991b1b; padding:2px 7px; border-radius:4px; font-size:11px; font-weight:800;">🏢 自店体験</span>`;
+      : `<span style="background:#fee2e2; color:#991b1b; padding:2px 7px; border-radius:4px; font-size:11px; font-weight:800;">🏢 自店動画</span>`;
 
-    // 素材到着チェックバッジ（ひと目で「どこまで来ているか」を可視化）
+    // 素材到着チェックバッジ（1本ごとの状態を一目で判定）
     const imagesList = Array.isArray(req.images) && req.images.length > 0 ? req.images : [];
     const imgCount = imagesList.length;
-    const rawTheme = String(req.themeTitle || req.theme || "").trim();
-    const rawDesc = String(req.desc || req.description || "").trim();
-    const rawWish = String(req.video_wish || "").trim();
-    const hasScriptOrWish = Boolean(rawDesc || rawWish);
     const photoStatusBadge = imgCount >= 4
       ? `<span style="background:#dcfce7; color:#166534; border:1px solid #86efac; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">✅ 画像 ${imgCount}枚（制作OK）</span>`
       : imgCount > 0
         ? `<span style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">⚠️ 画像 ${imgCount}/4枚（不足）</span>`
-        : `<span style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">❌ 画像なし（未添付）</span>`;
-    const textStatusBadge = hasScriptOrWish
-      ? `<span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">📝 企画・要望あり</span>`
-      : `<span style="background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;">📝 要望なし</span>`;
+        : `<span style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">❌ 画像なし（文章のみ）</span>`;
 
-    // 長文をすっきり表示：先頭70文字プレビュー＋折りたたみで全文表示
-    const combinedText = [rawDesc, rawWish].filter(Boolean).join("\n\n");
-    const previewOneLine = (rawWish || rawDesc).replace(/\s+/g, " ").trim();
-    const shortPreview = previewOneLine.length > 75 ? previewOneLine.slice(0, 75) + "…" : previewOneLine;
-    const detailHtml = combinedText ? `
-      <div style="margin-top:6px; font-size:12px; color:#334155; line-height:1.45; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:6px 10px;">
-        <div style="color:#475569;">${escapeHtml(shortPreview)}</div>
-        ${combinedText.length > 75 ? `
-          <details style="margin-top:6px;">
-            <summary style="cursor:pointer; font-size:11.5px; font-weight:800; color:#0284c7; user-select:none;">▶ 全文・詳細を見る（${combinedText.length}文字）</summary>
-            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; white-space:pre-wrap; word-break:break-word; font-size:11.5px; color:#1e293b; line-height:1.6; max-height:260px; overflow-y:auto;">
-              ${rawDesc ? `<div style="margin-bottom:8px;"><strong style="color:#0f172a;">【企画概要】</strong>\n${escapeHtml(rawDesc)}</div>` : ""}
-              ${rawWish ? `<div style="background:#fffbeb; border:1px solid #fde68a; border-radius:5px; padding:6px 8px;"><strong style="color:#92400e;">【🎯 作り込み希望】</strong>\n${escapeHtml(rawWish)}</div>` : ""}
-            </div>
-          </details>
-        ` : ""}
-      </div>
+    // 40秒構成・テロップ・画像指示を見やすい箇条書きに整形
+    const formatSlashList = (text) =>
+      String(text || "")
+        .split(/\s*\/\s*(?=(?:\d+-\d+秒|\(\d+\)|\d+\s*[:：]))/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => `<div style="padding:3px 0; border-bottom:1px dotted #e2e8f0;">・${escapeHtml(s)}</div>`)
+        .join("");
+
+    // 折りたたみ詳細（構造化項目ごとにスッキリ整理・重複ゼロ）
+    const hasDetails = Boolean(parsed.structure || parsed.script || parsed.telop || parsed.imageGuides || parsed.caption || parsed.hashtags || parsed.rawFallback);
+    const detailBlocks = [];
+    if (parsed.structure) {
+      detailBlocks.push(`<div style="margin-bottom:8px;"><div style="font-weight:800; color:#0f172a; margin-bottom:3px;">⏱️ 40秒構成（4シーン）</div><div style="background:#fff; border:1px solid #e2e8f0; border-radius:5px; padding:6px 8px;">${formatSlashList(parsed.structure)}</div></div>`);
+    }
+    if (parsed.script) {
+      detailBlocks.push(`<div style="margin-bottom:8px;"><div style="font-weight:800; color:#0f172a; margin-bottom:3px;">🎙️ キャラ音声セリフ</div><div style="background:#fffbeb; border:1px solid #fde68a; border-radius:5px; padding:6px 8px; white-space:pre-wrap;">${escapeHtml(parsed.script)}</div></div>`);
+    }
+    if (parsed.telop) {
+      detailBlocks.push(`<div style="margin-bottom:8px;"><div style="font-weight:800; color:#0f172a; margin-bottom:3px;">💬 テロップ（1〜4）</div><div style="background:#fff; border:1px solid #e2e8f0; border-radius:5px; padding:6px 8px;">${formatSlashList(parsed.telop)}</div></div>`);
+    }
+    if (parsed.imageGuides) {
+      detailBlocks.push(`<div style="margin-bottom:8px;"><div style="font-weight:800; color:#0f172a; margin-bottom:3px;">🖼️ 画像1〜4の撮影・合成指示</div><div style="background:#fff; border:1px solid #e2e8f0; border-radius:5px; padding:6px 8px;">${formatSlashList(parsed.imageGuides)}</div></div>`);
+    }
+    if (parsed.caption || parsed.hashtags || parsed.igCollab) {
+      detailBlocks.push(`<div style="margin-bottom:4px;"><div style="font-weight:800; color:#0f172a; margin-bottom:3px;">📱 SNSキャプション・タグ</div><div style="background:#fff; border:1px solid #e2e8f0; border-radius:5px; padding:6px 8px; white-space:pre-wrap;">${escapeHtml([parsed.caption, parsed.hashtags, parsed.igCollab ? `共同投稿: ${parsed.igCollab}` : ""].filter(Boolean).join("\n"))}</div></div>`);
+    }
+    if (parsed.rawFallback) {
+      detailBlocks.push(`<div style="margin-bottom:4px;"><div style="font-weight:800; color:#0f172a; margin-bottom:3px;">📝 店舗からの要望メモ</div><div style="background:#fff; border:1px solid #e2e8f0; border-radius:5px; padding:6px 8px; white-space:pre-wrap;">${escapeHtml(parsed.rawFallback)}</div></div>`);
+    }
+
+    const oneLineSummary = parsed.purpose
+      ? parsed.purpose
+      : (parsed.script ? parsed.script.slice(0, 60) + (parsed.script.length > 60 ? "…" : "") : (parsed.rawFallback ? parsed.rawFallback.replace(/\s+/g, " ").slice(0, 60) + (parsed.rawFallback.length > 60 ? "…" : "") : ""));
+
+    const detailHtml = hasDetails ? `
+      <details style="margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:6px 10px;">
+        <summary style="cursor:pointer; font-size:11.5px; font-weight:800; color:#0284c7; user-select:none;">▶ この1本の台本・40秒構成・テロップ・画像指示を開く</summary>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; font-size:11.5px; color:#1e293b; line-height:1.55; max-height:320px; overflow-y:auto;">
+          ${detailBlocks.join("")}
+        </div>
+      </details>
     ` : "";
 
     // 6スロット画像は横並びグリッドでコンパクト表示（縦長防止）
@@ -4402,9 +4486,12 @@ function renderAdminPartnerRequests() {
     ` : `<div style="padding:10px; border-radius:6px; background:#fff1f2; border:1px dashed #fda4af; font-size:11.5px; color:#be123c; font-weight:700;">⚠️ 画像はまだ届いていません（文章のみ到着）</div>`;
 
     return `
-      <tr style="border-bottom:2px solid #e2e8f0;">
+      <tr style="border-bottom:2px solid #cbd5e1;">
         <td style="vertical-align: top;">
-          <div style="display:inline-block; background:#0f172a; color:#fff; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; margin-bottom:4px;">#${rowNo}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-bottom:5px;">
+            <span style="background:#0f172a; color:#fff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;">🎬 ${item._storeVideoIndex}本目 / 全${item._storeVideoTotal}本</span>
+            ${parsed.planBadge ? `<span style="background:#1e3a8a; color:#fff; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:4px;">📅 ${escapeHtml(parsed.planBadge)}</span>` : ""}
+          </div>
           <div style="font-weight:800; color:#1e293b; font-size:13.5px;">${escapeHtml(item.shopName)} <span style="font-size:11px; color:#64748b; font-weight:600;">(${escapeHtml(item.shopId || "")})</span></div>
           ${areaText ? `<div style="font-size:11px; color:#0369a1; font-weight:700; margin-top:2px;">📍 ${escapeHtml(areaText)}</div>` : ""}
           <small style="color:#64748b; font-weight:600; display:block; margin-top:3px;">🕒 ${escapeHtml(req.date || "")}</small>
@@ -4412,10 +4499,11 @@ function renderAdminPartnerRequests() {
         <td style="vertical-align: top;">
           <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-bottom:6px;">
             ${typeBadge}
-            ${textStatusBadge}
+            ${parsed.strategy ? `<span style="background:#ede9fe; color:#5b21b6; border:1px solid #c4b5fd; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">🏷️ ${escapeHtml(parsed.strategy)}</span>` : ""}
             ${photoStatusBadge}
           </div>
-          <div style="font-weight:800; color:#0f172a; font-size:13.5px; line-height:1.4;">${escapeHtml(rawTheme || "（タイトル未設定）")}</div>
+          <div style="font-weight:900; color:#0f172a; font-size:14.5px; line-height:1.4; margin-bottom:4px;">${escapeHtml(parsed.title)}</div>
+          ${oneLineSummary ? `<div style="font-size:12px; color:#475569; line-height:1.45;">${escapeHtml(oneLineSummary)}</div>` : ""}
           ${detailHtml}
         </td>
         <td style="vertical-align: top;">

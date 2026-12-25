@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:59:28.340Z",
+  "updatedAt": "2026-12-25T02:18:11.903Z",
   "note": "Scoped lock update: admin",
   "protectedDirs": [
     "spot",
@@ -27,7 +27,7 @@
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
     "admin/admin.css": "36df0742a797266f8c6fe7ba8e7f7485b208baf97f557c3468038fc31d1113c9",
-    "admin/admin.js": "987b47e02ffff3295dad2d5d91b15325c0c61bfe48165fffe22c15d4bd7506f9",
+    "admin/admin.js": "9219c30c2c07b04dbf56c2114836d681df095aaaa0d0ed6b169a5a843d245f74",
     "admin/company_panel_reference.mjs": "6a25a3549cc1c4abd762302dc04627718639305b152ac2fd6189384523c950e9",
     "admin/index.backup.html": "3105927bbd923025a9ad8fda1d1dd32b69aa1db956f59abf41be9a1db4c9060b",
     "admin/index.html": "04cff62e6dc3d9ac3587212de54695fd7632f2dfe680b81a107640dc0ce81995",
