@@ -162,9 +162,9 @@
 
     root.innerHTML = `
       <div style="position:relative;border-radius:20px;background:${theme.bg};border:1.5px solid ${theme.border};padding:16px 16px 18px;color:#ffffff;box-shadow:0 12px 28px rgba(15,23,42,0.22);overflow:hidden;">
-        <!-- 背景に浮かび上がるご縁ロゴ透かし（ウォーターマーク） -->
-        <img src="img/goen-card-watermark.png" alt="" aria-hidden="true" draggable="false"
-          style="position:absolute;right:-24px;bottom:-18px;width:270px;max-width:74%;height:auto;opacity:0.24;pointer-events:none;user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 2px 6px rgba(255,255,255,0.25));">
+        <!-- 背景に浮かび上がるご縁ロゴ3Dエンボス透かし -->
+        <img src="img/goen-card-watermark.png?v=20261225_emboss" alt="" aria-hidden="true" draggable="false"
+          style="position:absolute;right:-14px;bottom:-8px;width:276px;max-width:78%;height:auto;opacity:0.58;pointer-events:none;user-select:none;-webkit-touch-callout:none;">
         <!-- 光沢アクセント -->
         <div style="position:absolute;top:-50px;left:-40px;width:190px;height:190px;border-radius:999px;background:radial-gradient(circle,rgba(255,255,255,0.24) 0%,rgba(255,255,255,0) 70%);pointer-events:none;"></div>
 
