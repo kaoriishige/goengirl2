@@ -60,7 +60,13 @@
           accentColor: "#e11d48",
           softBg: "#fff1f2",
           tagline: "那須町のメインご縁ガール",
-          bio: "栃木県那須町を代表するメインご縁ガール（メイン立ち絵は現在準備中です）。那須高原の名刹・観光スポット・地元店舗で店舗専用キャラクター＆限定グッズを展開しています。"
+          bio: "九尾の狐伝説や殺生石の物語が語り継がれる歴史の町、那須町の守護少女。豊かな自然が育む絶品の那須和牛や濃厚なチーズ、フレッシュな高原牛乳など美味しいものには目がないグルメ少女。雄大な那須連山の自然と歴史の魅力を温かい笑顔で元気いっぱいお届けします。",
+          profile: {
+            birthday: "8月22日",
+            hobby: "歴史探訪、カフェ巡り",
+            skill: "天気予報、乗馬",
+            personality: "おっとりしていてマイペース。お嬢様っぽい上品さがあるが、猪突猛進なところがあり周囲を惹きつける愛されキャラ。"
+          }
         }
       ]
     }
@@ -220,6 +226,16 @@
                <span style="font-size:24px;">🎨</span>
                <span>メインキャラ<br>準備中</span>
              </div>`;
+        const profileHtml = selectedGirl.profile ? `
+          <dl style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.88);border:1px solid #fecdd3;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:11.5px;line-height:1.55;">
+            <dt style="font-weight:900;color:${selectedGirl.accentColor};white-space:nowrap;">名　前</dt>
+            <dd style="margin:0;color:#0f172a;font-weight:800;">${esc(selectedGirl.name)}</dd>
+            ${selectedGirl.profile.birthday ? `<dt style="font-weight:900;color:${selectedGirl.accentColor};white-space:nowrap;">誕生日</dt><dd style="margin:0;color:#334155;font-weight:700;">${esc(selectedGirl.profile.birthday)}</dd>` : ""}
+            ${selectedGirl.profile.hobby ? `<dt style="font-weight:900;color:${selectedGirl.accentColor};white-space:nowrap;">趣　味</dt><dd style="margin:0;color:#334155;font-weight:700;">${esc(selectedGirl.profile.hobby)}</dd>` : ""}
+            ${selectedGirl.profile.skill ? `<dt style="font-weight:900;color:${selectedGirl.accentColor};white-space:nowrap;">特　技</dt><dd style="margin:0;color:#334155;font-weight:700;">${esc(selectedGirl.profile.skill)}</dd>` : ""}
+            ${selectedGirl.profile.personality ? `<dt style="font-weight:900;color:${selectedGirl.accentColor};white-space:nowrap;">性　格</dt><dd style="margin:0;color:#334155;">${esc(selectedGirl.profile.personality)}</dd>` : ""}
+          </dl>
+        ` : "";
         const mainGirlHtml = `
           <div style="margin-top:12px;border-radius:16px;border:2px solid ${selectedGirl.accentColor};background:linear-gradient(135deg,${selectedGirl.softBg} 0%,#ffffff 100%);padding:12px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
@@ -233,6 +249,7 @@
                 <p style="margin:0;font-size:12px;color:#334155;line-height:1.55;">${esc(selectedGirl.bio)}</p>
               </div>
             </div>
+            ${profileHtml}
           </div>
         `;
 
