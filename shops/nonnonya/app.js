@@ -1,0 +1,139 @@
+(async function () {
+  "use strict";
+
+  const STORE_ID = "C007";
+  const EMOJI_MAP = [
+    ["焼き芋", "🍠"],
+    ["いちご", "🍓"],
+    ["イチゴ", "🍓"],
+    ["とちあいか", "🍓"],
+    ["しいたけ", "🍄"],
+    ["米", "🌾"],
+    ["ミルキークイーン", "🌾"],
+    ["味噌", "🥣"]
+  ];
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function pickEmoji(title) {
+    const t = String(title || "");
+    for (const [kw, em] of EMOJI_MAP) {
+      if (t.includes(kw)) return em;
+    }
+    return "🌿";
+  }
+
+  try {
+    const res = await fetch(`/.netlify/functions/store-app?store=${encodeURIComponent(STORE_ID)}`, {
+      cache: "no-store"
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const store = data?.store || {};
+
+    // 1. 紹介文・基本情報の同期
+    if (store.description) {
+      const descEl = document.getElementById("hp-description");
+      if (descEl) descEl.textContent = store.description;
+    }
+    if (store.heroImage) {
+      const imgEl = document.getElementById("hp-hero-img");
+      if (imgEl) imgEl.src = store.heroImage;
+    }
+    const info = store.storeInfo || {};
+    if (info.address) {
+      const el = document.getElementById("info-address");
+      if (el) el.textContent = info.address;
+    }
+    if (info.hours) {
+      const row = document.getElementById("info-hours-row");
+      const el = document.getElementById("info-hours");
+      if (row && el) {
+        row.hidden = false;
+        el.textContent = info.hours;
+      }
+    }
+    if (info.phone) {
+      const row = document.getElementById("info-phone-row");
+      const el = document.getElementById("info-phone");
+      if (row && el) {
+        row.hidden = false;
+        el.innerHTML = `<a href="tel:${esc(info.phone.replace(/[^0-9+]/g, ""))}">${esc(info.phone)}</a>`;
+      }
+    }
+    if (info.closedDays) {
+      const el = document.getElementById("info-closed");
+      if (el) el.textContent = info.closedDays;
+    }
+
+    // 2. 管理ページの「今日のお知らせ（10秒更新）」を同期
+    const posts = Array.isArray(store.posts) ? store.posts : [];
+    const newsRoot = document.getElementById("hp-news-list");
+    if (newsRoot && posts.length > 0) {
+      newsRoot.innerHTML = posts.slice(0, 5).map((p) => {
+        const dt = p.createdAt ? new Date(p.createdAt).toLocaleDateString("ja-JP") : "";
+        const hasImg = Boolean(p.imageUrl);
+        return `
+          <article class="news-card ${hasImg ? "" : "no-img"}">
+            ${hasImg ? `<img src="${esc(p.imageUrl)}" alt="お知らせ写真" loading="lazy">` : ""}
+            <div>
+              ${dt ? `<div class="news-date">📢 ${esc(dt)} 更新</div>` : ""}
+              <p>${esc(p.text || p.body || "")}</p>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // 3. 管理ページの登録商品（highlights）を同期
+    const highlights = Array.isArray(store.highlights) ? store.highlights : [];
+    const prodRoot = document.getElementById("hp-products-grid");
+    if (prodRoot && highlights.length > 0) {
+      prodRoot.innerHTML = highlights.map((h) => `
+        <article class="product-card">
+          <div class="prod-top">
+            <span class="prod-emoji">${pickEmoji(h.title)}</span>
+            ${h.badge ? `<span class="prod-season">${esc(h.badge)}</span>` : ""}
+          </div>
+          <h3>${esc(h.title || "")}</h3>
+          <p>${esc(h.summary || "")}</p>
+          ${h.producer ? `<div class="prod-producer">👨‍🌾 生産者：${esc(h.producer)}</div>` : ""}
+        </article>
+      `).join("");
+    }
+
+    // 4. リアルタイム割引クーポンを同期
+    const coupons = Array.isArray(store.liveCoupons) ? store.liveCoupons : [];
+    const couponRoot = document.getElementById("hp-coupons-box");
+    if (couponRoot && coupons.length > 0) {
+      couponRoot.innerHTML = coupons.map((c) => `
+        <div class="live-coupon-card">
+          <div>
+            <strong>🎫 ${esc(c.productName || "会員限定割引クーポン")}</strong>
+            <small>縁musubi会員限定・有効期限 ${esc(c.expiresAt || "")}</small>
+          </div>
+          <div class="coupon-off">${Number(c.discountYen || 0).toLocaleString("ja-JP")}円引き</div>
+        </div>
+      `).join("");
+    }
+
+    // 5. 納品済みショート動画を同期
+    const videos = Array.isArray(store.videos) ? store.videos : [];
+    const videoRoot = document.getElementById("hp-videos-grid");
+    if (videoRoot && videos.length > 0) {
+      videoRoot.innerHTML = videos.map((v) => `
+        <div class="video-item">
+          <video controls playsinline preload="metadata" src="${esc(v.videoUrl || v.url || "")}"></video>
+          <div class="v-title">${esc(v.title || "のんのん屋 紹介動画")}</div>
+        </div>
+      `).join("");
+    }
+  } catch (_) {}
+})();

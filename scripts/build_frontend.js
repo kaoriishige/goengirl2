@@ -107,7 +107,7 @@ function copyDirRecursive(srcDir, destDir) {
   }
 }
 
-const PUBLIC_DIRS = ['assets', 'js', 'member', 'partner', 'admin', 'portal', 'spot', 'lp', 'join', 'apply', 'illustrator', 'voice', 'touch', 'video-studio', 'goen-map', 'store-app'];
+const PUBLIC_DIRS = ['assets', 'js', 'member', 'partner', 'admin', 'portal', 'spot', 'lp', 'join', 'apply', 'illustrator', 'voice', 'touch', 'video-studio', 'goen-map', 'store-app', 'shops'];
 for (const dir of PUBLIC_DIRS) {
   const src = path.join(ROOT_DIR, dir);
   const dest = path.join(DIST_DIR, dir);
