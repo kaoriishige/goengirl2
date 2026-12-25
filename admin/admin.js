@@ -4219,9 +4219,25 @@ function renderAdminPartnerRequests() {
     item.completed = isAdminReqCompleted(item.req.status);
   });
 
-  // 未処理を常に先頭、その中で新しい順
+  // 未処理を常に先頭。同一店舗・同月の年間企画は必ず「第1本 → 第2本 → 第3本 → 第4本」の昇順を維持
+  const extractPlanOrder = (req) => {
+    const txt = String(req?.video_wish || req?.desc || req?.description || "");
+    const m = txt.match(/【年間企画\s*(\d{4})年(\d{1,2})月\s*第(\d+)本(?:\s*[（(]#(\d+)[）)])?】/);
+    if (!m) return null;
+    return {
+      ym: Number(m[1]) * 100 + Number(m[2]),
+      slot: Number(m[3]),
+      planNo: m[4] ? Number(m[4]) : Number(m[3])
+    };
+  };
   allRequests.sort((a, b) => {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    const pa = extractPlanOrder(a.req);
+    const pb = extractPlanOrder(b.req);
+    if (a.shopId && a.shopId === b.shopId && pa && pb && pa.ym === pb.ym) {
+      if (pa.slot !== pb.slot) return pa.slot - pb.slot;
+      if (pa.planNo !== pb.planNo) return pa.planNo - pb.planNo;
+    }
     const tb = String(b.req.created_at || b.req.date || "");
     const ta = String(a.req.created_at || a.req.date || "");
     return tb.localeCompare(ta);
