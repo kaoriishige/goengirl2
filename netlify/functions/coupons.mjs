@@ -126,10 +126,19 @@ async function verifyManageAccess(request, context, store, storeId, token) {
   if (tokens[storeId] && tokens[storeId].token === token) {
     return { ok: true, meta: tokens[storeId] };
   }
-  if (/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) {
+  if (/^tok_(?:shop|spot)_[a-z0-9_]{6,120}$/.test(token)) {
     const partnerRec = await getPartnerTokenStore(request, context).get(`token:${token}`, { type: "json" }).catch(() => null);
     if (partnerRec && partnerRec.shopId === storeId) {
-      return { ok: true, meta: { storeName: partnerRec.shop?.info?.name || storeId, storeType: "panel" } };
+      const isFreeSpot = token.startsWith("tok_spot_") || partnerRec.tier === "free_referral";
+      return {
+        ok: true,
+        tier: isFreeSpot ? "free_referral" : "paid",
+        meta: {
+          storeName: partnerRec.shop?.info?.name || storeId,
+          address: partnerRec.shop?.info?.address || "",
+          storeType: isFreeSpot ? "referral" : "panel"
+        }
+      };
     }
   }
   return { ok: false };
@@ -322,7 +331,10 @@ export default async function handler(request, context) {
       const prefecture = String(body?.prefecture || access.meta?.prefecture || "").trim().slice(0, 30);
       const municipality = String(body?.municipality || access.meta?.municipality || "").trim().slice(0, 60);
       const address = String(body?.address || access.meta?.address || "").trim().slice(0, 300);
-      const storeType = body?.storeType === "panel" ? "panel" : (access.meta?.storeType || "referral");
+      const isFreeReferral = access.tier === "free_referral" || (!access.isAdmin && access.meta?.storeType === "referral");
+      const storeType = isFreeReferral
+        ? "referral"
+        : (body?.storeType === "panel" ? "panel" : (access.meta?.storeType || "referral"));
 
       if (!productName) return json({ ok: false, error: "商品名を入力してください。" }, 400);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(expiresAt)) return json({ ok: false, error: "有効期限を選択してください。" }, 400);
@@ -335,6 +347,22 @@ export default async function handler(request, context) {
 
       const allCoupons = (await store.get(COUPONS_KEY, { type: "json" }).catch(() => null)) || {};
       const requestedCouponId = String(body?.couponId || "").trim();
+      if (isFreeReferral) {
+        const existingStoreCoupons = Object.values(allCoupons).filter((c) => c && c.storeId === storeId);
+        const isTryingSecond =
+          existingStoreCoupons.length >= 1 &&
+          (body?.isNew === true || (requestedCouponId && !existingStoreCoupons.some((c) => c.couponId === requestedCouponId)));
+        if (isTryingSecond) {
+          return json(
+            {
+              ok: false,
+              code: "FREE_REFERRAL_COUPON_LIMIT",
+              error: "紹介店（無料プラン）の割引クーポンは1種類までです。複数クーポンの無制限発行は有料登録（設置店プラン）専用です。"
+            },
+            403
+          );
+        }
+      }
       const targetKey = storeType === "panel"
         ? (requestedCouponId && allCoupons[requestedCouponId]?.storeId === storeId
             ? requestedCouponId

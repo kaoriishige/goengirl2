@@ -163,19 +163,23 @@ async function syncPartnerSelfSpotToFirestore(record, shopMeta = {}) {
 }
 
 async function resolvePartnerToken(token, request, context) {
-  if (!token || !/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) return null;
+  if (!token || !/^tok_(?:shop|spot)_[a-z0-9_]{6,120}$/.test(token)) return null;
+  const isFreeSpot = token.startsWith("tok_spot_");
   try {
     const record = await getTokenStore(request, context).get(`token:${token}`, { type: "json" });
     if (record && record.shopId) {
+      const tier = (isFreeSpot || record.tier === "free_referral") ? "free_referral" : "paid";
       return {
         shopId: record.shopId,
         shopName: record.shop?.info?.name || record.shopId,
         industry: record.shop?.info?.industry || "",
-        address: record.shop?.info?.address || ""
+        address: record.shop?.info?.address || "",
+        tier
       };
     }
   } catch (_) {}
-  return SEEDED_TOKENS[token] || null;
+  const seeded = SEEDED_TOKENS[token] || null;
+  return seeded ? { ...seeded, tier: "paid" } : null;
 }
 
 async function fetchFirestoreFallbackPartnerRequests(store) {
@@ -378,6 +382,29 @@ export default async (request, context) => {
       }
     }
 
+    // 店舗自身の無料動画枠・利用状況照会（紹介店トークン・設置店トークン対応）
+    if (typeParam === "my-quota") {
+      const verified = await resolvePartnerToken(tokenParam, request, context);
+      if (!verified) return json({ ok: false, error: "Invalid partner token" }, 401);
+      try {
+        const store = getRequestStore(request, context);
+        const { blobs } = await store.list({ prefix: "req:" });
+        const items = await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" }).catch(() => null)));
+        const ownReqs = items.filter((x) => x && x.id && x.store_id === verified.shopId && x.type !== "spot");
+        const limit = verified.tier === "free_referral" ? 3 : 48;
+        return json({
+          ok: true,
+          shopId: verified.shopId,
+          tier: verified.tier,
+          usedVideos: ownReqs.length,
+          maxFreeVideos: limit,
+          remainingVideos: Math.max(0, limit - ownReqs.length)
+        }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "Failed to load quota" }, 500);
+      }
+    }
+
     // 設置店ポータルからの納品動画一覧取得（設置店トークンまたは管理者Cookieで認証）
     if (typeParam === "deliveries") {
       let targetShopId = "";
@@ -527,6 +554,16 @@ export default async (request, context) => {
     const videoWish = String(body?.video_wish || "").slice(0, 2000);
     const targetSpot = String(body?.target_spot || "").slice(0, 200);
     const type = body?.type === "spot" ? "spot" : "self";
+    if (verified.tier === "free_referral" && type === "spot") {
+      return json(
+        {
+          ok: false,
+          code: "PAID_ONLY_FEATURE",
+          error: "他店紹介動画の制作依頼は有料登録（設置店プラン）専用機能です。"
+        },
+        403
+      );
+    }
     const theme = String(
       body?.theme ||
         (type === "spot" && targetSpot
@@ -551,19 +588,31 @@ export default async (request, context) => {
       // 同一店舗・同一企画の未完了依頼がすでにあれば別件にせず自動で1件に合体する
       const incomingMergeKey = extractPlanMergeKey({ theme, video_wish: videoWish, target_spot: targetSpot });
       let existingRecord = null;
-      if (incomingMergeKey) {
+      let existingOwnCount = 0;
+      if (incomingMergeKey || verified.tier === "free_referral") {
         const { blobs } = await reqStore.list({ prefix: "req:" });
         const existingItems = await Promise.all(
           blobs.map((b) => reqStore.get(b.key, { type: "json" }).catch(() => null))
         );
-        existingRecord = existingItems.find(
-          (r) =>
-            r &&
-            r.id &&
-            r.store_id === verified.shopId &&
-            !isCompletedStatus(r.status) &&
-            extractPlanMergeKey(r) === incomingMergeKey
-        ) || null;
+        const ownItems = existingItems.filter((r) => r && r.id && r.store_id === verified.shopId && r.type !== "spot");
+        existingOwnCount = ownItems.length;
+        if (incomingMergeKey) {
+          existingRecord = ownItems.find(
+            (r) => !isCompletedStatus(r.status) && extractPlanMergeKey(r) === incomingMergeKey
+          ) || null;
+        }
+      }
+      if (verified.tier === "free_referral" && !existingRecord && existingOwnCount >= 3) {
+        return json(
+          {
+            ok: false,
+            code: "FREE_REFERRAL_VIDEO_LIMIT",
+            error: "紹介店（無料プラン）の動画制作無料枠は3本までです。4本目以降の継続制作（毎月4本・年間48本）は有料登録（設置店プラン）専用です。",
+            usedVideos: existingOwnCount,
+            maxFreeVideos: 3
+          },
+          403
+        );
       }
 
       const targetReqId = existingRecord ? existingRecord.id : reqId;

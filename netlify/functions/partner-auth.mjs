@@ -164,12 +164,35 @@ async function resolveFallbackCharacterImg(shopId, currentImg, request, context)
   return clean;
 }
 
+const TOKEN_RE = /^tok_(?:shop|spot)_[a-z0-9_]{6,120}$/;
+
+function buildTierPayload(token, record) {
+  const isFreeReferral = String(token || "").startsWith("tok_spot_") || record?.tier === "free_referral" || record?.shop?.info?.tier === "free_referral";
+  const tier = isFreeReferral ? "free_referral" : "paid";
+  const limits = isFreeReferral
+    ? {
+        maxFreeVideos: 3,
+        maxCoupons: 1,
+        annualPlanEnabled: false,
+        networkInviteEnabled: false,
+        spotsListEnabled: false
+      }
+    : {
+        maxFreeVideos: 48,
+        maxCoupons: null,
+        annualPlanEnabled: true,
+        networkInviteEnabled: true,
+        spotsListEnabled: true
+      };
+  return { tier, limits };
+}
+
 export default async (request, context) => {
   const url = new URL(request.url);
 
   if (request.method === "GET") {
     const token = String(url.searchParams.get("token") || "").trim();
-    if (!token || !/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) {
+    if (!token || !TOKEN_RE.test(token)) {
       return json({ ok: false, error: "Invalid token format" }, 400);
     }
 
@@ -177,15 +200,20 @@ export default async (request, context) => {
       const store = getTokenStore(request, context);
       const record = await store.get(`token:${token}`, { type: "json" });
       if (record && record.shopId && record.shop) {
-        const resolvedImg = await resolveFallbackCharacterImg(record.shopId, record.shop?.info?.characterImg, request, context);
+        const { tier, limits } = buildTierPayload(token, record);
+        const resolvedImg = tier === "free_referral"
+          ? ""
+          : await resolveFallbackCharacterImg(record.shopId, record.shop?.info?.characterImg, request, context);
         const shopOut = {
           ...record.shop,
           info: {
             ...(record.shop.info || {}),
+            tier,
+            limits,
             characterImg: resolvedImg
           }
         };
-        return json({ ok: true, shopId: record.shopId, shop: shopOut }, 200);
+        return json({ ok: true, shopId: record.shopId, tier, limits, shop: shopOut }, 200);
       }
     } catch (err) {
       console.warn("[partner-auth] Blobs lookup warning:", err?.message || err);
@@ -193,14 +221,19 @@ export default async (request, context) => {
 
     if (SEEDED_TOKENS[token]) {
       const seeded = SEEDED_TOKENS[token];
+      const { tier, limits } = buildTierPayload(token, seeded);
       const resolvedImg = await resolveFallbackCharacterImg(seeded.shopId, seeded.shop?.info?.characterImg, request, context);
       return json({
         ok: true,
         shopId: seeded.shopId,
+        tier,
+        limits,
         shop: {
           ...seeded.shop,
           info: {
             ...(seeded.shop.info || {}),
+            tier,
+            limits,
             characterImg: resolvedImg
           }
         }
@@ -248,9 +281,10 @@ export default async (request, context) => {
     if (canonicalToken && !forceRotate) {
       token = canonicalToken;
     }
-    if (!/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) {
+    if (!TOKEN_RE.test(token)) {
       return json({ ok: false, error: "Invalid shopId or token" }, 400);
     }
+    const { tier, limits } = buildTierPayload(token, { tier: body?.tier });
 
     const existingRec = await store.get(`token:${token}`, { type: "json" }).catch(() => null);
     const existingInfo = existingRec?.shop?.info || SEEDED_TOKENS[token]?.shop?.info || {};
@@ -260,6 +294,8 @@ export default async (request, context) => {
 
     const record = {
       shopId,
+      tier,
+      limits,
       shop: {
         info: {
           ...existingInfo,
@@ -270,7 +306,9 @@ export default async (request, context) => {
           plan_industry_other: planIndustryOther,
           character: String(body?.character ?? existingInfo.character ?? ""),
           characterImg: String(body?.characterImg ?? existingInfo.characterImg ?? ""),
-          status: String(body?.status || existingInfo.status || "契約中"),
+          status: String(body?.status || existingInfo.status || (tier === "free_referral" ? "紹介店（無料プラン）" : "契約中")),
+          tier,
+          limits,
           token
         }
       },
@@ -279,8 +317,8 @@ export default async (request, context) => {
 
     try {
       await store.setJSON(`token:${token}`, record);
-      await store.setJSON(`shop:${shopId}`, { shopId, token, updatedAt: record.updatedAt });
-      return json({ ok: true, shopId, token }, 200);
+      await store.setJSON(`shop:${shopId}`, { shopId, token, tier, updatedAt: record.updatedAt });
+      return json({ ok: true, shopId, token, tier, limits }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to store token" }, 500);
     }

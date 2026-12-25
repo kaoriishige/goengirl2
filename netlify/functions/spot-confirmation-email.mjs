@@ -14,7 +14,104 @@
  *        → 残りの動画追加登録URL ＋ クーポン・割引券の管理ページURL を送信
  */
 
+import crypto from "node:crypto";
+import { getStore, getDeployStore } from "@netlify/blobs";
+
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
+const FIRESTORE_SPOTS_BASE = "https://firestore.googleapis.com/v1/projects/goengirl-95ce6/databases/(default)/documents/shared_network_spots";
+
+function isProductionEnv(req, context) {
+  if (context?.deploy?.published === true) return true;
+  if (process.env.CONTEXT === "production") return true;
+  try {
+    const host = new URL(req.url).hostname.toLowerCase();
+    return host === "goengirl.com" || host === "www.goengirl.com";
+  } catch (_) {
+    return false;
+  }
+}
+
+function getTokenStore(req, context) {
+  return isProductionEnv(req, context)
+    ? getStore({ name: "goen-partner-tokens-v1", consistency: "strong" })
+    : getDeployStore({ name: "goen-partner-tokens-preview-v1", consistency: "strong" });
+}
+
+function extractSpotIdFromUrls(body) {
+  const direct = String(body?.spotId || body?.storeId || "").trim();
+  if (/^[A-Za-z0-9_-]{3,160}$/.test(direct)) return direct;
+  for (const raw of [body?.manageUrl, body?.dedicatedUrl, body?.stopUrl]) {
+    try {
+      const u = new URL(String(raw || ""));
+      const cand = u.searchParams.get("store") || u.searchParams.get("spot_id") || u.searchParams.get("id") || "";
+      if (/^[A-Za-z0-9_-]{3,160}$/.test(cand)) return cand;
+    } catch (_) {}
+  }
+  return "";
+}
+
+async function ensureReferralPortalUrl({ req, context, spotId, storeName, address }) {
+  if (!spotId) return "";
+  try {
+    const store = getTokenStore(req, context);
+    const existingRef = await store.get(`shop:${spotId}`, { type: "json" }).catch(() => null);
+    let token = existingRef?.token && /^tok_(?:shop|spot)_[a-z0-9_]{6,120}$/.test(existingRef.token)
+      ? existingRef.token
+      : `tok_spot_${crypto.randomBytes(10).toString("hex")}`;
+    const existingRec = await store.get(`token:${token}`, { type: "json" }).catch(() => null);
+    if (!existingRec) {
+      const record = {
+        shopId: spotId,
+        tier: "free_referral",
+        limits: { maxFreeVideos: 3, maxCoupons: 1, annualPlanEnabled: false, networkInviteEnabled: false, spotsListEnabled: false },
+        shop: {
+          info: {
+            id: spotId,
+            name: storeName || spotId,
+            address: address || "",
+            status: "紹介店（無料プラン）",
+            tier: "free_referral",
+            token
+          }
+        },
+        updatedAt: new Date().toISOString()
+      };
+      await store.setJSON(`token:${token}`, record);
+      await store.setJSON(`shop:${spotId}`, { shopId: spotId, token, tier: "free_referral", updatedAt: record.updatedAt });
+    }
+    return `https://goengirl.com/partner/?token=${encodeURIComponent(token)}`;
+  } catch (_) {
+    return "";
+  }
+}
+
+async function countAutoExtractableImages(urls = []) {
+  const cleanUrls = urls.filter((u) => isSafeHttpUrl(u)).slice(0, 3);
+  if (!cleanUrls.length) return 0;
+  const found = new Set();
+  for (const target of cleanUrls) {
+    try {
+      const res = await fetch(target, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; GoenGirlBot/1.0)" },
+        signal: AbortSignal.timeout(3500)
+      });
+      if (!res.ok) continue;
+      const html = (await res.text()).slice(0, 180000);
+      const ogMatches = html.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/gi);
+      for (const m of ogMatches) {
+        if (m[1] && !/logo|icon|favicon|avatar|sprite/i.test(m[1])) found.add(m[1]);
+      }
+      const imgMatches = html.matchAll(/<img[^>]+src=["']([^"']+\.(?:jpg|jpeg|png|webp)(?:\?[^"']*)?)["']/gi);
+      for (const m of imgMatches) {
+        if (m[1] && !/logo|icon|favicon|avatar|sprite|banner|btn|button|arrow|blank|spacer/i.test(m[1])) {
+          found.add(m[1]);
+          if (found.size >= 4) return 4;
+        }
+      }
+    } catch (_) {}
+  }
+  return found.size;
+}
 
 function jsonResponse(status, payload) {
   return new Response(JSON.stringify(payload), {
@@ -49,7 +146,7 @@ function isSafeHttpUrl(url) {
   }
 }
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204 });
   }
@@ -86,6 +183,27 @@ export default async (req) => {
   const manageUrl = isSafeHttpUrl(body?.manageUrl) ? String(body.manageUrl).trim() : "";
   const dedicatedUrl = isSafeHttpUrl(body?.dedicatedUrl) ? String(body.dedicatedUrl).trim() : "";
   const stopUrl = isSafeHttpUrl(body?.stopUrl) ? String(body.stopUrl).trim() : "";
+  const spotId = extractSpotIdFromUrls(body);
+
+  // 紹介店専用の無料管理ページURL（tok_spot_...）を自動発行＆URL画像自動抽出チェック
+  const portalUrl = await ensureReferralPortalUrl({ req, context, spotId, storeName, address });
+  const candidateUrls = [body?.officialUrl, body?.hpUrl, body?.snsUrl, body?.instagramUrl].filter(Boolean);
+  if (candidateUrls.length === 0 && spotId) {
+    try {
+      const fsRes = await fetch(`${FIRESTORE_SPOTS_BASE}/${encodeURIComponent(spotId)}`, { signal: AbortSignal.timeout(2500) });
+      if (fsRes.ok) {
+        const fsDoc = await fsRes.json();
+        const f = fsDoc?.fields || {};
+        for (const k of ["official_url", "instagram_url", "sns_other_url"]) {
+          if (f[k]?.stringValue) candidateUrls.push(f[k].stringValue);
+        }
+      }
+    } catch (_) {}
+  }
+  const extractedImageCount = body?.uploadedImageCount >= 4
+    ? 4
+    : await countAutoExtractableImages(candidateUrls);
+  const needsVerticalPhotos = extractedImageCount < 4;
 
   // 3パターン分岐判定
   // - おまかせ: 残り動画登録URLなし（クーポン・割引URLのみ）
@@ -122,6 +240,30 @@ export default async (req) => {
       `【🎬 残りの動画（あと${remainingCount}本分）の追加登録URL】`,
       "基本情報は自動で引き継がれます。こちらのURLからいつでも追加登録いただけます。",
       dedicatedUrl,
+      ""
+    );
+  }
+
+  if (portalUrl) {
+    textLines.push(
+      "【🏪 貴店専用 管理ページURL（紹介店・無料プラン）】",
+      "以下の専用管理ページから、動画用写真の登録（無料枠3本まで）・割引クーポン発行（1種類まで）・縁musubiアプリ内の店舗ページ管理が行えます。",
+      portalUrl,
+      ""
+    );
+  }
+
+  if (needsVerticalPhotos && (portalUrl || dedicatedUrl)) {
+    textLines.push(
+      "【📸 動画用の縦型（9:16）写真を4枚ご登録ください】",
+      "ご登録いただいたURLから動画制作に十分な画像を自動取得できませんでした。",
+      "スマホを縦に持って撮影した「縦長（9:16）」の写真を4枚、専用管理ページよりご登録いただけますと、より魅力的なPR動画を制作できます。",
+      "▼ おすすめの4枚構成例：",
+      "  1枚目：お店の外観・入口・看板がわかる写真",
+      "  2枚目：一番おすすめの商品・料理・サービスのアップ写真",
+      "  3枚目：店内の雰囲気や売り場が伝わる写真",
+      "  4枚目：こだわりのポイント・季節のおすすめ・スタッフ笑顔など",
+      `▼ 写真の登録はこちら：${portalUrl || dedicatedUrl}`,
       ""
     );
   }
@@ -173,6 +315,50 @@ export default async (req) => {
     `
     : "";
 
+  const htmlPortalBlock = portalUrl
+    ? `
+      <div style="background:#ecfdf5;border:2px solid #10b981;border-radius:10px;padding:16px;margin:16px 0;">
+        <div style="font-size:14px;font-weight:800;color:#065f46;margin-bottom:6px;">
+          🏪 貴店専用 管理ページURL（紹介店・無料プラン）
+        </div>
+        <p style="margin:0 0 10px;font-size:13px;color:#064e3b;line-height:1.6;">
+          以下の専用ページから、<strong>動画用写真の登録（無料枠3本まで）・割引クーポン発行（1種類まで）・縁musubiアプリ内の店舗ページ管理</strong>を行えます。このメールを保存してご利用ください。
+        </p>
+        <p style="margin:0 0 8px;">
+          <a href="${escapeHtml(portalUrl)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
+            貴店専用 管理ページを開く ↗
+          </a>
+        </p>
+        <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(portalUrl)}</div>
+      </div>
+    `
+    : "";
+
+  const htmlPhotoRequestBlock = needsVerticalPhotos && (portalUrl || dedicatedUrl)
+    ? `
+      <div style="background:#fef2f2;border:2px solid #ef4444;border-radius:10px;padding:16px;margin:16px 0;">
+        <div style="font-size:14px;font-weight:800;color:#991b1b;margin-bottom:6px;">
+          📸 動画用の縦型（9:16）写真を4枚ご登録ください
+        </div>
+        <p style="margin:0 0 8px;font-size:13px;color:#7f1d1d;line-height:1.6;">
+          ご登録いただいたURLから動画制作に十分な画像を自動抽出できませんでした。<br>
+          スマホを縦に持って撮影した<strong>縦長（9:16）の写真4枚</strong>を専用管理ページからご登録ください。
+        </p>
+        <ul style="margin:0 0 12px;padding-left:18px;font-size:12.5px;color:#7f1d1d;line-height:1.65;">
+          <li><strong>1枚目：</strong>お店の外観・入口・看板がわかる写真</li>
+          <li><strong>2枚目：</strong>一番おすすめの商品・料理・サービスのアップ写真</li>
+          <li><strong>3枚目：</strong>店内の雰囲気や売り場が伝わる写真</li>
+          <li><strong>4枚目：</strong>こだわりのポイント・季節のおすすめ・スタッフ笑顔など</li>
+        </ul>
+        <p style="margin:0;">
+          <a href="${escapeHtml(portalUrl || dedicatedUrl)}" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
+            縦型（9:16）写真4枚を登録する ↗
+          </a>
+        </p>
+      </div>
+    `
+    : "";
+
   const htmlCouponBlock = manageUrl
     ? `
       <div style="background:#fff7ed;border:2px solid #ea580c;border-radius:10px;padding:16px;margin:16px 0;">
@@ -205,6 +391,8 @@ export default async (req) => {
           <div><strong>店舗・施設名:</strong> ${escapeHtml(storeName)}</div>
           ${address ? `<div><strong>所在地:</strong> ${escapeHtml(address)}</div>` : ""}
         </div>
+        ${htmlPortalBlock}
+        ${htmlPhotoRequestBlock}
         ${htmlRemainingBlock}
         ${htmlCouponBlock}
         ${stopUrl ? `<p style="font-size:12px;color:#64748b;margin-top:18px;">掲載の停止・取り消しをご希望の場合は<a href="${escapeHtml(stopUrl)}" style="color:#dc2626;">こちら</a>からいつでもお手続きいただけます。</p>` : ""}
@@ -249,7 +437,10 @@ export default async (req) => {
       ok: true,
       id: data?.id || null,
       mode: isOmakase ? "omakase" : (videoPlanCount >= 3 ? "manual_complete_3" : "manual_remaining"),
-      includeRemainingVideoUrl
+      includeRemainingVideoUrl,
+      portalUrl,
+      extractedImageCount,
+      needsVerticalPhotos
     });
   } catch (err) {
     return jsonResponse(502, {

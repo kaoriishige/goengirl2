@@ -652,3 +652,99 @@ test("8. 同一企画の自動合体（文章先送り→後から画像再送�
   assert.equal(img2Res.status, 200);
   assert.equal(img2Res.headers.get("content-type"), "image/jpeg");
 });
+
+test("9. 紹介店（無料プラン）の差別化制限：動画3本まで・クーポン1種類まで・有料機能403（設置店は無制限）", async () => {
+  const spotId = "SPOT_FREE_TIER_TEST";
+  const spotToken = "tok_spot_freetest123456";
+
+  // 1) 紹介店無料トークン発行
+  const issueRes = await partnerAuthHandler(
+    new Request("https://goengirl.com/.netlify/functions/partner-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: ADMIN_BEARER },
+      body: JSON.stringify({ shopId: spotId, token: spotToken, shopName: "テスト紹介店", address: "栃木県那須塩原市本町1-1" })
+    }),
+    {}
+  );
+  assert.equal(issueRes.status, 200);
+  const issueData = await issueRes.json();
+  assert.equal(issueData.tier, "free_referral");
+  assert.equal(issueData.limits.maxFreeVideos, 3);
+  assert.equal(issueData.limits.maxCoupons, 1);
+
+  // 2) 他店紹介依頼（有料専用）は 403 でブロック
+  const spotTypeRes = await partnerRequestsHandler(
+    new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "REQ_SPOT_BLOCK", token: spotToken, type: "spot", target_spot: "近隣店" })
+    }),
+    {}
+  );
+  assert.equal(spotTypeRes.status, 403);
+
+  // 3) 自店動画依頼：1〜3本目は 200 OK、4本目は 403 ブロック
+  for (let i = 1; i <= 3; i++) {
+    const r = await partnerRequestsHandler(
+      new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: `REQ_FREE_${i}`, token: spotToken, type: "self", theme: `無料動画${i}本目`, video_wish: `内容${i}` })
+      }),
+      {}
+    );
+    assert.equal(r.status, 200, `${i}本目は受付成功すること`);
+  }
+  const fourthRes = await partnerRequestsHandler(
+    new Request("https://goengirl.com/.netlify/functions/partner-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "REQ_FREE_4", token: spotToken, type: "self", theme: "無料動画4本目", video_wish: "超過" })
+    }),
+    {}
+  );
+  assert.equal(fourthRes.status, 403, "4本目は無料枠超過で403拒否されること");
+
+  // 4) 割引クーポン：1種類目は 200 OK、2種類目追加は 403 ブロック
+  const c1 = await couponsHandler(
+    new Request("https://goengirl.com/.netlify/functions/coupons", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "save_coupon",
+        storeId: spotId,
+        token: spotToken,
+        storeName: "テスト紹介店",
+        prefecture: "栃木県",
+        municipality: "那須塩原市",
+        productName: "看板メニュー割引",
+        discountYen: 100,
+        expiresAt: "2027-12-31"
+      })
+    }),
+    {}
+  );
+  assert.equal(c1.status, 200);
+
+  const c2 = await couponsHandler(
+    new Request("https://goengirl.com/.netlify/functions/coupons", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "save_coupon",
+        storeId: spotId,
+        token: spotToken,
+        isNew: true,
+        storeType: "panel", // クライアント偽装してもサーバー側で referral 固定＆拒否されること
+        storeName: "テスト紹介店",
+        prefecture: "栃木県",
+        municipality: "那須塩原市",
+        productName: "2種類目クーポン",
+        discountYen: 200,
+        expiresAt: "2027-12-31"
+      })
+    }),
+    {}
+  );
+  assert.equal(c2.status, 403, "紹介店の2種類目クーポンは403拒否されること");
+});
