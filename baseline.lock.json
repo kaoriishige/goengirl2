@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T07:31:42.309Z",
+  "updatedAt": "2026-12-25T07:54:40.934Z",
   "note": "Scoped lock update: member",
   "protectedDirs": [
     "spot",
@@ -195,9 +195,9 @@
     "js/spot_media_store.js": "c7e638222202693b9c6dcdca1c113618bcdc510ccde0e7473ee3ae9e79e443c5",
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
     "lp/index.html": "3f3ba404cf20804bd969188e03d1b16beb86112a229eb42bb47055c4ba721ebd",
-    "member/app.css": "f1317302d335bcc9247eed153735fe234813fabfba9ab0486f2e758dfacae675",
-    "member/app.mjs": "42425cca6ca63fe340e50cfe2b587c8b21d3f01ea235e4138632c958d5729e79",
-    "member/goen-card.mjs": "432d18dd0105f05287cca4775166ff1c50e4f188edb0566f0e10234d406cfc47",
+    "member/app.css": "5f819db6146b36257143c39f25c8ea217501f2513ff37c7e87a488850370693c",
+    "member/app.mjs": "bb3e08d6a4a12c3d966db71e2d8b6103ff532075f12a951449a117d58756cfcf",
+    "member/goen-card.mjs": "3b9b32a5f90c98b62e7639d2591048691d023c8f4055871358f09ad9a06a66e6",
     "member/goen-photo.mjs": "6d47dfc549cc13586ec921389882d2b29124ae592fe7eaad76b062c170dd0639",
     "member/goen-prefectures.mjs": "09e178e01e90a4090c4ca44ca053bd2baf8305614f85eefd622729322eb4f66f",
     "member/goen-stamps.mjs": "7882a0225d12c6a0123fc3c12ac3b34040ca887c5a3f2e9fea5205b967bf44bb",

@@ -24,7 +24,6 @@
   ];
 
   const GOEN_CHARACTERS = [
-    { id: "en-yui", name: "縁 ゆい", sub: "特別キャラクター", img: "../assets/en-yui.webp", fallback: "../assets/en-yui.png" },
     { id: "otawara-chika", name: "大俵ちか", sub: "大田原市", img: "img/main-otawara-chika.png", fallback: "" },
     { id: "karino-milk", name: "狩野みるく", sub: "那須塩原市", img: "../assets/production_characters/karino_milk_gray_suit_v1.png", fallback: "../assets/karino-milk.png" },
     { id: "nasuno-tsutsuji", name: "那須乃つつじ", sub: "那須町", img: "../assets/nasuno-tsutsuji.png", fallback: "" },
@@ -49,10 +48,15 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") return parsed;
+        if (parsed && typeof parsed === "object") {
+          if (parsed.charId === "en-yui") {
+            return { ...parsed, avatarMode: "empty", charId: "" };
+          }
+          return parsed;
+        }
       }
     } catch (_) {}
-    return { themeId: "purple", avatarMode: "character", charId: "en-yui", photoDataUrl: "" };
+    return { themeId: "purple", avatarMode: "empty", charId: "", photoDataUrl: "" };
   }
 
   function savePrefs(patch) {
@@ -85,10 +89,15 @@
 
   function resolveAvatar(prefs) {
     if (prefs.avatarMode === "photo" && prefs.photoDataUrl) {
-      return { src: prefs.photoDataUrl, fallback: "", alt: "会員写真", isPhoto: true };
+      return { src: prefs.photoDataUrl, fallback: "", alt: "会員写真", isPhoto: true, isEmpty: false };
     }
-    const ch = GOEN_CHARACTERS.find((c) => c.id === prefs.charId) || GOEN_CHARACTERS[0];
-    return { src: ch.img, fallback: ch.fallback || "", alt: ch.name, isPhoto: false };
+    if (prefs.avatarMode === "character" && prefs.charId) {
+      const ch = GOEN_CHARACTERS.find((c) => c.id === prefs.charId);
+      if (ch) {
+        return { src: ch.img, fallback: ch.fallback || "", alt: ch.name, isPhoto: false, isEmpty: false };
+      }
+    }
+    return { src: "", fallback: "", alt: "", isPhoto: false, isEmpty: true };
   }
 
   function render() {
@@ -110,9 +119,14 @@
     const hasBirthday = birthMonth >= 1 && birthMonth <= 12 && birthDay >= 1 && birthDay <= 31;
     const planLabel = memberCtx.policy?.name || (memberCtx.currentUser ? "無料会員" : "ゲスト");
 
-    const avatarImgHtml = avatar.isPhoto
-      ? `<img src="${esc(avatar.src)}" alt="${esc(avatar.alt)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
-      : `<img src="${esc(avatar.src)}" alt="${esc(avatar.alt)}" ${avatar.fallback ? `onerror="this.onerror=null;this.src='${esc(avatar.fallback)}';"` : ""} style="width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;background:rgba(255,255,255,0.92);">`;
+    const avatarImgHtml = avatar.isEmpty
+      ? `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(255,255,255,0.92);color:#94a3b8;font-size:10.5px;font-weight:800;text-align:center;padding:6px;box-sizing:border-box;">
+           <span style="font-size:22px;opacity:0.65;">📷</span>
+           <span>画像未設定</span>
+         </div>`
+      : avatar.isPhoto
+        ? `<img src="${esc(avatar.src)}" alt="${esc(avatar.alt)}" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-touch-callout:none;user-select:none;">`
+        : `<img src="${esc(avatar.src)}" alt="${esc(avatar.alt)}" draggable="false" ${avatar.fallback ? `onerror="this.onerror=null;this.src='${esc(avatar.fallback)}';"` : ""} style="width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;background:rgba(255,255,255,0.92);pointer-events:none;-webkit-touch-callout:none;user-select:none;">`;
 
     const colorSwatchesHtml = CARD_THEMES.map((t) => {
       const selected = t.id === theme.id;
@@ -135,8 +149,8 @@
             return `
               <button type="button" data-pick-char="${esc(c.id)}"
                 style="padding:6px 4px;border-radius:12px;border:2px solid ${isSel ? "#db2777" : "#e2e8f0"};background:${isSel ? "#fdf2f8" : "#ffffff"};cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;">
-                <img src="${esc(c.img)}" alt="${esc(c.name)}" ${c.fallback ? `onerror="this.onerror=null;this.src='${esc(c.fallback)}';"` : ""}
-                  style="width:100%;height:74px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;">
+                <img src="${esc(c.img)}" alt="${esc(c.name)}" draggable="false" ${c.fallback ? `onerror="this.onerror=null;this.src='${esc(c.fallback)}';"` : ""}
+                  style="width:100%;height:74px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;pointer-events:none;-webkit-touch-callout:none;user-select:none;">
                 <strong style="font-size:11px;color:#0f172a;line-height:1.2;">${esc(c.name)}</strong>
                 <span style="font-size:9.5px;color:#64748b;">${esc(c.sub)}</span>
               </button>
@@ -149,8 +163,8 @@
     root.innerHTML = `
       <div style="position:relative;border-radius:20px;background:${theme.bg};border:1.5px solid ${theme.border};padding:16px 16px 18px;color:#ffffff;box-shadow:0 12px 28px rgba(15,23,42,0.22);overflow:hidden;">
         <!-- 背景に浮かび上がるご縁ロゴ透かし（ウォーターマーク） -->
-        <img src="img/goen-card-watermark.png" alt="" aria-hidden="true"
-          style="position:absolute;right:-24px;bottom:-18px;width:270px;max-width:74%;height:auto;opacity:0.24;pointer-events:none;user-select:none;filter:drop-shadow(0 2px 6px rgba(255,255,255,0.25));">
+        <img src="img/goen-card-watermark.png" alt="" aria-hidden="true" draggable="false"
+          style="position:absolute;right:-24px;bottom:-18px;width:270px;max-width:74%;height:auto;opacity:0.24;pointer-events:none;user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 2px 6px rgba(255,255,255,0.25));">
         <!-- 光沢アクセント -->
         <div style="position:absolute;top:-50px;left:-40px;width:190px;height:190px;border-radius:999px;background:radial-gradient(circle,rgba(255,255,255,0.24) 0%,rgba(255,255,255,0) 70%);pointer-events:none;"></div>
 
