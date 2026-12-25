@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-12T02:22:15.111Z",
+  "updatedAt": "2026-12-21T05:17:55.816Z",
   "municipalities": [
     {
       "id": "nasushiobara",
@@ -74,7 +74,7 @@
           "customVoiceId": "voice_01a23a47dc227e31bddc5888ed5a11cf_a664d1a4feb95169_6962578dc37b86bbb5d5272b102302ac",
           "voiceSetting": {
             "speed": 1.05,
-            "vol": 1.0,
+            "vol": 1,
             "pitch": 0,
             "emotion": "happy"
           },
@@ -284,6 +284,45 @@
       "elevenlabsAvailable": false,
       "lastVerifiedAt": null,
       "history": []
+    },
+    "tsumugi-shiori": {
+      "municipalityId": "global",
+      "municipalityName": "ご縁ガール公式（全体）",
+      "characterId": "tsumugi-shiori",
+      "characterName": "紬しおり",
+      "role": "ご縁ガールマスター秘書",
+      "sampleText": "こんにちは！ご縁ガールマスター秘書の紬しおりだよ！今日はこの街で見つけた、とっておきの素敵なお店と温かいご縁をたっぷりご紹介するね！みんなもぜひ遊びに来てね！",
+      "sampleMp3Path": "deliverables/character_voices/tsumugi-shiori/fal-test-minimax-2.8-hd-happy-tsumugi-shiori.mp3",
+      "referenceMasterAudio": {
+        "originalFileName": "紬しおり音声.mp4",
+        "localPath": "video_pipeline/registry/voice_samples/tsumugi-shiori-master.mp4",
+        "extractedMp3Path": "video_pipeline/registry/voice_samples/tsumugi-shiori-master.mp3",
+        "refCleanMp3Path": "video_pipeline/registry/voice_samples/tsumugi-shiori-ref-clean.mp3",
+        "durationSeconds": 55.34,
+        "cleanDurationSeconds": 33.1,
+        "registeredAt": "2026-12-21T14:17:00+09:00",
+        "note": "ご縁ガールマスター秘書「紬しおり」公式元音声データ（48kHz / 無音カット＆音量正規化済み / fal.ai Voice Cloning 参照用）"
+      },
+      "falVoiceCloning": {
+        "activeVideoVoice": {
+          "provider": "fal.ai",
+          "model": "MiniMax Speech 2.8 HD",
+          "endpoint": "fal-ai/minimax/speech-2.8-hd",
+          "cloneEndpoint": "fal-ai/minimax/voice-clone",
+          "customVoiceId": "voice_01a29707cc2b7a10bfcdb4c81d011e09_5216da7486947169_a09573490be972712c42b900bf39a4bf",
+          "voiceSetting": {
+            "speed": 1.05,
+            "vol": 1,
+            "pitch": 0,
+            "emotion": "happy"
+          },
+          "languageBoost": "Japanese",
+          "pricePer1kCharsUsd": 0.1,
+          "approvedAt": "2026-12-21T14:17:00+09:00",
+          "status": "active"
+        },
+        "minimaxCustomVoiceId": "voice_01a29707cc2b7a10bfcdb4c81d011e09_5216da7486947169_a09573490be972712c42b900bf39a4bf"
+      }
     }
   },
   "candidates": {
