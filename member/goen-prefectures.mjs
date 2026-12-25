@@ -340,7 +340,7 @@
       <div id="member-goen-master-card" style="margin-bottom:16px;border-radius:18px;border:2px solid #b91c1c;background:linear-gradient(135deg,#fff5f5 0%,#ffffff 52%,#fffbeb 100%);padding:14px 12px;box-shadow:0 6px 20px rgba(185,28,28,0.12);overflow:hidden;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
           <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;background:linear-gradient(135deg,#991b1b 0%,#dc2626 100%);color:#ffffff;padding:3px 10px;border-radius:999px;letter-spacing:0.03em;">
-            👑 ご縁ガール トップ
+            👑 特別キャラクター
           </span>
           <span style="font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;padding:2px 9px;border-radius:999px;">
             全国のご縁を束ねる公式マスター
