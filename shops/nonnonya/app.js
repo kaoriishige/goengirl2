@@ -72,6 +72,8 @@
     if (finalAccess) {
       const qAcc = document.getElementById("hp-quick-access");
       if (qAcc) qAcc.textContent = "🚗 " + finalAccess;
+      const iAcc = document.getElementById("info-access");
+      if (iAcc) iAcc.textContent = finalAccess;
     }
     const finalHours = hp.hours || info.hours;
     if (finalHours) {
@@ -122,21 +124,25 @@
       }).join("");
     }
 
-    // 3. 管理ページの登録商品（highlights）を同期
+    // 3. 管理ページの登録商品（highlights：写真付き対応）を同期
     const highlights = Array.isArray(store.highlights) ? store.highlights : [];
     const prodRoot = document.getElementById("hp-products-grid");
     if (prodRoot && highlights.length > 0) {
-      prodRoot.innerHTML = highlights.map((h) => `
+      prodRoot.innerHTML = highlights.map((h) => {
+        const imgSrc = h.photoDataUrl || h.imageUrl || "";
+        return `
         <article class="product-card">
+          ${imgSrc ? `<div class="prod-photo-wrap"><img class="prod-photo" src="${esc(imgSrc)}" alt="${esc(h.title || "おすすめ商品")}" loading="lazy"></div>` : ""}
           <div class="prod-top">
-            <span class="prod-emoji">${pickEmoji(h.title)}</span>
+            ${imgSrc ? `<span style="font-size:13px;font-weight:800;color:#166534;">🌿 おすすめ</span>` : `<span class="prod-emoji">${pickEmoji(h.title)}</span>`}
             ${h.badge ? `<span class="prod-season">${esc(h.badge)}</span>` : ""}
           </div>
           <h3>${esc(h.title || "")}</h3>
           <p>${esc(h.summary || "")}</p>
           ${h.producer ? `<div class="prod-producer">👨‍🌾 生産者：${esc(h.producer)}</div>` : ""}
         </article>
-      `).join("");
+      `;
+      }).join("");
     }
 
     // 4. リアルタイム割引クーポンを同期

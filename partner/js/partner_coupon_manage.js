@@ -404,9 +404,23 @@
                   <label for="pcm-hp-map-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">Googleマップ URL</label>
                   <input id="pcm-hp-map-url" class="form-input" type="url" maxlength="600" placeholder="https://maps.app.goo.gl/...">
                 </div>
-                <button type="submit" id="pcm-hp-save-btn" class="btn btn-primary" style="width:100%;background:linear-gradient(135deg,#15803d,#16a34a);border:none;">💾 保存して公式ホームページへ即反映</button>
+                <button type="submit" id="pcm-hp-save-btn" class="btn btn-primary" style="width:100%;background:linear-gradient(135deg,#15803d,#16a34a);border:none;">💾 基本情報を保存して公式ホームページへ即反映</button>
                 <p id="pcm-hp-status" style="font-size:13px;font-weight:700;margin-top:10px;min-height:20px;"></p>
               </form>
+
+              <!-- 🧺 おすすめ商品（写真・説明の編集） -->
+              <div style="margin-top:18px;padding-top:16px;border-top:2px dashed #cbd5e1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <div>
+                    <div style="font-size:14px;font-weight:800;color:#0f172a;">🧺 おすすめ商品（写真・説明の編集）</div>
+                    <div style="font-size:11.5px;color:#64748b;">商品ごとに写真を入れて、公式ホームページの「おすすめ商品」へ即反映できます。</div>
+                  </div>
+                  <button type="button" id="pcm-hp-prod-add-btn" class="btn btn-secondary btn-sm">➕ 商品を追加</button>
+                </div>
+                <div id="pcm-hp-products-editor" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;"></div>
+                <button type="button" id="pcm-hp-prod-save-btn" class="btn btn-primary" style="width:100%;background:linear-gradient(135deg,#ea580c,#f97316);border:none;">💾 おすすめ商品（写真含む）を保存して公式HPへ即反映</button>
+                <p id="pcm-hp-prod-status" style="font-size:13px;font-weight:700;margin-top:8px;min-height:20px;"></p>
+              </div>
             </div>
             <div class="card" style="margin:0;padding:12px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
@@ -576,6 +590,122 @@
     };
   }
 
+  let hpProductsDraft = [];
+
+  function renderHpProductsEditor(tab) {
+    const root = tab.querySelector("#pcm-hp-products-editor");
+    if (!root) return;
+    if (!Array.isArray(hpProductsDraft) || hpProductsDraft.length === 0) {
+      root.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px;">おすすめ商品がまだありません。「➕ 商品を追加」から登録できます。</div>';
+      return;
+    }
+    root.innerHTML = hpProductsDraft.map((item, idx) => `
+      <div data-prod-idx="${idx}" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:12.5px;color:#0f172a;">商品 #${idx + 1}</strong>
+          <button type="button" data-prod-remove="${idx}" class="btn btn-secondary btn-sm" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;padding:2px 8px;font-size:11px;">🗑️ 削除</button>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="width:96px;height:64px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            ${item.photoDataUrl ? `<img src="${escapeHtml(item.photoDataUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : '<span style="font-size:11px;color:#94a3b8;">写真なし</span>'}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;">
+              📷 写真を選ぶ
+              <input type="file" accept="image/jpeg,image/png,image/webp" data-prod-photo="${idx}" style="display:none;">
+            </label>
+            ${item.photoDataUrl ? `<button type="button" data-prod-photo-clear="${idx}" class="btn btn-secondary btn-sm" style="background:#fff5f5;color:#dc2626;border-color:#fca5a5;">写真削除</button>` : ""}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 120px;gap:6px;margin-bottom:6px;">
+          <input class="form-input" data-prod-field="title" data-idx="${idx}" value="${escapeHtml(item.title || "")}" placeholder="商品名（例：紅はるかの焼き芋）" maxlength="100" style="padding:6px 8px;font-size:12.5px;">
+          <input class="form-input" data-prod-field="badge" data-idx="${idx}" value="${escapeHtml(item.badge || "")}" placeholder="時期（例：12月〜3月）" maxlength="40" style="padding:6px 8px;font-size:12px;">
+        </div>
+        <textarea class="form-input" data-prod-field="summary" data-idx="${idx}" rows="2" placeholder="商品の特徴・おすすめポイント" maxlength="400" style="padding:6px 8px;font-size:12px;margin-bottom:6px;">${escapeHtml(item.summary || "")}</textarea>
+        <input class="form-input" data-prod-field="producer" data-idx="${idx}" value="${escapeHtml(item.producer || "")}" placeholder="生産者名（任意・例：大田原市・村上勝恵さん）" maxlength="80" style="padding:6px 8px;font-size:12px;">
+      </div>
+    `).join("");
+
+    root.querySelectorAll("[data-prod-field]").forEach((el) => {
+      el.oninput = () => {
+        const i = Number(el.getAttribute("data-idx"));
+        const field = el.getAttribute("data-prod-field");
+        if (hpProductsDraft[i]) hpProductsDraft[i][field] = el.value;
+      };
+    });
+    root.querySelectorAll("[data-prod-photo]").forEach((inp) => {
+      inp.onchange = async () => {
+        const i = Number(inp.getAttribute("data-prod-photo"));
+        const file = inp.files?.[0];
+        if (!file || !hpProductsDraft[i]) return;
+        try {
+          hpProductsDraft[i].photoDataUrl = await compressRealtimePhoto(file);
+          renderHpProductsEditor(tab);
+        } catch (_) {}
+      };
+    });
+    root.querySelectorAll("[data-prod-photo-clear]").forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.getAttribute("data-prod-photo-clear"));
+        if (hpProductsDraft[i]) {
+          hpProductsDraft[i].photoDataUrl = "";
+          renderHpProductsEditor(tab);
+        }
+      };
+    });
+    root.querySelectorAll("[data-prod-remove]").forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.getAttribute("data-prod-remove"));
+        hpProductsDraft.splice(i, 1);
+        renderHpProductsEditor(tab);
+      };
+    });
+  }
+
+  function bindHpProductsActions(tab, ctx) {
+    const addBtn = tab.querySelector("#pcm-hp-prod-add-btn");
+    const saveBtn = tab.querySelector("#pcm-hp-prod-save-btn");
+    const statusEl = tab.querySelector("#pcm-hp-prod-status");
+    if (addBtn) {
+      addBtn.onclick = () => {
+        if (hpProductsDraft.length >= 8) {
+          alert("おすすめ商品は最大8件まで登録できます。");
+          return;
+        }
+        hpProductsDraft.push({ id: "hp_prod_" + Date.now(), title: "", badge: "", summary: "", producer: "", photoDataUrl: "" });
+        renderHpProductsEditor(tab);
+      };
+    }
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        saveBtn.disabled = true;
+        if (statusEl) { statusEl.style.color = "#475569"; statusEl.textContent = "保存中…"; }
+        try {
+          const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
+          const res = await fetch("/.netlify/functions/store-app", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "save_page_settings",
+              storeId: ctx.storeId,
+              partnerToken,
+              section: "hp_products",
+              products: hpProductsDraft
+            })
+          });
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok || !out.ok) throw new Error(out.error || "保存に失敗しました。");
+          if (statusEl) { statusEl.style.color = "#15803d"; statusEl.textContent = "✅ おすすめ商品を保存しました！右側の公式HPプレビューへ即反映しています。"; }
+          refreshBothPreviews(tab, ctx.storeId);
+        } catch (err) {
+          if (statusEl) { statusEl.style.color = "#b91c1c"; statusEl.textContent = "⚠️ " + (err?.message || "保存に失敗しました。"); }
+        } finally {
+          saveBtn.disabled = false;
+        }
+      };
+    }
+  }
+
   async function loadPageManagers(tab, ctx) {
     if (!tab || !ctx?.storeId) return;
     const appUrl = getAppPageUrl(ctx.storeId);
@@ -627,14 +757,27 @@
       setVal("#pcm-hp-closed", hp.closedDays || info.closedDays || "");
       setVal("#pcm-hp-phone", hp.phone || info.phone || "");
       setVal("#pcm-hp-address", hp.address || info.address || ctx.address || "");
-      setVal("#pcm-hp-access", hp.access || info.access || (ctx.storeId.toUpperCase() === "C007" ? "JR那須塩原駅から車で約10分・駐車場あり" : ""));
+      setVal("#pcm-hp-access", hp.access || info.access || (ctx.storeId.toUpperCase() === "C007" ? "JR那須塩原駅から車で5分・駐車場あり" : ""));
       setVal("#pcm-hp-map-url", hp.googleMapUrl || links.googleMapUrl || info.mapUrl || "");
       renderRealtimePosts(tab, ctx, st.posts || []);
+      const loadedHighlights = Array.isArray(st.highlights) ? st.highlights : [];
+      hpProductsDraft = loadedHighlights.map((h, i) => ({
+        id: h.id || `hp_prod_${i + 1}`,
+        title: h.title || "",
+        badge: h.badge || "",
+        summary: h.summary || "",
+        producer: h.producer || "",
+        photoDataUrl: h.photoDataUrl || h.imageUrl || ""
+      }));
+      renderHpProductsEditor(tab);
     } catch (_) {
       renderRealtimePosts(tab, ctx, []);
+      hpProductsDraft = [];
+      renderHpProductsEditor(tab);
     }
     bindRealtimePostBox(tab, ctx, "app");
     bindRealtimePostBox(tab, ctx, "hp");
+    bindHpProductsActions(tab, ctx);
 
     const appForm = tab.querySelector("#pcm-app-page-form");
     if (appForm) {

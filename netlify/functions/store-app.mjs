@@ -389,10 +389,10 @@ function buildDefaultStoreData(storeId) {
       characterImage: "/store-app/img/char-nonnonya.png",
       storeInfo: {
         address: "栃木県那須塩原市島方534-3",
-        hours: "9:00〜17:00（※仮表示・管理画面から更新可能）",
-        closedDays: "不定休（Instagramでお知らせ）",
-        phone: "準備中（管理画面から設定可能）",
-        access: "JR那須塩原駅から車で約10分・駐車場あり",
+        hours: "9時〜18時",
+        closedDays: "毎週水曜日、第一木曜日",
+        phone: "090-7068-0917",
+        access: "JR那須塩原駅から車で5分・駐車場あり",
         mapUrl: "https://www.google.com/maps/search/?api=1&query=%E6%A0%83%E6%9C%A8%E7%9C%8C%E9%82%A3%E9%A0%88%E5%A1%A9%E5%8E%9F%E5%B8%82%E5%B3%B6%E6%96%B9534-3+%E3%81%AE%E3%82%93%E3%81%AE%E3%82%93%E5%B1%8B",
         sns: [
           { label: "Instagram（@nonnonwu5）", url: "https://www.instagram.com/nonnonwu5/", type: "instagram" }
@@ -809,9 +809,21 @@ async function loadStoreConfig(store, storeId, request, context) {
       ? "那須塩原市島方の農産物直売所「のんのん屋」。地元農家さんが愛情込めて育てた完熟いちごや新米、低温でじっくり焼き上げた紅はるかの焼き芋など、那須塩原の旬の恵みをお届けしています。"
       : "");
 
-  // おすすめ商品・特徴リスト（店舗管理ページの登録済み商品・特徴から自動生成）
+  // おすすめ商品・特徴リスト（管理ページで保存した写真付きおすすめ商品 ＞ 年間企画プロフィール）
   const highlights = [];
-  if (Array.isArray(annualProfile?.retail_products)) {
+  if (Array.isArray(saved?.hpProducts) && saved.hpProducts.length > 0) {
+    for (const p of saved.hpProducts) {
+      if (!p || !p.title) continue;
+      highlights.push({
+        id: String(p.id || ""),
+        title: String(p.title).trim(),
+        badge: String(p.badge || "").trim(),
+        summary: String(p.summary || "").trim(),
+        producer: String(p.producer || "").trim(),
+        ...(p.photoDataUrl ? { photoDataUrl: String(p.photoDataUrl) } : {})
+      });
+    }
+  } else if (Array.isArray(annualProfile?.retail_products)) {
     for (const p of annualProfile.retail_products) {
       if (!p || !p.name) continue;
       const period = p.all_year
@@ -1059,6 +1071,24 @@ export default async (request, context) => {
           snsUrl: cleanUrl(d.snsUrl),
           updatedAt: new Date().toISOString()
         };
+      } else if (section === "hp_products") {
+        const rawList = Array.isArray(body?.products) ? body.products.slice(0, 8) : [];
+        nextCfg.hpProducts = rawList
+          .map((p, idx) => {
+            const title = cleanStr(p?.title, 100);
+            if (!title) return null;
+            const photoRaw = String(p?.photoDataUrl || "").trim();
+            const photoDataUrl = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,700000}$/.test(photoRaw) ? photoRaw : "";
+            return {
+              id: cleanStr(p?.id || `hp_prod_${idx + 1}`, 60),
+              title,
+              badge: cleanStr(p?.badge, 40),
+              summary: cleanStr(p?.summary, 400),
+              producer: cleanStr(p?.producer, 80),
+              ...(photoDataUrl ? { photoDataUrl } : {})
+            };
+          })
+          .filter(Boolean);
       } else {
         return json({ ok: false, error: "Invalid section" }, 400);
       }

@@ -516,3 +516,17 @@ a { color: inherit; }
   .news-card { grid-template-columns: 1fr; }
   .section { padding: 40px 0; }
 }
+
+.prod-photo-wrap {
+  margin: -18px -18px 12px -18px;
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  background: #f1f5f9;
+  aspect-ratio: 16 / 10;
+}
+.prod-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

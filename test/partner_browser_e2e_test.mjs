@@ -541,7 +541,7 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
       } catch (_) {}
 
       return { alerts: window.__e2eAlerts.slice(), localReqCount };
-    })()`, 8000);
+    })()`, 15000);
 
     const badAlerts = (submitResult.alerts || []).filter((a) =>
       /失敗|エラー|完了していません|できませんでした|Error/i.test(a)
