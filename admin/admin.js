@@ -2390,12 +2390,140 @@ async function syncAllCompanyOverridesSerial(companies, force = false) {
   return _companyOverrideSyncPromise;
 }
 
+let cachedReferralSpotsForCompanies = [];
+let referralSpotsLoadingForCompanies = false;
+let referralSpotsLoadedOnceForCompanies = false;
+
+function normalizeReferralSpotList(rawList, companies) {
+  const companyIds = new Set((companies || []).map((c) => String(c?.id || "").trim().toUpperCase()));
+  const companyNames = new Set((companies || []).map((c) => String(c?.name || "").replace(/\s+/g, "").trim()));
+  const seen = new Set();
+  const out = [];
+  (Array.isArray(rawList) ? rawList : []).forEach((s) => {
+    if (!s || typeof s !== "object") return;
+    const spotId = String(s.spot_id || s.id || "").trim();
+    const name = String(s.name || s.store_name || "").trim();
+    if (!spotId || !name) return;
+    if (spotId === "master" || spotId.startsWith("PARTNER_")) return;
+    if (companyIds.has(spotId.toUpperCase())) return;
+    const normName = name.replace(/\s+/g, "");
+    if (companyNames.has(normName)) return;
+    if (seen.has(spotId)) return;
+    seen.add(spotId);
+    out.push({
+      id: spotId,
+      name,
+      address: String(s.address || [s.prefecture, s.municipality].filter(Boolean).join(" ") || "").trim(),
+      industry: String(s.category || s.industry || s.plan_industry || "紹介店").trim(),
+      plan_industry: String(s.plan_industry || "").trim(),
+      character: String(s.character || s.character_name || "地域担当ご縁ガール").trim(),
+      status: "紹介店（無料プラン）",
+      isReferralSpot: true,
+      isApproved: s.is_approved === true || s.approved === true,
+      startDate: String(s.registered_at || s.created_at || "").slice(0, 10) || "-",
+      rawSpot: s
+    });
+  });
+  return out;
+}
+
+async function ensureReferralSpotsLoadedForCompanies() {
+  if (referralSpotsLoadingForCompanies || referralSpotsLoadedOnceForCompanies) return;
+  referralSpotsLoadingForCompanies = true;
+  try {
+    const db = window.GoenFirebase?.db || (window.firebase?.firestore ? window.firebase.firestore() : null);
+    if (!db) return;
+    const snap = await db.collection("shared_network_spots").get();
+    let deletedIds = new Set();
+    const docs = [];
+    snap.forEach((doc) => {
+      if (doc.id === "master") {
+        const d = doc.data() || {};
+        if (Array.isArray(d.deleted_ids)) {
+          d.deleted_ids.forEach((id) => deletedIds.add(String(id)));
+        }
+        return;
+      }
+      docs.push({ spot_id: doc.id, ...(doc.data() || {}) });
+    });
+    cachedReferralSpotsForCompanies = docs.filter((d) => !deletedIds.has(String(d.spot_id)));
+    referralSpotsLoadedOnceForCompanies = true;
+    renderCompanies();
+  } catch (err) {
+    console.warn("[companies] shared_network_spots load warning:", err?.message || err);
+  } finally {
+    referralSpotsLoadingForCompanies = false;
+  }
+}
+
+function getMergedReferralSpotsForCompanies() {
+  const localRaw = typeof getLocalSpotRegistrations === "function" ? getLocalSpotRegistrations() : [];
+  const combined = [...cachedReferralSpotsForCompanies, ...(Array.isArray(localRaw) ? localRaw : [])];
+  return normalizeReferralSpotList(combined, store?.data?.companies || []);
+}
+
+window.copyReferralSpotInviteUrl = async function(spotId, copyMode = "message") {
+  const list = getMergedReferralSpotsForCompanies();
+  const spot = list.find((x) => x.id === spotId);
+  if (!spot) {
+    alert("対象の紹介店データが見つかりませんでした。");
+    return;
+  }
+  const cleanId = spotId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) || "spot";
+  const rand = Math.random().toString(36).substring(2, 9);
+  const draftToken = `tok_spot_${cleanId}_${rand}`;
+
+  try {
+    const headers = { "Content-Type": "application/json" };
+    const authUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth?.()?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+    const res = await fetch("/.netlify/functions/partner-auth", {
+      method: "POST",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({
+        shopId: spot.id,
+        token: draftToken,
+        tier: "free_referral",
+        shopName: spot.name,
+        address: spot.address,
+        plan_industry: spot.plan_industry || "",
+        character: spot.character || "",
+        status: "紹介店（無料プラン）"
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok || !out.token) {
+      throw new Error(out.error || `トークン発行に失敗しました (HTTP ${res.status})`);
+    }
+    const inviteUrl = `${location.origin}/partner/?token=${encodeURIComponent(out.token)}`;
+    const copyText =
+      copyMode === "url"
+        ? inviteUrl
+        : `【ご縁ガール 紹介店（無料プラン）専用管理ページのご案内】\n${spot.name} 様\n\nいつもお世話になっております。ご縁ガール運営事務局です。\n貴店専用の管理ページURLを発行いたしました（無料プラン：動画制作3本まで・割引クーポン1種類）。\n\n▼ 紹介店専用 管理ページURL\n${inviteUrl}\n\n※上記URLを開くだけでログインできます（パスワード不要）。`;
+    await navigator.clipboard.writeText(copyText);
+    alert(
+      (copyMode === "url"
+        ? `✅ 紹介店「${spot.name}」の管理ページURLをコピーしました！\n\n${inviteUrl}`
+        : `✅ 紹介店「${spot.name}」の招待案内文（専用URL付き）をコピーしました！\n\nURL: ${inviteUrl}`)
+    );
+  } catch (err) {
+    alert("⚠️ 紹介店管理ページURLの発行に失敗しました: " + (err?.message || err));
+  }
+};
+
 function renderCompanies() {
   if (Array.isArray(store?.data?.companies)) {
     syncAllCompanyOverridesSerial(store.data.companies);
   }
   if (typeof renderCompanySpotSubtab === "function") {
     try { renderCompanySpotSubtab(); } catch (_) {}
+  }
+  if (!referralSpotsLoadedOnceForCompanies) {
+    ensureReferralSpotsLoadedForCompanies();
   }
 
   const tableBody = document.getElementById("table-companies-body");
@@ -2404,11 +2532,18 @@ function renderCompanies() {
   const searchQuery = (document.getElementById("company-search")?.value || "").toLowerCase();
   const statusFilter = document.getElementById("company-status-filter")?.value || "ALL";
 
-  const filtered = store.data.companies.filter(c => {
-    const matchSearch = (c.name || "").toLowerCase().includes(searchQuery) || 
+  const referralRows = getMergedReferralSpotsForCompanies();
+  const combinedList = [
+    ...(Array.isArray(store?.data?.companies) ? store.data.companies : []),
+    ...referralRows
+  ];
+
+  const filtered = combinedList.filter(c => {
+    const matchSearch = (c.name || "").toLowerCase().includes(searchQuery) ||
                         (c.address || "").toLowerCase().includes(searchQuery) ||
                         (c.representative || "").toLowerCase().includes(searchQuery) ||
-                        (c.character || "").toLowerCase().includes(searchQuery);
+                        (c.character || "").toLowerCase().includes(searchQuery) ||
+                        (c.id || "").toLowerCase().includes(searchQuery);
     const matchStatus = statusFilter === "ALL" || c.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -2461,6 +2596,43 @@ function renderCompanies() {
   }
 
   tableBody.innerHTML = filtered.map(c => {
+    if (c.isReferralSpot) {
+      const shortId = c.id.length > 14 ? c.id.slice(0, 14) + "…" : c.id;
+      return `
+        <tr style="background:#f8fafc;">
+          <td><strong title="${escapeHtml(c.id)}" style="font-size:11.5px;color:#0369a1;">${escapeHtml(shortId)}</strong></td>
+          <td>
+            <div style="font-weight: 700; color: #172b4d;">${escapeHtml(c.name)}</div>
+            <small style="color: #6b778c;">${escapeHtml(c.address || "住所未登録")}</small>
+            <div style="margin-top: 4px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center;">
+              <a href="/goen-map/store.html?id=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; border: 1px solid #7dd3fc; padding: 2px 7px; border-radius: 5px; text-decoration: none;">📍 マップページ ↗</a>
+            </div>
+          </td>
+          <td><span class="status-pill" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:800;">🤝 紹介店（無料）</span></td>
+          <td>${escapeHtml(c.industry)}</td>
+          <td>
+            <div>
+              <strong style="color: #475569;">${escapeHtml(c.character)}</strong>
+              <br><small style="color: #6b778c;">紹介掲載</small>
+            </div>
+          </td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div><span class="billing-badge" style="background:#fff7ed;color:#c2410c;border-color:#fdba74;">🎬 PR動画（無料枠 3本まで）</span></div>
+              <div><span class="billing-badge" style="background:#fefce8;color:#a16207;border-color:#fde047;">🎟️ 割引クーポン（1種類のみ）</span></div>
+            </div>
+          </td>
+          <td>
+            <div>${escapeHtml(c.startDate)}</div>
+            <small style="color: #6b778c;">${c.isApproved ? "✅ 承認済み" : "⏳ 承認待ち"}</small>
+          </td>
+          <td class="company-row-actions">
+            <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'message')" title="紹介店専用（無料プラン）の管理ページご案内文を発行してコピー" style="background: #fef3c7; color: #92400e; border-color: #fcd34d; font-weight: 800;">🔑 紹介店 招待案内</button>
+            <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'url')" title="紹介店管理ページの直通URLのみを発行してコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 700;">🔗 URLのみ</button>
+          </td>
+        </tr>
+      `;
+    }
     const statusClass = c.status === "契約中" ? "status-active" : "status-pending";
     
     // Format Services & Payment Badges (既存登録企業の保存済み金額をそのまま表示)
