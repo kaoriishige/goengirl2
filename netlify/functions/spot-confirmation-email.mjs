@@ -202,147 +202,52 @@ export default async (req, context) => {
       : `紹介動画 ${videoPlanCount}本目の受付が完了しました（無料枠は残り${remainingCount}本分ございます）。`;
 
   const subject = `【ご縁ガール】${storeName} 様 ご登録完了のお知らせ`;
+  const targetPortalUrl = portalUrl || manageUrl || dedicatedUrl;
 
   const textLines = [
     `${storeName} 様`,
     "",
-    "この度はご縁ガール地域PR企画へご登録いただき、誠にありがとうございます。",
-    modeSummaryText,
-    "制作した動画の確認は、こちらの登録メールアドレスにお送りします。",
+    "ご縁ガールへのご登録ありがとうございます。",
+    "下記の貴店専用 管理ページよりお手続きください。",
     "",
-    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-    "【ご登録情報】",
-    `・店舗・施設名: ${storeName}`,
-    address ? `・所在地: ${address}` : "",
-    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-    ""
-  ];
-
-  if (includeRemainingVideoUrl) {
-    textLines.push(
-      `【🎬 残りの動画（あと${remainingCount}本分）の追加登録URL】`,
-      "基本情報は自動で引き継がれます。こちらのURLからいつでも追加登録いただけます。",
-      dedicatedUrl,
-      ""
-    );
-  }
-
-  if (portalUrl) {
-    textLines.push(
-      "【🏪 貴店専用 管理ページURL（紹介店・無料プラン）】",
-      "以下の専用管理ページから、公式ホームページ・Googleマップ・SNSのURL登録、動画用写真の登録（無料枠3本まで）、選ばれる理由AI、割引クーポン発行（1種類まで）、縁musubiアプリ内の店舗ページ管理を行ってください。",
-      portalUrl,
-      ""
-    );
-  }
-
-  if (manageUrl) {
-    textLines.push(
-      "【🎫 クーポン・割引券 ＆ 店舗正面入口写真の登録／管理ページURL】",
-      "ご縁アプリに表示する割引券・クーポンと、GO!!縁マップ店舗ページ・まちうけ用の正面入口写真（横16:9・縦9:16）を登録・編集できる貴店専用ページです。",
-      "このメールを保存してお使いください。",
-      manageUrl,
-      ""
-    );
-  }
-
-  if (stopUrl) {
-    textLines.push(
-      "【掲載の停止・取り消し】",
-      stopUrl,
-      ""
-    );
-  }
-
-  textLines.push(
+    "【貴店専用 管理ページURL】",
+    targetPortalUrl,
+    "",
+    "※このURLはブックマークしてご利用ください。",
+    "",
     "----------------------------------------",
     "ご縁ガール運営事務局",
     "Email: goengirl.ipc@gmail.com",
-    "公式サイト: https://goengirl.com/lp/",
     "----------------------------------------"
-  );
+  ];
 
   const textBody = textLines.filter((v) => v !== null && v !== undefined).join("\n");
 
-  const htmlRemainingBlock = includeRemainingVideoUrl
-    ? `
-      <div style="background:#eff6ff;border:2px solid #2563eb;border-radius:10px;padding:16px;margin:16px 0;">
-        <div style="font-size:14px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">
-          🎬 残りの動画（あと${remainingCount}本分）の追加登録URL
-        </div>
-        <p style="margin:0 0 10px;font-size:13px;color:#1e40af;line-height:1.6;">
-          基本情報は自動で引き継がれます。下記リンクからいつでも残りの動画内容・画像をご登録いただけます。
-        </p>
-        <p style="margin:0 0 8px;">
-          <a href="${escapeHtml(dedicatedUrl)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
-            残りの動画を追加登録する ↗
-          </a>
-        </p>
-        <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(dedicatedUrl)}</div>
-      </div>
-    `
-    : "";
-
-  const htmlPortalBlock = portalUrl
-    ? `
-      <div style="background:#ecfdf5;border:2px solid #10b981;border-radius:10px;padding:16px;margin:16px 0;">
-        <div style="font-size:14px;font-weight:800;color:#065f46;margin-bottom:6px;">
-          🏪 貴店専用 管理ページURL（紹介店・無料プラン）
-        </div>
-        <p style="margin:0 0 10px;font-size:13px;color:#064e3b;line-height:1.6;">
-          以下の専用管理ページから、<strong>公式ホームページ・Googleマップ・SNSのURL登録、動画用写真の登録（無料枠3本まで）、選ばれる理由AI、割引クーポン発行（1種類まで）、縁musubiアプリ内の店舗ページ管理</strong>を行ってください。このメールを保存してご利用ください。
-        </p>
-        <p style="margin:0 0 8px;">
-          <a href="${escapeHtml(portalUrl)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
-            貴店専用 管理ページを開く ↗
-          </a>
-        </p>
-        <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(portalUrl)}</div>
-      </div>
-    `
-    : "";
-
-  const htmlCouponBlock = manageUrl
-    ? `
-      <div style="background:#fff7ed;border:2px solid #ea580c;border-radius:10px;padding:16px;margin:16px 0;">
-        <div style="font-size:14px;font-weight:800;color:#9a3412;margin-bottom:6px;">
-          🎫 クーポン・割引券 ＆ 店舗正面入口写真の登録／管理ページURL
-        </div>
-        <p style="margin:0 0 10px;font-size:13px;color:#7c2d12;line-height:1.6;">
-          ご縁アプリに表示する割引券・クーポンと、GO!!縁マップ店舗ページ・まちうけ用の正面入口写真（横16:9・縦9:16）を登録・編集できる貴店専用の管理ページです。このメールを保存してご利用ください。
-        </p>
-        <p style="margin:0 0 8px;">
-          <a href="${escapeHtml(manageUrl)}" style="display:inline-block;background:#ea580c;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
-            クーポン・正面入口写真を登録する ↗
-          </a>
-        </p>
-        <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(manageUrl)}</div>
-      </div>
-    `
-    : "";
-
   const htmlBody = `
-    <div style="font-family:'Hiragino Sans','Meiryo',sans-serif;max-width:600px;margin:0 auto;color:#1e293b;line-height:1.7;">
-      <div style="background:#0052cc;color:#ffffff;padding:18px 20px;border-radius:10px 10px 0 0;">
+    <div style="font-family:'Hiragino Sans','Meiryo',sans-serif;max-width:560px;margin:0 auto;color:#1e293b;line-height:1.7;">
+      <div style="background:#0052cc;color:#ffffff;padding:16px 20px;border-radius:10px 10px 0 0;">
         <div style="font-size:12px;opacity:0.9;">ご縁ガール運営事務局</div>
-        <h1 style="margin:4px 0 0;font-size:18px;">ご登録完了のお知らせ</h1>
+        <h1 style="margin:4px 0 0;font-size:17px;">ご登録完了のお知らせ</h1>
       </div>
       <div style="border:1px solid #e2e8f0;border-top:none;padding:20px;border-radius:0 0 10px 10px;background:#ffffff;">
         <p style="margin-top:0;"><strong>${escapeHtml(storeName)}</strong> 様</p>
-        <p>${escapeHtml(modeSummaryText)}<br><strong>制作した動画の確認は、登録のメールアドレスにお送りします。</strong></p>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;font-size:13px;margin:14px 0;">
-          <div><strong>店舗・施設名:</strong> ${escapeHtml(storeName)}</div>
-          ${address ? `<div><strong>所在地:</strong> ${escapeHtml(address)}</div>` : ""}
-        </div>
-        ${htmlPortalBlock}
-        ${htmlRemainingBlock}
-        ${htmlCouponBlock}
-        ${stopUrl ? `<p style="font-size:12px;color:#64748b;margin-top:18px;">掲載の停止・取り消しをご希望の場合は<a href="${escapeHtml(stopUrl)}" style="color:#dc2626;">こちら</a>からいつでもお手続きいただけます。</p>` : ""}
-        <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;">
+        <p>ご縁ガールへのご登録ありがとうございます。<br>下記の貴店専用 管理ページよりお手続きください。</p>
+        ${targetPortalUrl ? `
+          <div style="background:#ecfdf5;border:2px solid #10b981;border-radius:10px;padding:16px;margin:16px 0;text-align:center;">
+            <div style="font-size:13px;font-weight:800;color:#065f46;margin-bottom:10px;">貴店専用 管理ページURL</div>
+            <p style="margin:0 0 10px;">
+              <a href="${escapeHtml(targetPortalUrl)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:800;padding:11px 22px;border-radius:8px;font-size:14px;">
+                管理ページを開く ↗
+              </a>
+            </p>
+            <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(targetPortalUrl)}</div>
+          </div>
+          <p style="font-size:12px;color:#64748b;margin:0;">※このURLはブックマークしてご利用ください。</p>
+        ` : ""}
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;">
         <p style="font-size:12px;color:#64748b;margin:0;">
           ご縁ガール運営事務局<br>
-          Email: goengirl.ipc@gmail.com<br>
-          <a href="https://goengirl.com/lp/" style="color:#0052cc;">https://goengirl.com/lp/</a>
+          Email: goengirl.ipc@gmail.com
         </p>
       </div>
     </div>

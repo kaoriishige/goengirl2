@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T09:17:34.705Z",
+  "updatedAt": "2026-12-26T09:21:18.217Z",
   "note": "Scoped lock update: netlify/functions",
   "protectedDirs": [
     "spot",
@@ -266,7 +266,7 @@
     "netlify/functions/partner-requests.mjs": "b816ca41d7598aebbc15ec6cd567dccde00fdcc78864eab88c926c628cc3bf94",
     "netlify/functions/random-background.js": "11f52e6895ff3763801945e6e916fca2b85812cd6826c515b599b779895abdef",
     "netlify/functions/sns-strategy.mjs": "40528dfb7356e6c175032c772a70fa70e61fdcbbc74fa76f24ba2f3b7c8de700",
-    "netlify/functions/spot-confirmation-email.mjs": "4c37818da2de149732fa7c83a61c30de5bcf3fcf501c9cc9444e91341a806027",
+    "netlify/functions/spot-confirmation-email.mjs": "9311e5220b40980f8f788e68377a788374d5b85092b28611c0d8a0b9fafe85ca",
     "netlify/functions/spot-url-lookup.mjs": "9eaf26c8c4badc1a0c466f273c6ed3eb096b3b64e3c77ef7de440c34424f28b7",
     "netlify/functions/store-app.mjs": "84c2d2c804f144b152cfcc969483d36f44c02c4ab38a7c85a4bbb4d38b1ebf84",
     "netlify/functions/store-route.mjs": "80e932edade97a2ea10236cfb9138f2172f43fd47e230b74bd8750249c7f4d40",
