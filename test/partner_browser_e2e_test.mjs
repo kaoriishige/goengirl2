@@ -714,7 +714,24 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
   } else if (expectedId === "SPOT_DEMO_001") {
     assert.ok(tabCheck.highlightsTitle.includes("メニュー"), `${expectedName}: 飲食店でおすすめメニューへ切り替わっていません (${tabCheck.highlightsTitle})`);
   }
-  checkExceptions("全操作・全タブ巡回後");
+  // 7) スマホ画面幅（390x844）でのレスポンシブ＆横はみ出しゼロ検証
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 2,
+    mobile: true
+  });
+  await new Promise((r) => setTimeout(r, 180));
+  const mobileCheck = await cdp.eval(`(() => {
+    const nav = document.querySelector(".partner-mobile-bottom-nav");
+    const navVisible = Boolean(nav && getComputedStyle(nav).display !== "none");
+    const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+    return { navVisible, overflowPx, innerWidth: window.innerWidth, scrollWidth: document.documentElement.scrollWidth };
+  })()`, 4000);
+  await cdp.send("Emulation.clearDeviceMetricsOverride").catch(() => {});
+  assert.equal(mobileCheck.navVisible, true, `${expectedName}: スマホ幅で下部クイックナビバーが表示されていません`);
+  assert.ok(mobileCheck.overflowPx <= 12, `${expectedName}: スマホ幅(390px)で横はみ出しが発生しています (${mobileCheck.scrollWidth}px > ${mobileCheck.innerWidth}px)`);
+  checkExceptions("全操作・全タブ巡回・スマホ幅確認後");
 
   console.log(
     `  ✅ PASS [実ブラウザ]: ${expectedName} (${expectedId}) — フリーズなし(${alive.ms}ms)・JSエラー0件・全タブOK` +

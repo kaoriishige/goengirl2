@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ご縁ガール 企業・店舗パートナー管理ポータル</title>
-  <link rel="stylesheet" href="partner.css?v=1">
+  <link rel="stylesheet" href="partner.css?v=20261226_mobile_v1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='54'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1112,6 +1112,22 @@
       </form>
     </div>
   </div>
+
+  <!-- スマホ専用 下部クイックナビバー（PCではCSSで非表示） -->
+  <nav class="partner-mobile-bottom-nav" aria-label="スマホ用クイックメニュー">
+    <button type="button" onclick="if(typeof switchTab==='function') switchTab('dashboard');">
+      <span class="mbn-ico">🏠</span><span>ホーム</span>
+    </button>
+    <button type="button" onclick="if(typeof switchTab==='function') switchTab('request');">
+      <span class="mbn-ico">🎬</span><span>① 動画</span>
+    </button>
+    <button type="button" onclick="if(typeof switchTab==='function') switchTab('partner-coupon-manage');">
+      <span class="mbn-ico">🎟️</span><span>④ 特典・アプリ</span>
+    </button>
+    <button type="button" onclick="document.getElementById('btn-toggle-menu')?.click();">
+      <span class="mbn-ico">☰</span><span>メニュー</span>
+    </button>
+  </nav>
 
   <!-- トースト通知 -->
   <div class="toast-notice toast-success" id="toast-notice">
