@@ -2,40 +2,59 @@
  * ご縁ガール 管理ページ：無料（紹介店） vs 有料（設置店）機能差別化＆有料ロックガード
  * (partner/js/partner_tier_guard.js)
  *
- * - 設置店（tok_shop_...）でログイン中は完全に何もしない（既存機能への影響ゼロ）
- * - 紹介店（tok_spot_...）でログイン中のみ起動：
- *   1. 無料プランステータスバー（動画無料枠 残り〇/3本・割引クーポン1種類まで）
- *   2. 有料登録専用機能（年間48本AI動画企画・②紹介先へのご案内・③紹介企業一覧・グッズ予約）をロック表示
- *   3. 動画制作無料枠（3本）到達時に依頼フォームをロック表示
+ * 【仕様根拠】
+ * - 設置店（有料・tok_shop_...）：全機能無制限（このガードは何もしない・既存挙動100%保護）
+ * - 紹介店（無料・tok_spot_... / tier === "free_referral"）：
+ *   ✅ 使用可能：① 自店の動画制作依頼（無料枠 3本まで）／ ④ 割引クーポン登録（1種類のみ）
+ *   🔒 有料登録専用ロック（使用不可）：
+ *     ・年間48本 AI動画企画（#partner-annual-plan-embedded）
+ *     ・② 紹介先企業・店舗へのご案内・登録（#tab-partner-goen-network）
+ *     ・③ 紹介企業・提携先一覧（#tab-partner-spots-list）
+ *     ・④内「🌐 アプリ＆公式HP ページ情報管理」（公式ホームページ制作・リアルタイム更新）
+ *     ・グッズ現地受取予約管理（#tab-reservations）
+ *     ・ダッシュボードの公式HP公開URLカード
  */
 (function () {
   "use strict";
+
+  function detectIsFreeReferral() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const urlTok = String(p.get("token") || "").trim();
+      if (urlTok) return urlTok.startsWith("tok_spot_");
+      const saved = String(localStorage.getItem("goen_partner_auth_token_v1") || "").trim();
+      if (saved.startsWith("tok_spot_")) return true;
+      const curShop = window.partnerStore?.getCurrentShop?.();
+      if (curShop?.info?.tier === "free_referral") return true;
+      if (String(curShop?.info?.token || "").startsWith("tok_spot_")) return true;
+    } catch (_) {}
+    return false;
+  }
 
   function detectActiveToken() {
     try {
       const p = new URLSearchParams(window.location.search);
       const urlTok = String(p.get("token") || "").trim();
       if (urlTok) return urlTok;
-      const saved = String(localStorage.getItem("goen_partner_auth_token_v1") || "").trim();
-      if (saved) return saved;
+      return String(localStorage.getItem("goen_partner_auth_token_v1") || "").trim();
     } catch (_) {}
     return "";
   }
 
-  const activeToken = detectActiveToken();
-  // 設置店（有料）または未認証時は完全に何もしない（0ms素通り・既存挙動100%保護）
-  if (!activeToken.startsWith("tok_spot_")) {
+  // 設置店（有料）は完全に何もしない（0ms素通り）
+  if (!detectIsFreeReferral()) {
     return;
   }
 
+  const activeToken = detectActiveToken();
   let quotaState = { usedVideos: 0, maxFreeVideos: 3, remainingVideos: 3, loaded: false };
 
-  function buildPaidLockCard(title, description, features = []) {
+  function buildPaidLockCard(lockId, title, description, features = []) {
     const itemsHtml = features.length
       ? `<ul style="margin:10px auto 14px;padding-left:18px;text-align:left;max-width:440px;font-size:12.5px;color:#334155;line-height:1.7;">${features.map((f) => `<li>${f}</li>`).join("")}</ul>`
       : "";
     return `
-      <div class="partner-paid-lock-overlay" style="background:linear-gradient(145deg,#fffbeb 0%,#ffffff 55%,#fdf2f8 100%);border:2px solid #f59e0b;border-radius:14px;padding:24px 20px;text-align:center;box-shadow:0 8px 24px rgba(245,158,11,0.14);margin:8px 0;">
+      <div class="partner-paid-lock-overlay" data-lock-id="${lockId}" style="background:linear-gradient(145deg,#fffbeb 0%,#ffffff 55%,#fdf2f8 100%);border:2px solid #f59e0b;border-radius:14px;padding:24px 20px;text-align:center;box-shadow:0 8px 24px rgba(245,158,11,0.14);margin:8px 0;">
         <div style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#b45309,#d97706);color:#ffffff;font-size:12px;font-weight:900;padding:4px 14px;border-radius:999px;margin-bottom:10px;">
           🔒 ここは有料登録（設置店プラン）専用です
         </div>
@@ -54,6 +73,14 @@
         </div>
       </div>
     `;
+  }
+
+  // 非同期スクリプトが中身を上書きしても毎回確実にロックを維持するヘルパー
+  function enforceContainerLock(el, lockId, title, desc, features) {
+    if (!el) return;
+    if (!el.querySelector(`.partner-paid-lock-overlay[data-lock-id="${lockId}"]`)) {
+      el.innerHTML = buildPaidLockCard(lockId, title, desc, features);
+    }
   }
 
   function renderFreeStatusBanner() {
@@ -76,7 +103,7 @@
           <span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">🎫 割引クーポン：1種類まで</span>
         </div>
         <div style="font-size:11.5px;color:#334155;">
-          有料の設置店プランへアップグレードすると、<strong>年間48本AI動画企画・割引クーポン無制限・近隣紹介ネットワーク・専用キャラクター制作</strong>がすべて解放されます。
+          有料の設置店プランへアップグレードすると、<strong>年間48本AI動画企画・公式ホームページ制作＆リアルタイム更新・割引クーポン無制限・近隣紹介ネットワーク</strong>がすべて解放されます。
         </div>
       </div>
       <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer"
@@ -87,9 +114,10 @@
   }
 
   function applyLocks() {
+    if (!detectIsFreeReferral()) return;
     renderFreeStatusBanner();
 
-    // 1. ナビボタンに「🔒 有料」バッジを表示
+    // 1. ナビボタンに「🔒 有料専用」バッジを表示
     [
       ["nav-btn-partner-goen-network", "🔒 有料専用"],
       ["nav-btn-partner-spots-list", "🔒 有料専用"]
@@ -104,72 +132,98 @@
       }
     });
 
-    // 2. 年間48本 AI動画企画エリアをロック
-    const annualEl = document.getElementById("partner-annual-plan-embedded");
-    if (annualEl && !annualEl.dataset.paidLocked) {
-      annualEl.dataset.paidLocked = "1";
-      annualEl.innerHTML = buildPaidLockCard(
-        "📅 年間48本 AI動画企画（毎月4本・自動設計）",
-        "AIが貴店の公式HP・口コミ・地域トレンドを毎月分析し、年間48本すべての動画企画・台本・構成を自動提案する機能は有料登録専用です。",
-        [
-          "毎月4本（年間48本）のショート動画を継続制作・納品",
-          "貴店専用のオリジナルご縁ガールキャラクター制作",
-          "割引クーポンの無制限発行 ＆ 近隣紹介ネットワーク利用"
-        ]
-      );
-    }
+    // 2. ダッシュボードの「公式ホームページ公開URLカード」をロック（有料専用）
+    enforceContainerLock(
+      document.getElementById("card-my-store-webapp-url"),
+      "lock-dashboard-hp",
+      "🌐 店舗公式ホームページ制作 ＆ リアルタイムお知らせ更新",
+      "貴店専用の公式ホームページ構築およびリアルタイム入荷情報の更新機能は、有料登録（設置店プラン）専用です。",
+      [
+        "スマホ・PC対応の貴店公式ホームページを自動生成",
+        "10秒で写真付き「今日のお知らせ」を公式HP＆アプリへ同時更新"
+      ]
+    );
 
-    // 3. ② 紹介先企業・店舗へのご案内タブをロック
-    const netTab = document.getElementById("tab-partner-goen-network");
-    if (netTab && !netTab.dataset.paidLocked) {
-      netTab.dataset.paidLocked = "1";
-      netTab.innerHTML = buildPaidLockCard(
-        "🤝 ② 紹介先企業・店舗へのご案内・登録",
-        "近隣のおすすめ企業・店舗様へ無料PR動画のご案内を送り、相互送客ネットワークを広げる機能は有料登録（設置店プラン）専用です。",
-        [
-          "毎月2本の近隣店舗紹介枠で地域のファン・相互送客を拡大",
-          "紹介先リストからのワンクリック動画制作依頼"
-        ]
-      );
-    }
+    // 3. 年間48本 AI動画企画エリアをロック（非同期上書きされても毎回再ロック）
+    enforceContainerLock(
+      document.getElementById("partner-annual-plan-embedded"),
+      "lock-annual-plan",
+      "📅 年間48本 AI動画企画（毎月4本・自動設計）",
+      "AIが貴店の公式HP・口コミ・地域トレンドを毎月分析し、年間48本すべての動画企画・台本・構成を自動提案する機能は有料登録専用です。",
+      [
+        "毎月4本（年間48本）のショート動画を継続制作・納品",
+        "貴店専用のオリジナルご縁ガールキャラクター制作",
+        "割引クーポンの無制限発行 ＆ 近隣紹介ネットワーク利用"
+      ]
+    );
 
-    // 4. ③ 紹介企業・提携先一覧タブをロック
-    const spotsTab = document.getElementById("tab-partner-spots-list");
-    if (spotsTab && !spotsTab.dataset.paidLocked) {
-      spotsTab.dataset.paidLocked = "1";
-      spotsTab.innerHTML = buildPaidLockCard(
-        "🔍 ③ 紹介企業・提携先一覧（動画制作選択）",
-        "全国の参加企業・紹介先スポット一覧から紹介動画を選んで制作依頼できる機能は有料登録（設置店プラン）専用です。",
-        [
-          "近隣・全国の承認済み提携先から紹介対象を自由に選択",
-          "共同投稿・相互タグ付けで新規顧客へリーチ拡大"
-        ]
-      );
-    }
+    // 4. ② 紹介先企業・店舗へのご案内タブをロック
+    enforceContainerLock(
+      document.getElementById("tab-partner-goen-network"),
+      "lock-goen-network",
+      "🤝 ② 紹介先企業・店舗へのご案内・登録",
+      "近隣のおすすめ企業・店舗様へ無料PR動画のご案内を送り、相互送客ネットワークを広げる機能は有料登録（設置店プラン）専用です。",
+      [
+        "毎月2本の近隣店舗紹介枠で地域のファン・相互送客を拡大",
+        "紹介先リストからのワンクリック動画制作依頼"
+      ]
+    );
 
-    // 5. グッズ現地受取予約タブをロック
-    const resTab = document.getElementById("tab-reservations");
-    if (resTab && !resTab.dataset.paidLocked) {
-      resTab.dataset.paidLocked = "1";
-      resTab.innerHTML = buildPaidLockCard(
-        "🎫 店舗限定グッズ 現地受取予約管理",
-        "オリジナルアクリルキーホルダー・和紙ご縁印などの限定グッズ現地受取予約管理は有料登録（設置店プラン）専用です。"
-      );
-    }
+    // 5. ③ 紹介企業・提携先一覧タブをロック
+    enforceContainerLock(
+      document.getElementById("tab-partner-spots-list"),
+      "lock-spots-list",
+      "🔍 ③ 紹介企業・提携先一覧（動画制作選択）",
+      "全国の参加企業・紹介先スポット一覧から紹介動画を選んで制作依頼できる機能は有料登録（設置店プラン）専用です。",
+      [
+        "近隣・全国の承認済み提携先から紹介対象を自由に選択",
+        "共同投稿・相互タグ付けで新規顧客へリーチ拡大"
+      ]
+    );
 
-    // 6. 割引クーポンタブへ「1種類まで」案内バナーを挿入
+    // 6. グッズ現地受取予約タブをロック
+    enforceContainerLock(
+      document.getElementById("tab-reservations"),
+      "lock-reservations",
+      "🎫 店舗限定グッズ 現地受取予約管理",
+      "オリジナルアクリルキーホルダー・和紙ご縁印などの限定グッズ現地受取予約管理は有料登録（設置店プラン）専用です。"
+    );
+
+    // 7. ④ 割引クーポンタブ：
+    //    - 「🌐 アプリ＆公式HP ページ情報管理」パネルは有料専用ロック
+    //    - 割引クーポンは「1種類のみ」案内バナーを表示
     const couponTab = document.getElementById("tab-partner-coupon-manage");
-    if (couponTab && !document.getElementById("free-referral-coupon-note")) {
-      const note = document.createElement("div");
-      note.id = "free-referral-coupon-note";
-      note.style.cssText = "margin:0 0 14px;padding:12px 14px;border-radius:10px;background:#fffbeb;border:1.5px solid #f59e0b;font-size:12.5px;color:#92400e;line-height:1.6;";
-      note.innerHTML = `<strong>🌱 紹介店（無料プラン）の割引クーポン制限：</strong> 無料プランでは <strong>1種類のみ</strong> 発行・編集できます。<br>2種類以上の割引クーポンを無制限に発行したい場合は、<a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer" style="color:#b45309;font-weight:900;text-decoration:underline;">有料登録（設置店プラン）</a>をご利用ください。`;
-      couponTab.prepend(note);
+    if (couponTab) {
+      if (!couponTab.querySelector("#free-referral-coupon-note")) {
+        const note = document.createElement("div");
+        note.id = "free-referral-coupon-note";
+        note.style.cssText = "max-width:1240px;margin:0 auto 14px;padding:12px 14px;border-radius:10px;background:#fffbeb;border:1.5px solid #f59e0b;font-size:12.5px;color:#92400e;line-height:1.6;";
+        note.innerHTML = `<strong>🌱 紹介店（無料プラン）のご利用範囲：</strong> 割引クーポンは <strong>1種類のみ</strong> 登録・編集できます（2種類目以降の無制限発行および「アプリ＆公式HP ページ情報管理」は有料登録専用です）。`;
+        couponTab.prepend(note);
+      }
+      const pageSubBtn = couponTab.querySelector('.pcm-subtab-btn[data-subtab="page"]');
+      if (pageSubBtn && !pageSubBtn.querySelector(".paid-lock-pill")) {
+        const pill = document.createElement("span");
+        pill.className = "paid-lock-pill";
+        pill.textContent = "🔒 有料専用";
+        pill.style.cssText = "margin-left:6px;font-size:10px;font-weight:900;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;padding:1px 6px;border-radius:999px;";
+        pageSubBtn.appendChild(pill);
+      }
+      enforceContainerLock(
+        couponTab.querySelector("#pcm-panel-unified-page"),
+        "lock-unified-page",
+        "🌐 アプリ＆公式ホームページ ページ情報管理",
+        "貴店専用の公式ホームページ編集・おすすめ商品写真掲載・リアルタイムお知らせ投稿は、有料登録（設置店プラン）専用です。",
+        [
+          "1回入力で公式ホームページ＆縁musubiアプリの両方へ同時反映",
+          "写真付きリアルタイム入荷情報＆おすすめ商品ギャラリー掲載"
+        ]
+      );
     }
 
-    // 7. 動画制作無料枠（3本）到達時は依頼フォームの送信ボタンをロック
+    // 8. 動画制作無料枠（3本）到達時は依頼フォームの送信ボタンをロック
     if (quotaState.loaded && quotaState.remainingVideos <= 0) {
-      const reqForm = document.getElementById("form-partner-request") || document.querySelector("#tab-request form");
+      const reqForm = document.getElementById("form-video-request") || document.getElementById("form-partner-request") || document.querySelector("#tab-request form");
       if (reqForm && !reqForm.dataset.quotaLocked) {
         reqForm.dataset.quotaLocked = "1";
         const submitBtn = reqForm.querySelector('button[type="submit"]');
@@ -181,6 +235,7 @@
         }
         const warn = document.createElement("div");
         warn.innerHTML = buildPaidLockCard(
+          "lock-video-quota",
           "🎬 無料動画制作枠（3本）を使い切りました",
           "4本目以降の継続制作（毎月4本・年間48本）およびAI年間動画企画は、有料登録（設置店プラン）専用です。"
         );
@@ -191,36 +246,50 @@
 
   async function loadQuotaAndApply() {
     applyLocks();
-    try {
-      const res = await fetch(`/.netlify/functions/partner-requests?type=my-quota&token=${encodeURIComponent(activeToken)}`, {
-        cache: "no-store"
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.ok) {
-          quotaState = {
-            usedVideos: Number(data.usedVideos || 0),
-            maxFreeVideos: Number(data.maxFreeVideos || 3),
-            remainingVideos: Number(data.remainingVideos ?? 3),
-            loaded: true
-          };
+    if (activeToken) {
+      try {
+        const res = await fetch(`/.netlify/functions/partner-requests?type=my-quota&token=${encodeURIComponent(activeToken)}`, {
+          cache: "no-store"
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok) {
+            quotaState = {
+              usedVideos: Number(data.usedVideos || 0),
+              maxFreeVideos: Number(data.maxFreeVideos || 3),
+              remainingVideos: Number(data.remainingVideos ?? 3),
+              loaded: true
+            };
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
     applyLocks();
+  }
+
+  // 非同期描画（partner_annual_plan.js / partner_coupon_manage.js 等）による上書きを確実に再ロック
+  function startInitialLockGuard() {
+    loadQuotaAndApply();
+    let ticks = 0;
+    const timer = setInterval(() => {
+      applyLocks();
+      ticks += 1;
+      if (ticks >= 16) clearInterval(timer);
+    }, 350);
   }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
-      setTimeout(loadQuotaAndApply, 180);
+      setTimeout(startInitialLockGuard, 120);
     });
   } else {
-    setTimeout(loadQuotaAndApply, 180);
+    setTimeout(startInitialLockGuard, 120);
   }
 
   document.addEventListener("click", (ev) => {
-    if (ev.target && ev.target.closest && ev.target.closest(".nav-btn, .partner-action-card")) {
-      setTimeout(applyLocks, 80);
+    if (ev.target && ev.target.closest && ev.target.closest(".nav-btn, .partner-action-card, .pcm-subtab-btn")) {
+      setTimeout(applyLocks, 60);
+      setTimeout(applyLocks, 260);
     }
   });
 })();

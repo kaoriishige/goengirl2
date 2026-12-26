@@ -570,16 +570,17 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     }
   }
 
-  // 6) 全主要タブ巡回テスト（フリーズ・JS例外ゼロ）＋新設のアプリ＆公式HPページ管理サブタブ検証
+  // 6) 全主要タブ巡回テスト（フリーズ・JS例外ゼロ）＋設置店/紹介店の差別化検証
+  const isFreeReferral = token.startsWith("tok_spot_");
   const tabCheck = await cdp.eval(`(async () => {
     const tabs = ["dashboard", "request", "partner-spots-list", "partner-goen-network", "partner-coupon-manage"];
     for (const t of tabs) {
       const btn = document.querySelector('[data-tab="' + t + '"]');
       if (btn) btn.click();
-      await new Promise((r) => setTimeout(r, 140));
+      await new Promise((r) => setTimeout(r, 150));
     }
     const pageSub = document.querySelector('.pcm-subtab-btn[data-subtab="page"]');
-    if (pageSub) { pageSub.click(); await new Promise((r) => setTimeout(r, 120)); }
+    if (pageSub) { pageSub.click(); await new Promise((r) => setTimeout(r, 180)); }
     const postEl = document.getElementById("pcm-unified-post-text");
     let postEditable = false;
     if (postEl) { postEl.value = "テスト"; postEditable = postEl.value === "テスト" && !postEl.disabled; postEl.value = ""; }
@@ -588,11 +589,19 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     if (prevAppBtn) prevAppBtn.click();
     if (prevHpBtn) prevHpBtn.click();
     const hasUnifiedPage = Boolean(document.getElementById("pcm-unified-page-form")) && Boolean(document.getElementById("pcm-unified-preview-frame")) && Boolean(document.getElementById("pcm-hp-products-editor")) && postEditable;
+    const freeLockCount = document.querySelectorAll(".partner-paid-lock-overlay").length;
+    const hasFreeBanner = Boolean(document.getElementById("partner-free-tier-banner"));
     const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
-    return { aliveAfter, hasUnifiedPage };
-  })()`, 5000);
+    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner };
+  })()`, 6000);
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
-  assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
+  if (isFreeReferral) {
+    assert.equal(tabCheck.hasFreeBanner, true, `${expectedName}: 紹介店（無料プラン）ステータスバナーが表示されていません`);
+    assert.ok(tabCheck.freeLockCount >= 5, `${expectedName}: 紹介店の有料専用ロックが十分に効いていません (ロック数: ${tabCheck.freeLockCount})`);
+  } else {
+    assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
+    assert.equal(tabCheck.freeLockCount, 0, `${expectedName}: 設置店（有料）に誤って有料ロックが表示されています`);
+  }
   checkExceptions("全操作・全タブ巡回後");
 
   console.log(
