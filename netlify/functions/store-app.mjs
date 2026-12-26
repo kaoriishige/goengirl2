@@ -581,7 +581,7 @@ function getDeliveryStore(request, context) {
 }
 
 async function resolvePartnerToken(token, request, context) {
-  if (!token || !/^tok_shop_[a-z0-9_]{6,120}$/.test(token)) return null;
+  if (!token || !/^tok_(?:shop|spot)_[a-z0-9_]{6,120}$/.test(token)) return null;
   try {
     const rec = await getPartnerTokenStore(request, context).get(`token:${token}`, { type: "json" }).catch(() => null);
     if (rec && rec.shopId) return { shopId: String(rec.shopId).trim(), shopName: rec.shop?.info?.name || rec.shopId };

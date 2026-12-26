@@ -172,15 +172,16 @@
       }
     });
 
-    // 2. ダッシュボードの「公式ホームページ公開URLカード」をロック（有料専用）
+    // 2. ダッシュボードの「公式ホームページ公開URLカード」を有料専用案内へ差替
     enforceContainerLock(
       document.getElementById("card-my-store-webapp-url"),
       "lock-dashboard-hp",
-      "🌐 店舗公式ホームページ制作 ＆ リアルタイムお知らせ更新",
-      "貴店専用の公式ホームページ構築およびリアルタイム入荷情報の更新機能は、有料登録（設置店プラン）専用です。",
+      "🌐 AI検索対応の公式ホームページ制作 ＆ アプリ集客連携",
+      "有料登録（設置店プラン）すると、AI検索（GEO/SEO）対応の公式ホームページ制作が可能になり、縁musubiアプリとの集客連携がご利用いただけます。",
       [
-        "スマホ・PC対応の貴店公式ホームページを自動生成",
-        "10秒で写真付き「今日のお知らせ」を公式HP＆アプリへ同時更新"
+        "AI検索（ChatGPT・Gemini・Google AI）に選ばれる公式ホームページ制作",
+        "公式HPから縁musubiアプリ（無料会員登録・割引クーポン・来店チェックイン）へ自動集客連携",
+        "1回入力するだけで公式HPと縁musubiアプリの両方へリアルタイム同時反映"
       ]
     );
 
@@ -328,36 +329,104 @@
       "オリジナルアクリルキーホルダー・和紙ご縁印などの限定グッズ現地受取予約管理は有料登録（設置店プラン）専用です。"
     );
 
-    // 7. ④ 割引クーポンタブ：
-    //    - 「🌐 アプリ＆公式HP ページ情報管理」パネルは有料専用ロック
-    //    - 割引クーポンは「1種類のみ」案内バナーを表示
+    // 7. ④ 割引クーポン・アプリ＆公式HP管理：
+    //    - 割引クーポン：1種類まで登録可（有料は無制限）
+    //    - 縁musubiアプリ ページ情報管理：有料登録と同じく情報登録・変更可能（右側プレビューもアプリ実画面を表示）
+    //    - 公式ホームページ制作＆アプリ集客連携：有料登録専用ロック案内を表示
     const couponTab = document.getElementById("tab-partner-coupon-manage");
     if (couponTab) {
       if (!couponTab.querySelector("#free-referral-coupon-note")) {
         const note = document.createElement("div");
         note.id = "free-referral-coupon-note";
-        note.style.cssText = "max-width:1240px;margin:0 auto 14px;padding:12px 14px;border-radius:10px;background:#fffbeb;border:1.5px solid #f59e0b;font-size:12.5px;color:#92400e;line-height:1.6;";
-        note.innerHTML = `<strong>🌱 紹介店（無料プラン）のご利用範囲：</strong> 割引クーポンは <strong>1種類のみ</strong> 登録・編集できます（2種類目以降の無制限発行および「アプリ＆公式HP ページ情報管理」は有料登録専用です）。`;
+        note.style.cssText = "max-width:1280px;margin:0 auto 14px;padding:12px 14px;border-radius:10px;background:#fffbeb;border:1.5px solid #f59e0b;font-size:12.5px;color:#92400e;line-height:1.6;";
+        note.innerHTML = `<strong>🌱 紹介店（無料プラン）のご利用範囲：</strong> 割引クーポンは <strong>1種類まで</strong>（有料登録は無制限）／ <strong>縁musubiアプリの情報登録・変更は有料登録と同じくご利用可能</strong>です。<br>※ <strong>AI検索対応の公式ホームページ制作・アプリとの集客連携</strong>は有料登録（設置店プラン）専用です。`;
         couponTab.prepend(note);
       }
+
       const pageSubBtn = couponTab.querySelector('.pcm-subtab-btn[data-subtab="page"]');
-      if (pageSubBtn && !pageSubBtn.querySelector(".paid-lock-pill")) {
-        const pill = document.createElement("span");
-        pill.className = "paid-lock-pill";
-        pill.textContent = "🔒 有料専用";
-        pill.style.cssText = "margin-left:6px;font-size:10px;font-weight:900;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;padding:1px 6px;border-radius:999px;";
-        pageSubBtn.appendChild(pill);
+      if (pageSubBtn && !pageSubBtn.dataset.referralLabelSet) {
+        pageSubBtn.dataset.referralLabelSet = "1";
+        pageSubBtn.textContent = "📱 縁musubiアプリ ページ情報管理（公式HP制作は有料専用）";
       }
-      enforceContainerLock(
-        couponTab.querySelector("#pcm-panel-unified-page"),
-        "lock-unified-page",
-        "🌐 アプリ＆公式ホームページ ページ情報管理",
-        "貴店専用の公式ホームページ編集・おすすめ商品写真掲載・リアルタイムお知らせ投稿は、有料登録（設置店プラン）専用です。",
-        [
-          "1回入力で公式ホームページ＆縁musubiアプリの両方へ同時反映",
-          "写真付きリアルタイム入荷情報＆おすすめ商品ギャラリー掲載"
-        ]
-      );
+
+      const unifiedPanel = couponTab.querySelector("#pcm-panel-unified-page");
+      if (unifiedPanel) {
+        // 公開HP URL欄を「AI検索対応公式HP制作（有料登録専用）」案内ボックスへ置換
+        const hpUrlRow = unifiedPanel.querySelector("#pcm-hp-url-display")?.parentElement;
+        if (hpUrlRow && !hpUrlRow.dataset.referralHpLocked) {
+          hpUrlRow.dataset.referralHpLocked = "1";
+          hpUrlRow.style.cssText = "background:linear-gradient(135deg,#fffbeb,#fdf2f8);border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:12px;";
+          hpUrlRow.innerHTML = `
+            <div style="font-size:12px;font-weight:900;color:#b45309;margin-bottom:3px;">🔒 公式ホームページ制作・集客連携（有料登録専用）</div>
+            <div style="font-size:11.5px;color:#334155;line-height:1.6;">
+              有料登録（設置店プラン）すると、<strong>AI検索対応の公式ホームページ制作</strong>が可能になり、<strong>縁musubiアプリとの集客連携</strong>ができます。<br>
+              （※下の入力欄から<strong>縁musubiアプリ店舗ページ</strong>の情報登録・変更・リアルタイムお知らせ更新はそのままご利用いただけます）
+            </div>
+          `;
+        }
+
+        // 保存ボタン文言をアプリ向けへ調整
+        const saveBtn = unifiedPanel.querySelector("#pcm-unified-save-btn");
+        if (saveBtn && saveBtn.textContent.includes("公式HP")) {
+          saveBtn.textContent = "💾 保存して縁musubiアプリへ即反映";
+        }
+        const prodSaveBtn = unifiedPanel.querySelector("#pcm-hp-prod-save-btn");
+        if (prodSaveBtn && prodSaveBtn.textContent.includes("両方")) {
+          prodSaveBtn.textContent = "💾 おすすめ商品（写真含む）を保存して縁musubiアプリへ即反映";
+        }
+        const postBtn = unifiedPanel.querySelector("#pcm-unified-post-btn");
+        if (postBtn && postBtn.textContent.includes("両方")) {
+          postBtn.textContent = "📢 縁musubiアプリへリアルタイム公開";
+        }
+
+        // 右側プレビュー：初期表示を「📱 縁musubiアプリを見る」に自動切替、「🌐 公式ホームページを見る」は有料ロック案内を表示
+        const hpPreviewBtn = unifiedPanel.querySelector("#pcm-preview-mode-hp");
+        const appPreviewBtn = unifiedPanel.querySelector("#pcm-preview-mode-app");
+        const previewFrame = unifiedPanel.querySelector("#pcm-unified-preview-frame");
+        if (hpPreviewBtn && !hpPreviewBtn.dataset.referralHpLockBound) {
+          hpPreviewBtn.dataset.referralHpLockBound = "1";
+          hpPreviewBtn.textContent = "🔒 公式ホームページ（有料専用）";
+          hpPreviewBtn.style.background = "#fffbeb";
+          hpPreviewBtn.style.color = "#b45309";
+          hpPreviewBtn.style.borderColor = "#f59e0b";
+          hpPreviewBtn.onclick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            let lockBox = unifiedPanel.querySelector("#pcm-referral-hp-preview-lock");
+            if (!lockBox && previewFrame) {
+              lockBox = document.createElement("div");
+              lockBox.id = "pcm-referral-hp-preview-lock";
+              previewFrame.parentNode.insertBefore(lockBox, previewFrame);
+            }
+            if (lockBox) {
+              lockBox.style.display = "block";
+              lockBox.innerHTML = buildPaidLockCard(
+                "lock-hp-preview",
+                "🌐 AI検索対応の公式ホームページ制作 ＆ アプリ集客連携",
+                "有料登録（設置店プラン）すると、AI検索対応の公式ホームページ制作が可能になり、縁musubiアプリとの集客連携（公式HP→無料会員登録→割引クーポン・来店スタンプ）が自動連動します。",
+                [
+                  "AI検索（ChatGPT・Gemini・Google AI）に選ばれる公式ホームページ制作",
+                  "縁musubiアプリと連動したリアルタイムお知らせ・おすすめ商品・ショート動画掲載",
+                  "割引クーポンの無制限発行 ＆ 年間48本AI動画企画"
+                ]
+              );
+            }
+            if (previewFrame) previewFrame.style.display = "none";
+          };
+        }
+        if (appPreviewBtn && !appPreviewBtn.dataset.referralAppHooked) {
+          appPreviewBtn.dataset.referralAppHooked = "1";
+          appPreviewBtn.addEventListener("click", () => {
+            const lockBox = unifiedPanel.querySelector("#pcm-referral-hp-preview-lock");
+            if (lockBox) lockBox.style.display = "none";
+            if (previewFrame) previewFrame.style.display = "block";
+          });
+          // 初回はアプリプレビューを自動選択
+          if (!unifiedPanel.hidden) {
+            appPreviewBtn.click();
+          }
+        }
+      }
     }
 
     // 8. 動画制作無料枠（3本）到達時は依頼フォームの送信ボタンをロック

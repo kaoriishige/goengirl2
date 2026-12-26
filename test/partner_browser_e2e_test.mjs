@@ -523,6 +523,7 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
       // 2回目送信（2回目以降：入口写真なしで同じ年間企画へ後から画像再送 → localStorageが2件重複しないことを検証）
       setInputFile(inEntrance, null);
       setInputFile(inPortrait, null);
+      if (consent) consent.checked = true;
       if (hpEl) hpEl.value = "https://example.com/nonnonya";
       wishEl.value = "【年間企画 2026年12月 第1本（#45）】\\n■ タイトル：紅はるかのねっとり焼き芋、冬のおやつに";
       setInputFile(in1, f1);
@@ -597,6 +598,7 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
   if (isFreeReferral) {
     assert.equal(tabCheck.hasFreeBanner, true, `${expectedName}: 紹介店（無料プラン）ステータスバナーが表示されていません`);
+    assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 紹介店でも縁musubiアプリの情報登録フォームが使える必要があります`);
     assert.ok(tabCheck.freeLockCount >= 5, `${expectedName}: 紹介店の有料専用ロックが十分に効いていません (ロック数: ${tabCheck.freeLockCount})`);
   } else {
     assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
