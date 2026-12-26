@@ -1957,7 +1957,10 @@ export default async (request) => {
           year,
           retryCount: Math.max(0, Number(body?.retry_count || 0))
         };
-        const genResult = await generateBecauseMatrixWithOpenAi(apiKey, mergedInput, MODEL_GENERATE, usageCtx);
+        const prevTitles = Array.isArray(body?.previous_titles) && body.previous_titles.length > 0
+          ? body.previous_titles
+          : (Array.isArray(savedProfile?.because_matrix?.slots) ? savedProfile.because_matrix.slots.map((s) => s.title) : []);
+        const genResult = await generateBecauseMatrixWithOpenAi(apiKey, mergedInput, MODEL_GENERATE, usageCtx, prevTitles);
         const becauseMatrix = genResult.because_matrix;
         const updatedProfile = {
           ...mergedInput,

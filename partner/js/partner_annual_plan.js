@@ -272,6 +272,9 @@
       state.planDoc = data.plan || null;
       state.snsStrategy = data.snsStrategy || data.plan?.sns_strategy || null;
       state.profile = data.profile || data.plan?.profile_snapshot || buildDefaultProfileFromExistingShop();
+      if (state.profile?.because_matrix?.confirmed === true) {
+        state.becauseExpanded = false;
+      }
       if (!state.userChangedStartMonth) {
         const savedStart = Number(state.profile?.start_month);
         if (Number.isInteger(savedStart) && savedStart >= 1 && savedStart <= 12) {
@@ -1688,17 +1691,22 @@
       state.becauseMessage = "👑 大手競合には真似できない「選ばれる理由（5つの切り口）」をAIが設計中…";
       renderUI();
 
+      const prevTitles = Array.isArray(state.profile?.because_matrix?.slots)
+        ? state.profile.because_matrix.slots.map((s) => s.title).filter(Boolean)
+        : [];
       const res = await apiFetch("POST", "", {
         action: "generate_because_matrix",
         year: state.year,
-        profile
+        profile,
+        previous_titles: prevTitles
       });
       if (res?.profile) {
         state.profile = res.profile;
       } else if (res?.because_matrix) {
         state.profile = { ...(state.profile || profile), because_matrix: res.because_matrix };
       }
-      state.becauseMessage = "✅ 5つの切り口（ビコーズ）を生成・保存しました！このまま下の「✨ 年間48本企画」を押すと、この5つの切り口に完全連動した48本が作成されます。";
+      state.becauseExpanded = true;
+      state.becauseMessage = "✅ 5つの切り口（ビコーズ）を生成しました！内容を確認・並べ替え後、下の「✅ この切り口で決定する」を押すと折りたたまれます。";
     } catch (err) {
       state.becauseError = err?.message || "選ばれる理由（5つの切り口）の生成に失敗しました。";
       state.becauseMessage = "";
@@ -1830,7 +1838,7 @@
               const isP1 = s.priority === 1;
               const isEditing = state.becauseEditingIdx === idx;
               return `
-                <div style="background:#ffffff;border:${isP1 ? "2px solid #d97706" : "1px solid #cbd5e1"};border-radius:10px;padding:12px 14px;">
+                <div class="ap-bm-slot-card" data-because-priority="${s.priority}" style="background:#ffffff;border:${isP1 ? "2px solid #d97706" : "1px solid #cbd5e1"};border-radius:10px;padding:12px 14px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                       <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:${isP1 ? "#fef3c7" : "#f1f5f9"};color:${isP1 ? "#b45309" : "#334155"};border:1px solid ${isP1 ? "#f59e0b" : "#cbd5e1"};">
@@ -1907,12 +1915,17 @@
               `;
             }).join("")}
           </div>
-          <div style="margin-top:10px;font-size:12px;color:#065f46;font-weight:700;">
-            ✅ STEP 2 完了：この5つの切り口がそのまま下の「STEP 3：年間48本企画をAI自動生成」に反映されます。
+          <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px dashed #99f6e4;">
+            <div style="font-size:12px;color:#065f46;font-weight:700;">
+              ✅ 気に入らなければ「🔄 再生成」で別案を出せます。決まったら右の決定ボタンで折りたたんで次へ進んでください。
+            </div>
+            <button type="button" id="ap-btn-confirm-because" class="btn btn-primary btn-sm" ${state.becauseSaving ? "disabled" : ""} style="background:linear-gradient(135deg,#059669,#0d9488);border:none;font-weight:900;padding:9px 18px;font-size:13px;">
+              ✅ この5つの切り口で決定する（折りたたむ）
+            </button>
           </div>
         ` : `
           <div style="font-size:12.5px;color:#065f46;font-weight:700;">
-            ✅ 5つの切り口（第1優先：${esc(slots[0]?.title || "")} など）が設定済み・年間48本企画と連動中です。
+            ✅ 5つの切り口（第1優先：${esc(slots[0]?.title || "")} など）が決定済みです。（変更したいときは右上の「▼ 5つの切り口を開く」を押してください）
           </div>
         `)}
       </div>
@@ -2436,6 +2449,16 @@
     document.getElementById("ap-btn-toggle-because")?.addEventListener("click", () => {
       state.becauseExpanded = !state.becauseExpanded;
       renderUI();
+    });
+    document.getElementById("ap-btn-confirm-because")?.addEventListener("click", () => {
+      const matrix = state.profile?.because_matrix;
+      if (!matrix || !Array.isArray(matrix.slots)) return;
+      const nextMatrix = { ...matrix, confirmed: true, updated_at: new Date().toISOString() };
+      state.profile = { ...state.profile, because_matrix: nextMatrix };
+      state.becauseExpanded = false;
+      state.becauseEditingIdx = null;
+      renderUI();
+      saveBecauseMatrixToServer(nextMatrix, "✅ 5つの切り口を決定・保存しました！下のSTEP 3から動画台本を作成できます。");
     });
     container.querySelectorAll(".ap-bm-priority-select").forEach((sel) => {
       sel.addEventListener("change", () => {

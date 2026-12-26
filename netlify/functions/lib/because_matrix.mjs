@@ -60,6 +60,7 @@ export function sanitizeBecauseMatrix(raw) {
     major_competitor: String(raw.major_competitor || "").trim().slice(0, 180),
     unique_strengths,
     slots,
+    confirmed: Boolean(raw.confirmed),
     updated_at: String(raw.updated_at || new Date().toISOString())
   };
 }
@@ -354,7 +355,7 @@ function hasDuplicateSlotAngles(slots) {
   return false;
 }
 
-export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName = "gpt-6-luna", usageCtx = null) {
+export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName = "gpt-6-luna", usageCtx = null, previousTitles = []) {
   const industryLabel = profile.plan_industry === "その他" && profile.plan_industry_other
     ? `その他（${profile.plan_industry_other}）`
     : (profile.plan_industry || "店舗・サービス");
@@ -369,6 +370,12 @@ export async function generateBecauseMatrixWithOpenAi(apiKey, profile, modelName
   const webEvidence = await fetchWebEvidenceForStore(profile);
   const webEvidenceBlock = webEvidence.text
     ? `\n【★★★ Web横断調査で自動取得した実在データ（ニュース記事・マップ・SNS・紹介記事等） ★★★】\n${webEvidence.text}\n`
+    : "";
+  const prevClean = Array.isArray(previousTitles)
+    ? previousTitles.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 8)
+    : [];
+  const prevAvoidBlock = prevClean.length > 0
+    ? `\n【★★★ 再生成リクエスト：前回とは違う切り口を提案せよ ★★★】\n前回提案済みの切り口：${prevClean.join(" ／ ")}\n上記とまったく同じ表現・同じ切り口名・同じ角度は避け、店舗の実在情報に基づき**新しい角度・別の顧客シーン・別の強み**から5つの切り口を作り直してください。\n`
     : "";
 
   const prompt = `あなたは書籍『顧客を買う気にさせる ビコーズ・フレームワーク』の専門マーケティング戦略家であり、地域店舗のショート動画SNS戦略のトップコンサルタントです。
@@ -411,7 +418,7 @@ ${essenceGuide.perspectives}
 - 季節・イベント: ${profile.seasonal_events || "未入力"}
 ${customStrat.unique_strengths ? `- 既存調査の独自強み: ${customStrat.unique_strengths}` : ""}
 ${customStrat.review_praise_points ? `- 口コミで評価されている点: ${customStrat.review_praise_points}` : ""}
-${webEvidenceBlock}
+${webEvidenceBlock}${prevAvoidBlock}
 
 【出力JSONスキーマ（純粋なJSONのみ・slotsは必ずちょうど5件）】
 {

@@ -620,19 +620,41 @@
       });
 
       // STEP 2（#ap-because-matrix-panel）内の「年間48本」表記を紹介店向けに書き換え
+      // 案B：5個すべて表示し、第1〜第3優先＝無料動画3本枠の対象／第4〜第5優先＝有料プラン（年間48本）で動画化可能と明示
       const becausePanel = annualEl.querySelector("#ap-because-matrix-panel");
       if (becausePanel) {
         becausePanel.querySelectorAll("div, p").forEach((el) => {
           if (el.children.length > 0) return;
           const t = el.textContent || "";
           if (t.includes("年間48本のショート動画企画")) {
-            el.textContent = "ここで決めた5つの切り口（第1〜第5優先）と強みが、貴店の紹介動画（無料枠3本）やPRメッセージの核として活用できます。";
+            el.textContent = "上位3つ（第1〜第3優先）が無料動画3本枠の対象です（▲▼で順位入替可）。残り2つも含めて毎月発信したい場合は有料プラン（年間48本）で動画化できます。";
           } else if (t.includes("STEP 3：年間48本企画をAI自動生成")) {
-            el.textContent = "✅ STEP 2 完了：作成した5つの切り口をもとに、下の動画制作依頼フォームから無料枠3本までご依頼いただけます。";
+            el.textContent = "✅ STEP 2 完了：上位3つの切り口をもとに、下のSTEP 3から無料動画3本分の台本をAI作成できます。";
           } else if (t.includes("年間48本企画と連動中です")) {
-            el.textContent = t.replace("年間48本企画と連動中です", "設定済みです");
+            el.textContent = t.replace("年間48本企画と連動中です", "上位3つが無料動画3本枠と連動中です");
           } else if (t.includes("48本企画での役割")) {
             el.textContent = t.replace("48本企画での役割", "PR動画での役割");
+          }
+        });
+        const confirmBtn = becausePanel.querySelector("#ap-btn-confirm-because");
+        if (confirmBtn) {
+          confirmBtn.textContent = "✅ 上位3つで決定して折りたたむ（下の無料動画3本台本へ）";
+        }
+        becausePanel.querySelectorAll(".ap-bm-slot-card[data-because-priority]").forEach((card) => {
+          const p = Number(card.getAttribute("data-because-priority") || 0);
+          if (!card.querySelector(".ref-because-tier-pill")) {
+            const pill = document.createElement("div");
+            pill.className = "ref-because-tier-pill";
+            if (p >= 1 && p <= 3) {
+              pill.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#166534;border:1px solid #86efac;font-size:11px;font-weight:900;";
+              pill.textContent = `✅ 無料動画 3本枠の対象（無料動画 #${p} に反映）`;
+            } else {
+              pill.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;padding:3px 9px;border-radius:999px;background:#fffbeb;color:#b45309;border:1px solid #f59e0b;font-size:11px;font-weight:900;";
+              pill.textContent = "🔒 有料プラン（年間48本）で動画化可能 ※▲で3位以内に上げると無料枠の対象になります";
+              card.style.border = "1.5px dashed #f59e0b";
+              card.style.background = "#fffdf7";
+            }
+            card.prepend(pill);
           }
         });
       }
