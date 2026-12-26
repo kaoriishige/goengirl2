@@ -122,8 +122,8 @@
             <span style="font-size: 11px; color: #0052cc; font-weight: 700;">※他店舗・他キャラクターの動画も見比べられます</span>
           </div>
 
-          <!-- 切り替えタブ -->
-          <div class="video-switcher-container">
+          <!-- 旧切り替えタブ＆単体プレイヤーは非表示（下の横スクロールギャラリーへ統一） -->
+          <div class="video-switcher-container" style="display: none;" aria-hidden="true">
             <div class="video-switcher-tabs" id="start-video-switcher-tabs">
               <button type="button" class="video-tab-btn active" onclick="switchStartReferenceVideo('milk', this)">
                 🌸 那須塩原・狩野みるく編
@@ -147,58 +147,58 @@
             </div>
           </div>
 
-          <div class="reference-video-wrapper">
-            <video class="reference-video" id="start-reference-video-player" src="../assets/那須ミッドシティホテル１.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline poster="../assets/karino_milk_official.png">
+          <div class="reference-video-wrapper" style="display: none;" aria-hidden="true">
+            <video class="reference-video" id="start-reference-video-player" src="../assets/那須ミッドシティホテル１.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="none" playsinline poster="../assets/karino_milk_official.png">
               <source id="start-reference-video-source" src="../assets/那須ミッドシティホテル１.mp4" type="video/mp4">
               お使いのブラウザでは動画を再生できません。
             </video>
           </div>
-          <div class="spot-hscroll-gallery-wrap">
+          <div class="spot-hscroll-gallery-wrap" style="margin-top: 4px;">
             <div class="spot-hscroll-head">
-              <span class="spot-hscroll-title">🎬 制作ショート動画ギャラリー（那須らいず・那須山ほか）</span>
+              <span class="spot-hscroll-title">🎬 紹介ショート動画ギャラリー（店舗・地域別）</span>
               <span class="spot-hscroll-hint">← 横にスクロールして見られます →</span>
             </div>
             <div class="spot-hscroll-track">
               <div class="spot-hscroll-card">
                 <video src="../assets/nasu-rise-01-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
                 <div class="spot-hscroll-card-body">
-                  <span class="spot-hscroll-card-badge">🆕 NEW</span>
-                  <div class="spot-hscroll-card-title">那須らいず 紹介動画</div>
+                  <span class="spot-hscroll-card-badge">🆕 紹介店舗</span>
+                  <div class="spot-hscroll-card-title">那須らいず</div>
                 </div>
               </div>
               <div class="spot-hscroll-card">
                 <video src="../assets/nasuyama-01-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
                 <div class="spot-hscroll-card-body">
-                  <span class="spot-hscroll-card-badge">🆕 NEW</span>
-                  <div class="spot-hscroll-card-title">那須山 紹介動画</div>
+                  <span class="spot-hscroll-card-badge">🆕 紹介店舗</span>
+                  <div class="spot-hscroll-card-title">那須山</div>
                 </div>
               </div>
               <div class="spot-hscroll-card">
                 <video src="../assets/nasu-midcity-demo-01-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
                 <div class="spot-hscroll-card-body">
-                  <span class="spot-hscroll-card-badge">🏨 実績</span>
-                  <div class="spot-hscroll-card-title">提携ホテル 実績編</div>
+                  <span class="spot-hscroll-card-badge">🏨 提携ホテル</span>
+                  <div class="spot-hscroll-card-title">那須ミッドシティホテル</div>
                 </div>
               </div>
               <div class="spot-hscroll-card">
                 <video src="../assets/karino-milk-reference-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
                 <div class="spot-hscroll-card-body">
-                  <span class="spot-hscroll-card-badge">🌸 那須塩原</span>
-                  <div class="spot-hscroll-card-title">狩野みるく編</div>
+                  <span class="spot-hscroll-card-badge">🌸 那須塩原市</span>
+                  <div class="spot-hscroll-card-title">那須塩原・狩野みるく編</div>
                 </div>
               </div>
               <div class="spot-hscroll-card">
                 <video src="../assets/nasuno-tsutsuji-sample-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
                 <div class="spot-hscroll-card-body">
                   <span class="spot-hscroll-card-badge">🌺 那須町</span>
-                  <div class="spot-hscroll-card-title">那須乃つつじ編</div>
+                  <div class="spot-hscroll-card-title">那須町・那須乃つつじ編</div>
                 </div>
               </div>
               <div class="spot-hscroll-card">
                 <video src="../assets/otawara-chika-sample-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
                 <div class="spot-hscroll-card-body">
-                  <span class="spot-hscroll-card-badge">🌾 大田原</span>
-                  <div class="spot-hscroll-card-title">大俵ちか編</div>
+                  <span class="spot-hscroll-card-badge">🌾 大田原市</span>
+                  <div class="spot-hscroll-card-title">大田原・大俵ちか編</div>
                 </div>
               </div>
             </div>
@@ -324,8 +324,8 @@
           <span style="font-size: 11px; color: #0052cc; font-weight: 700;">※他店舗・他キャラクターの動画も見比べられます</span>
         </div>
 
-        <!-- 参加企業・店舗 / キャラクター別切り替えタブ -->
-        <div class="video-switcher-container">
+        <!-- 旧切り替えタブ＆単体プレイヤーは非表示（下の横スクロールギャラリーへ統一） -->
+        <div class="video-switcher-container" style="display: none;" aria-hidden="true">
           <div class="video-switcher-tabs" id="invite-video-switcher-tabs">
             <button type="button" class="video-tab-btn active" data-char="milk" onclick="switchInviteReferenceVideo('milk', this)">
               🌸 那須塩原・狩野みるく編
@@ -351,58 +351,58 @@
           </div>
         </div>
 
-        <div class="reference-video-wrapper">
-          <video class="reference-video" id="invite-reference-video-player" src="../assets/那須ミッドシティホテル１.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline poster="../assets/karino_milk_official.png">
+        <div class="reference-video-wrapper" style="display: none;" aria-hidden="true">
+          <video class="reference-video" id="invite-reference-video-player" src="../assets/那須ミッドシティホテル１.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="none" playsinline poster="../assets/karino_milk_official.png">
             <source id="invite-reference-video-source" src="../assets/那須ミッドシティホテル１.mp4" type="video/mp4">
             お使いのブラウザでは動画を再生できません。
           </video>
         </div>
-        <div class="spot-hscroll-gallery-wrap">
+        <div class="spot-hscroll-gallery-wrap" style="margin-top: 4px;">
           <div class="spot-hscroll-head">
-            <span class="spot-hscroll-title">🎬 制作ショート動画ギャラリー（那須らいず・那須山ほか）</span>
+            <span class="spot-hscroll-title">🎬 紹介ショート動画ギャラリー（店舗・地域別）</span>
             <span class="spot-hscroll-hint">← 横にスクロールして見られます →</span>
           </div>
           <div class="spot-hscroll-track">
             <div class="spot-hscroll-card">
               <video src="../assets/nasu-rise-01-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
               <div class="spot-hscroll-card-body">
-                <span class="spot-hscroll-card-badge">🆕 NEW</span>
-                <div class="spot-hscroll-card-title">那須らいず 紹介動画</div>
+                <span class="spot-hscroll-card-badge">🆕 紹介店舗</span>
+                <div class="spot-hscroll-card-title">那須らいず</div>
               </div>
             </div>
             <div class="spot-hscroll-card">
               <video src="../assets/nasuyama-01-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
               <div class="spot-hscroll-card-body">
-                <span class="spot-hscroll-card-badge">🆕 NEW</span>
-                <div class="spot-hscroll-card-title">那須山 紹介動画</div>
+                <span class="spot-hscroll-card-badge">🆕 紹介店舗</span>
+                <div class="spot-hscroll-card-title">那須山</div>
               </div>
             </div>
             <div class="spot-hscroll-card">
               <video src="../assets/nasu-midcity-demo-01-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
               <div class="spot-hscroll-card-body">
-                <span class="spot-hscroll-card-badge">🏨 実績</span>
-                <div class="spot-hscroll-card-title">提携ホテル 実績編</div>
+                <span class="spot-hscroll-card-badge">🏨 提携ホテル</span>
+                <div class="spot-hscroll-card-title">那須ミッドシティホテル</div>
               </div>
             </div>
             <div class="spot-hscroll-card">
               <video src="../assets/karino-milk-reference-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
               <div class="spot-hscroll-card-body">
-                <span class="spot-hscroll-card-badge">🌸 那須塩原</span>
-                <div class="spot-hscroll-card-title">狩野みるく編</div>
+                <span class="spot-hscroll-card-badge">🌸 那須塩原市</span>
+                <div class="spot-hscroll-card-title">那須塩原・狩野みるく編</div>
               </div>
             </div>
             <div class="spot-hscroll-card">
               <video src="../assets/nasuno-tsutsuji-sample-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
               <div class="spot-hscroll-card-body">
                 <span class="spot-hscroll-card-badge">🌺 那須町</span>
-                <div class="spot-hscroll-card-title">那須乃つつじ編</div>
+                <div class="spot-hscroll-card-title">那須町・那須乃つつじ編</div>
               </div>
             </div>
             <div class="spot-hscroll-card">
               <video src="../assets/otawara-chika-sample-web.mp4" controls controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;" preload="metadata" playsinline></video>
               <div class="spot-hscroll-card-body">
-                <span class="spot-hscroll-card-badge">🌾 大田原</span>
-                <div class="spot-hscroll-card-title">大俵ちか編</div>
+                <span class="spot-hscroll-card-badge">🌾 大田原市</span>
+                <div class="spot-hscroll-card-title">大田原・大俵ちか編</div>
               </div>
             </div>
           </div>
