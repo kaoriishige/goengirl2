@@ -185,25 +185,8 @@ export default async (req, context) => {
   const stopUrl = isSafeHttpUrl(body?.stopUrl) ? String(body.stopUrl).trim() : "";
   const spotId = extractSpotIdFromUrls(body);
 
-  // 紹介店専用の無料管理ページURL（tok_spot_...）を自動発行＆URL画像自動抽出チェック
+  // 紹介店専用の無料管理ページURL（tok_spot_...）を自動発行
   const portalUrl = await ensureReferralPortalUrl({ req, context, spotId, storeName, address });
-  const candidateUrls = [body?.officialUrl, body?.hpUrl, body?.snsUrl, body?.instagramUrl].filter(Boolean);
-  if (candidateUrls.length === 0 && spotId) {
-    try {
-      const fsRes = await fetch(`${FIRESTORE_SPOTS_BASE}/${encodeURIComponent(spotId)}`, { signal: AbortSignal.timeout(2500) });
-      if (fsRes.ok) {
-        const fsDoc = await fsRes.json();
-        const f = fsDoc?.fields || {};
-        for (const k of ["official_url", "instagram_url", "sns_other_url"]) {
-          if (f[k]?.stringValue) candidateUrls.push(f[k].stringValue);
-        }
-      }
-    } catch (_) {}
-  }
-  const extractedImageCount = body?.uploadedImageCount >= 4
-    ? 4
-    : await countAutoExtractableImages(candidateUrls);
-  const needsVerticalPhotos = extractedImageCount < 4;
 
   // 3パターン分岐判定
   // - おまかせ: 残り動画登録URLなし（クーポン・割引URLのみ）
@@ -249,21 +232,6 @@ export default async (req, context) => {
       "【🏪 貴店専用 管理ページURL（紹介店・無料プラン）】",
       "以下の専用管理ページから、公式ホームページ・Googleマップ・SNSのURL登録、動画用写真の登録（無料枠3本まで）、選ばれる理由AI、割引クーポン発行（1種類まで）、縁musubiアプリ内の店舗ページ管理を行ってください。",
       portalUrl,
-      ""
-    );
-  }
-
-  if (needsVerticalPhotos && (portalUrl || dedicatedUrl)) {
-    textLines.push(
-      "【📸 動画用の縦型（9:16）写真を4枚ご登録ください】",
-      "ご登録いただいたURLから動画制作に十分な画像を自動取得できませんでした。",
-      "スマホを縦に持って撮影した「縦長（9:16）」の写真を4枚、専用管理ページよりご登録いただけますと、より魅力的なPR動画を制作できます。",
-      "▼ おすすめの4枚構成例：",
-      "  1枚目：お店の外観・入口・看板がわかる写真",
-      "  2枚目：一番おすすめの商品・料理・サービスのアップ写真",
-      "  3枚目：店内の雰囲気や売り場が伝わる写真",
-      "  4枚目：こだわりのポイント・季節のおすすめ・スタッフ笑顔など",
-      `▼ 写真の登録はこちら：${portalUrl || dedicatedUrl}`,
       ""
     );
   }
@@ -334,31 +302,6 @@ export default async (req, context) => {
     `
     : "";
 
-  const htmlPhotoRequestBlock = needsVerticalPhotos && (portalUrl || dedicatedUrl)
-    ? `
-      <div style="background:#fef2f2;border:2px solid #ef4444;border-radius:10px;padding:16px;margin:16px 0;">
-        <div style="font-size:14px;font-weight:800;color:#991b1b;margin-bottom:6px;">
-          📸 動画用の縦型（9:16）写真を4枚ご登録ください
-        </div>
-        <p style="margin:0 0 8px;font-size:13px;color:#7f1d1d;line-height:1.6;">
-          ご登録いただいたURLから動画制作に十分な画像を自動抽出できませんでした。<br>
-          スマホを縦に持って撮影した<strong>縦長（9:16）の写真4枚</strong>を専用管理ページからご登録ください。
-        </p>
-        <ul style="margin:0 0 12px;padding-left:18px;font-size:12.5px;color:#7f1d1d;line-height:1.65;">
-          <li><strong>1枚目：</strong>お店の外観・入口・看板がわかる写真</li>
-          <li><strong>2枚目：</strong>一番おすすめの商品・料理・サービスのアップ写真</li>
-          <li><strong>3枚目：</strong>店内の雰囲気や売り場が伝わる写真</li>
-          <li><strong>4枚目：</strong>こだわりのポイント・季節のおすすめ・スタッフ笑顔など</li>
-        </ul>
-        <p style="margin:0;">
-          <a href="${escapeHtml(portalUrl || dedicatedUrl)}" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
-            縦型（9:16）写真4枚を登録する ↗
-          </a>
-        </p>
-      </div>
-    `
-    : "";
-
   const htmlCouponBlock = manageUrl
     ? `
       <div style="background:#fff7ed;border:2px solid #ea580c;border-radius:10px;padding:16px;margin:16px 0;">
@@ -392,7 +335,6 @@ export default async (req, context) => {
           ${address ? `<div><strong>所在地:</strong> ${escapeHtml(address)}</div>` : ""}
         </div>
         ${htmlPortalBlock}
-        ${htmlPhotoRequestBlock}
         ${htmlRemainingBlock}
         ${htmlCouponBlock}
         ${stopUrl ? `<p style="font-size:12px;color:#64748b;margin-top:18px;">掲載の停止・取り消しをご希望の場合は<a href="${escapeHtml(stopUrl)}" style="color:#dc2626;">こちら</a>からいつでもお手続きいただけます。</p>` : ""}
@@ -438,9 +380,7 @@ export default async (req, context) => {
       id: data?.id || null,
       mode: isOmakase ? "omakase" : (videoPlanCount >= 3 ? "manual_complete_3" : "manual_remaining"),
       includeRemainingVideoUrl,
-      portalUrl,
-      extractedImageCount,
-      needsVerticalPhotos
+      portalUrl
     });
   } catch (err) {
     return jsonResponse(502, {
