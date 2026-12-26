@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T04:51:06.909Z",
-  "note": "Scoped lock update: spot,assets",
+  "updatedAt": "2026-12-26T05:06:02.361Z",
+  "note": "Scoped lock update: spot,netlify/functions",
   "protectedDirs": [
     "spot",
     "lp",
@@ -260,7 +260,7 @@
     "netlify/functions/partner-requests.mjs": "b816ca41d7598aebbc15ec6cd567dccde00fdcc78864eab88c926c628cc3bf94",
     "netlify/functions/random-background.js": "11f52e6895ff3763801945e6e916fca2b85812cd6826c515b599b779895abdef",
     "netlify/functions/sns-strategy.mjs": "40528dfb7356e6c175032c772a70fa70e61fdcbbc74fa76f24ba2f3b7c8de700",
-    "netlify/functions/spot-confirmation-email.mjs": "bfeeef1e04d2998abc513a2f1d8428e8e8b0d9119946d1e653df36fa7ce0f069",
+    "netlify/functions/spot-confirmation-email.mjs": "d4ef462cc44ad6df2ef371fc36d8aeb4adce358026ee7d531d7ad8348e7ba607",
     "netlify/functions/spot-url-lookup.mjs": "9eaf26c8c4badc1a0c466f273c6ed3eb096b3b64e3c77ef7de440c34424f28b7",
     "netlify/functions/store-app.mjs": "8742d5781fffb5959869892ea652ed8db1b090183606a41a60104a33652f4b9a",
     "netlify/functions/store-route.mjs": "80e932edade97a2ea10236cfb9138f2172f43fd47e230b74bd8750249c7f4d40",
@@ -291,7 +291,7 @@
     "spot/img/supporter-nasuraiger.jpg": "62e3030aff6b479cedacb9cd8ceac9c685c3bc77ec60ba6564044359c1c02a0e",
     "spot/img/supporter-nasuyama-chiharu.jpg": "30683866336a30e9d4786cdff4d891815c64ed2707e1ec2ad82aefcb1dcf9026",
     "spot/img/supporter-nonnonya.jpg": "215f01d377b8f08f954731850e5c3e0fe07352b6663bc2a368718b97da747d2c",
-    "spot/index.html": "850195cef8c9c6a8b724ad5aa2e85ff1b161400fda6a6c6ba9f0f658b4ee3cc7",
+    "spot/index.html": "3bdc0870625fde787b3496dd1f56c4f91081e2e7a1bfb3fb77cad11ef0873e02",
     "spot/js/spot_coupon_link.js": "ad35b02070b51ad375eafeab02a78c8af4ad2f16fd527081a104c46969475182",
     "spot/js/spot_supporters_carousel.js": "68fe482143aa86650335ee2e2f4279bdea27e39ca65fd8a3c6bd7ee8c12b1666",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",

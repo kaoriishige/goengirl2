@@ -247,7 +247,7 @@ export default async (req, context) => {
   if (portalUrl) {
     textLines.push(
       "【🏪 貴店専用 管理ページURL（紹介店・無料プラン）】",
-      "以下の専用管理ページから、動画用写真の登録（無料枠3本まで）・割引クーポン発行（1種類まで）・縁musubiアプリ内の店舗ページ管理が行えます。",
+      "以下の専用管理ページから、公式ホームページ・Googleマップ・SNSのURL登録、動画用写真の登録（無料枠3本まで）、選ばれる理由AI、割引クーポン発行（1種類まで）、縁musubiアプリ内の店舗ページ管理を行ってください。",
       portalUrl,
       ""
     );
@@ -322,7 +322,7 @@ export default async (req, context) => {
           🏪 貴店専用 管理ページURL（紹介店・無料プラン）
         </div>
         <p style="margin:0 0 10px;font-size:13px;color:#064e3b;line-height:1.6;">
-          以下の専用ページから、<strong>動画用写真の登録（無料枠3本まで）・割引クーポン発行（1種類まで）・縁musubiアプリ内の店舗ページ管理</strong>を行えます。このメールを保存してご利用ください。
+          以下の専用管理ページから、<strong>公式ホームページ・Googleマップ・SNSのURL登録、動画用写真の登録（無料枠3本まで）、選ばれる理由AI、割引クーポン発行（1種類まで）、縁musubiアプリ内の店舗ページ管理</strong>を行ってください。このメールを保存してご利用ください。
         </p>
         <p style="margin:0 0 8px;">
           <a href="${escapeHtml(portalUrl)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:6px;font-size:13px;">
