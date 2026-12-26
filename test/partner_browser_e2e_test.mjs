@@ -85,6 +85,22 @@ const MOCK_SHOPS = {
         token: "tok_spot_demo_001"
       }
     }
+  },
+  tok_spot_temple_001: {
+    shopId: "SPOT_TEMPLE_001",
+    tier: "free_referral",
+    shop: {
+      info: {
+        id: "SPOT_TEMPLE_001",
+        name: "高福寺",
+        address: "栃木県那須町芦野1-1",
+        plan_industry: "神社仏閣",
+        character: "那須乃つつじ",
+        status: "無料紹介掲載中",
+        tier: "free_referral",
+        token: "tok_spot_temple_001"
+      }
+    }
   }
 };
 
@@ -592,8 +608,12 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     const hasUnifiedPage = Boolean(document.getElementById("pcm-unified-page-form")) && Boolean(document.getElementById("pcm-unified-preview-frame")) && Boolean(document.getElementById("pcm-hp-products-editor")) && postEditable;
     const freeLockCount = document.querySelectorAll(".partner-paid-lock-overlay").length;
     const hasFreeBanner = Boolean(document.getElementById("partner-free-tier-banner"));
+    const highlightsTitle = document.getElementById("pcm-highlights-title")?.textContent || "";
+    const highlightsAddBtn = document.getElementById("pcm-hp-prod-add-btn")?.textContent || "";
+    const hoursLabel = document.getElementById("pcm-uni-hours-label")?.textContent || "";
+    const productLabel = document.getElementById("pcm-product-label")?.textContent || "";
     const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
-    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner };
+    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel };
   })()`, 6000);
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
   if (isFreeReferral) {
@@ -603,6 +623,16 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
   } else {
     assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
     assert.equal(tabCheck.freeLockCount, 0, `${expectedName}: 設置店（有料）に誤って有料ロックが表示されています`);
+  }
+  if (expectedId === "SPOT_TEMPLE_001") {
+    assert.ok(tabCheck.highlightsTitle.includes("見どころ・授与品"), `${expectedName}: 神社仏閣で見どころ・授与品へ切り替わっていません (${tabCheck.highlightsTitle})`);
+    assert.ok(!tabCheck.highlightsAddBtn.includes("商品"), `${expectedName}: 神社仏閣の追加ボタンに「商品」が残っています (${tabCheck.highlightsAddBtn})`);
+    assert.ok(tabCheck.hoursLabel.includes("拝観時間"), `${expectedName}: 神社仏閣で拝観時間へ切り替わっていません (${tabCheck.hoursLabel})`);
+    assert.ok(!tabCheck.productLabel.includes("商品名"), `${expectedName}: 神社仏閣の特典対象ラベルに「商品名」が残っています (${tabCheck.productLabel})`);
+  } else if (expectedId === "C001") {
+    assert.ok(tabCheck.highlightsTitle.includes("客室・お料理"), `${expectedName}: 宿泊施設で客室・お料理へ切り替わっていません (${tabCheck.highlightsTitle})`);
+  } else if (expectedId === "SPOT_DEMO_001") {
+    assert.ok(tabCheck.highlightsTitle.includes("メニュー"), `${expectedName}: 飲食店でおすすめメニューへ切り替わっていません (${tabCheck.highlightsTitle})`);
   }
   checkExceptions("全操作・全タブ巡回後");
 
@@ -660,13 +690,19 @@ async function main() {
       expectedId: "SPOT_DEMO_001",
       runFullSubmitFlow: false
     });
+    await verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, {
+      token: "tok_spot_temple_001",
+      expectedName: "高福寺",
+      expectedId: "SPOT_TEMPLE_001",
+      runFullSubmitFlow: false
+    });
 
     assert.equal(
       captured.assetFailures.length,
       0,
       `JS/CSSの404読み込み失敗を検知しました: ${JSON.stringify(captured.assetFailures)}`
     );
-    console.log("🎉 実ブラウザ全操作検証：設置店2店舗＋紹介店1店舗すべてエラー0件・実画像送信＆統合正常！");
+    console.log("🎉 実ブラウザ全操作検証：設置店2店舗＋紹介店2店舗（飲食店・神社仏閣含む）すべてエラー0件・業種別表現＆実画像送信正常！");
   } finally {
     if (cdp) cdp.close();
     if (proc) {

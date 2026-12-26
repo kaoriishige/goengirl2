@@ -49,6 +49,17 @@
   const activeToken = detectActiveToken();
   let quotaState = { usedVideos: 0, maxFreeVideos: 3, remainingVideos: 3, loaded: false };
   let prefillUrls = { officialUrl: "", googleMapUrl: "", snsUrl: "" };
+  let shopProfileMeta = { industry: "", name: "" };
+
+  function getCurrentIndustryCopy() {
+    const info = window.partnerStore?.getCurrentShop?.()?.info || {};
+    const ind = shopProfileMeta.industry || String(info.plan_industry || info.category || "").trim();
+    const nm = shopProfileMeta.name || String(info.name || "").trim();
+    if (typeof window.resolvePartnerIndustryCopy === "function") {
+      return window.resolvePartnerIndustryCopy(ind, nm);
+    }
+    return null;
+  }
 
   function collectStoredUrls() {
     const info = window.partnerStore?.getCurrentShop?.()?.info || {};
@@ -264,16 +275,24 @@
           }
           const wishInput = document.getElementById("req-video-wish");
           if (wishInput && !wishInput.previousElementSibling?.classList?.contains("ref-field-lbl")) {
+            const cp = getCurrentIndustryCopy();
             const wl = document.createElement("label");
+            wl.id = "ref-video-wish-lbl";
             wl.className = "ref-field-lbl";
-            wl.textContent = "🎬 動画で紹介してほしい内容・おすすめ商品・こだわり";
+            wl.textContent = cp?.videoWishLabel || "🎬 動画で紹介してほしい内容・おすすめポイント・こだわり";
             wl.style.cssText = "display:block;font-size:12.5px;font-weight:800;color:#0f172a;margin:6px 0 4px;";
             wishInput.classList.add("form-input");
             wishInput.rows = 3;
-            wishInput.placeholder = "例：当店一番人気の○○をPRしてほしい、駐車場完備で入りやすいことを伝えたい 等";
+            wishInput.placeholder = cp?.videoWishPlaceholder || "例：一番のおすすめや強み、初めての方でも安心なポイントを伝えたい 等";
             wishInput.parentNode.insertBefore(wl, wishInput);
           }
         }
+        // 非同期で業種情報が届いた場合もラベル・プレースホルダーを最新業種へ同期
+        const cpNow = getCurrentIndustryCopy();
+        const wishLbl = document.getElementById("ref-video-wish-lbl");
+        const wishInputNow = document.getElementById("req-video-wish");
+        if (cpNow && wishLbl) wishLbl.textContent = cpNow.videoWishLabel;
+        if (cpNow && wishInputNow) wishInputNow.placeholder = cpNow.videoWishPlaceholder;
         applyPrefillUrlsToRequestForm();
       }
     }
@@ -381,8 +400,13 @@
           saveBtn.textContent = "💾 保存して縁musubiアプリへ即反映";
         }
         const prodSaveBtn = unifiedPanel.querySelector("#pcm-hp-prod-save-btn");
-        if (prodSaveBtn && prodSaveBtn.textContent.includes("両方")) {
-          prodSaveBtn.textContent = "💾 おすすめ商品（写真含む）を保存して縁musubiアプリへ即反映";
+        if (prodSaveBtn) {
+          const cp = getCurrentIndustryCopy();
+          if (cp?.highlightsSaveBtnApp) {
+            prodSaveBtn.textContent = cp.highlightsSaveBtnApp;
+          } else if (prodSaveBtn.textContent.includes("両方")) {
+            prodSaveBtn.textContent = "💾 おすすめ情報（写真含む）を保存して縁musubiアプリへ即反映";
+          }
         }
         const postBtn = unifiedPanel.querySelector("#pcm-unified-post-btn");
         if (postBtn && postBtn.textContent.includes("両方")) {
@@ -488,6 +512,10 @@
             officialUrl: String(info.officialUrl || "").trim(),
             googleMapUrl: String(info.googleMapUrl || "").trim(),
             snsUrl: String(info.snsUrl || "").trim()
+          };
+          shopProfileMeta = {
+            industry: String(info.plan_industry || info.category || "").trim(),
+            name: String(info.name || "").trim()
           };
         }
       } catch (_) {}
