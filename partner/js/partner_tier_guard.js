@@ -284,18 +284,28 @@
       kpiDesc.textContent = `紹介店 無料枠：残り ${quotaState.remainingVideos} / 3本（使用済 ${quotaState.usedVideos}本）`;
     }
 
-    // 3-c. 年間48本 AI動画企画エリアをロック（非同期上書きされても毎回再ロック）
-    enforceContainerLock(
-      document.getElementById("partner-annual-plan-embedded"),
-      "lock-annual-plan",
-      "📅 年間48本 AI動画企画（毎月4本・自動設計）",
-      "AIが貴店の公式HP・口コミ・地域トレンドを毎月分析し、年間48本すべての動画企画・台本・構成を自動提案する機能は有料登録専用です。",
-      [
-        "毎月4本（年間48本）のショート動画を継続制作・納品",
-        "貴店専用のオリジナルご縁ガールキャラクター制作",
-        "割引クーポンの無制限発行 ＆ 近隣紹介ネットワーク利用"
-      ]
-    );
+    // 3-c. 年間48本企画エリア：
+    //   - STEP 1（URL確認）と STEP 2（👑 選ばれる理由AI：5つの切り口をAI自動生成）は紹介店でもそのまま使用可能！
+    //   - STEP 3（年間48本AI動画企画の自動生成パネル）のみ有料専用ロック！
+    const annualEl = document.getElementById("partner-annual-plan-embedded");
+    if (annualEl) {
+      const becausePanel = annualEl.querySelector("#ap-because-matrix-panel");
+      if (becausePanel) {
+        const step3Panel = becausePanel.nextElementSibling;
+        if (step3Panel && !step3Panel.querySelector('.partner-paid-lock-overlay[data-lock-id="lock-annual-plan-step3"]')) {
+          step3Panel.innerHTML = buildPaidLockCard(
+            "lock-annual-plan-step3",
+            "📅 STEP 3：年間48本 AI動画企画の自動生成（毎月4本・自動設計）",
+            "STEP 2で作成した「選ばれる理由（5つの切り口）」をもとに、年間48本すべてのショート動画企画・台本・40秒構成をAIが自動設計する機能は有料登録（設置店プラン）専用です。",
+            [
+              "毎月4本（年間48本）のショート動画を継続制作・納品",
+              "AI検索対応の公式ホームページ制作 ＆ 縁musubiアプリ集客連携",
+              "割引クーポンの無制限発行 ＆ 近隣紹介ネットワーク利用"
+            ]
+          );
+        }
+      }
+    }
 
     // 4. ② 紹介先企業・店舗へのご案内タブをロック
     enforceContainerLock(

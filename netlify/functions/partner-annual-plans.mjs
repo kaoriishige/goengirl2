@@ -310,7 +310,8 @@ async function resolveAdminShopContext(request, rawShopId) {
 
 async function resolvePartnerToken(token) {
   const clean = String(token || "").trim();
-  if (!clean || !/^tok_shop_[a-z0-9_]{6,120}$/.test(clean)) return null;
+  if (!clean || !/^tok_(?:shop|spot)_[a-z0-9_]{6,120}$/.test(clean)) return null;
+  const isFreeSpot = clean.startsWith("tok_spot_");
   const seeded = SEEDED_TOKENS[clean] || null;
   try {
     const record = await getTokenStore().get(`token:${clean}`, { type: "json" });
@@ -320,8 +321,12 @@ async function resolvePartnerToken(token) {
       const ovIndustry = mapCategoryToPlanIndustry(ov?.category);
       return {
         shopId: String(record.shopId),
+        tier: record.tier || info.tier || (isFreeSpot ? "free_referral" : "paid_install"),
         shopName: String(info.name || ov?.name || record.shopId),
         address: String(info.address || ov?.address || seeded?.address || ""),
+        officialUrl: String(info.officialUrl || "").trim(),
+        googleMapUrl: String(info.googleMapUrl || "").trim(),
+        snsUrl: String(info.snsUrl || "").trim(),
         plan_industry: String(info.plan_industry || seeded?.plan_industry || ovIndustry || ""),
         plan_industry_other: String(info.plan_industry_other || seeded?.plan_industry_other || ""),
         character: String(info.character || ov?.characterName || seeded?.character || "ご縁ガール")
@@ -1691,11 +1696,22 @@ export default async (request) => {
         store.get(planKey, { type: "json" }).catch(() => null),
         store.get(profileKey, { type: "json" }).catch(() => null)
       ]);
+      const baseAutoProfile = sanitizeProfile({
+        store_name: verified.shopName,
+        address: verified.address,
+        official_url: verified.officialUrl || "",
+        google_maps_url: verified.googleMapUrl || "",
+        sns_url: verified.snsUrl || ""
+      }, verified.shopName);
       const mergedProfile = profileDoc
-        ? applyAdminIndustry(profileDoc, verified)
-        : (verified.plan_industry
-            ? applyAdminIndustry(sanitizeProfile({ store_name: verified.shopName, address: verified.address }, verified.shopName), verified)
-            : null);
+        ? applyAdminIndustry({
+            ...baseAutoProfile,
+            ...profileDoc,
+            official_url: profileDoc.official_url || baseAutoProfile.official_url,
+            google_maps_url: profileDoc.google_maps_url || baseAutoProfile.google_maps_url,
+            sns_url: profileDoc.sns_url || baseAutoProfile.sns_url
+          }, verified)
+        : applyAdminIndustry(baseAutoProfile, verified);
       const activeIndustry = mergedProfile?.plan_industry || verified.plan_industry || "その他";
       const activeIndustryOther = mergedProfile?.plan_industry_other || verified.plan_industry_other || "";
       const snsStrategy = resolveEffectiveStrategy(mergedProfile, activeIndustry, activeIndustryOther);
@@ -1719,6 +1735,23 @@ export default async (request) => {
 
   if (request.method === "POST") {
     const action = String(body?.action || "").trim();
+
+    // 紹介店（無料プラン）は「STEP 2：選ばれる理由AI（5つの切り口）」と基本プロフィール/URL読取のみ利用可（年間48本企画生成は有料専用403）
+    if (verified.tier === "free_referral") {
+      const FREE_ALLOWED_ACTIONS = new Set([
+        "save_profile",
+        "lookup_urls",
+        "generate_because_matrix",
+        "save_because_matrix"
+      ]);
+      if (!FREE_ALLOWED_ACTIONS.has(action)) {
+        return json({
+          ok: false,
+          code: "PAID_PLAN_REQUIRED",
+          error: "年間48本AI動画企画の自動生成は有料登録（設置店プラン）専用です。紹介店（無料プラン）では「選ばれる理由AI（5つの切り口）」と無料動画3本枠をご利用いただけます。"
+        }, 403);
+      }
+    }
 
     // SNS自動企画エンジン v2 (Phase 1): Feature Flag 制御下の独立アクション群
     if (action.startsWith("v2_")) {
