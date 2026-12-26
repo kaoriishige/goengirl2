@@ -237,7 +237,7 @@
         "毎月4本（年間48本）の継続的なショート動画企画・台本・自動制作は、有料登録（設置店プラン）専用です。",
         [
           "毎月4本（年間48本）のショート動画を継続制作・納品",
-          "AI検索対応の公式ホームページ制作 ＆ 縁musubiアプリ集客連携",
+          "AI検索対応の公式ホームページ制作 ＆ 縁musubiアプリ周遊連携",
           "割引クーポンの無制限発行 ＆ 近隣紹介ネットワーク利用"
         ]
       )}
@@ -475,7 +475,7 @@
     enforceContainerLock(
       document.getElementById("card-my-store-webapp-url"),
       "lock-dashboard-hp",
-      "🌐 AI検索対応の公式ホームページ制作 ＆ アプリ集客連携",
+      "🌐 AI検索対応の公式ホームページ制作 ＆ アプリ周遊連携",
       "有料登録（設置店プラン）すると、AI検索（GEO/SEO）対応の公式ホームページ制作が可能になり、縁musubiアプリとの周遊アプリ連携がご利用いただけます。",
       [
         "AI検索（ChatGPT・Gemini・Google AI）に選ばれる公式ホームページ制作",
@@ -799,9 +799,9 @@
           hpUrlRow.dataset.referralHpLocked = "1";
           hpUrlRow.style.cssText = "background:linear-gradient(135deg,#fffbeb,#fdf2f8);border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:12px;";
           hpUrlRow.innerHTML = `
-            <div style="font-size:12px;font-weight:900;color:#b45309;margin-bottom:3px;">🔒 公式ホームページ制作・集客連携（有料登録専用）</div>
+            <div style="font-size:12px;font-weight:900;color:#b45309;margin-bottom:3px;">🔒 公式ホームページ制作・アプリ周遊連携（有料登録専用）</div>
             <div style="font-size:11.5px;color:#334155;line-height:1.6;">
-              有料登録（設置店プラン）すると、<strong>AI検索対応の公式ホームページ制作</strong>が可能になり、<strong>縁musubiアプリとの集客連携</strong>ができます。<br>
+              有料登録（設置店プラン）すると、<strong>AI検索対応の公式ホームページ制作</strong>が可能になり、<strong>縁musubiアプリとの周遊アプリ連携</strong>ができます。<br>
               （※下の入力欄から<strong>縁musubiアプリ店舗ページ</strong>の情報登録・変更・リアルタイムお知らせ更新はそのままご利用いただけます）
             </div>
           `;
@@ -849,8 +849,8 @@
               lockBox.style.display = "block";
               lockBox.innerHTML = buildPaidLockCard(
                 "lock-hp-preview",
-                "🌐 AI検索対応の公式ホームページ制作 ＆ アプリ集客連携",
-                "有料登録（設置店プラン）すると、AI検索対応の公式ホームページ制作が可能になり、縁musubiアプリとの集客連携（公式HP→無料会員登録→割引クーポン・来店スタンプ）が自動連動します。",
+                "🌐 AI検索対応の公式ホームページ制作 ＆ アプリ周遊連携",
+                "有料登録（設置店プラン）すると、AI検索対応の公式ホームページ制作が可能になり、縁musubiアプリとの周遊アプリ連携（公式HP→無料会員登録→割引クーポン・来店スタンプ）が自動連動します。",
                 [
                   "AI検索（ChatGPT・Gemini・Google AI）に選ばれる公式ホームページ制作",
                   "縁musubiアプリと連動したリアルタイムお知らせ・おすすめ商品・ショート動画掲載",
