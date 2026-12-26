@@ -738,9 +738,10 @@ export default async (request, context) => {
     }
     const reqId = String(body?.id || "").replace(/[^A-Za-z0-9_-]/g, "");
     const nextStatus = String(body?.status || "").trim().slice(0, 40);
+    const clearImages = body?.clearImages === true;
     const incomingImages = Array.isArray(body?.images) ? body.images.slice(0, 6) : [];
-    if (!reqId || (!nextStatus && incomingImages.length === 0)) {
-      return json({ ok: false, error: "id and (status or images) are required" }, 400);
+    if (!reqId || (!nextStatus && !clearImages && incomingImages.length === 0)) {
+      return json({ ok: false, error: "id and (status, images, or clearImages) are required" }, 400);
     }
     try {
       const reqStore = getRequestStore(request, context);
@@ -768,13 +769,17 @@ export default async (request, context) => {
       if (!existing) {
         return json({ ok: false, error: "Request not found" }, 404);
       }
-      const mergedImages = incomingImages.length > 0
-        ? await saveAndMergeRequestImages(reqStore, reqId, existing.store_id || "", existing.images || [], incomingImages)
-        : (existing.images || []);
+      let mergedImages = existing.images || [];
+      if (clearImages) {
+        await Promise.all([1, 2, 3, 4, 5, 6].map((slot) => reqStore.delete(`req-photo:${reqId}:slot${slot}`).catch(() => null)));
+        mergedImages = [];
+      } else if (incomingImages.length > 0) {
+        mergedImages = await saveAndMergeRequestImages(reqStore, reqId, existing.store_id || "", existing.images || [], incomingImages);
+      }
       const updated = {
         ...existing,
         ...(nextStatus ? { status: nextStatus } : {}),
-        ...(mergedImages.length > 0 ? { images: mergedImages } : {}),
+        images: mergedImages,
         updated_at: new Date().toISOString()
       };
       await reqStore.setJSON(`req:${reqId}`, updated);

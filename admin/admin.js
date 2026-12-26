@@ -4084,6 +4084,37 @@ window.adminUploadPhotosToPartnerRequest = async function(inputEl) {
   }
 };
 
+window.adminClearPartnerRequestImages = async function(button) {
+  const reqId = String(button?.dataset?.request || "").trim();
+  if (!reqId) return;
+  if (!confirm("この動画依頼に添付されている画像のみをすべて削除しますか？\n（※企画内容・台本などの文章データはそのまま残ります）")) return;
+  button.disabled = true;
+  try {
+    const headers = { "Content-Type": "application/json" };
+    const authUser = window.GoenFirebase?.auth?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+    const res = await fetch("/.netlify/functions/partner-requests", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({ id: reqId, clearImages: true })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) throw new Error(out.error || "画像の削除に失敗しました");
+    const hit = cloudBlobPartnerRequests.find((row) => row?.req?.id === reqId);
+    if (hit) hit.req.images = [];
+    renderAdminPartnerRequests();
+    alert("✅ 添付画像のみを削除しました（依頼文章はそのまま残っています）。");
+  } catch (err) {
+    alert("⚠️ " + (err?.message || "画像の削除に失敗しました"));
+  } finally {
+    button.disabled = false;
+  }
+};
+
 window.toggleBlobPartnerRequestStatus = async function(button) {
   const reqId = String(button?.dataset?.request || "").trim();
   const nextStatus = String(button?.dataset?.nextStatus || "").trim();
@@ -4539,12 +4570,18 @@ function renderAdminPartnerRequests() {
         <td style="vertical-align: top;">
           ${imagesHtml}
           ${req.id ? `
-            <div style="margin-top:8px;">
+            <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
               <label style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:6px; background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:11.5px; font-weight:800; cursor:pointer;">
                 <span>📷</span>
                 <span>この依頼に画像を追加（複数可）</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request="${escapeHtml(req.id)}" data-shop-id="${escapeHtml(item.shopId)}" onchange="adminUploadPhotosToPartnerRequest(this)" style="display:none;">
               </label>
+              ${Array.isArray(req.images) && req.images.length > 0 ? `
+                <button type="button" data-request="${escapeHtml(req.id)}" onclick="adminClearPartnerRequestImages(this)" style="display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:6px; background:#fff5f5; border:1px solid #fca5a5; color:#dc2626; font-size:11.5px; font-weight:800; cursor:pointer;">
+                  <span>🗑️</span>
+                  <span>画像のみ削除</span>
+                </button>
+              ` : ""}
             </div>
           ` : ""}
         </td>
