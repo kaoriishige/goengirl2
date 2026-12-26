@@ -706,7 +706,7 @@
                   <button type="button" id="pcm-preview-mode-app" style="padding:6px 12px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:800;cursor:pointer;">📱 縁musubiアプリを見る</button>
                 </div>
                 <div style="display:flex;gap:6px;align-items:center;">
-                  <a id="pcm-unified-open-link" href="/shops/nonnonya/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;font-size:11.5px;">🔗 公式HPを別タブで開く</a>
+                  <a id="pcm-unified-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;font-size:11.5px;">🔗 別タブで開く</a>
                   <button type="button" id="pcm-unified-preview-reload" class="btn btn-secondary btn-sm">🔄 更新</button>
                 </div>
               </div>
@@ -1026,6 +1026,12 @@
   async function loadPageManagers(tab, ctx) {
     if (!tab || !ctx?.storeId) return;
     const hpUrl = getHpPageUrl(ctx.storeId);
+    const openLinkInit = tab.querySelector("#pcm-unified-open-link");
+    if (openLinkInit) {
+      const initMode = isFreeReferralTokenActive(ctx) ? "app" : activePreviewTarget;
+      openLinkInit.href = initMode === "app" ? getAppPageUrl(ctx.storeId) : hpUrl;
+      openLinkInit.textContent = initMode === "app" ? "🔗 アプリ画面を別タブで開く" : "🔗 公式HPを別タブで開く";
+    }
     const hpUrlDisplay = tab.querySelector("#pcm-hp-url-display");
     const hpUrlCopy = tab.querySelector("#pcm-hp-url-copy");
     if (hpUrlDisplay) hpUrlDisplay.value = location.origin + hpUrl;

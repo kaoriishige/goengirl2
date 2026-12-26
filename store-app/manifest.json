@@ -1,8 +1,8 @@
 {
-  "name": "のんのん屋 公式アプリ",
-  "short_name": "のんのん屋",
-  "description": "那須塩原の農産物直売所「のんのん屋」の入荷情報・商品・特典・来店スタンプ・縁musubi共通ポイントが使える専用Webアプリ",
-  "start_url": "/store-app/?store=C007&source=pwa",
+  "name": "縁musubi 店舗公式アプリ",
+  "short_name": "縁musubi店舗",
+  "description": "ご縁ガール・縁musubi加盟店舗の最新お知らせ・特典・割引クーポン・来店スタンプが使える公式Webアプリ",
+  "start_url": "/store-app/",
   "scope": "/store-app/",
   "display": "standalone",
   "background_color": "#faf7f2",

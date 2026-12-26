@@ -543,7 +543,7 @@ function buildDefaultStoreData(storeId) {
     category: "設置店",
     themeColor: "#2e6b3e",
     accentColor: "#d96b27",
-    heroImage: "/store-app/img/hero-nonnonya.svg",
+    heroImage: "/store-app/img/hero-default.svg",
     logoText: storeId,
     characterImage: `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`,
     storeInfo: { address: "", hours: "", closedDays: "", phone: "", access: "", mapUrl: "", sns: [] },
@@ -682,12 +682,17 @@ async function fetchDynamicStoreMeta(storeId) {
         meta?.entrancePhoto ||
         firstAssetUrl ||
         "";
+      const cleanSpotText = (v) => {
+        const s = String(v || "").trim();
+        if (!s || s.includes("【AI自動抽出モード】") || s.startsWith("【提携企業・店舗】")) return "";
+        return s;
+      };
       return {
         name: meta?.name || name,
         address,
         category: f.category?.stringValue || meta?.category || "提携・紹介店舗",
-        tagline: (f.main_feature?.stringValue || f.experience?.stringValue || meta?.tagline || `${name}の店舗専用Webアプリ`).slice(0, 140),
-        description: f.experience?.stringValue || f.main_feature?.stringValue || "",
+        tagline: (cleanSpotText(f.main_feature?.stringValue) || cleanSpotText(f.experience?.stringValue) || cleanSpotText(meta?.tagline) || `${name}の縁musubi公式ページ`).slice(0, 140),
+        description: cleanSpotText(f.experience?.stringValue) || cleanSpotText(f.main_feature?.stringValue) || "",
         hours: f.business_hours?.stringValue || f.hours?.stringValue || "",
         closedDays: f.closed_days?.stringValue || "",
         phone: f.phone?.stringValue || f.tel?.stringValue || "",
@@ -796,9 +801,10 @@ async function loadStoreConfig(store, storeId, request, context) {
                 : urlExtracted?.ogImage || base.heroImage);
 
   // 店舗紹介文（管理ページでの直接保存 ＞ 公式HP抽出 ＞ 台帳の店舗紹介 ＞ 年間企画プロフィール）
-  const cleanMetaDesc = String(meta?.description || "").startsWith("【提携企業・店舗】")
+  const rawMetaDesc = String(meta?.description || "").trim();
+  const cleanMetaDesc = (rawMetaDesc.startsWith("【提携企業・店舗】") || rawMetaDesc.includes("【AI自動抽出モード】"))
     ? ""
-    : String(meta?.description || "").trim();
+    : rawMetaDesc;
   const savedDescription = String(saved?.description || "").trim();
   const description =
     savedDescription ||

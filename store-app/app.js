@@ -258,7 +258,7 @@
     $("hdr-store-name").textContent = s.name;
     $("hdr-store-sub").textContent = `${(s.storeInfo?.address || "").replace(/^栃木県/, "").slice(0, 14) || "ご縁ガール"}・${s.category || "提携店舗"}`;
 
-    $("home-hero-img").src = s.heroImage || "/store-app/img/hero-nonnonya.svg";
+    $("home-hero-img").src = s.heroImage || "/store-app/img/hero-default.svg";
     const charImg = $("home-character-img");
     if (charImg) {
       if (s.characterImage) {
@@ -292,12 +292,13 @@
           .map(
             (h) => `
           <article class="perk-card" style="border-color:#bbf7d0;background:linear-gradient(135deg,#f0fdf4,#ffffff);">
+            ${h.photoDataUrl ? `<img src="${esc(h.photoDataUrl)}" alt="${esc(h.title)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:8px;">` : ""}
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="font-size:15.5px;color:#14532d;">${esc(h.title)}</strong>
               ${h.badge ? `<span class="pill-tag green">${esc(h.badge)}</span>` : ""}
             </div>
             ${h.summary ? `<p style="font-size:13px;color:#374151;margin:6px 0 0;line-height:1.65;white-space:pre-wrap;">${esc(h.summary)}</p>` : ""}
-            ${h.producer ? `<div style="font-size:12px;color:#166534;font-weight:700;margin-top:6px;">🧑‍🌾 生産者：${esc(h.producer)}</div>` : ""}
+            ${h.producer ? `<div style="font-size:12px;color:#166534;font-weight:700;margin-top:6px;">${s.category === "農産物直売所" ? "🧑‍🌾 生産者：" : "📌 "}${esc(h.producer)}</div>` : ""}
           </article>`
           )
           .join("")
