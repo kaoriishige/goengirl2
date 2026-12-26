@@ -1800,7 +1800,7 @@
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2｜👑 選ばれる理由AI${indBadge ? `（${esc(indBadge)}）` : ""}</span>
-              <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a;">${esc(copy.headline)}</h3>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">選ばれる理由（5つの切り口）をAI自動生成をクリック</h3>
             </div>
             <p style="margin:4px 0 0;font-size:12px;color:#334155;line-height:1.55;">
               ${esc(copy.sub)}
@@ -1967,9 +1967,6 @@
         <div class="card-header" style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border-bottom:1.5px solid #bae6fd;flex-wrap:wrap;gap:12px;">
           <div>
             <h2 class="card-title" style="color:#0c4a6e;font-size:18px;margin:0;">🎬 お店の動画台本を作る（毎月4本）</h2>
-            <p class="card-subtitle" style="color:#0369a1;margin:4px 0 0;">
-              URLを入れてボタンを押すだけで、毎月の動画台本と必要な写真4枚が自動でできます。
-            </p>
           </div>
         </div>
 
@@ -2189,18 +2186,13 @@
 
           ${renderBecauseMatrixPanel(profile)}
 
-          <!-- STEP 3：スタート月を選んで 12本（3ヶ月分）× 4回に分けてショート動画企画をAI自動生成する実行パネル -->
+          <!-- STEP 3：月を選んで「1ヶ月4本」ずつ作成する（全設置店共通・のんのん屋と同じ1ヶ月単位） -->
           <div style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:2px solid #0284c7;border-radius:12px;padding:16px;margin-bottom:18px;box-sizing:border-box;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
               <div style="flex:1;min-width:min(100%,240px);">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                   <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
-                  <strong style="font-size:15px;color:#0c4a6e;">🎬 動画企画をAI自動生成する（12本 × 4回 ＝ 年間48本）</strong>
-                </div>
-                <div style="font-size:12px;color:#334155;line-height:1.55;">
-                  ${Array.isArray(profile?.because_matrix?.slots) && profile.because_matrix.slots.length > 0
-                    ? "✅ STEP 2の「選ばれる理由（5つの切り口）」がセット済みです！スタート月を選んで、3ヶ月分（12本）ずつ作成できます。"
-                    : "※ スタート月を選んで3ヶ月分（12本）ずつ4回に分けて作成します（1回約20〜30秒）。他月と重複せず年間48本が完成します。"}
+                  <strong style="font-size:15px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本）</strong>
                 </div>
               </div>
               <div style="background:#fff;border:1.5px solid #0284c7;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -2215,22 +2207,22 @@
             </div>
             ${state.generating ? `
               <div style="padding:12px 14px;background:#1d4ed8;color:#fff;border-radius:10px;font-size:13px;font-weight:800;text-align:center;margin-bottom:12px;">
-                ⏳ ${esc(state.generatingProgress || "AIが12本企画を作成中…")}
+                ⏳ ${esc(state.generatingProgress || "AIが4本企画を作成中…")}
               </div>
             ` : ""}
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;">
-              ${buildQuarterGroups(state.startMonth).map((item) => {
-                const count = plans.filter((p) => item.months.includes(Number(p.month))).length;
-                const isDone = count >= 12;
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;">
+              ${buildOrderedMonthsFromStart(state.startMonth).map((m, idx) => {
+                const count = plans.filter((p) => Number(p.month) === m).length;
+                const isDone = count >= 4;
+                const isFirst = idx === 0;
                 return `
-                  <div style="background:#fff;border:1.5px solid ${isDone ? "#22c55e" : "#bae6fd"};border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;">
+                  <div style="background:#fff;border:${isFirst ? "2px solid #0284c7" : `1.5px solid ${isDone ? "#22c55e" : "#bae6fd"}`};border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                      <strong style="font-size:13.5px;color:#0f172a;">${item.title}</strong>
-                      <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${isDone ? "#dcfce7" : "#f1f5f9"};color:${isDone ? "#166534" : "#475569"};">${count}/12本</span>
+                      <strong style="font-size:14px;color:#0f172a;">${m}月${isFirst ? " <span style='font-size:10px;background:#dbeafe;color:#1d4ed8;padding:1px 6px;border-radius:999px;'>スタート</span>" : ""}</strong>
+                      <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${isDone ? "#dcfce7" : "#f1f5f9"};color:${isDone ? "#166534" : "#475569"};">${count}/4本</span>
                     </div>
-                    <div style="font-size:11px;color:#64748b;">季節テーマ：${item.season}（各月4本）</div>
-                    <button type="button" class="btn btn-primary btn-sm ap-btn-generate-quarter" data-quarter="${item.q}" ${state.generating || state.lookingUpUrls || state.becauseGenerating ? "disabled" : ""} style="width:100%;background:${isDone ? "#0f766e" : "linear-gradient(135deg,#0284c7,#1d4ed8)"};border:none;font-weight:800;padding:9px 10px;font-size:12.5px;">
-                      ${isDone ? `🔄 ${item.title}の未確認を再提案` : `✨ ${item.title}（12本）を作成`}
+                    <button type="button" class="btn btn-primary btn-sm ap-btn-generate-month" data-month="${m}" ${state.generating || state.lookingUpUrls || state.becauseGenerating ? "disabled" : ""} style="width:100%;background:${isDone ? "#0f766e" : "linear-gradient(135deg,#0284c7,#1d4ed8)"};border:none;font-weight:800;padding:8px 8px;font-size:12px;">
+                      ${isDone ? `🔄 ${m}月の未確認を再提案` : `✨ ${m}月の4本を作成`}
                     </button>
                   </div>
                 `;

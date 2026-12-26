@@ -654,9 +654,6 @@
         cardHeader.innerHTML = `
           <div>
             <h2 class="card-title" style="color:#064e3b;font-size:18px;margin:0;">🎬 お店の動画台本を作る（無料枠：残り ${quotaState.remainingVideos}/3本）</h2>
-            <p class="card-subtitle" style="color:#0f766e;margin:4px 0 0;">
-              URLを入れてボタンを押すだけで、3本分の台本と必要な写真4枚ができます。
-            </p>
           </div>
         `;
       }

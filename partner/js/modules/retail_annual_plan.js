@@ -370,7 +370,7 @@
           <div style="flex:1;min-width:min(100%,240px);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
               <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
-              <strong style="font-size:15px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本・約10秒）</strong>
+              <strong style="font-size:15px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本）</strong>
             </div>
             <div style="font-size:12px;color:#334155;line-height:1.55;">
               ${namedProducts.length > 0
