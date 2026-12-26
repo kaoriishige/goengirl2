@@ -616,8 +616,14 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     const hasVisibleAnnual48Progress = Array.from(document.querySelectorAll("#partner-annual-plan-embedded div")).some(
       (d) => d.style?.display === "grid" && d.textContent?.includes("年間確認進捗")
     );
+    const hasUnlockedStep3 = Boolean(document.getElementById("ap-start-month-select"));
+    const becauseText = document.getElementById("ap-because-matrix-panel")?.textContent || "";
+    const duplicateUrlBoxVisible = (() => {
+      const box = document.getElementById("self-urls-inputs-container");
+      return Boolean(box && box.style.display !== "none" && box.offsetParent !== null);
+    })();
     const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
-    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel, annualHeaderText, hasVisibleAnnual48Progress };
+    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel, annualHeaderText, hasVisibleAnnual48Progress, hasUnlockedStep3, becauseText, duplicateUrlBoxVisible };
   })()`, 6000);
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
   if (isFreeReferral) {
@@ -626,6 +632,9 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     assert.ok(tabCheck.freeLockCount >= 5, `${expectedName}: 紹介店の有料専用ロックが十分に効いていません (ロック数: ${tabCheck.freeLockCount})`);
     assert.ok(!tabCheck.annualHeaderText.includes("年間動画企画マネージャー"), `${expectedName}: 紹介店に「年間動画企画マネージャー（48本）」が残っています`);
     assert.equal(tabCheck.hasVisibleAnnual48Progress, false, `${expectedName}: 紹介店に「年間確認進捗（全48本）」が残っています`);
+    assert.equal(tabCheck.hasUnlockedStep3, false, `${expectedName}: 紹介店にSTEP 3（年間48本AI自動生成）がロックされず残っています`);
+    assert.ok(!tabCheck.becauseText.includes("年間48本のショート動画企画"), `${expectedName}: 紹介店STEP 2に「年間48本のショート動画企画」が残っています`);
+    assert.equal(tabCheck.duplicateUrlBoxVisible, false, `${expectedName}: 紹介店にURL入力欄が2重表示されています`);
   } else {
     assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
     assert.equal(tabCheck.freeLockCount, 0, `${expectedName}: 設置店（有料）に誤って有料ロックが表示されています`);

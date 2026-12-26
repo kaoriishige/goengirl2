@@ -72,32 +72,38 @@
 
   function applyPrefillUrlsToRequestForm() {
     const urls = collectStoredUrls();
+    // 1) 上部 STEP 1 のURL入力欄へ事前登録URLを自動入力（URL入力はSTEP 1の1箇所に統一）
+    const apHp = document.getElementById("ap-official-url");
+    const apG = document.getElementById("ap-google-maps-url");
+    const apSns = document.getElementById("ap-sns-url-0");
+    if (apHp && !apHp.value.trim() && urls.officialUrl) apHp.value = urls.officialUrl;
+    if (apG && !apG.value.trim() && urls.googleMapUrl) apG.value = urls.googleMapUrl;
+    if (apSns && !apSns.value.trim() && urls.snsUrl) apSns.value = urls.snsUrl;
+
+    // 2) 下部依頼フォーム側の隠しURL欄は表示せず、値だけ裏で自動同期（フォーム送信バリデーション用）
     const hpEl = document.getElementById("req-hp-url");
     const gEl = document.getElementById("req-google-url");
     const sEl = document.getElementById("req-sns-url");
-    let filledAny = false;
-    if (hpEl && !hpEl.value.trim() && urls.officialUrl) {
-      hpEl.value = urls.officialUrl;
-      filledAny = true;
-    }
-    if (gEl && !gEl.value.trim() && urls.googleMapUrl) {
-      gEl.value = urls.googleMapUrl;
-      filledAny = true;
-    }
-    if (sEl && !sEl.value.trim() && urls.snsUrl) {
-      sEl.value = urls.snsUrl;
-      filledAny = true;
-    }
-    if ((filledAny || urls.officialUrl || urls.googleMapUrl || urls.snsUrl) && hpEl) {
-      const wrap = hpEl.closest('div[data-referral-opened="1"]');
-      if (wrap && !wrap.querySelector("#ref-url-prefill-note")) {
-        const badge = document.createElement("div");
-        badge.id = "ref-url-prefill-note";
-        badge.style.cssText = "margin-bottom:10px;padding:7px 10px;border-radius:8px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12px;font-weight:700;";
-        badge.textContent = "✅ 事前登録済みの公式HP・Googleマップ・SNSのURLを自動入力しました（変更がある場合のみ修正してください）。";
-        wrap.prepend(badge);
+    const syncedHp = (apHp && apHp.value.trim()) || urls.officialUrl;
+    const syncedG = (apG && apG.value.trim()) || urls.googleMapUrl;
+    const syncedSns = (apSns && apSns.value.trim()) || urls.snsUrl;
+    if (hpEl && syncedHp) hpEl.value = syncedHp;
+    if (gEl && syncedG) gEl.value = syncedG;
+    if (sEl && syncedSns) sEl.value = syncedSns;
+
+    // STEP 1 の入力変更も下部隠し欄へリアルタイム同期
+    [
+      [apHp, hpEl],
+      [apG, gEl],
+      [apSns, sEl]
+    ].forEach(([src, dst]) => {
+      if (src && dst && !src.dataset.refSyncBound) {
+        src.dataset.refSyncBound = "1";
+        src.addEventListener("input", () => {
+          dst.value = src.value;
+        });
       }
-    }
+    });
   }
 
   function buildPaidLockCard(lockId, title, description, features = []) {
@@ -164,8 +170,19 @@
     `;
   }
 
+  let isApplyingLocks = false;
   function applyLocks() {
+    if (isApplyingLocks) return;
     if (!detectIsFreeReferral()) return;
+    isApplyingLocks = true;
+    try {
+      applyLocksInner();
+    } finally {
+      isApplyingLocks = false;
+    }
+  }
+
+  function applyLocksInner() {
     renderFreeStatusBanner();
 
     // 1. ナビボタンに「🔒 有料専用」バッジを表示
@@ -235,7 +252,7 @@
         const planSel = document.getElementById("ap-monthly-request-plan-selector");
         if (planSel) planSel.style.display = "none";
 
-        // 紹介店（無料プラン）は年間48本企画がロックされているため、URL＆動画希望内容の入力欄を表示ONにする
+        // 紹介店（無料プラン）はURL入力を上部のSTEP 1へ一本化し、下部依頼フォームでは「動画希望内容」のみを表示
         const hpInput = document.getElementById("req-hp-url");
         const hiddenWrap = hpInput ? hpInput.closest('div[aria-hidden="true"]') : null;
         if (hiddenWrap && !hiddenWrap.dataset.referralOpened) {
@@ -243,35 +260,10 @@
           hiddenWrap.style.display = "block";
           hiddenWrap.removeAttribute("aria-hidden");
           hiddenWrap.style.cssText = "display:block;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:14px 16px;margin-bottom:18px;";
+          // 下部フォーム側のURL入力欄はSTEP 1と重複するため非表示のまま維持（値のみ裏で同期）
           const urlBox = document.getElementById("self-urls-inputs-container");
           if (urlBox) {
-            urlBox.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-bottom:10px;";
-            if (hpInput && !hpInput.previousElementSibling?.classList?.contains("ref-field-lbl")) {
-              const mkLbl = (txt) => {
-                const l = document.createElement("label");
-                l.className = "ref-field-lbl";
-                l.textContent = txt;
-                l.style.cssText = "font-size:12.5px;font-weight:800;color:#0f172a;margin-top:4px;";
-                return l;
-              };
-              hpInput.classList.add("form-input");
-              hpInput.placeholder = "例：https://example.com（公式ホームページがあれば入力）";
-              hpInput.parentNode.insertBefore(mkLbl("🌐 公式ホームページ URL（任意・SNSと合わせて1つ以上入力）"), hpInput);
-
-              const gInput = document.getElementById("req-google-url");
-              if (gInput) {
-                gInput.classList.add("form-input");
-                gInput.placeholder = "例：https://maps.app.goo.gl/...";
-                gInput.parentNode.insertBefore(mkLbl("📍 Googleマップ URL（任意）"), gInput);
-              }
-              const sInput = document.getElementById("req-sns-url");
-              if (sInput) {
-                sInput.classList.add("form-input");
-                sInput.rows = 2;
-                sInput.placeholder = "例：https://www.instagram.com/...";
-                sInput.parentNode.insertBefore(mkLbl("📷 公式SNS URL（Instagram・X・TikTok等）"), sInput);
-              }
-            }
+            urlBox.style.display = "none";
           }
           const wishInput = document.getElementById("req-video-wish");
           if (wishInput && !wishInput.previousElementSibling?.classList?.contains("ref-field-lbl")) {
@@ -280,7 +272,7 @@
             wl.id = "ref-video-wish-lbl";
             wl.className = "ref-field-lbl";
             wl.textContent = cp?.videoWishLabel || "🎬 動画で紹介してほしい内容・おすすめポイント・こだわり";
-            wl.style.cssText = "display:block;font-size:12.5px;font-weight:800;color:#0f172a;margin:6px 0 4px;";
+            wl.style.cssText = "display:block;font-size:12.5px;font-weight:800;color:#0f172a;margin:0 0 6px;";
             wishInput.classList.add("form-input");
             wishInput.rows = 3;
             wishInput.placeholder = cp?.videoWishPlaceholder || "例：一番のおすすめや強み、初めての方でも安心なポイントを伝えたい 等";
@@ -338,21 +330,58 @@
         }
       });
 
+      // STEP 2（#ap-because-matrix-panel）内の「年間48本」表記を紹介店向けに書き換え
       const becausePanel = annualEl.querySelector("#ap-because-matrix-panel");
       if (becausePanel) {
-        const step3Panel = becausePanel.nextElementSibling;
-        if (step3Panel && !step3Panel.querySelector('.partner-paid-lock-overlay[data-lock-id="lock-annual-plan-step3"]')) {
-          step3Panel.innerHTML = buildPaidLockCard(
-            "lock-annual-plan-step3",
-            "📅 STEP 3：年間48本 AI動画企画の自動生成（毎月4本・自動設計）",
-            "STEP 2で作成した「選ばれる理由（5つの切り口）」をもとに、年間48本すべてのショート動画企画・台本・40秒構成をAIが自動設計する機能は有料登録（設置店プラン）専用です。",
-            [
-              "毎月4本（年間48本）のショート動画を継続制作・納品",
-              "AI検索対応の公式ホームページ制作 ＆ 縁musubiアプリ集客連携",
-              "割引クーポンの無制限発行 ＆ 近隣紹介ネットワーク利用"
-            ]
-          );
+        becausePanel.querySelectorAll("div, p").forEach((el) => {
+          if (el.children.length > 0) return;
+          const t = el.textContent || "";
+          if (t.includes("年間48本のショート動画企画")) {
+            el.textContent = "ここで決めた5つの切り口（第1〜第5優先）と強みが、貴店の紹介動画（無料枠3本）やPRメッセージの核として活用できます。";
+          } else if (t.includes("STEP 3：年間48本企画をAI自動生成")) {
+            el.textContent = "✅ STEP 2 完了：作成した5つの切り口をもとに、下の動画制作依頼フォームから無料枠3本までご依頼いただけます。";
+          } else if (t.includes("年間48本企画と連動中です")) {
+            el.textContent = t.replace("年間48本企画と連動中です", "設定済みです");
+          } else if (t.includes("48本企画での役割")) {
+            el.textContent = t.replace("48本企画での役割", "PR動画での役割");
+          }
+        });
+      }
+
+      // STEP 3（12本×4回＝年間48本AI自動生成パネル）を確実に特定して有料専用ロックへ置換
+      const startMonthSel = annualEl.querySelector("#ap-start-month-select");
+      const step3Container = startMonthSel
+        ? startMonthSel.closest('div[style*="border-radius:12px"]')
+        : (becausePanel ? becausePanel.nextElementSibling : null);
+      if (step3Container && !step3Container.querySelector('.partner-paid-lock-overlay[data-lock-id="lock-annual-plan-step3"]')) {
+        step3Container.innerHTML = buildPaidLockCard(
+          "lock-annual-plan-step3",
+          "📅 STEP 3：年間48本 AI動画企画の自動生成（毎月4本・自動設計）",
+          "STEP 2で作成した「選ばれる理由（5つの切り口）」をもとに、年間48本すべてのショート動画企画・台本・40秒構成をAIが自動設計する機能は有料登録（設置店プラン）専用です。",
+          [
+            "毎月4本（年間48本）のショート動画を継続制作・納品",
+            "AI検索対応の公式ホームページ制作 ＆ 縁musubiアプリ集客連携",
+            "割引クーポンの無制限発行 ＆ 近隣紹介ネットワーク利用"
+          ]
+        );
+      }
+
+      // STEP 3の下にある「年間48本動画企画はまだ生成されていません」空状態ボックスも紹介店では非表示
+      annualEl.querySelectorAll("div").forEach((div) => {
+        if (div.querySelector("h3") && div.querySelector("h3").textContent?.includes("年間48本動画企画はまだ生成されていません")) {
+          div.style.display = "none";
         }
+      });
+
+      // 非同期再描画（partner_annual_plan.js の renderUI）で STEP 3 等が復活しないよう1回だけオブザーバを張る
+      if (!annualEl.dataset.refGuardObserved) {
+        annualEl.dataset.refGuardObserved = "1";
+        const obs = new MutationObserver(() => {
+          if (!isApplyingLocks) {
+            setTimeout(applyLocks, 20);
+          }
+        });
+        obs.observe(annualEl, { childList: true });
       }
     }
 
