@@ -1619,6 +1619,133 @@ ${revisionNote}
   return updated;
 }
 
+// 紹介店（無料プラン：3本枠）向け：選ばれる理由（5つの切り口）から40秒・画像4枚構成の動画台本3本をAI生成
+async function generateFreeScriptsWithOpenAi(apiKey, profile, usageCtx = null) {
+  const becauseBlock = buildBecauseMatrixPromptBlock(profile?.because_matrix);
+  const storeName = String(profile?.store_name || "").trim() || "当店";
+  const industry = String(profile?.plan_industry || "その他").trim();
+  const address = String(profile?.address || "").trim();
+  const features = String(profile?.features || "").trim();
+  const mainProducts = String(profile?.main_products || "").trim();
+
+  const prompt = `あなたは地域密着型ショート動画（TikTok・Instagramリール・YouTubeショート）の専門ディレクターです。
+以下の施設・店舗について、「AIにも選ばれ、人にも選ばれる」40秒ショート動画（縦型9:16の写真4枚 × 各10秒、ご縁ガールキャラクターが紹介）の**動画台本を3本分**作成してください。
+
+【厳守ルール】
+1. チラシ的・宣伝臭い売り込み連発を禁止し、視聴者が「知れてよかった！行ってみたい！保存したい！」と思う1動画＝1テーマの深掘り構成にすること。
+2. 確認できていない設備・メニュー・駅名・徒歩分数・料金などの嘘情報（ハルシネーション）は絶対に創作しないこと。
+3. ネガティブ表現（混雑・狭い・古い等）は使わず、ポジティブな安心案内へ変換すること。
+4. 業種（${industry}）にふさわしい自然な言葉遣いにすること（例：神社仏閣で「商品」と言わず「見どころ・御朱印・授与品・ご利益」とする）。
+5. 3本すべて異なる切り口（下の「選ばれる理由 5つの切り口」の上位3つを優先活用）にすること。
+
+【店舗・施設情報】
+- 名称: ${storeName}
+- 業種: ${industry}
+- 所在地: ${address || "未設定"}
+- 特徴・強み: ${features || "未設定"}
+- 代表メニュー・見どころ: ${mainProducts || "未設定"}
+${becauseBlock ? `\n${becauseBlock}\n` : ""}
+
+【出力JSONスキーマ（純粋なJSONのみ）】
+{
+  "scripts": [
+    {
+      "index": 1,
+      "slot_title": "元にした選ばれる理由の切り口名",
+      "title": "動画タイトル（25文字以内）",
+      "purpose": "狙い・誰にどう喜ばれるか（60文字以内）",
+      "hook_3sec": "冒頭3秒の引きつけフレーズ（25文字以内）",
+      "scenes": [
+        { "time": "0〜10秒", "photo_guide": "用意してほしい縦9:16写真①の具体指示", "narration": "キャラのセリフ（35〜50文字）", "telop": "画面テロップ（16文字以内）" },
+        { "time": "10〜20秒", "photo_guide": "用意してほしい縦9:16写真②の具体指示", "narration": "キャラのセリフ（35〜50文字）", "telop": "画面テロップ（16文字以内）" },
+        { "time": "20〜30秒", "photo_guide": "用意してほしい縦9:16写真③の具体指示", "narration": "キャラのセリフ（35〜50文字）", "telop": "画面テロップ（16文字以内）" },
+        { "time": "30〜40秒", "photo_guide": "用意してほしい縦9:16写真④の具体指示", "narration": "キャラのセリフ（35〜50文字）", "telop": "画面テロップ（16文字以内）" }
+      ],
+      "caption": "SNS投稿用キャプション（120文字前後）",
+      "hashtags": "#地域名 #施設名 #ご縁ガール など5〜8個"
+    }
+  ]
+}`;
+
+  const startedAt = Date.now();
+  let res;
+  let data = {};
+  try {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL_GENERATE,
+        reasoning: { effort: "none" },
+        input: prompt,
+        text: { format: { type: "json_object" } }
+      }),
+      signal: AbortSignal.timeout(24000)
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (err) {
+    await recordAiUsageSafe({
+      ...(usageCtx || {}),
+      stage: "free_scripts_3",
+      model: MODEL_GENERATE,
+      data: null,
+      durationMs: Date.now() - startedAt,
+      success: false,
+      httpStatus: 0,
+      errorMessage: String(err?.message || "request_failed")
+    });
+    throw err;
+  }
+
+  await recordAiUsageSafe({
+    ...(usageCtx || {}),
+    stage: "free_scripts_3",
+    model: MODEL_GENERATE,
+    data,
+    responseHeaders: res.headers,
+    durationMs: Date.now() - startedAt,
+    success: res.ok,
+    httpStatus: res.status,
+    errorMessage: res.ok ? "" : (data?.error?.message || `HTTP ${res.status}`)
+  });
+
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `OpenAI API error (HTTP ${res.status})`);
+  }
+  const text = extractOpenAiText(data);
+  const parsed = safeParseJsonObject(text);
+  const rawList = Array.isArray(parsed?.scripts) ? parsed.scripts : [];
+  if (rawList.length === 0) {
+    throw new Error("動画台本のJSONを解析できませんでした。");
+  }
+  const defaultTimes = ["0〜10秒", "10〜20秒", "20〜30秒", "30〜40秒"];
+  return rawList.slice(0, 3).map((item, idx) => {
+    const rawScenes = Array.isArray(item?.scenes) ? item.scenes : [];
+    const scenes = [0, 1, 2, 3].map((si) => {
+      const sc = rawScenes[si] || {};
+      return {
+        time: String(sc.time || defaultTimes[si]).trim().slice(0, 20),
+        photo_guide: String(sc.photo_guide || `縦型9:16写真 #${si + 1}`).trim().slice(0, 180),
+        narration: String(sc.narration || "").trim().slice(0, 200),
+        telop: String(sc.telop || "").trim().slice(0, 60)
+      };
+    });
+    return {
+      index: idx + 1,
+      slot_title: String(item?.slot_title || `切り口 #${idx + 1}`).trim().slice(0, 80),
+      title: String(item?.title || `${storeName} 紹介動画 #${idx + 1}`).trim().slice(0, 80),
+      purpose: String(item?.purpose || "").trim().slice(0, 200),
+      hook_3sec: String(item?.hook_3sec || "").trim().slice(0, 100),
+      scenes,
+      caption: String(item?.caption || "").trim().slice(0, 500),
+      hashtags: String(item?.hashtags || "").trim().slice(0, 240)
+    };
+  });
+}
+
 function applyAdminIndustry(profile, verified) {
   if (!verified?.plan_industry) return profile;
   const ind = ALLOWED_INDUSTRIES.includes(verified.plan_industry) ? verified.plan_industry : "その他";
@@ -1689,12 +1816,14 @@ export default async (request) => {
   const store = getAnnualPlanStore(request);
   const planKey = `plan:${shopId}:${year}`;
   const profileKey = `profile:${shopId}`;
+  const freeScriptsKey = `free_scripts:${shopId}`;
 
   if (request.method === "GET") {
     try {
-      const [planDoc, profileDoc] = await Promise.all([
+      const [planDoc, profileDoc, freeScriptsDoc] = await Promise.all([
         store.get(planKey, { type: "json" }).catch(() => null),
-        store.get(profileKey, { type: "json" }).catch(() => null)
+        store.get(profileKey, { type: "json" }).catch(() => null),
+        store.get(freeScriptsKey, { type: "json" }).catch(() => null)
       ]);
       const baseAutoProfile = sanitizeProfile({
         store_name: verified.shopName,
@@ -1726,7 +1855,8 @@ export default async (request) => {
         snsStrategy,
         year,
         profile: mergedProfile,
-        plan: planDoc || null
+        plan: planDoc || null,
+        freeScripts: Array.isArray(freeScriptsDoc?.scripts) ? freeScriptsDoc.scripts : []
       }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "年間企画の取得に失敗しました。" }, 500);
@@ -1736,19 +1866,20 @@ export default async (request) => {
   if (request.method === "POST") {
     const action = String(body?.action || "").trim();
 
-    // 紹介店（無料プラン）は「STEP 2：選ばれる理由AI（5つの切り口）」と基本プロフィール/URL読取のみ利用可（年間48本企画生成は有料専用403）
+    // 紹介店（無料プラン）は「STEP 2：選ばれる理由AI（5つの切り口）」「無料枠3本分の動画台本AI生成」と基本プロフィール/URL読取のみ利用可（年間48本企画生成は有料専用403）
     if (verified.tier === "free_referral") {
       const FREE_ALLOWED_ACTIONS = new Set([
         "save_profile",
         "lookup_urls",
         "generate_because_matrix",
-        "save_because_matrix"
+        "save_because_matrix",
+        "generate_free_scripts"
       ]);
       if (!FREE_ALLOWED_ACTIONS.has(action)) {
         return json({
           ok: false,
           code: "PAID_PLAN_REQUIRED",
-          error: "年間48本AI動画企画の自動生成は有料登録（設置店プラン）専用です。紹介店（無料プラン）では「選ばれる理由AI（5つの切り口）」と無料動画3本枠をご利用いただけます。"
+          error: "年間48本AI動画企画の自動生成は有料登録（設置店プラン）専用です。紹介店（無料プラン）では「選ばれる理由AI（5つの切り口）」と無料動画3本分の台本生成をご利用いただけます。"
         }, 403);
       }
     }
@@ -1845,6 +1976,36 @@ export default async (request) => {
         }, 200);
       } catch (err) {
         return json({ ok: false, error: err?.message || "選ばれる理由AI（5つの切り口）の生成に失敗しました。" }, 502);
+      }
+    }
+
+    // 紹介店（無料プラン：3本枠）向け：5つの切り口から40秒・画像4枚構成の動画台本3本をAI生成
+    if (action === "generate_free_scripts") {
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        return json({ ok: false, error: "サーバー環境変数 OPENAI_API_KEY が未設定です。" }, 503);
+      }
+      const savedProfile = await store.get(profileKey, { type: "json" }).catch(() => null);
+      const mergedInput = applyAdminIndustry(
+        sanitizeProfile({ ...(savedProfile || {}), ...(body?.profile || {}) }, verified.shopName),
+        verified
+      );
+      try {
+        const usageCtx = {
+          shopId,
+          shopName: mergedInput.store_name || verified.shopName,
+          year,
+          retryCount: Math.max(0, Number(body?.retry_count || 0))
+        };
+        const scripts = await generateFreeScriptsWithOpenAi(apiKey, mergedInput, usageCtx);
+        await store.setJSON(freeScriptsKey, {
+          shopId,
+          scripts,
+          updated_at: new Date().toISOString()
+        });
+        return json({ ok: true, shopId, freeScripts: scripts }, 200);
+      } catch (err) {
+        return json({ ok: false, error: err?.message || "無料動画台本（3本分）の生成に失敗しました。" }, 502);
       }
     }
 

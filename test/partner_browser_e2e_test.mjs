@@ -199,6 +199,36 @@ function startStaticServer() {
       }
 
       if (p === "/.netlify/functions/partner-annual-plans") {
+        if (req.method === "POST") {
+          const raw = await readBody(req);
+          let payload = {};
+          try { payload = JSON.parse(raw || "{}"); } catch (_) {}
+          if (payload.action === "generate_free_scripts") {
+            res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({
+              ok: true,
+              freeScripts: [1, 2, 3].map((n) => ({
+                index: n,
+                slot_title: `切り口 #${n}`,
+                title: `テスト紹介動画 #${n}`,
+                purpose: "初めての来店不安を解消する",
+                hook_3sec: "ここ、知ってましたか？",
+                scenes: [
+                  { time: "0〜10秒", photo_guide: "正面外観", narration: "こんにちは！", telop: "正面外観" },
+                  { time: "10〜20秒", photo_guide: "見どころ1", narration: "見どころです！", telop: "おすすめ" },
+                  { time: "20〜30秒", photo_guide: "見どころ2", narration: "体験も人気！", telop: "人気ポイント" },
+                  { time: "30〜40秒", photo_guide: "案内・アクセス", narration: "ぜひ来てね！", telop: "アクセス案内" }
+                ],
+                caption: "紹介動画キャプション",
+                hashtags: "#ご縁ガール"
+              }))
+            }));
+            return;
+          }
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: true }));
+          return;
+        }
         const tok = u.searchParams.get("token") || "";
         const rec = MOCK_SHOPS[tok] || MOCK_SHOPS.tok_shop_c007_u03df9xmwiz8dc1;
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
@@ -216,7 +246,8 @@ function startStaticServer() {
                 ? [{ id: "prod_1", name: "焼き芋", has_producer_photo: true }]
                 : []
             },
-            plan: { shop_id: rec.shopId, year: 2026, plans: [] }
+            plan: { shop_id: rec.shopId, year: 2026, plans: [] },
+            freeScripts: []
           })
         );
         return;
@@ -629,9 +660,27 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
       const c = b ? b.closest(".card") : null;
       return Boolean(c && c.style.display !== "none");
     })();
+    let freeScriptsGeneratedCount = 0;
+    let appliedWishText = "";
+    const genScriptsBtn = document.getElementById("ref-btn-generate-free-scripts");
+    if (genScriptsBtn) {
+      const reqTabBtn = document.querySelector('[data-tab="request"]');
+      if (reqTabBtn) reqTabBtn.click();
+      genScriptsBtn.click();
+      for (let i = 0; i < 20; i++) {
+        freeScriptsGeneratedCount = document.querySelectorAll(".ref-apply-script-btn").length;
+        if (freeScriptsGeneratedCount >= 3) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      const firstApply = document.querySelector(".ref-apply-script-btn");
+      if (firstApply) {
+        firstApply.click();
+        appliedWishText = document.getElementById("req-video-wish")?.value || "";
+      }
+    }
     const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
-    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel, annualHeaderText, hasVisibleAnnual48Progress, hasUnlockedStep3, becauseText, duplicateUrlBoxVisible, dashRuleText, dashKpiText, supplyCardVisible };
-  })()`, 6000);
+    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel, annualHeaderText, hasVisibleAnnual48Progress, hasUnlockedStep3, becauseText, duplicateUrlBoxVisible, dashRuleText, dashKpiText, supplyCardVisible, freeScriptsGeneratedCount, appliedWishText };
+  })()`, 8000);
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
   if (isFreeReferral) {
     assert.equal(tabCheck.hasFreeBanner, true, `${expectedName}: 紹介店（無料プラン）ステータスバナーが表示されていません`);
@@ -645,6 +694,8 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     assert.ok(!tabCheck.dashRuleText.includes("毎月4本の動画を制作"), `${expectedName}: 紹介店ダッシュボードに「毎月4本の動画を制作」が残っています`);
     assert.ok(!tabCheck.dashKpiText.includes("48本契約"), `${expectedName}: 紹介店ダッシュボードKPIに「48本契約」が残っています`);
     assert.equal(tabCheck.supplyCardVisible, false, `${expectedName}: 紹介店ダッシュボードに「等身大パネル＆限定グッズ」が残っています`);
+    assert.equal(tabCheck.freeScriptsGeneratedCount, 3, `${expectedName}: 紹介店の無料動画台本3本が生成されていません (実際: ${tabCheck.freeScriptsGeneratedCount})`);
+    assert.ok(tabCheck.appliedWishText.includes("テスト紹介動画 #1"), `${expectedName}: 台本を下の動画制作依頼フォームへワンクリックセットできていません`);
   } else {
     assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
     assert.equal(tabCheck.freeLockCount, 0, `${expectedName}: 設置店（有料）に誤って有料ロックが表示されています`);
