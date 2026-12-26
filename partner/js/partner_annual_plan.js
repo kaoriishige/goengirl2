@@ -1966,10 +1966,9 @@
       <div class="card" style="margin-bottom:20px;border:2px solid #0284c7;">
         <div class="card-header" style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border-bottom:1.5px solid #bae6fd;flex-wrap:wrap;gap:12px;">
           <div>
-            <div style="font-size:11.5px;font-weight:800;color:#0369a1;margin-bottom:3px;">【①-0 まず最初に】年間48本（毎月4本 × 12ヶ月）｜1本40秒・画像4枚×10秒構成</div>
-            <h2 class="card-title" style="color:#0c4a6e;font-size:19px;margin:0;">年間動画企画マネージャー（48本）</h2>
+            <h2 class="card-title" style="color:#0c4a6e;font-size:18px;margin:0;">🎬 お店の動画台本を作る（毎月4本）</h2>
             <p class="card-subtitle" style="color:#0369a1;margin:4px 0 0;">
-              最初に年間48本の企画を決めてから、下の「①-1 依頼・①-2 確認・納品」で毎月4本ずつ動画制作を進めます。（※企画の確認状況と動画の納品数は別に管理されます）
+              URLを入れてボタンを押すだけで、毎月の動画台本と必要な写真4枚が自動でできます。
             </p>
           </div>
         </div>
@@ -2045,8 +2044,8 @@
                   手入力不要・URLだけでOK
                 </span>
               </div>
-              <p style="margin:0 0 14px;font-size:12.5px;color:#475569;line-height:1.6;">
-                まずは自店の <strong>公式ホームページ・Googleマップ・SNSのURL</strong> を入力して保存してください。そのあと下の <strong>STEP 2（選ばれる理由AI）→ STEP 3（年間48本企画）</strong> の順にボタンを押すだけで完成します。
+              <p style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.5;">
+                お店のURL（HP・地図・SNS）を入れて保存してください。
               </p>
 
               <!-- URL登録・確認エリア -->

@@ -412,19 +412,14 @@
     const used = quotaState.usedVideos;
     const rem = quotaState.remainingVideos;
     banner.innerHTML = `
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="background:#059669;color:#fff;font-size:11px;font-weight:900;padding:2px 9px;border-radius:999px;">🌱 紹介店（無料プラン）</span>
-          <strong style="font-size:13.5px;color:#064e3b;">動画無料枠：残り ${rem} / 3本（使用済 ${used}本）</strong>
-          <span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">🎫 割引クーポン：1種類まで</span>
-        </div>
-        <div style="font-size:11.5px;color:#334155;">
-          有料の設置店プランへアップグレードすると、<strong>年間48本AI動画企画・公式ホームページ制作＆リアルタイム更新・割引クーポン無制限・近隣紹介ネットワーク</strong>がすべて解放されます。
-        </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="background:#059669;color:#fff;font-size:11px;font-weight:900;padding:2px 9px;border-radius:999px;">🌱 紹介店（無料）</span>
+        <strong style="font-size:13px;color:#064e3b;">動画あと ${rem}/3本</strong>
+        <span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">クーポン1種類まで</span>
       </div>
       <a href="https://goengirl.com/lp/" target="_blank" rel="noopener noreferrer"
-        style="padding:7px 14px;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">
-        有料プランを見る ↗
+        style="padding:6px 12px;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">
+        有料プラン ↗
       </a>
     `;
   }
@@ -497,29 +492,27 @@
         firstActions.dataset.referralRendered = "1";
         firstActions.innerHTML = `
           <div class="partner-first-actions-head">
-            <div><span class="partner-eyebrow">🌱 紹介店（無料プラン）</span><h2>まずは、次の2つから始められます</h2></div>
+            <div><span class="partner-eyebrow">🌱 紹介店（無料プラン）</span><h2>やることは、この2つだけです</h2></div>
           </div>
-          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px;">
-            <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #059669; background: #ecfdf5; text-align: left; padding: 20px 22px; cursor: pointer; border-radius: 12px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                <span style="background: #059669; color: #fff; font-size: 16px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">①</span>
-                <span style="font-size: 11px; background: #059669; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">無料枠 3本まで</span>
+          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px;">
+            <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #059669; background: #ecfdf5; text-align: left; padding: 18px 20px; cursor: pointer; border-radius: 12px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <span style="background: #059669; color: #fff; font-size: 15px; font-weight: 800; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">①</span>
+                <span style="font-size: 11px; background: #059669; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">無料3本まで</span>
               </div>
-              <strong style="color: #065f46; font-size: 16px; display: block; margin-bottom: 8px;">自店のPR動画を依頼 ＆ 選ばれる理由AI</strong>
-              <div style="font-size: 12.5px; color: #334155; line-height: 1.7; background: rgba(255,255,255,0.8); border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 12px;">
-                <div><strong style="color:#059669;">【URL登録＆AI分析】</strong> URLから「選ばれる理由（5つの切り口）」をAI自動作成</div>
-                <div style="margin-top:4px;"><strong style="color:#0284c7;">【無料動画依頼】</strong> 縦型（9:16）写真4枚を送るだけでPRショート動画を無料制作</div>
+              <strong style="color: #065f46; font-size: 16px; display: block; margin-bottom: 6px;">お店のPR動画を作る</strong>
+              <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+                URLを入れてボタンを押すだけ。写真を4枚送ると動画が届きます。
               </div>
             </button>
-            <button class="partner-action-card" onclick="switchTab('partner-coupon-manage')" style="border: 2px solid #d97706; background: #fffbeb; text-align: left; padding: 20px 22px; cursor: pointer; border-radius: 12px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                <span style="background: #d97706; color: #fff; font-size: 16px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">④</span>
-                <span style="font-size: 11px; background: #d97706; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">アプリ掲載＆クーポン</span>
+            <button class="partner-action-card" onclick="switchTab('partner-coupon-manage')" style="border: 2px solid #d97706; background: #fffbeb; text-align: left; padding: 18px 20px; cursor: pointer; border-radius: 12px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <span style="background: #d97706; color: #fff; font-size: 15px; font-weight: 800; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">④</span>
+                <span style="font-size: 11px; background: #d97706; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">無料</span>
               </div>
-              <strong style="color: #92400e; font-size: 16px; display: block; margin-bottom: 8px;">割引クーポン（1種類）＆ 縁musubiアプリ管理</strong>
-              <div style="font-size: 12.5px; color: #334155; line-height: 1.7; background: rgba(255,255,255,0.8); border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px;">
-                <div><strong style="color:#b45309;">【割引クーポン】</strong> 紹介店は1種類まで無料登録可能（有料登録は無制限）</div>
-                <div style="margin-top:4px;"><strong style="color:#0284c7;">【アプリ情報管理】</strong> 縁musubiアプリの基本情報・写真・リアルタイム案内を即時更新</div>
+              <strong style="color: #92400e; font-size: 16px; display: block; margin-bottom: 6px;">クーポン・アプリ情報を編集</strong>
+              <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+                割引クーポン（1種類）や、営業時間・今日のお知らせを登録できます。
               </div>
             </button>
           </div>
@@ -532,12 +525,10 @@
       if (ruleSection && !ruleSection.dataset.referralRendered) {
         ruleSection.dataset.referralRendered = "1";
         ruleSection.innerHTML = `
-          <strong style="font-size: 14.5px; color: #065f46;" id="monthly-rule-title">🌱 紹介店（無料プラン）ご利用ガイド</strong>
-          <ul style="margin: 6px 0 0; padding-left: 20px;">
-            <li><strong>PRショート動画を無料制作（3本まで）：</strong>自店のURLと縦型（9:16）写真4枚を登録するだけで、担当ご縁ガールがPRショート動画を無料制作します。</li>
-            <li><strong>👑 選ばれる理由AI（5つの切り口）：</strong>①タブのSTEP 1・2から、AIが貴店の強みと選ばれる理由を自動作成できます。</li>
-            <li><strong>縁musubiアプリ掲載 ＆ 割引クーポン（1種類まで）：</strong>④タブからアプリ上の店舗情報・リアルタイム案内・割引クーポン1種類をいつでも更新できます。</li>
-            <li><strong>有料登録（設置店プラン）で全機能解放：</strong>年間48本AI動画企画・AI検索対応公式ホームページ制作＆アプリ集客連携・クーポン無制限・近隣紹介ネットワーク・等身大パネル＆グッズ連携がご利用いただけます。</li>
+          <strong style="font-size: 14px; color: #065f46;" id="monthly-rule-title">🌱 無料で使えること</strong>
+          <ul style="margin: 6px 0 0; padding-left: 20px; font-size: 13px;">
+            <li><strong>PR動画3本</strong>（写真を4枚送るだけ）</li>
+            <li><strong>縁musubiアプリの店舗ページ更新</strong> ＆ <strong>割引クーポン1種類</strong></li>
           </ul>
         `;
       }
@@ -699,10 +690,9 @@
         cardHeader.style.borderBottom = "1.5px solid #99f6e4";
         cardHeader.innerHTML = `
           <div>
-            <div style="font-size:11.5px;font-weight:800;color:#0f766e;margin-bottom:3px;">🌱 紹介店（無料プラン）｜無料動画枠：残り ${quotaState.remainingVideos} / 3本</div>
-            <h2 class="card-title" style="color:#064e3b;font-size:19px;margin:0;">自店URL登録 ＆ 👑 選ばれる理由AI（5つの切り口）</h2>
+            <h2 class="card-title" style="color:#064e3b;font-size:18px;margin:0;">🎬 お店の動画台本を作る（無料枠：残り ${quotaState.remainingVideos}/3本）</h2>
             <p class="card-subtitle" style="color:#0f766e;margin:4px 0 0;">
-              公式HP・Googleマップ・SNSのURLを登録すると、AIが「貴店が選ばれる理由（5つの切り口）」を自動作成します。動画制作は下の依頼フォームから無料枠3本までご依頼いただけます。
+              URLを入れてボタンを押すだけで、3本分の台本と必要な写真4枚ができます。
             </p>
           </div>
         `;
@@ -831,7 +821,7 @@
         const note = document.createElement("div");
         note.id = "free-referral-coupon-note";
         note.style.cssText = "max-width:1280px;margin:0 auto 14px;padding:12px 14px;border-radius:10px;background:#fffbeb;border:1.5px solid #f59e0b;font-size:12.5px;color:#92400e;line-height:1.6;";
-        note.innerHTML = `<strong>🌱 紹介店（無料プラン）のご利用範囲：</strong> 割引クーポンは <strong>1種類まで</strong>（有料登録は無制限）／ <strong>縁musubiアプリの情報登録・変更は有料登録と同じくご利用可能</strong>です。<br>※ <strong>AI検索対応の公式ホームページ制作・アプリとの集客連携</strong>は有料登録（設置店プラン）専用です。`;
+        note.innerHTML = `<strong>🌱 無料プラン：</strong> クーポンは<strong>1種類まで</strong>・アプリ情報の編集は<strong>無料</strong>です。（公式ホームページ制作は有料専用）`;
         couponTab.prepend(note);
       }
 

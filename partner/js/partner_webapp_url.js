@@ -65,10 +65,10 @@
       // 公式ホームページ未制作の設置店：URLは表示せず「ご希望があれば公式ホームページを制作します」と案内
       if (urlRow) urlRow.style.display = "none";
       if (shortWrap) shortWrap.style.display = "none";
-      if (titleEl) titleEl.textContent = "公式ホームページ制作（ご希望の設置店様向け）";
-      if (badgeEl) badgeEl.textContent = "✨ 制作ご希望受付中";
+      if (titleEl) titleEl.textContent = "公式ホームページ制作（ご希望の方）";
+      if (badgeEl) badgeEl.textContent = "ご希望受付中";
       if (descEl) {
-        descEl.innerHTML = "ご希望があれば、<strong>AI検索対応の公式ホームページを制作</strong>し、縁musubiアプリと連携いたします。制作をご希望の場合は「運営への問い合わせ」またはお電話（090-1056-8611）よりお気軽にご連絡ください。";
+        descEl.innerHTML = "ご希望があれば公式ホームページも制作します。運営事務局（090-1056-8611）までご連絡ください。";
       }
     }
   }

@@ -667,10 +667,10 @@
                 <button type="button" id="pcm-hp-url-copy" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;">📋 コピー</button>
               </div>
 
-              <!-- ⚡ リアルタイム情報（今日のお知らせ：公式HP＆アプリ同時反映） -->
+              <!-- ⚡ リアルタイム情報（今日のお知らせ） -->
               <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px;margin-bottom:16px;">
-                <div id="pcm-realtime-title" style="font-size:13px;font-weight:800;color:#166534;margin-bottom:6px;">⚡ リアルタイム情報（今日のお知らせ・入荷情報：10秒更新）</div>
-                <p style="margin:0 0 8px;font-size:11.5px;color:#15803d;">1回投稿するだけで、公式ホームページと縁musubiアプリの両方へ写真付きで即時反映されます。</p>
+                <div id="pcm-realtime-title" style="font-size:13px;font-weight:800;color:#166534;margin-bottom:4px;">⚡ 今日のお知らせ（10秒更新）</div>
+                <p style="margin:0 0 8px;font-size:11.5px;color:#15803d;">ひとこと＋写真を入れて押すだけで、すぐ反映されます。</p>
                 <textarea id="pcm-unified-post-text" class="form-input" rows="2" maxlength="400" placeholder="例：本日も完熟とちあいか＆焼き芋が入荷しました！"></textarea>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
                   <input type="file" id="pcm-unified-post-photo" accept="image/jpeg,image/png,image/webp" style="font-size:12px;max-width:220px;">
