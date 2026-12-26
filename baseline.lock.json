@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T02:42:24.894Z",
+  "updatedAt": "2026-12-26T03:56:36.727Z",
   "note": "Scoped lock update: admin",
   "protectedDirs": [
     "spot",
@@ -27,10 +27,10 @@
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
     "admin/admin.css": "36df0742a797266f8c6fe7ba8e7f7485b208baf97f557c3468038fc31d1113c9",
-    "admin/admin.js": "40a917e571b294b2bb22650bd067d6ea5a3163c39d448fbf881f07b67a4a6546",
+    "admin/admin.js": "767fd6fbffc34909f60ecebc72b86cf7ca67aa5ea835a1a39bcee69e9b14a0a7",
     "admin/company_panel_reference.mjs": "6a25a3549cc1c4abd762302dc04627718639305b152ac2fd6189384523c950e9",
     "admin/index.backup.html": "3105927bbd923025a9ad8fda1d1dd32b69aa1db956f59abf41be9a1db4c9060b",
-    "admin/index.html": "5e7157a7b531bd1df6902fc7a9c4c39dd0c7fa4b90c4f2213cc2743884143c11",
+    "admin/index.html": "c089d04e350851c4ebc6f553d35cd1c2ba3dfe941396789309f022c3c4769f93",
     "admin/js/admin_ai_usage_panel.js": "ebcd17380439de844a180902c0358e275ab73c47bf6194f3f1d203f72eef3a23",
     "admin/js/admin_coupon_manage.js": "bcbd62c9787be386c8c6bf87cbfef7c8c8b4664397c2acdd38a35feb0a324af9",
     "admin/js/admin_deliveries_scale.js": "41c8458486d79b8fef26ae5a6d95689ac7850ab4e5b6da41144bceed6a798881",

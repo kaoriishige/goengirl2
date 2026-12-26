@@ -518,19 +518,31 @@
           </button>
         </div>
 
-        <div class="card-panel">
-          <div class="card-panel-header">
-            <div class="card-panel-title">提携企業・店舗一覧（全登録データ）</div>
-            <div class="filter-bar">
-              <input type="text" id="company-search" class="search-input" placeholder="店舗名・住所・キャラで検索...">
-              <select id="company-status-filter" class="select-input">
-                <option value="ALL">すべてのステータス</option>
-                <option value="契約中">契約中（設置店）</option>
-                <option value="紹介店（無料プラン）">紹介店（無料プラン）</option>
-                <option value="審査中">審査中</option>
-                <option value="解約">解約</option>
-              </select>
-              <button id="btn-new-company" class="btn btn-primary" onclick="if(typeof openNewCompanyModal === 'function') openNewCompanyModal();">＋ 新規提携先を登録</button>
+        <!-- 🏢 設置店 / 🤝 紹介店 表示切替＆共通検索バー -->
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;padding:12px 16px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btn-company-view-all" onclick="setCompanyListViewMode('all')" style="padding:7px 14px;border-radius:8px;border:1.5px solid #0284c7;background:#0284c7;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">📋 両方表示（上下分離）</button>
+            <button type="button" id="btn-company-view-paid" onclick="setCompanyListViewMode('paid')" style="padding:7px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12.5px;font-weight:800;cursor:pointer;">🏢 設置店のみ <span id="badge-paid-company-count" style="margin-left:4px;padding:1px 6px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:11px;">0</span></button>
+            <button type="button" id="btn-company-view-referral" onclick="setCompanyListViewMode('referral')" style="padding:7px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12.5px;font-weight:800;cursor:pointer;">🤝 紹介店のみ <span id="badge-referral-company-count" style="margin-left:4px;padding:1px 6px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;">0</span></button>
+          </div>
+          <div class="filter-bar" style="margin:0;">
+            <input type="text" id="company-search" class="search-input" placeholder="店舗名・住所・キャラで検索...">
+            <select id="company-status-filter" class="select-input">
+              <option value="ALL">すべてのステータス</option>
+              <option value="契約中">契約中（設置店）</option>
+              <option value="審査中">審査中</option>
+              <option value="解約">解約</option>
+            </select>
+            <button id="btn-new-company" class="btn btn-primary" onclick="if(typeof openNewCompanyModal === 'function') openNewCompanyModal();">＋ 新規提携先を登録</button>
+          </div>
+        </div>
+
+        <!-- 🏢 設置店（本契約企業）一覧 -->
+        <div id="card-paid-companies" class="card-panel" style="border-top:4px solid #0284c7;margin-bottom:20px;">
+          <div class="card-panel-header" style="background:#f0f9ff;">
+            <div class="card-panel-title" style="color:#0369a1;display:flex;align-items:center;gap:8px;">
+              <span>🏢 設置店（本契約・有料プラン）一覧</span>
+              <span id="title-paid-company-count" style="font-size:12px;font-weight:800;background:#0284c7;color:#fff;padding:2px 9px;border-radius:999px;">0件</span>
             </div>
           </div>
           <div class="data-table-wrap">
@@ -548,6 +560,35 @@
                 </tr>
               </thead>
               <tbody id="table-companies-body">
+                <!-- Rendered by admin.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 🤝 紹介店（無料プラン）一覧 -->
+        <div id="card-referral-companies" class="card-panel" style="border-top:4px solid #f59e0b;">
+          <div class="card-panel-header" style="background:#fffbeb;">
+            <div class="card-panel-title" style="color:#b45309;display:flex;align-items:center;gap:8px;">
+              <span>🤝 紹介店（無料プラン）一覧 — 管理ページURL発行</span>
+              <span id="title-referral-company-count" style="font-size:12px;font-weight:800;background:#f59e0b;color:#fff;padding:2px 9px;border-radius:999px;">0件</span>
+            </div>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>紹介店名 / 住所</th>
+                  <th>プラン区分</th>
+                  <th>業種</th>
+                  <th>担当ガール</th>
+                  <th>無料プラン利用枠</th>
+                  <th>登録日 / 承認</th>
+                  <th>管理ページURL発行</th>
+                </tr>
+              </thead>
+              <tbody id="table-referral-companies-body">
                 <!-- Rendered by admin.js -->
               </tbody>
             </table>

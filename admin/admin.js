@@ -2515,6 +2515,28 @@ window.copyReferralSpotInviteUrl = async function(spotId, copyMode = "message") 
   }
 };
 
+let companyListViewMode = "all"; // "all" | "paid" | "referral"
+
+window.setCompanyListViewMode = function(mode) {
+  companyListViewMode = mode === "paid" || mode === "referral" ? mode : "all";
+  const paidCard = document.getElementById("card-paid-companies");
+  const refCard = document.getElementById("card-referral-companies");
+  if (paidCard) paidCard.style.display = companyListViewMode === "referral" ? "none" : "";
+  if (refCard) refCard.style.display = companyListViewMode === "paid" ? "none" : "";
+  const btns = {
+    all: document.getElementById("btn-company-view-all"),
+    paid: document.getElementById("btn-company-view-paid"),
+    referral: document.getElementById("btn-company-view-referral")
+  };
+  Object.entries(btns).forEach(([k, el]) => {
+    if (!el) return;
+    const active = k === companyListViewMode;
+    el.style.background = active ? (k === "referral" ? "#f59e0b" : "#0284c7") : "#fff";
+    el.style.color = active ? "#fff" : "#334155";
+    el.style.borderColor = active ? (k === "referral" ? "#f59e0b" : "#0284c7") : "#cbd5e1";
+  });
+};
+
 function renderCompanies() {
   if (Array.isArray(store?.data?.companies)) {
     syncAllCompanyOverridesSerial(store.data.companies);
@@ -2527,18 +2549,16 @@ function renderCompanies() {
   }
 
   const tableBody = document.getElementById("table-companies-body");
+  const referralBody = document.getElementById("table-referral-companies-body");
   if (!tableBody) return;
 
   const searchQuery = (document.getElementById("company-search")?.value || "").toLowerCase();
   const statusFilter = document.getElementById("company-status-filter")?.value || "ALL";
 
+  const paidList = Array.isArray(store?.data?.companies) ? store.data.companies : [];
   const referralRows = getMergedReferralSpotsForCompanies();
-  const combinedList = [
-    ...(Array.isArray(store?.data?.companies) ? store.data.companies : []),
-    ...referralRows
-  ];
 
-  const filtered = combinedList.filter(c => {
+  const filtered = paidList.filter(c => {
     const matchSearch = (c.name || "").toLowerCase().includes(searchQuery) ||
                         (c.address || "").toLowerCase().includes(searchQuery) ||
                         (c.representative || "").toLowerCase().includes(searchQuery) ||
@@ -2547,6 +2567,71 @@ function renderCompanies() {
     const matchStatus = statusFilter === "ALL" || c.status === statusFilter;
     return matchSearch && matchStatus;
   });
+
+  const filteredReferrals = referralRows.filter(c => {
+    if (!searchQuery) return true;
+    return (c.name || "").toLowerCase().includes(searchQuery) ||
+           (c.address || "").toLowerCase().includes(searchQuery) ||
+           (c.character || "").toLowerCase().includes(searchQuery) ||
+           (c.industry || "").toLowerCase().includes(searchQuery) ||
+           (c.id || "").toLowerCase().includes(searchQuery);
+  });
+
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt("badge-paid-company-count", String(filtered.length));
+  setTxt("badge-referral-company-count", String(filteredReferrals.length));
+  setTxt("title-paid-company-count", `${filtered.length}件`);
+  setTxt("title-referral-company-count", `${filteredReferrals.length}件`);
+
+  if (referralBody) {
+    if (filteredReferrals.length === 0) {
+      referralBody.innerHTML = `
+        <tr>
+          <td colspan="8" style="text-align:center;padding:24px;color:#64748b;font-size:13px;">
+            条件に一致する紹介店データはありません。
+          </td>
+        </tr>
+      `;
+    } else {
+      referralBody.innerHTML = filteredReferrals.map(c => {
+        const shortId = c.id.length > 14 ? c.id.slice(0, 14) + "…" : c.id;
+        return `
+          <tr>
+            <td><strong title="${escapeHtml(c.id)}" style="font-size:11.5px;color:#b45309;">${escapeHtml(shortId)}</strong></td>
+            <td>
+              <div style="font-weight: 700; color: #172b4d;">${escapeHtml(c.name)}</div>
+              <small style="color: #6b778c;">${escapeHtml(c.address || "住所未登録")}</small>
+              <div style="margin-top: 4px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center;">
+                <a href="/goen-map/store.html?id=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; border: 1px solid #7dd3fc; padding: 2px 7px; border-radius: 5px; text-decoration: none;">📍 マップページ ↗</a>
+              </div>
+            </td>
+            <td><span class="status-pill" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:800;">🤝 紹介店（無料）</span></td>
+            <td>${escapeHtml(c.industry)}</td>
+            <td>
+              <div>
+                <strong style="color: #475569;">${escapeHtml(c.character)}</strong>
+                <br><small style="color: #6b778c;">紹介掲載</small>
+              </div>
+            </td>
+            <td>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <div><span class="billing-badge" style="background:#fff7ed;color:#c2410c;border-color:#fdba74;">🎬 PR動画（無料枠 3本まで）</span></div>
+                <div><span class="billing-badge" style="background:#fefce8;color:#a16207;border-color:#fde047;">🎟️ 割引クーポン（1種類のみ）</span></div>
+              </div>
+            </td>
+            <td>
+              <div>${escapeHtml(c.startDate)}</div>
+              <small style="color: #6b778c;">${c.isApproved ? "✅ 承認済み" : "⏳ 承認待ち"}</small>
+            </td>
+            <td class="company-row-actions">
+              <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'message')" title="紹介店専用（無料プラン）の管理ページご案内文を発行してコピー" style="background: #fef3c7; color: #92400e; border-color: #fcd34d; font-weight: 800;">🔑 紹介店 招待案内</button>
+              <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'url')" title="紹介店管理ページの直通URLのみを発行してコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 700;">🔗 URLのみ</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+  }
 
   if (filtered.length === 0) {
     let spotCount = 0;
@@ -2596,43 +2681,6 @@ function renderCompanies() {
   }
 
   tableBody.innerHTML = filtered.map(c => {
-    if (c.isReferralSpot) {
-      const shortId = c.id.length > 14 ? c.id.slice(0, 14) + "…" : c.id;
-      return `
-        <tr style="background:#f8fafc;">
-          <td><strong title="${escapeHtml(c.id)}" style="font-size:11.5px;color:#0369a1;">${escapeHtml(shortId)}</strong></td>
-          <td>
-            <div style="font-weight: 700; color: #172b4d;">${escapeHtml(c.name)}</div>
-            <small style="color: #6b778c;">${escapeHtml(c.address || "住所未登録")}</small>
-            <div style="margin-top: 4px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center;">
-              <a href="/goen-map/store.html?id=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; border: 1px solid #7dd3fc; padding: 2px 7px; border-radius: 5px; text-decoration: none;">📍 マップページ ↗</a>
-            </div>
-          </td>
-          <td><span class="status-pill" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:800;">🤝 紹介店（無料）</span></td>
-          <td>${escapeHtml(c.industry)}</td>
-          <td>
-            <div>
-              <strong style="color: #475569;">${escapeHtml(c.character)}</strong>
-              <br><small style="color: #6b778c;">紹介掲載</small>
-            </div>
-          </td>
-          <td>
-            <div style="display:flex;flex-direction:column;gap:4px;">
-              <div><span class="billing-badge" style="background:#fff7ed;color:#c2410c;border-color:#fdba74;">🎬 PR動画（無料枠 3本まで）</span></div>
-              <div><span class="billing-badge" style="background:#fefce8;color:#a16207;border-color:#fde047;">🎟️ 割引クーポン（1種類のみ）</span></div>
-            </div>
-          </td>
-          <td>
-            <div>${escapeHtml(c.startDate)}</div>
-            <small style="color: #6b778c;">${c.isApproved ? "✅ 承認済み" : "⏳ 承認待ち"}</small>
-          </td>
-          <td class="company-row-actions">
-            <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'message')" title="紹介店専用（無料プラン）の管理ページご案内文を発行してコピー" style="background: #fef3c7; color: #92400e; border-color: #fcd34d; font-weight: 800;">🔑 紹介店 招待案内</button>
-            <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'url')" title="紹介店管理ページの直通URLのみを発行してコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 700;">🔗 URLのみ</button>
-          </td>
-        </tr>
-      `;
-    }
     const statusClass = c.status === "契約中" ? "status-active" : "status-pending";
     
     // Format Services & Payment Badges (既存登録企業の保存済み金額をそのまま表示)
