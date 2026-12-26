@@ -4084,6 +4084,41 @@ window.adminUploadPhotosToPartnerRequest = async function(inputEl) {
   }
 };
 
+window.adminDeleteSinglePartnerRequestImage = async function(button) {
+  const reqId = String(button?.dataset?.request || "").trim();
+  const slot = Number(button?.dataset?.slot || 0);
+  if (!reqId || !Number.isInteger(slot) || slot < 1 || slot > 6) return;
+  if (!confirm(`画像 #${slot} のみを削除しますか？\n（※他の画像や依頼文章はそのまま残ります）`)) return;
+  button.disabled = true;
+  try {
+    const headers = { "Content-Type": "application/json" };
+    const authUser = window.GoenFirebase?.auth?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+    const res = await fetch("/.netlify/functions/partner-requests", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({ id: reqId, deleteSlot: slot })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) throw new Error(out.error || "画像の削除に失敗しました");
+    const hit = cloudBlobPartnerRequests.find((row) => row?.req?.id === reqId);
+    if (hit) {
+      hit.req.images = Array.isArray(out.request?.images)
+        ? out.request.images
+        : (hit.req.images || []).filter((im) => Number(im?.slot) !== slot);
+    }
+    renderAdminPartnerRequests();
+  } catch (err) {
+    alert("⚠️ " + (err?.message || "画像の削除に失敗しました"));
+  } finally {
+    button.disabled = false;
+  }
+};
+
 window.adminClearPartnerRequestImages = async function(button) {
   const reqId = String(button?.dataset?.request || "").trim();
   if (!reqId) return;
@@ -4530,14 +4565,17 @@ function renderAdminPartnerRequests() {
                   <img src="${escapeHtml(img.photoUrl)}" alt="${escapeHtml(img.fileName || '添付画像')}" style="width:100%; height:64px; object-fit:cover; border-radius:4px; border:1px solid #bbf7d0; display:block; background:#f8fafc;">
                 </a>
               ` : `<div style="width:100%; height:44px; border-radius:4px; background:#f1f5f9; color:#94a3b8; display:flex; align-items:center; justify-content:center; font-size:10px; margin-bottom:4px;">画像URLなし</div>`}
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:3px; flex-wrap:wrap;">
                 <span style="font-weight:800; color:#16a34a;">#${img.slot || "-"}</span>
-                ${img.photoUrl ? `
-                  <span style="display:inline-flex; gap:3px;">
+                <span style="display:inline-flex; gap:3px; align-items:center;">
+                  ${img.photoUrl ? `
                     <a href="${escapeHtml(img.photoUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:10px; font-weight:700; color:#0284c7; text-decoration:none; background:#e0f2fe; padding:1px 5px; border-radius:3px;">拡大</a>
                     <a href="${escapeHtml(img.photoUrl)}" download="${escapeHtml(img.fileName || `slot${img.slot}.jpg`)}" style="font-size:10px; font-weight:700; color:#15803d; text-decoration:none; background:#dcfce7; padding:1px 5px; border-radius:3px;">保存</a>
-                  </span>
-                ` : ""}
+                  ` : ""}
+                  ${req.id && Number(img.slot) >= 1 && Number(img.slot) <= 6 ? `
+                    <button type="button" data-request="${escapeHtml(req.id)}" data-slot="${Number(img.slot)}" onclick="adminDeleteSinglePartnerRequestImage(this)" style="font-size:10px; font-weight:700; color:#dc2626; background:#fee2e2; border:none; padding:1px 5px; border-radius:3px; cursor:pointer;" title="この画像 #${Number(img.slot)} のみ削除">削除</button>
+                  ` : ""}
+                </span>
               </div>
               ${img.comment ? `<div style="color:#475569; margin-top:3px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(img.comment)}">${escapeHtml(img.comment)}</div>` : ""}
             </div>
