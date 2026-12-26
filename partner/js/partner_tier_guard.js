@@ -48,6 +48,46 @@
 
   const activeToken = detectActiveToken();
   let quotaState = { usedVideos: 0, maxFreeVideos: 3, remainingVideos: 3, loaded: false };
+  let prefillUrls = { officialUrl: "", googleMapUrl: "", snsUrl: "" };
+
+  function collectStoredUrls() {
+    const info = window.partnerStore?.getCurrentShop?.()?.info || {};
+    return {
+      officialUrl: prefillUrls.officialUrl || String(info.officialUrl || "").trim(),
+      googleMapUrl: prefillUrls.googleMapUrl || String(info.googleMapUrl || "").trim(),
+      snsUrl: prefillUrls.snsUrl || String(info.snsUrl || "").trim()
+    };
+  }
+
+  function applyPrefillUrlsToRequestForm() {
+    const urls = collectStoredUrls();
+    const hpEl = document.getElementById("req-hp-url");
+    const gEl = document.getElementById("req-google-url");
+    const sEl = document.getElementById("req-sns-url");
+    let filledAny = false;
+    if (hpEl && !hpEl.value.trim() && urls.officialUrl) {
+      hpEl.value = urls.officialUrl;
+      filledAny = true;
+    }
+    if (gEl && !gEl.value.trim() && urls.googleMapUrl) {
+      gEl.value = urls.googleMapUrl;
+      filledAny = true;
+    }
+    if (sEl && !sEl.value.trim() && urls.snsUrl) {
+      sEl.value = urls.snsUrl;
+      filledAny = true;
+    }
+    if ((filledAny || urls.officialUrl || urls.googleMapUrl || urls.snsUrl) && hpEl) {
+      const wrap = hpEl.closest('div[data-referral-opened="1"]');
+      if (wrap && !wrap.querySelector("#ref-url-prefill-note")) {
+        const badge = document.createElement("div");
+        badge.id = "ref-url-prefill-note";
+        badge.style.cssText = "margin-bottom:10px;padding:7px 10px;border-radius:8px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12px;font-weight:700;";
+        badge.textContent = "✅ 事前登録済みの公式HP・Googleマップ・SNSのURLを自動入力しました（変更がある場合のみ修正してください）。";
+        wrap.prepend(badge);
+      }
+    }
+  }
 
   function buildPaidLockCard(lockId, title, description, features = []) {
     const itemsHtml = features.length
@@ -233,6 +273,7 @@
             wishInput.parentNode.insertBefore(wl, wishInput);
           }
         }
+        applyPrefillUrlsToRequestForm();
       }
     }
 
@@ -346,11 +387,12 @@
     applyLocks();
     if (activeToken) {
       try {
-        const res = await fetch(`/.netlify/functions/partner-requests?type=my-quota&token=${encodeURIComponent(activeToken)}`, {
-          cache: "no-store"
-        });
-        if (res.ok) {
-          const data = await res.json();
+        const [qRes, authRes] = await Promise.all([
+          fetch(`/.netlify/functions/partner-requests?type=my-quota&token=${encodeURIComponent(activeToken)}`, { cache: "no-store" }).catch(() => null),
+          fetch(`/.netlify/functions/partner-auth?token=${encodeURIComponent(activeToken)}`, { cache: "no-store" }).catch(() => null)
+        ]);
+        if (qRes && qRes.ok) {
+          const data = await qRes.json();
           if (data && data.ok) {
             quotaState = {
               usedVideos: Number(data.usedVideos || 0),
@@ -359,6 +401,15 @@
               loaded: true
             };
           }
+        }
+        if (authRes && authRes.ok) {
+          const authData = await authRes.json();
+          const info = authData?.shop?.info || {};
+          prefillUrls = {
+            officialUrl: String(info.officialUrl || "").trim(),
+            googleMapUrl: String(info.googleMapUrl || "").trim(),
+            snsUrl: String(info.snsUrl || "").trim()
+          };
         }
       } catch (_) {}
     }

@@ -2480,6 +2480,10 @@ window.copyReferralSpotInviteUrl = async function(spotId, copyMode = "message") 
       const idToken = await authUser.getIdToken().catch(() => "");
       if (idToken) headers.Authorization = "Bearer " + idToken;
     }
+    const raw = spot.rawSpot || {};
+    const snsParts = [raw.instagram_url, raw.sns_url, raw.x_url, raw.tiktok_url]
+      .map((x) => String(x || "").trim())
+      .filter(Boolean);
     const res = await fetch("/.netlify/functions/partner-auth", {
       method: "POST",
       credentials: "same-origin",
@@ -2492,6 +2496,9 @@ window.copyReferralSpotInviteUrl = async function(spotId, copyMode = "message") 
         address: spot.address,
         plan_industry: spot.plan_industry || "",
         character: spot.character || "",
+        officialUrl: String(raw.official_url || raw.website || raw.hp_url || "").trim(),
+        googleMapUrl: String(raw.google_maps_url || raw.google_map_url || raw.google_url || "").trim(),
+        snsUrl: Array.from(new Set(snsParts)).join("\n"),
         status: "紹介店（無料プラン）"
       })
     });

@@ -187,6 +187,26 @@ function buildTierPayload(token, record) {
   return { tier, limits };
 }
 
+async function fetchSpotUrlsFromFirestore(shopId) {
+  const out = { officialUrl: "", googleMapUrl: "", snsUrl: "" };
+  const safeId = String(shopId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  if (!safeId) return out;
+  try {
+    const fsUrl = `https://firestore.googleapis.com/v1/projects/goengirl-95ce6/databases/(default)/documents/shared_network_spots/${encodeURIComponent(safeId)}`;
+    const res = await fetch(fsUrl, { signal: AbortSignal.timeout(3500) });
+    if (!res.ok) return out;
+    const doc = await res.json();
+    const f = doc?.fields || {};
+    const str = (k) => String(f?.[k]?.stringValue || "").trim();
+    out.officialUrl = str("official_url") || str("website") || str("hp_url");
+    out.googleMapUrl = str("google_maps_url") || str("google_map_url") || str("google_url");
+    const snsParts = [str("instagram_url"), str("sns_url"), str("x_url"), str("tiktok_url")].filter(Boolean);
+    const uniqueSns = Array.from(new Set(snsParts));
+    out.snsUrl = uniqueSns.join("\n");
+  } catch (_) {}
+  return out;
+}
+
 export default async (request, context) => {
   const url = new URL(request.url);
 
@@ -204,13 +224,26 @@ export default async (request, context) => {
         const resolvedImg = tier === "free_referral"
           ? ""
           : await resolveFallbackCharacterImg(record.shopId, record.shop?.info?.characterImg, request, context);
+        const infoBase = record.shop.info || {};
+        let officialUrl = String(infoBase.officialUrl || "").trim();
+        let googleMapUrl = String(infoBase.googleMapUrl || "").trim();
+        let snsUrl = String(infoBase.snsUrl || "").trim();
+        if (tier === "free_referral" && (!officialUrl || !googleMapUrl || !snsUrl)) {
+          const fsUrls = await fetchSpotUrlsFromFirestore(record.shopId);
+          if (!officialUrl && fsUrls.officialUrl) officialUrl = fsUrls.officialUrl;
+          if (!googleMapUrl && fsUrls.googleMapUrl) googleMapUrl = fsUrls.googleMapUrl;
+          if (!snsUrl && fsUrls.snsUrl) snsUrl = fsUrls.snsUrl;
+        }
         const shopOut = {
           ...record.shop,
           info: {
-            ...(record.shop.info || {}),
+            ...infoBase,
             tier,
             limits,
-            characterImg: resolvedImg
+            characterImg: resolvedImg,
+            ...(officialUrl ? { officialUrl } : {}),
+            ...(googleMapUrl ? { googleMapUrl } : {}),
+            ...(snsUrl ? { snsUrl } : {})
           }
         };
         return json({ ok: true, shopId: record.shopId, tier, limits, shop: shopOut }, 200);
@@ -306,6 +339,9 @@ export default async (request, context) => {
           plan_industry_other: planIndustryOther,
           character: String(body?.character ?? existingInfo.character ?? ""),
           characterImg: String(body?.characterImg ?? existingInfo.characterImg ?? ""),
+          officialUrl: String(body?.officialUrl ?? existingInfo.officialUrl ?? "").trim().slice(0, 500),
+          googleMapUrl: String(body?.googleMapUrl ?? existingInfo.googleMapUrl ?? "").trim().slice(0, 500),
+          snsUrl: String(body?.snsUrl ?? existingInfo.snsUrl ?? "").trim().slice(0, 1000),
           status: String(body?.status || existingInfo.status || (tier === "free_referral" ? "紹介店（無料プラン）" : "契約中")),
           tier,
           limits,
