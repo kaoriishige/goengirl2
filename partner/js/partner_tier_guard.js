@@ -50,7 +50,7 @@
   let quotaState = { usedVideos: 0, maxFreeVideos: 3, remainingVideos: 3, loaded: false };
   let prefillUrls = { officialUrl: "", googleMapUrl: "", snsUrl: "" };
   let shopProfileMeta = { industry: "", name: "" };
-  let freeScriptsState = { scripts: [], generating: false, error: "", loaded: false };
+  let freeScriptsState = { scripts: [], generating: false, error: "", loaded: false, selectedIndex: 0, approvedMap: {} };
 
   function escapeHtmlSafe(s) {
     return String(s || "")
@@ -61,7 +61,7 @@
       .replace(/'/g, "&#39;");
   }
 
-  function applyScriptToRequestForm(script) {
+  function applyScriptToRequestForm(script, shouldScroll = false) {
     if (!script) return;
     const wishEl = document.getElementById("req-video-wish");
     if (wishEl) {
@@ -73,21 +73,98 @@
         script.slot_title ? `■ 切り口：${script.slot_title}` : "",
         script.hook_3sec ? `■ 冒頭3秒フック：${script.hook_3sec}` : "",
         `■ 40秒構成＆画像4枚台本：\n${scenesText}`,
-        script.caption ? `■ キャプション案：${script.caption}` : ""
+        script.caption ? `■ キャプション案：${script.caption}` : "",
+        script.hashtags ? `■ ハッシュタグ：${script.hashtags}` : ""
       ].filter(Boolean).join("\n");
       wishEl.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    // 写真4枚のコメント欄にも各シーンの撮影指示を自動入力
-    (script.scenes || []).slice(0, 4).forEach((sc, i) => {
-      const cm = document.getElementById(`req-photo-comment-${i + 1}`);
-      if (cm && !cm.value.trim()) {
-        cm.value = sc.photo_guide || "";
+    // 設置店とまったく同じ：下の【画像1】〜【画像4】のガイド枠(.ap-slot-guide)とコメント欄プレースホルダーへ自動表示
+    const scenes = Array.isArray(script.scenes) ? script.scenes : [];
+    for (let i = 1; i <= 4; i++) {
+      const sc = scenes[i - 1] || {};
+      const desc = String(sc.photo_guide || "").trim();
+      const guideEl = document.querySelector(`.ap-slot-guide[data-guide-slot="${i}"]`);
+      const commentEl = document.querySelector(`.req-image-comment[data-slot="${i}"]`);
+      if (guideEl) {
+        if (desc) {
+          guideEl.style.display = "block";
+          guideEl.innerHTML = `<strong>📷 必要な画像：</strong>${escapeHtmlSafe(desc)}`;
+        } else {
+          guideEl.style.display = "none";
+        }
       }
-    });
-    const workSec = document.getElementById("partner-monthly-video-work-section");
-    if (workSec) {
-      workSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (commentEl && desc) {
+        commentEl.placeholder = `例：${desc.slice(0, 45)}`;
+      }
     }
+    if (shouldScroll) {
+      const workSec = document.getElementById("partner-monthly-video-work-section");
+      if (workSec) {
+        workSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }
+
+  // 設置店と同じ #ap-monthly-request-plan-selector に、紹介店の無料動画3本セレクターを描画して画像1〜4ガイドと完全連動させる
+  function syncFreeScriptsToRequestSelector() {
+    const selectorHost = document.getElementById("ap-monthly-request-plan-selector");
+    if (!selectorHost) return;
+    selectorHost.style.display = "block";
+
+    const scripts = Array.isArray(freeScriptsState.scripts) ? freeScriptsState.scripts : [];
+    if (scripts.length === 0) {
+      selectorHost.innerHTML = `
+        <div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:14px 16px;font-size:13px;color:#92400e;line-height:1.6;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>📌 先に上の【STEP 3：無料動画3本分の台本をAI作成】を押してください</strong><br>
+            台本3本ができると、ここに <strong>制作する動画（3本）の選択ボタン</strong> と、下の <strong>【画像1】〜【画像4】の撮影ガイド</strong> が自動で表示されます。
+          </div>
+          <a href="#ref-free-scripts-box" class="btn btn-primary btn-sm" style="background:#059669;border:none;text-decoration:none;white-space:nowrap;">↑ 台本3本を作成する</a>
+        </div>
+      `;
+      return;
+    }
+
+    if (freeScriptsState.selectedIndex < 0 || freeScriptsState.selectedIndex >= scripts.length) {
+      freeScriptsState.selectedIndex = 0;
+    }
+    const selected = scripts[freeScriptsState.selectedIndex];
+    applyScriptToRequestForm(selected, false);
+
+    selectorHost.innerHTML = `
+      <div style="background:#f8fafc;border:2px solid #059669;border-radius:10px;padding:14px 16px;">
+        <div style="margin-bottom:10px;">
+          <strong style="font-size:14px;color:#065f46;">🎬 紹介店（無料枠3本）の動画台本から、画像を登録する1本を選択してください</strong>
+          <div style="font-size:11.5px;color:#475569;margin-top:2px;">※動画を選ぶと、下の【画像1】〜【画像4】に必要な写真の案内が自動で表示されます。写真を登録して最下部の「依頼を送信する」を押せば完了です。</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-bottom:12px;">
+          ${scripts.map((sc, idx) => {
+            const active = idx === freeScriptsState.selectedIndex;
+            const approved = Boolean(freeScriptsState.approvedMap[idx]);
+            return `
+              <button type="button" class="ref-select-request-script" data-script-idx="${idx}" style="text-align:left;padding:10px 12px;border-radius:8px;border:2px solid ${active ? "#059669" : "#cbd5e1"};background:${active ? "#ecfdf5" : "#fff"};cursor:pointer;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px;">
+                  <span style="font-size:11px;font-weight:800;color:${active ? "#065f46" : "#475569"};">無料動画 #${sc.index || idx + 1}</span>
+                  <span style="font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:${approved ? "#dcfce7" : "#f1f5f9"};color:${approved ? "#166534" : "#475569"};">${approved ? "✔ 確認済み" : "選択可"}</span>
+                </div>
+                <div style="font-size:12.5px;font-weight:800;color:#0f172a;line-height:1.35;">${escapeHtmlSafe(sc.title || "")}</div>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <div style="background:#ffffff;border:1px solid #a7f3d0;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#1e293b;line-height:1.6;">
+          <div style="font-weight:800;color:#065f46;margin-bottom:4px;">選択中（無料動画 #${selected.index || freeScriptsState.selectedIndex + 1}）：${escapeHtmlSafe(selected.title || "")}</div>
+          <div style="font-size:11.5px;color:#15803d;font-weight:700;">📱 下の【画像1】〜【画像4】の青い案内を見ながら縦型 9:16 の写真を登録し、一番下の「依頼を送信する」ボタンを押してください。</div>
+        </div>
+      </div>
+    `;
+
+    selectorHost.querySelectorAll(".ref-select-request-script").forEach((btn) => {
+      btn.onclick = () => {
+        freeScriptsState.selectedIndex = Number(btn.getAttribute("data-script-idx")) || 0;
+        syncFreeScriptsToRequestSelector();
+      };
+    });
   }
 
   function renderFreeScriptsPanel(container) {
@@ -96,19 +173,27 @@
     const cardsHtml = scripts.length > 0
       ? `
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
-          ${scripts.map((sc, idx) => `
-            <div style="background:#ffffff;border:1.5px solid #99f6e4;border-radius:10px;padding:14px;box-shadow:0 2px 6px rgba(15,118,110,0.06);">
+          ${scripts.map((sc, idx) => {
+            const isApproved = Boolean(freeScriptsState.approvedMap[idx]);
+            return `
+            <div style="background:#ffffff;border:${isApproved ? "2px solid #16a34a" : "1.5px solid #99f6e4"};border-radius:10px;padding:14px;box-shadow:0 2px 6px rgba(15,118,110,0.06);">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
                 <div>
                   <span style="display:inline-block;background:#0f766e;color:#fff;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;margin-right:6px;">無料動画 #${sc.index || idx + 1}</span>
-                  <span style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">${escapeHtmlSafe(sc.slot_title || "")}</span>
+                  <span style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-right:6px;">${escapeHtmlSafe(sc.slot_title || "")}</span>
+                  ${isApproved ? `<span style="display:inline-block;background:#dcfce7;color:#166534;border:1px solid #86efac;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;">✔ 確認済み</span>` : ""}
                   <h4 style="margin:6px 0 2px;font-size:15px;font-weight:900;color:#0f172a;">🎬 ${escapeHtmlSafe(sc.title || "")}</h4>
                   ${sc.purpose ? `<div style="font-size:12px;color:#475569;">🎯 狙い：${escapeHtmlSafe(sc.purpose)}</div>` : ""}
                   ${sc.hook_3sec ? `<div style="font-size:12px;color:#b45309;font-weight:800;margin-top:2px;">⚡ 冒頭3秒フック：「${escapeHtmlSafe(sc.hook_3sec)}」</div>` : ""}
                 </div>
-                <button type="button" class="btn btn-primary btn-sm ref-apply-script-btn" data-script-idx="${idx}" style="background:linear-gradient(135deg,#059669,#0d9488);border:none;font-weight:800;padding:8px 14px;white-space:nowrap;">
-                  📤 この台本を下の依頼フォームへセット
-                </button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm ref-approve-script-btn" data-script-idx="${idx}" style="font-weight:800;padding:7px 12px;background:${isApproved ? "#dcfce7" : "#f8fafc"};color:${isApproved ? "#166534" : "#334155"};border-color:${isApproved ? "#86efac" : "#cbd5e1"};">
+                    ${isApproved ? "✔ 確認済み" : "✔ この台本でOK"}
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm ref-apply-script-btn" data-script-idx="${idx}" style="background:linear-gradient(135deg,#059669,#0d9488);border:none;font-weight:800;padding:8px 14px;white-space:nowrap;">
+                    📸 この動画の画像を登録して依頼する ↓
+                  </button>
+                </div>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-top:8px;">
                 ${(sc.scenes || []).map((s, si) => `
@@ -121,11 +206,12 @@
                 `).join("")}
               </div>
             </div>
-          `).join("")}
+          `;
+          }).join("")}
         </div>
       `
       : `<div style="margin-top:10px;padding:12px;background:#ffffff;border:1px dashed #5eead4;border-radius:8px;font-size:12.5px;color:#334155;line-height:1.6;">
-          上の STEP 2「選ばれる理由（5つの切り口）」をもとに、<strong>無料枠3本分の動画台本（40秒セリフ・テロップ・用意する縦型9:16写真4枚の指示）</strong>をAIが約15秒で自動作成します。
+          上の STEP 2「選ばれる理由（5つの切り口）」の上位3つをもとに、<strong>無料枠3本分の動画台本（40秒セリフ・テロップ・用意する縦型9:16写真4枚の指示）</strong>をAIが約15秒で自動作成します。
         </div>`;
 
     container.innerHTML = `
@@ -136,7 +222,7 @@
               <span style="background:#059669;color:#fff;font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;">STEP 3（無料枠3本）</span>
               <strong style="font-size:15.5px;color:#064e3b;">🎬 無料PR動画 3本分の台本 ＆ 写真4枚指示をAI自動生成</strong>
             </div>
-            <div style="font-size:12px;color:#0f766e;">5つの切り口から、すぐ制作依頼できる40秒台本（画像4枚×10秒）を3本分作成します。</div>
+            <div style="font-size:12px;color:#0f766e;">上位3つの切り口から、すぐ制作依頼できる40秒台本（画像4枚×10秒）を3本分作成します。</div>
           </div>
           <button type="button" id="ref-btn-generate-free-scripts" class="btn btn-primary btn-sm" ${freeScriptsState.generating ? "disabled" : ""} style="background:linear-gradient(135deg,#059669,#0d9488);border:none;font-weight:900;padding:9px 16px;font-size:13px;">
             ${freeScriptsState.generating ? "⏳ 台本3本をAI作成中…" : (scripts.length > 0 ? "🔄 台本3本を再生成する" : "✨ 無料動画3本分の台本をAI作成")}
@@ -188,23 +274,40 @@
           if (!res.ok || !out.ok) throw new Error(out.error || "動画台本の生成に失敗しました。");
           freeScriptsState.scripts = Array.isArray(out.freeScripts) ? out.freeScripts : [];
           freeScriptsState.loaded = true;
+          freeScriptsState.selectedIndex = 0;
         } catch (err) {
           freeScriptsState.error = err?.message || "動画台本の生成に失敗しました。";
         } finally {
           freeScriptsState.generating = false;
           renderFreeScriptsPanel(container);
+          syncFreeScriptsToRequestSelector();
         }
       };
     }
+
+    container.querySelectorAll(".ref-approve-script-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.getAttribute("data-script-idx"));
+        freeScriptsState.approvedMap[idx] = !freeScriptsState.approvedMap[idx];
+        renderFreeScriptsPanel(container);
+        syncFreeScriptsToRequestSelector();
+      };
+    });
 
     container.querySelectorAll(".ref-apply-script-btn").forEach((btn) => {
       btn.onclick = () => {
         const idx = Number(btn.getAttribute("data-script-idx"));
         if (scripts[idx]) {
-          applyScriptToRequestForm(scripts[idx]);
+          freeScriptsState.selectedIndex = idx;
+          freeScriptsState.approvedMap[idx] = true;
+          renderFreeScriptsPanel(container);
+          syncFreeScriptsToRequestSelector();
+          applyScriptToRequestForm(scripts[idx], true);
         }
       };
     });
+
+    syncFreeScriptsToRequestSelector();
   }
 
   function getCurrentIndustryCopy() {
@@ -534,12 +637,11 @@
           badgeEl.textContent = `無料枠 残り${quotaState.remainingVideos}/3本`;
           badgeEl.style.background = "#059669";
         }
-        // 有料専用の②③遷移ボタンと年間企画4本セレクターを非表示
+        // 有料専用の②③遷移ボタンのみ非表示（#ap-monthly-request-plan-selector は設置店と同じく紹介店3本セレクターとして活用！）
         workSec.querySelectorAll("button[onclick*='partner-goen-network'], button[onclick*='partner-spots-list']").forEach((b) => {
           b.style.display = "none";
         });
-        const planSel = document.getElementById("ap-monthly-request-plan-selector");
-        if (planSel) planSel.style.display = "none";
+        syncFreeScriptsToRequestSelector();
 
         // 紹介店（無料プラン）はURL入力を上部のSTEP 1へ一本化し、下部依頼フォームでは「動画希望内容」のみを表示
         const hpInput = document.getElementById("req-hp-url");

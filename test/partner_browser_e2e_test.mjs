@@ -678,8 +678,10 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
         appliedWishText = document.getElementById("req-video-wish")?.value || "";
       }
     }
+    const freeSelectorCount = document.querySelectorAll(".ref-select-request-script").length;
+    const slot1GuideText = document.querySelector('.ap-slot-guide[data-guide-slot="1"]')?.textContent || "";
     const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
-    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel, annualHeaderText, hasVisibleAnnual48Progress, hasUnlockedStep3, becauseText, duplicateUrlBoxVisible, dashRuleText, dashKpiText, supplyCardVisible, freeScriptsGeneratedCount, appliedWishText };
+    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel, annualHeaderText, hasVisibleAnnual48Progress, hasUnlockedStep3, becauseText, duplicateUrlBoxVisible, dashRuleText, dashKpiText, supplyCardVisible, freeScriptsGeneratedCount, appliedWishText, freeSelectorCount, slot1GuideText };
   })()`, 8000);
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
   if (isFreeReferral) {
@@ -696,6 +698,8 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     assert.equal(tabCheck.supplyCardVisible, false, `${expectedName}: 紹介店ダッシュボードに「等身大パネル＆限定グッズ」が残っています`);
     assert.equal(tabCheck.freeScriptsGeneratedCount, 3, `${expectedName}: 紹介店の無料動画台本3本が生成されていません (実際: ${tabCheck.freeScriptsGeneratedCount})`);
     assert.ok(tabCheck.appliedWishText.includes("テスト紹介動画 #1"), `${expectedName}: 台本を下の動画制作依頼フォームへワンクリックセットできていません`);
+    assert.equal(tabCheck.freeSelectorCount, 3, `${expectedName}: 設置店と同じ下の動画選択セレクターに3本が表示されていません (実際: ${tabCheck.freeSelectorCount})`);
+    assert.ok(tabCheck.slot1GuideText.includes("正面外観"), `${expectedName}: 下の【画像1】に必要な画像ガイドが自動表示されていません (${tabCheck.slot1GuideText})`);
   } else {
     assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
     assert.equal(tabCheck.freeLockCount, 0, `${expectedName}: 設置店（有料）に誤って有料ロックが表示されています`);
