@@ -399,14 +399,7 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
         const ov = document.getElementById("partner-boot-overlay");
         const ovVisible = ov ? getComputedStyle(ov).display !== "none" : false;
         const shopName = (document.getElementById("display-partner-shop-name")?.textContent || document.getElementById("hero-shop-name")?.textContent || "").trim();
-        const postInput = document.getElementById("input-store-post-text");
-        let postEditable = false;
-        if (postInput) {
-          postInput.value = "テストお知らせ入力";
-          postEditable = postInput.value === "テストお知らせ入力" && !postInput.disabled;
-          postInput.value = "";
-        }
-        return { ovVisible, shopName, hasPostInput: Boolean(postInput), postEditable };
+        return { ovVisible, shopName };
       })()`);
       if (dashState && !dashState.ovVisible && dashState.shopName.includes(expectedName)) {
         break;
@@ -442,7 +435,6 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     dashState.shopName.includes(expectedName),
     `${expectedName}: 店舗名が正しく表示されていません (実際: "${dashState.shopName}")`
   );
-  assert.equal(dashState.postEditable, true, `${expectedName}: 「今日のお知らせ」入力欄が操作できません`);
 
   // 4) 動画制作依頼タブ切替＆入力欄確認
   const reqState = await cdp.eval(`(() => {
@@ -568,17 +560,32 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     }
   }
 
-  // 6) 全主要タブ巡回テスト（フリーズ・JS例外ゼロ）
+  // 6) 全主要タブ巡回テスト（フリーズ・JS例外ゼロ）＋新設のアプリ＆公式HPページ管理サブタブ検証
   const tabCheck = await cdp.eval(`(async () => {
     const tabs = ["dashboard", "request", "partner-spots-list", "partner-goen-network", "partner-coupon-manage"];
     for (const t of tabs) {
       const btn = document.querySelector('[data-tab="' + t + '"]');
       if (btn) btn.click();
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 140));
     }
-    return await new Promise((r) => requestAnimationFrame(() => r(true)));
+    const appSub = document.querySelector('.pcm-subtab-btn[data-subtab="app"]');
+    const hpSub = document.querySelector('.pcm-subtab-btn[data-subtab="hp"]');
+    if (appSub) { appSub.click(); await new Promise((r) => setTimeout(r, 100)); }
+    const appPostEl = document.getElementById("pcm-app-post-text");
+    let appPostEditable = false;
+    if (appPostEl) { appPostEl.value = "テスト"; appPostEditable = appPostEl.value === "テスト" && !appPostEl.disabled; appPostEl.value = ""; }
+    const hasAppForm = Boolean(document.getElementById("pcm-app-page-form")) && Boolean(document.getElementById("pcm-app-preview-frame")) && appPostEditable;
+    if (hpSub) { hpSub.click(); await new Promise((r) => setTimeout(r, 100)); }
+    const hpPostEl = document.getElementById("pcm-hp-post-text");
+    let hpPostEditable = false;
+    if (hpPostEl) { hpPostEl.value = "テスト"; hpPostEditable = hpPostEl.value === "テスト" && !hpPostEl.disabled; hpPostEl.value = ""; }
+    const hasHpForm = Boolean(document.getElementById("pcm-hp-page-form")) && Boolean(document.getElementById("pcm-hp-preview-frame")) && hpPostEditable;
+    const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
+    return { aliveAfter, hasAppForm, hasHpForm };
   })()`, 5000);
-  assert.equal(tabCheck, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
+  assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
+  assert.equal(tabCheck.hasAppForm, true, `${expectedName}: 縁musubiアプリページ情報管理フォーム・プレビューが表示されません`);
+  assert.equal(tabCheck.hasHpForm, true, `${expectedName}: 公式ホームページ情報管理フォーム・プレビューが表示されません`);
   checkExceptions("全操作・全タブ巡回後");
 
   console.log(
@@ -603,6 +610,14 @@ async function main() {
 
   const { server, port, captured } = await startStaticServer();
   const baseUrl = `http://127.0.0.1:${port}`;
+  // 過去実行のChrome一時フォルダが残っていれば先に自動掃除（Cドライブ圧迫防止）
+  try {
+    for (const ent of fs.readdirSync(os.tmpdir())) {
+      if (ent.startsWith("goen-partner-e2e-")) {
+        try { fs.rmSync(path.join(os.tmpdir(), ent), { recursive: true, force: true }); } catch (_) {}
+      }
+    }
+  } catch (_) {}
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "goen-partner-e2e-"));
   let proc = null;
   let cdp = null;
@@ -640,6 +655,7 @@ async function main() {
       try { proc.kill(); } catch (_) {}
     }
     server.close();
+    await new Promise((r) => setTimeout(r, 400));
     try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
   }
 }

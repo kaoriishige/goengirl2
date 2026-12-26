@@ -118,6 +118,36 @@
 
   let editingCouponId = "";
   let defaultArea = { storeId: "", storeName: "", prefecture: "", municipality: "", address: "" };
+  let activeSubMode = "coupon";
+
+  function getHpPageUrl(storeId) {
+    if (String(storeId || "").toUpperCase() === "C007") {
+      return "/shops/nonnonya/";
+    }
+    return `/store-app/?store=${encodeURIComponent(storeId || "C007")}`;
+  }
+
+  function getAppPageUrl(storeId) {
+    return `/store-app/?store=${encodeURIComponent(storeId || "C007")}`;
+  }
+
+  function switchSubMode(tab, mode) {
+    activeSubMode = mode || "coupon";
+    const panels = {
+      coupon: tab.querySelector("#pcm-panel-coupon"),
+      app: tab.querySelector("#pcm-panel-app-page"),
+      hp: tab.querySelector("#pcm-panel-hp-page")
+    };
+    Object.entries(panels).forEach(([k, el]) => {
+      if (el) el.hidden = k !== activeSubMode;
+    });
+    tab.querySelectorAll(".pcm-subtab-btn").forEach((btn) => {
+      const isAct = btn.getAttribute("data-subtab") === activeSubMode;
+      btn.style.background = isAct ? "linear-gradient(135deg,#0284c7,#0369a1)" : "#fff";
+      btn.style.color = isAct ? "#fff" : "#334155";
+      btn.style.borderColor = isAct ? "#0284c7" : "#cbd5e1";
+    });
+  }
 
   function ensureShell() {
     const tab = document.getElementById("tab-partner-coupon-manage");
@@ -125,6 +155,19 @@
     if (!tab.dataset.initialized) {
       tab.dataset.initialized = "1";
       tab.innerHTML = `
+        <div style="max-width:1240px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="button" class="pcm-subtab-btn" data-subtab="coupon" style="padding:10px 16px;border-radius:10px;border:1.5px solid #0284c7;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;">
+            🎟️ 割引クーポン登録・管理
+          </button>
+          <button type="button" class="pcm-subtab-btn" data-subtab="app" style="padding:10px 16px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:13.5px;font-weight:800;cursor:pointer;">
+            📱 縁musubiアプリ ページ情報管理
+          </button>
+          <button type="button" class="pcm-subtab-btn" data-subtab="hp" style="padding:10px 16px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:13.5px;font-weight:800;cursor:pointer;">
+            🌐 公式ホームページ情報管理
+          </button>
+        </div>
+
+        <div id="pcm-panel-coupon">
         <div class="card" style="max-width:760px;margin:0 auto 18px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div>
@@ -196,12 +239,464 @@
           <h3 style="margin:0 0 12px;font-size:16px;color:#0f172a;">📱 登録中の割引クーポン一覧（ご縁アプリ掲載中）</h3>
           <div id="pcm-coupon-list"></div>
         </div>
+        </div>
+
+        <!-- 📱 縁musubiアプリ ページ情報管理（実ページを開いて見ながら編集） -->
+        <div id="pcm-panel-app-page" hidden style="max-width:1240px;margin:0 auto;">
+          <div style="display:grid;grid-template-columns:minmax(320px,1fr) minmax(340px,430px);gap:18px;align-items:start;">
+            <div class="card" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <div>
+                  <span style="display:inline-block;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:6px;">
+                    📱 縁musubiアプリ 店舗ページ連動
+                  </span>
+                  <h2 style="margin:0;font-size:19px;color:#0f172a;">縁musubiアプリ ページ情報管理</h2>
+                </div>
+                <a id="pcm-app-open-link" href="/store-app/?store=C007" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;">🔗 別タブで開く</a>
+              </div>
+              <p style="margin:0 0 12px;font-size:12.5px;color:#64748b;line-height:1.6;">
+                右側のライブプレビューを見ながらリアルタイム情報や基本情報を編集できます。保存・投稿すると即座に右の画面へ反映されます。
+              </p>
+
+              <!-- ⚡ リアルタイム情報（今日のお知らせ：アプリ＆公式HP同時反映） -->
+              <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px;margin-bottom:16px;">
+                <div style="font-size:13px;font-weight:800;color:#166534;margin-bottom:6px;">⚡ リアルタイム情報（今日のお知らせ・入荷情報：10秒更新）</div>
+                <p style="margin:0 0 8px;font-size:11.5px;color:#15803d;">投稿すると縁musubiアプリと公式ホームページの両方に即時反映されます。</p>
+                <textarea id="pcm-app-post-text" class="form-input" rows="2" maxlength="400" placeholder="例：本日も完熟とちあいか＆焼き芋が入荷しました！"></textarea>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                  <input type="file" id="pcm-app-post-photo" accept="image/jpeg,image/png,image/webp" style="font-size:12px;max-width:220px;">
+                  <button type="button" id="pcm-app-post-btn" class="btn btn-primary btn-sm" style="background:#15803d;border:none;">📢 リアルタイム公開</button>
+                  <span id="pcm-app-post-status" style="font-size:12px;font-weight:700;color:#15803d;"></span>
+                </div>
+                <div id="pcm-app-post-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+
+              <form id="pcm-app-page-form">
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-app-tagline" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">ひとことキャッチコピー</label>
+                  <input id="pcm-app-tagline" class="form-input" maxlength="160" placeholder="例：那須塩原・地元農家の朝採れ野菜と旬の恵み">
+                </div>
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-app-desc" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">店舗紹介文</label>
+                  <textarea id="pcm-app-desc" class="form-input" rows="4" maxlength="1000" placeholder="お店の特徴・こだわり・おすすめポイントを入力"></textarea>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <label for="pcm-app-hours" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">営業時間</label>
+                    <input id="pcm-app-hours" class="form-input" maxlength="200" placeholder="例：9:00〜17:00">
+                  </div>
+                  <div>
+                    <label for="pcm-app-closed" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">定休日</label>
+                    <input id="pcm-app-closed" class="form-input" maxlength="200" placeholder="例：水曜定休 / 不定休">
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <label for="pcm-app-phone" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">電話番号</label>
+                    <input id="pcm-app-phone" class="form-input" maxlength="60" placeholder="例：0287-XX-XXXX">
+                  </div>
+                  <div>
+                    <label for="pcm-app-address" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">住所</label>
+                    <input id="pcm-app-address" class="form-input" maxlength="300" placeholder="例：栃木県那須塩原市島方534-3">
+                  </div>
+                </div>
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-app-access" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">アクセス・駐車場案内</label>
+                  <input id="pcm-app-access" class="form-input" maxlength="300" placeholder="例：JR那須塩原駅から車で約10分・駐車場あり">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <label for="pcm-app-official-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">公式ホームページURL</label>
+                    <input id="pcm-app-official-url" class="form-input" type="url" maxlength="600" placeholder="https://goengirl.com/shops/nonnonya/">
+                  </div>
+                  <div>
+                    <label for="pcm-app-sns-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">公式SNS URL（Instagram等）</label>
+                    <input id="pcm-app-sns-url" class="form-input" type="url" maxlength="600" placeholder="https://www.instagram.com/...">
+                  </div>
+                </div>
+                <div style="margin-bottom:14px;">
+                  <label for="pcm-app-map-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">Googleマップ URL</label>
+                  <input id="pcm-app-map-url" class="form-input" type="url" maxlength="600" placeholder="https://maps.app.goo.gl/...">
+                </div>
+                <button type="submit" id="pcm-app-save-btn" class="btn btn-primary" style="width:100%;">💾 保存して縁musubiアプリへ即反映</button>
+                <p id="pcm-app-status" style="font-size:13px;font-weight:700;margin-top:10px;min-height:20px;"></p>
+              </form>
+            </div>
+            <div class="card" style="margin:0;padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+                <strong style="font-size:13px;color:#0f172a;">📱 縁musubiアプリ 実画面プレビュー</strong>
+                <button type="button" id="pcm-app-preview-reload" class="btn btn-secondary btn-sm">🔄 更新</button>
+              </div>
+              <iframe id="pcm-app-preview-frame" title="縁musubiアプリ プレビュー" style="width:100%;height:700px;border:2px solid #cbd5e1;border-radius:16px;background:#fff;"></iframe>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🌐 公式ホームページ情報管理（実ページを開いて見ながら編集） -->
+        <div id="pcm-panel-hp-page" hidden style="max-width:1240px;margin:0 auto;">
+          <div style="display:grid;grid-template-columns:minmax(320px,460px) minmax(360px,1fr);gap:18px;align-items:start;">
+            <div class="card" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <div>
+                  <span style="display:inline-block;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:6px;">
+                    🌐 公式ホームページ連動（縁musubi共通データ）
+                  </span>
+                  <h2 style="margin:0;font-size:19px;color:#0f172a;">公式ホームページ情報管理</h2>
+                </div>
+                <a id="pcm-hp-open-link" href="/shops/nonnonya/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;">🔗 別タブで開く</a>
+              </div>
+              <p id="pcm-hp-note" style="margin:0 0 12px;font-size:12.5px;color:#64748b;line-height:1.6;">
+                右側の公式ホームページを見ながら、リアルタイムお知らせや見出し・営業案内を修正できます。
+              </p>
+
+              <!-- ⚡ リアルタイム情報（今日のお知らせ：公式HP＆アプリ同時反映） -->
+              <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px;margin-bottom:16px;">
+                <div style="font-size:13px;font-weight:800;color:#166534;margin-bottom:6px;">⚡ リアルタイム情報（今日のお知らせ・入荷情報：10秒更新）</div>
+                <p style="margin:0 0 8px;font-size:11.5px;color:#15803d;">投稿すると公式ホームページと縁musubiアプリの両方に即時反映されます。</p>
+                <textarea id="pcm-hp-post-text" class="form-input" rows="2" maxlength="400" placeholder="例：本日も完熟とちあいか＆焼き芋が入荷しました！"></textarea>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                  <input type="file" id="pcm-hp-post-photo" accept="image/jpeg,image/png,image/webp" style="font-size:12px;max-width:220px;">
+                  <button type="button" id="pcm-hp-post-btn" class="btn btn-primary btn-sm" style="background:#15803d;border:none;">📢 リアルタイム公開</button>
+                  <span id="pcm-hp-post-status" style="font-size:12px;font-weight:700;color:#15803d;"></span>
+                </div>
+                <div id="pcm-hp-post-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+
+              <form id="pcm-hp-page-form">
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-hp-hero-title" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">トップ大見出し（改行で2行に分かれます）</label>
+                  <textarea id="pcm-hp-hero-title" class="form-input" rows="2" maxlength="140" placeholder="例：那須塩原の旬を、&#10;農家さんの笑顔そのままに。"></textarea>
+                </div>
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-hp-hero-lead" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">公式HP 紹介文（トップリード文）</label>
+                  <textarea id="pcm-hp-hero-lead" class="form-input" rows="4" maxlength="1000" placeholder="ホームページのトップに表示する店舗紹介文を入力"></textarea>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <label for="pcm-hp-hours" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">営業時間</label>
+                    <input id="pcm-hp-hours" class="form-input" maxlength="200" placeholder="例：9:00〜17:00">
+                  </div>
+                  <div>
+                    <label for="pcm-hp-closed" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">定休日</label>
+                    <input id="pcm-hp-closed" class="form-input" maxlength="200" placeholder="例：公式Instagramでご案内">
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <label for="pcm-hp-phone" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">電話番号</label>
+                    <input id="pcm-hp-phone" class="form-input" maxlength="60" placeholder="例：0287-XX-XXXX">
+                  </div>
+                  <div>
+                    <label for="pcm-hp-address" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">住所</label>
+                    <input id="pcm-hp-address" class="form-input" maxlength="300" placeholder="例：栃木県那須塩原市島方534-3">
+                  </div>
+                </div>
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-hp-access" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">アクセス・駐車場案内</label>
+                  <input id="pcm-hp-access" class="form-input" maxlength="300" placeholder="例：JR那須塩原駅から車で約10分・駐車場あり">
+                </div>
+                <div style="margin-bottom:14px;">
+                  <label for="pcm-hp-map-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">Googleマップ URL</label>
+                  <input id="pcm-hp-map-url" class="form-input" type="url" maxlength="600" placeholder="https://maps.app.goo.gl/...">
+                </div>
+                <button type="submit" id="pcm-hp-save-btn" class="btn btn-primary" style="width:100%;background:linear-gradient(135deg,#15803d,#16a34a);border:none;">💾 保存して公式ホームページへ即反映</button>
+                <p id="pcm-hp-status" style="font-size:13px;font-weight:700;margin-top:10px;min-height:20px;"></p>
+              </form>
+            </div>
+            <div class="card" style="margin:0;padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+                <strong style="font-size:13px;color:#0f172a;">🌐 公式ホームページ 実画面プレビュー</strong>
+                <button type="button" id="pcm-hp-preview-reload" class="btn btn-secondary btn-sm">🔄 更新</button>
+              </div>
+              <iframe id="pcm-hp-preview-frame" title="公式ホームページ プレビュー" style="width:100%;height:700px;border:2px solid #cbd5e1;border-radius:14px;background:#fff;"></iframe>
+            </div>
+          </div>
+        </div>
       `;
 
       tab.querySelector("#pcm-reload-btn").onclick = () => loadPartnerCouponTab();
       tab.querySelector("#pcm-cancel-edit-btn").onclick = () => resetFormToNew(tab);
+      tab.querySelectorAll(".pcm-subtab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-subtab");
+          switchSubMode(tab, mode);
+          const ctx = getPartnerContext();
+          if (mode === "app" && ctx.storeId) {
+            const frame = tab.querySelector("#pcm-app-preview-frame");
+            if (frame && !frame.dataset.loaded) {
+              frame.src = getAppPageUrl(ctx.storeId) + "&t=" + Date.now();
+              frame.dataset.loaded = "1";
+            }
+          }
+          if (mode === "hp" && ctx.storeId) {
+            const frame = tab.querySelector("#pcm-hp-preview-frame");
+            if (frame && !frame.dataset.loaded) {
+              const base = getHpPageUrl(ctx.storeId);
+              frame.src = base + (base.includes("?") ? "&" : "?") + "t=" + Date.now();
+              frame.dataset.loaded = "1";
+            }
+          }
+        });
+      });
+      tab.querySelector("#pcm-app-preview-reload").onclick = () => {
+        const ctx = getPartnerContext();
+        const frame = tab.querySelector("#pcm-app-preview-frame");
+        if (frame && ctx.storeId) frame.src = getAppPageUrl(ctx.storeId) + "&t=" + Date.now();
+      };
+      tab.querySelector("#pcm-hp-preview-reload").onclick = () => {
+        const ctx = getPartnerContext();
+        const frame = tab.querySelector("#pcm-hp-preview-frame");
+        if (frame && ctx.storeId) {
+          const base = getHpPageUrl(ctx.storeId);
+          frame.src = base + (base.includes("?") ? "&" : "?") + "t=" + Date.now();
+        }
+      };
     }
     return tab;
+  }
+
+  async function compressRealtimePhoto(file) {
+    if (!file) return "";
+    const bmp = await createImageBitmap(file);
+    try {
+      const maxEdge = 960;
+      const sc = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(bmp.width * sc));
+      c.height = Math.max(1, Math.round(bmp.height * sc));
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.76);
+    } finally {
+      bmp.close();
+    }
+  }
+
+  function refreshBothPreviews(tab, storeId) {
+    const appFrame = tab.querySelector("#pcm-app-preview-frame");
+    const hpFrame = tab.querySelector("#pcm-hp-preview-frame");
+    const appUrl = getAppPageUrl(storeId);
+    const hpUrl = getHpPageUrl(storeId);
+    if (appFrame && appFrame.dataset.loaded) {
+      appFrame.src = appUrl + "&t=" + Date.now();
+    }
+    if (hpFrame && hpFrame.dataset.loaded) {
+      hpFrame.src = hpUrl + (hpUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
+    }
+  }
+
+  function renderRealtimePosts(tab, ctx, posts) {
+    const listEls = [tab.querySelector("#pcm-app-post-list"), tab.querySelector("#pcm-hp-post-list")].filter(Boolean);
+    const items = Array.isArray(posts) ? posts.slice(0, 8) : [];
+    const html = items.length
+      ? items.map((p) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #dcfce7;border-radius:8px;padding:7px 9px;font-size:12px;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              ${p.photoDataUrl ? `<img src="${escapeHtml(p.photoDataUrl)}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:5px;flex-shrink:0;">` : ""}
+              <div style="min-width:0;">
+                <div style="font-size:10.5px;color:#64748b;">${escapeHtml(p.date || "")}</div>
+                <div style="color:#0f172a;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;">${escapeHtml(p.text || "")}</div>
+              </div>
+            </div>
+            <button type="button" data-del-post-id="${escapeHtml(p.id)}" class="btn btn-secondary btn-sm" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;padding:3px 8px;font-size:11px;flex-shrink:0;">🗑️ 削除</button>
+          </div>
+        `).join("")
+      : '<div style="font-size:11.5px;color:#64748b;">まだリアルタイムお知らせの投稿はありません。</div>';
+
+    listEls.forEach((el) => {
+      el.innerHTML = html;
+      el.querySelectorAll("[data-del-post-id]").forEach((btn) => {
+        btn.onclick = async () => {
+          const postId = btn.getAttribute("data-del-post-id");
+          if (!postId || !confirm("このリアルタイムお知らせを削除しますか？")) return;
+          btn.disabled = true;
+          try {
+            const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
+            const res = await fetch("/.netlify/functions/store-app", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "delete_post", storeId: ctx.storeId, partnerToken, postId })
+            });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok || !out.ok) throw new Error(out.error || "削除に失敗しました。");
+            renderRealtimePosts(tab, ctx, out.posts || []);
+            refreshBothPreviews(tab, ctx.storeId);
+          } catch (err) {
+            alert("⚠️ " + (err?.message || "削除に失敗しました。"));
+          } finally {
+            btn.disabled = false;
+          }
+        };
+      });
+    });
+  }
+
+  function bindRealtimePostBox(tab, ctx, prefix) {
+    const btn = tab.querySelector(`#pcm-${prefix}-post-btn`);
+    const textEl = tab.querySelector(`#pcm-${prefix}-post-text`);
+    const photoEl = tab.querySelector(`#pcm-${prefix}-post-photo`);
+    const statusEl = tab.querySelector(`#pcm-${prefix}-post-status`);
+    if (!btn || !textEl) return;
+    btn.onclick = async () => {
+      const text = textEl.value.trim();
+      if (!text) {
+        if (statusEl) { statusEl.style.color = "#b91c1c"; statusEl.textContent = "ひとことを入力してください。"; }
+        return;
+      }
+      btn.disabled = true;
+      if (statusEl) { statusEl.style.color = "#475569"; statusEl.textContent = "公開中…"; }
+      try {
+        const file = photoEl?.files?.[0] || null;
+        const photoDataUrl = file ? await compressRealtimePhoto(file) : "";
+        const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
+        const res = await fetch("/.netlify/functions/store-app", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "create_post", storeId: ctx.storeId, partnerToken, text, photoDataUrl })
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.ok) throw new Error(out.error || "投稿に失敗しました。");
+        textEl.value = "";
+        if (photoEl) photoEl.value = "";
+        if (statusEl) { statusEl.style.color = "#15803d"; statusEl.textContent = "✅ 公開しました！プレビューを更新中…"; }
+        renderRealtimePosts(tab, ctx, out.posts || []);
+        refreshBothPreviews(tab, ctx.storeId);
+      } catch (err) {
+        if (statusEl) { statusEl.style.color = "#b91c1c"; statusEl.textContent = "⚠️ " + (err?.message || "投稿に失敗しました。"); }
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
+  async function loadPageManagers(tab, ctx) {
+    if (!tab || !ctx?.storeId) return;
+    const appUrl = getAppPageUrl(ctx.storeId);
+    const hpUrl = getHpPageUrl(ctx.storeId);
+    const appLink = tab.querySelector("#pcm-app-open-link");
+    const hpLink = tab.querySelector("#pcm-hp-open-link");
+    if (appLink) appLink.href = appUrl;
+    if (hpLink) hpLink.href = hpUrl;
+
+    const appStatus = tab.querySelector("#pcm-app-status");
+    const hpStatus = tab.querySelector("#pcm-hp-status");
+
+    try {
+      const res = await fetch(`/.netlify/functions/store-app?store=${encodeURIComponent(ctx.storeId)}`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      const st = data?.store || {};
+      const info = st.storeInfo || {};
+      const links = st.links || {};
+      const hp = st.hpPage || {};
+
+      // アプリ側フォーム初期値
+      const setVal = (sel, v) => { const el = tab.querySelector(sel); if (el) el.value = String(v || ""); };
+      setVal("#pcm-app-tagline", st.tagline || "");
+      setVal("#pcm-app-desc", st.description || "");
+      setVal("#pcm-app-hours", info.hours || "");
+      setVal("#pcm-app-closed", info.closedDays || "");
+      setVal("#pcm-app-phone", info.phone || "");
+      setVal("#pcm-app-address", info.address || ctx.address || "");
+      setVal("#pcm-app-access", info.access || "");
+      setVal("#pcm-app-official-url", links.officialUrl || "");
+      setVal("#pcm-app-sns-url", links.snsUrl || "");
+      setVal("#pcm-app-map-url", links.googleMapUrl || info.mapUrl || "");
+
+      // 公式HP側フォーム初期値
+      setVal("#pcm-hp-hero-title", hp.heroTitle || (ctx.storeId.toUpperCase() === "C007" ? "那須塩原の旬を、\n農家さんの笑顔そのままに。" : ""));
+      setVal("#pcm-hp-hero-lead", hp.heroLead || st.description || "");
+      setVal("#pcm-hp-hours", hp.hours || info.hours || "");
+      setVal("#pcm-hp-closed", hp.closedDays || info.closedDays || "");
+      setVal("#pcm-hp-phone", hp.phone || info.phone || "");
+      setVal("#pcm-hp-address", hp.address || info.address || ctx.address || "");
+      setVal("#pcm-hp-access", hp.access || info.access || (ctx.storeId.toUpperCase() === "C007" ? "JR那須塩原駅から車で約10分・駐車場あり" : ""));
+      setVal("#pcm-hp-map-url", hp.googleMapUrl || links.googleMapUrl || info.mapUrl || "");
+      renderRealtimePosts(tab, ctx, st.posts || []);
+    } catch (_) {
+      renderRealtimePosts(tab, ctx, []);
+    }
+    bindRealtimePostBox(tab, ctx, "app");
+    bindRealtimePostBox(tab, ctx, "hp");
+
+    const appForm = tab.querySelector("#pcm-app-page-form");
+    if (appForm) {
+      appForm.onsubmit = async (e) => {
+        e.preventDefault();
+        if (appStatus) { appStatus.style.color = "#475569"; appStatus.textContent = "保存中…"; }
+        try {
+          const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
+          const saveRes = await fetch("/.netlify/functions/store-app", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "save_page_settings",
+              storeId: ctx.storeId,
+              partnerToken,
+              section: "app",
+              data: {
+                tagline: tab.querySelector("#pcm-app-tagline")?.value || "",
+                description: tab.querySelector("#pcm-app-desc")?.value || "",
+                hours: tab.querySelector("#pcm-app-hours")?.value || "",
+                closedDays: tab.querySelector("#pcm-app-closed")?.value || "",
+                phone: tab.querySelector("#pcm-app-phone")?.value || "",
+                address: tab.querySelector("#pcm-app-address")?.value || "",
+                access: tab.querySelector("#pcm-app-access")?.value || "",
+                officialUrl: tab.querySelector("#pcm-app-official-url")?.value || "",
+                snsUrl: tab.querySelector("#pcm-app-sns-url")?.value || "",
+                googleMapUrl: tab.querySelector("#pcm-app-map-url")?.value || ""
+              }
+            })
+          });
+          const out = await saveRes.json().catch(() => ({}));
+          if (!saveRes.ok || !out.ok) throw new Error(out.error || "保存に失敗しました。");
+          if (appStatus) { appStatus.style.color = "#15803d"; appStatus.textContent = "✅ 保存しました！右側のプレビューへ即反映しています。"; }
+          const frame = tab.querySelector("#pcm-app-preview-frame");
+          if (frame) { frame.src = appUrl + "&t=" + Date.now(); frame.dataset.loaded = "1"; }
+        } catch (err) {
+          if (appStatus) { appStatus.style.color = "#b91c1c"; appStatus.textContent = "⚠️ " + (err?.message || "保存に失敗しました。"); }
+        }
+      };
+    }
+
+    const hpForm = tab.querySelector("#pcm-hp-page-form");
+    if (hpForm) {
+      hpForm.onsubmit = async (e) => {
+        e.preventDefault();
+        if (hpStatus) { hpStatus.style.color = "#475569"; hpStatus.textContent = "保存中…"; }
+        try {
+          const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
+          const saveRes = await fetch("/.netlify/functions/store-app", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "save_page_settings",
+              storeId: ctx.storeId,
+              partnerToken,
+              section: "hp",
+              data: {
+                heroTitle: tab.querySelector("#pcm-hp-hero-title")?.value || "",
+                heroLead: tab.querySelector("#pcm-hp-hero-lead")?.value || "",
+                hours: tab.querySelector("#pcm-hp-hours")?.value || "",
+                closedDays: tab.querySelector("#pcm-hp-closed")?.value || "",
+                phone: tab.querySelector("#pcm-hp-phone")?.value || "",
+                address: tab.querySelector("#pcm-hp-address")?.value || "",
+                access: tab.querySelector("#pcm-hp-access")?.value || "",
+                googleMapUrl: tab.querySelector("#pcm-hp-map-url")?.value || ""
+              }
+            })
+          });
+          const out = await saveRes.json().catch(() => ({}));
+          if (!saveRes.ok || !out.ok) throw new Error(out.error || "保存に失敗しました。");
+          if (hpStatus) { hpStatus.style.color = "#15803d"; hpStatus.textContent = "✅ 保存しました！右側の公式HPプレビューへ即反映しています。"; }
+          const frame = tab.querySelector("#pcm-hp-preview-frame");
+          if (frame) { frame.src = hpUrl + (hpUrl.includes("?") ? "&" : "?") + "t=" + Date.now(); frame.dataset.loaded = "1"; }
+        } catch (err) {
+          if (hpStatus) { hpStatus.style.color = "#b91c1c"; hpStatus.textContent = "⚠️ " + (err?.message || "保存に失敗しました。"); }
+        }
+      };
+    }
   }
 
   function resetFormToNew(tab) {
@@ -316,6 +811,7 @@
     metaEl.textContent = `店舗ID：${ctx.storeId}${ctx.storeName ? " ／ " + ctx.storeName : ""}`;
     authStatus.style.color = "#475569";
     authStatus.textContent = "クーポン情報を読み込み中…";
+    loadPageManagers(tab, ctx);
 
     try {
       let url = `/api/coupons?action=manage-info&storeId=${encodeURIComponent(ctx.storeId)}${ctx.token ? "&token=" + encodeURIComponent(ctx.token) : ""}`;
@@ -446,7 +942,7 @@
     }
     const titleEl = document.getElementById("current-page-title");
     if (titleEl) {
-      titleEl.innerHTML = "<span>④ 自店の割引クーポン登録・管理</span>";
+      titleEl.innerHTML = "<span>④ 割引クーポン・アプリ＆公式HP管理</span>";
     }
     const backButton = document.getElementById("back-to-dashboard");
     if (backButton) backButton.hidden = false;

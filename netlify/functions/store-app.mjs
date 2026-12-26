@@ -750,18 +750,25 @@ async function loadStoreConfig(store, storeId, request, context) {
       }
     : fallback;
 
+  const savedOfficialUrl = String(saved?.links?.officialUrl || "").trim();
+  const savedSnsUrl = String(saved?.links?.snsUrl || "").trim();
+  const savedGoogleMapUrl = String(saved?.links?.googleMapUrl || "").trim();
+
   const officialUrl =
+    savedOfficialUrl ||
     meta?.officialUrl ||
     annualProfile?.official_url ||
     (base.storeInfo?.sns || []).find((x) => x.type === "web")?.url ||
     "";
   const snsUrl =
+    savedSnsUrl ||
     meta?.snsUrl ||
     annualProfile?.sns_url ||
     (Array.isArray(annualProfile?.sns_urls) ? annualProfile.sns_urls[0] : "") ||
     (base.storeInfo?.sns || []).find((x) => x.type === "instagram" || x.type === "sns")?.url ||
     "";
   const googleMapUrl =
+    savedGoogleMapUrl ||
     meta?.googleMapUrl ||
     annualProfile?.google_maps_url ||
     base.storeInfo?.mapUrl ||
@@ -788,11 +795,13 @@ async function loadStoreConfig(store, storeId, request, context) {
                 ? "/spot/img/supporter-nasuyama-chiharu.jpg"
                 : urlExtracted?.ogImage || base.heroImage);
 
-  // 店舗紹介文（公式HP抽出 ＞ 台帳の店舗紹介 ＞ 年間企画プロフィール）
+  // 店舗紹介文（管理ページでの直接保存 ＞ 公式HP抽出 ＞ 台帳の店舗紹介 ＞ 年間企画プロフィール）
   const cleanMetaDesc = String(meta?.description || "").startsWith("【提携企業・店舗】")
     ? ""
     : String(meta?.description || "").trim();
+  const savedDescription = String(saved?.description || "").trim();
   const description =
+    savedDescription ||
     urlExtracted?.description ||
     cleanMetaDesc ||
     String(annualProfile?.features || "").trim() ||
@@ -831,37 +840,46 @@ async function loadStoreConfig(store, storeId, request, context) {
     return s;
   };
 
+  const savedInfo = saved?.storeInfo && typeof saved.storeInfo === "object" ? saved.storeInfo : {};
   const resolvedAddress =
+    cleanInfoField(savedInfo.address) ||
     cleanInfoField(meta?.address) ||
     cleanInfoField(annualProfile?.address) ||
     cleanInfoField(urlExtracted?.address) ||
     cleanInfoField(base.storeInfo?.address);
   const resolvedHours =
+    cleanInfoField(savedInfo.hours) ||
     cleanInfoField(urlExtracted?.hours) ||
     cleanInfoField(meta?.hours) ||
     cleanInfoField(base.storeInfo?.hours);
   const resolvedClosedDays =
+    cleanInfoField(savedInfo.closedDays) ||
     cleanInfoField(urlExtracted?.closedDays) ||
     cleanInfoField(meta?.closedDays) ||
     cleanInfoField(base.storeInfo?.closedDays);
   const resolvedPhone =
+    cleanInfoField(savedInfo.phone) ||
     cleanInfoField(urlExtracted?.phone) ||
     cleanInfoField(meta?.phone) ||
     cleanInfoField(base.storeInfo?.phone);
   const resolvedAccess =
+    cleanInfoField(savedInfo.access) ||
     cleanInfoField(urlExtracted?.access) ||
     cleanInfoField(meta?.access) ||
     cleanInfoField(base.storeInfo?.access);
 
   const posts = Array.isArray(postsRec?.items) ? postsRec.items.slice(0, 20) : [];
   const videos = liveVideos;
+  const savedTagline = String(saved?.tagline || "").trim();
+  const hpPage = saved?.hpPage && typeof saved.hpPage === "object" ? saved.hpPage : {};
 
   return {
     ...base,
     name: storeId === "C007" ? base.name : (meta?.name || annualProfile?.store_name || base.name),
     category: storeId === "C007" ? base.category : (meta?.category || annualProfile?.plan_industry || base.category),
-    tagline: storeId === "C007" ? base.tagline : (meta?.tagline || (description ? description.slice(0, 90) : base.tagline)),
+    tagline: savedTagline || (storeId === "C007" ? base.tagline : (meta?.tagline || (description ? description.slice(0, 90) : base.tagline))),
     description,
+    hpPage,
     highlights,
     heroImage: entrancePhoto || base.heroImage,
     links: {
@@ -988,6 +1006,67 @@ export default async (request, context) => {
     const action = String(body?.action || "").trim();
     const storeId = sanitizeStoreId(body?.storeId || "C007");
     const config = await loadStoreConfig(store, storeId, request, context);
+
+    // 0-b. 設置店からの「縁musubiアプリ ページ情報 / 公式ホームページ情報」の保存
+    if (action === "save_page_settings") {
+      const partnerToken = String(body?.partnerToken || "").trim();
+      const verified = partnerToken ? await resolvePartnerToken(partnerToken, request, context) : null;
+      const isAdminOk = hasValidAdminAuth(request);
+      if (!isAdminOk && (!verified || verified.shopId.toUpperCase() !== storeId.toUpperCase())) {
+        return json({ ok: false, error: "店舗の認証が必要です。" }, 401);
+      }
+      const section = String(body?.section || "app").trim();
+      const cfgKey = `store:${storeId}:config`;
+      const curCfg = (await store.get(cfgKey, { type: "json" }).catch(() => null)) || {};
+      const nextCfg = {
+        ...curCfg,
+        storeInfo: { ...(curCfg.storeInfo || {}) },
+        links: { ...(curCfg.links || {}) },
+        hpPage: { ...(curCfg.hpPage || {}) },
+        updatedAt: new Date().toISOString()
+      };
+
+      const cleanStr = (v, maxLen = 400) => String(v ?? "").trim().slice(0, maxLen);
+      const cleanUrl = (v) => {
+        const s = String(v ?? "").trim().slice(0, 600);
+        if (!s) return "";
+        return /^https?:\/\//i.test(s) ? s : "";
+      };
+
+      if (section === "app") {
+        const d = body?.data || {};
+        nextCfg.tagline = cleanStr(d.tagline, 160);
+        nextCfg.description = cleanStr(d.description, 1000);
+        nextCfg.storeInfo.address = cleanStr(d.address, 300);
+        nextCfg.storeInfo.hours = cleanStr(d.hours, 200);
+        nextCfg.storeInfo.closedDays = cleanStr(d.closedDays, 200);
+        nextCfg.storeInfo.phone = cleanStr(d.phone, 60);
+        nextCfg.storeInfo.access = cleanStr(d.access, 300);
+        nextCfg.links.officialUrl = cleanUrl(d.officialUrl);
+        nextCfg.links.googleMapUrl = cleanUrl(d.googleMapUrl);
+        nextCfg.links.snsUrl = cleanUrl(d.snsUrl);
+      } else if (section === "hp") {
+        const d = body?.data || {};
+        nextCfg.hpPage = {
+          heroTitle: cleanStr(d.heroTitle, 140),
+          heroLead: cleanStr(d.heroLead, 1000),
+          hours: cleanStr(d.hours, 200),
+          closedDays: cleanStr(d.closedDays, 200),
+          phone: cleanStr(d.phone, 60),
+          address: cleanStr(d.address, 300),
+          access: cleanStr(d.access, 300),
+          googleMapUrl: cleanUrl(d.googleMapUrl),
+          snsUrl: cleanUrl(d.snsUrl),
+          updatedAt: new Date().toISOString()
+        };
+      } else {
+        return json({ ok: false, error: "Invalid section" }, 400);
+      }
+
+      await store.setJSON(cfgKey, nextCfg);
+      const reloaded = await loadStoreConfig(store, storeId, request, context);
+      return json({ ok: true, store: reloaded });
+    }
 
     // 0. 設置店からの「今日のお知らせ（写真1枚＋ひとこと）」投稿・削除（設置店トークンまたは運営管理者認証必須）
     if (action === "create_post" || action === "delete_post") {

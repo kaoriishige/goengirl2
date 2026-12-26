@@ -38,39 +38,68 @@
     const data = await res.json();
     const store = data?.store || {};
 
-    // 1. 紹介文・基本情報の同期
-    if (store.description) {
+    // 1. 紹介文・基本情報の同期（公式HP専用設定 hpPage を最優先し、未入力時は共通 storeInfo を使用）
+    const hp = store.hpPage && typeof store.hpPage === "object" ? store.hpPage : {};
+    if (hp.heroTitle) {
+      const titleEl = document.getElementById("hp-hero-title");
+      if (titleEl) {
+        const lines = String(hp.heroTitle).split(/\r?\n/).filter(Boolean);
+        if (lines.length >= 2) {
+          titleEl.innerHTML = `${esc(lines[0])}<br><span>${esc(lines.slice(1).join(" "))}</span>`;
+        } else {
+          titleEl.textContent = hp.heroTitle;
+        }
+      }
+    }
+    const leadText = hp.heroLead || store.description;
+    if (leadText) {
       const descEl = document.getElementById("hp-description");
-      if (descEl) descEl.textContent = store.description;
+      if (descEl) descEl.textContent = leadText;
     }
     if (store.heroImage) {
       const imgEl = document.getElementById("hp-hero-img");
       if (imgEl) imgEl.src = store.heroImage;
     }
     const info = store.storeInfo || {};
-    if (info.address) {
+    const finalAddress = hp.address || info.address;
+    if (finalAddress) {
       const el = document.getElementById("info-address");
-      if (el) el.textContent = info.address;
+      if (el) el.textContent = finalAddress;
+      const qAddr = document.getElementById("hp-quick-address");
+      if (qAddr) qAddr.textContent = "📍 " + finalAddress;
     }
-    if (info.hours) {
+    const finalAccess = hp.access || info.access;
+    if (finalAccess) {
+      const qAcc = document.getElementById("hp-quick-access");
+      if (qAcc) qAcc.textContent = "🚗 " + finalAccess;
+    }
+    const finalHours = hp.hours || info.hours;
+    if (finalHours) {
       const row = document.getElementById("info-hours-row");
       const el = document.getElementById("info-hours");
       if (row && el) {
         row.hidden = false;
-        el.textContent = info.hours;
+        el.textContent = finalHours;
       }
     }
-    if (info.phone) {
+    const finalPhone = hp.phone || info.phone;
+    if (finalPhone) {
       const row = document.getElementById("info-phone-row");
       const el = document.getElementById("info-phone");
       if (row && el) {
         row.hidden = false;
-        el.innerHTML = `<a href="tel:${esc(info.phone.replace(/[^0-9+]/g, ""))}">${esc(info.phone)}</a>`;
+        el.innerHTML = `<a href="tel:${esc(finalPhone.replace(/[^0-9+]/g, ""))}">${esc(finalPhone)}</a>`;
       }
     }
-    if (info.closedDays) {
+    const finalClosed = hp.closedDays || info.closedDays;
+    if (finalClosed) {
       const el = document.getElementById("info-closed");
-      if (el) el.textContent = info.closedDays;
+      if (el) el.textContent = finalClosed;
+    }
+    const finalMapUrl = hp.googleMapUrl || store.links?.googleMapUrl || info.mapUrl;
+    if (finalMapUrl) {
+      const mapBtn = document.getElementById("hp-map-btn");
+      if (mapBtn) mapBtn.href = finalMapUrl;
     }
 
     // 2. 管理ページの「今日のお知らせ（10秒更新）」を同期
@@ -78,11 +107,12 @@
     const newsRoot = document.getElementById("hp-news-list");
     if (newsRoot && posts.length > 0) {
       newsRoot.innerHTML = posts.slice(0, 5).map((p) => {
-        const dt = p.createdAt ? new Date(p.createdAt).toLocaleDateString("ja-JP") : "";
-        const hasImg = Boolean(p.imageUrl);
+        const dt = p.createdAt ? new Date(p.createdAt).toLocaleDateString("ja-JP") : (p.date || "");
+        const imgSrc = p.photoDataUrl || p.imageUrl || "";
+        const hasImg = Boolean(imgSrc);
         return `
           <article class="news-card ${hasImg ? "" : "no-img"}">
-            ${hasImg ? `<img src="${esc(p.imageUrl)}" alt="お知らせ写真" loading="lazy">` : ""}
+            ${hasImg ? `<img src="${esc(imgSrc)}" alt="お知らせ写真" loading="lazy">` : ""}
             <div>
               ${dt ? `<div class="news-date">📢 ${esc(dt)} 更新</div>` : ""}
               <p>${esc(p.text || p.body || "")}</p>
