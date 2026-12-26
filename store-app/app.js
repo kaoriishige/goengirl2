@@ -608,6 +608,45 @@
     });
   }
 
+  function isPartnerPreviewMode() {
+    return params.get("preview") === "partner";
+  }
+
+  function hasMemberLoginSession() {
+    try {
+      if (localStorage.getItem(STORAGE_LINE_SESSION_TOKEN)) return true;
+      if (localStorage.getItem("goen_member_id") || localStorage.getItem("goen_member_session")) return true;
+      if (window.GoenFirebase?.auth?.currentUser || window.firebase?.auth?.()?.currentUser) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function renderMemberGateOverlay(storeName) {
+    if (document.getElementById("store-app-member-gate")) return;
+    const gate = document.createElement("div");
+    gate.id = "store-app-member-gate";
+    gate.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#fdf2f8 0%,#ffffff 55%,#f0fdf4 100%);display:flex;align-items:center;justify-content:center;padding:24px;";
+    gate.innerHTML = `
+      <div style="max-width:420px;width:100%;background:#fff;border:2px solid #fbcfe8;border-radius:20px;padding:28px 22px;text-align:center;box-shadow:0 12px 32px rgba(15,23,42,0.12);">
+        <div style="display:inline-block;background:#fce7f3;color:#be185d;font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px;margin-bottom:12px;">
+          🌸 縁musubiアプリ 会員専用ページ
+        </div>
+        <h1 style="margin:0 0 10px;font-size:20px;color:#0f172a;line-height:1.45;">
+          ${esc(storeName || "店舗")}の特典・割引券は<br>縁musubi会員限定です
+        </h1>
+        <p style="margin:0 0 18px;font-size:13.5px;color:#475569;line-height:1.7;">
+          30秒の無料会員登録（ログイン）をすると、割引クーポン・現地チェックイン・100Pでご縁リアルカード交換がすぐにご利用いただけます。
+        </p>
+        <a href="/member/" style="display:block;width:100%;box-sizing:border-box;padding:14px 18px;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(219,39,119,0.3);margin-bottom:10px;">
+          🌸 縁musubi無料会員登録・ログインへ進む
+        </a>
+        ${STORE_ID === "C007" ? `<a href="/shops/nonnonya/" style="display:inline-block;font-size:12.5px;color:#15803d;font-weight:700;text-decoration:underline;margin-top:4px;">のんのん屋 公式ホームページへ戻る</a>` : ""}
+      </div>
+    `;
+    document.body.appendChild(gate);
+  }
+
   async function init() {
     bindEvents();
     try {
@@ -616,6 +655,10 @@
       if (!res.ok || !data.ok) throw new Error(data.error || "店舗情報を取得できませんでした");
       state.store = data.store;
       state.pushConfig = data.pushConfig || state.pushConfig;
+      if (!isPartnerPreviewMode() && !hasMemberLoginSession()) {
+        renderMemberGateOverlay(state.store?.name);
+        return;
+      }
       renderAll();
       loadCouponsAndPoints();
       const tabParam = params.get("tab");

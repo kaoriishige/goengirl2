@@ -6,10 +6,17 @@
 (function () {
   "use strict";
 
-  function buildStoreAppUrl(storeId) {
+  function buildPublicHomepageUrl(storeId) {
     const id = String(storeId || "").trim();
     if (!id || id === "---") return "";
-    return `${location.origin}/store-app/?store=${encodeURIComponent(id)}`;
+    if (id.toUpperCase() === "C007") {
+      return `${location.origin}/shops/nonnonya/`;
+    }
+    return `${location.origin}/goen-map/store.html?id=${encodeURIComponent(id)}`;
+  }
+
+  function buildStoreAppUrl(storeId) {
+    return buildPublicHomepageUrl(storeId);
   }
 
   let lastRenderedShopId = "";
@@ -27,14 +34,14 @@
     if (lastRenderedShopId === shopId && input.value) return;
     lastRenderedShopId = shopId;
 
-    const url = buildStoreAppUrl(shopId);
+    const url = buildPublicHomepageUrl(shopId);
     if (input.value !== url) input.value = url;
     openLink.href = url;
 
     if (shortWrap) {
       if (shopId.toUpperCase() === "C007") {
         if (shortWrap.dataset.renderedShop !== "C007") {
-          shortWrap.innerHTML = `短縮URL：<a href="${location.origin}/nonnonya" target="_blank" rel="noopener" style="color:#15803d;font-weight:700;">${location.origin}/nonnonya</a>`;
+          shortWrap.innerHTML = `短縮URL（公式HPへ移動）：<a href="${location.origin}/nonnonya" target="_blank" rel="noopener" style="color:#15803d;font-weight:700;">${location.origin}/nonnonya</a>`;
           shortWrap.dataset.renderedShop = "C007";
         }
         shortWrap.style.display = "block";
@@ -48,7 +55,7 @@
     const input = document.getElementById("input-my-store-webapp-url");
     if (!input || !input.value) return;
     navigator.clipboard.writeText(input.value).then(() => {
-      alert("自店専用WebアプリのURLをコピーしました！\n公式LINEのメニューやホームページに貼り付けてご利用ください。");
+      alert("公式ホームページのURLをコピーしました！\nInstagram・Googleマップ・公式LINEなどに貼り付けてご利用ください。");
     });
   };
 

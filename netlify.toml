@@ -121,7 +121,7 @@
 
 [[redirects]]
   from = "/nonnonya"
-  to = "/store-app/?store=C007"
+  to = "/shops/nonnonya/"
   status = 302
 
 [[redirects]]

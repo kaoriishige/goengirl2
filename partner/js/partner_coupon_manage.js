@@ -128,7 +128,7 @@
   }
 
   function getAppPageUrl(storeId) {
-    return `/store-app/?store=${encodeURIComponent(storeId || "C007")}`;
+    return `/store-app/?store=${encodeURIComponent(storeId || "C007")}&preview=partner`;
   }
 
   function switchSubMode(tab, mode) {
@@ -339,11 +339,16 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                 <div>
                   <span style="display:inline-block;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:6px;">
-                    🌐 公式ホームページ連動（縁musubi共通データ）
+                    🌐 公式ホームページ連動（公開用URL）
                   </span>
                   <h2 style="margin:0;font-size:19px;color:#0f172a;">公式ホームページ情報管理</h2>
                 </div>
                 <a id="pcm-hp-open-link" href="/shops/nonnonya/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;">🔗 別タブで開く</a>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;margin-bottom:10px;">
+                <span style="font-size:11.5px;font-weight:800;color:#475569;">公開URL：</span>
+                <input id="pcm-hp-url-display" readonly style="flex:1;min-width:180px;border:none;background:transparent;font-family:monospace;font-size:12px;color:#0f172a;outline:none;" onclick="this.select()">
+                <button type="button" id="pcm-hp-url-copy" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;">📋 コピー</button>
               </div>
               <p id="pcm-hp-note" style="margin:0 0 12px;font-size:12.5px;color:#64748b;line-height:1.6;">
                 右側の公式ホームページを見ながら、リアルタイムお知らせや見出し・営業案内を修正できます。
@@ -579,6 +584,17 @@
     const hpLink = tab.querySelector("#pcm-hp-open-link");
     if (appLink) appLink.href = appUrl;
     if (hpLink) hpLink.href = hpUrl;
+    const hpUrlDisplay = tab.querySelector("#pcm-hp-url-display");
+    const hpUrlCopy = tab.querySelector("#pcm-hp-url-copy");
+    if (hpUrlDisplay) hpUrlDisplay.value = location.origin + hpUrl;
+    if (hpUrlCopy && hpUrlDisplay) {
+      hpUrlCopy.onclick = () => {
+        navigator.clipboard?.writeText(hpUrlDisplay.value).then(() => {
+          hpUrlCopy.textContent = "✅ コピー済み";
+          setTimeout(() => { hpUrlCopy.textContent = "📋 コピー"; }, 1800);
+        }).catch(() => {});
+      };
+    }
 
     const appStatus = tab.querySelector("#pcm-app-status");
     const hpStatus = tab.querySelector("#pcm-hp-status");

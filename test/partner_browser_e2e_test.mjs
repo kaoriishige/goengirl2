@@ -507,8 +507,18 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
       if (cm1) cm1.value = "焼き芋断面";
       if (cm2) cm2.value = "店内売り場";
 
+      const waitUntilSubmitDone = async (minAlerts) => {
+        for (let i = 0; i < 40; i++) {
+          if (!form.dataset.submittingVideoRequest && !form.dataset.savingRequest && window.__e2eAlerts.length >= minAlerts) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 150));
+        }
+        await new Promise((r) => setTimeout(r, 150));
+      };
+
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-      await new Promise((r) => setTimeout(r, 1200));
+      await waitUntilSubmitDone(1);
 
       // 2回目送信（2回目以降：入口写真なしで同じ年間企画へ後から画像再送 → localStorageが2件重複しないことを検証）
       setInputFile(inEntrance, null);
@@ -518,7 +528,7 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
       setInputFile(in1, f1);
       setInputFile(in2, f2);
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-      await new Promise((r) => setTimeout(r, 1200));
+      await waitUntilSubmitDone(2);
 
       const rawDb = localStorage.getItem("goen_partner_db_v1") || localStorage.getItem("goen_partner_portal_db") || "";
       let localReqCount = -1;
