@@ -612,14 +612,20 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
     const highlightsAddBtn = document.getElementById("pcm-hp-prod-add-btn")?.textContent || "";
     const hoursLabel = document.getElementById("pcm-uni-hours-label")?.textContent || "";
     const productLabel = document.getElementById("pcm-product-label")?.textContent || "";
+    const annualHeaderText = document.querySelector("#partner-annual-plan-embedded .card > .card-header")?.textContent || "";
+    const hasVisibleAnnual48Progress = Array.from(document.querySelectorAll("#partner-annual-plan-embedded div")).some(
+      (d) => d.style?.display === "grid" && d.textContent?.includes("年間確認進捗")
+    );
     const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
-    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel };
+    return { aliveAfter, hasUnifiedPage, freeLockCount, hasFreeBanner, highlightsTitle, highlightsAddBtn, hoursLabel, productLabel, annualHeaderText, hasVisibleAnnual48Progress };
   })()`, 6000);
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
   if (isFreeReferral) {
     assert.equal(tabCheck.hasFreeBanner, true, `${expectedName}: 紹介店（無料プラン）ステータスバナーが表示されていません`);
     assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 紹介店でも縁musubiアプリの情報登録フォームが使える必要があります`);
     assert.ok(tabCheck.freeLockCount >= 5, `${expectedName}: 紹介店の有料専用ロックが十分に効いていません (ロック数: ${tabCheck.freeLockCount})`);
+    assert.ok(!tabCheck.annualHeaderText.includes("年間動画企画マネージャー"), `${expectedName}: 紹介店に「年間動画企画マネージャー（48本）」が残っています`);
+    assert.equal(tabCheck.hasVisibleAnnual48Progress, false, `${expectedName}: 紹介店に「年間確認進捗（全48本）」が残っています`);
   } else {
     assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
     assert.equal(tabCheck.freeLockCount, 0, `${expectedName}: 設置店（有料）に誤って有料ロックが表示されています`);

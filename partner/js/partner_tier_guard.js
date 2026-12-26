@@ -304,10 +304,40 @@
     }
 
     // 3-c. 年間48本企画エリア：
+    //   - 紹介店（無料プラン）では「年間動画企画マネージャー（48本）」「年間確認進捗（全48本）」「〇月の確認進捗（4本）」を出さず、
+    //     紹介店専用の「自店URL登録 ＆ 👑 選ばれる理由AI（5つの切り口）」見出しへ切替！
     //   - STEP 1（URL確認）と STEP 2（👑 選ばれる理由AI：5つの切り口をAI自動生成）は紹介店でもそのまま使用可能！
     //   - STEP 3（年間48本AI動画企画の自動生成パネル）のみ有料専用ロック！
     const annualEl = document.getElementById("partner-annual-plan-embedded");
     if (annualEl) {
+      const cardHeader = annualEl.querySelector(".card > .card-header");
+      if (cardHeader && cardHeader.textContent && (cardHeader.textContent.includes("年間48本") || cardHeader.textContent.includes("年間動画企画マネージャー"))) {
+        cardHeader.style.background = "linear-gradient(135deg,#ecfdf5,#f0fdfa)";
+        cardHeader.style.borderBottom = "1.5px solid #99f6e4";
+        cardHeader.innerHTML = `
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:#0f766e;margin-bottom:3px;">🌱 紹介店（無料プラン）｜無料動画枠：残り ${quotaState.remainingVideos} / 3本</div>
+            <h2 class="card-title" style="color:#064e3b;font-size:19px;margin:0;">自店URL登録 ＆ 👑 選ばれる理由AI（5つの切り口）</h2>
+            <p class="card-subtitle" style="color:#0f766e;margin:4px 0 0;">
+              公式HP・Googleマップ・SNSのURLを登録すると、AIが「貴店が選ばれる理由（5つの切り口）」を自動作成します。動画制作は下の依頼フォームから無料枠3本までご依頼いただけます。
+            </p>
+          </div>
+        `;
+      }
+      // 「📊 年間確認進捗（全48本）」「📅 〇月の確認進捗（4本）」の進捗グリッドを紹介店では完全非表示
+      annualEl.querySelectorAll("div").forEach((div) => {
+        if (div.style && div.style.display === "grid" && div.textContent && div.textContent.includes("年間確認進捗")) {
+          div.style.display = "none";
+          div.dataset.hiddenForFreeReferral = "1";
+        }
+      });
+      // STEP 1 説明文の「STEP 3（年間48本企画）」表記を紹介店向けに補正
+      annualEl.querySelectorAll("p").forEach((p) => {
+        if (p.textContent && p.textContent.includes("STEP 3（年間48本企画）")) {
+          p.innerHTML = "まずは自店の <strong>公式ホームページ・Googleマップ・SNSのURL</strong> を入力して保存してください。そのあと下の <strong>STEP 2（選ばれる理由AI）</strong> のボタンを押すだけで、貴店が選ばれる5つの切り口が自動完成します。";
+        }
+      });
+
       const becausePanel = annualEl.querySelector("#ap-because-matrix-panel");
       if (becausePanel) {
         const step3Panel = becausePanel.nextElementSibling;
