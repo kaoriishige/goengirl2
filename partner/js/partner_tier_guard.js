@@ -185,7 +185,7 @@
   function applyLocksInner() {
     renderFreeStatusBanner();
 
-    // 1. ナビボタンに「🔒 有料専用」バッジを表示
+    // 1. サイドバー・トップバーを紹介店（無料プラン）表記へ完全切替
     [
       ["nav-btn-partner-goen-network", "🔒 有料専用"],
       ["nav-btn-partner-spots-list", "🔒 有料専用"]
@@ -199,8 +199,25 @@
         btn.appendChild(pill);
       }
     });
+    const resNavBtn = document.querySelector('.nav-btn[data-tab="reservations"]');
+    if (resNavBtn && !resNavBtn.querySelector(".paid-lock-pill")) {
+      const pill = document.createElement("span");
+      pill.className = "paid-lock-pill";
+      pill.textContent = "🔒 有料専用";
+      pill.style.cssText = "margin-left:6px;font-size:10px;font-weight:900;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;padding:1px 6px;border-radius:999px;vertical-align:middle;";
+      resNavBtn.appendChild(pill);
+    }
+    const delivBadge = document.getElementById("badge-delivery-count");
+    if (delivBadge) {
+      delivBadge.textContent = `無料 残${quotaState.remainingVideos}本`;
+      delivBadge.style.background = "#059669";
+    }
+    const topStatus = document.getElementById("topbar-status-badge");
+    if (topStatus) {
+      topStatus.innerHTML = `<span>● プラン: <strong>紹介店（無料プラン）</strong></span>`;
+    }
 
-    // 2. ダッシュボードの「公式ホームページ公開URLカード」を有料専用案内へ差替
+    // 2. ダッシュボード（#tab-dashboard）を紹介店専用に完全整理（設置店専用の48本・毎月4本・パネル・グッズ・現地受取予約を除去）
     enforceContainerLock(
       document.getElementById("card-my-store-webapp-url"),
       "lock-dashboard-hp",
@@ -212,6 +229,122 @@
         "1回入力するだけで公式HPと縁musubiアプリの両方へリアルタイム同時反映"
       ]
     );
+
+    const dashTab = document.getElementById("tab-dashboard");
+    if (dashTab) {
+      // 2-a. 「はじめての方はここから」2アクションカードを紹介店向け（①動画無料3本 / ④アプリ＆クーポン1種類）へ差替
+      const firstActions = dashTab.querySelector(".partner-first-actions");
+      if (firstActions && !firstActions.dataset.referralRendered) {
+        firstActions.dataset.referralRendered = "1";
+        firstActions.innerHTML = `
+          <div class="partner-first-actions-head">
+            <div><span class="partner-eyebrow">🌱 紹介店（無料プラン）</span><h2>まずは、次の2つから始められます</h2></div>
+          </div>
+          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px;">
+            <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #059669; background: #ecfdf5; text-align: left; padding: 20px 22px; cursor: pointer; border-radius: 12px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <span style="background: #059669; color: #fff; font-size: 16px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">①</span>
+                <span style="font-size: 11px; background: #059669; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">無料枠 3本まで</span>
+              </div>
+              <strong style="color: #065f46; font-size: 16px; display: block; margin-bottom: 8px;">自店のPR動画を依頼 ＆ 選ばれる理由AI</strong>
+              <div style="font-size: 12.5px; color: #334155; line-height: 1.7; background: rgba(255,255,255,0.8); border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 12px;">
+                <div><strong style="color:#059669;">【URL登録＆AI分析】</strong> URLから「選ばれる理由（5つの切り口）」をAI自動作成</div>
+                <div style="margin-top:4px;"><strong style="color:#0284c7;">【無料動画依頼】</strong> 縦型（9:16）写真4枚を送るだけでPRショート動画を無料制作</div>
+              </div>
+            </button>
+            <button class="partner-action-card" onclick="switchTab('partner-coupon-manage')" style="border: 2px solid #d97706; background: #fffbeb; text-align: left; padding: 20px 22px; cursor: pointer; border-radius: 12px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <span style="background: #d97706; color: #fff; font-size: 16px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">④</span>
+                <span style="font-size: 11px; background: #d97706; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">アプリ掲載＆クーポン</span>
+              </div>
+              <strong style="color: #92400e; font-size: 16px; display: block; margin-bottom: 8px;">割引クーポン（1種類）＆ 縁musubiアプリ管理</strong>
+              <div style="font-size: 12.5px; color: #334155; line-height: 1.7; background: rgba(255,255,255,0.8); border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px;">
+                <div><strong style="color:#b45309;">【割引クーポン】</strong> 紹介店は1種類まで無料登録可能（有料登録は無制限）</div>
+                <div style="margin-top:4px;"><strong style="color:#0284c7;">【アプリ情報管理】</strong> 縁musubiアプリの基本情報・写真・リアルタイム案内を即時更新</div>
+              </div>
+            </button>
+          </div>
+        `;
+      }
+
+      // 2-b. 「動画運用ルール（毎月4本…）」を紹介店専用ご利用ガイドへ差替
+      const ruleTitle = document.getElementById("monthly-rule-title");
+      const ruleSection = ruleTitle ? ruleTitle.closest("section") : null;
+      if (ruleSection && !ruleSection.dataset.referralRendered) {
+        ruleSection.dataset.referralRendered = "1";
+        ruleSection.innerHTML = `
+          <strong style="font-size: 14.5px; color: #065f46;" id="monthly-rule-title">🌱 紹介店（無料プラン）ご利用ガイド</strong>
+          <ul style="margin: 6px 0 0; padding-left: 20px;">
+            <li><strong>PRショート動画を無料制作（3本まで）：</strong>自店のURLと縦型（9:16）写真4枚を登録するだけで、担当ご縁ガールがPRショート動画を無料制作します。</li>
+            <li><strong>👑 選ばれる理由AI（5つの切り口）：</strong>①タブのSTEP 1・2から、AIが貴店の強みと選ばれる理由を自動作成できます。</li>
+            <li><strong>縁musubiアプリ掲載 ＆ 割引クーポン（1種類まで）：</strong>④タブからアプリ上の店舗情報・リアルタイム案内・割引クーポン1種類をいつでも更新できます。</li>
+            <li><strong>有料登録（設置店プラン）で全機能解放：</strong>年間48本AI動画企画・AI検索対応公式ホームページ制作＆アプリ集客連携・クーポン無制限・近隣紹介ネットワーク・等身大パネル＆グッズ連携がご利用いただけます。</li>
+          </ul>
+        `;
+      }
+
+      // 2-c. KPIグリッドを紹介店専用3カード（無料動画枠3本 / クーポン1種類 / 運営への問い合わせ）へ差替
+      const kpiGrid = dashTab.querySelector(".kpi-grid");
+      if (kpiGrid) {
+        const inquiryStatus = document.getElementById("kpi-inquiry-status")?.textContent || "なし";
+        const inquiryDesc = document.getElementById("kpi-inquiry-desc")?.textContent || "直近のやり取り完了";
+        kpiGrid.innerHTML = `
+          <div class="kpi-card" style="border-left: 4px solid #059669;">
+            <span class="kpi-label">紹介店 無料動画制作枠（全3本） <span>🎬</span></span>
+            <div class="kpi-value" style="color: #059669;">残 ${quotaState.remainingVideos} <small style="font-size:14px; font-weight:normal;">/ 3本</small></div>
+            <span class="kpi-desc" id="kpi-annual-delivered-desc">使用済み ${quotaState.usedVideos}本 ／ 残り ${quotaState.remainingVideos}本</span>
+          </div>
+          <div class="kpi-card gold">
+            <span class="kpi-label">割引クーポン登録枠（無料プラン） <span>🎟️</span></span>
+            <div class="kpi-value" style="color: #b45309;">1種類 <small style="font-size:14px; font-weight:normal;">まで</small></div>
+            <span class="kpi-desc">有料登録（設置店プラン）で無制限</span>
+          </div>
+          <div class="kpi-card pink">
+            <span class="kpi-label">運営への問い合わせ <span>💬</span></span>
+            <div class="kpi-value" id="kpi-inquiry-status">${inquiryStatus}</div>
+            <span class="kpi-desc" id="kpi-inquiry-desc">${inquiryDesc}</span>
+          </div>
+        `;
+      }
+
+      // 2-d. 「🪧 等身大パネル ＆ 🛍️ 限定グッズのお届け状況」カードを紹介店では完全非表示
+      const supplyBadge = document.getElementById("supply-chain-overall-badge");
+      const supplyCard = supplyBadge ? supplyBadge.closest(".card") : null;
+      if (supplyCard) {
+        supplyCard.style.display = "none";
+      }
+
+      // 2-e. 「🚀 今月やるべきこと（年間48本・今月分4本）」カードを紹介店専用2ステップへ差替
+      const grid2 = dashTab.querySelector(".grid-2");
+      const todoCard = grid2 ? grid2.firstElementChild : null;
+      if (todoCard && !todoCard.dataset.referralRendered && todoCard.textContent?.includes("年間48本")) {
+        todoCard.dataset.referralRendered = "1";
+        todoCard.innerHTML = `
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🚀</span> はじめにやること（紹介店・かんたん2ステップ）</h3>
+          </div>
+          <ol style="padding-left: 20px; font-size: 13px; line-height: 1.8; color: var(--text-main);">
+            <li style="margin-bottom: 14px;">
+              <strong style="color: #059669;">【ステップ①】自店のPR動画制作を依頼する（無料枠3本まで）</strong><br>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.6;">
+                ・<strong>URL確認 ＆ 選ばれる理由AI：</strong>自店URLから5つの切り口をAI自動作成。<br>
+                ・<strong>動画制作を依頼：</strong>伝えたい内容と縦型（9:16）写真4枚を送るだけ。
+              </div>
+            </li>
+            <li>
+              <strong style="color: #b45309;">【ステップ②】縁musubiアプリ情報 ＆ 割引クーポン（1種類）を登録</strong><br>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.6;">
+                ・営業時間・見どころやおすすめ写真・リアルタイム案内・割引クーポン1種類をいつでも更新できます。
+              </div>
+            </li>
+          </ol>
+          <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" onclick="switchTab('request')">① 自店のPR動画を依頼する</button>
+            <button class="btn btn-secondary btn-sm" onclick="switchTab('partner-coupon-manage')">④ クーポン・アプリ情報管理へ</button>
+          </div>
+        `;
+      }
+    }
 
     // 3. ①タブの「設置店・年間48本・今月分4本」表記を紹介店（無料プラン：3本まで）専用UIへ自動切替
     const reqTab = document.getElementById("tab-request");
