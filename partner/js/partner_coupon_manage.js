@@ -458,13 +458,17 @@
   let editingCouponId = "";
   let defaultArea = { storeId: "", storeName: "", prefecture: "", municipality: "", address: "" };
   let activeSubMode = "coupon";
-  let activePreviewTarget = "hp"; // "hp" | "app"
+  let activePreviewTarget = "app"; // "hp" | "app"（公式HPがある店舗のみ "hp" を表示）
+
+  function hasOfficialHp(storeId) {
+    return String(storeId || "").trim().toUpperCase() === "C007";
+  }
 
   function getHpPageUrl(storeId) {
-    if (String(storeId || "").toUpperCase() === "C007") {
+    if (hasOfficialHp(storeId)) {
       return "/shops/nonnonya/";
     }
-    return `/goen-map/store.html?id=${encodeURIComponent(storeId || "C007")}`;
+    return "";
   }
 
   function getAppPageUrl(storeId) {
@@ -487,24 +491,66 @@
 
   function loadUnifiedPreview(tab, storeId, targetMode) {
     if (!tab || !storeId) return;
-    activePreviewTarget = targetMode === "app" ? "app" : "hp";
+    const isFreeRef = isFreeReferralTokenActive();
+    const hasHp = !isFreeRef && hasOfficialHp(storeId);
+    const desired = targetMode === "hp" ? "hp" : "app";
+    activePreviewTarget = hasHp ? desired : (desired === "hp" ? "hp_notice" : "app");
+
     const frame = tab.querySelector("#pcm-unified-preview-frame");
     const openLink = tab.querySelector("#pcm-unified-open-link");
     const hpBtn = tab.querySelector("#pcm-preview-mode-hp");
     const appBtn = tab.querySelector("#pcm-preview-mode-app");
-    const url = activePreviewTarget === "app" ? getAppPageUrl(storeId) : getHpPageUrl(storeId);
+    let hpNoticeBox = tab.querySelector("#pcm-hp-on-request-notice");
+
     if (hpBtn && appBtn) {
-      const isHp = activePreviewTarget === "hp";
-      hpBtn.style.background = isHp ? "#15803d" : "#fff";
-      hpBtn.style.color = isHp ? "#fff" : "#334155";
-      hpBtn.style.borderColor = isHp ? "#15803d" : "#cbd5e1";
-      appBtn.style.background = !isHp ? "#0284c7" : "#fff";
-      appBtn.style.color = !isHp ? "#fff" : "#334155";
-      appBtn.style.borderColor = !isHp ? "#0284c7" : "#cbd5e1";
+      const isHpActive = activePreviewTarget === "hp" || activePreviewTarget === "hp_notice";
+      hpBtn.style.background = isHpActive ? "#15803d" : "#fff";
+      hpBtn.style.color = isHpActive ? "#fff" : "#334155";
+      hpBtn.style.borderColor = isHpActive ? "#15803d" : "#cbd5e1";
+      appBtn.style.background = !isHpActive ? "#0284c7" : "#fff";
+      appBtn.style.color = !isHpActive ? "#fff" : "#334155";
+      appBtn.style.borderColor = !isHpActive ? "#0284c7" : "#cbd5e1";
     }
+
+    // 公式HP未制作の設置店で「公式ホームページを見る」が押された場合は、マップ等を出さず制作ご希望案内を表示
+    if (activePreviewTarget === "hp_notice") {
+      if (!hpNoticeBox && frame) {
+        hpNoticeBox = document.createElement("div");
+        hpNoticeBox.id = "pcm-hp-on-request-notice";
+        frame.parentNode.insertBefore(hpNoticeBox, frame);
+      }
+      if (hpNoticeBox) {
+        hpNoticeBox.style.display = "block";
+        hpNoticeBox.innerHTML = `
+          <div style="background:linear-gradient(135deg,#f0fdf4,#eff6ff);border:2px solid #16a34a;border-radius:14px;padding:28px 22px;text-align:center;margin:8px 0;">
+            <div style="display:inline-block;background:#15803d;color:#fff;font-size:11.5px;font-weight:900;padding:4px 12px;border-radius:999px;margin-bottom:10px;">
+              🌐 設置店様向け 公式ホームページ制作のご案内
+            </div>
+            <h3 style="margin:0 0 10px;font-size:18px;color:#0f172a;">ご希望があれば、公式ホームページを制作いたします</h3>
+            <p style="margin:0 0 14px;font-size:13px;color:#334155;line-height:1.7;">
+              現在、貴店の公式ホームページはまだ作成されていません。<br>
+              <strong>ご希望があれば、AI検索対応の公式ホームページを制作し、縁musubiアプリと連携いたします。</strong><br>
+              制作をご希望の際は、メニューの「運営への問い合わせ」またはお電話（090-1056-8611）よりお気軽にご連絡ください。
+            </p>
+            <button type="button" onclick="document.getElementById('pcm-preview-mode-app')?.click()" class="btn btn-primary btn-sm" style="background:#0284c7;border:none;font-weight:800;padding:9px 18px;">
+              📱 縁musubiアプリ画面を見る
+            </button>
+          </div>
+        `;
+      }
+      if (frame) frame.style.display = "none";
+      if (openLink) {
+        openLink.href = getAppPageUrl(storeId);
+        openLink.textContent = "🔗 アプリ画面を別タブで開く";
+      }
+      return;
+    }
+
+    if (hpNoticeBox) hpNoticeBox.style.display = "none";
+    const url = activePreviewTarget === "hp" ? getHpPageUrl(storeId) : getAppPageUrl(storeId);
     if (openLink) {
       openLink.href = url;
-      openLink.textContent = activePreviewTarget === "app" ? "🔗 アプリ画面を別タブで開く" : "🔗 公式HPを別タブで開く";
+      openLink.textContent = activePreviewTarget === "hp" ? "🔗 公式HPを別タブで開く" : "🔗 アプリ画面を別タブで開く";
     }
     if (frame) {
       frame.style.maxWidth = activePreviewTarget === "app" ? "430px" : "100%";
@@ -726,7 +772,8 @@
           if (mode === "page" && ctx.storeId) {
             const frame = tab.querySelector("#pcm-unified-preview-frame");
             if (frame && !frame.dataset.loaded) {
-              loadUnifiedPreview(tab, ctx.storeId, activePreviewTarget);
+              const initTarget = (!isFreeReferralTokenActive(ctx) && hasOfficialHp(ctx.storeId)) ? "hp" : "app";
+              loadUnifiedPreview(tab, ctx.storeId, initTarget);
             }
           }
         });
@@ -903,7 +950,8 @@
     setText("#pcm-highlights-title", cp.highlightsTitle);
     setText("#pcm-highlights-desc", cp.highlightsDesc);
     setText("#pcm-hp-prod-add-btn", cp.highlightsAddBtn);
-    setText("#pcm-hp-prod-save-btn", isFreeRef ? cp.highlightsSaveBtnApp : cp.highlightsSaveBtnBoth);
+    const hasHp = !isFreeRef && hasOfficialHp(ctx?.storeId);
+    setText("#pcm-hp-prod-save-btn", hasHp ? cp.highlightsSaveBtnBoth : cp.highlightsSaveBtnApp);
 
     renderHpProductsEditor(tab);
   }
@@ -1025,23 +1073,45 @@
 
   async function loadPageManagers(tab, ctx) {
     if (!tab || !ctx?.storeId) return;
+    const isFreeRef = isFreeReferralTokenActive(ctx);
+    const hasHp = !isFreeRef && hasOfficialHp(ctx.storeId);
     const hpUrl = getHpPageUrl(ctx.storeId);
     const openLinkInit = tab.querySelector("#pcm-unified-open-link");
     if (openLinkInit) {
-      const initMode = isFreeReferralTokenActive(ctx) ? "app" : activePreviewTarget;
-      openLinkInit.href = initMode === "app" ? getAppPageUrl(ctx.storeId) : hpUrl;
-      openLinkInit.textContent = initMode === "app" ? "🔗 アプリ画面を別タブで開く" : "🔗 公式HPを別タブで開く";
+      openLinkInit.href = hasHp ? hpUrl : getAppPageUrl(ctx.storeId);
+      openLinkInit.textContent = hasHp ? "🔗 公式HPを別タブで開く" : "🔗 アプリ画面を別タブで開く";
     }
     const hpUrlDisplay = tab.querySelector("#pcm-hp-url-display");
     const hpUrlCopy = tab.querySelector("#pcm-hp-url-copy");
-    if (hpUrlDisplay) hpUrlDisplay.value = location.origin + hpUrl;
-    if (hpUrlCopy && hpUrlDisplay) {
-      hpUrlCopy.onclick = () => {
-        navigator.clipboard?.writeText(hpUrlDisplay.value).then(() => {
-          hpUrlCopy.textContent = "✅ コピー済み";
-          setTimeout(() => { hpUrlCopy.textContent = "📋 コピー"; }, 1800);
-        }).catch(() => {});
-      };
+    if (hasHp) {
+      if (hpUrlDisplay) hpUrlDisplay.value = location.origin + hpUrl;
+      if (hpUrlCopy && hpUrlDisplay) {
+        hpUrlCopy.onclick = () => {
+          navigator.clipboard?.writeText(hpUrlDisplay.value).then(() => {
+            hpUrlCopy.textContent = "✅ コピー済み";
+            setTimeout(() => { hpUrlCopy.textContent = "📋 コピー"; }, 1800);
+          }).catch(() => {});
+        };
+      }
+    } else if (!isFreeRef) {
+      // 公式HP未制作の設置店：URL欄の代わりに「ご希望があれば公式ホームページを制作します」案内を表示
+      const hpRow = hpUrlDisplay ? hpUrlDisplay.parentElement : null;
+      if (hpRow && !hpRow.dataset.hpOnRequestSet) {
+        hpRow.dataset.hpOnRequestSet = "1";
+        hpRow.style.cssText = "background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:10px 12px;margin-bottom:12px;";
+        hpRow.innerHTML = `
+          <div style="font-size:12px;font-weight:900;color:#166534;margin-bottom:2px;">🌐 公式ホームページ制作（ご希望の設置店様向け）</div>
+          <div style="font-size:11.5px;color:#334155;line-height:1.6;">
+            ご希望があれば、<strong>AI検索対応の公式ホームページを制作</strong>し、縁musubiアプリと連携いたします（制作をご希望の際は運営事務局までご連絡ください）。
+          </div>
+        `;
+      }
+      const saveBtn = tab.querySelector("#pcm-unified-save-btn");
+      if (saveBtn) saveBtn.textContent = "💾 保存して縁musubiアプリへ即反映";
+      const postBtn = tab.querySelector("#pcm-unified-post-btn");
+      if (postBtn) postBtn.textContent = "📢 縁musubiアプリへリアルタイム公開";
+      const pageSubBtn = tab.querySelector("#pcm-subtab-page-btn");
+      if (pageSubBtn) pageSubBtn.textContent = "📱 縁musubiアプリ ページ情報管理（公式HPはご希望時に制作）";
     }
 
     const uniStatus = tab.querySelector("#pcm-unified-status");

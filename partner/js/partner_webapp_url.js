@@ -6,47 +6,69 @@
 (function () {
   "use strict";
 
+  function hasOfficialHomepage(storeId) {
+    return String(storeId || "").trim().toUpperCase() === "C007";
+  }
+
   function buildPublicHomepageUrl(storeId) {
     const id = String(storeId || "").trim();
     if (!id || id === "---") return "";
-    if (id.toUpperCase() === "C007") {
+    if (hasOfficialHomepage(id)) {
       return `${location.origin}/shops/nonnonya/`;
     }
-    return `${location.origin}/goen-map/store.html?id=${encodeURIComponent(id)}`;
+    return "";
   }
 
   function buildStoreAppUrl(storeId) {
-    return buildPublicHomepageUrl(storeId);
+    const id = String(storeId || "").trim();
+    if (!id || id === "---") return "";
+    if (hasOfficialHomepage(id)) {
+      return `${location.origin}/shops/nonnonya/`;
+    }
+    return `${location.origin}/store-app/?store=${encodeURIComponent(id)}`;
   }
 
   let lastRenderedShopId = "";
 
   function updateMyWebAppCard() {
+    const card = document.getElementById("card-my-store-webapp-url");
     const input = document.getElementById("input-my-store-webapp-url");
     const openLink = document.getElementById("link-open-my-store-webapp");
     const shortWrap = document.getElementById("wrap-my-store-short-url");
-    if (!input || !openLink) return;
+    if (!card || !input || !openLink) return;
 
     const shopId =
       window.partnerStore?.currentShopId ||
       String(document.getElementById("hero-shop-id")?.textContent || "").trim();
     if (!shopId || shopId === "---") return;
-    if (lastRenderedShopId === shopId && input.value) return;
+    if (lastRenderedShopId === shopId) return;
     lastRenderedShopId = shopId;
 
-    const url = buildPublicHomepageUrl(shopId);
-    if (input.value !== url) input.value = url;
-    openLink.href = url;
+    const urlRow = input.parentElement;
+    const titleEl = card.querySelector("strong");
+    const badgeEl = titleEl ? titleEl.nextElementSibling : null;
+    const descEl = card.querySelector("p");
 
-    if (shortWrap) {
-      if (shopId.toUpperCase() === "C007") {
+    if (hasOfficialHomepage(shopId)) {
+      const url = buildPublicHomepageUrl(shopId);
+      if (input.value !== url) input.value = url;
+      openLink.href = url;
+      if (urlRow) urlRow.style.display = "flex";
+      if (shortWrap) {
         if (shortWrap.dataset.renderedShop !== "C007") {
           shortWrap.innerHTML = `短縮URL（公式HPへ移動）：<a href="${location.origin}/nonnonya" target="_blank" rel="noopener" style="color:#15803d;font-weight:700;">${location.origin}/nonnonya</a>`;
           shortWrap.dataset.renderedShop = "C007";
         }
         shortWrap.style.display = "block";
-      } else {
-        shortWrap.style.display = "none";
+      }
+    } else {
+      // 公式ホームページ未制作の設置店：URLは表示せず「ご希望があれば公式ホームページを制作します」と案内
+      if (urlRow) urlRow.style.display = "none";
+      if (shortWrap) shortWrap.style.display = "none";
+      if (titleEl) titleEl.textContent = "公式ホームページ制作（ご希望の設置店様向け）";
+      if (badgeEl) badgeEl.textContent = "✨ 制作ご希望受付中";
+      if (descEl) {
+        descEl.innerHTML = "ご希望があれば、<strong>AI検索対応の公式ホームページを制作</strong>し、縁musubiアプリと連携いたします。制作をご希望の場合は「運営への問い合わせ」またはお電話（090-1056-8611）よりお気軽にご連絡ください。";
       }
     }
   }
