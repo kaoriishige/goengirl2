@@ -1799,8 +1799,8 @@
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2｜👑 選ばれる理由AI${indBadge ? `（${esc(indBadge)}）` : ""}</span>
-              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">選ばれる理由（5つの切り口）をAI自動生成をクリック</h3>
+              <span style="background:#0284c7;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:0.03em;">STEP 2</span>
+              <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0c4a6e;">👑 選ばれる理由（5つの切り口）をAI自動生成をクリック${indBadge ? `（${esc(indBadge)}）` : ""}</h3>
             </div>
             <p style="margin:4px 0 0;font-size:12px;color:#334155;line-height:1.55;">
               ${esc(copy.sub)}
@@ -2034,7 +2034,7 @@
             <div style="background:#ffffff;border:2px solid #0284c7;border-radius:12px;padding:18px;margin-bottom:18px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span style="background:#0284c7;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 1</span>
+                  <span style="background:#0284c7;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:0.03em;">STEP 1</span>
                   <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0c4a6e;">🌐 自店のURL（HP・Googleマップ・SNS）を登録する</h3>
                 </div>
                 <span style="font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;">
@@ -2191,8 +2191,8 @@
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
               <div style="flex:1;min-width:min(100%,240px);">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-                  <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
-                  <strong style="font-size:15px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本）</strong>
+                  <span style="background:#0284c7;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:0.03em;">STEP 3</span>
+                  <strong style="font-size:15.5px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本）</strong>
                 </div>
               </div>
               <div style="background:#fff;border:1.5px solid #0284c7;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">

@@ -193,8 +193,8 @@
       ${state.retailUrlsOpen ? `
         <div style="background:#ffffff;border:2px solid #0284c7;border-radius:12px;padding:16px;margin-bottom:16px;box-sizing:border-box;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <span style="background:#0284c7;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 1</span>
-            <strong style="font-size:15px;color:#0c4a6e;">🌐 公式ホームページ・Googleマップ・SNS URLを登録する</strong>
+            <span style="background:#0284c7;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:0.03em;">STEP 1</span>
+            <strong style="font-size:15.5px;color:#0c4a6e;">🌐 公式ホームページ・Googleマップ・SNS URLを登録する</strong>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;">
             <div class="form-group" style="margin-bottom:0;">
@@ -250,8 +250,8 @@
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div style="flex:1;min-width:min(100%,220px);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#059669;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 2</span>
-              <strong style="font-size:15px;color:#065f46;">📦 動画にしたい商品を登録する（複数登録可）</strong>
+              <span style="background:#0284c7;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:0.03em;">STEP 2</span>
+              <strong style="font-size:15.5px;color:#0c4a6e;">📦 動画にしたい商品を登録する（複数登録可）</strong>
               <span style="font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">現在 ${namedProducts.length}商品登録</span>
             </div>
           </div>
@@ -369,8 +369,8 @@
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div style="flex:1;min-width:min(100%,240px);">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#1d4ed8;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">STEP 3</span>
-              <strong style="font-size:15px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本）</strong>
+              <span style="background:#0284c7;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:0.03em;">STEP 3</span>
+              <strong style="font-size:15.5px;color:#0c4a6e;">🎬 月を選んで動画企画を作成する（1ヶ月4本）</strong>
             </div>
             <div style="font-size:12px;color:#334155;line-height:1.55;">
               ${namedProducts.length > 0

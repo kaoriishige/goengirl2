@@ -219,8 +219,8 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span style="background:#059669;color:#fff;font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;">STEP 3（無料枠3本）</span>
-              <strong style="font-size:15.5px;color:#064e3b;">🎬 無料PR動画 3本分の台本 ＆ 写真4枚指示をAI自動生成</strong>
+              <span style="background:#0284c7;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:0.03em;">STEP 3</span>
+              <strong style="font-size:15.5px;color:#0c4a6e;">🎬 無料PR動画 3本分の台本を作成する</strong>
             </div>
             <div style="font-size:12px;color:#0f766e;">上位3つの切り口から、すぐ制作依頼できる40秒台本（画像4枚×10秒）を3本分作成します。</div>
           </div>
