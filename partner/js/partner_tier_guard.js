@@ -476,7 +476,7 @@
       document.getElementById("card-my-store-webapp-url"),
       "lock-dashboard-hp",
       "🌐 AI検索対応の公式ホームページ制作 ＆ アプリ集客連携",
-      "有料登録（設置店プラン）すると、AI検索（GEO/SEO）対応の公式ホームページ制作が可能になり、縁musubiアプリとの集客連携がご利用いただけます。",
+      "有料登録（設置店プラン）すると、AI検索（GEO/SEO）対応の公式ホームページ制作が可能になり、縁musubiアプリとの周遊アプリ連携がご利用いただけます。",
       [
         "AI検索（ChatGPT・Gemini・Google AI）に選ばれる公式ホームページ制作",
         "公式HPから縁musubiアプリ（無料会員登録・割引クーポン・来店チェックイン）へ自動集客連携",
