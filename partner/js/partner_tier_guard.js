@@ -144,7 +144,105 @@
       ]
     );
 
-    // 3. 年間48本 AI動画企画エリアをロック（非同期上書きされても毎回再ロック）
+    // 3. ①タブの「設置店・年間48本・今月分4本」表記を紹介店（無料プラン：3本まで）専用UIへ自動切替
+    const reqTab = document.getElementById("tab-request");
+    if (reqTab) {
+      // 最上部の「年間48本／今月分4本」2ステップ案内バーを紹介店向けへ差し替え
+      const firstDiv = reqTab.firstElementChild;
+      if (firstDiv && !firstDiv.id && firstDiv.textContent && firstDiv.textContent.includes("年間48本")) {
+        firstDiv.style.background = "linear-gradient(135deg, #065f46, #047857)";
+        firstDiv.innerHTML = `
+          <div style="font-size: 13px; line-height: 1.6;">
+            <strong style="font-size: 14.5px; color: #a7f3d0;">🌱 紹介店（無料プラン）自店PR動画 制作依頼（無料枠：残り ${quotaState.remainingVideos} / 3本）</strong><br>
+            <span>お店の紹介URL・伝えたい内容・縦型（9:16）写真4枚を登録するだけで、担当ご縁ガールがPRショート動画を制作します。</span>
+          </div>
+          <a href="#partner-monthly-video-work-section" style="background: rgba(255,255,255,0.2); color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800;">動画依頼フォームへ ↓</a>
+        `;
+      }
+
+      // 依頼カードの見出し・サブタイトルを紹介店（無料枠3本）表記へ変更
+      const workSec = document.getElementById("partner-monthly-video-work-section");
+      if (workSec) {
+        const titleEl = workSec.querySelector(".card-title");
+        if (titleEl && titleEl.textContent.includes("年間企画")) {
+          titleEl.innerHTML = `<span class="icon">📸</span> 紹介店（無料プラン）PR動画の制作を依頼する（無料枠：残り ${quotaState.remainingVideos} / 3本）`;
+        }
+        const subEl = workSec.querySelector(".card-subtitle");
+        if (subEl && subEl.textContent.includes("年間48本")) {
+          subEl.textContent = "公式HPやSNSのURL・動画で紹介してほしい内容・縦型9:16の写真（4枚）を登録して送信してください。（無料プランでは合計3本まで依頼できます）";
+        }
+        const badgeEl = workSec.querySelector(".card-header .badge");
+        if (badgeEl) {
+          badgeEl.textContent = `無料枠 残り${quotaState.remainingVideos}/3本`;
+          badgeEl.style.background = "#059669";
+        }
+        // 有料専用の②③遷移ボタンと年間企画4本セレクターを非表示
+        workSec.querySelectorAll("button[onclick*='partner-goen-network'], button[onclick*='partner-spots-list']").forEach((b) => {
+          b.style.display = "none";
+        });
+        const planSel = document.getElementById("ap-monthly-request-plan-selector");
+        if (planSel) planSel.style.display = "none";
+
+        // 紹介店（無料プラン）は年間48本企画がロックされているため、URL＆動画希望内容の入力欄を表示ONにする
+        const hpInput = document.getElementById("req-hp-url");
+        const hiddenWrap = hpInput ? hpInput.closest('div[aria-hidden="true"]') : null;
+        if (hiddenWrap && !hiddenWrap.dataset.referralOpened) {
+          hiddenWrap.dataset.referralOpened = "1";
+          hiddenWrap.style.display = "block";
+          hiddenWrap.removeAttribute("aria-hidden");
+          hiddenWrap.style.cssText = "display:block;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:14px 16px;margin-bottom:18px;";
+          const urlBox = document.getElementById("self-urls-inputs-container");
+          if (urlBox) {
+            urlBox.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-bottom:10px;";
+            if (hpInput && !hpInput.previousElementSibling?.classList?.contains("ref-field-lbl")) {
+              const mkLbl = (txt) => {
+                const l = document.createElement("label");
+                l.className = "ref-field-lbl";
+                l.textContent = txt;
+                l.style.cssText = "font-size:12.5px;font-weight:800;color:#0f172a;margin-top:4px;";
+                return l;
+              };
+              hpInput.classList.add("form-input");
+              hpInput.placeholder = "例：https://example.com（公式ホームページがあれば入力）";
+              hpInput.parentNode.insertBefore(mkLbl("🌐 公式ホームページ URL（任意・SNSと合わせて1つ以上入力）"), hpInput);
+
+              const gInput = document.getElementById("req-google-url");
+              if (gInput) {
+                gInput.classList.add("form-input");
+                gInput.placeholder = "例：https://maps.app.goo.gl/...";
+                gInput.parentNode.insertBefore(mkLbl("📍 Googleマップ URL（任意）"), gInput);
+              }
+              const sInput = document.getElementById("req-sns-url");
+              if (sInput) {
+                sInput.classList.add("form-input");
+                sInput.rows = 2;
+                sInput.placeholder = "例：https://www.instagram.com/...";
+                sInput.parentNode.insertBefore(mkLbl("📷 公式SNS URL（Instagram・X・TikTok等）"), sInput);
+              }
+            }
+          }
+          const wishInput = document.getElementById("req-video-wish");
+          if (wishInput && !wishInput.previousElementSibling?.classList?.contains("ref-field-lbl")) {
+            const wl = document.createElement("label");
+            wl.className = "ref-field-lbl";
+            wl.textContent = "🎬 動画で紹介してほしい内容・おすすめ商品・こだわり";
+            wl.style.cssText = "display:block;font-size:12.5px;font-weight:800;color:#0f172a;margin:6px 0 4px;";
+            wishInput.classList.add("form-input");
+            wishInput.rows = 3;
+            wishInput.placeholder = "例：当店一番人気の○○をPRしてほしい、駐車場完備で入りやすいことを伝えたい 等";
+            wishInput.parentNode.insertBefore(wl, wishInput);
+          }
+        }
+      }
+    }
+
+    // 3-b. ダッシュボードの年間48本KPI表記を紹介店（無料枠3本）へ補正
+    const kpiDesc = document.getElementById("kpi-annual-delivered-desc");
+    if (kpiDesc) {
+      kpiDesc.textContent = `紹介店 無料枠：残り ${quotaState.remainingVideos} / 3本（使用済 ${quotaState.usedVideos}本）`;
+    }
+
+    // 3-c. 年間48本 AI動画企画エリアをロック（非同期上書きされても毎回再ロック）
     enforceContainerLock(
       document.getElementById("partner-annual-plan-embedded"),
       "lock-annual-plan",
