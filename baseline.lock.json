@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T05:12:12.427Z",
+  "updatedAt": "2026-12-26T05:15:37.315Z",
   "note": "Scoped lock update: spot",
   "protectedDirs": [
     "spot",
@@ -291,7 +291,7 @@
     "spot/img/supporter-nasuraiger.jpg": "62e3030aff6b479cedacb9cd8ceac9c685c3bc77ec60ba6564044359c1c02a0e",
     "spot/img/supporter-nasuyama-chiharu.jpg": "30683866336a30e9d4786cdff4d891815c64ed2707e1ec2ad82aefcb1dcf9026",
     "spot/img/supporter-nonnonya.jpg": "215f01d377b8f08f954731850e5c3e0fe07352b6663bc2a368718b97da747d2c",
-    "spot/index.html": "4dbe1c524ac627738e1e18082a34af0f73c0579e12b8af050c865f6cc0fadc8b",
+    "spot/index.html": "0f1191eab7b93c5b3642a3d060cdf73cee3f2ae150498badba279d98d7cf288e",
     "spot/js/spot_coupon_link.js": "ad35b02070b51ad375eafeab02a78c8af4ad2f16fd527081a104c46969475182",
     "spot/js/spot_supporters_carousel.js": "68fe482143aa86650335ee2e2f4279bdea27e39ca65fd8a3c6bd7ee8c12b1666",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",

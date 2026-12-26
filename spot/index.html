@@ -541,10 +541,10 @@
             </details>
           </section>
 
-          <!-- ✍️ ③ 動画確認のご連絡先 -->
+          <!-- ✍️ ② 動画確認のご連絡先 -->
           <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 0;">
             <h3 style="font-size: 15.5px; font-weight: 800; color: #1e293b; margin: 0 0 12px; display: flex; align-items: center; gap: 6px;">
-              <span>③</span> 動画確認のご連絡先
+              <span>②</span> 動画確認のご連絡先
             </h3>
             <div class="form-group">
               <label class="form-label">ご担当者名 <span style="color:var(--danger);">*</span></label>
@@ -617,13 +617,8 @@
         <!-- 🟧 動画制作内容・使用画像の登録エリア（任意） -->
         <div style="background: #fff7ed; border: 2.5px solid #ea580c; border-radius: 14px; padding: 18px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(234, 88, 12, 0.08);">
           <!-- 動画制作内容・使用画像の登録案内 -->
-          <div style="background: #ffffff; border: 1.5px solid #fdba74; border-radius: 10px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <p style="margin: 0; font-size: 13.5px; font-weight: 800; color: #9a3412; line-height: 1.6; flex: 1 1 240px;">
-              動画制作内容、動画の使用画像を登録する方は、動画内容登録をクリックして、登録してください。
-            </p>
-            <button type="button" id="btn-open-video-custom" class="btn btn-secondary btn-sm" onclick="const cb=document.getElementById('spot-video-omakase'); const box=document.getElementById('video-plan-custom-box'); if(!box) return; const willOpen=(box.style.display==='none' || box.hidden); box.style.display=willOpen?'block':'none'; box.hidden=!willOpen; if(cb) cb.checked=!willOpen; this.textContent=willOpen?'▲ 動画内容登録を閉じる':'動画内容登録'; if(willOpen) box.scrollIntoView({behavior:'smooth', block:'start'});" style="background: #ea580c; color: #fff; border: none; font-weight: 800; padding: 10px 18px; border-radius: 8px; cursor: pointer; white-space: nowrap;">
-              動画内容登録
-            </button>
+          <div style="display: none;" aria-hidden="true">
+            <button type="button" id="btn-open-video-custom" style="display:none;">動画内容登録</button>
           </div>
 
             <div id="video-plan-custom-box" hidden style="display: none; margin-top: 18px;">
@@ -936,8 +931,8 @@
           </button>
         </div>
 
-        <!-- 非表示保持（不要な長文LP案内を非表示） -->
-        <section id="goen-lp-teaser-section" style="display: none;" aria-hidden="true">
+        <!-- 💡 参加企業・店舗として通常導入したい場合のLP案内 ＆ パネル来店メカニズム -->
+        <section id="goen-lp-teaser-section" style="background: linear-gradient(135deg, #fffafb 0%, #fff0f3 100%); border: 2px solid #f3b1bd; border-radius: 14px; padding: 24px 22px; margin: 30px 0 10px 0; box-shadow: 0 6px 20px rgba(176,27,76,0.09); scroll-margin-top: 20px;">
           
           <!-- ヘッダー：疑問を惹きつけるアイキャッチ -->
           <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
