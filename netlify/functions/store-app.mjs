@@ -1045,7 +1045,39 @@ export default async (request, context) => {
         return /^https?:\/\//i.test(s) ? s : "";
       };
 
-      if (section === "app") {
+      if (section === "unified") {
+        const d = body?.data || {};
+        const desc = cleanStr(d.description, 1000);
+        const addr = cleanStr(d.address, 300);
+        const hrs = cleanStr(d.hours, 200);
+        const closed = cleanStr(d.closedDays, 200);
+        const phone = cleanStr(d.phone, 60);
+        const acc = cleanStr(d.access, 300);
+        const gmap = cleanUrl(d.googleMapUrl);
+        const sns = cleanUrl(d.snsUrl);
+        const heroTitle = cleanStr(d.heroTitle, 140);
+        nextCfg.tagline = cleanStr(d.tagline || heroTitle.replace(/\s+/g, " "), 160);
+        nextCfg.description = desc;
+        nextCfg.storeInfo.address = addr;
+        nextCfg.storeInfo.hours = hrs;
+        nextCfg.storeInfo.closedDays = closed;
+        nextCfg.storeInfo.phone = phone;
+        nextCfg.storeInfo.access = acc;
+        nextCfg.links.googleMapUrl = gmap;
+        nextCfg.links.snsUrl = sns;
+        nextCfg.hpPage = {
+          heroTitle,
+          heroLead: desc,
+          hours: hrs,
+          closedDays: closed,
+          phone,
+          address: addr,
+          access: acc,
+          googleMapUrl: gmap,
+          snsUrl: sns,
+          updatedAt: new Date().toISOString()
+        };
+      } else if (section === "app") {
         const d = body?.data || {};
         nextCfg.tagline = cleanStr(d.tagline, 160);
         nextCfg.description = cleanStr(d.description, 1000);

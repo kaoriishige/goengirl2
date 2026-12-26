@@ -578,24 +578,21 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, 
       if (btn) btn.click();
       await new Promise((r) => setTimeout(r, 140));
     }
-    const appSub = document.querySelector('.pcm-subtab-btn[data-subtab="app"]');
-    const hpSub = document.querySelector('.pcm-subtab-btn[data-subtab="hp"]');
-    if (appSub) { appSub.click(); await new Promise((r) => setTimeout(r, 100)); }
-    const appPostEl = document.getElementById("pcm-app-post-text");
-    let appPostEditable = false;
-    if (appPostEl) { appPostEl.value = "テスト"; appPostEditable = appPostEl.value === "テスト" && !appPostEl.disabled; appPostEl.value = ""; }
-    const hasAppForm = Boolean(document.getElementById("pcm-app-page-form")) && Boolean(document.getElementById("pcm-app-preview-frame")) && appPostEditable;
-    if (hpSub) { hpSub.click(); await new Promise((r) => setTimeout(r, 100)); }
-    const hpPostEl = document.getElementById("pcm-hp-post-text");
-    let hpPostEditable = false;
-    if (hpPostEl) { hpPostEl.value = "テスト"; hpPostEditable = hpPostEl.value === "テスト" && !hpPostEl.disabled; hpPostEl.value = ""; }
-    const hasHpForm = Boolean(document.getElementById("pcm-hp-page-form")) && Boolean(document.getElementById("pcm-hp-preview-frame")) && hpPostEditable;
+    const pageSub = document.querySelector('.pcm-subtab-btn[data-subtab="page"]');
+    if (pageSub) { pageSub.click(); await new Promise((r) => setTimeout(r, 120)); }
+    const postEl = document.getElementById("pcm-unified-post-text");
+    let postEditable = false;
+    if (postEl) { postEl.value = "テスト"; postEditable = postEl.value === "テスト" && !postEl.disabled; postEl.value = ""; }
+    const prevHpBtn = document.getElementById("pcm-preview-mode-hp");
+    const prevAppBtn = document.getElementById("pcm-preview-mode-app");
+    if (prevAppBtn) prevAppBtn.click();
+    if (prevHpBtn) prevHpBtn.click();
+    const hasUnifiedPage = Boolean(document.getElementById("pcm-unified-page-form")) && Boolean(document.getElementById("pcm-unified-preview-frame")) && Boolean(document.getElementById("pcm-hp-products-editor")) && postEditable;
     const aliveAfter = await new Promise((r) => requestAnimationFrame(() => r(true)));
-    return { aliveAfter, hasAppForm, hasHpForm };
+    return { aliveAfter, hasUnifiedPage };
   })()`, 5000);
   assert.equal(tabCheck.aliveAfter, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
-  assert.equal(tabCheck.hasAppForm, true, `${expectedName}: 縁musubiアプリページ情報管理フォーム・プレビューが表示されません`);
-  assert.equal(tabCheck.hasHpForm, true, `${expectedName}: 公式ホームページ情報管理フォーム・プレビューが表示されません`);
+  assert.equal(tabCheck.hasUnifiedPage, true, `${expectedName}: 統合ページ情報管理フォーム・プレビュー・おすすめ商品エディタが表示されません`);
   checkExceptions("全操作・全タブ巡回後");
 
   console.log(
