@@ -258,6 +258,24 @@
     $("hdr-store-name").textContent = s.name;
     $("hdr-store-sub").textContent = `${(s.storeInfo?.address || "").replace(/^栃木県/, "").slice(0, 14) || "ご縁ガール"}・${s.category || "提携店舗"}`;
 
+    const hdrLogo = $("hdr-logo-img");
+    if (hdrLogo) {
+      const isPaidInstallStore = /^C\d+$/i.test(STORE_ID);
+      if (isPaidInstallStore && s.characterImage) {
+        hdrLogo.onerror = () => { hdrLogo.src = "/store-app/img/app-icon.svg?v=20261226_goen_v1"; };
+        hdrLogo.src = s.characterImage;
+        hdrLogo.alt = `${s.name} キャラクター`;
+        hdrLogo.style.objectFit = "cover";
+        hdrLogo.style.objectPosition = "top center";
+        hdrLogo.style.background = "#ffffff";
+      } else {
+        hdrLogo.src = "/store-app/img/referral-logo.jpg?v=20261226_v1";
+        hdrLogo.alt = "紹介店ロゴ";
+        hdrLogo.style.objectFit = "contain";
+        hdrLogo.style.background = "#ffffff";
+      }
+    }
+
     $("home-hero-img").src = s.heroImage || "/store-app/img/hero-default.svg";
     const charImg = $("home-character-img");
     if (charImg) {

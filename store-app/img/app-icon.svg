@@ -1,14 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="縁musubi">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2e6b3e"/>
-      <stop offset="100%" stop-color="#1e4a2a"/>
+    <linearGradient id="goenBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ec4899"/>
+      <stop offset="55%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="210" r="110" fill="#fef3c7" opacity="0.16"/>
-  <path d="M256 125 C295 145, 315 185, 295 225 C270 215, 240 190, 256 125 Z" fill="#86efac"/>
-  <path d="M256 145 C215 165, 200 205, 222 242 C245 228, 265 200, 256 145 Z" fill="#4ade80"/>
-  <text x="256" y="345" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="84" fill="#ffffff" letter-spacing="4">のんのん屋</text>
-  <text x="256" y="405" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="30" fill="#bbf7d0">那須塩原・農産物直売所</text>
+  <rect width="512" height="512" rx="116" fill="url(#goenBg)"/>
+  <circle cx="256" cy="215" r="118" fill="#ffffff" opacity="0.18"/>
+  <circle cx="256" cy="215" r="88" fill="none" stroke="#ffffff" stroke-width="14" opacity="0.92"/>
+  <text x="256" y="252" text-anchor="middle" font-family="'Hiragino Sans','Yu Gothic','Meiryo',sans-serif" font-weight="900" font-size="112" fill="#ffffff">縁</text>
+  <text x="256" y="388" text-anchor="middle" font-family="'Hiragino Sans','Yu Gothic','Meiryo',sans-serif" font-weight="900" font-size="60" fill="#ffffff" letter-spacing="3">縁musubi</text>
+  <text x="256" y="436" text-anchor="middle" font-family="'Hiragino Sans','Yu Gothic','Meiryo',sans-serif" font-weight="700" font-size="24" fill="#fff1f2" letter-spacing="4">GOEN GIRL</text>
 </svg>
