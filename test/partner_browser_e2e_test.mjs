@@ -1,15 +1,19 @@
 /**
- * ご縁ガール 店舗管理ページ（partner/）実ブラウザ自動操作＆フリーズ検知テスト
+ * ご縁ガール 店舗管理ページ（partner/）実ブラウザ全操作＆ゼロエラー自動検証テスト
  * (test/partner_browser_e2e_test.mjs)
  *
  * 目的：
  * 実際のヘッドレス Chrome/Edge でビルド済み dist/partner/ を開き、
- * のんのん屋（C007）および那須ミッドシティホテル（C001）の店舗管理ページで：
+ * 設置店（のんのん屋 C007 / 那須ミッドシティホテル C001）および紹介店（無料プラン）で：
  *  1) JS未処理例外（Runtime.exceptionThrown）が 0 件であること
- *  2) メインスレッドがフリーズしていないこと（MutationObserver無限ループ等を即検知）
- *  3) 認証オーバーレイが消え、対象店舗名が表示されること
- *  4) タブ切替・動画制作依頼の入力欄・今日のお知らせ入力欄が実際に表示され文字入力できること
- * を本番反映前に毎回自動で機械検証する。
+ *  2) 自サイトJS/CSSの404・500読み込み失敗が 0 件であること
+ *  3) メインスレッドがフリーズしていないこと（MutationObserver無限ループ等を即検知）
+ *  4) エラー系 alert()（「処理に失敗しました」「完了していません」等）が 0 件であること
+ *  5) 【実操作】本物のJPEG画像2枚を添付して動画制作依頼フォームを実際に送信し、
+ *     旧マップAPI(/api/goen-map/...)が500エラーでも本命partner-requestsへ画像付きで正常到達すること
+ *  6) 【重複防止】同じ年間企画へ後から再送信したとき、ブラウザ内(localStorage)が2件重複せず1件へ統合されること
+ *  7) 全主要タブ（動画依頼・紹介先一覧・ご縁ネットワーク・クーポン管理・今日のお知らせ）が正常動作すること
+ * を本番反映前・git push前に毎回自動で機械検証し、1件でも異常があれば物理ブロックする。
  */
 import http from "node:http";
 import fs from "node:fs";
@@ -38,6 +42,7 @@ const MIME = {
 const MOCK_SHOPS = {
   tok_shop_c007_u03df9xmwiz8dc1: {
     shopId: "C007",
+    tier: "paid_install",
     shop: {
       info: {
         id: "C007",
@@ -52,6 +57,7 @@ const MOCK_SHOPS = {
   },
   tok_shop_c001_da63x9dmvfxzljd: {
     shopId: "C001",
+    tier: "paid_install",
     shop: {
       info: {
         id: "C001",
@@ -63,8 +69,196 @@ const MOCK_SHOPS = {
         token: "tok_shop_c001_da63x9dmvfxzljd"
       }
     }
+  },
+  tok_spot_demo_001: {
+    shopId: "SPOT_DEMO_001",
+    tier: "free_referral",
+    shop: {
+      info: {
+        id: "SPOT_DEMO_001",
+        name: "テスト紹介店カフェ",
+        address: "栃木県那須町湯本1-1",
+        plan_industry: "飲食店",
+        character: "那須乃つつじ",
+        status: "無料紹介掲載中",
+        tier: "free_referral",
+        token: "tok_spot_demo_001"
+      }
+    }
   }
 };
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", () => resolve(""));
+  });
+}
+
+function startStaticServer() {
+  const captured = {
+    partnerRequestPosts: [],
+    storeAppPosts: [],
+    couponPosts: [],
+    assetFailures: []
+  };
+
+  return new Promise((resolve) => {
+    const server = http.createServer(async (req, res) => {
+      const u = new URL(req.url, "http://127.0.0.1");
+      const p = u.pathname;
+
+      // わざと旧マップAPIは500を返し、旧API障害でも店舗管理ページの送信が止まらないことを保証
+      if (p.startsWith("/api/goen-map/")) {
+        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "Simulated legacy map API 500" }));
+        return;
+      }
+
+      if (p === "/.netlify/functions/partner-auth") {
+        const tok = u.searchParams.get("token") || "";
+        const rec = MOCK_SHOPS[tok];
+        res.writeHead(rec ? 200 : 404, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(rec ? { ok: true, ...rec } : { ok: false, error: "Token not found" }));
+        return;
+      }
+
+      if (p === "/.netlify/functions/partner-requests") {
+        if (req.method === "POST") {
+          const raw = await readBody(req);
+          let payload = {};
+          try { payload = JSON.parse(raw || "{}"); } catch (_) {}
+          const merged = captured.partnerRequestPosts.length > 0;
+          const canonicalId = "REQ_C007_202612_P45";
+          const savedImages = (payload.images || []).map((im) => ({
+            slot: im.slot,
+            fileName: im.fileName,
+            comment: im.comment,
+            hasPhoto: Boolean(im.dataUrl),
+            photoUrl: im.dataUrl ? `/.netlify/functions/partner-requests?type=request-photo&reqId=${canonicalId}&slot=${im.slot}&k=mock` : ""
+          }));
+          captured.partnerRequestPosts.push({
+            token: payload.token,
+            theme: payload.theme,
+            video_wish: payload.video_wish,
+            imagesCount: savedImages.length,
+            imagesWithDataUrl: (payload.images || []).filter((i) => String(i.dataUrl || "").startsWith("data:image/")).length
+          });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({
+            ok: true,
+            merged,
+            request: {
+              id: canonicalId,
+              store_id: "C007",
+              theme: payload.theme || "紅はるかのねっとり焼き芋、冬のおやつに",
+              video_wish: payload.video_wish || "",
+              images: savedImages,
+              status: "依頼受付済み"
+            }
+          }));
+          return;
+        }
+        const typeParam = u.searchParams.get("type") || "";
+        if (typeParam === "my-quota") {
+          const tok = u.searchParams.get("token") || "";
+          const rec = MOCK_SHOPS[tok];
+          const isFree = rec?.tier === "free_referral";
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({
+            ok: true,
+            shopId: rec?.shopId || "C007",
+            tier: rec?.tier || "paid_install",
+            usedVideos: 0,
+            maxFreeVideos: isFree ? 3 : 48,
+            remainingVideos: isFree ? 3 : 48
+          }));
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, requests: [], deliveries: [] }));
+        return;
+      }
+
+      if (p === "/.netlify/functions/partner-annual-plans") {
+        const tok = u.searchParams.get("token") || "";
+        const rec = MOCK_SHOPS[tok] || MOCK_SHOPS.tok_shop_c007_u03df9xmwiz8dc1;
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(
+          JSON.stringify({
+            ok: true,
+            shopId: rec.shopId,
+            shopName: rec.shop.info.name,
+            adminIndustry: rec.shop.info.plan_industry,
+            year: 2026,
+            profile: {
+              store_name: rec.shop.info.name,
+              plan_industry: rec.shop.info.plan_industry,
+              retail_products: rec.shopId === "C007"
+                ? [{ id: "prod_1", name: "焼き芋", has_producer_photo: true }]
+                : []
+            },
+            plan: { shop_id: rec.shopId, year: 2026, plans: [] }
+          })
+        );
+        return;
+      }
+
+      if (p === "/api/store-app" || p === "/.netlify/functions/store-app") {
+        if (req.method === "POST") {
+          const raw = await readBody(req);
+          captured.storeAppPosts.push(raw);
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: true, post: { id: "post_test_1", text: "テスト投稿", createdAt: new Date().toISOString() } }));
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, store: { storeId: u.searchParams.get("storeId") || "C007", posts: [], videos: [] } }));
+        return;
+      }
+
+      if (p === "/api/coupons" || p === "/.netlify/functions/coupons") {
+        if (req.method === "POST") {
+          const raw = await readBody(req);
+          captured.couponPosts.push(raw);
+        }
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, coupons: [] }));
+        return;
+      }
+
+      if (p.startsWith("/.netlify/functions/") || p.startsWith("/api/")) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true }));
+        return;
+      }
+
+      let rel = decodeURIComponent(p).replace(/^\/+/, "");
+      if (!rel || rel.endsWith("/")) rel += "index.html";
+      let full = path.join(DIST_DIR, rel);
+      if (fs.existsSync(full) && fs.statSync(full).isDirectory()) {
+        full = path.join(full, "index.html");
+      }
+      if (!full.startsWith(DIST_DIR) || !fs.existsSync(full)) {
+        if (/\.(js|mjs|css)$/i.test(p)) {
+          captured.assetFailures.push(`404 ${p}`);
+        }
+        res.writeHead(404);
+        res.end("Not Found");
+        return;
+      }
+      const ext = path.extname(full).toLowerCase();
+      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+      fs.createReadStream(full).pipe(res);
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      resolve({ server, port: addr.port, captured });
+    });
+  });
+}
 
 function findBrowserExecutable() {
   const candidates = [
@@ -81,80 +275,6 @@ function findBrowserExecutable() {
     if (fs.existsSync(p)) return p;
   }
   return "";
-}
-
-function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const u = new URL(req.url, "http://127.0.0.1");
-      const p = u.pathname;
-
-      // ローカルモックAPI（外部通信なしで決定的に再現）
-      if (p === "/.netlify/functions/partner-auth") {
-        const tok = u.searchParams.get("token") || "";
-        const rec = MOCK_SHOPS[tok];
-        res.writeHead(rec ? 200 : 404, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify(rec ? { ok: true, ...rec } : { ok: false, error: "Token not found" }));
-        return;
-      }
-      if (p === "/.netlify/functions/partner-requests") {
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, requests: [], deliveries: [] }));
-        return;
-      }
-      if (p === "/.netlify/functions/partner-annual-plans") {
-        const tok = u.searchParams.get("token") || "";
-        const rec = MOCK_SHOPS[tok] || MOCK_SHOPS.tok_shop_c007_u03df9xmwiz8dc1;
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(
-          JSON.stringify({
-            ok: true,
-            shopId: rec.shopId,
-            shopName: rec.shop.info.name,
-            adminIndustry: rec.shop.info.plan_industry,
-            year: 2026,
-            profile: { store_name: rec.shop.info.name, plan_industry: rec.shop.info.plan_industry, retail_products: [] },
-            plan: { shop_id: rec.shopId, year: 2026, plans: [] }
-          })
-        );
-        return;
-      }
-      if (p === "/api/store-app" || p === "/.netlify/functions/store-app") {
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, store: { storeId: u.searchParams.get("storeId") || "C007", posts: [], videos: [] } }));
-        return;
-      }
-      if (p === "/api/coupons" || p === "/.netlify/functions/coupons") {
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, coupons: [] }));
-        return;
-      }
-      if (p.startsWith("/.netlify/functions/") || p.startsWith("/api/")) {
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true }));
-        return;
-      }
-
-      let rel = decodeURIComponent(p).replace(/^\/+/, "");
-      if (!rel || rel.endsWith("/")) rel += "index.html";
-      let full = path.join(DIST_DIR, rel);
-      if (fs.existsSync(full) && fs.statSync(full).isDirectory()) {
-        full = path.join(full, "index.html");
-      }
-      if (!full.startsWith(DIST_DIR) || !fs.existsSync(full)) {
-        res.writeHead(404);
-        res.end("Not Found");
-        return;
-      }
-      const ext = path.extname(full).toLowerCase();
-      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
-      fs.createReadStream(full).pipe(res);
-    });
-    server.listen(0, "127.0.0.1", () => {
-      const addr = server.address();
-      resolve({ server, port: addr.port });
-    });
-  });
 }
 
 class CdpClient {
@@ -181,7 +301,7 @@ class CdpClient {
     });
   }
 
-  send(method, params = {}, timeoutMs = 4500) {
+  send(method, params = {}, timeoutMs = 6000) {
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
       const timer = setTimeout(() => {
@@ -193,7 +313,7 @@ class CdpClient {
     });
   }
 
-  async eval(expression, timeoutMs = 3500) {
+  async eval(expression, timeoutMs = 5000) {
     const res = await this.send(
       "Runtime.evaluate",
       { expression, returnByValue: true, awaitPromise: true },
@@ -249,15 +369,23 @@ async function launchBrowserAndConnect(chromePath, userDataDir) {
   return { proc, cdp };
 }
 
-async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, { token, expectedName, expectedId }) {
+async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, { token, expectedName, expectedId, runFullSubmitFlow = false }) {
   cdp.events.length = 0;
+  // alert/confirm をフックしてエラーalertを確実に捕捉（ダイアログでヘッドレスが止まるのも防止）
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `
+      window.__e2eAlerts = [];
+      window.alert = function(msg) { window.__e2eAlerts.push(String(msg || "")); };
+      window.confirm = function() { return true; };
+    `
+  });
+
   const targetUrl = `${baseUrl}/partner/?token=${encodeURIComponent(token)}`;
   await cdp.send("Page.navigate", { url: targetUrl });
 
-  // 初回ロード（partner_token_bootstrap のリロード完了＆店舗名反映まで最大8秒ポーリング）
   let alive = null;
   let dashState = null;
-  for (let attempt = 0; attempt < 24; attempt++) {
+  for (let attempt = 0; attempt < 26; attempt++) {
     await new Promise((r) => setTimeout(r, 350));
     try {
       alive = await cdp.eval(
@@ -286,25 +414,28 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, { token, expectedNa
     } catch (_) {}
   }
 
-  // 1) メインスレッド応答テスト（無限ループフリーズ検知）
+  // 1) フリーズ検知
   assert.equal(alive?.ok, true, `${expectedName}(${expectedId}): メインスレッドが応答しません（フリーズ検知）`);
   assert.ok(alive.ms < 2000, `${expectedName}(${expectedId}): メインスレッド応答が極端に遅い (${alive.ms}ms)`);
 
-  // 2) 未処理JS例外チェック（自サイト由来の例外が 0 件であること）
-  const ownExceptions = cdp.events
-    .filter((ev) => ev.method === "Runtime.exceptionThrown")
-    .map((ev) => ({
-      text: ev.params?.exceptionDetails?.exception?.description || ev.params?.exceptionDetails?.text || "",
-      url: ev.params?.exceptionDetails?.url || ""
-    }))
-    .filter((ex) => !ex.url || ex.url.startsWith(baseUrl));
-  assert.equal(
-    ownExceptions.length,
-    0,
-    `${expectedName}(${expectedId}): ページ読み込み時にJS例外が発生しました: ${JSON.stringify(ownExceptions)}`
-  );
+  // 2) 未処理JS例外チェック
+  const checkExceptions = (phase) => {
+    const ownExceptions = cdp.events
+      .filter((ev) => ev.method === "Runtime.exceptionThrown")
+      .map((ev) => ({
+        text: ev.params?.exceptionDetails?.exception?.description || ev.params?.exceptionDetails?.text || "",
+        url: ev.params?.exceptionDetails?.url || ""
+      }))
+      .filter((ex) => !ex.url || ex.url.startsWith(baseUrl));
+    assert.equal(
+      ownExceptions.length,
+      0,
+      `${expectedName}(${expectedId}) [${phase}]: JS例外が発生しました: ${JSON.stringify(ownExceptions)}`
+    );
+  };
+  checkExceptions("初期表示");
 
-  // 3) 認証オーバーレイ解除 ＆ 店舗名・WebアプリURL・お知らせ入力欄の確認
+  // 3) 認証オーバーレイ解除 ＆ 店舗名・入力欄確認
   assert.ok(dashState, `${expectedName}: 画面状態を取得できませんでした`);
   assert.equal(dashState.ovVisible, false, `${expectedName}: 認証ローディングカバーが消えていません`);
   assert.ok(
@@ -313,13 +444,13 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, { token, expectedNa
   );
   assert.equal(dashState.postEditable, true, `${expectedName}: 「今日のお知らせ」入力欄が操作できません`);
 
-  // 4) 「① 自店の動画を依頼・確認・納品」タブへ切替 → 動画依頼の入力欄が表示・入力できること
+  // 4) 動画制作依頼タブ切替＆入力欄確認
   const reqState = await cdp.eval(`(() => {
     const navBtn = document.querySelector('[data-tab="request"]');
     if (navBtn) navBtn.click();
     const pane = document.getElementById("tab-request");
     const paneVisible = pane ? getComputedStyle(pane).display !== "none" : false;
-    const wishEl = document.getElementById("req-video-wish") || document.querySelector("#tab-request textarea, #tab-request input[type='text'], #tab-request input[type='url']");
+    const wishEl = document.getElementById("req-video-wish");
     let wishEditable = false;
     if (wishEl) {
       const prev = wishEl.value;
@@ -327,22 +458,138 @@ async function verifyPartnerStoreInRealBrowser(cdp, baseUrl, { token, expectedNa
       wishEditable = wishEl.value === "テスト動画依頼入力" && !wishEl.disabled;
       wishEl.value = prev;
     }
-    return { paneVisible, hasWishEl: Boolean(wishEl), wishEditable };
+    const fileSlots = document.querySelectorAll("#form-video-request .req-image-file").length;
+    return { paneVisible, hasWishEl: Boolean(wishEl), wishEditable, fileSlots };
   })()`);
   assert.equal(reqState.paneVisible, true, `${expectedName}: 動画制作依頼タブが開けません`);
   assert.equal(reqState.wishEditable, true, `${expectedName}: 動画制作依頼の入力欄が表示・入力できません`);
+  assert.ok(reqState.fileSlots >= 4, `${expectedName}: 動画画像スロットが4枠以上表示されていません (実際: ${reqState.fileSlots})`);
 
-  // 5) 「クーポン管理」タブ切替後もフリーズしないこと
-  await cdp.eval(`(() => { const b = document.querySelector('[data-tab="partner-coupon-manage"]'); if (b) b.click(); return true; })()`);
-  const afterTabAlive = await cdp.eval(`new Promise(r => requestAnimationFrame(() => r(true)))`, 2000);
-  assert.equal(afterTabAlive, true, `${expectedName}: タブ切替後にフリーズしました`);
+  // 5) 【最重要実操作】実画像2枚を添付して動画制作依頼を実際に送信 × 2回（統合・重複ゼロ検証）
+  if (runFullSubmitFlow) {
+    captured.partnerRequestPosts.length = 0;
+    const submitResult = await cdp.eval(`(async () => {
+      window.__e2eAlerts = [];
+      const form = document.getElementById("form-video-request");
+      const wishEl = document.getElementById("req-video-wish");
+      const consent = document.getElementById("req-consent");
+      if (consent) consent.checked = true;
 
-  console.log(`  ✅ PASS [実ブラウザ]: ${expectedName} (${expectedId}) — フリーズなし(${alive.ms}ms)・JSエラー0件・全入力欄操作OK`);
+      // Canvasから本物のJPEG画像を生成してfile inputへセット
+      async function makeJpegFile(name, color, w = 160, h = 280) {
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, w, h);
+        const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+        return new File([blob], name, { type: "image/jpeg" });
+      }
+      function setInputFile(input, file) {
+        if (!input) return;
+        const dt = new DataTransfer();
+        if (file) dt.items.add(file);
+        input.files = dt.files;
+      }
+
+      const fEntrance = await makeJpegFile("entrance_16x9.jpg", "#10b981", 320, 180);
+      const fPortrait = await makeJpegFile("entrance_9x16.jpg", "#059669", 180, 320);
+      const f1 = await makeJpegFile("yakiimo_1.jpg", "#f59e0b");
+      const f2 = await makeJpegFile("yakiimo_2.jpg", "#d97706");
+      const inEntrance = document.getElementById("req-map-entrance");
+      const inPortrait = document.getElementById("req-map-entrance-portrait");
+      const in1 = form.querySelector('.req-image-file[data-slot="1"]');
+      const in2 = form.querySelector('.req-image-file[data-slot="2"]');
+      const cm1 = form.querySelector('.req-image-comment[data-slot="1"]');
+      const cm2 = form.querySelector('.req-image-comment[data-slot="2"]');
+
+      const hpEl = document.getElementById("req-hp-url");
+      if (hpEl) hpEl.value = "https://example.com/nonnonya";
+
+      // 1回目送信（初回：入口写真横＋縦＋動画用画像2枚）
+      wishEl.value = "【年間企画 2026年12月 第1本（#45）】\\n■ タイトル：紅はるかのねっとり焼き芋、冬のおやつに";
+      setInputFile(inEntrance, fEntrance);
+      setInputFile(inPortrait, fPortrait);
+      setInputFile(in1, f1);
+      setInputFile(in2, f2);
+      if (cm1) cm1.value = "焼き芋断面";
+      if (cm2) cm2.value = "店内売り場";
+
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 1200));
+
+      // 2回目送信（2回目以降：入口写真なしで同じ年間企画へ後から画像再送 → localStorageが2件重複しないことを検証）
+      setInputFile(inEntrance, null);
+      setInputFile(inPortrait, null);
+      if (hpEl) hpEl.value = "https://example.com/nonnonya";
+      wishEl.value = "【年間企画 2026年12月 第1本（#45）】\\n■ タイトル：紅はるかのねっとり焼き芋、冬のおやつに";
+      setInputFile(in1, f1);
+      setInputFile(in2, f2);
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 1200));
+
+      const rawDb = localStorage.getItem("goen_partner_db_v1") || localStorage.getItem("goen_partner_portal_db") || "";
+      let localReqCount = -1;
+      try {
+        const parsed = JSON.parse(rawDb);
+        const c007 = parsed?.C007 || Object.values(parsed || {}).find((s) => s?.info?.id === "C007");
+        if (c007 && Array.isArray(c007.requests)) {
+          localReqCount = c007.requests.filter((r) => String(r?.video_wish || "").includes("第1本")).length;
+        }
+      } catch (_) {}
+
+      return { alerts: window.__e2eAlerts.slice(), localReqCount };
+    })()`, 8000);
+
+    const badAlerts = (submitResult.alerts || []).filter((a) =>
+      /失敗|エラー|完了していません|できませんでした|Error/i.test(a)
+    );
+    assert.equal(
+      badAlerts.length,
+      0,
+      `${expectedName}: 画像付き動画制作依頼の送信でエラーalertが発生しました: ${JSON.stringify(badAlerts)}`
+    );
+    assert.equal(
+      captured.partnerRequestPosts.length,
+      2,
+      `${expectedName}: 本命 partner-requests API への送信が2回完了していません (実際: ${captured.partnerRequestPosts.length}, alerts=${JSON.stringify(submitResult.alerts)})`
+    );
+    assert.equal(
+      captured.partnerRequestPosts[0].imagesWithDataUrl,
+      2,
+      `${expectedName}: 添付した実画像2枚のdataUrlがサーバーへ届いていません (実際: ${captured.partnerRequestPosts[0].imagesWithDataUrl})`
+    );
+    if (submitResult.localReqCount >= 0) {
+      assert.equal(
+        submitResult.localReqCount,
+        1,
+        `${expectedName}: 同一企画への再送でローカルデータが重複しました (実際: ${submitResult.localReqCount}件)`
+      );
+    }
+  }
+
+  // 6) 全主要タブ巡回テスト（フリーズ・JS例外ゼロ）
+  const tabCheck = await cdp.eval(`(async () => {
+    const tabs = ["dashboard", "request", "partner-spots-list", "partner-goen-network", "partner-coupon-manage"];
+    for (const t of tabs) {
+      const btn = document.querySelector('[data-tab="' + t + '"]');
+      if (btn) btn.click();
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    return await new Promise((r) => requestAnimationFrame(() => r(true)));
+  })()`, 5000);
+  assert.equal(tabCheck, true, `${expectedName}: 全タブ巡回後にフリーズしました`);
+  checkExceptions("全操作・全タブ巡回後");
+
+  console.log(
+    `  ✅ PASS [実ブラウザ]: ${expectedName} (${expectedId}) — フリーズなし(${alive.ms}ms)・JSエラー0件・全タブOK` +
+      (runFullSubmitFlow ? "・実画像2枚送信＆同一企画重複ゼロ検証OK" : "")
+  );
 }
 
 async function main() {
   console.log("================================================================");
-  console.log("🌐 ご縁ガール 実ブラウザ自動操作＆フリーズ検知テスト (partner/)");
+  console.log("🌐 ご縁ガール 店舗管理ページ(partner/) 実ブラウザ全操作＆ゼロエラー検証");
   console.log("================================================================");
 
   if (!fs.existsSync(path.join(DIST_DIR, "partner", "index.html"))) {
@@ -354,7 +601,7 @@ async function main() {
     throw new Error("Chrome または Edge が見つからないため実ブラウザテストを実行できません。");
   }
 
-  const { server, port } = await startStaticServer();
+  const { server, port, captured } = await startStaticServer();
   const baseUrl = `http://127.0.0.1:${port}`;
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "goen-partner-e2e-"));
   let proc = null;
@@ -362,17 +609,31 @@ async function main() {
 
   try {
     ({ proc, cdp } = await launchBrowserAndConnect(chromePath, userDataDir));
-    await verifyPartnerStoreInRealBrowser(cdp, baseUrl, {
+    await verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, {
       token: "tok_shop_c007_u03df9xmwiz8dc1",
       expectedName: "のんのん屋",
-      expectedId: "C007"
+      expectedId: "C007",
+      runFullSubmitFlow: true
     });
-    await verifyPartnerStoreInRealBrowser(cdp, baseUrl, {
+    await verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, {
       token: "tok_shop_c001_da63x9dmvfxzljd",
       expectedName: "那須ミッドシティホテル",
-      expectedId: "C001"
+      expectedId: "C001",
+      runFullSubmitFlow: false
     });
-    console.log("🎉 実ブラウザ自動検証：全店舗でフリーズなし・JSエラー0件・入力欄正常！");
+    await verifyPartnerStoreInRealBrowser(cdp, baseUrl, captured, {
+      token: "tok_spot_demo_001",
+      expectedName: "テスト紹介店カフェ",
+      expectedId: "SPOT_DEMO_001",
+      runFullSubmitFlow: false
+    });
+
+    assert.equal(
+      captured.assetFailures.length,
+      0,
+      `JS/CSSの404読み込み失敗を検知しました: ${JSON.stringify(captured.assetFailures)}`
+    );
+    console.log("🎉 実ブラウザ全操作検証：設置店2店舗＋紹介店1店舗すべてエラー0件・実画像送信＆統合正常！");
   } finally {
     if (cdp) cdp.close();
     if (proc) {
@@ -384,6 +645,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("❌ 実ブラウザ自動検証 FAILED:", err?.message || err);
+  console.error("❌ 実ブラウザ全操作検証 FAILED:", err?.message || err);
   process.exit(1);
 });

@@ -46,7 +46,17 @@ if (verify.status !== 0) {
   process.exit(verify.status || 1);
 }
 
-// 3. 店舗管理ページ（partner/）実ブラウザ自動操作＆フリーズ検知ガード
+// 3. 最新ソースを dist/ へビルドした上で店舗管理ページ（partner/）実ブラウザ全操作検証を実行
+const buildRes = spawnSync(process.execPath, [path.join(__dirname, "build_frontend.js")], {
+  cwd: ROOT,
+  stdio: "ignore"
+});
+
+if (buildRes.status !== 0) {
+  console.error("\n🚨 【git push 強制停止】フロントエンドビルドに失敗したためプッシュを中止しました。");
+  process.exit(buildRes.status || 1);
+}
+
 const browserCheck = spawnSync(
   process.execPath,
   [path.join(ROOT, "test", "partner_browser_e2e_test.mjs")],
