@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T07:50:05.998Z",
+  "updatedAt": "2026-12-26T07:57:47.178Z",
   "note": "Scoped lock update: spot,assets",
   "protectedDirs": [
     "spot",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 288,
+  "fileCount": 293,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -115,6 +115,11 @@
     "assets/production_characters/karino_milk_gray_suit_v1.png": "bc59570396e483b4ccddd6eb10e6cb4ce3a5473d33cc4911aae6498dcd3cbafc",
     "assets/production_characters/manifest.json": "2ac196b517c3af7da4043ae4c7e242ea7b37d788e4be0f623a26a8b113cd0977",
     "assets/production_characters/moo_chan_d_v1.png": "71bea79a3de636e33e3fd4d7f72764cb40423287a47b1f4b31d630d7dbff171f",
+    "assets/thumb-nasu-midcity-01.jpg": "8d92da0e3d968c7eb8c7913ba1ef76beec6e05bc5f2a07be985ccc7ae090d4cf",
+    "assets/thumb-nasu-rise-01.jpg": "413f48ddcedbdad975355aaca24d1fda7ead5f04dd223a61e3680168f2bbd05a",
+    "assets/thumb-nasuno-tsutsuji.jpg": "0d24e31ce0882ffafcf7ea31e0da02b7f6ebb7fc7d8cba6b4b0f03dbc2e7ca56",
+    "assets/thumb-nasuyama-01.jpg": "74412a5c8bd6168fe3427233fbc18c63c7493483e074d9604738d63288b0db83",
+    "assets/thumb-otawara-chika.jpg": "16c2d626c03dcfa4cadc4e34a11cc1b4f38e6fa4ac141f011278c264704ce94e",
     "assets/touch/chika-small.webp": "7448a019343f5ef2a8ba274e5ec96d8f5d0fe1799f61f7c4a31a2a42ee0abe72",
     "assets/touch/chika.webp": "12a9cf5fdd418c90d9e0df58b91ca364576f5547cac7e2edabb838413f0f5eac",
     "assets/touch/en-musubi-logo-transparent.png": "17687664ffa3464bae108c71dd556241636c2a70efdc4035a8cf372b572b1f74",
@@ -292,7 +297,7 @@
     "spot/img/supporter-nasuraiger.jpg": "62e3030aff6b479cedacb9cd8ceac9c685c3bc77ec60ba6564044359c1c02a0e",
     "spot/img/supporter-nasuyama-chiharu.jpg": "30683866336a30e9d4786cdff4d891815c64ed2707e1ec2ad82aefcb1dcf9026",
     "spot/img/supporter-nonnonya.jpg": "215f01d377b8f08f954731850e5c3e0fe07352b6663bc2a368718b97da747d2c",
-    "spot/index.html": "4e7674d6dcf71884a877fda858b4ad16dda26ffd2cc7ac452d438f609c9bc0f4",
+    "spot/index.html": "06d1eddbcfe789ccb21eca3b0b2a9bb9a6fbf6b94740e4b72910680b1286d8b0",
     "spot/js/spot_coupon_link.js": "ad35b02070b51ad375eafeab02a78c8af4ad2f16fd527081a104c46969475182",
     "spot/js/spot_supporters_carousel.js": "68fe482143aa86650335ee2e2f4279bdea27e39ca65fd8a3c6bd7ee8c12b1666",
     "spot/js/spot_url_lookup.js": "435449afee98a668fe1a6104da63bec19ee8f47e0f3afe8e6634d29ca08315b9",
