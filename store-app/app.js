@@ -638,7 +638,7 @@
         <p style="margin:0 0 18px;font-size:13.5px;color:#475569;line-height:1.7;">
           30秒の無料会員登録（ログイン）をすると、割引クーポン・現地チェックイン・100Pでご縁リアルカード交換がすぐにご利用いただけます。
         </p>
-        <a href="/member/" style="display:block;width:100%;box-sizing:border-box;padding:14px 18px;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(219,39,119,0.3);margin-bottom:10px;">
+        <a href="/touch/" style="display:block;width:100%;box-sizing:border-box;padding:14px 18px;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(219,39,119,0.3);margin-bottom:10px;">
           🌸 縁musubi無料会員登録・ログインへ進む
         </a>
         ${STORE_ID === "C007" ? `<a href="/shops/nonnonya/" style="display:inline-block;font-size:12.5px;color:#15803d;font-weight:700;text-decoration:underline;margin-top:4px;">のんのん屋 公式ホームページへ戻る</a>` : ""}
