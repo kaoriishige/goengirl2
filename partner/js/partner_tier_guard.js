@@ -382,10 +382,10 @@
             style="display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:999px;background:linear-gradient(135deg,#e11d48,#f59e0b);color:#ffffff;font-size:13px;font-weight:900;text-decoration:none;box-shadow:0 4px 12px rgba(225,29,72,0.25);">
             ✨ 有料登録（設置店プラン）の詳細を見る ↗
           </a>
-          <a href="tel:09010568611"
-            style="display:inline-flex;align-items:center;gap:5px;padding:10px 16px;border-radius:999px;background:#ffffff;border:1.5px solid #cbd5e1;color:#1e293b;font-size:12.5px;font-weight:800;text-decoration:none;">
-            📞 導入を相談する（090-1056-8611）
-          </a>
+          <button type="button" onclick="if(typeof switchTab==='function') switchTab('inquiry');"
+            style="display:inline-flex;align-items:center;gap:5px;padding:10px 16px;border-radius:999px;background:#ffffff;border:1.5px solid #cbd5e1;color:#1e293b;font-size:12.5px;font-weight:800;cursor:pointer;">
+            💬 運営へ問い合わせる
+          </button>
         </div>
       </div>
     `;
@@ -491,46 +491,24 @@
       if (firstActions && !firstActions.dataset.referralRendered) {
         firstActions.dataset.referralRendered = "1";
         firstActions.innerHTML = `
-          <div class="partner-first-actions-head">
-            <div><span class="partner-eyebrow">🌱 紹介店（無料プラン）</span><h2>やることは、この2つだけです</h2></div>
-          </div>
-          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px;">
-            <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #059669; background: #ecfdf5; text-align: left; padding: 18px 20px; cursor: pointer; border-radius: 12px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                <span style="background: #059669; color: #fff; font-size: 15px; font-weight: 800; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">①</span>
-                <span style="font-size: 11px; background: #059669; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">無料3本まで</span>
-              </div>
-              <strong style="color: #065f46; font-size: 16px; display: block; margin-bottom: 6px;">お店のPR動画を作る</strong>
-              <div style="font-size: 13px; color: #334155; line-height: 1.6;">
-                URLを入れてボタンを押すだけ。写真を4枚送ると動画が届きます。
-              </div>
+          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px;">
+            <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #059669; background: #ecfdf5; text-align: left; padding: 16px 18px; cursor: pointer; border-radius: 12px; display: flex; align-items: center; gap: 12px;">
+              <span style="background: #059669; color: #fff; font-size: 15px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; flex-shrink: 0;">①</span>
+              <strong style="color: #065f46; font-size: 15.5px;">自店の動画を依頼・確認・納品（無料3本）</strong>
             </button>
-            <button class="partner-action-card" onclick="switchTab('partner-coupon-manage')" style="border: 2px solid #d97706; background: #fffbeb; text-align: left; padding: 18px 20px; cursor: pointer; border-radius: 12px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                <span style="background: #d97706; color: #fff; font-size: 15px; font-weight: 800; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">④</span>
-                <span style="font-size: 11px; background: #d97706; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">無料</span>
-              </div>
-              <strong style="color: #92400e; font-size: 16px; display: block; margin-bottom: 6px;">クーポン・アプリ情報を編集</strong>
-              <div style="font-size: 13px; color: #334155; line-height: 1.6;">
-                割引クーポン（1種類）や、営業時間・今日のお知らせを登録できます。
-              </div>
+            <button class="partner-action-card" onclick="switchTab('partner-coupon-manage')" style="border: 2px solid #d97706; background: #fffbeb; text-align: left; padding: 16px 18px; cursor: pointer; border-radius: 12px; display: flex; align-items: center; gap: 12px;">
+              <span style="background: #d97706; color: #fff; font-size: 15px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; flex-shrink: 0;">④</span>
+              <strong style="color: #92400e; font-size: 15.5px;">割引クーポン・アプリ情報管理</strong>
             </button>
           </div>
         `;
       }
 
-      // 2-b. 「動画運用ルール（毎月4本…）」を紹介店専用ご利用ガイドへ差替
+      // 2-b. 紹介店では余計なガイド説明枠は非表示
       const ruleTitle = document.getElementById("monthly-rule-title");
       const ruleSection = ruleTitle ? ruleTitle.closest("section") : null;
-      if (ruleSection && !ruleSection.dataset.referralRendered) {
-        ruleSection.dataset.referralRendered = "1";
-        ruleSection.innerHTML = `
-          <strong style="font-size: 14px; color: #065f46;" id="monthly-rule-title">🌱 無料で使えること</strong>
-          <ul style="margin: 6px 0 0; padding-left: 20px; font-size: 13px;">
-            <li><strong>PR動画3本</strong>（写真を4枚送るだけ）</li>
-            <li><strong>縁musubiアプリの店舗ページ更新</strong> ＆ <strong>割引クーポン1種類</strong></li>
-          </ul>
-        `;
+      if (ruleSection) {
+        ruleSection.style.display = "none";
       }
 
       // 2-c. KPIグリッドを紹介店専用3カード（無料動画枠3本 / クーポン1種類 / 運営への問い合わせ）へ差替
@@ -564,33 +542,18 @@
         supplyCard.style.display = "none";
       }
 
-      // 2-e. 「🚀 今月やるべきこと（年間48本・今月分4本）」カードを紹介店専用2ステップへ差替
+      // 2-e. 「クイックメニュー」を紹介店専用ボタンのみへ差替（説明文なし）
       const grid2 = dashTab.querySelector(".grid-2");
       const todoCard = grid2 ? grid2.firstElementChild : null;
-      if (todoCard && !todoCard.dataset.referralRendered && todoCard.textContent?.includes("年間48本")) {
+      if (todoCard && !todoCard.dataset.referralRendered) {
         todoCard.dataset.referralRendered = "1";
         todoCard.innerHTML = `
           <div class="card-header">
-            <h3 class="card-title"><span class="icon">🚀</span> はじめにやること（紹介店・かんたん2ステップ）</h3>
+            <h3 class="card-title"><span class="icon">🚀</span> クイックメニュー</h3>
           </div>
-          <ol style="padding-left: 20px; font-size: 13px; line-height: 1.8; color: var(--text-main);">
-            <li style="margin-bottom: 14px;">
-              <strong style="color: #059669;">【ステップ①】自店のPR動画制作を依頼する（無料枠3本まで）</strong><br>
-              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.6;">
-                ・<strong>URL確認 ＆ 選ばれる理由AI：</strong>自店URLから5つの切り口をAI自動作成。<br>
-                ・<strong>動画制作を依頼：</strong>伝えたい内容と縦型（9:16）写真4枚を送るだけ。
-              </div>
-            </li>
-            <li>
-              <strong style="color: #b45309;">【ステップ②】縁musubiアプリ情報 ＆ 割引クーポン（1種類）を登録</strong><br>
-              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.6;">
-                ・営業時間・見どころやおすすめ写真・リアルタイム案内・割引クーポン1種類をいつでも更新できます。
-              </div>
-            </li>
-          </ol>
-          <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn btn-primary btn-sm" onclick="switchTab('request')">① 自店のPR動画を依頼する</button>
-            <button class="btn btn-secondary btn-sm" onclick="switchTab('partner-coupon-manage')">④ クーポン・アプリ情報管理へ</button>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button class="btn btn-primary btn-sm" onclick="switchTab('request')">① 自店の動画を依頼・確認・納品（無料3本）</button>
+            <button class="btn btn-secondary btn-sm" onclick="switchTab('partner-coupon-manage')">④ 割引クーポン・アプリ情報管理</button>
           </div>
         `;
       }

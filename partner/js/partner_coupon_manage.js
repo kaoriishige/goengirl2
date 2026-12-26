@@ -526,15 +526,15 @@
             <div style="display:inline-block;background:#15803d;color:#fff;font-size:11.5px;font-weight:900;padding:4px 12px;border-radius:999px;margin-bottom:10px;">
               🌐 設置店様向け 公式ホームページ制作のご案内
             </div>
-            <h3 style="margin:0 0 10px;font-size:18px;color:#0f172a;">ご希望があれば、公式ホームページを制作いたします</h3>
-            <p style="margin:0 0 14px;font-size:13px;color:#334155;line-height:1.7;">
-              現在、貴店の公式ホームページはまだ作成されていません。<br>
-              <strong>ご希望があれば、AI検索対応の公式ホームページを制作し、縁musubiアプリと連携いたします。</strong><br>
-              制作をご希望の際は、メニューの「運営への問い合わせ」またはお電話（090-1056-8611）よりお気軽にご連絡ください。
-            </p>
-            <button type="button" onclick="document.getElementById('pcm-preview-mode-app')?.click()" class="btn btn-primary btn-sm" style="background:#0284c7;border:none;font-weight:800;padding:9px 18px;">
-              📱 縁musubiアプリ画面を見る
-            </button>
+            <h3 style="margin:0 0 10px;font-size:18px;color:#0f172a;">ご希望があれば、公式ホームページを制作します</h3>
+            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
+              <button type="button" onclick="if(typeof switchTab==='function') switchTab('inquiry');" class="btn btn-primary btn-sm" style="background:#15803d;border:none;font-weight:800;padding:9px 18px;">
+                💬 運営への問い合わせから申し込む
+              </button>
+              <button type="button" onclick="document.getElementById('pcm-preview-mode-app')?.click()" class="btn btn-secondary btn-sm" style="font-weight:800;padding:9px 18px;">
+                📱 縁musubiアプリ画面を見る
+              </button>
+            </div>
           </div>
         `;
       }
@@ -1100,9 +1100,9 @@
         hpRow.dataset.hpOnRequestSet = "1";
         hpRow.style.cssText = "background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:10px 12px;margin-bottom:12px;";
         hpRow.innerHTML = `
-          <div style="font-size:12px;font-weight:900;color:#166534;margin-bottom:2px;">🌐 公式ホームページ制作（ご希望の設置店様向け）</div>
-          <div style="font-size:11.5px;color:#334155;line-height:1.6;">
-            ご希望があれば、<strong>AI検索対応の公式ホームページを制作</strong>し、縁musubiアプリと連携いたします（制作をご希望の際は運営事務局までご連絡ください）。
+          <div style="font-size:12px;font-weight:800;color:#166534;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span>🌐 ご希望があれば公式ホームページを制作します</span>
+            <button type="button" onclick="if(typeof switchTab==='function') switchTab('inquiry');" class="btn btn-secondary btn-sm" style="padding:4px 10px;font-size:11.5px;">💬 問い合わせ</button>
           </div>
         `;
       }

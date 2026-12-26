@@ -65,10 +65,10 @@
       // 公式ホームページ未制作の設置店：URLは表示せず「ご希望があれば公式ホームページを制作します」と案内
       if (urlRow) urlRow.style.display = "none";
       if (shortWrap) shortWrap.style.display = "none";
-      if (titleEl) titleEl.textContent = "公式ホームページ制作（ご希望の方）";
-      if (badgeEl) badgeEl.textContent = "ご希望受付中";
+      if (titleEl) titleEl.textContent = "公式ホームページ制作";
+      if (badgeEl) badgeEl.textContent = "ご希望時制作";
       if (descEl) {
-        descEl.innerHTML = "ご希望があれば公式ホームページも制作します。運営事務局（090-1056-8611）までご連絡ください。";
+        descEl.innerHTML = `ご希望があれば公式ホームページを制作します。 <button type="button" onclick="if(typeof switchTab==='function') switchTab('inquiry');" style="margin-left:6px;padding:3px 10px;border-radius:6px;border:1px solid #15803d;background:#fff;color:#15803d;font-size:11.5px;font-weight:800;cursor:pointer;">💬 問い合わせフォームへ</button>`;
       }
     }
   }

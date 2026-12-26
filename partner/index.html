@@ -270,40 +270,21 @@
         </div>
 
         <section class="partner-first-actions" aria-label="まず行う操作">
-          <div class="partner-first-actions-head">
-            <div><span class="partner-eyebrow">はじめての方はここから</span><h2>やることは、この2つだけです</h2></div>
-          </div>
-          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px;">
-            <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #0284c7; background: #f0f9ff; text-align: left; padding: 18px 20px; cursor: pointer; border-radius: 12px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                <span style="background: #0284c7; color: #fff; font-size: 15px; font-weight: 800; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">①</span>
-                <span style="font-size: 11px; background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">毎月4本</span>
-              </div>
-              <strong style="color: #0369a1; font-size: 16px; display: block; margin-bottom: 6px;">お店の動画を作る・受け取る</strong>
-              <div style="font-size: 13px; color: #334155; line-height: 1.6;">
-                写真を4枚送るだけ。完成した動画もここで確認できます。
-              </div>
+          <div class="partner-action-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px;">
+            <button class="partner-action-card" onclick="switchTab('request')" style="border: 2px solid #0284c7; background: #f0f9ff; text-align: left; padding: 16px 18px; cursor: pointer; border-radius: 12px; display: flex; align-items: center; gap: 12px;">
+              <span style="background: #0284c7; color: #fff; font-size: 15px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; flex-shrink: 0;">①</span>
+              <strong style="color: #0369a1; font-size: 15.5px;">自店の動画を依頼・確認・納品</strong>
             </button>
 
-            <button class="partner-action-card" onclick="switchTab('partner-goen-network')" style="border: 2px solid #4338ca; background: #f5f3ff; text-align: left; padding: 18px 20px; cursor: pointer; border-radius: 12px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                <span style="background: #4338ca; color: #fff; font-size: 15px; font-weight: 800; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;">②</span>
-                <span style="font-size: 11px; background: #4338ca; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700;">相互紹介</span>
-              </div>
-              <strong style="color: #3730a3; font-size: 16px; display: block; margin-bottom: 6px;">近隣のお店へご案内を送る</strong>
-              <div style="font-size: 13px; color: #334155; line-height: 1.6;">
-                案内URLをコピーして送るだけで、お互いのお店を紹介し合えます。
-              </div>
+            <button class="partner-action-card" onclick="switchTab('partner-goen-network')" style="border: 2px solid #4338ca; background: #f5f3ff; text-align: left; padding: 16px 18px; cursor: pointer; border-radius: 12px; display: flex; align-items: center; gap: 12px;">
+              <span style="background: #4338ca; color: #fff; font-size: 15px; font-weight: 800; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; flex-shrink: 0;">②</span>
+              <strong style="color: #3730a3; font-size: 15.5px;">紹介先企業・店舗へのご案内・登録</strong>
             </button>
           </div>
         </section>
 
-        <section class="alert-box alert-info" style="margin: 0 0 20px; font-size: 13.5px; line-height: 1.7;">
-          <strong style="font-size: 14.5px; color: #0369a1;" id="monthly-rule-title">📌 動画制作かんたんガイド</strong>
-          <ul style="margin: 6px 0 0; padding-left: 20px;">
-            <li><strong>毎月4本お届け：</strong>自店PRや近隣紹介のショート動画を毎月4本制作します（自店のみ4本でもOK）。</li>
-            <li><strong>進め方：</strong>上の「① お店の動画を作る」から台本を選び、写真を4枚送るだけです。</li>
-          </ul>
+        <section class="alert-box alert-info" style="display: none;" aria-hidden="true">
+          <strong id="monthly-rule-title"></strong>
         </section>
 
         <!-- KPI グリッド -->
@@ -421,15 +402,12 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title"><span class="icon">🚀</span> かんたん手順</h3>
+              <h3 class="card-title"><span class="icon">🚀</span> クイックメニュー</h3>
             </div>
-            <ol style="padding-left: 20px; font-size: 13px; line-height: 1.9; color: var(--text-main);">
-              <li style="margin-bottom: 8px;"><strong>① 動画を作る：</strong>台本を選んで写真を4枚送るだけ（毎月4本）</li>
-              <li><strong>② 近隣店へ案内：</strong>案内URLをコピーして送るだけ</li>
-            </ol>
-            <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
-              <button class="btn btn-primary btn-sm" onclick="switchTab('request')">① 動画を作る・確認する</button>
-              <button class="btn btn-secondary btn-sm" onclick="switchTab('partner-goen-network')">② 近隣店へ案内する</button>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <button class="btn btn-primary btn-sm" onclick="switchTab('request')">① 自店の動画を依頼・確認・納品</button>
+              <button class="btn btn-secondary btn-sm" onclick="switchTab('partner-goen-network')">② 紹介先企業・店舗へのご案内・登録</button>
+              <button class="btn btn-secondary btn-sm" onclick="switchTab('partner-coupon-manage')">④ 割引クーポン・アプリ情報管理</button>
             </div>
           </div>
 
@@ -643,10 +621,8 @@
           <div class="card" style="margin-bottom: 0; border: 1.5px solid #bae6fd; box-shadow: none;">
             <div class="card-header" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-bottom: 2px solid #bae6fd;">
               <div>
-                <h2 class="card-title" style="color: #0369a1; font-size: 18px;"><span class="icon">📸</span> 写真を4枚送って動画を依頼する</h2>
-                <p class="card-subtitle" style="color: #0c4a6e;">作りたい動画を選び、縦写真を4枚入れて「依頼する」を押すだけです。</p>
+                <h2 class="card-title" style="color: #0369a1; font-size: 18px;"><span class="icon">📸</span> 素材登録・制作依頼</h2>
               </div>
-              <span class="badge" style="background: #0284c7; color: #fff; font-size: 12px; padding: 4px 10px;">写真を入れるだけ</span>
             </div>
 
             <div style="margin: 12px 16px 10px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 9px 12px; font-size: 12.5px; color: #166534; font-weight: 700;">
@@ -1126,11 +1102,11 @@
   <script src="js/partner_spots_list.js?v=20261102_durable_media"></script>
   <script src="js/partner_token_bootstrap.js?v=20261117_fix_v3"></script>
   <script src="partner.js?v=20261214_reqphotos"></script>
-  <script src="js/partner_coupon_manage.js?v=20261226_simple_v1"></script>
+  <script src="js/partner_coupon_manage.js?v=20261226_simple_v2"></script>
   <script src="js/modules/retail_annual_plan.js?v=20261218_producer_photo"></script>
-  <script src="js/partner_annual_plan.js?v=20261226_simple_v1"></script>
-  <script src="js/partner_webapp_url.js?v=20261226_simple_v1"></script>
-  <script src="js/partner_tier_guard.js?v=20261226_simple_v1"></script>
+  <script src="js/partner_annual_plan.js?v=20261226_simple_v2"></script>
+  <script src="js/partner_webapp_url.js?v=20261226_simple_v2"></script>
+  <script src="js/partner_tier_guard.js?v=20261226_simple_v2"></script>
   <script>
   (function purgeObsoletePartnerSpots() {
     try {
