@@ -2625,7 +2625,7 @@ window.copyReferralSpotInviteUrl = async function(spotId, copyMode = "message") 
     const copyText =
       copyMode === "url"
         ? inviteUrl
-        : `【ご縁ガール 紹介店（無料プラン）専用管理ページのご案内】\n${spot.name} 様\n\nいつもお世話になっております。ご縁ガール運営事務局です。\n貴店専用の管理ページURLを発行いたしました（無料プラン：動画制作3本まで・割引クーポン1種類）。\n\n▼ 紹介店専用 管理ページURL\n${inviteUrl}\n\n※上記URLを開くだけでログインできます（パスワード不要）。`;
+        : `${spot.name} 様\n\nご縁ガールへのご登録ありがとうございます。\n下記の貴店専用 管理ページよりお手続きください。\n\n【貴店専用 管理ページURL】\n${inviteUrl}\n\n※このURLはブックマークしてご利用ください。\n\nまた、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。\n\nよろしくお願いいたします。\n----------------------------------------\nご縁ガール運営事務局\nEmail: goengirl.ipc@gmail.com\n----------------------------------------`;
     await navigator.clipboard.writeText(copyText);
     alert(
       (copyMode === "url"
