@@ -472,7 +472,7 @@
   }
 
   function getAppPageUrl(storeId) {
-    return `/store-app/?store=${encodeURIComponent(storeId || "C007")}&preview=partner`;
+    return `/goen-map/store.html?id=${encodeURIComponent(storeId || "C007")}&preview=partner`;
   }
 
   function switchSubMode(tab, mode) {

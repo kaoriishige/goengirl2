@@ -484,7 +484,60 @@ async function start() {
     );
     belowCheckin.append(videos);
 
-    // 5-2. 店舗の情報（動画の下・ポータル形式の基本情報テーブル）
+    // 5-2. 今日のお知らせ（店舗管理ページからのリアルタイム投稿）
+    const livePosts = Array.isArray(appStoreData.posts) ? appStoreData.posts : [];
+    if (livePosts.length) {
+      const newsSec = el("section", undefined, { class: "goen-portal-info-section" });
+      newsSec.append(el("h2", "📢 最新のニュース・今日のお知らせ"));
+      for (const p of livePosts.slice(0, 5)) {
+        const card = el("article", undefined, {
+          style: "padding:12px;margin-bottom:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;",
+        });
+        const dt = p.createdAt ? new Date(p.createdAt).toLocaleDateString("ja-JP") : (p.date || "");
+        if (dt) card.append(el("div", `📅 ${dt}`, { style: "font-size:11.5px;color:#64748b;margin-bottom:6px;font-weight:700;" }));
+        const pImg = p.photoDataUrl || p.imageUrl || "";
+        if (pImg) {
+          const imgEl = image(pImg, "お知らせ写真");
+          if (imgEl) {
+            imgEl.style.cssText = "width:100%;max-height:240px;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block;";
+            card.append(imgEl);
+          }
+        }
+        card.append(el("p", p.text || p.body || "", { style: "margin:0;font-size:13.5px;color:#1e293b;line-height:1.65;white-space:pre-wrap;" }));
+        newsSec.append(card);
+      }
+      belowCheckin.append(newsSec);
+    }
+
+    // 5-3. ピックアップ・おすすめ（店舗管理ページ登録の商品・見どころ）
+    const liveHighlights = Array.isArray(appStoreData.highlights) ? appStoreData.highlights : [];
+    if (liveHighlights.length) {
+      const hlSec = el("section", undefined, { class: "goen-portal-info-section" });
+      hlSec.append(el("h2", "✨ ピックアップ・おすすめ"));
+      for (const h of liveHighlights) {
+        const card = el("article", undefined, {
+          style: "padding:12px;margin-bottom:10px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;",
+        });
+        const hImg = h.photoDataUrl || h.imageUrl || "";
+        if (hImg) {
+          const imgEl = image(hImg, h.title || "おすすめ写真");
+          if (imgEl) {
+            imgEl.style.cssText = "width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block;";
+            card.append(imgEl);
+          }
+        }
+        const headRow = el("div", undefined, { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;" });
+        headRow.append(el("strong", h.title || "", { style: "font-size:14.5px;color:#14532d;" }));
+        if (h.badge) headRow.append(el("span", h.badge, { class: "goen-portal-kodawari-tag" }));
+        card.append(headRow);
+        if (h.summary) card.append(el("p", h.summary, { style: "margin:6px 0 0;font-size:13px;color:#334155;line-height:1.6;white-space:pre-wrap;" }));
+        if (h.producer) card.append(el("div", `📌 ${h.producer}`, { style: "margin-top:6px;font-size:12px;font-weight:700;color:#166534;" }));
+        hlSec.append(card);
+      }
+      belowCheckin.append(hlSec);
+    }
+
+    // 5-4. 店舗の情報（動画の下・ポータル形式の基本情報テーブル）
     const infoSec = el("section", undefined, { class: "goen-portal-info-section" });
     infoSec.append(el("h2", "📋 基本情報"));
 
