@@ -878,12 +878,7 @@
           if (!postId || !confirm("このリアルタイムお知らせを削除しますか？")) return;
           btn.disabled = true;
           try {
-            const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
-            const res = await fetch("/.netlify/functions/store-app", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "delete_post", storeId: ctx.storeId, partnerToken, postId })
-            });
+            const res = await postStoreAppJson({ action: "delete_post", postId }, ctx);
             const out = await res.json().catch(() => ({}));
             if (!res.ok || !out.ok) throw new Error(out.error || "削除に失敗しました。");
             renderRealtimePosts(tab, ctx, out.posts || []);
@@ -895,6 +890,31 @@
           }
         };
       });
+    });
+  }
+
+  function resolveStoreAppToken(ctx) {
+    const urlTok = new URLSearchParams(location.search).get("token") || "";
+    const storeLocalTok = (typeof window !== "undefined" && window.partnerStore?.data?.[ctx?.storeId]?.info?.token) || "";
+    const lsTok = localStorage.getItem("goen_partner_auth_token_v1") || "";
+    return String(ctx?.token || urlTok || storeLocalTok || lsTok || "").trim();
+  }
+
+  async function postStoreAppJson(payload, ctx) {
+    const headers = { "Content-Type": "application/json" };
+    try {
+      const authUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth?.()?.currentUser;
+      if (authUser && typeof authUser.getIdToken === "function") {
+        const idToken = await authUser.getIdToken().catch(() => "");
+        if (idToken) headers.Authorization = "Bearer " + idToken;
+      }
+    } catch (_) {}
+    const partnerToken = resolveStoreAppToken(ctx);
+    return fetch("/.netlify/functions/store-app", {
+      method: "POST",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({ ...payload, storeId: ctx.storeId, partnerToken })
     });
   }
 
@@ -915,12 +935,7 @@
       try {
         const file = photoEl?.files?.[0] || null;
         const photoDataUrl = file ? await compressRealtimePhoto(file) : "";
-        const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
-        const res = await fetch("/.netlify/functions/store-app", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "create_post", storeId: ctx.storeId, partnerToken, text, photoDataUrl })
-        });
+        const res = await postStoreAppJson({ action: "create_post", text, photoDataUrl }, ctx);
         const out = await res.json().catch(() => ({}));
         if (!res.ok || !out.ok) throw new Error(out.error || "投稿に失敗しました。");
         textEl.value = "";
@@ -1078,18 +1093,11 @@
         saveBtn.disabled = true;
         if (statusEl) { statusEl.style.color = "#475569"; statusEl.textContent = "保存中…"; }
         try {
-          const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
-          const res = await fetch("/.netlify/functions/store-app", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "save_page_settings",
-              storeId: ctx.storeId,
-              partnerToken,
-              section: "hp_products",
-              products: hpProductsDraft
-            })
-          });
+          const res = await postStoreAppJson({
+            action: "save_page_settings",
+            section: "hp_products",
+            products: hpProductsDraft
+          }, ctx);
           const out = await res.json().catch(() => ({}));
           if (!res.ok || !out.ok) throw new Error(out.error || "保存に失敗しました。");
           if (statusEl) { statusEl.style.color = "#15803d"; statusEl.textContent = (currentIndustryCopy || INDUSTRY_COPY_MAP["その他"]).highlightsSavedMsg; }
@@ -1197,41 +1205,63 @@
 
     const uniForm = tab.querySelector("#pcm-unified-page-form");
     if (uniForm) {
+      const draftKey = `goen_pcm_page_draft_${ctx.storeId}`;
+      const fieldIds = [
+        ["kana", "#pcm-uni-kana"],
+        ["heroTitle", "#pcm-uni-hero-title"],
+        ["description", "#pcm-uni-desc"],
+        ["hours", "#pcm-uni-hours"],
+        ["closedDays", "#pcm-uni-closed"],
+        ["phone", "#pcm-uni-phone"],
+        ["address", "#pcm-uni-address"],
+        ["access", "#pcm-uni-access"],
+        ["parking", "#pcm-uni-parking"],
+        ["smoking", "#pcm-uni-smoking"],
+        ["creditCards", "#pcm-uni-credit"],
+        ["eMoney", "#pcm-uni-emoney"],
+        ["kodawari", "#pcm-uni-kodawari"],
+        ["officialUrl", "#pcm-uni-official-url"],
+        ["snsUrl", "#pcm-uni-sns-url"],
+        ["googleMapUrl", "#pcm-uni-map-url"]
+      ];
+      const collectFormData = () => {
+        const obj = {};
+        for (const [k, sel] of fieldIds) {
+          obj[k] = tab.querySelector(sel)?.value || "";
+        }
+        return obj;
+      };
+      // 未保存の下書きがあれば復元
+      try {
+        const rawDraft = localStorage.getItem(draftKey);
+        if (rawDraft) {
+          const d = JSON.parse(rawDraft);
+          if (d && typeof d === "object") {
+            for (const [k, sel] of fieldIds) {
+              if (typeof d[k] === "string" && d[k].trim()) {
+                const el = tab.querySelector(sel);
+                if (el) el.value = d[k];
+              }
+            }
+          }
+        }
+      } catch (_) {}
+      uniForm.addEventListener("input", () => {
+        try { localStorage.setItem(draftKey, JSON.stringify(collectFormData())); } catch (_) {}
+      });
+
       uniForm.onsubmit = async (e) => {
         e.preventDefault();
         if (uniStatus) { uniStatus.style.color = "#475569"; uniStatus.textContent = "保存中…"; }
         try {
-          const partnerToken = ctx.token || localStorage.getItem("goen_partner_auth_token_v1") || "";
-          const saveRes = await fetch("/.netlify/functions/store-app", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "save_page_settings",
-              storeId: ctx.storeId,
-              partnerToken,
-              section: "unified",
-              data: {
-                kana: tab.querySelector("#pcm-uni-kana")?.value || "",
-                heroTitle: tab.querySelector("#pcm-uni-hero-title")?.value || "",
-                description: tab.querySelector("#pcm-uni-desc")?.value || "",
-                hours: tab.querySelector("#pcm-uni-hours")?.value || "",
-                closedDays: tab.querySelector("#pcm-uni-closed")?.value || "",
-                phone: tab.querySelector("#pcm-uni-phone")?.value || "",
-                address: tab.querySelector("#pcm-uni-address")?.value || "",
-                access: tab.querySelector("#pcm-uni-access")?.value || "",
-                parking: tab.querySelector("#pcm-uni-parking")?.value || "",
-                smoking: tab.querySelector("#pcm-uni-smoking")?.value || "",
-                creditCards: tab.querySelector("#pcm-uni-credit")?.value || "",
-                eMoney: tab.querySelector("#pcm-uni-emoney")?.value || "",
-                kodawari: tab.querySelector("#pcm-uni-kodawari")?.value || "",
-                officialUrl: tab.querySelector("#pcm-uni-official-url")?.value || "",
-                snsUrl: tab.querySelector("#pcm-uni-sns-url")?.value || "",
-                googleMapUrl: tab.querySelector("#pcm-uni-map-url")?.value || ""
-              }
-            })
-          });
+          const saveRes = await postStoreAppJson({
+            action: "save_page_settings",
+            section: "unified",
+            data: collectFormData()
+          }, ctx);
           const out = await saveRes.json().catch(() => ({}));
           if (!saveRes.ok || !out.ok) throw new Error(out.error || "保存に失敗しました。");
+          try { localStorage.removeItem(draftKey); } catch (_) {}
           if (uniStatus) { uniStatus.style.color = "#15803d"; uniStatus.textContent = "✅ 保存しました！公式HP＆縁musubiアプリの両方へ即反映しています。"; }
           loadUnifiedPreview(tab, ctx.storeId, activePreviewTarget);
         } catch (err) {

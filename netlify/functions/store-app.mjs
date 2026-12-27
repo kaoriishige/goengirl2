@@ -565,7 +565,8 @@ function buildDefaultStoreData(storeId) {
 
 const SEEDED_PARTNER_TOKENS = {
   "tok_shop_c001_da63x9dmvfxzljd": { shopId: "C001", shopName: "那須ミッドシティホテル" },
-  "tok_shop_c007_u03df9xmwiz8dc1": { shopId: "C007", shopName: "のんのん屋" }
+  "tok_shop_c007_u03df9xmwiz8dc1": { shopId: "C007", shopName: "のんのん屋" },
+  "tok_shop_c007_cxv7w3gmwzzxibk": { shopId: "C007", shopName: "のんのん屋" }
 };
 
 function getPartnerTokenStore(request, context) {
