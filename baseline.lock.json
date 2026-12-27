@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T06:50:01.772Z",
-  "note": "Scoped lock update: assets,member",
+  "updatedAt": "2026-12-27T07:15:59.905Z",
+  "note": "Scoped lock update: member",
   "protectedDirs": [
     "spot",
     "lp",
@@ -206,7 +206,7 @@
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
     "lp/index.html": "3f3ba404cf20804bd969188e03d1b16beb86112a229eb42bb47055c4ba721ebd",
     "member/app.css": "5f819db6146b36257143c39f25c8ea217501f2513ff37c7e87a488850370693c",
-    "member/app.mjs": "bb3e08d6a4a12c3d966db71e2d8b6103ff532075f12a951449a117d58756cfcf",
+    "member/app.mjs": "369bee5a940b7a10966b632cccb3cb6f63c5721e34b002c54dea6ee20c8e2d65",
     "member/goen-card.mjs": "d2ae4a847e194d1959237796f39b41b99c1e94f5ef30a1a616140d59a858a3a9",
     "member/goen-photo.mjs": "6d47dfc549cc13586ec921389882d2b29124ae592fe7eaad76b062c170dd0639",
     "member/goen-prefectures.mjs": "62ca5f4282bb56bd78fac143979a3d9140e00a101b286f348513d1ffe0570dd4",
@@ -216,7 +216,7 @@
     "member/img/goen-card-watermark.png": "79314ea2a2147ea824279d254a28c9d59b20e7f12597e543b25c8248db1f865e",
     "member/img/main-otawara-chika.png": "f8b0c9b64d4450203f31a4d7917d1b375c422f07726dbc7f7d3f63aa0a711353",
     "member/index.backup.html": "9383691bd4d5329ba1dcb25798007c425fb1577d38c4441e604f66887b5af588",
-    "member/index.html": "b5691d25c9686346c4ef1c4bb9ac20deff1d3e1fb7807ff2d88873078557b57f",
+    "member/index.html": "8d0e9fd9cb17b0d9cf501e15e499b37c5816f6b128aa6ce64a3838afc0c63efa",
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",

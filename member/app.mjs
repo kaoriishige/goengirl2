@@ -154,7 +154,10 @@ function renderState(){
   $("#home-user").textContent="";
   $("#home-user").hidden=true;
  }
- $("#home-usage").textContent=state?`今日のトーク 残り${state.talk.remaining}/${state.talk.limit}回 ｜ ご縁占い 5種類（各1日1回）` : "無料：トーク1日5回・ご縁占い5種類（各1日1回）";
+ if($("#home-usage")){
+  $("#home-usage").textContent="";
+  $("#home-usage").hidden=true;
+ }
  $("#talk-counter").textContent=state?`本日残り ${state.talk.remaining} / ${state.talk.limit} 回`:"無料：1日5回まで";
  $("#talk-availability").textContent=config.talkEnabled?"1回の送信につき1回分です。返信失敗時は回数を戻します。":"トークはAPI接続準備中です。接続後に会話できるようになります。";
  $("#profile-name").textContent=state?.profile?.nickname||currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
