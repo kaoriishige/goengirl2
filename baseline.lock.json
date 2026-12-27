@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T07:48:28.510Z",
-  "note": "Scoped lock update: assets",
+  "updatedAt": "2026-12-27T07:57:32.828Z",
+  "note": "Scoped lock update: netlify/functions,partner",
   "protectedDirs": [
     "spot",
     "lp",
@@ -271,7 +271,7 @@
     "netlify/functions/sns-strategy.mjs": "40528dfb7356e6c175032c772a70fa70e61fdcbbc74fa76f24ba2f3b7c8de700",
     "netlify/functions/spot-confirmation-email.mjs": "87ad43844ae5eaf8cf213dae21779892b1d2dd61551dcfe75598f8bff1cd0565",
     "netlify/functions/spot-url-lookup.mjs": "9eaf26c8c4badc1a0c466f273c6ed3eb096b3b64e3c77ef7de440c34424f28b7",
-    "netlify/functions/store-app.mjs": "84c2d2c804f144b152cfcc969483d36f44c02c4ab38a7c85a4bbb4d38b1ebf84",
+    "netlify/functions/store-app.mjs": "d905c833b303e518b4dcbbded045933c293df20ae61e9f4deb887531b41cf2c3",
     "netlify/functions/store-route.mjs": "80e932edade97a2ea10236cfb9138f2172f43fd47e230b74bd8750249c7f4d40",
     "netlify/functions/store-wallpaper.mjs": "c021b0fbcaec868fda9bb2a1c2c0263334825da547d2024bccff1be608b400db",
     "netlify/functions/studio-media-extract.mjs": "bcf3ce15382dfd013ef45c85cfa6e2667a322de58b4e080e11da39d05edca84f",
@@ -281,7 +281,7 @@
     "partner/js/industry_proposal_engine.js": "ab9e5e828b790d2f5aa2e2328350a4ff40002a9d8b5adfca859c1103ddf744eb",
     "partner/js/modules/retail_annual_plan.js": "7d75fb42870848f6d0f3fc467923f580006f0ddd6379c4d39fc459616b2dd036",
     "partner/js/partner_annual_plan.js": "901608c40c7e4686357145df88f9b99a2600fcac8abf20701fe14159eb304d32",
-    "partner/js/partner_coupon_manage.js": "0bd832481514cbde0073e83097aea62ac06e7518affad59560292a485580c5a6",
+    "partner/js/partner_coupon_manage.js": "f49d662057b86688a78d884f9b43b1023a2a61a4fa5a414df352a6bf93e6f339",
     "partner/js/partner_goen_network.js": "625acb7f4ef0d0bb087cd890599d67ada6045dc3e1a6d53a500807a21e2123c3",
     "partner/js/partner_monthly_video.js": "6bf460dc14e5100dcfd553b58ac4999e00f3a4e21114f9377c461f4fa7b2e6c6",
     "partner/js/partner_self_network_listing.js": "a5a26090a99b022039c3cce6cf4d86f55f0f4e8818cd6e2c89735664091b1b81",

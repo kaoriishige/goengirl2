@@ -890,6 +890,14 @@ async function loadStoreConfig(store, storeId, request, context) {
   const videos = liveVideos;
   const savedTagline = String(saved?.tagline || "").trim();
   const hpPage = saved?.hpPage && typeof saved.hpPage === "object" ? saved.hpPage : {};
+  const isInstallStore = /^C\d+$/i.test(storeId);
+  const resolvedCharacterImage = !isInstallStore
+    ? ""
+    : storeId === "C001"
+      ? "/assets/karino-milk-midcity.png"
+      : storeId === "C007"
+        ? "/store-app/img/char-nonnonya.png"
+        : (base.characterImage || `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`);
 
   return {
     ...base,
@@ -900,6 +908,7 @@ async function loadStoreConfig(store, storeId, request, context) {
     hpPage,
     highlights,
     heroImage: entrancePhoto || base.heroImage,
+    characterImage: resolvedCharacterImage,
     links: {
       officialUrl,
       googleMapUrl:
@@ -908,11 +917,17 @@ async function loadStoreConfig(store, storeId, request, context) {
       snsUrl
     },
     storeInfo: {
+      kana: cleanInfoField(savedInfo.kana) || cleanInfoField(base.kana),
       address: resolvedAddress,
       hours: resolvedHours,
       closedDays: resolvedClosedDays,
       phone: resolvedPhone,
       access: resolvedAccess,
+      parking: cleanInfoField(savedInfo.parking),
+      creditCards: cleanInfoField(savedInfo.creditCards),
+      eMoney: cleanInfoField(savedInfo.eMoney),
+      smoking: cleanInfoField(savedInfo.smoking),
+      kodawari: cleanInfoField(savedInfo.kodawari),
       instagramAccount: annualProfile?.instagram_collab_account || "",
       mapUrl: googleMapUrl
     },
@@ -1054,31 +1069,52 @@ export default async (request, context) => {
       if (section === "unified") {
         const d = body?.data || {};
         const desc = cleanStr(d.description, 1000);
+        const kana = cleanStr(d.kana, 120);
         const addr = cleanStr(d.address, 300);
         const hrs = cleanStr(d.hours, 200);
         const closed = cleanStr(d.closedDays, 200);
         const phone = cleanStr(d.phone, 60);
         const acc = cleanStr(d.access, 300);
+        const parking = cleanStr(d.parking, 160);
+        const creditCards = cleanStr(d.creditCards, 160);
+        const eMoney = cleanStr(d.eMoney, 160);
+        const smoking = cleanStr(d.smoking, 160);
+        const kodawari = cleanStr(d.kodawari, 300);
+        const official = cleanUrl(d.officialUrl);
         const gmap = cleanUrl(d.googleMapUrl);
         const sns = cleanUrl(d.snsUrl);
         const heroTitle = cleanStr(d.heroTitle, 140);
         nextCfg.tagline = cleanStr(d.tagline || heroTitle.replace(/\s+/g, " "), 160);
         nextCfg.description = desc;
+        nextCfg.storeInfo.kana = kana;
         nextCfg.storeInfo.address = addr;
         nextCfg.storeInfo.hours = hrs;
         nextCfg.storeInfo.closedDays = closed;
         nextCfg.storeInfo.phone = phone;
         nextCfg.storeInfo.access = acc;
+        nextCfg.storeInfo.parking = parking;
+        nextCfg.storeInfo.creditCards = creditCards;
+        nextCfg.storeInfo.eMoney = eMoney;
+        nextCfg.storeInfo.smoking = smoking;
+        nextCfg.storeInfo.kodawari = kodawari;
+        if (d.officialUrl !== undefined) nextCfg.links.officialUrl = official;
         nextCfg.links.googleMapUrl = gmap;
         nextCfg.links.snsUrl = sns;
         nextCfg.hpPage = {
           heroTitle,
           heroLead: desc,
+          kana,
           hours: hrs,
           closedDays: closed,
           phone,
           address: addr,
           access: acc,
+          parking,
+          creditCards,
+          eMoney,
+          smoking,
+          kodawari,
+          officialUrl: official,
           googleMapUrl: gmap,
           snsUrl: sns,
           updatedAt: new Date().toISOString()

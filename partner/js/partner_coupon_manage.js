@@ -684,6 +684,10 @@
               <form id="pcm-unified-page-form">
                 <div id="pcm-basic-info-title" style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">🏪 店舗の基本情報（共通・1回保存で両方へ反映）</div>
                 <div style="margin-bottom:10px;">
+                  <label for="pcm-uni-kana" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">店舗名フリガナ</label>
+                  <input id="pcm-uni-kana" class="form-input" maxlength="120" placeholder="例：ノンノンヤ">
+                </div>
+                <div style="margin-bottom:10px;">
                   <label for="pcm-uni-hero-title" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">トップ見出し・キャッチコピー（改行で2行に分かれます）</label>
                   <textarea id="pcm-uni-hero-title" class="form-input" rows="2" maxlength="140" placeholder="例：那須塩原の旬を、&#10;農家さんの笑顔そのままに。"></textarea>
                 </div>
@@ -712,12 +716,40 @@
                   </div>
                 </div>
                 <div style="margin-bottom:10px;">
-                  <label for="pcm-uni-access" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">アクセス・駐車場案内</label>
-                  <input id="pcm-uni-access" class="form-input" maxlength="300" placeholder="例：JR那須塩原駅から車で5分・駐車場あり">
+                  <label for="pcm-uni-access" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">アクセス</label>
+                  <input id="pcm-uni-access" class="form-input" maxlength="300" placeholder="例：JR那須塩原駅から車で5分">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <label for="pcm-uni-parking" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">駐車場</label>
+                    <input id="pcm-uni-parking" class="form-input" maxlength="160" placeholder="例：あり（無料10台）">
+                  </div>
+                  <div>
+                    <label for="pcm-uni-smoking" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">禁煙・喫煙</label>
+                    <input id="pcm-uni-smoking" class="form-input" maxlength="160" placeholder="例：全席禁煙">
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <label for="pcm-uni-credit" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">クレジットカード</label>
+                    <input id="pcm-uni-credit" class="form-input" maxlength="160" placeholder="例：VISA / Master / JCB">
+                  </div>
+                  <div>
+                    <label for="pcm-uni-emoney" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">電子マネー・その他</label>
+                    <input id="pcm-uni-emoney" class="form-input" maxlength="160" placeholder="例：PayPay / 交通系IC">
+                  </div>
+                </div>
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-uni-kodawari" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">こだわり（読点「、」区切りでタグ表示）</label>
+                  <input id="pcm-uni-kodawari" class="form-input" maxlength="300" placeholder="例：地元食材、完熟いちご、駐車場有り、カード利用可">
+                </div>
+                <div style="margin-bottom:10px;">
+                  <label for="pcm-uni-official-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">ホームページ URL</label>
+                  <input id="pcm-uni-official-url" class="form-input" type="url" maxlength="600" placeholder="https://...">
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
                   <div>
-                    <label for="pcm-uni-sns-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">公式SNS URL（Instagram等）</label>
+                    <label for="pcm-uni-sns-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">Instagram / 公式SNS URL</label>
                     <input id="pcm-uni-sns-url" class="form-input" type="url" maxlength="600" placeholder="https://www.instagram.com/...">
                   </div>
                   <div>
@@ -1128,13 +1160,20 @@
       applyIndustryCopyToTab(tab, ctx.industry || st.category || "", ctx.storeName || st.name || "", ctx);
 
       const setVal = (sel, v) => { const el = tab.querySelector(sel); if (el) el.value = String(v || ""); };
+      setVal("#pcm-uni-kana", hp.kana || info.kana || "");
       setVal("#pcm-uni-hero-title", hp.heroTitle || st.tagline || (ctx.storeId.toUpperCase() === "C007" ? "那須塩原の旬を、\n農家さんの笑顔そのままに。" : ""));
       setVal("#pcm-uni-desc", hp.heroLead || st.description || "");
       setVal("#pcm-uni-hours", hp.hours || info.hours || "");
       setVal("#pcm-uni-closed", hp.closedDays || info.closedDays || "");
       setVal("#pcm-uni-phone", hp.phone || info.phone || "");
       setVal("#pcm-uni-address", hp.address || info.address || ctx.address || "");
-      setVal("#pcm-uni-access", hp.access || info.access || (ctx.storeId.toUpperCase() === "C007" ? "JR那須塩原駅から車で5分・駐車場あり" : ""));
+      setVal("#pcm-uni-access", hp.access || info.access || (ctx.storeId.toUpperCase() === "C007" ? "JR那須塩原駅から車で5分" : ""));
+      setVal("#pcm-uni-parking", hp.parking || info.parking || (ctx.storeId.toUpperCase() === "C007" ? "あり" : ""));
+      setVal("#pcm-uni-smoking", hp.smoking || info.smoking || "");
+      setVal("#pcm-uni-credit", hp.creditCards || info.creditCards || "");
+      setVal("#pcm-uni-emoney", hp.eMoney || info.eMoney || "");
+      setVal("#pcm-uni-kodawari", hp.kodawari || info.kodawari || "");
+      setVal("#pcm-uni-official-url", hp.officialUrl || links.officialUrl || "");
       setVal("#pcm-uni-sns-url", hp.snsUrl || links.snsUrl || "");
       setVal("#pcm-uni-map-url", hp.googleMapUrl || links.googleMapUrl || info.mapUrl || "");
       renderRealtimePosts(tab, ctx, st.posts || []);
@@ -1172,6 +1211,7 @@
               partnerToken,
               section: "unified",
               data: {
+                kana: tab.querySelector("#pcm-uni-kana")?.value || "",
                 heroTitle: tab.querySelector("#pcm-uni-hero-title")?.value || "",
                 description: tab.querySelector("#pcm-uni-desc")?.value || "",
                 hours: tab.querySelector("#pcm-uni-hours")?.value || "",
@@ -1179,6 +1219,12 @@
                 phone: tab.querySelector("#pcm-uni-phone")?.value || "",
                 address: tab.querySelector("#pcm-uni-address")?.value || "",
                 access: tab.querySelector("#pcm-uni-access")?.value || "",
+                parking: tab.querySelector("#pcm-uni-parking")?.value || "",
+                smoking: tab.querySelector("#pcm-uni-smoking")?.value || "",
+                creditCards: tab.querySelector("#pcm-uni-credit")?.value || "",
+                eMoney: tab.querySelector("#pcm-uni-emoney")?.value || "",
+                kodawari: tab.querySelector("#pcm-uni-kodawari")?.value || "",
+                officialUrl: tab.querySelector("#pcm-uni-official-url")?.value || "",
                 snsUrl: tab.querySelector("#pcm-uni-sns-url")?.value || "",
                 googleMapUrl: tab.querySelector("#pcm-uni-map-url")?.value || ""
               }

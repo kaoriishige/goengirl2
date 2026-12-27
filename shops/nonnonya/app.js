@@ -98,6 +98,42 @@
       const el = document.getElementById("info-closed");
       if (el) el.textContent = finalClosed;
     }
+    const finalKana = hp.kana || info.kana;
+    if (finalKana) {
+      const el = document.getElementById("info-kana");
+      if (el) el.textContent = finalKana;
+    }
+    const finalParking = hp.parking || info.parking;
+    if (finalParking) {
+      const el = document.getElementById("info-parking");
+      if (el) el.textContent = finalParking;
+    }
+    const finalSmoking = hp.smoking || info.smoking;
+    if (finalSmoking) {
+      const row = document.getElementById("info-smoking-row");
+      const el = document.getElementById("info-smoking");
+      if (row && el) { row.hidden = false; el.textContent = finalSmoking; }
+    }
+    const finalCredit = hp.creditCards || info.creditCards;
+    if (finalCredit) {
+      const row = document.getElementById("info-credit-row");
+      const el = document.getElementById("info-credit");
+      if (row && el) { row.hidden = false; el.textContent = finalCredit; }
+    }
+    const finalEmoney = hp.eMoney || info.eMoney;
+    if (finalEmoney) {
+      const row = document.getElementById("info-emoney-row");
+      const el = document.getElementById("info-emoney");
+      if (row && el) { row.hidden = false; el.textContent = finalEmoney; }
+    }
+    const finalKodawari = hp.kodawari || info.kodawari;
+    if (finalKodawari) {
+      const el = document.getElementById("info-kodawari");
+      const tags = String(finalKodawari).split(/[、,／\/\n]+/).map((x) => x.trim()).filter(Boolean);
+      if (el && tags.length) {
+        el.innerHTML = tags.map((t) => `<span class="kodawari-tag">${esc(t)}</span>`).join("");
+      }
+    }
     const finalMapUrl = hp.googleMapUrl || store.links?.googleMapUrl || info.mapUrl;
     if (finalMapUrl) {
       const mapBtn = document.getElementById("hp-map-btn");

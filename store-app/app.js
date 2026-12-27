@@ -330,14 +330,19 @@
         heroMedia.classList.remove("is-referral-store");
         heroSide.hidden = false;
         if (charImg) {
-          if (s.characterImage) {
-            charImg.alt = `${s.name} キャラクター`;
-            charImg.onerror = () => { charImg.hidden = true; };
-            charImg.onload = () => { charImg.hidden = false; };
-            charImg.src = s.characterImage;
-          } else {
-            charImg.hidden = true;
-          }
+          const charSrc = s.characterImage || (STORE_ID === "C001" ? "/assets/karino-milk-midcity.png" : STORE_ID === "C007" ? "/store-app/img/char-nonnonya.png" : `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(STORE_ID)}`);
+          charImg.alt = `${s.name} キャラクター`;
+          charImg.hidden = false;
+          charImg.onerror = () => {
+            if (!charImg.dataset.fallbackTried) {
+              charImg.dataset.fallbackTried = "1";
+              charImg.src = "/assets/karino-milk-midcity.png";
+            } else {
+              charImg.hidden = true;
+            }
+          };
+          charImg.onload = () => { charImg.hidden = false; };
+          charImg.src = charSrc;
         }
         renderStampCircle(0);
       } else {
@@ -431,6 +436,10 @@
     // 基本情報（ポータル形式2列テーブル：トップページ＆縁musubiタブ両方へ表示）
     const info = s.storeInfo || {};
     const telClean = String(info.phone || "").replace(/[^0-9+]/g, "");
+    const kodawariTags = String(info.kodawari || "")
+      .split(/[、,／\/\n]+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
     const rows = [
       ["名称", esc(s.name)],
       info.kana ? ["フリガナ", esc(info.kana)] : null,
@@ -440,10 +449,13 @@
       info.phone ? ["電話番号", telClean ? `<a href="tel:${esc(telClean)}" style="color:#15803d;font-weight:800;text-decoration:none;">${esc(info.phone)} ↗</a>` : esc(info.phone)] : null,
       info.hours ? ["営業時間", esc(info.hours)] : null,
       info.closedDays ? ["定休日", esc(info.closedDays)] : null,
+      info.smoking ? ["禁煙・喫煙", esc(info.smoking)] : null,
+      info.creditCards ? ["クレジットカード", esc(info.creditCards)] : null,
+      info.eMoney ? ["電子マネー・その他", esc(info.eMoney)] : null,
       info.parking ? ["駐車場", esc(info.parking)] : (info.access && info.access.includes("駐車場") ? ["駐車場", "あり"] : null),
-      info.payment ? ["決済方法", esc(info.payment)] : null,
       links.officialUrl ? ["ホームページ", `<a href="${esc(links.officialUrl)}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:800;text-decoration:underline;">${esc(links.officialUrl)} ↗</a>`] : null,
-      links.snsUrl ? ["Instagram / SNS", `<a href="${esc(links.snsUrl)}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:800;text-decoration:underline;">${esc(info.instagramAccount || "公式SNSを見る")} ↗</a>`] : (info.instagramAccount ? ["Instagramアカウント", esc(info.instagramAccount)] : null)
+      links.snsUrl ? ["Instagram / SNS", `<a href="${esc(links.snsUrl)}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:800;text-decoration:underline;">${esc(info.instagramAccount || "公式SNSを見る")} ↗</a>`] : (info.instagramAccount ? ["Instagramアカウント", esc(info.instagramAccount)] : null),
+      kodawariTags.length ? ["こだわり", kodawariTags.map((t) => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:999px;background:#eef7f0;color:#1f5132;border:1px solid #bbf7d0;font-size:11.5px;font-weight:800;">${esc(t)}</span>`).join("")] : null
     ].filter(Boolean);
 
     const storeInfoHtml = `
