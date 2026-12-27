@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T06:20:19.134Z",
+  "updatedAt": "2026-12-27T06:27:10.849Z",
   "note": "Scoped lock update: netlify/functions,admin",
   "protectedDirs": [
     "spot",
@@ -27,7 +27,7 @@
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
     "admin/admin.css": "36df0742a797266f8c6fe7ba8e7f7485b208baf97f557c3468038fc31d1113c9",
-    "admin/admin.js": "8054b0ac350ee3aae100ed42c3784089dd2d9ce71f188cc27cfb68505c21bc7a",
+    "admin/admin.js": "5b9fd1ad1911331fae1ef10e9fd97d8942ebd6fdb7fef046cb98927a49628f6f",
     "admin/company_panel_reference.mjs": "6a25a3549cc1c4abd762302dc04627718639305b152ac2fd6189384523c950e9",
     "admin/index.backup.html": "3105927bbd923025a9ad8fda1d1dd32b69aa1db956f59abf41be9a1db4c9060b",
     "admin/index.html": "384a79d46f1f42daf0c042de187d7a29f7ecf9320c7779cc0249c3e829b39466",
@@ -266,7 +266,7 @@
     "netlify/functions/partner-requests.mjs": "b816ca41d7598aebbc15ec6cd567dccde00fdcc78864eab88c926c628cc3bf94",
     "netlify/functions/random-background.js": "11f52e6895ff3763801945e6e916fca2b85812cd6826c515b599b779895abdef",
     "netlify/functions/sns-strategy.mjs": "40528dfb7356e6c175032c772a70fa70e61fdcbbc74fa76f24ba2f3b7c8de700",
-    "netlify/functions/spot-confirmation-email.mjs": "4a787f75826dc3dd751b9f8418b8f13f7c72bb806e1ca955a6d4d02e62589c63",
+    "netlify/functions/spot-confirmation-email.mjs": "87ad43844ae5eaf8cf213dae21779892b1d2dd61551dcfe75598f8bff1cd0565",
     "netlify/functions/spot-url-lookup.mjs": "9eaf26c8c4badc1a0c466f273c6ed3eb096b3b64e3c77ef7de440c34424f28b7",
     "netlify/functions/store-app.mjs": "84c2d2c804f144b152cfcc969483d36f44c02c4ab38a7c85a4bbb4d38b1ebf84",
     "netlify/functions/store-route.mjs": "80e932edade97a2ea10236cfb9138f2172f43fd47e230b74bd8750249c7f4d40",

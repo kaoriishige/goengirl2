@@ -2450,6 +2450,48 @@ async function ensureReferralEmailLogsLoaded(force = false) {
   }
 }
 
+window.toggleReferralSpotEmailSent = async function(spotId) {
+  const list = getMergedReferralSpotsForCompanies();
+  const spot = list.find((x) => x.id === spotId);
+  if (!spot) return;
+  const existingLog = cachedReferralEmailLogs?.[spot.id] || null;
+  const nextSent = !existingLog;
+  if (!nextSent) {
+    if (!confirm(`「${spot.name}」を「未送信」に戻しますか？`)) return;
+  }
+  try {
+    const headers = await getAdminAuthHeadersForEmailApi();
+    const res = await fetch("/.netlify/functions/spot-confirmation-email", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({
+        spotId: spot.id,
+        storeName: spot.name,
+        sent: nextSent
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      throw new Error(out.error || `ステータス更新に失敗しました (HTTP ${res.status})`);
+    }
+    if (nextSent) {
+      cachedReferralEmailLogs[spot.id] = out.emailLog || {
+        spotId: spot.id,
+        storeName: spot.name,
+        sendType: "manual",
+        sentAt: out.sentAt || new Date().toISOString(),
+        count: 1
+      };
+    } else {
+      delete cachedReferralEmailLogs[spot.id];
+    }
+    renderCompanies();
+  } catch (err) {
+    alert("⚠️ 送信ステータスの更新に失敗しました: " + (err?.message || err));
+  }
+};
+
 window.sendReferralSpotPortalEmailManual = async function(spotId) {
   const list = getMergedReferralSpotsForCompanies();
   const spot = list.find((x) => x.id === spotId);
@@ -2723,11 +2765,11 @@ function renderCompanies() {
         const emailLog = cachedReferralEmailLogs?.[c.id] || null;
         const sentAtLabel = emailLog?.sentAt ? formatReferralEmailSentAt(emailLog.sentAt) : "";
         const sendCountSuffix = Number(emailLog?.count) > 1 ? ` (計${emailLog.count}回)` : "";
-        let emailStatusHtml = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;">⚪ 未送信</span>`;
+        let emailStatusHtml = `<button type="button" onclick="toggleReferralSpotEmailSent('${escapeHtml(c.id)}')" title="クリックで送信済にします" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;cursor:pointer;">⚪ 未送信</button>`;
         if (emailLog?.sendType === "auto") {
-          emailStatusHtml = `<span title="送信先: ${escapeHtml(emailLog.email || "")}" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;border:1px solid #86efac;">✅ 自動送信済 ${escapeHtml(sentAtLabel)}${escapeHtml(sendCountSuffix)}</span>`;
+          emailStatusHtml = `<button type="button" onclick="toggleReferralSpotEmailSent('${escapeHtml(c.id)}')" title="送信先: ${escapeHtml(emailLog.email || "")}（クリックで未送信へ戻せます）" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#166534;border:1px solid #86efac;cursor:pointer;">✅ 自動送信済 ${escapeHtml(sentAtLabel)}${escapeHtml(sendCountSuffix)}</button>`;
         } else if (emailLog?.sendType === "manual") {
-          emailStatusHtml = `<span title="送信先: ${escapeHtml(emailLog.email || "")}" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;">📨 手動送信済 ${escapeHtml(sentAtLabel)}${escapeHtml(sendCountSuffix)}</span>`;
+          emailStatusHtml = `<button type="button" onclick="toggleReferralSpotEmailSent('${escapeHtml(c.id)}')" title="送信先: ${escapeHtml(emailLog.email || "")}（クリックで未送信へ戻せます）" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;cursor:pointer;">📨 手動送信済 ${escapeHtml(sentAtLabel)}${escapeHtml(sendCountSuffix)}</button>`;
         }
         const manualBtnLabel = emailLog ? "📧 再送（手動）" : "📧 手動送信";
         return `

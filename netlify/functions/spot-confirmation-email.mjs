@@ -245,6 +245,41 @@ export default async (req, context) => {
     const logs = await readEmailLogIndex(req, context);
     return jsonResponse(200, { ok: true, logs });
   }
+  if (req.method === "PATCH") {
+    if (!hasValidAdminAuth(req)) {
+      return jsonResponse(401, { ok: false, error: "管理者認証が必要です。" });
+    }
+    let patchBody;
+    try {
+      patchBody = await req.json();
+    } catch (_) {
+      return jsonResponse(400, { ok: false, error: "Invalid JSON body" });
+    }
+    const targetSpotId = String(patchBody?.spotId || "").trim();
+    if (!/^[A-Za-z0-9_-]{3,160}$/.test(targetSpotId)) {
+      return jsonResponse(400, { ok: false, error: "有効なspotIdが指定されていません。" });
+    }
+    const store = getTokenStore(req, context);
+    if (patchBody?.sent === false) {
+      const index = await readEmailLogIndex(req, context);
+      delete index[targetSpotId];
+      await store.setJSON(EMAIL_LOG_INDEX_KEY, index);
+      return jsonResponse(200, { ok: true, spotId: targetSpotId, sent: false, emailLog: null });
+    }
+    const sentAt = new Date().toISOString();
+    const emailLog = await recordEmailSendLog({
+      req,
+      context,
+      spotId: targetSpotId,
+      storeName: String(patchBody?.storeName || "").trim().slice(0, 120),
+      email: String(patchBody?.email || "手動送信済").trim().slice(0, 120),
+      sendType: "manual",
+      sentAt,
+      resendId: null,
+      portalUrl: ""
+    });
+    return jsonResponse(200, { ok: true, spotId: targetSpotId, sent: true, sentAt, emailLog });
+  }
   if (req.method !== "POST") {
     return jsonResponse(405, { ok: false, error: "Method Not Allowed" });
   }
