@@ -2393,6 +2393,121 @@ async function syncAllCompanyOverridesSerial(companies, force = false) {
 let cachedReferralSpotsForCompanies = [];
 let referralSpotsLoadingForCompanies = false;
 let referralSpotsLoadedOnceForCompanies = false;
+let cachedReferralEmailLogs = {};
+let referralEmailLogsLoading = false;
+let referralEmailLogsLoadedOnce = false;
+
+function formatReferralEmailSentAt(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("ja-JP", {
+      timeZone: "Asia/Tokyo",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    }).format(d);
+  } catch (_) {
+    return "";
+  }
+}
+
+async function getAdminAuthHeadersForEmailApi() {
+  const headers = { "Content-Type": "application/json" };
+  try {
+    const authUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth?.()?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+  } catch (_) {}
+  return headers;
+}
+
+async function ensureReferralEmailLogsLoaded(force = false) {
+  if (referralEmailLogsLoading) return;
+  if (referralEmailLogsLoadedOnce && !force) return;
+  referralEmailLogsLoading = true;
+  try {
+    const headers = await getAdminAuthHeadersForEmailApi();
+    const res = await fetch("/.netlify/functions/spot-confirmation-email?action=logs", {
+      method: "GET",
+      credentials: "same-origin",
+      headers
+    });
+    const out = await res.json().catch(() => ({}));
+    if (res.ok && out.ok && out.logs && typeof out.logs === "object") {
+      cachedReferralEmailLogs = out.logs;
+      referralEmailLogsLoadedOnce = true;
+      renderCompanies();
+    }
+  } catch (err) {
+    console.warn("[companies] referral email logs load warning:", err?.message || err);
+  } finally {
+    referralEmailLogsLoading = false;
+  }
+}
+
+window.sendReferralSpotPortalEmailManual = async function(spotId) {
+  const list = getMergedReferralSpotsForCompanies();
+  const spot = list.find((x) => x.id === spotId);
+  if (!spot) {
+    alert("対象の紹介店データが見つかりませんでした。");
+    return;
+  }
+  const raw = spot.rawSpot || {};
+  const existingLog = cachedReferralEmailLogs?.[spot.id] || null;
+  const defaultEmail = String(
+    raw.contact_email || raw.email || raw.mail || existingLog?.email || ""
+  ).trim();
+  const inputEmail = prompt(
+    `「${spot.name}」様へ貴店専用 管理ページURLメールを手動送信します。\n送信先メールアドレスを確認・入力してください：`,
+    defaultEmail
+  );
+  if (inputEmail === null) return;
+  const toEmail = String(inputEmail || "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
+    alert("⚠️ 有効なメールアドレスを入力してください。");
+    return;
+  }
+  try {
+    const headers = await getAdminAuthHeadersForEmailApi();
+    const res = await fetch("/.netlify/functions/spot-confirmation-email", {
+      method: "POST",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({
+        spotId: spot.id,
+        storeName: spot.name,
+        address: spot.address || "",
+        email: toEmail,
+        sendType: "manual"
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      throw new Error(out.error || `送信に失敗しました (HTTP ${res.status})`);
+    }
+    if (out.emailLog) {
+      cachedReferralEmailLogs[spot.id] = out.emailLog;
+    } else {
+      cachedReferralEmailLogs[spot.id] = {
+        spotId: spot.id,
+        storeName: spot.name,
+        email: toEmail,
+        sendType: "manual",
+        sentAt: out.sentAt || new Date().toISOString(),
+        count: (Number(existingLog?.count) || 0) + 1
+      };
+    }
+    renderCompanies();
+    alert(`✅ 「${spot.name}」様（${toEmail}）へ管理ページURLメールを手動送信しました！`);
+  } catch (err) {
+    alert("⚠️ メールの手動送信に失敗しました: " + (err?.message || err));
+  }
+};
 
 function normalizeReferralSpotList(rawList, companies) {
   const companyIds = new Set((companies || []).map((c) => String(c?.id || "").trim().toUpperCase()));
@@ -2554,6 +2669,9 @@ function renderCompanies() {
   if (!referralSpotsLoadedOnceForCompanies) {
     ensureReferralSpotsLoadedForCompanies();
   }
+  if (!referralEmailLogsLoadedOnce) {
+    ensureReferralEmailLogsLoaded();
+  }
 
   const tableBody = document.getElementById("table-companies-body");
   const referralBody = document.getElementById("table-referral-companies-body");
@@ -2602,6 +2720,16 @@ function renderCompanies() {
     } else {
       referralBody.innerHTML = filteredReferrals.map(c => {
         const shortId = c.id.length > 14 ? c.id.slice(0, 14) + "…" : c.id;
+        const emailLog = cachedReferralEmailLogs?.[c.id] || null;
+        const sentAtLabel = emailLog?.sentAt ? formatReferralEmailSentAt(emailLog.sentAt) : "";
+        const sendCountSuffix = Number(emailLog?.count) > 1 ? ` (計${emailLog.count}回)` : "";
+        let emailStatusHtml = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;">⚪ 未送信</span>`;
+        if (emailLog?.sendType === "auto") {
+          emailStatusHtml = `<span title="送信先: ${escapeHtml(emailLog.email || "")}" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;border:1px solid #86efac;">✅ 自動送信済 ${escapeHtml(sentAtLabel)}${escapeHtml(sendCountSuffix)}</span>`;
+        } else if (emailLog?.sendType === "manual") {
+          emailStatusHtml = `<span title="送信先: ${escapeHtml(emailLog.email || "")}" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;">📨 手動送信済 ${escapeHtml(sentAtLabel)}${escapeHtml(sendCountSuffix)}</span>`;
+        }
+        const manualBtnLabel = emailLog ? "📧 再送（手動）" : "📧 手動送信";
         return `
           <tr>
             <td><strong title="${escapeHtml(c.id)}" style="font-size:11.5px;color:#b45309;">${escapeHtml(shortId)}</strong></td>
@@ -2631,6 +2759,8 @@ function renderCompanies() {
               <small style="color: #6b778c;">${c.isApproved ? "✅ 承認済み" : "⏳ 承認待ち"}</small>
             </td>
             <td class="company-row-actions">
+              <div style="margin-bottom:5px;">${emailStatusHtml}</div>
+              <button class="btn btn-secondary btn-sm" onclick="sendReferralSpotPortalEmailManual('${escapeHtml(c.id)}')" title="貴店専用 管理ページURLメールを手動で送信・再送します" style="background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; font-weight: 800;">${manualBtnLabel}</button>
               <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'message')" title="紹介店専用（無料プラン）の管理ページご案内文を発行してコピー" style="background: #fef3c7; color: #92400e; border-color: #fcd34d; font-weight: 800;">🔑 紹介店 招待案内</button>
               <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'url')" title="紹介店管理ページの直通URLのみを発行してコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 700;">🔗 URLのみ</button>
             </td>

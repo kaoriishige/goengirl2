@@ -19,6 +19,94 @@ import { getStore, getDeployStore } from "@netlify/blobs";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const FIRESTORE_SPOTS_BASE = "https://firestore.googleapis.com/v1/projects/goengirl-95ce6/databases/(default)/documents/shared_network_spots";
+const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
+const ADMIN_COOKIE = "__Secure-goen_admin";
+const EMAIL_LOG_INDEX_KEY = "email-log-index:v1";
+
+function parseCookies(header) {
+  return Object.fromEntries(
+    String(header || "")
+      .split(";")
+      .map((part) => {
+        const i = part.indexOf("=");
+        return i < 0 ? ["", ""] : [part.slice(0, i).trim(), part.slice(i + 1).trim()];
+      })
+      .filter(([k]) => k)
+  );
+}
+
+function isValidAdminJwt(token) {
+  if (!token) return false;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const payloadJson = Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const claims = JSON.parse(payloadJson);
+    return (
+      claims.email_verified === true &&
+      typeof claims.email === "string" &&
+      claims.email.toLowerCase() === ADMIN_EMAIL &&
+      typeof claims.exp === "number" &&
+      claims.exp > Math.floor(Date.now() / 1000)
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function hasValidAdminAuth(req) {
+  const jar = parseCookies(req.headers.get("cookie"));
+  if (isValidAdminJwt(jar[ADMIN_COOKIE])) return true;
+  const authHeader = String(req.headers.get("authorization") || "");
+  if (/^Bearer\s+/i.test(authHeader)) {
+    return isValidAdminJwt(authHeader.replace(/^Bearer\s+/i, "").trim());
+  }
+  return false;
+}
+
+async function readEmailLogIndex(req, context) {
+  try {
+    const store = getTokenStore(req, context);
+    const data = await store.get(EMAIL_LOG_INDEX_KEY, { type: "json" }).catch(() => null);
+    return data && typeof data === "object" ? data : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+async function recordEmailSendLog({ req, context, spotId, storeName, email, sendType, sentAt, resendId, portalUrl }) {
+  if (!spotId) return null;
+  try {
+    const store = getTokenStore(req, context);
+    const index = await readEmailLogIndex(req, context);
+    const prev = index[spotId] && typeof index[spotId] === "object" ? index[spotId] : null;
+    const prevHistory = Array.isArray(prev?.history) ? prev.history : [];
+    const entry = {
+      sendType: sendType === "manual" ? "manual" : "auto",
+      sentAt,
+      email,
+      resendId: resendId || null
+    };
+    const nextRecord = {
+      spotId,
+      storeName: storeName || prev?.storeName || "",
+      email,
+      sendType: entry.sendType,
+      sentAt,
+      resendId: resendId || null,
+      portalUrl: portalUrl || prev?.portalUrl || "",
+      count: (Number(prev?.count) || 0) + 1,
+      hasAutoSent: Boolean(prev?.hasAutoSent) || entry.sendType === "auto",
+      hasManualSent: Boolean(prev?.hasManualSent) || entry.sendType === "manual",
+      history: [entry, ...prevHistory].slice(0, 10)
+    };
+    index[spotId] = nextRecord;
+    await store.setJSON(EMAIL_LOG_INDEX_KEY, index);
+    return nextRecord;
+  } catch (_) {
+    return null;
+  }
+}
 
 function isProductionEnv(req, context) {
   if (context?.deploy?.published === true) return true;
@@ -150,6 +238,13 @@ export default async (req, context) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204 });
   }
+  if (req.method === "GET") {
+    if (!hasValidAdminAuth(req)) {
+      return jsonResponse(401, { ok: false, error: "管理者認証が必要です。" });
+    }
+    const logs = await readEmailLogIndex(req, context);
+    return jsonResponse(200, { ok: true, logs });
+  }
   if (req.method !== "POST") {
     return jsonResponse(405, { ok: false, error: "Method Not Allowed" });
   }
@@ -203,6 +298,12 @@ export default async (req, context) => {
 
   const subject = `【ご縁ガール】${storeName} 様 ご登録完了のお知らせ`;
   const targetPortalUrl = portalUrl || manageUrl || dedicatedUrl;
+  const requestedSendType = String(body?.sendType || "").trim().toLowerCase();
+  const isManualSend = requestedSendType === "manual" || requestedSendType === "manual_admin";
+  if (isManualSend && !hasValidAdminAuth(req)) {
+    return jsonResponse(401, { ok: false, error: "手動送信には管理者認証が必要です。" });
+  }
+  const sendType = isManualSend ? "manual" : "auto";
 
   const textLines = [
     `${storeName} 様`,
@@ -215,6 +316,9 @@ export default async (req, context) => {
     "",
     "※このURLはブックマークしてご利用ください。",
     "",
+    "また、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。",
+    "",
+    "よろしくお願いいたします。",
     "----------------------------------------",
     "ご縁ガール運営事務局",
     "Email: goengirl.ipc@gmail.com",
@@ -242,8 +346,10 @@ export default async (req, context) => {
             </p>
             <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(targetPortalUrl)}</div>
           </div>
-          <p style="font-size:12px;color:#64748b;margin:0;">※このURLはブックマークしてご利用ください。</p>
+          <p style="font-size:12px;color:#64748b;margin:0 0 14px;">※このURLはブックマークしてご利用ください。</p>
         ` : ""}
+        <p style="margin:0 0 12px;font-size:13.5px;color:#334155;">また、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。</p>
+        <p style="margin:0;font-size:13.5px;color:#334155;">よろしくお願いいたします。</p>
         <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;">
         <p style="font-size:12px;color:#64748b;margin:0;">
           ご縁ガール運営事務局<br>
@@ -280,12 +386,28 @@ export default async (req, context) => {
       });
     }
 
+    const sentAt = new Date().toISOString();
+    const emailLog = await recordEmailSendLog({
+      req,
+      context,
+      spotId,
+      storeName,
+      email: toEmail,
+      sendType,
+      sentAt,
+      resendId: data?.id || null,
+      portalUrl: targetPortalUrl
+    });
+
     return jsonResponse(200, {
       ok: true,
       id: data?.id || null,
       mode: isOmakase ? "omakase" : (videoPlanCount >= 3 ? "manual_complete_3" : "manual_remaining"),
       includeRemainingVideoUrl,
-      portalUrl
+      portalUrl: targetPortalUrl,
+      sendType,
+      sentAt,
+      emailLog
     });
   } catch (err) {
     return jsonResponse(502, {
