@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T06:33:54.922Z",
+  "updatedAt": "2026-12-27T06:50:01.772Z",
   "note": "Scoped lock update: assets,member",
   "protectedDirs": [
     "spot",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 294,
+  "fileCount": 295,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -138,6 +138,7 @@
     "assets/touch/tsutsuji-small.webp": "059075fd8570b8659ce86fcc5301af0027607461cb13e3bcf8c241d972fd6459",
     "assets/touch/tsutsuji.webp": "d5ca4fae3b95c6ba14acd4fcd20c9ac9043610cb94ec880840c5b06625a24829",
     "assets/ts-dely-logo.jpg": "d38dd16dfdab04503a024c2050d8ac2266a98ced523f646509e11328ebfade24",
+    "assets/tsumugi-shiori.png": "c3b35d8b9b92ff25cfbe556331964f93c7e7a4e3c3d9d8550fe0a9fb7aa335f9",
     "assets/voices/openai_fable.mp3": "80b3c621c8bb8c0e117be45302d9413c6d9fb2b22b810c48b5e4d0f47ad99aa0",
     "assets/voices/openai_nova.mp3": "5252942d2841e6960ce1806b001cbd9d773300ad6fe174da6d1e75c5d3e213be",
     "assets/voices/openai_shimmer.mp3": "1d531875220108cdaa4833189f456be1760aee1292bfb49d05a5145231bf0f14",
@@ -208,14 +209,14 @@
     "member/app.mjs": "bb3e08d6a4a12c3d966db71e2d8b6103ff532075f12a951449a117d58756cfcf",
     "member/goen-card.mjs": "d2ae4a847e194d1959237796f39b41b99c1e94f5ef30a1a616140d59a858a3a9",
     "member/goen-photo.mjs": "6d47dfc549cc13586ec921389882d2b29124ae592fe7eaad76b062c170dd0639",
-    "member/goen-prefectures.mjs": "9e830c148f3b08e19a825e11fc361491012012c0d37a3d0544862766af5f28f8",
+    "member/goen-prefectures.mjs": "62ca5f4282bb56bd78fac143979a3d9140e00a101b286f348513d1ffe0570dd4",
     "member/goen-stamps.mjs": "7882a0225d12c6a0123fc3c12ac3b34040ca887c5a3f2e9fea5205b967bf44bb",
     "member/hiroba-guide.html": "b1781a39328393e19d41837d7761cfaa06d18aedd5d7443701a5a01372a9fdfc",
     "member/hiroba.js": "b2734ed09512265869baa4cf4e0cc6236b0d33da68586c5d923d7757540c8b3e",
     "member/img/goen-card-watermark.png": "79314ea2a2147ea824279d254a28c9d59b20e7f12597e543b25c8248db1f865e",
     "member/img/main-otawara-chika.png": "f8b0c9b64d4450203f31a4d7917d1b375c422f07726dbc7f7d3f63aa0a711353",
     "member/index.backup.html": "9383691bd4d5329ba1dcb25798007c425fb1577d38c4441e604f66887b5af588",
-    "member/index.html": "31c35bd891fe84eb5d74ae58eb3a2d2cbe9f608c617627871860eb06aa0b1823",
+    "member/index.html": "b5691d25c9686346c4ef1c4bb9ac20deff1d3e1fb7807ff2d88873078557b57f",
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",

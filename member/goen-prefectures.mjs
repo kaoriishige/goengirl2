@@ -28,6 +28,22 @@
       softBg: "#fff5f5",
       bio: "全国の地域ご縁ガールたちを束ねる公式マスターキャラクター。地域のお店・寺社・観光スポットとお客様をつなぎ、日本全国へ温かいご縁を広げます。",
       profile: null
+    },
+    {
+      id: "tsumugi-shiori",
+      isSpecial: true,
+      name: "紬 しおり",
+      romaji: "SHIORI TSUMUGI",
+      kana: "つむぎ しおり",
+      roleLabel: "秘書",
+      municipality: "特別キャラクター",
+      prefecture: "特別キャラクター",
+      image: "../assets/tsumugi-shiori.png",
+      waveColor: "#ec4899",
+      accentColor: "#db2777",
+      softBg: "#fdf2f8",
+      bio: "ご縁ガールマスター縁ゆいを支える公式秘書。全国の地域ご縁ガールや提携店舗との企画・進行・情報発信を丁寧にサポートします。",
+      profile: null
     }
   ];
 
@@ -101,6 +117,7 @@
     { id: "tochigi", label: "栃木県（大田原市・那須塩原市・那須町）" }
   ];
 
+  let isListOpen = false;
   let activeFilter = "all";
   let detailCharId = "";
   let storeOverrides = {};
@@ -372,6 +389,30 @@
     const root = document.getElementById("member-prefecture-girls-root");
     if (!root) return;
 
+    const toggleBtnHtml = `
+      <div style="text-align:center;">
+        <button class="button" id="member-prefecture-girls-toggle" type="button" aria-expanded="${isListOpen ? "true" : "false"}"
+          style="width:100%;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px 14px;margin:0;box-sizing:border-box;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">
+          <span>🌸 地域別ご縁ガール一覧</span>
+          <span style="font-size:12px;opacity:0.95;">${isListOpen ? "▲ 閉じる" : "▼ 開く"}</span>
+        </button>
+        ${!isListOpen ? `<p style="margin:8px 0 0;font-size:13px;font-weight:700;color:#9d174d;">全国の地域ご縁ガール・店舗キャラを見てみよう!!</p>` : ""}
+      </div>
+    `;
+
+    if (!isListOpen) {
+      root.innerHTML = toggleBtnHtml;
+      const toggleBtn = root.querySelector("#member-prefecture-girls-toggle");
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+          isListOpen = true;
+          render();
+        });
+      }
+      if (detailCharId) renderDetailModal();
+      return;
+    }
+
     const showSpecial = activeFilter === "all" || activeFilter === "special";
     const visiblePrefs = PREFECTURE_DIRECTORY.filter((p) => activeFilter === "all" || activeFilter === p.prefCode);
 
@@ -390,22 +431,32 @@
     `).join("");
 
     root.innerHTML = `
-      <div style="margin-bottom:10px;">
-        <h2 style="margin:0 0 10px;font-size:18px;font-weight:900;color:#1e293b;letter-spacing:0.02em;">地域別ご縁ガール一覧</h2>
-        <div style="position:relative;">
-          <select id="goen-pref-filter-select" aria-label="地域別にご縁ガールを探す"
-            style="width:100%;appearance:none;-webkit-appearance:none;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px 38px 12px 14px;font-size:14px;font-weight:800;color:#3b4b75;box-shadow:0 2px 6px rgba(15,23,42,0.05);cursor:pointer;">
-            ${FILTER_OPTIONS.map((opt) => `<option value="${esc(opt.id)}" ${opt.id === activeFilter ? "selected" : ""}>${esc(opt.label)}</option>`).join("")}
-          </select>
-          <span style="position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:#64748b;font-size:12px;">▼</span>
+      ${toggleBtnHtml}
+      <div style="margin-top:14px;text-align:left;">
+        <div style="margin-bottom:10px;">
+          <div style="position:relative;">
+            <select id="goen-pref-filter-select" aria-label="地域別にご縁ガールを探す"
+              style="width:100%;appearance:none;-webkit-appearance:none;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px 38px 12px 14px;font-size:14px;font-weight:800;color:#3b4b75;box-shadow:0 2px 6px rgba(15,23,42,0.05);cursor:pointer;">
+              ${FILTER_OPTIONS.map((opt) => `<option value="${esc(opt.id)}" ${opt.id === activeFilter ? "selected" : ""}>${esc(opt.label)}</option>`).join("")}
+            </select>
+            <span style="position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:#64748b;font-size:12px;">▼</span>
+          </div>
+          <p style="margin:8px 2px 0;font-size:11.5px;color:#64748b;">
+            気になるご縁ガールをタップすると、プロフィール・店舗キャラクター・グッズの詳細が表示されます。
+          </p>
         </div>
-        <p style="margin:8px 2px 0;font-size:11.5px;color:#64748b;">
-          気になるご縁ガールをタップすると、プロフィール・店舗キャラクター・グッズの詳細が表示されます。
-        </p>
+        ${specialHtml}
+        ${prefsHtml}
       </div>
-      ${specialHtml}
-      ${prefsHtml}
     `;
+
+    const toggleBtn = root.querySelector("#member-prefecture-girls-toggle");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        isListOpen = false;
+        render();
+      });
+    }
 
     const sel = root.querySelector("#goen-pref-filter-select");
     if (sel) {
