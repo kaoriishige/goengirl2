@@ -231,23 +231,67 @@
     const mapUrl = s.goenMapUrl || `/goen-map/store.html?id=${encodeURIComponent(STORE_ID)}`;
     const memberUrl = s.memberAppUrl || "/member/";
     return `
+      <div class="discount-card" style="border-color:#f9a8d4;background:linear-gradient(135deg,#fdf2f8,#ffffff);">
+        <span class="pill-tag pink">🎁 100Pでご縁カード交換</span>
+        <div style="font-size:16px;font-weight:900;color:#9d174d;margin-top:6px;">100ポイント貯めてご縁カードと交換！</div>
+        <p style="font-size:13px;color:#374151;margin:6px 0 12px;">
+          地域のお店を巡って貯めた100Pで、限定のご縁カードや加盟店特典と交換できます。
+        </p>
+        <a href="${esc(memberUrl)}" class="btn-pink-lg">🌸 縁musubi会員アプリを開く ↗</a>
+      </div>
       <div class="perk-card" style="border-color:#86efac;background:linear-gradient(135deg,#f0fdf4,#ffffff);">
         <span class="pill-tag green">📍 現地でチェックイン</span>
         <div style="font-size:16px;font-weight:900;color:#14532d;margin-top:6px;">お店へ行ってチェックイン＆ポイントGET！</div>
         <p style="font-size:13px;color:#374151;margin:6px 0 12px;">
-          現地でチェックインすると、縁musubiの共通ポイントやご縁スタンプが貯まります。
+          現地でチェックインすると、縁musubiの共通ポイントやご縁スタンプが貯まります（5個達成でご縁スタンプ完成！）。
         </p>
         <a href="${esc(mapUrl)}" class="btn-primary-lg">📍 ご縁マップで現地チェックインする ↗</a>
       </div>
-      <div class="discount-card" style="border-color:#f9a8d4;background:linear-gradient(135deg,#fdf2f8,#ffffff);">
-        <span class="pill-tag pink">🎁 100Pでご縁リアルカード交換</span>
-        <div style="font-size:16px;font-weight:900;color:#9d174d;margin-top:6px;">100ポイント貯めてご縁リアルカードと交換！</div>
-        <p style="font-size:13px;color:#374151;margin:6px 0 12px;">
-          地域のお店を巡って貯めた100Pで、限定のご縁リアルカードや加盟店特典と交換できます。
-        </p>
-        <a href="${esc(memberUrl)}" class="btn-pink-lg">🌸 縁musubi会員アプリを開く ↗</a>
-      </div>
     `;
+  }
+
+  function renderStampCircle(count) {
+    const circle = $("home-stamp-circle");
+    if (!circle) return;
+    const n = Number(count) || 0;
+    if (n >= 5) {
+      circle.classList.add("is-complete");
+      circle.innerHTML = `<img src="/assets/goen-stamp-complete.jpg" alt="ご縁スタンプ5個達成">`;
+    } else {
+      circle.classList.remove("is-complete");
+      circle.innerHTML = `<span class="stamp-circle-hint" id="home-stamp-hint">${n > 0 ? `${n} / 5` : ""}</span>`;
+    }
+  }
+
+  async function loadMemberStampProgress() {
+    if (!/^C\d+$/i.test(STORE_ID)) return;
+    try {
+      const token = await getMemberBearerToken();
+      if (!token) return;
+      const res = await fetch("/api/goen-map/history", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      const targetId = STORE_ID.toUpperCase();
+      let count = 0;
+      const checkins = Array.isArray(data.checkins) ? data.checkins : (Array.isArray(data.history) ? data.history : []);
+      for (const item of checkins) {
+        const sid = String(item?.storeId || item?.shopId || item?.id || "").trim().toUpperCase();
+        if (sid === targetId) count += 1;
+      }
+      if (Array.isArray(data.stamps)) {
+        for (const st of data.stamps) {
+          const sid = String(st?.storeId || st?.shopId || st?.id || "").trim().toUpperCase();
+          if (sid === targetId) {
+            const c = Number(st.count ?? st.visitCount ?? st.checkinCount ?? st.stamps);
+            if (Number.isFinite(c) && c > count) count = c;
+          }
+        }
+      }
+      renderStampCircle(count);
+    } catch (_) {}
   }
 
   function renderAll() {
@@ -258,9 +302,9 @@
     $("hdr-store-name").textContent = s.name;
     $("hdr-store-sub").textContent = `${(s.storeInfo?.address || "").replace(/^栃木県/, "").slice(0, 14) || "ご縁ガール"}・${s.category || "提携店舗"}`;
 
+    const isPaidInstallStore = /^C\d+$/i.test(STORE_ID);
     const hdrLogo = $("hdr-logo-img");
     if (hdrLogo) {
-      const isPaidInstallStore = /^C\d+$/i.test(STORE_ID);
       if (isPaidInstallStore && s.characterImage) {
         hdrLogo.onerror = () => { hdrLogo.src = "/store-app/img/app-icon.svg?v=20261226_goen_v1"; };
         hdrLogo.src = s.characterImage;
@@ -277,15 +321,30 @@
     }
 
     $("home-hero-img").src = s.heroImage || "/store-app/img/hero-default.svg";
+    const heroMedia = $("home-hero-media");
+    const heroSide = $("home-hero-side");
     const charImg = $("home-character-img");
-    if (charImg) {
-      if (s.characterImage) {
-        charImg.alt = `${s.name} キャラクター`;
-        charImg.onerror = () => { charImg.hidden = true; };
-        charImg.onload = () => { charImg.hidden = false; };
-        charImg.src = s.characterImage;
+    if (heroMedia && heroSide) {
+      if (isPaidInstallStore) {
+        heroMedia.classList.add("is-install-store");
+        heroMedia.classList.remove("is-referral-store");
+        heroSide.hidden = false;
+        if (charImg) {
+          if (s.characterImage) {
+            charImg.alt = `${s.name} キャラクター`;
+            charImg.onerror = () => { charImg.hidden = true; };
+            charImg.onload = () => { charImg.hidden = false; };
+            charImg.src = s.characterImage;
+          } else {
+            charImg.hidden = true;
+          }
+        }
+        renderStampCircle(0);
       } else {
-        charImg.hidden = true;
+        heroMedia.classList.remove("is-install-store");
+        heroMedia.classList.add("is-referral-store");
+        heroSide.hidden = true;
+        if (charImg) charImg.hidden = true;
       }
     }
     $("home-category-badge").textContent = s.category || "提携店舗";
@@ -369,18 +428,30 @@
     // 縁musubi会員限定 割引券（実登録クーポン＋店員タップで使用済み＆ポイント引き落とし＆翌日復活）
     renderCoupons();
 
-    // 店舗の基本情報・アクセス（トップページ＆縁musubiタブ両方へ表示）
+    // 基本情報（ポータル形式2列テーブル：トップページ＆縁musubiタブ両方へ表示）
     const info = s.storeInfo || {};
     const telClean = String(info.phone || "").replace(/[^0-9+]/g, "");
+    const rows = [
+      ["名称", esc(s.name)],
+      info.kana ? ["フリガナ", esc(info.kana)] : null,
+      s.category ? ["ジャンル", esc(s.category)] : null,
+      info.address ? ["住所", esc(info.address)] : null,
+      info.access ? ["アクセス", esc(info.access)] : null,
+      info.phone ? ["電話番号", telClean ? `<a href="tel:${esc(telClean)}" style="color:#15803d;font-weight:800;text-decoration:none;">${esc(info.phone)} ↗</a>` : esc(info.phone)] : null,
+      info.hours ? ["営業時間", esc(info.hours)] : null,
+      info.closedDays ? ["定休日", esc(info.closedDays)] : null,
+      info.parking ? ["駐車場", esc(info.parking)] : (info.access && info.access.includes("駐車場") ? ["駐車場", "あり"] : null),
+      info.payment ? ["決済方法", esc(info.payment)] : null,
+      links.officialUrl ? ["ホームページ", `<a href="${esc(links.officialUrl)}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:800;text-decoration:underline;">${esc(links.officialUrl)} ↗</a>`] : null,
+      links.snsUrl ? ["Instagram / SNS", `<a href="${esc(links.snsUrl)}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:800;text-decoration:underline;">${esc(info.instagramAccount || "公式SNSを見る")} ↗</a>`] : (info.instagramAccount ? ["Instagramアカウント", esc(info.instagramAccount)] : null)
+    ].filter(Boolean);
+
     const storeInfoHtml = `
-      <div class="info-row"><span class="info-key">🏪 店舗名</span><span class="info-val">${esc(s.name)}</span></div>
-      ${s.category ? `<div class="info-row"><span class="info-key">🏷️ 業種</span><span class="info-val">${esc(s.category)}</span></div>` : ""}
-      ${info.address ? `<div class="info-row"><span class="info-key">📍 所在地</span><span class="info-val">${esc(info.address)}</span></div>` : ""}
-      ${info.hours ? `<div class="info-row"><span class="info-key">⏰ 営業時間</span><span class="info-val">${esc(info.hours)}</span></div>` : ""}
-      ${info.closedDays ? `<div class="info-row"><span class="info-key">🗓️ 定休日</span><span class="info-val">${esc(info.closedDays)}</span></div>` : ""}
-      ${info.phone ? `<div class="info-row"><span class="info-key">📞 電話番号</span><span class="info-val">${telClean ? `<a href="tel:${esc(telClean)}" style="color:#15803d;font-weight:800;text-decoration:none;">${esc(info.phone)} ↗</a>` : esc(info.phone)}</span></div>` : ""}
-      ${info.access ? `<div class="info-row"><span class="info-key">🚗 アクセス</span><span class="info-val">${esc(info.access)}</span></div>` : ""}
-      ${info.instagramAccount ? `<div class="info-row"><span class="info-key">📷 Instagram</span><span class="info-val">${esc(info.instagramAccount)}</span></div>` : ""}
+      <table class="portal-info-table">
+        <tbody>
+          ${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}
+        </tbody>
+      </table>
       ${(!info.hours && !info.phone && (links.officialUrl || links.googleMapUrl)) ? `<p style="font-size:12px;color:#6b7280;margin:8px 0 0;">※最新の営業時間・定休日は公式ホームページまたはGoogleページをご確認ください。</p>` : ""}
       ${links.googleMapUrl ? `<a href="${esc(links.googleMapUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary-lg" style="margin-top:12px;">🗺️ Googleマップで道順・営業時間を見る ↗</a>` : ""}
     `;
@@ -655,7 +726,7 @@
           ${esc(storeName || "店舗")}の特典・割引券は<br>縁musubi会員限定です
         </h1>
         <p style="margin:0 0 18px;font-size:13.5px;color:#475569;line-height:1.7;">
-          30秒の無料会員登録（ログイン）をすると、割引クーポン・現地チェックイン・100Pでご縁リアルカード交換がすぐにご利用いただけます。
+          30秒の無料会員登録（ログイン）をすると、割引クーポン・ご縁カード交換・現地チェックインがすぐにご利用いただけます。
         </p>
         <a href="/touch/" style="display:block;width:100%;box-sizing:border-box;padding:14px 18px;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(219,39,119,0.3);margin-bottom:10px;">
           🌸 縁musubi無料会員登録・ログインへ進む
@@ -680,6 +751,7 @@
       }
       renderAll();
       loadCouponsAndPoints();
+      loadMemberStampProgress();
       const tabParam = params.get("tab");
       if (tabParam) switchTab(tabParam);
     } catch (e) {

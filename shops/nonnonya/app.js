@@ -171,5 +171,39 @@
         </div>
       `).join("");
     }
+
+    // 6. スタンプラリー5個達成時はトップの円枠へご縁スタンプ画像を表示
+    try {
+      const token = String(localStorage.getItem("goen_line_session_token") || "").trim();
+      const circle = document.getElementById("hp-stamp-circle");
+      if (token && circle) {
+        const hRes = await fetch("/api/goen-map/history", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store"
+        });
+        if (hRes.ok) {
+          const hData = await hRes.json().catch(() => ({}));
+          let count = 0;
+          const checkins = Array.isArray(hData.checkins) ? hData.checkins : (Array.isArray(hData.history) ? hData.history : []);
+          for (const item of checkins) {
+            if (String(item?.storeId || item?.shopId || item?.id || "").trim().toUpperCase() === STORE_ID) count += 1;
+          }
+          if (Array.isArray(hData.stamps)) {
+            for (const st of hData.stamps) {
+              if (String(st?.storeId || st?.shopId || st?.id || "").trim().toUpperCase() === STORE_ID) {
+                const c = Number(st.count ?? st.visitCount ?? st.checkinCount ?? st.stamps);
+                if (Number.isFinite(c) && c > count) count = c;
+              }
+            }
+          }
+          if (count >= 5) {
+            circle.classList.add("is-complete");
+            circle.innerHTML = `<img src="/assets/goen-stamp-complete.jpg" alt="ご縁スタンプ5個達成">`;
+          } else if (count > 0) {
+            circle.innerHTML = `<span class="hp-stamp-hint">${count} / 5</span>`;
+          }
+        }
+      }
+    } catch (_) {}
   } catch (_) {}
 })();

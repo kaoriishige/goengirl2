@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T07:15:59.905Z",
-  "note": "Scoped lock update: member",
+  "updatedAt": "2026-12-27T07:48:28.510Z",
+  "note": "Scoped lock update: assets",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 295,
+  "fileCount": 296,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -77,6 +77,7 @@
     "assets/goen-girl-privacy-policy.pdf": "70930f15d4177c18f4dae467c238449ef6279567439d953213f16fc58a4e9591",
     "assets/goen-girl-proposal-and-pricing.pdf": "c5682be43617827df559cd84be41b075940964a36c0ce21ff7d6eb878715602d",
     "assets/goen-photo-logo.png": "8cdf6dfc5471a11389a7d7517606b05fe1f2cd8e1e2ac88cb016060b1fe92e89",
+    "assets/goen-stamp-complete.jpg": "1ce0babcdee8d8b9208e66ed60a057348f2b27becb8816f5c3ed4c7c40177d8d",
     "assets/goengirl-pr-web.mp4": "992c9b977059cfa9818f412a93dea6f6baa9bbc7c2f11356684d7f24c3c71587",
     "assets/goengirl-studio-logo.png": "39181dbeaa2cd05bffff0afb692aed63b25153e7926ff0d0963bc8f7162f6e6d",
     "assets/goengirl-video-logo.png": "35ce84240c6fb51963d3954115ab2d8f375c814a7a5c3ba29021dae81acb9d02",

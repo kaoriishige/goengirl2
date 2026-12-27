@@ -11,7 +11,7 @@
   <link rel="manifest" href="/store-app/manifest.json">
   <link rel="icon" href="/store-app/img/app-icon.svg?v=20261226_goen_v1" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/store-app/img/app-icon.svg?v=20261226_goen_v1">
-  <link rel="stylesheet" href="/store-app/app.css?v=20261214_common_v1">
+  <link rel="stylesheet" href="/store-app/app.css?v=20261227_portal_v2">
 </head>
 <body>
   <div class="app-frame">
@@ -32,11 +32,20 @@
     <main class="app-main" id="app-main">
       <!-- ==================== ① トップ ==================== -->
       <section class="view active" id="view-home" data-view="home">
-        <!-- 16:9 店舗正面入り口画像 ＋ 右上店舗キャラクター -->
+        <!-- 設置店：左 店舗横画像(16:9) ＋ 右 キャラ縦画像＆下にご縁スタンプ円枠 ／ 紹介店：店舗画像のみ -->
         <div class="hero-card">
-          <div class="hero-media">
-            <img id="home-hero-img" class="hero-img" src="/store-app/img/hero-default.svg" alt="店舗正面入り口画像">
-            <img id="home-character-img" class="hero-character" alt="店舗キャラクター" hidden>
+          <div class="hero-media is-referral-store" id="home-hero-media">
+            <div class="hero-photo-col">
+              <img id="home-hero-img" class="hero-img" src="/store-app/img/hero-default.svg" alt="店舗正面入り口画像">
+            </div>
+            <div class="hero-side-col" id="home-hero-side" hidden>
+              <div class="hero-char-box">
+                <img id="home-character-img" class="hero-character" alt="店舗キャラクター" hidden>
+              </div>
+              <div class="hero-stamp-circle" id="home-stamp-circle" title="スタンプラリー5個達成でご縁スタンプが入ります" aria-label="ご縁スタンプ枠">
+                <span class="stamp-circle-hint" id="home-stamp-hint"></span>
+              </div>
+            </div>
           </div>
           <div class="hero-overlay">
             <span id="home-category-badge" class="hero-badge">提携店舗</span>
@@ -67,15 +76,24 @@
           </p>
         </section>
 
-        <!-- 店舗の紹介・おすすめ商品・特徴（登録データ・公式URLから自動表示） -->
+        <!-- お店のご紹介・ピックアップ -->
         <section class="section-block" id="home-about-section" hidden>
           <div class="section-head">
-            <h2>🏪 お店のご紹介・おすすめ</h2>
+            <h2>🏪 ピックアップ・お店のご紹介</h2>
           </div>
           <div id="home-about-box" class="stack-list"></div>
         </section>
 
-        <!-- 縁musubi会員限定 割引券（トップページですぐ提示・店員タップで使用済み＆翌日復活） -->
+        <!-- 最新のニュース・今日のお知らせ -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2>📢 最新のニュース・今日のお知らせ</h2>
+            <button type="button" class="link-more" data-go-tab="news">すべて見る ›</button>
+          </div>
+          <div id="home-posts-list" class="stack-list"></div>
+        </section>
+
+        <!-- 縁musubi会員限定 割引券 -->
         <section class="section-block" id="home-coupons-section">
           <div class="section-head">
             <h2>🎟️ 縁musubi会員限定 割引券</h2>
@@ -85,33 +103,7 @@
           <div id="home-coupons-list" class="stack-list"></div>
         </section>
 
-        <!-- 公式リンク集（公式HP / Googleページ / 公式SNS） -->
-        <section class="section-block">
-          <div class="section-head">
-            <h2>🔗 公式ホームページ・地図・SNS</h2>
-          </div>
-          <div id="home-official-links" class="stack-list"></div>
-        </section>
-
-        <!-- 今日のお知らせ（写真1枚＋ひとこと） -->
-        <section class="section-block">
-          <div class="section-head">
-            <h2>📢 お店からの今日のお知らせ</h2>
-            <button type="button" class="link-more" data-go-tab="news">すべて見る ›</button>
-          </div>
-          <div id="home-posts-list" class="stack-list"></div>
-        </section>
-
-        <!-- 制作したショート動画一覧（プレビュー） -->
-        <section class="section-block">
-          <div class="section-head">
-            <h2>🎬 ショート動画</h2>
-            <button type="button" class="link-more" data-go-tab="videos">動画一覧 ›</button>
-          </div>
-          <div id="home-video-preview"></div>
-        </section>
-
-        <!-- 縁musubiアプリでできること -->
+        <!-- 縁musubiアプリでできること（① ご縁カード交換 → ② 現地でチェックイン） -->
         <section class="section-block">
           <div class="section-head">
             <h2>🌸 縁musubiアプリでできること</h2>
@@ -120,12 +112,22 @@
           <div id="home-enmusubi-box" class="stack-list"></div>
         </section>
 
-        <!-- 店舗の基本情報（営業時間・定休日・電話番号・住所・アクセス） -->
+        <!-- 制作したショート動画一覧（チェックインの下） -->
         <section class="section-block">
           <div class="section-head">
-            <h2>📋 店舗の基本情報・アクセス</h2>
+            <h2>🎬 ショート動画</h2>
+            <button type="button" class="link-more" data-go-tab="videos">動画一覧 ›</button>
           </div>
-          <div id="home-store-info" class="info-card"></div>
+          <div id="home-video-preview"></div>
+        </section>
+
+        <!-- 基本情報（動画の下・ポータル形式） -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2>📋 基本情報</h2>
+          </div>
+          <div id="home-store-info" class="info-card portal-info-card"></div>
+          <div id="home-official-links" class="stack-list" style="margin-top:10px;"></div>
         </section>
       </section>
 
@@ -147,11 +149,11 @@
         <div id="videos-list" class="stack-list"></div>
       </section>
 
-      <!-- ==================== ④ 縁musubi（チェックイン・100Pリアルカード・クーポン） ==================== -->
+      <!-- ==================== ④ 縁musubi（ご縁カード交換・チェックイン・クーポン） ==================== -->
       <section class="view" id="view-enmusubi" data-view="enmusubi">
         <div class="view-header">
           <h1>🌸 縁musubiアプリでできること</h1>
-          <p>現地チェックインでポイントを貯めて、ご縁リアルカードや会員特典と交換しよう！</p>
+          <p>ポイントを貯めてご縁カード交換や現地チェックイン・会員特典を楽しもう！</p>
         </div>
 
         <div id="enmusubi-features-body" class="stack-list"></div>
@@ -198,6 +200,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" integrity="sha384-sEVIly94UBRLKWdkYoPpSG7GD/e79YHMrxVyZaOk712Ga7+EAw6w1EFi+xBzBdd+" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js" crossorigin="anonymous"></script>
   <script src="/js/firebase_config.js"></script>
-  <script src="/store-app/app.js?v=20261226_logo_split_v1"></script>
+  <script src="/store-app/app.js?v=20261227_portal_v2"></script>
 </body>
 </html>

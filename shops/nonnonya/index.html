@@ -11,7 +11,7 @@
   <meta property="og:description" content="完熟とちあいか・蜜たっぷり焼き芋・肉厚しいたけ・ミルキークイーン。那須塩原市島方の農産物直売所「のんのん屋」公式ホームページ＆縁musubiアプリ連携ページ。">
   <meta property="og:url" content="https://goengirl.com/shops/nonnonya/">
   <meta property="og:image" content="https://goengirl.com/spot/img/supporter-nonnonya.jpg">
-  <link rel="stylesheet" href="style.css?v=20261225_v1">
+  <link rel="stylesheet" href="style.css?v=20261227_portal_v2">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -80,7 +80,14 @@
           <div class="hero-photo-frame">
             <img id="hp-hero-img" src="/spot/img/supporter-nonnonya.jpg" alt="のんのん屋 店舗外観">
           </div>
-          <img class="hero-char" src="/store-app/img/char-nonnonya.png" alt="のんのん屋 キャラクター" draggable="false">
+          <div class="hero-side-panel">
+            <div class="hero-char-wrap">
+              <img class="hero-char" src="/store-app/img/char-nonnonya.png" alt="のんのん屋 キャラクター" draggable="false">
+            </div>
+            <div class="hero-stamp-circle" id="hp-stamp-circle" title="スタンプラリー5個達成でご縁スタンプが入ります" aria-label="ご縁スタンプ枠">
+              <span class="hp-stamp-hint" id="hp-stamp-hint"></span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -155,43 +162,43 @@
       </div>
     </section>
 
-    <!-- 縁musubiアプリ連携セクション -->
+    <!-- 縁musubiアプリでできること（① ご縁カード交換 → ② 現地でチェックイン → 割引クーポン） -->
     <section id="app-link" class="section section-app">
       <div class="container">
         <div class="sec-head">
           <div>
             <p class="eyebrow">EN-MUSUBI APP LINK</p>
-            <h2>縁musubiアプリと連携して、もっとお得に</h2>
+            <h2>🌸 縁musubiアプリでできること</h2>
           </div>
           <a class="btn btn-sm btn-primary" href="/touch/">🌸 縁musubiアプリを開く ↗</a>
         </div>
 
         <div id="hp-coupons-box" class="coupon-live-wrap"></div>
 
-        <div class="app-features-grid">
+        <div class="app-features-stack">
+          <div class="app-feature-card feature-card-pink">
+            <div class="af-icon">🎁</div>
+            <h3>100Pでご縁カード交換</h3>
+            <p>地域のお店を巡って貯めた100ポイントで、限定のご縁カードや加盟店特典と交換できます。</p>
+            <a class="af-link" href="/touch/">縁musubiアプリで詳細を見る →</a>
+          </div>
+          <div class="app-feature-card feature-card-green">
+            <div class="af-icon">📍</div>
+            <h3>現地でチェックイン</h3>
+            <p>店頭チェックインで縁musubiポイント＆スタンプを獲得！スタンプ5個達成で「ご縁」スタンプが完成します。</p>
+            <a class="af-link" href="/goen-map/store.html?id=C007">ご縁マップで現地チェックインする →</a>
+          </div>
           <div class="app-feature-card">
             <div class="af-icon">🎫</div>
-            <h3>会員限定 割引クーポン</h3>
-            <p>のんのん屋で使える割引券を、縁musubiアプリ・店舗Webアプリからそのままご利用いただけます。</p>
+            <h3>会員限定 割引クーポン ＆ 入荷通知</h3>
+            <p>のんのん屋で使える割引券や、完熟いちご・焼き芋の入荷お知らせを縁musubiアプリからご利用いただけます。</p>
             <a class="af-link" href="/touch/">縁musubi無料登録で割引券を使う →</a>
-          </div>
-          <div class="app-feature-card">
-            <div class="af-icon">📍</div>
-            <h3>来店チェックイン＆100P交換</h3>
-            <p>店頭チェックインで縁musubiポイントを獲得！100Pで「ご縁リアルカード」とも交換できます。</p>
-            <a class="af-link" href="/goen-map/store.html?id=C007">ご縁マップで詳細を見る →</a>
-          </div>
-          <div class="app-feature-card">
-            <div class="af-icon">🔔</div>
-            <h3>完熟いちご・焼き芋の入荷通知</h3>
-            <p>アプリストア不要のWebプッシュ通知で、旬の入荷や限定商品のお知らせをスマホへ直接お届けします。</p>
-            <a class="af-link" href="/touch/">縁musubiアプリで通知を受け取る →</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ショート動画ギャラリー -->
+    <!-- ショート動画ギャラリー（チェックインの下） -->
     <section id="videos" class="section">
       <div class="container">
         <div class="sec-head">
@@ -210,26 +217,33 @@
       </div>
     </section>
 
-    <!-- 店舗情報・アクセス -->
+    <!-- 基本情報・アクセス（動画の下・ポータル形式） -->
     <section id="access" class="section section-tint">
       <div class="container">
         <div class="sec-head">
           <div>
-            <p class="eyebrow">STORE INFORMATION & ACCESS</p>
-            <h2>店舗情報・アクセス</h2>
+            <p class="eyebrow">BASIC INFORMATION & ACCESS</p>
+            <h2>基本情報</h2>
           </div>
         </div>
         <div class="access-grid">
           <div class="access-card">
-            <dl class="info-list">
-              <div><dt>店舗名</dt><dd id="info-name">のんのん屋（農産物直売所）</dd></div>
-              <div><dt>所在地</dt><dd id="info-address">栃木県那須塩原市島方534-3</dd></div>
-              <div><dt>アクセス</dt><dd id="info-access">JR那須塩原駅から車で5分・駐車場あり</dd></div>
-              <div><dt>定休日</dt><dd id="info-closed">毎週水曜日、第一木曜日</dd></div>
-              <div id="info-hours-row"><dt>営業時間</dt><dd id="info-hours">9時〜18時</dd></div>
-              <div id="info-phone-row"><dt>電話番号</dt><dd id="info-phone"><a href="tel:09070680917">090-7068-0917</a></dd></div>
-              <div><dt>公式SNS</dt><dd><a id="info-ig" href="https://www.instagram.com/nonnonwu5/" target="_blank" rel="noopener noreferrer">Instagram @nonnonwu5 ↗</a></dd></div>
-            </dl>
+            <table class="portal-info-table">
+              <tbody>
+                <tr><th>名称</th><td id="info-name">のんのん屋</td></tr>
+                <tr><th>フリガナ</th><td>ノンノンヤ</td></tr>
+                <tr><th>ジャンル</th><td>農産物直売所・地元特産品</td></tr>
+                <tr><th>住所</th><td id="info-address">栃木県那須塩原市島方534-3</td></tr>
+                <tr><th>アクセス</th><td id="info-access">JR那須塩原駅から車で5分・駐車場あり</td></tr>
+                <tr id="info-phone-row"><th>電話番号</th><td id="info-phone"><a href="tel:09070680917">090-7068-0917</a></td></tr>
+                <tr id="info-hours-row"><th>営業時間</th><td id="info-hours">9時〜18時</td></tr>
+                <tr><th>定休日</th><td id="info-closed">毎週水曜日、第一木曜日</td></tr>
+                <tr><th>駐車場</th><td>あり</td></tr>
+                <tr><th>ホームページ</th><td><a href="https://goengirl.com/shops/nonnonya/">https://goengirl.com/shops/nonnonya/</a></td></tr>
+                <tr><th>Instagramアカウント</th><td><a id="info-ig" href="https://www.instagram.com/nonnonwu5/" target="_blank" rel="noopener noreferrer">https://www.instagram.com/nonnonwu5/ ↗</a></td></tr>
+                <tr><th>こだわり</th><td><span class="kodawari-tag">地元食材</span><span class="kodawari-tag">完熟いちご</span><span class="kodawari-tag">紅はるか焼き芋</span><span class="kodawari-tag">駐車場有り</span></td></tr>
+              </tbody>
+            </table>
             <div class="access-actions">
               <a id="info-gmap-link" class="btn btn-primary" href="https://maps.app.goo.gl/BX38RctxDqLiEwky7?g_st=ic" target="_blank" rel="noopener noreferrer">📍 Googleマップでルート案内</a>
             </div>
@@ -265,6 +279,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261225_v1" defer></script>
+  <script src="app.js?v=20261227_portal_v2" defer></script>
 </body>
 </html>
