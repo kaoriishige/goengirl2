@@ -25,6 +25,10 @@ if (location.hash.startsWith("#qr=")) {
   );
 }
 async function getMemberAuthHeaders() {
+  try {
+    const lineTok = String(localStorage.getItem("goen_line_session_token") || "").trim();
+    if (lineTok) return { Authorization: "Bearer " + lineTok };
+  } catch (_) {}
   const user = window.GoenFirebase?.auth?.currentUser;
   const token = user ? await user.getIdToken().catch(() => null) : null;
   return token ? { Authorization: "Bearer " + token } : {};
@@ -116,11 +120,48 @@ async function renderStoreCoupon(root) {
 }
 
 function resolveStoreCharImage(store) {
+  const id = String(store?.storeId || sid || "").trim().toUpperCase();
+  if (id === "C001") return "../assets/karino-milk-midcity.png";
+  if (id === "C007") return "/store-app/img/char-nonnonya.png";
   if (store?.characterIconUrl) return store.characterIconUrl;
   const n = String(store?.characterName || "");
   if (n.includes("つつじ")) return "../assets/nasuno-tsutsuji-hd.png";
   if (n.includes("ちか")) return "../assets/otawara-chika.png";
-  return "../assets/karino-milk.png";
+  return "../assets/karino-milk-midcity.png";
+}
+
+async function applyStampCircleProgress(circleEl) {
+  if (!circleEl) return;
+  try {
+    const headers = await getMemberAuthHeaders();
+    if (!headers.Authorization) return;
+    const res = await fetch("/api/goen-map/history", { headers, cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => ({}));
+    const targetId = String(sid || "").trim().toUpperCase();
+    let count = 0;
+    const checkins = Array.isArray(data.checkins) ? data.checkins : (Array.isArray(data.history) ? data.history : []);
+    for (const item of checkins) {
+      if (String(item?.storeId || item?.shopId || item?.id || "").trim().toUpperCase() === targetId) count += 1;
+    }
+    if (Array.isArray(data.stamps)) {
+      for (const st of data.stamps) {
+        if (String(st?.storeId || st?.shopId || st?.id || "").trim().toUpperCase() === targetId) {
+          const c = Number(st.count ?? st.visitCount ?? st.checkinCount ?? st.stamps);
+          if (Number.isFinite(c) && c > count) count = c;
+        }
+      }
+    }
+    if (count >= 5) {
+      circleEl.classList.add("is-complete");
+      circleEl.innerHTML = "";
+      const stampImg = image("../assets/goen-stamp-complete.jpg", "ご縁スタンプ5個達成");
+      if (stampImg) circleEl.append(stampImg);
+    } else if (count > 0) {
+      circleEl.innerHTML = "";
+      circleEl.append(el("span", `${count} / 5`, { class: "goen-store-stamp-hint" }));
+    }
+  } catch (_) {}
 }
 
 function renderStoreCardExchange(root, store) {
@@ -132,7 +173,7 @@ function renderStoreCardExchange(root, store) {
     class: "panel",
     style: "margin:16px 0;padding:16px;border-radius:14px;border:2px solid #f59e0b;background:linear-gradient(135deg,#fffbeb,#fff7ed);",
   });
-  box.append(el("h2", "🎴 ご縁リアルカード交換（100P）", { style: "margin:0 0 8px;color:#b45309;" }));
+  box.append(el("h2", "🎴 ご縁カード交換（100P）", { style: "margin:0 0 8px;color:#b45309;" }));
 
   const preview = el("div", undefined, {
     style: "display:flex;align-items:center;gap:12px;background:#fff;border:1.5px dashed #f59e0b;border-radius:12px;padding:10px 12px;margin-bottom:12px;",
@@ -145,14 +186,14 @@ function renderStoreCardExchange(root, store) {
   const info = el("div");
   info.append(
     el("div", store.characterName || "ご縁ガール", { style: "font-size:.8rem;font-weight:800;color:#b45309;" }),
-    el("div", `${store.name} 限定リアルカード`, { style: "font-size:1rem;font-weight:900;color:#0f172a;" }),
+    el("div", `${store.name} 限定ご縁カード`, { style: "font-size:1rem;font-weight:900;color:#0f172a;" }),
     el("div", "店頭スタッフに画面を見せて 100P で交換できます。", { style: "font-size:.8rem;color:#64748b;" }),
   );
   preview.append(info);
   box.append(preview);
 
   const msg = el("p", "", { style: "font-size:.88rem;font-weight:700;margin:8px 0 0;color:#4a353b;" });
-  const btn = el("button", "🎴 100Pでリアルカードと交換する", {
+  const btn = el("button", "🎴 100Pでご縁カードと交換する", {
     type: "button",
     class: "button",
     style: "background:#d97706;color:#fff;font-weight:800;width:100%;",
@@ -165,7 +206,7 @@ function renderStoreCardExchange(root, store) {
       msg.textContent = "カードと交換するには会員ログインが必要です。";
       return;
     }
-    if (!window.confirm(`${store.name} のご縁リアルカードと交換しますか？\n所持ポイントから 100P が使用済みになります。`)) {
+    if (!window.confirm(`${store.name} のご縁カードと交換しますか？\n所持ポイントから 100P が使用済みになります。`)) {
       return;
     }
     btn.disabled = true;
@@ -182,7 +223,7 @@ function renderStoreCardExchange(root, store) {
       btn.textContent = "✅ 交換済み（100P使用済み）";
       btn.style.background = "#16a34a";
       msg.style.color = "#15803d";
-      msg.textContent = `100Pを使用済みにしてリアルカードと交換しました！（残りポイント: ${Number(out.availablePoints || 0).toLocaleString()}P）`;
+      msg.textContent = `100Pを使用済みにしてご縁カードと交換しました！（残りポイント: ${Number(out.availablePoints || 0).toLocaleString()}P）`;
     } catch (err) {
       btn.disabled = false;
       msg.style.color = "#b91c1c";
@@ -191,22 +232,19 @@ function renderStoreCardExchange(root, store) {
   };
 
   box.append(btn, msg);
-  const checkinEl = document.getElementById("checkin");
-  if (checkinEl && checkinEl.parentElement) {
-    checkinEl.parentElement.insertBefore(box, checkinEl);
-  } else {
-    root.append(box);
-  }
+  root.append(box);
 }
 
 async function start() {
   try {
     let overridesResult;
+    let storeAppExtra = null;
     let storeError = null;
-    [store, settings, overridesResult] = await Promise.all([
+    [store, settings, overridesResult, storeAppExtra] = await Promise.all([
       api("/stores/" + encodeURIComponent(sid)).catch((e) => { storeError = e; return null; }),
       api("/config").catch(() => ({ checkinsEnabled: false })),
       fetch("/.netlify/functions/store-wallpaper?type=store-overrides", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { overrides: {} })).catch(() => ({ overrides: {} })),
+      fetch("/.netlify/functions/store-app?store=" + encodeURIComponent(sid), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     if (!store) {
       const cRes = await fetch("/api/coupons?storeId=" + encodeURIComponent(sid), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -248,111 +286,86 @@ async function start() {
     if (mobile) {
       heroCopy.append(el("span", "移動店舗", { class: "badge mobile-store" }));
     }
+    const appStoreData = storeAppExtra?.store || {};
+    const appInfo = appStoreData.storeInfo || {};
+    const appLinks = appStoreData.links || {};
+    const heroPhotoUrl = store.mainImageUrl || appStoreData.heroImage || "";
+
+    // 1. トップヒーロー画像：設置店＝左：店舗横画像＋右：キャラ縦画像＆下にご縁スタンプ円枠 ／ 紹介店＝店舗画像のみ
+    const heroMedia = el("div", undefined, {
+      class: "goen-store-hero-media " + (panel ? "is-panel-store" : "is-referral-store"),
+    });
+    const photoWrap = el("div", undefined, { class: "goen-store-hero-photo" });
+    if (heroPhotoUrl) {
+      const landscape = image(heroPhotoUrl, store.name + "の正面入口（横写真）");
+      if (landscape) photoWrap.append(landscape);
+    }
+    heroMedia.append(photoWrap);
+
+    let stampCircleEl = null;
+    if (panel) {
+      const side = el("div", undefined, { class: "goen-store-hero-side" });
+      const charWrap = el("div", undefined, { class: "goen-store-char-wrap" });
+      const charSrc = resolveStoreCharImage(store);
+      const charImgEl = image(charSrc, store.characterName || "店舗キャラクター");
+      if (charImgEl) charWrap.append(charImgEl);
+      stampCircleEl = el("div", undefined, {
+        id: "goen-map-stamp-circle",
+        class: "goen-store-stamp-circle",
+        title: "スタンプラリー5個達成でご縁スタンプが入ります",
+      });
+      side.append(charWrap, stampCircleEl);
+      heroMedia.append(side);
+    }
+    section.append(heroMedia);
+
     heroCopy.append(
       el("h1", store.name),
-      el("p", [mobile ? "移動店舗" : "", store.category, store.address].filter(Boolean).join(" ・ "), { class: "place-meta" }),
+      el("p", [mobile ? "移動店舗" : "", store.category, appInfo.address || store.address].filter(Boolean).join(" ・ "), { class: "place-meta" }),
     );
     hero.append(heroCopy);
-    if (panel && store.characterIconUrl) {
-      const character = el("figure", undefined, { class: "oshi-character" });
-      character.append(
-        image(store.characterIconUrl, store.characterName || "店舗キャラクター", "store-character-icon"),
-        el("figcaption", store.characterName || "店舗キャラクター"),
-      );
-      hero.append(character);
-    }
-    if (store.mainImageUrl || store.entrancePortraitUrl) {
-      const photos = el("div", undefined, { class: "place-entrance-photos" });
-      const landscape = image(store.mainImageUrl, store.name + "の正面入口（横写真）", "cover place-cover");
-      const portrait = image(store.entrancePortraitUrl, store.name + "の正面入口（縦写真）", "cover place-portrait");
-      if (landscape) photos.append(landscape);
-      if (portrait) photos.append(portrait);
-      section.append(photos);
-    }
     section.append(hero);
+
     const actions = el("nav", undefined, { class: "place-actions", "aria-label": "店舗の操作" });
+    const resolvedWebsite = appLinks.officialUrl || store.websiteUrl;
+    const resolvedGoogleMaps = appLinks.googleMapUrl || store.googleMapsUrl;
     for (const [label, href] of [
       ["地図に戻る", "./"], ["チェックイン", "#checkin"], ["動画", "#store-videos"],
-      ["公式サイト", store.websiteUrl],
-      ["Googleマップ", store.googleMapsUrl],
+      ["公式サイト", resolvedWebsite],
+      ["Googleマップ", resolvedGoogleMaps],
     ]) {
       if (href) {
-        const external = href === store.websiteUrl || href === store.googleMapsUrl;
+        const external = href === resolvedWebsite || href === resolvedGoogleMaps;
         actions.append(el("a", label, {
           href, class: "button", ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}),
         }));
       }
     }
     section.append(actions);
+
+    // 2. アプリでできること
     const benefits = el("section");
     benefits.append(el("h2", "アプリでできること"), el("p", panel
       ? "店頭パネルとGPSでチェックイン。ポイントと店舗キャラクターの壁紙を獲得できます。"
       : "店頭QRでチェックイン。このお店での初回のみ50Pを獲得できます。"));
     section.append(benefits);
-    if (store.galleryImages.length) {
-      const gallery = el("section", undefined, { class: "gallery" });
-      for (const u of store.galleryImages)
-        gallery.append(image(u, store.name + "の写真"));
-      section.append(gallery);
-    }
-    section.append(el("h2", "お店の紹介"), el("p", store.description || "紹介文は準備中です。"));
-    const storeLinkEntries = [
-      ["公式ホームページ", store.websiteUrl],
-      ["Googleマップ", store.googleMapsUrl],
-      ["ご予約", store.reservationUrl],
-      ...(store.socialLinks || []).map((u, i) => [socialLinkLabel(u, i), u]),
-    ].filter(([, url]) => Boolean(url));
-    if (storeLinkEntries.length) {
-      const introLinks = el("div", undefined, { class: "controls" });
-      for (const [label, url] of storeLinkEntries) {
-        introLinks.append(
-          el("a", label, {
-            href: url,
-            target: "_blank",
-            rel: "noopener noreferrer",
-          }),
-        );
-      }
-      section.append(introLinks);
-    }
-    if (store.features?.length) {
-      const features = el("ul");
-      for (const f of store.features) features.append(el("li", f));
-      section.append(features);
-    }
-    if (store.access)
-      section.append(el("h2", "アクセス"), el("p", store.access));
-    const dl = el("dl");
-    for (const [label, value] of [
-      ...(mobile ? [["営業形態", "移動店舗（地図非掲載）"]] : []),
-      ["住所", store.address],
-      ["電話", store.phone],
-      ["営業時間", store.businessHours],
-      ["定休日", store.closedDays],
-    ])
-      if (value) {
-        const row = el("div");
-        row.append(el("dt", label), el("dd", value));
-        dl.append(row);
-      }
-    section.append(dl);
-    section.append(el("h2", "公式ホームページ・Googleマップ・SNS"));
-    const links = el("div", undefined, { class: "controls" });
-    for (const [label, url] of storeLinkEntries)
-      links.append(
-        el("a", label, {
-          href: url,
-          target: "_blank",
-          rel: "noopener noreferrer",
-        }),
-      );
-    section.append(links);
+
     root.append(section);
-    await renderStoreCoupon(root);
+
+    // 3. ご縁カード交換（アプリでできることの下・チェックインの上）
     if (panel) renderStoreCardExchange(root, store);
+
+    // 4. ご縁クーポン（チェックインの上）
+    await renderStoreCoupon(root);
+
+    // 5. チェックインの下エリア（① 動画 → ② 基本情報）
+    const belowCheckin = $("#store-below-checkin") || root;
+    belowCheckin.innerHTML = "";
+
+    // 5-1. 動画（チェックインの下）
     const videos = el("section", undefined, { id: "store-videos", class: "oshi-videos" }),
       list = el("div", undefined, { class: "video-grid" });
-    videos.append(list);
+    videos.append(el("h2", "🎬 ショート動画", { style: "margin:0 0 12px;" }), list);
     const v = await api("/stores/" + encodeURIComponent(sid) + "/videos").catch(() => ({ videos: [] }));
     const published = panel ? v.videos : v.videos.slice(0, 3);
     renderVideos(list, published, { inline: true });
@@ -362,7 +375,106 @@ async function start() {
         href: "videos.html?id=" + encodeURIComponent(sid),
       }),
     );
-    root.append(videos);
+    belowCheckin.append(videos);
+
+    // 5-2. 店舗の情報（動画の下・ポータル形式の基本情報テーブル）
+    const infoSec = el("section", undefined, { class: "goen-portal-info-section" });
+    infoSec.append(el("h2", "📋 基本情報"));
+
+    const descText = appStoreData.description || store.description || "";
+    if (descText && !descText.includes("【AI自動抽出モード】")) {
+      infoSec.append(el("p", descText, { style: "margin:0 0 12px;font-size:13.5px;color:#334155;line-height:1.7;white-space:pre-wrap;" }));
+    }
+
+    if (store.galleryImages.length) {
+      const gallery = el("div", undefined, { class: "gallery", style: "margin-bottom:12px;" });
+      for (const u of store.galleryImages)
+        gallery.append(image(u, store.name + "の写真"));
+      infoSec.append(gallery);
+    }
+
+    const table = el("table", undefined, { class: "goen-portal-info-table" });
+    const tbody = el("tbody");
+    const addRow = (label, valueOrNode) => {
+      if (!valueOrNode) return;
+      const tr = el("tr");
+      tr.append(el("th", label));
+      const td = el("td");
+      if (typeof valueOrNode === "string") {
+        td.textContent = valueOrNode;
+      } else {
+        td.append(valueOrNode);
+      }
+      tr.append(td);
+      tbody.append(tr);
+    };
+
+    const finalAddress = appInfo.address || store.address || "";
+    const finalAccess = appInfo.access || store.access || "";
+    const finalPhone = appInfo.phone || store.phone || "";
+    const finalHours = appInfo.hours || store.businessHours || "";
+    const finalClosed = appInfo.closedDays || store.closedDays || "";
+    const finalParking = appInfo.parking || (finalAccess.includes("駐車場") ? "あり" : "");
+    const finalSns = appLinks.snsUrl || (store.socialLinks && store.socialLinks[0]) || "";
+    const kodawariList = String(appInfo.kodawari || "")
+      .split(/[、,／\/\n]+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+
+    addRow("名称", store.name);
+    if (appInfo.kana) addRow("フリガナ", appInfo.kana);
+    if (store.category) addRow("ジャンル", store.category);
+    if (mobile) addRow("営業形態", "移動店舗（地図非掲載）");
+    if (finalAddress) addRow("住所", finalAddress);
+    if (finalAccess) addRow("アクセス", finalAccess);
+    if (finalPhone) {
+      const telClean = finalPhone.replace(/[^0-9+]/g, "");
+      if (telClean) {
+        addRow("電話番号", el("a", finalPhone, { href: "tel:" + telClean, style: "color:#15803d;font-weight:800;text-decoration:none;" }));
+      } else {
+        addRow("電話番号", finalPhone);
+      }
+    }
+    if (finalHours) addRow("営業時間", finalHours);
+    if (finalClosed) addRow("定休日", finalClosed);
+    if (appInfo.smoking) addRow("禁煙・喫煙", appInfo.smoking);
+    if (appInfo.creditCards) addRow("クレジットカード", appInfo.creditCards);
+    if (appInfo.eMoney) addRow("電子マネー・その他", appInfo.eMoney);
+    if (finalParking) addRow("駐車場", finalParking);
+    if (resolvedWebsite) {
+      addRow("ホームページ", el("a", resolvedWebsite, { href: resolvedWebsite, target: "_blank", rel: "noopener noreferrer", style: "color:#15803d;font-weight:800;" }));
+    }
+    if (finalSns) {
+      addRow("Instagram / SNS", el("a", socialLinkLabel(finalSns, 0) + " ↗", { href: finalSns, target: "_blank", rel: "noopener noreferrer", style: "color:#15803d;font-weight:800;" }));
+    }
+    if (kodawariList.length) {
+      const wrap = el("div");
+      for (const k of kodawariList) wrap.append(el("span", k, { class: "goen-portal-kodawari-tag" }));
+      addRow("こだわり", wrap);
+    } else if (store.features?.length) {
+      const wrap = el("div");
+      for (const f of store.features) wrap.append(el("span", f, { class: "goen-portal-kodawari-tag" }));
+      addRow("こだわり", wrap);
+    }
+
+    table.append(tbody);
+    infoSec.append(table);
+
+    if (resolvedGoogleMaps) {
+      const mapWrap = el("div", undefined, { class: "controls", style: "margin-top:12px;" });
+      mapWrap.append(el("a", "🗺️ Googleマップで道順を見る ↗", {
+        href: resolvedGoogleMaps,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        class: "button",
+      }));
+      infoSec.append(mapWrap);
+    }
+    belowCheckin.append(infoSec);
+
+    if (panel && stampCircleEl) {
+      applyStampCircleProgress(stampCircleEl);
+    }
     const panelMissing = store.storeType === "panel" && store.panelReady !== true && !(store.checkinEnabled === true && store.wallpaperReady === true);
     const wallpaperMissing = store.storeType === "panel" && store.wallpaperReady !== true;
     $("#checkin-status").textContent =
