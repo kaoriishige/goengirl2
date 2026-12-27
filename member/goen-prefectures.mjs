@@ -129,7 +129,7 @@
 
   function resolveStoreCharacterImage(storeId) {
     if (storeId === "C001") {
-      return "../assets/production_characters/karino_milk_gray_suit_v1.png";
+      return "../assets/karino-milk-midcity.png";
     }
     return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
   }

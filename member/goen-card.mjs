@@ -25,9 +25,8 @@
 
   const GOEN_CHARACTERS = [
     { id: "otawara-chika", name: "大俵ちか", sub: "大田原市", img: "img/main-otawara-chika.png", fallback: "" },
-    { id: "karino-milk", name: "狩野みるく", sub: "那須塩原市", img: "../assets/production_characters/karino_milk_gray_suit_v1.png", fallback: "../assets/karino-milk.png" },
-    { id: "nasuno-tsutsuji", name: "那須乃つつじ", sub: "那須町", img: "../assets/nasuno-tsutsuji.png", fallback: "" },
-    { id: "moo-chan", name: "むーちゃん", sub: "那須塩原市", img: "../assets/touch/milk-moo.webp", fallback: "" }
+    { id: "karino-milk", name: "狩野みるく", sub: "那須塩原市", img: "../assets/karino-milk-midcity.png", fallback: "../assets/karino-milk.png" },
+    { id: "nasuno-tsutsuji", name: "那須乃つつじ", sub: "那須町", img: "../assets/nasuno-tsutsuji.png", fallback: "" }
   ];
 
   let memberCtx = { state: null, currentUser: null, policy: null, memberId: null, openEdit: null };
@@ -49,7 +48,7 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          if (parsed.charId === "en-yui") {
+          if (parsed.charId === "en-yui" || parsed.charId === "moo-chan") {
             return { ...parsed, avatarMode: "empty", charId: "" };
           }
           return parsed;
