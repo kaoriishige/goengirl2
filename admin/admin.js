@@ -2625,7 +2625,7 @@ window.copyReferralSpotInviteUrl = async function(spotId, copyMode = "message") 
     const copyText =
       copyMode === "url"
         ? inviteUrl
-        : `${spot.name} 様\n\nご縁ガールへのご登録ありがとうございます。\n下記の貴店専用 管理ページよりお手続きください。\n\n【貴店専用 管理ページURL】\n${inviteUrl}\n\n※このURLはブックマークしてご利用ください。\n\nまた、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。\n\nよろしくお願いいたします。\n----------------------------------------\nご縁ガール運営事務局\nEmail: goengirl.ipc@gmail.com\n----------------------------------------`;
+        : `${spot.name} 様\n\nご縁ガールへのご登録ありがとうございます。\n下記の貴店専用 管理ページよりお手続きください。\n\n【貴店専用 管理ページURL】\n${inviteUrl}\n\n※このURLはブックマークしてご利用ください。\n※このURLは貴店専用です。第三者への共有・公開はお控えください。\n\nまた、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。\n\nよろしくお願いいたします。\n----------------------------------------\nご縁ガール運営事務局\nEmail: goengirl.ipc@gmail.com\n----------------------------------------`;
     await navigator.clipboard.writeText(copyText);
     alert(
       (copyMode === "url"
@@ -2873,7 +2873,13 @@ function renderCompanies() {
           <small style="color: #6b778c;">更新: ${c.nextRenewal}</small>
         </td>
         <td class="company-row-actions">
-          <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}', 'message')" title="店舗様が安心できる認証コード付きご案内文をコピー" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">🔑 招待案内コピー</button>
+          <div style="margin-bottom:5px;">
+            ${c.portalInviteSent
+              ? `<button type="button" onclick="togglePaidCompanyInviteSent('${escapeHtml(c.id)}')" title="クリックで未送信へ戻せます" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#166534;border:1px solid #86efac;cursor:pointer;">✅ 送信済${c.portalInviteSentAt ? " " + escapeHtml(formatReferralEmailSentAt(c.portalInviteSentAt)) : ""}</button>`
+              : `<button type="button" onclick="togglePaidCompanyInviteSent('${escapeHtml(c.id)}')" title="クリックで送信済にします" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;cursor:pointer;">⚪ 未送信</button>`
+            }
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}', 'message')" title="店舗様へのご案内文をコピー" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">🔑 招待案内コピー</button>
           <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}', 'url')" title="直通URLのみをコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 600;">🔗 URLのみ</button>
           <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">編集</button>
           <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">削除</button>
@@ -2882,6 +2888,24 @@ function renderCompanies() {
     `;
   }).join("");
 }
+
+window.togglePaidCompanyInviteSent = function(companyId) {
+  const companies = Array.isArray(store?.data?.companies) ? store.data.companies : [];
+  const company = companies.find((item) => item && item.id === companyId);
+  if (!company) return;
+  if (company.portalInviteSent) {
+    if (!confirm(`「${company.name || company.id}」を「未送信」に戻しますか？`)) return;
+    company.portalInviteSent = false;
+    company.portalInviteSentAt = "";
+  } else {
+    company.portalInviteSent = true;
+    company.portalInviteSentAt = new Date().toISOString();
+  }
+  if (typeof store?.save === "function") {
+    store.save();
+  }
+  renderCompanies();
+};
 
 async function copyPartnerInviteUrl(companyId, copyMode = "message") {
   let partnerDb = {};
@@ -2946,24 +2970,22 @@ async function copyPartnerInviteUrl(companyId, copyMode = "message") {
   const inviteMessage = [
     `${shopName} 様`,
     ``,
-    `いつもお世話になっております。ご縁ガール運営事務局です。`,
-    `${shopName} 様専用の「ご縁ガール 提携店舗管理ポータル」アカウントを発行いたしました。`,
+    `ご縁ガールへのご登録ありがとうございます。`,
+    `下記の貴店専用 管理ページよりお手続きください。`,
     ``,
-    `━━━━━━━━━━━━━━━━━━━━`,
-    `🏢 ご縁ガール 提携店舗管理ポータル（貴店専用）`,
-    `━━━━━━━━━━━━━━━━━━━━`,
-    `■ 貴店ID： ${companyId}`,
-    `■ 貴店専用 認証キー： ${shop.info.token}`,
-    ``,
-    `▼ ワンタップ直通ログインURL（推奨）`,
+    `【貴店専用 管理ページURL】`,
     `${url}`,
-    `※上記URLを1度開いていただくと、お使いのスマホ・PCに専用認証キーが自動記憶され、2回目以降はパスワード入力不要でそのままご利用いただけます（「パスワード忘れ」も発生しません）。`,
     ``,
-    `▼ 認証キーを手動入力してログインする場合`,
-    `${loginGateUrl}`,
-    `━━━━━━━━━━━━━━━━━━━━`,
-    `🔒 セキュリティに関するお願い`,
-    `上記URLおよび認証キーは ${shopName} 様専用のログイン権限となっております。第三者への転送・公開はお控えくださいますようお願いいたします。`
+    `※このURLはブックマークしてご利用ください。`,
+    `※このURLは貴店専用です。第三者への共有・公開はお控えください。`,
+    ``,
+    `また、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。`,
+    ``,
+    `よろしくお願いいたします。`,
+    `----------------------------------------`,
+    `ご縁ガール運営事務局`,
+    `Email: goengirl.ipc@gmail.com`,
+    `----------------------------------------`
   ].join("\n");
 
   const textToCopy = copyMode === "url" ? url : inviteMessage;
@@ -2973,7 +2995,7 @@ async function copyPartnerInviteUrl(companyId, copyMode = "message") {
       if (copyMode === "url") {
         alert(`【${shopName} 様専用】\n直通ログインURLのみをコピーしました！\n\n${url}`);
       } else {
-        alert(`【${shopName} 様専用】\n認証キー・ログイン説明付きのご案内文をコピーしました！\nこのままLINEやメールに貼り付けてお送りいただけます。\n\n--------------------\n${inviteMessage}`);
+        alert(`【${shopName} 様専用】\nご案内文をコピーしました！\nこのままLINEやメールに貼り付けてお送りいただけます。\n\n--------------------\n${inviteMessage}`);
       }
     }).catch(() => {
       prompt("以下のご案内文をコピーしてお送りください：", textToCopy);

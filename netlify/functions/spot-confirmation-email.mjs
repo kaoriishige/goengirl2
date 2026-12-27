@@ -315,6 +315,7 @@ export default async (req, context) => {
     targetPortalUrl,
     "",
     "※このURLはブックマークしてご利用ください。",
+    "※このURLは貴店専用です。第三者への共有・公開はお控えください。",
     "",
     "また、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。",
     "",
@@ -346,7 +347,7 @@ export default async (req, context) => {
             </p>
             <div style="font-size:11px;color:#475569;word-break:break-all;">${escapeHtml(targetPortalUrl)}</div>
           </div>
-          <p style="font-size:12px;color:#64748b;margin:0 0 14px;">※このURLはブックマークしてご利用ください。</p>
+          <p style="font-size:12px;color:#64748b;margin:0 0 14px;">※このURLはブックマークしてご利用ください。<br>※このURLは貴店専用です。第三者への共有・公開はお控えください。</p>
         ` : ""}
         <p style="margin:0 0 12px;font-size:13.5px;color:#334155;">また、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。</p>
         <p style="margin:0;font-size:13.5px;color:#334155;">よろしくお願いいたします。</p>
