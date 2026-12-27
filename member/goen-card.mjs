@@ -23,11 +23,80 @@
     { id: "noir", label: "プレミアム黒", swatch: "#1e293b", bg: "linear-gradient(135deg, #334155 0%, #0f172a 60%, #020617 100%)", border: "#94a3b8" }
   ];
 
-  const GOEN_CHARACTERS = [
-    { id: "otawara-chika", name: "大俵ちか", sub: "大田原市", img: "img/main-otawara-chika.png", fallback: "" },
-    { id: "karino-milk", name: "狩野みるく", sub: "那須塩原市", img: "../assets/karino-milk-midcity.png", fallback: "../assets/karino-milk.png" },
-    { id: "nasuno-tsutsuji", name: "那須乃つつじ", sub: "那須町", img: "../assets/nasuno-tsutsuji.png", fallback: "" }
+  const FALLBACK_STORE_CHARACTERS = [
+    { id: "store:C001", storeId: "C001", name: "那須ミッドシティホテル", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "../assets/karino-milk-midcity.png", fallback: "../assets/karino-milk.png" },
+    { id: "store:C003", storeId: "C003", name: "高野山真言宗 高福寺", charName: "那須乃つつじ", prefecture: "栃木県", municipality: "那須町", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C003", fallback: "../assets/nasuno-tsutsuji.png" },
+    { id: "store:C004", storeId: "C004", name: "光丸山法輪寺", charName: "大俵ちか", prefecture: "栃木県", municipality: "大田原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C004", fallback: "img/main-otawara-chika.png" },
+    { id: "store:C005", storeId: "C005", name: "那須らいず", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C005", fallback: "../assets/karino-milk-midcity.png" },
+    { id: "store:C006", storeId: "C006", name: "那須山千春運営事務局", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C006", fallback: "../assets/karino-milk-midcity.png" },
+    { id: "store:C007", storeId: "C007", name: "のんのん屋", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C007", fallback: "/store-app/img/char-nonnonya.png" }
   ];
+
+  // 旧選択ID互換用
+  const LEGACY_CHAR_MAP = {
+    "otawara-chika": { name: "大俵ちか", img: "img/main-otawara-chika.png", fallback: "" },
+    "karino-milk": { name: "狩野みるく", img: "../assets/karino-milk-midcity.png", fallback: "../assets/karino-milk.png" },
+    "nasuno-tsutsuji": { name: "那須乃つつじ", img: "../assets/nasuno-tsutsuji.png", fallback: "" }
+  };
+
+  let storeCharacters = [...FALLBACK_STORE_CHARACTERS];
+  let storeCharactersLoaded = false;
+  let selectedPrefecture = "";
+  let selectedMunicipality = "";
+
+  function parsePrefAndMuni(address) {
+    const raw = String(address || "").trim();
+    const prefMatch = raw.match(/^(北海道|東京都|(?:京都|大阪)府|.{2,3}県)/);
+    const prefecture = prefMatch ? prefMatch[1] : "栃木県";
+    const rest = prefMatch ? raw.slice(prefMatch[0].length).trim() : raw;
+    const muniMatch = rest.match(/^(?:[^\s　]+?郡)?([^\s　]+?[市区町村])/);
+    let municipality = muniMatch ? muniMatch[1] : "";
+    if (!municipality) {
+      if (raw.includes("那須塩原")) municipality = "那須塩原市";
+      else if (raw.includes("大田原")) municipality = "大田原市";
+      else if (raw.includes("那須町")) municipality = "那須町";
+      else municipality = "その他";
+    }
+    return { prefecture, municipality };
+  }
+
+  function resolveInstalledStoreCharImg(storeId, ov) {
+    if (storeId === "C001") return "../assets/karino-milk-midcity.png";
+    const icon = String(ov?.characterIconUrl || "").trim();
+    if (icon && !icon.includes("karino-milk.png")) return icon;
+    return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
+  }
+
+  async function loadInstalledStoreCharacters() {
+    if (storeCharactersLoaded) return;
+    storeCharactersLoaded = true;
+    try {
+      const res = await fetch("/.netlify/functions/store-wallpaper?type=store-overrides", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      const overrides = data?.overrides || {};
+      const loaded = [];
+      for (const [storeId, ov] of Object.entries(overrides)) {
+        if (!/^C\d{3,}$/i.test(storeId) || !ov || ov.deleted || !ov.name) continue;
+        const { prefecture, municipality } = parsePrefAndMuni(ov.address);
+        loaded.push({
+          id: `store:${storeId}`,
+          storeId,
+          name: String(ov.name).trim(),
+          charName: String(ov.characterName || "ご縁ガール").trim(),
+          prefecture,
+          municipality,
+          img: resolveInstalledStoreCharImg(storeId, ov),
+          fallback: "../assets/karino-milk-midcity.png"
+        });
+      }
+      if (loaded.length > 0) {
+        loaded.sort((a, b) => a.storeId.localeCompare(b.storeId, "en"));
+        storeCharacters = loaded;
+        render();
+      }
+    } catch (_) {}
+  }
 
   let memberCtx = { state: null, currentUser: null, policy: null, memberId: null, openEdit: null };
   let charPickerOpen = false;
@@ -91,9 +160,16 @@
       return { src: prefs.photoDataUrl, fallback: "", alt: "会員写真", isPhoto: true, isEmpty: false };
     }
     if (prefs.avatarMode === "character" && prefs.charId) {
-      const ch = GOEN_CHARACTERS.find((c) => c.id === prefs.charId);
+      const ch = storeCharacters.find((c) => c.id === prefs.charId);
       if (ch) {
-        return { src: ch.img, fallback: ch.fallback || "", alt: ch.name, isPhoto: false, isEmpty: false };
+        return { src: ch.img, fallback: ch.fallback || "", alt: `${ch.name}（${ch.charName}）`, isPhoto: false, isEmpty: false };
+      }
+      if (prefs.charImg) {
+        return { src: prefs.charImg, fallback: "../assets/karino-milk-midcity.png", alt: prefs.charName || "ご縁ガール", isPhoto: false, isEmpty: false };
+      }
+      const legacy = LEGACY_CHAR_MAP[prefs.charId];
+      if (legacy) {
+        return { src: legacy.img, fallback: legacy.fallback || "", alt: legacy.name, isPhoto: false, isEmpty: false };
       }
     }
     return { src: "", fallback: "", alt: "", isPhoto: false, isEmpty: true };
@@ -136,22 +212,48 @@
       `;
     }).join("");
 
+    const prefList = Array.from(new Set(storeCharacters.map((c) => c.prefecture).filter(Boolean)));
+    const muniSource = selectedPrefecture
+      ? storeCharacters.filter((c) => c.prefecture === selectedPrefecture)
+      : storeCharacters;
+    const muniList = Array.from(new Set(muniSource.map((c) => c.municipality).filter(Boolean)));
+    if (selectedMunicipality && !muniList.includes(selectedMunicipality)) {
+      selectedMunicipality = "";
+    }
+    const visibleChars = storeCharacters.filter((c) => {
+      if (selectedPrefecture && c.prefecture !== selectedPrefecture) return false;
+      if (selectedMunicipality && c.municipality !== selectedMunicipality) return false;
+      return true;
+    });
+
     const charPickerHtml = charPickerOpen ? `
       <div style="margin-top:10px;padding:10px;border-radius:14px;background:#ffffff;border:1.5px solid #fbcfe8;box-shadow:0 4px 14px rgba(15,23,42,0.08);">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-          <strong style="font-size:12.5px;color:#831843;">🎀 ご縁ガールキャラクターから選ぶ</strong>
+          <strong style="font-size:12.5px;color:#831843;">🎀 設置店ご縁ガールから選ぶ（${visibleChars.length}店舗）</strong>
           <button type="button" data-toggle-char-picker style="border:none;background:#f1f5f9;color:#475569;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;cursor:pointer;">閉じる</button>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px;">
+          <select id="goen-card-pref-select" aria-label="県を選ぶ"
+            style="width:100%;padding:7px 8px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:12px;font-weight:800;color:#1e293b;">
+            <option value="">県を選ぶ（すべて）</option>
+            ${prefList.map((p) => `<option value="${esc(p)}" ${p === selectedPrefecture ? "selected" : ""}>${esc(p)}</option>`).join("")}
+          </select>
+          <select id="goen-card-muni-select" aria-label="市町村を選ぶ"
+            style="width:100%;padding:7px 8px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:12px;font-weight:800;color:#1e293b;">
+            <option value="">市町村を選ぶ（すべて）</option>
+            ${muniList.map((m) => `<option value="${esc(m)}" ${m === selectedMunicipality ? "selected" : ""}>${esc(m)}</option>`).join("")}
+          </select>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px;">
-          ${GOEN_CHARACTERS.map((c) => {
+          ${visibleChars.map((c) => {
             const isSel = prefs.avatarMode !== "photo" && prefs.charId === c.id;
             return `
               <button type="button" data-pick-char="${esc(c.id)}"
                 style="padding:6px 4px;border-radius:12px;border:2px solid ${isSel ? "#db2777" : "#e2e8f0"};background:${isSel ? "#fdf2f8" : "#ffffff"};cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;">
                 <img src="${esc(c.img)}" alt="${esc(c.name)}" draggable="false" ${c.fallback ? `onerror="this.onerror=null;this.src='${esc(c.fallback)}';"` : ""}
-                  style="width:100%;height:74px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;pointer-events:none;-webkit-touch-callout:none;user-select:none;">
-                <strong style="font-size:11px;color:#0f172a;line-height:1.2;">${esc(c.name)}</strong>
-                <span style="font-size:9.5px;color:#64748b;">${esc(c.sub)}</span>
+                  style="width:100%;height:78px;object-fit:contain;border-radius:8px;background:#ffffff;display:block;pointer-events:none;-webkit-touch-callout:none;user-select:none;">
+                <strong style="font-size:10.5px;color:#0f172a;line-height:1.25;word-break:break-word;">${esc(c.name)}</strong>
+                <span style="font-size:9.5px;color:#64748b;">${esc(c.municipality)}</span>
               </button>
             `;
           }).join("")}
@@ -265,9 +367,33 @@
       });
     });
 
+    const prefSel = root.querySelector("#goen-card-pref-select");
+    if (prefSel) {
+      prefSel.addEventListener("change", () => {
+        selectedPrefecture = prefSel.value || "";
+        selectedMunicipality = "";
+        render();
+      });
+    }
+
+    const muniSel = root.querySelector("#goen-card-muni-select");
+    if (muniSel) {
+      muniSel.addEventListener("change", () => {
+        selectedMunicipality = muniSel.value || "";
+        render();
+      });
+    }
+
     root.querySelectorAll("[data-pick-char]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        savePrefs({ avatarMode: "character", charId: btn.getAttribute("data-pick-char") || "en-yui" });
+        const pickedId = btn.getAttribute("data-pick-char") || "";
+        const picked = storeCharacters.find((c) => c.id === pickedId);
+        savePrefs({
+          avatarMode: "character",
+          charId: pickedId,
+          charImg: picked?.img || "",
+          charName: picked ? `${picked.name}（${picked.charName}）` : ""
+        });
         charPickerOpen = false;
         render();
       });
@@ -290,9 +416,14 @@
     render();
   });
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", render);
-  } else {
+  function init() {
     render();
+    loadInstalledStoreCharacters();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
   }
 })();
