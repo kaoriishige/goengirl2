@@ -409,19 +409,13 @@ async function start() {
     }
     heroMedia.append(photoWrap);
 
-    let stampCircleEl = null;
     if (panel) {
       const side = el("div", undefined, { class: "goen-store-hero-side" });
       const charWrap = el("div", undefined, { class: "goen-store-char-wrap" });
       const charSrc = resolveStoreCharImage(store);
       const charImgEl = image(charSrc, store.characterName || "店舗キャラクター");
       if (charImgEl) charWrap.append(charImgEl);
-      stampCircleEl = el("div", undefined, {
-        id: "goen-map-stamp-circle",
-        class: "goen-store-stamp-circle",
-        title: "スタンプラリー5個達成でご縁スタンプが入ります",
-      });
-      side.append(charWrap, stampCircleEl);
+      side.append(charWrap);
       heroMedia.append(side);
     }
     section.append(heroMedia);
@@ -628,10 +622,6 @@ async function start() {
       infoSec.append(mapWrap);
     }
     belowCheckin.append(infoSec);
-
-    if (panel && stampCircleEl) {
-      applyStampCircleProgress(stampCircleEl);
-    }
     const panelMissing = store.storeType === "panel" && store.panelReady !== true && !(store.checkinEnabled === true && store.wallpaperReady === true);
     const wallpaperMissing = store.storeType === "panel" && store.wallpaperReady !== true;
     $("#checkin-status").textContent =
