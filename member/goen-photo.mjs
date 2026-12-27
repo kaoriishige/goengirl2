@@ -809,11 +809,42 @@ function buildModal() {
     return false;
   };
 
-  el.querySelector("#gp-download-btn").onclick = () => {
-    // シェア画面には一切飛ばさず、<a download> で純粋に画像をダウンロード保存する
+  el.querySelector("#gp-download-btn").onclick = async (e) => {
     const status = el.querySelector("#gp-save-status");
+    // iPhone (Safari / LINE内ブラウザ) では <a download> で写真アプリに入らないため、
+    // Web Share API (files) で「画像を保存」シートを開く（非対応時は長押し保存を案内）
+    if (isIOS) {
+      e.preventDefault();
+      if (lastCapturedFile && navigator.canShare && navigator.canShare({ files: [lastCapturedFile] })) {
+        try {
+          if (status) status.textContent = "📱 表示されたメニューの「画像を保存」をタップしてください！";
+          await navigator.share({
+            files: [lastCapturedFile],
+            title: "ご縁フォト"
+          });
+          if (status) status.textContent = "✅ 写真アプリへ保存完了！（保存できない場合は上の写真を長押し→「写真に追加」）";
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            if (status) status.textContent = "💡 「画像を保存する」→「画像を保存」、または上の写真を長押しして保存できます。";
+            return;
+          }
+        }
+      }
+      // Share API非対応のiOSアプリ内ブラウザ等
+      triggerDirectDownload();
+      if (status) {
+        status.innerHTML = "📱 <strong>上の写真を長押し →「写真に追加（画像を保存）」</strong>でカメラロールへ保存できます！";
+      }
+      return;
+    }
+    // Android / PC：直接ダウンロード
+    e.preventDefault();
+    const ok = triggerDirectDownload();
     if (status) {
-      status.textContent = "✅ 画像を保存しました！（写真アプリに入らない端末は上の写真を長押しして保存してください）";
+      status.textContent = ok
+        ? "✅ 画像を保存しました！（写真アプリ／ダウンロードフォルダをご確認ください）"
+        : "💡 上の写真を長押し（PCは右クリック）して保存してください。";
     }
   };
 
