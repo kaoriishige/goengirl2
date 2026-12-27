@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T09:03:19.042Z",
-  "note": "Scoped lock update: netlify/functions,partner",
+  "updatedAt": "2026-12-27T09:24:34.853Z",
+  "note": "Scoped lock update: goen-map",
   "protectedDirs": [
     "spot",
     "lp",
@@ -190,8 +190,8 @@
     "goen-map/map.css": "0b637bea235e0ccb4d4ec21e8dbba408666923bd8b8feae339f968fc0b488508",
     "goen-map/map.mjs": "f18efdd28b6418412fe92603d58b302a8200bcfb8c119f7f6bb59ae71a6110cd",
     "goen-map/provider.mjs": "90cbebc6b01fd9b040a04f676c477250bdb662d7645f309a7a4ffc4792448fda",
-    "goen-map/store.html": "fa74078b6552a105059f6454b6f3d4983f99e6caa934d754713cb96cbccff961",
-    "goen-map/store.mjs": "2d892014c239d4045af1b803041708e74cfc1f10d6caecd6c74dc9c397f07a03",
+    "goen-map/store.html": "205e8668574306fc7af51044f93d2f90fec749bc4f2d29e91fe3efd14cdc4547",
+    "goen-map/store.mjs": "f5c20f99a982245979e7b89576655b158e8a88824b05f9f7c6d0c8c76df4b2b0",
     "goen-map/storybook-3d-layer.mjs": "17e01cf2edccd4a22cc427d5b61135bf094b32c74c986dd0df4b5ad7f64a9a84",
     "goen-map/style.json": "45cad53dcdadbf44f4843e7bc67ea3fbc0787fd0ff11a14fde24613f529c5dae",
     "goen-map/videos.html": "d328c885d8f5048633bc55fdb173fcc07e6c0bab28332dda13f122554a278665",

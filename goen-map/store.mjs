@@ -426,10 +426,19 @@ async function start() {
     }
     section.append(heroMedia);
 
+    const descText = String(appStoreData.description || store.description || "").trim();
     heroCopy.append(
       el("h1", store.name),
       el("p", [mobile ? "移動店舗" : "", store.category, appInfo.address || store.address].filter(Boolean).join(" ・ "), { class: "place-meta" }),
     );
+    if (descText && !descText.includes("【AI自動抽出モード】")) {
+      heroCopy.append(
+        el("p", descText, {
+          class: "place-description",
+          style: "margin:10px 0 0;font-size:13.5px;color:#334155;line-height:1.75;white-space:pre-wrap;",
+        }),
+      );
+    }
     hero.append(heroCopy);
     section.append(hero);
 
@@ -540,11 +549,6 @@ async function start() {
     // 5-4. 店舗の情報（動画の下・ポータル形式の基本情報テーブル）
     const infoSec = el("section", undefined, { class: "goen-portal-info-section" });
     infoSec.append(el("h2", "📋 基本情報"));
-
-    const descText = appStoreData.description || store.description || "";
-    if (descText && !descText.includes("【AI自動抽出モード】")) {
-      infoSec.append(el("p", descText, { style: "margin:0 0 12px;font-size:13.5px;color:#334155;line-height:1.7;white-space:pre-wrap;" }));
-    }
 
     if (store.galleryImages.length) {
       const gallery = el("div", undefined, { class: "gallery", style: "margin-bottom:12px;" });
