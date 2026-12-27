@@ -199,19 +199,79 @@ function renderStoreCardExchange(root, store) {
     style: "background:#d97706;color:#fff;font-weight:800;width:100%;",
   });
 
-  btn.onclick = async () => {
+  btn.onclick = () => {
+    openCardExchangeModal(store, btn, msg);
+  };
+
+  box.append(btn, msg);
+  root.append(box);
+}
+
+function openCardExchangeModal(store, triggerBtn, parentMsg) {
+  const existing = document.getElementById("goen-card-exchange-modal");
+  if (existing) existing.remove();
+
+  const backdrop = el("div", undefined, {
+    id: "goen-card-exchange-modal",
+    class: "goen-card-modal-backdrop",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-label": "ご縁カード交換 スタッフ確認",
+  });
+
+  const modal = el("div", undefined, { class: "goen-card-modal" });
+  const head = el("div", undefined, { class: "goen-card-modal-head" });
+  head.append(
+    el("div", "🏪 店頭スタッフ確認画面", { class: "goen-card-modal-pill" }),
+    el("h3", "✨ ご縁カード交換 ✨"),
+  );
+
+  const body = el("div", undefined, { class: "goen-card-modal-body" });
+  const visual = el("div", undefined, { class: "goen-card-modal-visual" });
+  const cImg = image(resolveStoreCharImage(store), store.characterName || store.name);
+  if (cImg) visual.append(cImg);
+  const storeInfoBox = el("div", undefined, { class: "goen-card-modal-store" });
+  storeInfoBox.append(
+    el("div", store.characterName || "ご縁ガール", { class: "char-name" }),
+    el("div", `${store.name} 限定ご縁カード`, { class: "store-title" }),
+    el("span", "🪙 100P 使用", { class: "goen-card-modal-pts" }),
+  );
+  visual.append(storeInfoBox);
+
+  const staffBox = el("div", undefined, { class: "goen-card-staff-box" });
+  staffBox.append(
+    el("strong", "🏪 お店のスタッフ様へ"),
+    document.createTextNode("お客様へご縁カードをお渡し後、下の「使用済みにする」ボタンを押してください（所持ポイントから100Pが使用済みになります）。"),
+  );
+
+  const actions = el("div", undefined, { class: "goen-card-modal-actions" });
+  const useBtn = el("button", "✅ スタッフ確認：使用済みにする（100P）", {
+    type: "button",
+    class: "goen-card-btn-use",
+  });
+  const cancelBtn = el("button", "キャンセル（戻る）", {
+    type: "button",
+    class: "goen-card-btn-cancel",
+  });
+  const modalMsg = el("p", "", { class: "goen-card-modal-msg" });
+
+  const closeModal = () => backdrop.remove();
+  cancelBtn.onclick = closeModal;
+  backdrop.addEventListener("click", (ev) => {
+    if (ev.target === backdrop) closeModal();
+  });
+
+  useBtn.onclick = async () => {
     const authHeaders = await getMemberAuthHeaders();
     if (!authHeaders.Authorization) {
-      msg.style.color = "#b91c1c";
-      msg.textContent = "カードと交換するには会員ログインが必要です。";
+      modalMsg.style.color = "#dc2626";
+      modalMsg.textContent = "⚠️ カードと交換するには会員ログインが必要です。";
       return;
     }
-    if (!window.confirm(`${store.name} のご縁カードと交換しますか？\n所持ポイントから 100P が使用済みになります。`)) {
-      return;
-    }
-    btn.disabled = true;
-    msg.style.color = "#4a353b";
-    msg.textContent = "交換処理中...";
+    useBtn.disabled = true;
+    useBtn.textContent = "⏳ 使用済み処理中…";
+    modalMsg.style.color = "#475569";
+    modalMsg.textContent = "";
     try {
       const r = await fetch("/api/coupons", {
         method: "POST",
@@ -220,19 +280,66 @@ function renderStoreCardExchange(root, store) {
       });
       const out = await r.json().catch(() => ({}));
       if (!r.ok || !out.ok) throw new Error(out.error || "カード交換に失敗しました");
-      btn.textContent = "✅ 交換済み（100P使用済み）";
-      btn.style.background = "#16a34a";
-      msg.style.color = "#15803d";
-      msg.textContent = `100Pを使用済みにしてご縁カードと交換しました！（残りポイント: ${Number(out.availablePoints || 0).toLocaleString()}P）`;
+
+      const nowStr = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date());
+
+      if (triggerBtn) {
+        triggerBtn.textContent = "✅ 使用済み（100P交換完了）";
+        triggerBtn.style.background = "#16a34a";
+        triggerBtn.disabled = true;
+      }
+      if (parentMsg) {
+        parentMsg.style.color = "#15803d";
+        parentMsg.textContent = `✅ ${nowStr} 使用済み（100P交換完了 / 残り ${Number(out.availablePoints || 0).toLocaleString()}P）`;
+      }
+
+      head.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
+      head.innerHTML = "";
+      head.append(
+        el("div", "🎉 交換完了", { class: "goen-card-modal-pill" }),
+        el("h3", "使用済みになりました！"),
+      );
+      body.innerHTML = "";
+      const stamp = el("div", undefined, { class: "goen-card-done-stamp" });
+      stamp.append(
+        el("span", "✅", { style: "font-size:30px;line-height:1;" }),
+        el("span", "使用済み", { style: "font-size:16px;margin-top:4px;" }),
+        el("span", nowStr, { style: "font-size:11px;color:#166534;margin-top:2px;" }),
+      );
+      body.append(
+        stamp,
+        el("p", `${store.name} 限定ご縁カード（100P）を使用済みにしました。`, {
+          style: "margin:0 0 6px;font-size:14px;font-weight:900;color:#0f172a;",
+        }),
+        el("p", `残りポイント：${Number(out.availablePoints || 0).toLocaleString()}P`, {
+          style: "margin:0 0 16px;font-size:13px;font-weight:800;color:#15803d;",
+        }),
+      );
+      const doneBtn = el("button", "閉じる", {
+        type: "button",
+        class: "goen-card-btn-use",
+      });
+      doneBtn.onclick = closeModal;
+      body.append(doneBtn);
     } catch (err) {
-      btn.disabled = false;
-      msg.style.color = "#b91c1c";
-      msg.textContent = err?.message || "カード交換に失敗しました";
+      useBtn.disabled = false;
+      useBtn.textContent = "✅ スタッフ確認：使用済みにする（100P）";
+      modalMsg.style.color = "#dc2626";
+      modalMsg.textContent = "⚠️ " + (err?.message || "カード交換に失敗しました");
     }
   };
 
-  box.append(btn, msg);
-  root.append(box);
+  actions.append(useBtn, cancelBtn);
+  body.append(visual, staffBox, actions, modalMsg);
+  modal.append(head, body);
+  backdrop.append(modal);
+  document.body.append(backdrop);
 }
 
 async function start() {
