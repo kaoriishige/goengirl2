@@ -740,8 +740,8 @@
                   </div>
                 </div>
                 <div style="margin-bottom:10px;">
-                  <label for="pcm-uni-kodawari" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">こだわり（読点「、」区切りでタグ表示）</label>
-                  <input id="pcm-uni-kodawari" class="form-input" maxlength="300" placeholder="例：地元食材、完熟いちご、駐車場有り、カード利用可">
+                  <label for="pcm-uni-kodawari" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">こだわり</label>
+                  <textarea id="pcm-uni-kodawari" class="form-input" rows="3" maxlength="300" placeholder="お店・施設のこだわりやサービス内容をご入力ください"></textarea>
                 </div>
                 <div style="margin-bottom:10px;">
                   <label for="pcm-uni-official-url" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;">ホームページ URL</label>

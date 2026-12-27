@@ -129,9 +129,8 @@
     const finalKodawari = hp.kodawari || info.kodawari;
     if (finalKodawari) {
       const el = document.getElementById("info-kodawari");
-      const tags = String(finalKodawari).split(/[、,／\/\n]+/).map((x) => x.trim()).filter(Boolean);
-      if (el && tags.length) {
-        el.innerHTML = tags.map((t) => `<span class="kodawari-tag">${esc(t)}</span>`).join("");
+      if (el) {
+        el.innerHTML = `<div style="white-space:pre-wrap;line-height:1.7;">${esc(finalKodawari)}</div>`;
       }
     }
     const finalMapUrl = hp.googleMapUrl || store.links?.googleMapUrl || info.mapUrl;

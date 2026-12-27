@@ -580,10 +580,7 @@ async function start() {
     const finalClosed = appInfo.closedDays || store.closedDays || "";
     const finalParking = appInfo.parking || (finalAccess.includes("駐車場") ? "あり" : "");
     const finalSns = appLinks.snsUrl || (store.socialLinks && store.socialLinks[0]) || "";
-    const kodawariList = String(appInfo.kodawari || "")
-      .split(/[、,／\/\n]+/)
-      .map((x) => x.trim())
-      .filter(Boolean);
+    const finalKodawari = String(appInfo.kodawari || "").trim();
 
     addRow("名称", store.name);
     if (appInfo.kana) addRow("フリガナ", appInfo.kana);
@@ -611,14 +608,10 @@ async function start() {
     if (finalSns) {
       addRow("Instagram / SNS", el("a", socialLinkLabel(finalSns, 0) + " ↗", { href: finalSns, target: "_blank", rel: "noopener noreferrer", style: "color:#15803d;font-weight:800;" }));
     }
-    if (kodawariList.length) {
-      const wrap = el("div");
-      for (const k of kodawariList) wrap.append(el("span", k, { class: "goen-portal-kodawari-tag" }));
-      addRow("こだわり", wrap);
+    if (finalKodawari) {
+      addRow("こだわり", el("div", finalKodawari, { style: "white-space:pre-wrap;line-height:1.7;color:#1e293b;" }));
     } else if (store.features?.length) {
-      const wrap = el("div");
-      for (const f of store.features) wrap.append(el("span", f, { class: "goen-portal-kodawari-tag" }));
-      addRow("こだわり", wrap);
+      addRow("こだわり", el("div", store.features.join("\n"), { style: "white-space:pre-wrap;line-height:1.7;color:#1e293b;" }));
     }
 
     table.append(tbody);
