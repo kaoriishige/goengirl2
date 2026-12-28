@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T05:46:06.861Z",
-  "note": "Scoped lock update: partner",
+  "updatedAt": "2026-12-28T06:11:48.299Z",
+  "note": "Scoped lock update: goen-map",
   "protectedDirs": [
     "spot",
     "lp",
@@ -187,10 +187,10 @@
     "goen-map/manage.html": "0e2253e350f6d53786bc1fc4ff4b7583f3ddfbbe33310132393a199aae647d47",
     "goen-map/manage.mjs": "ea9658b44fc7b5ff37636def474e38a35c962f96328c476afd61adf46c0d517c",
     "goen-map/map-modes.mjs": "6d34a5bc2ee8c379a60afde6ae7e2e93dcc5a657f284fc5792c659c1615af51f",
-    "goen-map/map.css": "4bc3bdd05c459f4878ff02dfaa1c1cb141da48632db7b0eb7220de4a0720d067",
+    "goen-map/map.css": "3dcec3fd44cfaca5062a6c526c5c9c363e0b9b2bfafa8d15bd919c1008cac27d",
     "goen-map/map.mjs": "b9cec210d84a2c4510e4059a947a034adbbe3a92a5ca59a7a27e7d22e54d8a61",
     "goen-map/provider.mjs": "90cbebc6b01fd9b040a04f676c477250bdb662d7645f309a7a4ffc4792448fda",
-    "goen-map/store.html": "c3afee5a3edace6f102b18f42c8de43bfaf7df0748f7c164e9ed4fed8051bb0f",
+    "goen-map/store.html": "b99066ea1c3a6a3c2fbfc820ea317e6bc8e4c9a7bd9f47c0f8157d11f0cbb164",
     "goen-map/store.mjs": "6a5ef9c075850bc04acda747242ca61a19250b5f87de6f21f6ceb64aa5a8b731",
     "goen-map/storybook-3d-layer.mjs": "17e01cf2edccd4a22cc427d5b61135bf094b32c74c986dd0df4b5ad7f64a9a84",
     "goen-map/style.json": "45cad53dcdadbf44f4843e7bc67ea3fbc0787fd0ff11a14fde24613f529c5dae",
