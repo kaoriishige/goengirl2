@@ -490,24 +490,64 @@ async function start() {
       fetch("/goen-map/data/cities.json").then(r=>{if(!r.ok)throw Error("市町村一覧を読み込めません");return r.json();}),
       loadPinIcons(),
     ]);
+    // 登録住所・施設位置に基づく正確な緯度経度補正テーブル（大字代表点への丸めズレを解消）
+    const EXACT_STORE_COORDS = {
+      C001: { latitude: 36.933241, longitude: 140.017736 }, // 那須ミッドシティホテル（方京1-1-10）
+      C003: { latitude: 36.989226, longitude: 140.067087 }, // 高野山真言宗 高福寺（高久甲578）
+      C004: { latitude: 36.791778, longitude: 140.123500 }, // 光丸山法輪寺（佐良土1401）
+      C005: { latitude: 36.962993, longitude: 140.027571 }, // 那須らいず（上厚崎561-6）
+      C006: { latitude: 37.028792, longitude: 139.984547 }, // 那須山千春運営事務局（西岩崎233-704）
+      C007: { latitude: 36.932818, longitude: 140.010882 }, // のんのん屋（島方534-3）
+      "SPOT_0b8d6ec4-26e6-4609-8332-3affb1608576": { latitude: 36.337628, longitude: 139.454637 }, // ウチダメガネ 足利補聴器センター（家富町3-6）
+      "SPOT_30ed6f9a-6f89-4687-a821-c653b432356b": { latitude: 36.810147, longitude: 139.929755 }, // Cafe Cat's-I（扇町2-2-1）
+      "SPOT_47ea861b-90e3-4e39-bd18-fd0194922f2f": { latitude: 36.291109, longitude: 139.806205 }, // ミライモバイルマルエツ小山店（西城南6-5-1）
+      "SPOT_89399fed-541a-4c83-9840-08c0d804e7c1": { latitude: 36.321116, longitude: 139.573778 }, // 朝日森天満宮（天神町807）
+      "SPOT_9e5117d2-008f-42cc-8ee5-0f1e7ac4f6a9": { latitude: 36.550373, longitude: 139.860104 }, // とちぎ園芸（鶴田町3087）
+      "SPOT_ad6a6e58-5c7c-4927-9e45-00a4c1e37b9e": { latitude: 36.789357, longitude: 140.128672 }, // 栃木県なかがわ水遊園（佐良土2686）
+      "SPOT_d59b970d-bf98-462a-a840-76affa935885": { latitude: 36.777510, longitude: 139.451220 }, // 三本松茶屋（中宮祠2493）
+      "SPOT_d7bb3634-da41-4c32-85c2-0ac605910942": { latitude: 36.315201, longitude: 139.578990 }, // 青竹手打ち麺 藤谷（若松町179）
+      "SPOT_df28b556-2ef6-4268-8b37-85aac112f9c2": { latitude: 36.934136, longitude: 140.019548 }, // たい焼き専門店ルアン（沓掛2-3-15）
+      "SPOT_ea515f71-5f8a-41c1-afb0-7e6cd93ee8d0": { latitude: 36.885906, longitude: 139.985700 }, // サンノハチ（永田町3-8）
+      "SPOT_f775f620-b98c-4412-84d9-c36321169ab4": { latitude: 36.797737, longitude: 139.943959 }, // 華清（中376-1）
+    };
+
     const overrides = overridesResult?.overrides || {};
-    stores = (result.stores || [])
+    const mappedStores = (result.stores || [])
       .filter((s) => !overrides[s.storeId]?.deleted)
       .map((s) => {
         const ov = overrides[s.storeId];
         const fixed = ov ? { ...s, ...ov } : { ...s };
+        // ID体系に基づき設置店(Cxxx)＝panel、紹介店(SPOT_xxx)＝referralを厳密に固定
+        if (/^C\d+$/i.test(String(fixed.storeId || ""))) {
+          fixed.storeType = "panel";
+        } else if (/^SPOT_/i.test(String(fixed.storeId || ""))) {
+          fixed.storeType = "referral";
+        }
         if (fixed.storeId === "C003" && (fixed.name === "サクセス研究社" || String(fixed.description || "").includes("高福寺"))) {
           if (fixed.name === "サクセス研究社") fixed.name = "高野山真言宗 高福寺";
           if (!ov?.address && (!fixed.address || fixed.address.includes("上厚崎"))) {
             fixed.address = "栃木県那須郡那須町大字高久甲578";
           }
         }
-        if (fixed.storeId === "C001" && Math.abs(fixed.latitude - 36.9312) < 0.0005 && Math.abs(fixed.longitude - 139.9834) < 0.0005) {
-          fixed.latitude = 36.933365;
-          fixed.longitude = 140.017654;
+        const exact = EXACT_STORE_COORDS[fixed.storeId];
+        if (exact) {
+          fixed.latitude = exact.latitude;
+          fixed.longitude = exact.longitude;
         }
         return fixed;
       });
+    // 設置店(Cxxx)として本登録済みの店舗と同名の重複紹介店(SPOT_xxx)をマップ表示から除外
+    const panelNameSet = new Set(
+      mappedStores
+        .filter((s) => s.storeType === "panel")
+        .map((s) => String(s.name || "").replace(/\s+/g, "").trim())
+        .filter(Boolean),
+    );
+    stores = mappedStores.filter((s) => {
+      if (s.storeType === "panel") return true;
+      const norm = String(s.name || "").replace(/\s+/g, "").trim();
+      return !panelNameSet.has(norm);
+    });
     facilities=facilityResult.places;areas=facilityResult.areas;
     cityRows=municipalityResult.municipalities;
     refreshMunicipalities();updateMode();
