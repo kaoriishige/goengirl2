@@ -56,24 +56,18 @@ html.registration-first #registration-logout { display: none; }
 .btn-rank-down { background: #fff3da; color: #805b10; border: 1px solid #e6c883; }
 .btn-cancel-member { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 html, body { overscroll-behavior: none; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
-/* キャラクター画像の無断保存（スマホ長押し・ドラッグ保存）防止ガード */
-#view-home img,
-#member-prefecture-girls-root img,
-#member-goen-girl-detail-modal img,
-#view-cards img,
-#view-talk img,
-#view-fortune img,
-#wallpaper-gallery img,
-#image-dialog img,
-#alarm-ring-dialog img {
+/* キャラクター画像の無断保存（スマホ長押し・右クリック・ドラッグ保存）完全防止ガード */
+img:not(#gp-result-img) {
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
   user-select: none !important;
   -webkit-user-drag: none !important;
-  pointer-events: none;
+  pointer-events: none !important;
 }
-#talk-active-avatar-wrap img,
-#talk-char-bar img,
-#fortune-char-bar img {
-  pointer-events: none;
+#earned-wallpapers img,
+#gp-result-img {
+  -webkit-touch-callout: default !important;
+  -webkit-user-select: auto !important;
+  user-select: auto !important;
+  pointer-events: auto !important;
 }

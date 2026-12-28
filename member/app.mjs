@@ -2442,16 +2442,16 @@ async function refreshTalkCharacters() {
 refreshTalkCharacters();
 initFortuneView();
 renderTiles();imageGallery("#wallpaper-gallery",true);renderState();showView();document.body.dataset.appReady="true";
-// アプリ内キャラクター画像の右クリック・長押し・ドラッグ保存を防止（獲得済み壁紙を除く）
+// アプリ内キャラクター画像の右クリック・長押し・ドラッグ保存を完全防止（獲得済み壁紙・ご縁フォト完成写真を除く）
 document.addEventListener("contextmenu", (ev) => {
  const t = ev.target;
- if (t && t.closest && t.closest("#earned-wallpapers")) return;
- if (t && (t.tagName === "IMG" || t.closest?.("#member-digital-card-root,#member-prefecture-girls-root,#member-goen-girl-detail-modal,#view-cards,#view-talk,#view-fortune,#wallpaper-gallery,#image-dialog"))) {
+ if (t && (t.id === "gp-result-img" || t.closest?.("#earned-wallpapers"))) return;
+ if (t && (t.tagName === "IMG" || t.closest?.("#member-digital-card-root,#member-prefecture-girls-root,#member-goen-girl-detail-modal,#view-cards,#view-stamps,#goen-big-stamp-modal,#view-talk,#view-fortune,#wallpaper-gallery,#image-dialog,#alarm-ring-dialog,#gp-picker-grid"))) {
   ev.preventDefault();
  }
 }, { passive: false });
 document.addEventListener("dragstart", (ev) => {
- if (ev.target && ev.target.tagName === "IMG") ev.preventDefault();
+ if (ev.target && ev.target.tagName === "IMG" && ev.target.id !== "gp-result-img") ev.preventDefault();
 });
 request("/config",{publicRequest:true}).then(c=>{config=c;plans=c.plans;renderState();}).catch(()=>notice("接続状況を確認できません。マップ・画像プレビューはそのまま利用できます。"));
 const registration = $("#registration-dialog");

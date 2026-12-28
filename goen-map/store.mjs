@@ -1,4 +1,14 @@
 import { api, el, image, renderVideos, pointsLabel, isMobileStore } from "./client.mjs?v=20261122y";
+// キャラクター画像の右クリック・長押し・ドラッグ保存を防止
+document.addEventListener("contextmenu", (ev) => {
+  const t = ev.target;
+  if (t && (t.tagName === "IMG" || t.closest?.(".goen-store-char-wrap,#store-card-exchange-section,#goen-card-exchange-modal"))) {
+    ev.preventDefault();
+  }
+}, { passive: false });
+document.addEventListener("dragstart", (ev) => {
+  if (ev.target && ev.target.tagName === "IMG") ev.preventDefault();
+});
 const $ = (s) => document.querySelector(s),
   sid = new URLSearchParams(location.search).get("id");
 let store,

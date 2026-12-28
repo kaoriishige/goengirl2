@@ -1150,3 +1150,19 @@ body.storybook3d-mode #map canvas {
   font-weight: 800;
   min-height: 18px;
 }
+
+/* キャラクター画像のダウンロード・長押し保存・ドラッグ保存を完全防止 */
+.goen-store-char-wrap img,
+.oshi-character img,
+.store-character-icon,
+.goen-card-modal-visual img,
+#store-card-exchange-section img,
+.store-pin-marker img,
+.character img,
+.character-icon {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  pointer-events: none !important;
+}
