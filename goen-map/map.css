@@ -787,6 +787,36 @@ body.storybook3d-mode #map canvas {
   z-index: 6;
   cursor: pointer;
 }
+.store-pin-marker img {
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
+  max-width: none !important;
+}
+.store-pin-marker.is-panel img {
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px;
+  min-height: 58px;
+}
+.store-pin-marker.is-referral img {
+  width: 50px !important;
+  height: 50px !important;
+  min-width: 50px;
+  min-height: 50px;
+}
+body.is-android .store-pin-marker.is-panel img {
+  width: 64px !important;
+  height: 64px !important;
+  min-width: 64px;
+  min-height: 64px;
+}
+body.is-android .store-pin-marker.is-referral img {
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px;
+  min-height: 56px;
+}
 .store-pin-marker .store-pin-label {
   margin-top: 1px;
   padding: 2px 7px;

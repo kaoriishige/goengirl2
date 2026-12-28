@@ -15,6 +15,10 @@ let facilityError="";
 let storeConnectionError="";
 let cityRows=[],addressMarker,lookupVersion=0,addressController;
 let is3D=true;
+const IS_ANDROID = /Android/i.test(navigator.userAgent || "");
+if (IS_ANDROID && document.body) {
+  document.body.classList.add("is-android");
+}
 const storeMarkers = new Map();
 let stores = [],
   filtered = [],
@@ -262,16 +266,19 @@ function updateStoreMarkers() {
       continue;
     }
     const panel = store.storeType === "panel";
+    const pinSize = IS_ANDROID ? (panel ? 64 : 56) : (panel ? 58 : 50);
     const link = el("a", undefined, { href: storeLink(store.storeId), "aria-label": store.name, class: "store-pin-marker " + (panel ? "is-panel" : "is-referral") });
     link.title = store.name;
     const icon = el("img", undefined, {
       src: panel ? pinIconUrls.panel : pinIconUrls.shop,
       alt: panel ? "設置店" : "紹介店",
-      width: panel ? 58 : 50,
-      height: panel ? 58 : 50,
+      width: pinSize,
+      height: pinSize,
     });
     icon.style.display = "block";
-    icon.style.width = icon.style.height = panel ? "58px" : "50px";
+    icon.style.width = icon.style.height = pinSize + "px";
+    icon.style.minWidth = icon.style.minHeight = pinSize + "px";
+    icon.style.flexShrink = "0";
     icon.style.objectFit = "contain";
     const nameLabel = el("span", store.name, { class: "store-pin-label" });
     link.append(icon, nameLabel);
@@ -605,6 +612,8 @@ async function start() {
       });
       map.addImage("panel-house", facilityIcon("panel"), { pixelRatio: 2 });
       map.addImage("referral-house", facilityIcon("shop"), { pixelRatio: 2 });
+      const panelSpotScale = IS_ANDROID ? 1.48 : 1.2;
+      const referralSpotScale = IS_ANDROID ? 1.3 : 1.04;
       map.addLayer({
         id: "spots",
         type: "symbol",
@@ -612,7 +621,7 @@ async function start() {
         filter: ["!", ["has", "point_count"]],
         layout: {
           "icon-image": ["match", ["get", "type"], "panel", "panel-house", "referral-house"],
-          "icon-size": ["match", ["get", "type"], "panel", 1.15, 0.98],
+          "icon-size": ["match", ["get", "type"], "panel", panelSpotScale, referralSpotScale],
           "icon-anchor": "bottom",
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
