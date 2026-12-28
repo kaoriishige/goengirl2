@@ -527,7 +527,7 @@
             </details>
           </section>
 
-          <!-- ✍️ ② 動画確認のご連絡先 -->
+          <!-- ✍️ ② ご連絡先 -->
           <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 0;">
             <h3 style="font-size: 15.5px; font-weight: 800; color: #1e293b; margin: 0 0 12px; display: flex; align-items: center; gap: 6px;">
               <span>②</span> ご連絡先
@@ -536,17 +536,76 @@
               <label class="form-label">ご担当者名 <span style="color:var(--danger);">*</span></label>
               <input id="reg-contact-name" class="form-input" placeholder="例: 山田 太郎" required>
             </div>
-            <div class="form-group">
-              <label class="form-label">メールアドレス <span style="color:var(--danger);">*</span></label>
-              <input id="reg-contact-email" type="email" class="form-input" placeholder="例: info@example.com（専用管理ページURLの送信先）" required>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label">ご希望のご連絡方法 <span style="color:var(--danger);">*</span></label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <label id="spot-contact-mode-email-lbl" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; border-radius: 8px; border: 2px solid #0052cc; background: #eff6ff; color: #1d4ed8; font-size: 13px; font-weight: 800; cursor: pointer;">
+                  <input type="radio" name="spot-contact-mode" id="spot-contact-mode-email" value="email" checked style="margin: 0;">
+                  <span>📧 メールアドレス</span>
+                </label>
+                <label id="spot-contact-mode-line-lbl" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 13px; font-weight: 800; cursor: pointer;">
+                  <input type="radio" name="spot-contact-mode" id="spot-contact-mode-line" value="line" style="margin: 0;">
+                  <span>💬 LINE</span>
+                </label>
+              </div>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label class="form-label">電話番号</label>
-              <input id="reg-contact-phone" type="tel" class="form-input" placeholder="例: 0287-xx-xxxx">
+              <label id="reg-contact-email-label" class="form-label" for="reg-contact-email">メールアドレス <span style="color:var(--danger);">*</span></label>
+              <input id="reg-contact-email" type="email" class="form-input" placeholder="例: info@example.com（専用管理ページURLの送信先）" required>
+              <div id="reg-contact-mode-hint" style="font-size: 11.5px; color: #475569; margin-top: 5px;">
+                ※ 登録完了後、貴店専用の「紹介店舗 管理ページURL」をメールで自動送信します。
+              </div>
             </div>
           </div>
+          <script>
+            (function () {
+              function applySpotContactMode() {
+                var isLine = document.getElementById("spot-contact-mode-line")?.checked;
+                var input = document.getElementById("reg-contact-email");
+                var lbl = document.getElementById("reg-contact-email-label");
+                var hint = document.getElementById("reg-contact-mode-hint");
+                var emailLbl = document.getElementById("spot-contact-mode-email-lbl");
+                var lineLbl = document.getElementById("spot-contact-mode-line-lbl");
+                if (!input || !lbl) return;
+                if (isLine) {
+                  input.type = "text";
+                  input.placeholder = "例: LINE ID または LINE表示名（例: 山田太郎）";
+                  lbl.innerHTML = 'LINE ID または LINE表示名 <span style="color:var(--danger);">*</span>';
+                  if (hint) hint.textContent = "※ 運営事務局よりLINEにて貴店専用の「紹介店舗 管理ページURL」をお送りします。";
+                  if (lineLbl) { lineLbl.style.border = "2px solid #06c755"; lineLbl.style.background = "#ecfdf5"; lineLbl.style.color = "#047857"; }
+                  if (emailLbl) { emailLbl.style.border = "1.5px solid #cbd5e1"; emailLbl.style.background = "#ffffff"; emailLbl.style.color = "#334155"; }
+                } else {
+                  input.type = "email";
+                  input.placeholder = "例: info@example.com（専用管理ページURLの送信先）";
+                  lbl.innerHTML = 'メールアドレス <span style="color:var(--danger);">*</span>';
+                  if (hint) hint.textContent = "※ 登録完了後、貴店専用の「紹介店舗 管理ページURL」をメールで自動送信します。";
+                  if (emailLbl) { emailLbl.style.border = "2px solid #0052cc"; emailLbl.style.background = "#eff6ff"; emailLbl.style.color = "#1d4ed8"; }
+                  if (lineLbl) { lineLbl.style.border = "1.5px solid #cbd5e1"; lineLbl.style.background = "#ffffff"; lineLbl.style.color = "#334155"; }
+                }
+              }
+              document.addEventListener("DOMContentLoaded", function () {
+                var r1 = document.getElementById("spot-contact-mode-email");
+                var r2 = document.getElementById("spot-contact-mode-line");
+                if (r1) r1.addEventListener("change", applySpotContactMode);
+                if (r2) r2.addEventListener("change", applySpotContactMode);
+                var form = document.getElementById("spot-register-form");
+                if (form) {
+                  form.addEventListener("submit", function () {
+                    var isLine = document.getElementById("spot-contact-mode-line")?.checked;
+                    var input = document.getElementById("reg-contact-email");
+                    if (isLine && input) {
+                      var v = String(input.value || "").trim();
+                      if (v && !/^LINE:/i.test(v)) input.value = "LINE: " + v;
+                    }
+                  }, true);
+                }
+                applySpotContactMode();
+              });
+            })();
+          </script>
 
-          <!-- 非表示保持（写真・業種・役職・マップ紹介文は管理ページ側で登録） -->
+          <!-- 非表示保持（写真・業種・役職・電話番号・マップ紹介文は非表示で互換保持） -->
+          <input id="reg-contact-phone" type="hidden" value="">
           <details style="display: none;" aria-hidden="true">
             <summary>
               <span>任意項目</span>
@@ -1302,7 +1361,7 @@
           <div style="font-size: 12px; color: #555; margin-bottom: 4px;">📍 所在地: <span id="modal-complete-spot-address"></span></div>
           <div style="font-size: 12px; color: #555; margin-bottom: 4px;">🌐 登録URL: <span id="modal-complete-spot-urls" style="color: #0052cc; font-weight: 600;"></span></div>
           <div style="font-size: 12.5px; color: #166534; font-weight: 800; background: #e3fcef; border: 1px solid #abf5d1; padding: 6px 10px; border-radius: 6px; margin-top: 6px;">
-            📧 連絡先メール: <span id="modal-complete-spot-email"></span>
+            📧 ご連絡先（メール / LINE）: <span id="modal-complete-spot-email"></span>
           </div>
         </div>
 

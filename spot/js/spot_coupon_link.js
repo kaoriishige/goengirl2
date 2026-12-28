@@ -58,7 +58,8 @@
         : Boolean(document.getElementById("spot-video-omakase")?.checked);
       const videoPlanCount = typeof meta.videoPlanCount === "number" ? meta.videoPlanCount : 1;
       const sendKey = `${spotId}:${isOmakase ? "omakase" : videoPlanCount}`;
-      if (email && box.dataset.emailSentKey !== sendKey) {
+      const isValidEmailAddress = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      if (isValidEmailAddress && box.dataset.emailSentKey !== sendKey) {
         box.dataset.emailSentKey = sendKey;
         fetch("/.netlify/functions/spot-confirmation-email", {
           method: "POST",
