@@ -550,6 +550,18 @@
               </div>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
+              <div id="spot-line-friend-box" style="display: none; background: #ecfdf5; border: 2px solid #06c755; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;">
+                <div style="font-size: 12.5px; font-weight: 800; color: #065f46; margin-bottom: 8px; line-height: 1.55;">
+                  💬 ご縁ガール公式LINEから専用管理ページURLをお送りします。<br>
+                  先に下のボタンから友だち追加をお願いいたします。
+                </div>
+                <a href="https://lin.ee/pKJQwuQ" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; background: #06c755; color: #ffffff; font-size: 14px; font-weight: 900; padding: 11px 14px; border-radius: 8px; text-decoration: none; box-shadow: 0 3px 8px rgba(6,199,85,0.28);">
+                  <span>💬</span> ご縁ガール公式LINEを友だち追加する ↗
+                </a>
+                <div style="font-size: 11px; color: #047857; margin-top: 6px; line-height: 1.5;">
+                  ※ 友だち追加後、公式LINEのトークに「店舗名」をひと言お送りいただくとスムーズにご案内できます。
+                </div>
+              </div>
               <label id="reg-contact-email-label" class="form-label" for="reg-contact-email">メールアドレス <span style="color:var(--danger);">*</span></label>
               <input id="reg-contact-email" type="email" class="form-input" placeholder="例: info@example.com（専用管理ページURLの送信先）" required>
               <div id="reg-contact-mode-hint" style="font-size: 11.5px; color: #475569; margin-top: 5px;">
@@ -566,12 +578,14 @@
                 var hint = document.getElementById("reg-contact-mode-hint");
                 var emailLbl = document.getElementById("spot-contact-mode-email-lbl");
                 var lineLbl = document.getElementById("spot-contact-mode-line-lbl");
+                var lineBox = document.getElementById("spot-line-friend-box");
                 if (!input || !lbl) return;
                 if (isLine) {
                   input.type = "text";
-                  input.placeholder = "例: LINE ID または LINE表示名（例: 山田太郎）";
-                  lbl.innerHTML = 'LINE ID または LINE表示名 <span style="color:var(--danger);">*</span>';
-                  if (hint) hint.textContent = "※ 運営事務局よりLINEにて貴店専用の「紹介店舗 管理ページURL」をお送りします。";
+                  input.placeholder = "例: LINE表示名（例: 山田太郎）または LINE ID";
+                  lbl.innerHTML = 'LINE表示名（またはLINE ID） <span style="color:var(--danger);">*</span>';
+                  if (hint) hint.textContent = "※ 友だち追加いただいたご縁ガール公式LINEより、貴店専用の「紹介店舗 管理ページURL」をお送りします。";
+                  if (lineBox) lineBox.style.display = "block";
                   if (lineLbl) { lineLbl.style.border = "2px solid #06c755"; lineLbl.style.background = "#ecfdf5"; lineLbl.style.color = "#047857"; }
                   if (emailLbl) { emailLbl.style.border = "1.5px solid #cbd5e1"; emailLbl.style.background = "#ffffff"; emailLbl.style.color = "#334155"; }
                 } else {
@@ -579,10 +593,35 @@
                   input.placeholder = "例: info@example.com（専用管理ページURLの送信先）";
                   lbl.innerHTML = 'メールアドレス <span style="color:var(--danger);">*</span>';
                   if (hint) hint.textContent = "※ 登録完了後、貴店専用の「紹介店舗 管理ページURL」をメールで自動送信します。";
+                  if (lineBox) lineBox.style.display = "none";
                   if (emailLbl) { emailLbl.style.border = "2px solid #0052cc"; emailLbl.style.background = "#eff6ff"; emailLbl.style.color = "#1d4ed8"; }
                   if (lineLbl) { lineLbl.style.border = "1.5px solid #cbd5e1"; lineLbl.style.background = "#ffffff"; lineLbl.style.color = "#334155"; }
                 }
               }
+              function syncCompleteModalLineBox() {
+                var isLine = document.getElementById("spot-contact-mode-line")?.checked;
+                var box = document.getElementById("modal-complete-line-box");
+                var sub = document.getElementById("modal-complete-header-sub");
+                if (box) box.style.display = isLine ? "block" : "none";
+                if (sub) {
+                  sub.textContent = isLine
+                    ? "ご縁ガール公式LINEを友だち追加のうえ、店舗名をお送りください。公式LINEより専用URLをお送りします。"
+                    : "ご登録メールアドレス宛に、専用URLとご案内をお送りしました。";
+                }
+              }
+              window.copySpotNameForOfficialLine = function () {
+                var name = (document.getElementById("modal-complete-spot-name")?.textContent || document.getElementById("reg-name")?.value || "").trim();
+                var msg = name ? ("【紹介店登録】" + name + " です。専用管理ページURLの案内をお願いします。") : "紹介店登録をしました。専用管理ページURLの案内をお願いします。";
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(msg).then(function () {
+                    alert("コピーしました！このままご縁ガール公式LINEのトークに貼り付けてお送りください。\n\n" + msg);
+                  }).catch(function () {
+                    prompt("以下をコピーしてご縁ガール公式LINEへお送りください：", msg);
+                  });
+                } else {
+                  prompt("以下をコピーしてご縁ガール公式LINEへお送りください：", msg);
+                }
+              };
               document.addEventListener("DOMContentLoaded", function () {
                 var r1 = document.getElementById("spot-contact-mode-email");
                 var r2 = document.getElementById("spot-contact-mode-line");
@@ -597,6 +636,7 @@
                       var v = String(input.value || "").trim();
                       if (v && !/^LINE:/i.test(v)) input.value = "LINE: " + v;
                     }
+                    syncCompleteModalLineBox();
                   }, true);
                 }
                 applySpotContactMode();
@@ -1353,9 +1393,25 @@
       <div class="spot-modal-header">
         <div class="reg-complete-badge">🎉 ご登録完了</div>
         <h2 style="margin: 0; font-size: 18px; font-weight: 800;">ご登録ありがとうございます！</h2>
-        <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">ご登録メールアドレス宛に、専用URLとご案内をお送りしました。</p>
+        <p id="modal-complete-header-sub" style="margin: 6px 0 0; font-size: 13px; opacity: 0.95;">ご登録メールアドレス宛に、専用URLとご案内をお送りしました。</p>
       </div>
       <div class="spot-modal-body">
+        <div id="modal-complete-line-box" style="display: none; background: #ecfdf5; border: 2px solid #06c755; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+          <div style="font-size: 14px; font-weight: 900; color: #065f46; margin-bottom: 6px;">
+            💬 ご縁ガール公式LINEから専用管理ページURLをお届けします
+          </div>
+          <p style="margin: 0 0 10px; font-size: 12.5px; color: #047857; line-height: 1.6;">
+            まだ友だち追加がお済みでない場合は、下のボタンから公式LINEを追加し、トークに「店舗名」をひと言お送りください。
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="https://lin.ee/pKJQwuQ" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 200px; background: #06c755; color: #ffffff; font-size: 13.5px; font-weight: 900; padding: 10px 14px; border-radius: 8px; text-decoration: none;">
+              💬 ご縁ガール公式LINEを開く ↗
+            </a>
+            <button type="button" onclick="window.copySpotNameForOfficialLine()" style="flex: 1 1 180px; background: #ffffff; color: #047857; border: 1.5px solid #06c755; font-size: 12.5px; font-weight: 800; padding: 10px 12px; border-radius: 8px; cursor: pointer;">
+              📋 店舗名メッセージをコピー
+            </button>
+          </div>
+        </div>
         <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
           <div style="font-weight: 800; color: #172b4d; font-size: 15px; margin-bottom: 6px;" id="modal-complete-spot-name"></div>
           <div style="font-size: 12px; color: #555; margin-bottom: 4px;">📍 所在地: <span id="modal-complete-spot-address"></span></div>
