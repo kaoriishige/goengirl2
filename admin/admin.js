@@ -2805,6 +2805,7 @@ function renderCompanies() {
               <button class="btn btn-secondary btn-sm" onclick="sendReferralSpotPortalEmailManual('${escapeHtml(c.id)}')" title="貴店専用 管理ページURLメールを手動で送信・再送します" style="background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; font-weight: 800;">${manualBtnLabel}</button>
               <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'message')" title="紹介店専用（無料プラン）の管理ページご案内文を発行してコピー" style="background: #fef3c7; color: #92400e; border-color: #fcd34d; font-weight: 800;">🔑 紹介店 招待案内</button>
               <button class="btn btn-secondary btn-sm" onclick="copyReferralSpotInviteUrl('${escapeHtml(c.id)}', 'url')" title="紹介店管理ページの直通URLのみを発行してコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 700;">🔗 URLのみ</button>
+              <button class="btn btn-secondary btn-sm" onclick="rotateReferralSpotInviteToken('${escapeHtml(c.id)}')" title="万が一URLが漏洩した場合に旧URLを即時無効化し、新しい管理ページURLを発行します" style="background: #fff1f2; color: #be123c; border-color: #fda4af; font-weight: 800;">🔄 URL再発行</button>
             </td>
           </tr>
         `;
@@ -2923,6 +2924,7 @@ function renderCompanies() {
           </div>
           <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}', 'message')" title="店舗様へのご案内文をコピー" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">🔑 招待案内コピー</button>
           <button class="btn btn-secondary btn-sm" onclick="copyPartnerInviteUrl('${c.id}', 'url')" title="直通URLのみをコピー" style="background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 600;">🔗 URLのみ</button>
+          <button class="btn btn-secondary btn-sm" onclick="rotatePartnerInviteToken('${c.id}')" title="万が一URLが漏洩した場合に旧URLを即時無効化し、新しい管理ページURLを発行します" style="background: #fff1f2; color: #be123c; border-color: #fda4af; font-weight: 800;">🔄 URL再発行</button>
           <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">編集</button>
           <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">削除</button>
         </td>
@@ -3060,6 +3062,163 @@ document.addEventListener("DOMContentLoaded", () => {
   } catch (_) {}
 });
 window.copyPartnerInviteUrl = copyPartnerInviteUrl;
+
+window.rotatePartnerInviteToken = async function(companyId) {
+  const company = (store?.data?.companies || []).find((item) => item && item.id === companyId);
+  const shopName = company?.name || companyId;
+  if (!confirm(`⚠️ 「${shopName}」様の専用管理ページURLを再発行しますか？\n\n・現在ご利用中の旧URLは即座に無効になり、アクセスできなくなります。\n・新しいURL付きのご案内文を自動でクリップボードへコピーします。`)) {
+    return;
+  }
+  let partnerDb = {};
+  try {
+    const raw = localStorage.getItem("goen_girl_partner_db");
+    if (raw) partnerDb = JSON.parse(raw);
+  } catch (_) {}
+  const oldToken = String(partnerDb?.[companyId]?.info?.token || company?.token || "").trim();
+
+  try {
+    const headers = { "Content-Type": "application/json" };
+    const authUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth?.()?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+    const res = await fetch("/.netlify/functions/partner-auth", {
+      method: "POST",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({
+        shopId: companyId,
+        oldToken,
+        forceRotate: true,
+        tier: "paid",
+        shopName,
+        address: company?.address || "",
+        plan_industry: company?.plan_industry || "",
+        plan_industry_other: company?.plan_industry_other || "",
+        character: company?.character || "",
+        characterImg: company?.characterImg || "",
+        status: company?.status || "契約中"
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok || !out.token) {
+      throw new Error(out.error || `URL再発行に失敗しました (HTTP ${res.status})`);
+    }
+    if (!partnerDb[companyId]) partnerDb[companyId] = { info: { id: companyId } };
+    if (!partnerDb[companyId].info) partnerDb[companyId].info = { id: companyId };
+    partnerDb[companyId].info.token = out.token;
+    localStorage.setItem("goen_girl_partner_db", JSON.stringify(partnerDb));
+    if (company) {
+      company.token = out.token;
+      if (typeof store?.save === "function") store.save();
+    }
+
+    const origin = window.location.origin;
+    const path = window.location.pathname.replace(/\/admin\/(index\.html)?$/, "") || "";
+    const newUrl = `${origin}${path}/partner/?token=${encodeURIComponent(out.token)}`;
+    const inviteMessage = [
+      `${shopName} 様`,
+      ``,
+      `いつもお世話になっております。ご縁ガール運営事務局です。`,
+      `貴店専用の管理ページURLを新しく再発行いたしました（以前のURLは無効となっております）。`,
+      ``,
+      `【新しい貴店専用 管理ページURL】`,
+      `${newUrl}`,
+      ``,
+      `※このURLはブックマークしてご利用ください。`,
+      `※このURLは貴店専用です。第三者への共有・公開はお控えください。`,
+      ``,
+      `また、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。`,
+      ``,
+      `よろしくお願いいたします。`,
+      `----------------------------------------`,
+      `ご縁ガール運営事務局`,
+      `Email: goengirl.ipc@gmail.com`,
+      `----------------------------------------`
+    ].join("\n");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(inviteMessage).catch(() => {});
+    }
+    alert(`✅ 「${shopName}」様の旧URLを即時無効化し、新しいURLを発行しました！\n新しいご案内文をクリップボードにコピーしました。\n\n新しいURL:\n${newUrl}`);
+  } catch (err) {
+    alert("⚠️ 管理ページURLの再発行に失敗しました: " + (err?.message || err));
+  }
+};
+
+window.rotateReferralSpotInviteToken = async function(spotId) {
+  const list = getMergedReferralSpotsForCompanies();
+  const spot = list.find((x) => x.id === spotId);
+  if (!spot) {
+    alert("対象の紹介店データが見つかりませんでした。");
+    return;
+  }
+  if (!confirm(`⚠️ 紹介店「${spot.name}」様の専用管理ページURLを再発行しますか？\n\n・現在ご利用中の旧URLは即座に無効になり、アクセスできなくなります。\n・新しいURL付きのご案内文を自動でクリップボードへコピーします。`)) {
+    return;
+  }
+  try {
+    const headers = { "Content-Type": "application/json" };
+    const authUser = window.GoenFirebase?.auth?.currentUser || window.firebase?.auth?.()?.currentUser;
+    if (authUser && typeof authUser.getIdToken === "function") {
+      const idToken = await authUser.getIdToken().catch(() => "");
+      if (idToken) headers.Authorization = "Bearer " + idToken;
+    }
+    const raw = spot.rawSpot || {};
+    const snsParts = [raw.instagram_url, raw.sns_url, raw.x_url, raw.tiktok_url]
+      .map((x) => String(x || "").trim())
+      .filter(Boolean);
+    const res = await fetch("/.netlify/functions/partner-auth", {
+      method: "POST",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify({
+        shopId: spot.id,
+        forceRotate: true,
+        tier: "free_referral",
+        shopName: spot.name,
+        address: spot.address,
+        plan_industry: spot.plan_industry || "",
+        character: spot.character || "",
+        officialUrl: String(raw.official_url || raw.website || raw.hp_url || "").trim(),
+        googleMapUrl: String(raw.google_maps_url || raw.google_map_url || raw.google_url || "").trim(),
+        snsUrl: Array.from(new Set(snsParts)).join("\n"),
+        status: "紹介店（無料プラン）"
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok || !out.token) {
+      throw new Error(out.error || `URL再発行に失敗しました (HTTP ${res.status})`);
+    }
+    const newUrl = `${location.origin}/partner/?token=${encodeURIComponent(out.token)}`;
+    const inviteMessage = [
+      `${spot.name} 様`,
+      ``,
+      `いつもお世話になっております。ご縁ガール運営事務局です。`,
+      `貴店専用の管理ページURLを新しく再発行いたしました（以前のURLは無効となっております）。`,
+      ``,
+      `【新しい貴店専用 管理ページURL】`,
+      `${newUrl}`,
+      ``,
+      `※このURLはブックマークしてご利用ください。`,
+      `※このURLは貴店専用です。第三者への共有・公開はお控えください。`,
+      ``,
+      `また、ご不明な点がございましたら、管理ページの「運営へのお問い合わせ」より、メールまたはお電話でご連絡ください。`,
+      ``,
+      `よろしくお願いいたします。`,
+      `----------------------------------------`,
+      `ご縁ガール運営事務局`,
+      `Email: goengirl.ipc@gmail.com`,
+      `----------------------------------------`
+    ].join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(inviteMessage).catch(() => {});
+    }
+    alert(`✅ 紹介店「${spot.name}」様の旧URLを即時無効化し、新しいURLを発行しました！\n新しいご案内文をクリップボードにコピーしました。\n\n新しいURL:\n${newUrl}`);
+  } catch (err) {
+    alert("⚠️ 紹介店管理ページURLの再発行に失敗しました: " + (err?.message || err));
+  }
+};
 
 function editCompany(id) {
   window.companyPanelReference?.showSavedStatus(id);

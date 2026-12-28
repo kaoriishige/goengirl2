@@ -162,6 +162,46 @@ if (fs.existsSync(spotsSrcPath)) {
   fs.copyFileSync(spotsSrcPath, path.join(distDataDir, 'network_spots.json'));
 }
 
+// 4.5 フロントエンドJSの難読化・圧縮（Minify：コメント・空白・改行を完全除去し構文を短縮）
+console.log('🔒 フロントエンドJSを本番配信向けに圧縮・難読化（Minify）中...');
+const esbuild = require('esbuild');
+let minifiedCount = 0;
+let rawTotalBytes = 0;
+let minTotalBytes = 0;
+
+function minifyDistJsRecursive(dir) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      minifyDistJsRecursive(full);
+    } else {
+      const lower = entry.name.toLowerCase();
+      if (!(lower.endsWith('.js') || lower.endsWith('.mjs'))) continue;
+      if (lower.endsWith('.min.js') || lower === 'firebase-messaging-sw.js') continue;
+      const source = fs.readFileSync(full, 'utf8');
+      const result = esbuild.transformSync(source, {
+        loader: 'js',
+        charset: 'utf8',
+        minifyWhitespace: true,
+        minifySyntax: true,
+        minifyIdentifiers: false,
+        legalComments: 'none',
+        keepNames: true,
+        target: ['es2020'],
+        sourcefile: path.relative(DIST_DIR, full)
+      });
+      fs.writeFileSync(full, result.code, 'utf8');
+      minifiedCount += 1;
+      rawTotalBytes += Buffer.byteLength(source, 'utf8');
+      minTotalBytes += Buffer.byteLength(result.code, 'utf8');
+    }
+  }
+}
+minifyDistJsRecursive(DIST_DIR);
+const savedPct = rawTotalBytes > 0 ? Math.round((1 - minTotalBytes / rawTotalBytes) * 100) : 0;
+console.log(`✅ フロントJS圧縮・難読化完了: ${minifiedCount}ファイル (${Math.round(rawTotalBytes / 1024)}KB → ${Math.round(minTotalBytes / 1024)}KB / -${savedPct}%)`);
+
 console.log('📦 公開ファイル出力完了: dist/');
 
 // 5. 厳格なビルド出力自己検査バリデーション

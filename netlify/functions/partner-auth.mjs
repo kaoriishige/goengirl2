@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { getStore, getDeployStore } from "@netlify/blobs";
 
 const ADMIN_EMAIL = "goengirl.ipc@gmail.com";
@@ -166,6 +167,13 @@ async function resolveFallbackCharacterImg(shopId, currentImg, request, context)
 
 const TOKEN_RE = /^tok_(?:shop|spot)_[a-z0-9_]{6,120}$/;
 
+function generateSecurePartnerToken(shopId, tier) {
+  const prefix = tier === "free_referral" ? "tok_spot" : "tok_shop";
+  const cleanId = String(shopId || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) || "store";
+  const rand = crypto.randomBytes(9).toString("hex");
+  return `${prefix}_${cleanId}_${rand}`;
+}
+
 function buildTierPayload(token, record) {
   const isFreeReferral = String(token || "").startsWith("tok_spot_") || record?.tier === "free_referral" || record?.shop?.info?.tier === "free_referral";
   const tier = isFreeReferral ? "free_referral" : "paid";
@@ -216,10 +224,28 @@ export default async (request, context) => {
       return json({ ok: false, error: "Invalid token format" }, 400);
     }
 
+    let store = null;
     try {
-      const store = getTokenStore(request, context);
+      store = getTokenStore(request, context);
+      const revoked = await store.get(`revoked:${token}`, { type: "json" }).catch(() => null);
+      if (revoked) {
+        return json({
+          ok: false,
+          revoked: true,
+          error: "この管理ページURLは無効化されました。運営事務局から発行された新しいURLをご利用ください。"
+        }, 401);
+      }
+
       const record = await store.get(`token:${token}`, { type: "json" });
       if (record && record.shopId && record.shop) {
+        const latestRef = await store.get(`shop:${record.shopId}`, { type: "json" }).catch(() => null);
+        if (latestRef?.token && String(latestRef.token).trim() !== token) {
+          return json({
+            ok: false,
+            revoked: true,
+            error: "この管理ページURLは無効化されました。運営事務局から発行された新しいURLをご利用ください。"
+          }, 401);
+        }
         const { tier, limits } = buildTierPayload(token, record);
         const resolvedImg = tier === "free_referral"
           ? ""
@@ -254,6 +280,16 @@ export default async (request, context) => {
 
     if (SEEDED_TOKENS[token]) {
       const seeded = SEEDED_TOKENS[token];
+      if (store) {
+        const latestRef = await store.get(`shop:${seeded.shopId}`, { type: "json" }).catch(() => null);
+        if (latestRef?.token && String(latestRef.token).trim() !== token) {
+          return json({
+            ok: false,
+            revoked: true,
+            error: "この管理ページURLは無効化されました。運営事務局から発行された新しいURLをご利用ください。"
+          }, 401);
+        }
+      }
       const { tier, limits } = buildTierPayload(token, seeded);
       const resolvedImg = await resolveFallbackCharacterImg(seeded.shopId, seeded.shop?.info?.characterImg, request, context);
       return json({
@@ -302,25 +338,42 @@ export default async (request, context) => {
     const forceRotate = Boolean(body?.forceRotate);
 
     // すでにサーバー台帳またはSEEDEDに正規トークンがある場合は絶対に上書きせず、既存トークンを維持する
+    // forceRotate: true の場合のみ、安全な新トークンを即時発行して旧トークンを完全無効化する
     let canonicalToken = "";
     try {
       const shopRef = await store.get(`shop:${shopId}`, { type: "json" }).catch(() => null);
       if (shopRef?.token) canonicalToken = String(shopRef.token).trim();
     } catch (_) {}
-    if (!canonicalToken) {
-      const seededMatch = Object.entries(SEEDED_TOKENS).find(([, v]) => v.shopId === shopId);
-      if (seededMatch) canonicalToken = seededMatch[0];
+    const seededTokensForShop = Object.entries(SEEDED_TOKENS)
+      .filter(([, v]) => v.shopId === shopId)
+      .map(([k]) => k);
+    if (!canonicalToken && seededTokensForShop.length > 0) {
+      canonicalToken = seededTokensForShop[0];
     }
-    if (canonicalToken && !forceRotate) {
+
+    const baseLookupToken = canonicalToken || token;
+    const existingRec = baseLookupToken
+      ? await store.get(`token:${baseLookupToken}`, { type: "json" }).catch(() => null)
+      : null;
+    const existingInfo = existingRec?.shop?.info || SEEDED_TOKENS[baseLookupToken]?.shop?.info || {};
+
+    if (forceRotate) {
+      const inferredTier =
+        body?.tier === "free_referral" ||
+        String(token || canonicalToken).startsWith("tok_spot_") ||
+        existingRec?.tier === "free_referral" ||
+        existingInfo?.tier === "free_referral"
+          ? "free_referral"
+          : "paid";
+      token = generateSecurePartnerToken(shopId, inferredTier);
+    } else if (canonicalToken) {
       token = canonicalToken;
     }
+
     if (!TOKEN_RE.test(token)) {
       return json({ ok: false, error: "Invalid shopId or token" }, 400);
     }
-    const { tier, limits } = buildTierPayload(token, { tier: body?.tier });
-
-    const existingRec = await store.get(`token:${token}`, { type: "json" }).catch(() => null);
-    const existingInfo = existingRec?.shop?.info || SEEDED_TOKENS[token]?.shop?.info || {};
+    const { tier, limits } = buildTierPayload(token, { tier: body?.tier || existingRec?.tier });
     const rawPlanIndustry = String(body?.plan_industry || existingInfo.plan_industry || "").trim();
     const planIndustry = ALLOWED_PLAN_INDUSTRIES.includes(rawPlanIndustry) ? rawPlanIndustry : "";
     const planIndustryOther = planIndustry === "その他" ? String(body?.plan_industry_other || existingInfo.plan_industry_other || "").trim().slice(0, 80) : "";
@@ -354,7 +407,28 @@ export default async (request, context) => {
     try {
       await store.setJSON(`token:${token}`, record);
       await store.setJSON(`shop:${shopId}`, { shopId, token, tier, updatedAt: record.updatedAt });
-      return json({ ok: true, shopId, token, tier, limits }, 200);
+
+      let revokedCount = 0;
+      if (forceRotate) {
+        const revokeSet = new Set();
+        if (canonicalToken && canonicalToken !== token) revokeSet.add(canonicalToken);
+        const bodyOldToken = String(body?.oldToken || "").trim();
+        if (bodyOldToken && bodyOldToken !== token && TOKEN_RE.test(bodyOldToken)) revokeSet.add(bodyOldToken);
+        for (const st of seededTokensForShop) {
+          if (st !== token) revokeSet.add(st);
+        }
+        for (const oldTok of revokeSet) {
+          await store.delete(`token:${oldTok}`).catch(() => {});
+          await store.setJSON(`revoked:${oldTok}`, {
+            shopId,
+            revokedAt: record.updatedAt,
+            replacedBy: token
+          }).catch(() => {});
+          revokedCount += 1;
+        }
+      }
+
+      return json({ ok: true, shopId, token, tier, limits, rotated: forceRotate, revokedCount }, 200);
     } catch (err) {
       return json({ ok: false, error: err?.message || "Failed to store token" }, 500);
     }
