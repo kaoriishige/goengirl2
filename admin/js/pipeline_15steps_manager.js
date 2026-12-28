@@ -274,7 +274,7 @@ function advancePipelineStep(shopId) {
               shopName: target.shopName,
               pref: target.region || "栃木県",
               city: "那須塩原市",
-              facilityName: "社会福祉法人那須共生会 あおぞらワークス",
+              facilityName: "テトテ那須野が原事業所",
               panelDesignApproved: true,
               panelStatus: target.currentStep === 6 ? "印刷工場にて製造中" : (target.currentStep === 7 ? "提携店舗へ発送完了（配送中）" : "店舗納品完了（設置稼働中）"),
               panelCarrier: "ヤマト便",
@@ -284,7 +284,7 @@ function advancePipelineStep(shopId) {
               goodsFactoryDate: "工場出荷済",
               goodsFacilityDate: target.currentStep >= 7 ? "就労施設での検品・包装完了" : "施設受入予定",
               goodsShippingPlanDate: target.currentStep >= 8 ? "店舗納品完了" : "店舗発送手配中",
-              storeTrackingNo: "佐川急便 [伝票: 9910-4420-1123]"
+              storeTrackingNo: "配達済"
             };
             scData.orders.unshift(ord);
           } else if (ord) {

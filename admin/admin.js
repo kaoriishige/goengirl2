@@ -5907,7 +5907,7 @@ const DEFAULT_SUPPLY_CHAIN_DATA = {
   facilities: [
     {
       id: "fac_nasu_01",
-      name: "社会福祉法人那須共生会 あおぞらワークス",
+      name: "テトテ那須野が原事業所",
       pref: "栃木県",
       city: "那須塩原市",
       type: "就労継続支援B型",
@@ -5932,7 +5932,7 @@ const DEFAULT_SUPPLY_CHAIN_DATA = {
       shopName: "那須ミッドシティホテル",
       pref: "栃木県",
       city: "那須塩原市",
-      facilityName: "社会福祉法人那須共生会 あおぞらワークス",
+      facilityName: "テトテ那須野が原事業所",
       panelDesignApproved: true,
       panelStatus: "店舗納品完了（設置稼働中）",
       panelCarrier: "ヤマト便",
@@ -5942,7 +5942,7 @@ const DEFAULT_SUPPLY_CHAIN_DATA = {
       goodsFactoryDate: "工場出荷完了",
       goodsFacilityDate: "就労施設での検品・個別包装完了",
       goodsShippingPlanDate: "2026年9月22日 納品完了（受取予約・現地引渡 稼働中）",
-      storeTrackingNo: "9910-4420-1123 (佐川急便・配達完了)"
+      storeTrackingNo: "配達済"
     },
     {
       id: "ord_c002",
@@ -5950,7 +5950,7 @@ const DEFAULT_SUPPLY_CHAIN_DATA = {
       shopName: "高野山真言宗 高福寺",
       pref: "栃木県",
       city: "那須町",
-      facilityName: "社会福祉法人那須共生会 あおぞらワークス",
+      facilityName: "テトテ那須野が原事業所",
       panelDesignApproved: true,
       panelStatus: "印刷工場にて製造中",
       panelCarrier: "佐川急便",

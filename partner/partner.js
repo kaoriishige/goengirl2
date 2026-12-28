@@ -1677,7 +1677,7 @@ function renderPartnerSupplyChainStatus(shop) {
       </div>
     `;
 
-    facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    facilityName.textContent = "テトテ那須野が原事業所";
     goodsBadge.style.background = "#f1f5f9";
     goodsBadge.style.color = "#64748b";
     goodsBadge.innerHTML = "⏸ デザイン最終決定後に自動発注";
@@ -1713,7 +1713,7 @@ function renderPartnerSupplyChainStatus(shop) {
       </div>
     `;
 
-    facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    facilityName.textContent = "テトテ那須野が原事業所";
     goodsBadge.style.background = "#fef3c7";
     goodsBadge.style.color = "#92400e";
     goodsBadge.innerHTML = "⏳ デザイン承認待ち";
@@ -1758,7 +1758,7 @@ function renderPartnerSupplyChainStatus(shop) {
       </div>
     `;
 
-    facilityName.textContent = adminOrder?.facilityName || "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    facilityName.textContent = (adminOrder?.facilityName && !adminOrder.facilityName.includes("あおぞらワークス")) ? adminOrder.facilityName : "テトテ那須野が原事業所";
     goodsBadge.style.background = "#e0f2fe";
     goodsBadge.style.color = "#0369a1";
     goodsBadge.innerHTML = "🏭 工場製造中 ➔ 就労施設へ納品手配中";
@@ -1796,14 +1796,14 @@ function renderPartnerSupplyChainStatus(shop) {
       </div>
     `;
 
-    facilityName.textContent = adminOrder?.facilityName || "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    facilityName.textContent = (adminOrder?.facilityName && !adminOrder.facilityName.includes("あおぞらワークス")) ? adminOrder.facilityName : "テトテ那須野が原事業所";
     goodsBadge.style.background = "#fef3c7";
     goodsBadge.style.color = "#92400e";
     goodsBadge.innerHTML = "🤝 就労施設での個別検品包装 完了";
     goodsPkg.textContent = adminOrder?.goodsPkg || "公認限定グッズ (アクリルキーホルダー100個 / 和紙ご縁印100枚)";
     goodsStage.textContent = "就労支援施設での封入検品完了 ➔ 店舗宛て発送完了";
     goodsDate.textContent = "本日〜明日 店舗着荷予定";
-    goodsTracking.textContent = adminOrder?.storeTrackingNo || "9910-4420-1123 (佐川急便・配達中)";
+    goodsTracking.textContent = (adminOrder?.storeTrackingNo && !adminOrder.storeTrackingNo.includes("9910-4420-1123")) ? adminOrder.storeTrackingNo : "配達中";
     return;
   }
 
@@ -1823,14 +1823,14 @@ function renderPartnerSupplyChainStatus(shop) {
       </div>
     `;
 
-    facilityName.textContent = adminOrder?.facilityName || "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+    facilityName.textContent = (adminOrder?.facilityName && !adminOrder.facilityName.includes("あおぞらワークス")) ? adminOrder.facilityName : "テトテ那須野が原事業所";
     goodsBadge.style.background = "#ecfdf5";
     goodsBadge.style.color = "#047857";
     goodsBadge.innerHTML = "✔ 納品完了（店頭稼働中）";
     goodsPkg.textContent = adminOrder?.goodsPkg || "公認限定グッズ (アクリルキーホルダー / 和紙ご縁印)";
     goodsStage.textContent = "就労支援施設での封入検品完了 ➔ 店舗ロビー・フロントへ納品完了";
     goodsDate.textContent = "納品完了（受取予約・現地引渡 稼働中）";
-    goodsTracking.textContent = adminOrder?.storeTrackingNo || "9910-4420-1123 (佐川急便・配達完了)";
+    goodsTracking.textContent = (adminOrder?.storeTrackingNo && !adminOrder.storeTrackingNo.includes("9910-4420-1123")) ? adminOrder.storeTrackingNo : "配達済";
     return;
   }
 
@@ -1848,7 +1848,7 @@ function renderPartnerSupplyChainStatus(shop) {
       </button>
     </div>
   `;
-  facilityName.textContent = "社会福祉法人那須共生会 あおぞらワークス（那須塩原市）";
+  facilityName.textContent = "テトテ那須野が原事業所";
   goodsPkg.textContent = "公認限定グッズ (アクリルキーホルダー / 和紙ご縁印)";
   goodsBadge.style.background = "#f1f5f9";
   goodsBadge.style.color = "#64748b";
@@ -1901,7 +1901,7 @@ function approveCurrentPanelDesign() {
           shopName: shop.info.name,
           pref: "栃木県",
           city: "那須塩原市",
-          facilityName: "社会福祉法人那須共生会 あおぞらワークス",
+          facilityName: "テトテ那須野が原事業所",
           panelDesignApproved: true,
           panelStatus: "印刷工場にて製造中",
           panelCarrier: "ヤマト便",
@@ -1911,7 +1911,7 @@ function approveCurrentPanelDesign() {
           goodsFactoryDate: "本日 工場へ自動発注済",
           goodsFacilityDate: "2営業日後 施設納品予定",
           goodsShippingPlanDate: "4営業日後 店舗発送予定",
-          storeTrackingNo: "佐川急便 [伝票: 9910-" + Math.floor(1000 + Math.random() * 9000) + "-1123]"
+          storeTrackingNo: "配達手配中"
         };
         scData.orders.unshift(ord);
       } else {
