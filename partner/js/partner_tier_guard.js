@@ -653,7 +653,7 @@
         cardHeader.style.borderBottom = "1.5px solid #99f6e4";
         cardHeader.innerHTML = `
           <div>
-            <h2 class="card-title" style="color:#064e3b;font-size:18px;margin:0;">🎬 お店の動画台本を作る（無料枠：残り ${quotaState.remainingVideos}/3本）</h2>
+            <h2 class="card-title" style="color:#064e3b;font-size:18px;margin:0;">🎬 お店の動画台本を作る（動画３本）</h2>
           </div>
         `;
       }

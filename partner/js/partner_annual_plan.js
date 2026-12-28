@@ -1961,12 +1961,17 @@
       return list.length > 0 ? list : [""];
     })();
 
+    const isFreeReferralStore =
+      window.__goenPartnerTier === "free_referral" ||
+      String(new URLSearchParams(location.search).get("token") || localStorage.getItem("goen_partner_auth_token_v1") || "").startsWith("tok_spot_") ||
+      String(state.shopId || "").startsWith("SPOT_");
+
     container.innerHTML = `
       <!-- ヘッダー＆年度切替 -->
       <div class="card" style="margin-bottom:20px;border:2px solid #0284c7;">
         <div class="card-header" style="background:linear-gradient(135deg,#eff6ff,#e0f2fe);border-bottom:1.5px solid #bae6fd;flex-wrap:wrap;gap:12px;">
           <div>
-            <h2 class="card-title" style="color:#0c4a6e;font-size:18px;margin:0;">🎬 お店の動画台本を作る（毎月4本）</h2>
+            <h2 class="card-title" style="color:#0c4a6e;font-size:18px;margin:0;">${isFreeReferralStore ? "🎬 お店の動画台本を作る（動画３本）" : "🎬 お店の動画台本を作る（毎月4本）"}</h2>
           </div>
         </div>
 
