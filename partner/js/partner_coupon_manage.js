@@ -670,7 +670,7 @@
               <!-- ⚡ リアルタイム情報（今日のお知らせ） -->
               <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px;margin-bottom:16px;">
                 <div id="pcm-realtime-title" style="font-size:13px;font-weight:800;color:#166534;margin-bottom:4px;">⚡ 今日のお知らせ（10秒更新）</div>
-                <p style="margin:0 0 8px;font-size:11.5px;color:#15803d;">ひとこと＋写真を入れて押すだけで、すぐ反映されます。</p>
+                <p style="margin:0 0 8px;font-size:11.5px;color:#15803d;">ひとこと＋写真を入れて押すだけで、すぐ反映されます。（<strong>※写真は横長 16:9 の画像をご登録ください</strong>）</p>
                 <textarea id="pcm-unified-post-text" class="form-input" rows="2" maxlength="400" placeholder="例：本日も完熟とちあいか＆焼き芋が入荷しました！"></textarea>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
                   <input type="file" id="pcm-unified-post-photo" accept="image/jpeg,image/png,image/webp" style="font-size:12px;max-width:220px;">
@@ -1018,15 +1018,18 @@
           <button type="button" data-prod-remove="${idx}" class="btn btn-secondary btn-sm" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;padding:2px 8px;font-size:11px;">🗑️ 削除</button>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
-          <div style="width:96px;height:64px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            ${item.photoDataUrl ? `<img src="${escapeHtml(item.photoDataUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : '<span style="font-size:11px;color:#94a3b8;">写真なし</span>'}
+          <div style="width:112px;height:63px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            ${item.photoDataUrl ? `<img src="${escapeHtml(item.photoDataUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : '<span style="font-size:10.5px;color:#94a3b8;">16:9 写真なし</span>'}
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;">
-              📷 写真を選ぶ
-              <input type="file" accept="image/jpeg,image/png,image/webp" data-prod-photo="${idx}" style="display:none;">
-            </label>
-            ${item.photoDataUrl ? `<button type="button" data-prod-photo-clear="${idx}" class="btn btn-secondary btn-sm" style="background:#fff5f5;color:#dc2626;border-color:#fca5a5;">写真削除</button>` : ""}
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;">
+                📷 写真を選ぶ（横長 16:9）
+                <input type="file" accept="image/jpeg,image/png,image/webp" data-prod-photo="${idx}" style="display:none;">
+              </label>
+              ${item.photoDataUrl ? `<button type="button" data-prod-photo-clear="${idx}" class="btn btn-secondary btn-sm" style="background:#fff5f5;color:#dc2626;border-color:#fca5a5;">写真削除</button>` : ""}
+            </div>
+            <span style="font-size:11px;color:#475569;font-weight:700;">※ 横長（16:9）の画像をご登録ください</span>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 120px;gap:6px;margin-bottom:6px;">
