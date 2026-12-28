@@ -184,7 +184,7 @@ function showView(){
  for(const section of document.querySelectorAll(".app-view"))section.hidden=section.id!=="view-"+target;
  for(const a of document.querySelectorAll(".app-bottom a")){if(a.hash==="#"+target)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
  if(old==="map"&&target!=="map")setMemberMapExpanded(false);
- const frame=$("#member-map-frame");if(target==="map"&&frame.getAttribute("src")!=="../goen-map/")frame.src="../goen-map/";else if(old==="map"&&target!=="map")frame.src="about:blank";
+ const frame=$("#member-map-frame");if(target==="map"&&frame.getAttribute("src")!=="../goen-map/?v=20261228_pin_vw_v3")frame.src="../goen-map/?v=20261228_pin_vw_v3";else if(old==="map"&&target!=="map")frame.src="about:blank";
  if(target==="hiroba")loadCommunity();
  if(target==="fortune")initFortuneView();
  if(target==="talk")refreshTalkCharacters();

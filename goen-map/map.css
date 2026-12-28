@@ -794,40 +794,28 @@ body.storybook3d-mode #map canvas {
   max-width: none !important;
 }
 .store-pin-marker.is-panel img {
-  width: 58px !important;
-  height: 58px !important;
-  min-width: 58px;
-  min-height: 58px;
+  width: clamp(58px, 14.5vw, 118px) !important;
+  height: clamp(58px, 14.5vw, 118px) !important;
+  min-width: clamp(58px, 14.5vw, 118px);
+  min-height: clamp(58px, 14.5vw, 118px);
 }
 .store-pin-marker.is-referral img {
-  width: 50px !important;
-  height: 50px !important;
-  min-width: 50px;
-  min-height: 50px;
-}
-body.is-android .store-pin-marker.is-panel img {
-  width: 64px !important;
-  height: 64px !important;
-  min-width: 64px;
-  min-height: 64px;
-}
-body.is-android .store-pin-marker.is-referral img {
-  width: 56px !important;
-  height: 56px !important;
-  min-width: 56px;
-  min-height: 56px;
+  width: clamp(50px, 12.5vw, 102px) !important;
+  height: clamp(50px, 12.5vw, 102px) !important;
+  min-width: clamp(50px, 12.5vw, 102px);
+  min-height: clamp(50px, 12.5vw, 102px);
 }
 .store-pin-marker .store-pin-label {
-  margin-top: 1px;
-  padding: 2px 7px;
+  margin-top: 2px;
+  padding: clamp(2px, 0.5vw, 5px) clamp(7px, 1.8vw, 14px);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
   color: #1e293b;
-  font-size: 11px;
+  font-size: clamp(11px, 2.7vw, 20px);
   font-weight: 800;
   line-height: 1.25;
   white-space: nowrap;
-  max-width: 155px;
+  max-width: clamp(155px, 38vw, 300px);
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);

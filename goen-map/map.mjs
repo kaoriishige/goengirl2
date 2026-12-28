@@ -266,20 +266,12 @@ function updateStoreMarkers() {
       continue;
     }
     const panel = store.storeType === "panel";
-    const pinSize = IS_ANDROID ? (panel ? 64 : 56) : (panel ? 58 : 50);
     const link = el("a", undefined, { href: storeLink(store.storeId), "aria-label": store.name, class: "store-pin-marker " + (panel ? "is-panel" : "is-referral") });
     link.title = store.name;
     const icon = el("img", undefined, {
       src: panel ? pinIconUrls.panel : pinIconUrls.shop,
       alt: panel ? "設置店" : "紹介店",
-      width: pinSize,
-      height: pinSize,
     });
-    icon.style.display = "block";
-    icon.style.width = icon.style.height = pinSize + "px";
-    icon.style.minWidth = icon.style.minHeight = pinSize + "px";
-    icon.style.flexShrink = "0";
-    icon.style.objectFit = "contain";
     const nameLabel = el("span", store.name, { class: "store-pin-label" });
     link.append(icon, nameLabel);
     const marker = new maplibregl.Marker({ element: link, anchor: "bottom" }).setLngLat(coordinates).addTo(map);
@@ -652,8 +644,9 @@ async function start() {
       });
       map.addImage("panel-house", facilityIcon("panel"), { pixelRatio: 2 });
       map.addImage("referral-house", facilityIcon("shop"), { pixelRatio: 2 });
-      const panelSpotScale = IS_ANDROID ? 1.48 : 1.2;
-      const referralSpotScale = IS_ANDROID ? 1.3 : 1.04;
+      const vwFactor = Math.min(2.1, Math.max(1, (window.innerWidth || 390) / 420));
+      const panelSpotScale = Number((1.22 * vwFactor).toFixed(2));
+      const referralSpotScale = Number((1.05 * vwFactor).toFixed(2));
       map.addLayer({
         id: "spots",
         type: "symbol",
