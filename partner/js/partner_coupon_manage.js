@@ -458,17 +458,280 @@
   let editingCouponId = "";
   let defaultArea = { storeId: "", storeName: "", prefecture: "", municipality: "", address: "" };
   let activeSubMode = "coupon";
-  let activePreviewTarget = "app"; // "hp" | "app"（公式HPがある店舗のみ "hp" を表示）
+  let activePreviewTarget = "app"; // "hp" | "app"
+  let hpBuilderState = {
+    enabled: true,
+    templateId: "standard",
+    industry: "",
+    heroCatch: "",
+    heroSub: "",
+    heroPhotoDataUrl: "",
+    freeSectionTitle: "",
+    freeSectionBody: "",
+    customVideos: [],
+    customDomain: "",
+    ga4MeasurementId: ""
+  };
+  let activePageCtx = null;
+
+  const HP_TEMPLATES = [
+    {
+      id: "standard",
+      label: "定型A：王道スタンダード",
+      desc: "親しみやすく見やすい定番レイアウト（全業種におすすめ）",
+      badge: "一番人気",
+      swatch: "linear-gradient(135deg,#15803d,#0284c7)"
+    },
+    {
+      id: "modern",
+      label: "定型B：上質モダン",
+      desc: "落ち着いた高級感・明朝体（旅館・神社仏閣・専門店向け）",
+      badge: "和・高級感",
+      swatch: "linear-gradient(135deg,#1f2421,#8c5a2b)"
+    },
+    {
+      id: "visual",
+      label: "定型C：ビジュアル＆動画重視",
+      desc: "写真・ショート動画が映える華やか設計（飲食・観光・直売所向け）",
+      badge: "SNS映え",
+      swatch: "linear-gradient(135deg,#e11d48,#f59e0b)"
+    }
+  ];
 
   function hasOfficialHp(storeId) {
-    return String(storeId || "").trim().toUpperCase() === "C007";
+    return !isFreeReferralTokenActive();
   }
 
-  function getHpPageUrl(storeId) {
-    if (hasOfficialHp(storeId)) {
+  function getHpPageUrl(storeId, overrideTemplate) {
+    const id = String(storeId || "").trim();
+    if (id.toUpperCase() === "C007" && !overrideTemplate) {
       return "/shops/nonnonya/";
     }
-    return "";
+    const tpl = overrideTemplate || hpBuilderState.templateId || "standard";
+    return `/shops/site/?store=${encodeURIComponent(id || "C001")}&template=${encodeURIComponent(tpl)}`;
+  }
+
+  function renderHpBuilderPanel(tab, storeId) {
+    const frame = tab.querySelector("#pcm-unified-preview-frame");
+    if (!frame) return;
+    let box = tab.querySelector("#pcm-hp-on-request-notice");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "pcm-hp-on-request-notice";
+      frame.parentNode.insertBefore(box, frame);
+    }
+    if (activePreviewTarget !== "hp" || isFreeReferralTokenActive()) {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "block";
+    const indLabel = hpBuilderState.industry || activePageCtx?.industry || currentIndustryCopy?.label || "提携店舗";
+    const tplCards = HP_TEMPLATES.map((t) => {
+      const sel = hpBuilderState.templateId === t.id;
+      return `
+        <button type="button" data-hp-tpl="${t.id}" style="text-align:left;padding:11px 12px;border-radius:11px;border:${sel ? "2.5px solid #15803d" : "1.5px solid #cbd5e1"};background:${sel ? "#f0fdf4" : "#fff"};cursor:pointer;display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span style="display:inline-block;width:28px;height:10px;border-radius:999px;background:${t.swatch};"></span>
+            <span style="font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;background:${sel ? "#15803d" : "#f1f5f9"};color:${sel ? "#fff" : "#475569"};">${sel ? "✓ 選択中" : t.badge}</span>
+          </div>
+          <strong style="font-size:13px;color:#0f172a;">${escapeHtml(t.label)}</strong>
+          <span style="font-size:11px;color:#64748b;line-height:1.45;">${escapeHtml(t.desc)}</span>
+        </button>
+      `;
+    }).join("");
+
+    const vids = Array.isArray(hpBuilderState.customVideos) ? hpBuilderState.customVideos : [];
+    const vidsHtml = vids.map((v, i) => `
+      <div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;align-items:center;">
+        <input class="form-input" data-hp-vid-title="${i}" value="${escapeHtml(v.title || "")}" placeholder="動画タイトル" style="padding:6px 8px;font-size:12px;">
+        <input class="form-input" data-hp-vid-url="${i}" value="${escapeHtml(v.url || "")}" placeholder="YouTube URL または MP4動画URL" style="padding:6px 8px;font-size:12px;">
+        <button type="button" data-hp-vid-del="${i}" class="btn btn-secondary btn-sm" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;padding:5px 8px;">🗑️</button>
+      </div>
+    `).join("");
+
+    box.innerHTML = `
+      <div style="background:linear-gradient(135deg,#f0fdf4,#eff6ff);border:2px solid #16a34a;border-radius:14px;padding:16px;margin:8px 0 12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <span style="display:inline-block;background:#15803d;color:#fff;font-size:11px;font-weight:900;padding:3px 10px;border-radius:999px;">🌐 AI検索対応 公式ホームページ（${escapeHtml(indLabel)}向け・定型3種類）</span>
+            <h3 style="margin:6px 0 0;font-size:16px;color:#0f172a;">定型デザインを選んで、文章・画像・動画を自由に入れられます</h3>
+          </div>
+          <span id="pcm-hp-builder-status" style="font-size:12px;font-weight:800;color:#15803d;"></span>
+        </div>
+
+        <div style="font-size:12px;font-weight:800;color:#1e293b;margin-bottom:6px;">① 業種に合わせた定型3種類から選ぶ（クリックで下のプレビューに即反映）</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px;">
+          ${tplCards}
+        </div>
+
+        <details open style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:10px;">
+          <summary style="font-size:12.5px;font-weight:900;color:#0f172a;cursor:pointer;">② 文章・トップ画像（16:9）・動画URLを自由に編集する</summary>
+          <div style="display:grid;gap:8px;margin-top:10px;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;color:#334155;margin-bottom:3px;">トップ見出し（キャッチコピー）</label>
+              <input id="pcm-hp-catch" class="form-input" value="${escapeHtml(hpBuilderState.heroCatch || "")}" placeholder="例：那須塩原駅から徒歩3分。心やすらぐ滞在をお届けします" maxlength="120" style="padding:7px 9px;font-size:12.5px;">
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;color:#334155;margin-bottom:3px;">トップ紹介文（AI検索の説明文にも使われます）</label>
+              <textarea id="pcm-hp-sub" class="form-input" rows="2" placeholder="お店の強み・特徴・アクセスなどを自由に入力" maxlength="600" style="padding:7px 9px;font-size:12.5px;">${escapeHtml(hpBuilderState.heroSub || "")}</textarea>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;color:#334155;margin-bottom:4px;">トップメイン画像（※ 横長 16:9 の画像をご登録ください）</label>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <div style="width:128px;height:72px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  ${hpBuilderState.heroPhotoDataUrl ? `<img src="${escapeHtml(hpBuilderState.heroPhotoDataUrl)}" style="width:100%;height:100%;object-fit:cover;">` : '<span style="font-size:10.5px;color:#94a3b8;">16:9 店舗写真</span>'}
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;">
+                    📷 トップ画像を選ぶ（16:9）
+                    <input type="file" id="pcm-hp-hero-photo" accept="image/jpeg,image/png,image/webp" style="display:none;">
+                  </label>
+                  ${hpBuilderState.heroPhotoDataUrl ? `<button type="button" id="pcm-hp-hero-photo-clear" class="btn btn-secondary btn-sm" style="background:#fff5f5;color:#dc2626;border-color:#fca5a5;">画像削除</button>` : ""}
+                </div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr;gap:6px;">
+              <label style="display:block;font-size:11.5px;font-weight:800;color:#334155;">自由文章セクション（こだわり・由緒・特徴など）</label>
+              <input id="pcm-hp-free-title" class="form-input" value="${escapeHtml(hpBuilderState.freeSectionTitle || "")}" placeholder="見出し（例：当店の3つのこだわり）" maxlength="80" style="padding:7px 9px;font-size:12.5px;">
+              <textarea id="pcm-hp-free-body" class="form-input" rows="3" placeholder="伝えたい想い・こだわり・料金案内などを自由に書けます" maxlength="2000" style="padding:7px 9px;font-size:12.5px;">${escapeHtml(hpBuilderState.freeSectionBody || "")}</textarea>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+                <label style="font-size:11.5px;font-weight:800;color:#334155;">🎬 動画を追加（YouTube / ショート動画 / MP4 URL・最大6本）</label>
+                <button type="button" id="pcm-hp-vid-add" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11px;">＋ 動画を追加</button>
+              </div>
+              <div id="pcm-hp-vids-list" style="display:grid;gap:6px;">${vidsHtml || '<div style="font-size:11.5px;color:#64748b;">※ ご縁ガールで制作した動画は自動掲載されます。追加したいYouTube等があれば「＋ 動画を追加」で登録できます。</div>'}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;padding-top:6px;border-top:1px dashed #cbd5e1;">
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:3px;">🌐 独自ドメイン（任意・例: example.com）</label>
+                <input id="pcm-hp-domain" class="form-input" value="${escapeHtml(hpBuilderState.customDomain || "")}" placeholder="例: nasu-shop.com（決まったら入力）" maxlength="120" style="padding:6px 8px;font-size:12px;">
+              </div>
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:3px;">📊 Google Analytics 測定ID（任意・GA4）</label>
+                <input id="pcm-hp-ga4" class="form-input" value="${escapeHtml(hpBuilderState.ga4MeasurementId || "")}" placeholder="例: G-XXXXXXXXXX（自動計測タグ埋込）" maxlength="24" style="padding:6px 8px;font-size:12px;">
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" id="pcm-hp-builder-save" class="btn btn-primary btn-sm" style="background:#15803d;border:none;font-weight:900;padding:9px 18px;">
+            💾 この定型で公式ホームページを保存・公開する
+          </button>
+          <a href="${escapeHtml(getHpPageUrl(storeId, hpBuilderState.templateId))}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="font-weight:800;text-decoration:none;">
+            🔗 完成ページを別タブで開く ↗
+          </a>
+        </div>
+      </div>
+    `;
+
+    // テンプレート選択
+    box.querySelectorAll("[data-hp-tpl]").forEach((btn) => {
+      btn.onclick = () => {
+        hpBuilderState.templateId = btn.getAttribute("data-hp-tpl") || "standard";
+        renderHpBuilderPanel(tab, storeId);
+        const url = getHpPageUrl(storeId, hpBuilderState.templateId);
+        frame.src = url + "&t=" + Date.now();
+        const openLink = tab.querySelector("#pcm-unified-open-link");
+        if (openLink) openLink.href = url;
+      };
+    });
+
+    // テキスト入力同期
+    const bindVal = (sel, key) => {
+      const el = box.querySelector(sel);
+      if (el) el.oninput = () => { hpBuilderState[key] = el.value; };
+    };
+    bindVal("#pcm-hp-catch", "heroCatch");
+    bindVal("#pcm-hp-sub", "heroSub");
+    bindVal("#pcm-hp-free-title", "freeSectionTitle");
+    bindVal("#pcm-hp-free-body", "freeSectionBody");
+    bindVal("#pcm-hp-domain", "customDomain");
+    bindVal("#pcm-hp-ga4", "ga4MeasurementId");
+
+    // トップ画像アップロード
+    const photoInp = box.querySelector("#pcm-hp-hero-photo");
+    if (photoInp) {
+      photoInp.onchange = async () => {
+        const f = photoInp.files?.[0];
+        if (!f) return;
+        try {
+          hpBuilderState.heroPhotoDataUrl = await compressRealtimePhoto(f);
+          renderHpBuilderPanel(tab, storeId);
+        } catch (_) {}
+      };
+    }
+    const photoClear = box.querySelector("#pcm-hp-hero-photo-clear");
+    if (photoClear) {
+      photoClear.onclick = () => {
+        hpBuilderState.heroPhotoDataUrl = "";
+        renderHpBuilderPanel(tab, storeId);
+      };
+    }
+
+    // 動画追加・編集・削除
+    const addVidBtn = box.querySelector("#pcm-hp-vid-add");
+    if (addVidBtn) {
+      addVidBtn.onclick = () => {
+        if (!Array.isArray(hpBuilderState.customVideos)) hpBuilderState.customVideos = [];
+        if (hpBuilderState.customVideos.length >= 6) {
+          alert("追加動画は最大6本までです。");
+          return;
+        }
+        hpBuilderState.customVideos.push({ title: "", url: "" });
+        renderHpBuilderPanel(tab, storeId);
+      };
+    }
+    box.querySelectorAll("[data-hp-vid-title]").forEach((el) => {
+      el.oninput = () => {
+        const i = Number(el.getAttribute("data-hp-vid-title"));
+        if (hpBuilderState.customVideos[i]) hpBuilderState.customVideos[i].title = el.value;
+      };
+    });
+    box.querySelectorAll("[data-hp-vid-url]").forEach((el) => {
+      el.oninput = () => {
+        const i = Number(el.getAttribute("data-hp-vid-url"));
+        if (hpBuilderState.customVideos[i]) hpBuilderState.customVideos[i].url = el.value;
+      };
+    });
+    box.querySelectorAll("[data-hp-vid-del]").forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.getAttribute("data-hp-vid-del"));
+        hpBuilderState.customVideos.splice(i, 1);
+        renderHpBuilderPanel(tab, storeId);
+      };
+    });
+
+    // 保存
+    const saveBtn = box.querySelector("#pcm-hp-builder-save");
+    const stEl = box.querySelector("#pcm-hp-builder-status");
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        if (!activePageCtx) return;
+        saveBtn.disabled = true;
+        if (stEl) { stEl.style.color = "#475569"; stEl.textContent = "保存中…"; }
+        try {
+          hpBuilderState.industry = hpBuilderState.industry || activePageCtx?.industry || currentIndustryCopy?.label || "その他";
+          const res = await postStoreAppJson({
+            action: "save_page_settings",
+            section: "hp_builder",
+            data: hpBuilderState
+          }, activePageCtx);
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok || !out.ok) throw new Error(out.error || "保存に失敗しました。");
+          if (stEl) { stEl.style.color = "#15803d"; stEl.textContent = "✅ 公式ホームページを保存・公開しました！"; }
+          const url = getHpPageUrl(storeId, hpBuilderState.templateId);
+          frame.src = url + "&t=" + Date.now();
+          const hpUrlDisplay = tab.querySelector("#pcm-hp-url-display");
+          if (hpUrlDisplay) hpUrlDisplay.value = location.origin + url;
+        } catch (err) {
+          if (stEl) { stEl.style.color = "#b91c1c"; stEl.textContent = "⚠️ " + (err?.message || "保存に失敗しました。"); }
+        } finally {
+          saveBtn.disabled = false;
+        }
+      };
+    }
   }
 
   function getAppPageUrl(storeId) {
@@ -494,16 +757,15 @@
     const isFreeRef = isFreeReferralTokenActive();
     const hasHp = !isFreeRef && hasOfficialHp(storeId);
     const desired = targetMode === "hp" ? "hp" : "app";
-    activePreviewTarget = hasHp ? desired : (desired === "hp" ? "hp_notice" : "app");
+    activePreviewTarget = hasHp ? desired : "app";
 
     const frame = tab.querySelector("#pcm-unified-preview-frame");
     const openLink = tab.querySelector("#pcm-unified-open-link");
     const hpBtn = tab.querySelector("#pcm-preview-mode-hp");
     const appBtn = tab.querySelector("#pcm-preview-mode-app");
-    let hpNoticeBox = tab.querySelector("#pcm-hp-on-request-notice");
 
     if (hpBtn && appBtn) {
-      const isHpActive = activePreviewTarget === "hp" || activePreviewTarget === "hp_notice";
+      const isHpActive = activePreviewTarget === "hp";
       hpBtn.style.background = isHpActive ? "#15803d" : "#fff";
       hpBtn.style.color = isHpActive ? "#fff" : "#334155";
       hpBtn.style.borderColor = isHpActive ? "#15803d" : "#cbd5e1";
@@ -512,42 +774,11 @@
       appBtn.style.borderColor = !isHpActive ? "#0284c7" : "#cbd5e1";
     }
 
-    // 公式HP未制作の設置店で「公式ホームページを見る」が押された場合は、マップ等を出さず制作ご希望案内を表示
-    if (activePreviewTarget === "hp_notice") {
-      if (!hpNoticeBox && frame) {
-        hpNoticeBox = document.createElement("div");
-        hpNoticeBox.id = "pcm-hp-on-request-notice";
-        frame.parentNode.insertBefore(hpNoticeBox, frame);
-      }
-      if (hpNoticeBox) {
-        hpNoticeBox.style.display = "block";
-        hpNoticeBox.innerHTML = `
-          <div style="background:linear-gradient(135deg,#f0fdf4,#eff6ff);border:2px solid #16a34a;border-radius:14px;padding:28px 22px;text-align:center;margin:8px 0;">
-            <div style="display:inline-block;background:#15803d;color:#fff;font-size:11.5px;font-weight:900;padding:4px 12px;border-radius:999px;margin-bottom:10px;">
-              🌐 設置店様向け 公式ホームページ制作のご案内
-            </div>
-            <h3 style="margin:0 0 10px;font-size:18px;color:#0f172a;">ご希望があれば、公式ホームページを制作します</h3>
-            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
-              <button type="button" onclick="if(typeof switchTab==='function') switchTab('inquiry');" class="btn btn-primary btn-sm" style="background:#15803d;border:none;font-weight:800;padding:9px 18px;">
-                💬 運営への問い合わせから申し込む
-              </button>
-              <button type="button" onclick="document.getElementById('pcm-preview-mode-app')?.click()" class="btn btn-secondary btn-sm" style="font-weight:800;padding:9px 18px;">
-                📱 縁musubiアプリ画面を見る
-              </button>
-            </div>
-          </div>
-        `;
-      }
-      if (frame) frame.style.display = "none";
-      if (openLink) {
-        openLink.href = getAppPageUrl(storeId);
-        openLink.textContent = "🔗 アプリ画面を別タブで開く";
-      }
-      return;
-    }
+    renderHpBuilderPanel(tab, storeId);
 
-    if (hpNoticeBox) hpNoticeBox.style.display = "none";
-    const url = activePreviewTarget === "hp" ? getHpPageUrl(storeId) : getAppPageUrl(storeId);
+    const url = activePreviewTarget === "hp"
+      ? getHpPageUrl(storeId, storeId.toUpperCase() === "C007" ? "" : hpBuilderState.templateId)
+      : getAppPageUrl(storeId);
     if (openLink) {
       openLink.href = url;
       openLink.textContent = activePreviewTarget === "hp" ? "🔗 公式HPを別タブで開く" : "🔗 アプリ画面を別タブで開く";
@@ -1116,6 +1347,7 @@
 
   async function loadPageManagers(tab, ctx) {
     if (!tab || !ctx?.storeId) return;
+    activePageCtx = ctx;
     const isFreeRef = isFreeReferralTokenActive(ctx);
     const hasHp = !isFreeRef && hasOfficialHp(ctx.storeId);
     const hpUrl = getHpPageUrl(ctx.storeId);
@@ -1136,25 +1368,6 @@
           }).catch(() => {});
         };
       }
-    } else if (!isFreeRef) {
-      // 公式HP未制作の設置店：URL欄の代わりに「ご希望があれば公式ホームページを制作します」案内を表示
-      const hpRow = hpUrlDisplay ? hpUrlDisplay.parentElement : null;
-      if (hpRow && !hpRow.dataset.hpOnRequestSet) {
-        hpRow.dataset.hpOnRequestSet = "1";
-        hpRow.style.cssText = "background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:10px 12px;margin-bottom:12px;";
-        hpRow.innerHTML = `
-          <div style="font-size:12px;font-weight:800;color:#166534;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-            <span>🌐 ご希望があれば公式ホームページを制作します</span>
-            <button type="button" onclick="if(typeof switchTab==='function') switchTab('inquiry');" class="btn btn-secondary btn-sm" style="padding:4px 10px;font-size:11.5px;">💬 問い合わせ</button>
-          </div>
-        `;
-      }
-      const saveBtn = tab.querySelector("#pcm-unified-save-btn");
-      if (saveBtn) saveBtn.textContent = "💾 保存して縁musubiアプリへ即反映";
-      const postBtn = tab.querySelector("#pcm-unified-post-btn");
-      if (postBtn) postBtn.textContent = "📢 縁musubiアプリへリアルタイム公開";
-      const pageSubBtn = tab.querySelector("#pcm-subtab-page-btn");
-      if (pageSubBtn) pageSubBtn.textContent = "📱 縁musubiアプリ ページ情報管理（公式HPはご希望時に制作）";
     }
 
     const uniStatus = tab.querySelector("#pcm-unified-status");
@@ -1166,6 +1379,21 @@
       const info = st.storeInfo || {};
       const links = st.links || {};
       const hp = st.hpPage || {};
+      const hb = st.hpBuilder && typeof st.hpBuilder === "object" ? st.hpBuilder : {};
+      hpBuilderState = {
+        enabled: hb.enabled !== false,
+        templateId: ["standard", "modern", "visual"].includes(hb.templateId) ? hb.templateId : "standard",
+        industry: hb.industry || ctx.industry || st.category || "",
+        heroCatch: hb.heroCatch || hp.heroTitle || st.tagline || "",
+        heroSub: hb.heroSub || hp.heroLead || st.description || "",
+        heroPhotoDataUrl: hb.heroPhotoDataUrl || "",
+        freeSectionTitle: hb.freeSectionTitle || "",
+        freeSectionBody: hb.freeSectionBody || "",
+        customVideos: Array.isArray(hb.customVideos) ? hb.customVideos.map((v) => ({ title: v.title || "", url: v.url || "" })) : [],
+        customDomain: hb.customDomain || "",
+        ga4MeasurementId: hb.ga4MeasurementId || ""
+      };
+      renderHpBuilderPanel(tab, ctx.storeId);
 
       // store-app API から返されたカテゴリも含めて業種表現を最新化
       applyIndustryCopyToTab(tab, ctx.industry || st.category || "", ctx.storeName || st.name || "", ctx);

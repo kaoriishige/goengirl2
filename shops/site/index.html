@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公式ホームページ｜ご縁ガール提携店舗</title>
+  <meta name="description" content="ご縁ガール提携店舗の公式ホームページです。営業時間・アクセス・おすすめ情報・動画をご覧いただけます。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="公式ホームページ｜ご縁ガール提携店舗" />
+  <meta property="og:description" content="営業時間・アクセス・おすすめ情報・動画をご覧いただけます。" />
+  <link rel="stylesheet" href="site.css?v=20261228_hp3_v1" />
+</head>
+<body class="hp-theme-standard">
+  <header class="hp-header">
+    <div class="hp-container hp-header-inner">
+      <a href="#top" class="hp-brand">
+        <span id="hp-brand-badge" class="hp-brand-badge">公式ホームページ</span>
+        <strong id="hp-brand-name">読み込み中…</strong>
+      </a>
+      <nav class="hp-nav" aria-label="ページ内ナビゲーション">
+        <a href="#about">ご案内</a>
+        <a href="#highlights">おすすめ</a>
+        <a href="#videos">動画</a>
+        <a href="#news">お知らせ</a>
+        <a href="#info">基本情報</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ヒーロー -->
+    <section class="hp-hero">
+      <div class="hp-container hp-hero-grid">
+        <div class="hp-hero-media">
+          <div class="hp-hero-photo-wrap">
+            <img id="hp-hero-photo" src="" alt="店舗外観・メイン写真" hidden />
+            <div id="hp-hero-photo-placeholder" class="hp-hero-placeholder">写真を準備中</div>
+          </div>
+          <div id="hp-hero-char-wrap" class="hp-hero-char-wrap" hidden>
+            <img id="hp-hero-char" src="" alt="担当ご縁ガール" />
+          </div>
+        </div>
+        <div class="hp-hero-copy">
+          <div class="hp-hero-tags">
+            <span id="hp-industry-tag" class="hp-pill">提携店舗</span>
+            <span id="hp-area-tag" class="hp-pill is-sub" hidden></span>
+          </div>
+          <h1 id="hp-hero-title">読み込み中…</h1>
+          <p id="hp-hero-lead" class="hp-hero-lead"></p>
+          <div class="hp-hero-actions" id="hp-hero-actions"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 自由編集セクション（想い・特徴） -->
+    <section id="about" class="hp-section" hidden>
+      <div class="hp-container">
+        <div class="hp-section-head">
+          <span class="hp-kicker">ABOUT</span>
+          <h2 id="hp-about-title">当店のこだわり・ご案内</h2>
+        </div>
+        <div class="hp-about-card">
+          <p id="hp-about-body" class="hp-pre"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- おすすめ・メニュー・見どころ -->
+    <section id="highlights" class="hp-section" hidden>
+      <div class="hp-container">
+        <div class="hp-section-head">
+          <span class="hp-kicker">PICKUP</span>
+          <h2 id="hp-highlights-title">おすすめ・見どころ</h2>
+        </div>
+        <div id="hp-highlights-grid" class="hp-card-grid"></div>
+      </div>
+    </section>
+
+    <!-- 動画ギャラリー -->
+    <section id="videos" class="hp-section" hidden>
+      <div class="hp-container">
+        <div class="hp-section-head">
+          <span class="hp-kicker">MOVIES</span>
+          <h2>ショート動画・紹介ムービー</h2>
+        </div>
+        <div id="hp-videos-grid" class="hp-video-grid"></div>
+      </div>
+    </section>
+
+    <!-- 最新のお知らせ -->
+    <section id="news" class="hp-section" hidden>
+      <div class="hp-container">
+        <div class="hp-section-head">
+          <span class="hp-kicker">NEWS</span>
+          <h2>最新のお知らせ</h2>
+        </div>
+        <div id="hp-news-list" class="hp-news-list"></div>
+      </div>
+    </section>
+
+    <!-- ご縁クーポン・アプリ連携 -->
+    <section id="app-cta" class="hp-section hp-cta-band">
+      <div class="hp-container hp-cta-inner">
+        <div>
+          <span class="hp-kicker">GOEN MUSUBI</span>
+          <h2>縁musubiアプリでお得にチェックイン</h2>
+          <p>ご来店チェックインや割引クーポン、ご縁カード交換は縁musubiアプリからご利用いただけます。</p>
+        </div>
+        <div class="hp-cta-buttons">
+          <a id="hp-goen-map-link" href="/goen-map/" class="hp-btn hp-btn-primary">📍 縁musubi店舗ページを見る</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 基本情報（ポータル準拠・AI検索対応） -->
+    <section id="info" class="hp-section">
+      <div class="hp-container">
+        <div class="hp-section-head">
+          <span class="hp-kicker">INFORMATION</span>
+          <h2>基本情報・アクセス</h2>
+        </div>
+        <div class="hp-info-card">
+          <table class="hp-info-table">
+            <tbody id="hp-info-tbody"></tbody>
+          </table>
+          <div id="hp-map-actions" class="hp-map-actions"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hp-footer">
+    <div class="hp-container">
+      <div id="hp-footer-name" class="hp-footer-name"></div>
+      <div id="hp-footer-address" class="hp-footer-address"></div>
+      <div class="hp-footer-copy">Powered by ご縁ガール 地域周遊ネットワーク</div>
+    </div>
+  </footer>
+
+  <script src="site.js?v=20261228_hp3_v1"></script>
+</body>
+</html>

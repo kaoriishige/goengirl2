@@ -891,6 +891,7 @@ async function loadStoreConfig(store, storeId, request, context) {
   const videos = liveVideos;
   const savedTagline = String(saved?.tagline || "").trim();
   const hpPage = saved?.hpPage && typeof saved.hpPage === "object" ? saved.hpPage : {};
+  const hpBuilder = saved?.hpBuilder && typeof saved.hpBuilder === "object" ? saved.hpBuilder : {};
   const isInstallStore = /^C\d+$/i.test(storeId);
   const resolvedCharacterImage = !isInstallStore
     ? ""
@@ -907,6 +908,7 @@ async function loadStoreConfig(store, storeId, request, context) {
     tagline: savedTagline || (storeId === "C007" ? base.tagline : (meta?.tagline || (description ? description.slice(0, 90) : base.tagline))),
     description,
     hpPage,
+    hpBuilder,
     highlights,
     heroImage: entrancePhoto || base.heroImage,
     characterImage: resolvedCharacterImage,
@@ -1164,6 +1166,45 @@ export default async (request, context) => {
             };
           })
           .filter(Boolean);
+      } else if (section === "hp_builder") {
+        const d = body?.data || {};
+        const tpl = ["standard", "modern", "visual"].includes(String(d.templateId || "")) ? String(d.templateId) : "standard";
+        const heroPhotoRaw = String(d.heroPhotoDataUrl || "").trim();
+        const heroPhotoDataUrl = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,900000}$/.test(heroPhotoRaw)
+          ? heroPhotoRaw
+          : (heroPhotoRaw === "" ? "" : String(curCfg?.hpBuilder?.heroPhotoDataUrl || ""));
+        const rawVideos = Array.isArray(d.customVideos) ? d.customVideos.slice(0, 6) : [];
+        const customVideos = rawVideos
+          .map((v) => {
+            const urlStr = cleanUrl(v?.url);
+            if (!urlStr) return null;
+            return {
+              title: cleanStr(v?.title || "紹介動画", 100),
+              url: urlStr
+            };
+          })
+          .filter(Boolean);
+        const rawGa4 = String(d.ga4MeasurementId || "").trim().toUpperCase();
+        const ga4MeasurementId = /^G-[A-Z0-9]{6,16}$/.test(rawGa4) ? rawGa4 : "";
+        const rawDomain = String(d.customDomain || "")
+          .trim()
+          .replace(/^https?:\/\//i, "")
+          .replace(/\/.*$/, "")
+          .slice(0, 120);
+        nextCfg.hpBuilder = {
+          enabled: d.enabled !== false,
+          templateId: tpl,
+          industry: cleanStr(d.industry, 40),
+          heroCatch: cleanStr(d.heroCatch, 120),
+          heroSub: cleanStr(d.heroSub, 600),
+          heroPhotoDataUrl,
+          freeSectionTitle: cleanStr(d.freeSectionTitle, 80),
+          freeSectionBody: cleanStr(d.freeSectionBody, 2000),
+          customVideos,
+          customDomain: rawDomain,
+          ga4MeasurementId,
+          updatedAt: new Date().toISOString()
+        };
       } else {
         return json({ ok: false, error: "Invalid section" }, 400);
       }
