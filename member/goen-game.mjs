@@ -100,9 +100,9 @@ function buildSilhouetteDataUrl(img) {
 
     const isBgPixel = (idx4) => {
       const r = d[idx4], g = d[idx4 + 1], b = d[idx4 + 2];
-      if (r > 232 && g > 232 && b > 232) return true;
+      if (r > 245 && g > 245 && b > 245) return true;
       for (const [br, bg, bb] of bgSamples) {
-        if (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb) < 54) return true;
+        if (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb) < 28) return true;
       }
       return false;
     };
@@ -156,19 +156,19 @@ function buildSilhouetteDataUrl(img) {
 function applySilhouettes(root) {
   root.querySelectorAll("img[data-silhouette='1']").forEach((img) => {
     const run = () => {
-      if (img.dataset.silhouetteApplied === "1") return;
+      if (String(img.getAttribute("src") || "").startsWith("data:image/png")) return;
+      if (!img.complete || img.naturalWidth <= 0) return;
       try {
         const dataUrl = buildSilhouetteDataUrl(img);
         if (dataUrl) {
-          img.dataset.silhouetteApplied = "1";
           img.src = dataUrl;
           img.style.filter = "none";
           img.style.opacity = "1";
         }
       } catch (_) {}
     };
+    img.addEventListener("load", run);
     if (img.complete && img.naturalWidth > 0) run();
-    else img.addEventListener("load", run, { once: true });
   });
 }
 
@@ -317,11 +317,18 @@ function renderSponsorAdsHtml(ads = []) {
 function attachImageFallbacks(root) {
   root.querySelectorAll("img[data-fallback]").forEach((img) => {
     img.addEventListener("error", () => {
+      const current = img.getAttribute("src") || "";
+      if (current.includes("store-wallpaper") && !img.dataset.retried) {
+        img.dataset.retried = "1";
+        const sep = current.includes("?") ? "&" : "?";
+        img.src = `${current}${sep}r=${Date.now()}`;
+        return;
+      }
       const fb = img.getAttribute("data-fallback");
-      if (fb && img.getAttribute("src") !== fb) {
+      if (fb && current !== fb) {
         img.src = fb;
       }
-    }, { once: true });
+    });
   });
 }
 
