@@ -477,7 +477,7 @@ function renderAdventureScreen() {
           <img src="../assets/touch/en-musubi-logo-transparent.png" alt="縁musubi" style="height:28px;width:auto;background:rgba(255,255,255,0.92);border-radius:8px;padding:2px 6px;">
           <span style="font-size:11px;font-weight:900;background:rgba(255,255,255,0.22);padding:3px 9px;border-radius:999px;">${esc(modeLabel)}</span>
         </div>
-        <a href="#game" style="font-size:11.5px;font-weight:900;color:#ffffff;background:rgba(15,23,42,0.26);padding:5px 10px;border-radius:999px;text-decoration:none;">← 冒険開始へ</a>
+        <a href="#home" style="font-size:11.5px;font-weight:900;color:#ffffff;background:rgba(15,23,42,0.26);padding:5px 10px;border-radius:999px;text-decoration:none;">← トップへ戻る</a>
       </div>
       <h1 style="margin:0;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:0.02em;">🗺️ 那須エリア冒険マップ</h1>
       <p style="margin:4px 0 10px;font-size:12.5px;font-weight:700;opacity:0.96;">紬しおりと一緒に、那須の新しい魅力を発見しよう！</p>

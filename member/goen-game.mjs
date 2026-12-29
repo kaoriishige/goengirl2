@@ -819,16 +819,19 @@ function renderAdventureStartHero(g, dex) {
         </div>
       </div>
 
-      <!-- 旅行モードサマリー ＆ SNS共有ボタン -->
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,0.92);border:1.5px solid #fde68a;border-radius:12px;padding:8px 10px;">
-        <div style="font-size:11px;color:#334155;">
+      <!-- 旅行モードバー（タップで宿泊予定登録へ） ＆ SNS共有ボタン -->
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,0.94);border:1.5px solid #fde68a;border-radius:14px;padding:9px 10px;">
+        <div style="font-size:11px;color:#334155;flex:1;min-width:150px;">
           ${
             g.mode === "travel" && travel?.checkInDate
               ? `<strong style="color:#be185d;">🧳 旅行モード（${esc(phaseLabel)}）</strong><br>${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}（${esc(travel.stayDays || 1)}日間・${esc(travel.hotelName)}）`
-              : `<strong style="color:#0369a1;">🏡 地元モード参加中</strong><br>宿泊予定を登録すると旅行プランを提案！`
+              : `<strong style="color:#0369a1;">🧳 旅行モード / 🏡 地元モード</strong><br>宿泊予定を登録して、冒険プランを立てよう！`
           }
         </div>
-        <button type="button" data-hunt-share="1" style="padding:7px 11px;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#8b5cf6);color:#fff;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;">📤 SNSで共有</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="#game" data-open-game-tab="mode" style="padding:7px 11px;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:11px;font-weight:900;text-decoration:none;white-space:nowrap;">宿泊予定を登録する</a>
+          <button type="button" data-hunt-share="1" style="padding:7px 10px;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#8b5cf6);color:#fff;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;">📤 共有</button>
+        </div>
       </div>
     </div>
   `;
@@ -839,11 +842,23 @@ function renderHomeWidget(g) {
   if (topPointsRoot && g) {
     topPointsRoot.innerHTML = renderTwoPointCards(g);
   }
+  const dex = mergeDexWithRegisteredStores(g, liveRegisteredStores);
+  const topHeroRoot = document.getElementById("nasu-hunt-top-root");
+  if (topHeroRoot && g) {
+    topHeroRoot.innerHTML = renderAdventureStartHero(g, dex);
+    attachImageFallbacks(topHeroRoot);
+    bindHeroExtras(topHeroRoot, g, dex);
+    topHeroRoot.querySelectorAll("[data-open-game-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.getAttribute("data-open-game-tab") || "mode";
+        if (cachedGame) renderGameView(cachedGame);
+      });
+    });
+  }
   const root = document.getElementById("member-local-game-home-root");
   if (!root || !g) return;
   const s = g.season || {};
   const rank = g.rank || { badge: "🌱", title: "パネル探検ビギナー" };
-  const dex = mergeDexWithRegisteredStores(g, liveRegisteredStores);
   const collected = dex.filter((d) => d.unlocked).length;
   const total = dex.length;
   const modeBadge =
@@ -867,8 +882,6 @@ function renderHomeWidget(g) {
           ${esc(rank.badge)} ${esc(rank.title)}
         </span>
       </div>
-
-      ${renderAdventureStartHero(g, dex)}
 
       ${renderModeAndSeasonsHtml(g, "home")}
 
