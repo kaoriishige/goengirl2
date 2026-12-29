@@ -1,14 +1,15 @@
 /**
  * 全国ローカル周遊ゲーム：那須エリア編 フロントエンドモジュール (member/goen-game.mjs)
- * 主役：設置店の「店頭パネル × 店舗専用キャラクター（専用衣装）」に会いに行き、図鑑をコンプリートする！
+ * - 企業・登録店舗の実データ（store-overrides）から店舗専用キャラクター図鑑を正確に描画
+ * - 店舗専用パネルの衣装は通年固定（季節で変わらない）
  * - 年4シーズン制（春3-5 / 夏6-8 / 秋9-11 / 冬12-2）
- * - 参加モード切替：地元モード（毎日） / 旅行モード（宿泊前後2日間）
- * - 設置店パネルチェックイン（初回300P / 1日1回100P）＋紹介店QR（初回50P）＋レシート撮影お買い物ポイント（5%）
- * - 協賛品プレゼント（ご縁ガチャ抽選 ＋ ポイント確定交換の2段構え）＆ 協賛店舗アプリ内広告
+ * - 参加モード：地元モード（毎日） / 旅行モード（チェックイン日〜チェックアウト日を設定）
+ * - ポイント：1回チェックイン100P（初回300P）、1日3キャラ達成300P、紹介店初回50P、レシート金額の5%相当P
+ * - 協賛品プレゼント（ご縁ガチャ抽選 ＋ ポイント確定交換）＆ 協賛店舗アプリ内広告
  */
 
 const GAME_API_BASE = "/api/member-app/game";
-const LOCAL_FALLBACK_KEY = "goen_local_game_preview_v2";
+const LOCAL_FALLBACK_KEY = "goen_local_game_preview_v3";
 
 function esc(value) {
   return String(value ?? "")
@@ -42,10 +43,84 @@ function parseDisplayedBalance() {
   return m ? Number(m[1].replaceAll(",", "")) || 0 : 0;
 }
 
+function parsePrefAndMuni(address) {
+  const raw = String(address || "").trim();
+  const prefMatch = raw.match(/^(北海道|東京都|(?:京都|大阪)府|.{2,3}県)/);
+  const prefecture = prefMatch ? prefMatch[1] : "栃木県";
+  const rest = prefMatch ? raw.slice(prefMatch[0].length).trim() : raw;
+  const muniMatch = rest.match(/^(?:[^\s　]+?郡)?([^\s　]+?[市区町村])/);
+  let municipality = muniMatch ? muniMatch[1] : "";
+  if (!municipality) {
+    if (raw.includes("那須塩原")) municipality = "那須塩原市";
+    else if (raw.includes("大田原")) municipality = "大田原市";
+    else if (raw.includes("那須町")) municipality = "那須町";
+    else municipality = "那須エリア";
+  }
+  return { prefecture, municipality };
+}
+
+function resolveInstalledStoreCharImg(storeId, ov) {
+  if (storeId === "C001") return "../assets/karino-milk-midcity.png";
+  const icon = String(ov?.characterIconUrl || "").trim();
+  if (icon && !icon.includes("karino-milk.png")) return icon;
+  return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
+}
+
+async function fetchRegisteredPanelStores() {
+  try {
+    const res = await fetch("/.netlify/functions/store-wallpaper?type=store-overrides", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    const overrides = data?.overrides || {};
+    const list = [];
+    for (const [storeId, ov] of Object.entries(overrides)) {
+      if (!/^C\d{3,}$/i.test(storeId) || !ov || ov.deleted || !ov.name) continue;
+      const { prefecture, municipality } = parsePrefAndMuni(ov.address);
+      list.push({
+        storeId,
+        storeName: String(ov.name).trim(),
+        prefecture,
+        municipality,
+        characterName: String(ov.characterName || "ご縁ガール").trim(),
+        image: resolveInstalledStoreCharImg(storeId, ov),
+        fallbackImage:
+          storeId === "C007"
+            ? "/store-app/img/char-nonnonya.png"
+            : storeId === "C004"
+            ? "img/main-otawara-chika.png"
+            : storeId === "C003"
+            ? "../assets/nasuno-tsutsuji.png"
+            : "../assets/karino-milk-midcity.png",
+        storePageUrl: `/goen-map/store.html?id=${encodeURIComponent(storeId)}`,
+      });
+    }
+    if (list.length > 0) {
+      list.sort((a, b) => a.storeId.localeCompare(b.storeId, "en"));
+      return list;
+    }
+  } catch {}
+  return null;
+}
+
+function mergeDexWithRegisteredStores(g, liveStores) {
+  const collectedStores = g?.collectedStores || {};
+  const baseList = Array.isArray(liveStores) && liveStores.length > 0 ? liveStores : g?.characterDex || [];
+  return baseList.map((st) => {
+    const met = collectedStores[st.storeId] || (st.unlocked ? st : null);
+    return {
+      ...st,
+      unlocked: Boolean(met && met.unlocked !== false),
+      metCount: met ? Number(met.metCount) || 1 : 0,
+      checkedInToday: Boolean(met && met.checkedInToday),
+      firstMetAt: met ? met.firstMetAt || null : null,
+    };
+  });
+}
+
 async function gameFetch(path, { method = "GET", body, requireAuth = false } = {}) {
   const token = await getAuthToken();
   if (requireAuth && !token) {
-    throw Object.assign(new Error("LINEでログインするとパネル出会い図鑑・ポイント・ガチャが記録されます。"), {
+    throw Object.assign(new Error("ログインするとキャラ図鑑・ポイント・ガチャが記録されます。"), {
       code: "login_required",
     });
   }
@@ -68,6 +143,7 @@ async function gameFetch(path, { method = "GET", body, requireAuth = false } = {
 }
 
 let cachedGame = null;
+let liveRegisteredStores = null;
 let activeTab = "dex"; // dex | receipt | prizes | mode
 let statusBannerMessage = "";
 
@@ -116,54 +192,54 @@ function renderHomeWidget(g) {
   const root = document.getElementById("member-local-game-home-root");
   if (!root || !g) return;
   const s = g.season || {};
-  const rank = g.rank || { badge: "🌱", title: "パネル探検ビギナー", xp: 0 };
-  const dex = g.characterDex || [];
-  const collected = Number(g.collectedCount) || 0;
-  const total = Number(g.totalCharacters) || dex.length;
+  const rank = g.rank || { badge: "🌱", title: "パネル探検ビギナー" };
+  const dex = mergeDexWithRegisteredStores(g, liveRegisteredStores);
+  const collected = dex.filter((d) => d.unlocked).length;
+  const total = dex.length;
   const modeBadge =
     g.mode === "travel"
-      ? g.travelPass?.active
-        ? `🧳 旅行モード（2日間パス有効：〜${esc(g.travelPass.endDate)}）`
-        : "🧳 旅行モード（宿泊日を設定）"
+      ? g.travelStay?.checkInDate && g.travelStay?.checkOutDate
+        ? `🧳 旅行モード（${esc(g.travelStay.checkInDate)}〜${esc(g.travelStay.checkOutDate)}）`
+        : "🧳 旅行モード（宿泊日程を設定）"
       : "🏡 地元モード（毎日ポイント付与）";
 
   root.innerHTML = `
     <div style="background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 48%,#eff6ff 100%);border:2px solid #f472b6;border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(236,72,153,0.12);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <div>
-          <div style="font-size:11px;font-weight:900;color:#db2777;letter-spacing:0.04em;">全国ローカル周遊ゲーム｜お店ごとの専用キャラに会おう！</div>
+          <div style="font-size:11px;font-weight:900;color:#db2777;letter-spacing:0.04em;">全国ローカル周遊ゲーム｜お店ごとの専用キャラパネルに会おう！</div>
           <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;color:#0f172a;">
-            ${esc(s.badge || "🌸")} ${esc(g.area?.name || "那須エリア編")}・${esc(s.label || "春編")}
+            ${esc(s.badge || "🌸")} ${esc(g.area?.name || "那須エリア編")}・${esc(s.label || "")}
           </h2>
-          <p style="margin:2px 0 0;font-size:12px;color:#475569;font-weight:700;">${esc(s.periodText || "")}｜店舗専用衣装パネルを巡って図鑑をコンプリート！</p>
+          <p style="margin:2px 0 0;font-size:12px;color:#475569;font-weight:700;">${esc(s.periodText || "")}｜1回チェックイン100P・1日3キャラで300P！</p>
         </div>
         <span style="font-size:11px;font-weight:800;background:#ffffff;border:1.5px solid #fbcfe8;color:#be185d;padding:4px 10px;border-radius:999px;">
           ${esc(rank.badge)} ${esc(rank.title)}
         </span>
       </div>
 
-      <!-- 店舗専用キャラクター図鑑ミニプレビュー（シルエット→出会いでカラー解放） -->
+      <!-- 登録店舗 キャラクター図鑑ミニプレビュー -->
       <div style="background:#ffffff;border:1.5px solid #fce7f3;border-radius:12px;padding:10px;margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong style="font-size:12.5px;color:#9d174d;">👧 店舗専用キャラクター図鑑</strong>
-          <span style="font-size:12px;font-weight:900;color:#db2777;">${esc(collected)} / ${esc(total)} 店舗と出会い済み</span>
+          <strong style="font-size:12.5px;color:#9d174d;">👧 登録店舗キャラクター図鑑</strong>
+          <span style="font-size:12px;font-weight:900;color:#db2777;">${esc(collected)} / ${esc(total)} 店舗</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;">
           ${dex
-            .slice(0, 6)
+            .slice(0, 12)
             .map(
               (c) => `
-            <a href="#game" data-open-game-tab="dex" title="${esc(c.storeName)}：${esc(c.characterName)}" style="display:flex;flex-direction:column;align-items:center;text-decoration:none;background:${
+            <a href="#game" data-open-game-tab="dex" title="${esc(c.storeName)}（${esc(c.characterName)}）" style="display:flex;flex-direction:column;align-items:center;text-decoration:none;background:${
                 c.unlocked ? "#fff1f2" : "#f1f5f9"
               };border:1.5px solid ${c.unlocked ? "#f472b6" : "#cbd5e1"};border-radius:10px;padding:4px 2px;">
-              <img src="${esc(c.image)}" alt="${esc(c.characterName)}" style="width:40px;height:46px;object-fit:contain;${
-                c.unlocked ? "" : "filter:brightness(0.15) contrast(1.2);opacity:0.75;"
+              <img src="${esc(c.image)}" data-fallback="${esc(c.fallbackImage || "../assets/karino-milk-midcity.png")}" alt="${esc(c.storeName)}" style="width:40px;height:48px;object-fit:contain;${
+                c.unlocked ? "" : "filter:brightness(0.18) contrast(1.15);opacity:0.78;"
               }">
               <span style="font-size:9px;font-weight:800;color:${
                 c.unlocked ? "#9d174d" : "#64748b"
-              };margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${
-                c.unlocked ? esc(c.characterName.slice(0, 4)) : "？？？"
-              }</span>
+              };margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${esc(
+                c.storeName.slice(0, 5)
+              )}</span>
             </a>`
             )
             .join("")}
@@ -172,12 +248,6 @@ function renderHomeWidget(g) {
 
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
         <span style="font-size:11px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:999px;">${modeBadge}</span>
-        ${
-          s.isWeekendBonus
-            ? `<span style="font-size:11px;font-weight:800;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">✨ 週末パネルXP 1.5倍中！</span>`
-            : ""
-        }
-        <span style="font-size:11px;font-weight:800;background:#fef3c7;color:#92400e;padding:3px 9px;border-radius:999px;">🤝 みんなのパネル出会い ${esc(g.raid?.totalActions || 0)}回</span>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px;">
@@ -199,6 +269,7 @@ function renderHomeWidget(g) {
     </div>
   `;
 
+  attachImageFallbacks(root);
   root.querySelectorAll("[data-open-game-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeTab = btn.getAttribute("data-open-game-tab") || "dex";
@@ -207,18 +278,29 @@ function renderHomeWidget(g) {
   });
 }
 
+function attachImageFallbacks(root) {
+  root.querySelectorAll("img[data-fallback]").forEach((img) => {
+    img.addEventListener("error", () => {
+      const fb = img.getAttribute("data-fallback");
+      if (fb && img.getAttribute("src") !== fb) {
+        img.src = fb;
+      }
+    }, { once: true });
+  });
+}
+
 function renderGameView(g) {
   const root = document.getElementById("member-local-game-view-root");
   if (!root || !g) return;
   const s = g.season || {};
-  const rank = g.rank || { badge: "🌱", title: "パネル探検ビギナー", xp: 0, remainingXp: 150 };
-  const dex = g.characterDex || [];
-  const collected = Number(g.collectedCount) || 0;
-  const total = Number(g.totalCharacters) || dex.length;
-  const raidTotal = Number(g.raid?.totalActions) || 0;
+  const rank = g.rank || { badge: "🌱", title: "パネル探検ビギナー" };
+  const dex = mergeDexWithRegisteredStores(g, liveRegisteredStores);
+  const collected = dex.filter((d) => d.unlocked).length;
+  const total = dex.length;
   const externalPts = parseDisplayedBalance();
   const netGamePts = Number(g.points?.netGamePoints) || 0;
   const totalUsablePts = Math.max(0, externalPts + netGamePts);
+  const isFirstEver = !g.hasFirstPanelCheckin;
 
   const tabBtn = (id, label) => `
     <button type="button" data-game-tab="${id}" style="flex:1;min-width:74px;padding:9px 6px;border-radius:10px;border:1.5px solid ${
@@ -234,11 +316,11 @@ function renderGameView(g) {
     bodyHtml = `
       <div class="panel" style="margin-bottom:12px;border:2px solid #fbcfe8;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">👧 店舗専用キャラクター＆パネル図鑑（${esc(collected)} / ${esc(total)}）</h3>
-          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">初回300P / 1日100P</span>
+          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">👧 登録店舗キャラクター図鑑（${esc(collected)} / ${esc(total)} 店舗）</h3>
+          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">1回 100P（初回 300P）</span>
         </div>
         <p style="margin:0 0 12px;font-size:12.5px;color:#475569;line-height:1.6;">
-          お店ごとに異なる<strong>「店舗専用衣装のご縁ガールパネル」</strong>に会いに行こう！店頭パネルにチェックインするとシルエットが解放され、図鑑登録＋ポイント＋限定エピソードをゲットできます。
+          企業・登録店舗ごとに設置された専用パネルに会いに行こう！店頭パネルにチェックインするとシルエットが解放され、図鑑に登録されます（専用パネルの衣装は通年で同じです）。
         </p>
         <div style="display:grid;gap:10px;">
           ${dex
@@ -250,8 +332,8 @@ function renderGameView(g) {
               <div style="text-align:center;background:${c.unlocked ? "#fff1f2" : "#e2e8f0"};border-radius:12px;padding:6px 4px;border:1px solid ${
                 c.unlocked ? "#fbcfe8" : "#cbd5e1"
               };">
-                <img src="${esc(c.image)}" alt="${esc(c.characterName)}" style="width:72px;height:94px;object-fit:contain;display:block;margin:0 auto;${
-                c.unlocked ? "" : "filter:brightness(0.15) contrast(1.2);opacity:0.8;"
+                <img src="${esc(c.image)}" data-fallback="${esc(c.fallbackImage || "../assets/karino-milk-midcity.png")}" alt="${esc(c.storeName)}" style="width:72px;height:94px;object-fit:contain;display:block;margin:0 auto;${
+                c.unlocked ? "" : "filter:brightness(0.18) contrast(1.15);opacity:0.8;"
               }">
                 <span style="display:inline-block;margin-top:4px;font-size:10px;font-weight:900;color:${
                   c.unlocked ? "#be185d" : "#475569"
@@ -260,22 +342,18 @@ function renderGameView(g) {
               <div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;">
                   <span style="font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;">📍 ${esc(c.municipality)}</span>
-                  <span style="font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;">${esc(c.panelType)}</span>
+                  <span style="font-size:10px;font-weight:800;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:999px;">店舗ID：${esc(c.storeId)}</span>
                 </div>
-                <strong style="display:block;font-size:14px;color:#0f172a;">${esc(c.storeName)}</strong>
-                <div style="font-size:12px;font-weight:900;color:#db2777;margin:2px 0;">
-                  ${esc(c.characterName)}｜${esc(c.costumeTitle)}
+                <strong style="display:block;font-size:14.5px;color:#0f172a;">${esc(c.storeName)}</strong>
+                <div style="font-size:12px;font-weight:900;color:#db2777;margin:2px 0 8px;">
+                  担当キャラ：${esc(c.characterName)}（店舗専用パネル）
                 </div>
-                <div style="font-size:11px;color:#64748b;margin-bottom:4px;">設置場所：${esc(c.panelLocation)} ／ 🛍️ ${esc(c.goodsHint)}</div>
-                <p style="margin:0 0 8px;font-size:11.5px;color:${c.unlocked ? "#334155" : "#64748b"};background:${
-                c.unlocked ? "#fffbeb" : "#f1f5f9"
-              };padding:6px 8px;border-radius:8px;line-height:1.5;">${esc(c.episode)}</p>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                   ${
                     c.checkedInToday
-                      ? `<span style="font-size:11.5px;font-weight:900;color:#15803d;background:#dcfce7;padding:5px 10px;border-radius:999px;">✅ 本日パネルチェックイン済</span>`
-                      : `<button type="button" data-panel-encounter="${esc(c.id)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;cursor:pointer;">📍 パネルで出会う（${
-                          collected === 0 ? "初回300P" : "100P"
+                      ? `<span style="font-size:11.5px;font-weight:900;color:#15803d;background:#dcfce7;padding:5px 10px;border-radius:999px;">✅ 本日チェックイン済</span>`
+                      : `<button type="button" data-panel-encounter="${esc(c.storeId)}" data-store-name="${esc(c.storeName)}" data-store-muni="${esc(c.municipality)}" data-char-name="${esc(c.characterName)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;cursor:pointer;">📍 パネルでチェックイン（${
+                          isFirstEver ? "初回300P" : "100P"
                         }）</button>`
                   }
                   <a href="${esc(c.storePageUrl || "#map")}" style="font-size:11.5px;font-weight:800;color:#0284c7;text-decoration:none;padding:5px 8px;">店舗・動画を見る →</a>
@@ -287,65 +365,36 @@ function renderGameView(g) {
         </div>
       </div>
 
-      <div class="panel" style="margin-bottom:12px;">
+      <div class="panel">
         <h3 style="margin:0 0 8px;font-size:15px;">🎯 ${esc(s.label)}パネル周遊ミッション</h3>
         <div style="display:grid;gap:8px;">
           ${(g.missions || [])
             .map(
               (m) => `
-            <div style="border:1.5px solid ${m.claimed ? "#bbf7d0" : m.completed ? "#f59e0b" : "#e2e8f0"};background:${
+            <div style="border:1.5px solid ${m.claimed ? "#bbf7d0" : m.claimable ? "#f59e0b" : "#e2e8f0"};background:${
                 m.claimed ? "#f0fdf4" : "#ffffff"
               };border-radius:12px;padding:10px 12px;">
               <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
                 <strong style="font-size:13.5px;color:#0f172a;">${esc(m.title)}</strong>
-                <span style="font-size:11px;font-weight:800;color:#b45309;white-space:nowrap;">+${esc(m.rewardPoints)}P / +${esc(m.rewardXp)}XP</span>
+                <span style="font-size:12px;font-weight:900;color:#b45309;white-space:nowrap;">${esc(m.rewardLabel)}</span>
               </div>
               <p style="margin:4px 0 8px;font-size:12px;color:#475569;">${esc(m.description)}</p>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span style="font-size:12px;font-weight:800;color:#0369a1;">進捗：${esc(m.progress)} / ${esc(m.target)}</span>
+                <span style="font-size:12px;font-weight:800;color:#0369a1;">本日の進捗：${esc(m.progress)} / ${esc(m.target)}</span>
                 ${
-                  m.claimed
-                    ? `<span style="font-size:11.5px;font-weight:800;color:#15803d;">✅ 受取済み</span>`
+                  m.type === "claimable"
+                    ? m.claimed
+                      ? `<span style="font-size:11.5px;font-weight:800;color:#15803d;">✅ 本日受取済み</span>`
+                      : m.claimable
+                      ? `<button type="button" data-claim-mission="${esc(m.id)}" style="padding:6px 12px;font-size:12px;font-weight:900;border:none;border-radius:999px;background:#f59e0b;color:#fff;cursor:pointer;">🎁 300Pを受け取る</button>`
+                      : `<span style="font-size:11px;color:#64748b;">あと ${Math.max(0, m.target - m.progress)} 店舗</span>`
                     : m.completed
-                    ? `<button type="button" data-claim-mission="${esc(m.id)}" style="padding:6px 12px;font-size:12px;font-weight:900;border:none;border-radius:999px;background:#f59e0b;color:#fff;cursor:pointer;">🎁 報酬を受け取る</button>`
-                    : `<span style="font-size:11px;color:#64748b;">挑戦中</span>`
+                    ? `<span style="font-size:11.5px;font-weight:800;color:#15803d;">✅ 本日達成</span>`
+                    : `<span style="font-size:11px;color:#64748b;">自動付与</span>`
                 }
               </div>
             </div>`
             )
-            .join("")}
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3 style="margin:0 0 6px;font-size:15px;">🤝 那須エリア全員協力チャレンジ（レイド型）</h3>
-        <p style="margin:0 0 10px;font-size:12px;color:#475569;">参加者全員の「店頭パネル出会い総数」が目標に達すると、全員にボーナスポイント！</p>
-        <div style="font-size:14px;font-weight:900;color:#db2777;margin-bottom:8px;">現在のエリア累計パネル出会い：${esc(raidTotal)} 回</div>
-        <div style="display:grid;gap:8px;">
-          ${(g.raid?.milestones || [])
-            .map((rm) => {
-              const pct = Math.min(100, Math.round((raidTotal / rm.target) * 100));
-              return `
-              <div style="border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;background:#f8fafc;">
-                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:5px;">
-                  <span>${esc(rm.title)}</span>
-                  <span style="color:#b45309;">+${esc(rm.rewardPoints)}P</span>
-                </div>
-                <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:6px;">
-                  <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#ec4899,#0284c7);"></div>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
-                  <span>${pct}% 達成</span>
-                  ${
-                    rm.claimed
-                      ? `<span style="color:#15803d;font-weight:800;">✅ 受取済</span>`
-                      : rm.reached
-                      ? `<button type="button" data-claim-raid="${esc(rm.id)}" style="padding:4px 10px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:#ec4899;color:#fff;cursor:pointer;">報酬を受け取る</button>`
-                      : `<span style="color:#64748b;">あと ${Math.max(0, rm.target - raidTotal)} 回</span>`
-                  }
-                </div>
-              </div>`;
-            })
             .join("")}
         </div>
       </div>
@@ -355,7 +404,7 @@ function renderGameView(g) {
       <div class="panel" style="margin-bottom:12px;">
         <h3 style="margin:0 0 6px;font-size:15px;">🧾 レシート撮影でお買い物ポイント獲得</h3>
         <p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.6;">
-          パネル設置店・紹介店・協賛店でグッズ購入やお食事・宿泊をしたレシートを撮影して登録すると、<strong>お支払い金額の5%相当（10P〜1,000P）</strong>のポイントを獲得できます！（1日5枚まで）
+          パネル設置店・紹介店でお支払いしたレシートを撮影して登録すると、<strong>お支払い金額の5%相当（10P〜1,000P）</strong>のポイントを獲得できます（1日5枚まで）。
         </p>
         <form id="game-receipt-form" style="display:grid;gap:10px;">
           <label style="display:block;font-size:12.5px;font-weight:800;">
@@ -413,7 +462,7 @@ function renderGameView(g) {
           <span style="font-size:12px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 10px;border-radius:999px;">1回 ${esc(g.gachaCost || 200)}P</span>
         </div>
         <p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.6;">
-          パネルチェックインやレシートで貯めたポイントで挑戦！協賛店舗様から提供された豪華プレゼントが当たります。
+          パネルチェックインやレシートで貯めたポイントで挑戦！協賛店舗様から提供されたプレゼントが当たります。
         </p>
         <button id="game-gacha-spin-btn" type="button" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(219,39,119,0.25);">
           🎰 ${esc(g.gachaCost || 200)}P で協賛品ガチャを回す！
@@ -422,7 +471,7 @@ function renderGameView(g) {
 
       <div class="panel" style="margin-bottom:12px;">
         <h3 style="margin:0 0 6px;font-size:15px;">🎁 ② ポイント確定交換（先着・確実にもらえる）</h3>
-        <p style="margin:0 0 10px;font-size:12px;color:#475569;">コツコツ貯めたポイントで、協賛品と確実に交換できます（利用可能目安：約 ${esc(totalUsablePts)}P）。</p>
+        <p style="margin:0 0 10px;font-size:12px;color:#475569;">貯めたポイントで、協賛品と確実に交換できます（利用可能目安：約 ${esc(totalUsablePts)}P）。</p>
         <div style="display:grid;gap:8px;">
           ${(g.sponsorPrizes || [])
             .map(
@@ -467,18 +516,20 @@ function renderGameView(g) {
       </div>
     `;
   } else if (activeTab === "mode") {
+    const defaultCheckIn = g.travelStay?.checkInDate || s.today || "";
+    const defaultCheckOut = g.travelStay?.checkOutDate || defaultCheckIn;
     bodyHtml = `
       <div class="panel" style="margin-bottom:12px;">
-        <h3 style="margin:0 0 6px;font-size:15px;">🧭 参加モード設定（遠方：2日間 ／ 地元：毎日）</h3>
+        <h3 style="margin:0 0 6px;font-size:15px;">🧭 参加モード設定（旅行：宿泊日程 ／ 地元：毎日）</h3>
         <p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.6;">
-          1つのアプリ内で、ご自身のスタイルに合わせて部門を切り替えられます。
+          1つのアプリ内で、地元参加・旅行参加を切り替えられます。
         </p>
         <div style="display:grid;gap:10px;">
           <div style="border:2px solid ${g.mode === "local" ? "#0284c7" : "#e2e8f0"};border-radius:12px;padding:12px;background:${
       g.mode === "local" ? "#f0f9ff" : "#fff"
     };">
             <strong style="font-size:14px;">🏡 地元モード（毎日ポイント付与）</strong>
-            <p style="margin:4px 0 8px;font-size:12px;color:#475569;">那須エリア在住・近隣の方におすすめ。毎日パネルチェックインやレシート登録でコツコツ貯めて、全店舗専用キャラの図鑑コンプリートを目指せます。</p>
+            <p style="margin:4px 0 8px;font-size:12px;color:#475569;">地元・近隣の方におすすめ。毎日パネルチェックインやレシート登録でポイントを貯められます。</p>
             <button type="button" id="game-set-local-btn" style="padding:8px 14px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">
               ${g.mode === "local" ? "✅ 現在のモード（地元）" : "地元モードに切り替える"}
             </button>
@@ -487,18 +538,24 @@ function renderGameView(g) {
           <form id="game-set-travel-form" style="border:2px solid ${g.mode === "travel" ? "#ec4899" : "#e2e8f0"};border-radius:12px;padding:12px;background:${
       g.mode === "travel" ? "#fdf2f8" : "#fff"
     };display:grid;gap:8px;">
-            <strong style="font-size:14px;">🧳 旅行モード（宿泊前後2日間の集中パス）</strong>
-            <p style="margin:0;font-size:12px;color:#475569;">遠方からの観光・宿泊の方向け。宿泊日を設定すると「宿泊日〜翌日の2日間」がトラベルパス期間としてポイント付与対象になり、旅行者限定パネルミッションが解放されます。</p>
-            <label style="font-size:12px;font-weight:800;">
-              宿泊日（チェックイン日）
-              <input id="game-stay-date" type="date" value="${esc(g.travelPass?.stayDate || s.today || "")}" required style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
-            </label>
+            <strong style="font-size:14px;">🧳 旅行モード（チェックイン日〜チェックアウト日）</strong>
+            <p style="margin:0;font-size:12px;color:#475569;">遠方から宿泊で参加される方向け。1泊2日に限らず、連泊も含めてチェックイン日とチェックアウト日を自由に設定できます。</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label style="font-size:12px;font-weight:800;">
+                チェックイン日
+                <input id="game-checkin-date" type="date" value="${esc(defaultCheckIn)}" required style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+              </label>
+              <label style="font-size:12px;font-weight:800;">
+                チェックアウト日
+                <input id="game-checkout-date" type="date" value="${esc(defaultCheckOut)}" required style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+              </label>
+            </div>
             <label style="font-size:12px;font-weight:800;">
               宿泊施設名（任意）
-              <input id="game-stay-hotel" type="text" maxlength="60" value="${esc(g.travelPass?.hotelName || "")}" placeholder="例：那須ミッドシティホテル" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+              <input id="game-stay-hotel" type="text" maxlength="60" value="${esc(g.travelStay?.hotelName || "")}" placeholder="例：那須ミッドシティホテル" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
             </label>
             <button type="submit" style="padding:9px 14px;border:none;border-radius:999px;background:#ec4899;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">
-              🧳 旅行モード（2日間パス）を有効にする
+              🧳 この宿泊日程で旅行モードを有効にする
             </button>
           </form>
         </div>
@@ -530,12 +587,11 @@ function renderGameView(g) {
         <div>
           <span style="font-size:11px;font-weight:900;color:#db2777;">全国ローカル周遊ゲーム｜店舗パネル × 専用キャラ</span>
           <h2 style="margin:2px 0 0;font-size:18px;font-weight:900;">${esc(s.badge || "🌸")} ${esc(g.area?.name || "那須エリア編")}・${esc(s.label || "")}</h2>
-          <p style="margin:2px 0 0;font-size:12px;color:#475569;">${esc(s.periodText || "")}｜図鑑コンプリート：${esc(collected)} / ${esc(total)} 店舗</p>
+          <p style="margin:2px 0 0;font-size:12px;color:#475569;">${esc(s.periodText || "")}｜キャラ図鑑：${esc(collected)} / ${esc(total)} 店舗</p>
         </div>
         <div style="text-align:right;">
           <div style="font-size:12px;font-weight:900;color:#0f172a;">${esc(rank.badge)} ${esc(rank.title)}</div>
-          <div style="font-size:11px;color:#475569;">累計 ${esc(rank.xp)} XP${rank.nextLevelXp ? `（次まで ${esc(rank.remainingXp)} XP）` : "（MAX）"}</div>
-          <div style="font-size:11px;font-weight:800;color:#d97706;">獲得：+${esc(g.points?.earnedInGame || 0)}P / 利用：-${esc(g.points?.spentInGame || 0)}P</div>
+          <div style="font-size:11.5px;font-weight:800;color:#d97706;">獲得：+${esc(g.points?.earnedInGame || 0)}P / 利用：-${esc(g.points?.spentInGame || 0)}P</div>
         </div>
       </div>
     </div>
@@ -552,6 +608,7 @@ function renderGameView(g) {
     ${bodyHtml}
   `;
 
+  attachImageFallbacks(root);
   bindGameEvents(root);
 }
 
@@ -566,19 +623,20 @@ function bindGameEvents(root) {
 
   root.querySelectorAll("[data-panel-encounter]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const panelId = btn.getAttribute("data-panel-encounter");
+      const storeId = btn.getAttribute("data-panel-encounter");
+      const storeName = btn.getAttribute("data-store-name") || "";
+      const municipality = btn.getAttribute("data-store-muni") || "";
+      const characterName = btn.getAttribute("data-char-name") || "";
       btn.disabled = true;
       try {
         const res = await gameFetch("/panel-encounter", {
           method: "POST",
-          body: { panelId },
+          body: { storeId, storeName, municipality, characterName },
           requireAuth: true,
         });
         cachedGame = res.game;
-        const prefix = res.isNewDexEntry ? "✨ 図鑑に新登録！" : "📍 再訪チェックイン！";
-        setStatus(
-          `${prefix}「${res.encounter.storeName}」の ${res.encounter.characterName}（${res.encounter.costumeTitle}）と出会いました！（+${res.awardedPoints}P / +${res.awardedXp}XP）`
-        );
+        const prefix = res.isNewDexEntry ? "✨ キャラ図鑑に新登録！" : "📍 チェックイン完了！";
+        setStatus(`${prefix}「${res.encounter.storeName}」の ${res.encounter.characterName} と出会いました！（+${res.awardedPoints}P）`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
       } catch (err) {
@@ -599,28 +657,7 @@ function bindGameEvents(root) {
           requireAuth: true,
         });
         cachedGame = res.game;
-        setStatus(`🏅 ミッション報酬を受け取りました！（+${res.mission.rewardPoints}P / +${res.mission.rewardXp}XP）`);
-        renderHomeWidget(cachedGame);
-        renderGameView(cachedGame);
-      } catch (err) {
-        setStatus(err.message, true);
-        btn.disabled = false;
-      }
-    });
-  });
-
-  root.querySelectorAll("[data-claim-raid]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const milestoneId = btn.getAttribute("data-claim-raid");
-      btn.disabled = true;
-      try {
-        const res = await gameFetch("/raid/claim", {
-          method: "POST",
-          body: { milestoneId },
-          requireAuth: true,
-        });
-        cachedGame = res.game;
-        setStatus(`🤝 協力チャレンジ報酬を受け取りました！（+${res.milestone.rewardPoints}P）`);
+        setStatus(`🏅 ミッション達成ボーナスを受け取りました！（+${res.mission.rewardPoints}P）`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
       } catch (err) {
@@ -661,7 +698,7 @@ function bindGameEvents(root) {
           requireAuth: true,
         });
         cachedGame = res.game;
-        setStatus(`🧾 レシートを登録しました！「${storeName}」のお買い物で +${res.awardedPoints}P（+${res.awardedXp}XP）獲得！`);
+        setStatus(`🧾 レシートを登録しました！「${storeName}」のお買い物で +${res.awardedPoints}P 獲得！`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
       } catch (err) {
@@ -734,15 +771,18 @@ function bindGameEvents(root) {
   if (travelForm) {
     travelForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const stayDate = root.querySelector("#game-stay-date")?.value || "";
+      const checkInDate = root.querySelector("#game-checkin-date")?.value || "";
+      const checkOutDate = root.querySelector("#game-checkout-date")?.value || "";
       const hotelName = root.querySelector("#game-stay-hotel")?.value?.trim() || "";
       try {
         cachedGame = await gameFetch("/mode", {
           method: "POST",
-          body: { mode: "travel", stayDate, hotelName },
+          body: { mode: "travel", checkInDate, checkOutDate, hotelName },
           requireAuth: true,
         });
-        setStatus(`🧳 旅行モードを有効にしました！（対象2日間：${cachedGame.travelPass?.startDate}〜${cachedGame.travelPass?.endDate}）`);
+        setStatus(
+          `🧳 旅行モードを有効にしました！（宿泊期間：${cachedGame.travelStay?.checkInDate}〜${cachedGame.travelStay?.checkOutDate}）`
+        );
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
       } catch (err) {
@@ -755,7 +795,12 @@ function bindGameEvents(root) {
 async function loadGame() {
   try {
     const token = await getAuthToken();
-    cachedGame = await gameFetch(token ? "/status" : "/public");
+    const [gameData, stores] = await Promise.all([
+      gameFetch(token ? "/status" : "/public"),
+      liveRegisteredStores ? Promise.resolve(liveRegisteredStores) : fetchRegisteredPanelStores(),
+    ]);
+    cachedGame = gameData;
+    if (stores) liveRegisteredStores = stores;
     try {
       localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame));
     } catch {}

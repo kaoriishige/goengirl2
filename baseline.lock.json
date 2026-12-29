@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T01:46:45.952Z",
-  "note": "Scoped lock update: netlify/functions",
+  "updatedAt": "2026-12-29T02:16:34.052Z",
+  "note": "Scoped lock update: lp,member",
   "protectedDirs": [
     "spot",
     "lp",
@@ -206,11 +206,11 @@
     "js/random_background.js": "7bdab1d40dbafe26a57071a307a52ffac479d4520d6ae1b9f65bab4a3d21002d",
     "js/spot_media_store.js": "c7e638222202693b9c6dcdca1c113618bcdc510ccde0e7473ee3ae9e79e443c5",
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
-    "lp/index.html": "385f2ef72b149860208e26bd7790819198f36625cd371013eee0deff182a48ea",
+    "lp/index.html": "8317254f464d8ea738097eebcbd40d9a5cbbddd0414c9853a7bdc07bcf084426",
     "member/app.css": "cf9302baa2728b896b64011a197ae9e1ab32bbbf6d886ded11f34b9fe729fda0",
     "member/app.mjs": "85fceec7c7dc6e51c9648aed0b51660e0e230dedf9ec379fd683e970e9657303",
     "member/goen-card.mjs": "8d0a1a1094c2185d8f02cf36018dda1bcc18c059a1a378623edfa2fb8079d457",
-    "member/goen-game.mjs": "13a2cca0e9f8772443b0372646b8e0e72eec6860a970eee8a2edc2dc503a506c",
+    "member/goen-game.mjs": "d10608bb946c45cf8a54203819a38d5fa99bea62a8e8dde9a37f186a727a20ca",
     "member/goen-photo.mjs": "5d9e8ab548819b6fd3a2694fdf923a08e3a4f4bbb1c4dd17e1bd45f4505afa19",
     "member/goen-prefectures.mjs": "62ca5f4282bb56bd78fac143979a3d9140e00a101b286f348513d1ffe0570dd4",
     "member/goen-stamps.mjs": "7882a0225d12c6a0123fc3c12ac3b34040ca887c5a3f2e9fea5205b967bf44bb",

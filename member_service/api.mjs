@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
-import {getCurrentSeason,publicGameState,getGameStatus,setGameMode,recordPanelEncounter,submitReceipt,claimMission,claimRaidMilestone,spinGacha,exchangePrize} from "./game.mjs";
+import {publicGameState,getGameStatus,setGameMode,recordPanelEncounter,submitReceipt,claimMission,spinGacha,exchangePrize} from "./game.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
@@ -13,9 +13,8 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    const url=new URL(request.url),path=url.pathname.replace(/^.*member-app/,"")||"/",method=request.method;
    if(path==="/config"&&method==="GET")return json(config());
    if(path==="/game/public"&&method==="GET"){
-    const now=clock(),season=getCurrentSeason(now,"nasu");
-    const raidState=(await repo.get(`game/raid/${season.seasonId}`))||{};
-    return json(publicGameState({},raidState,now));
+    const now=clock();
+    return json(publicGameState({},now));
    }
    if(!["GET","POST","DELETE"].includes(method))return json({error:"Method not allowed"},405);
    const raw=method==="GET"?"":await request.text();
@@ -135,7 +134,6 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if((path==="/game/panel-encounter"||path==="/game/discover")&&method==="POST")return json(await recordPanelEncounter(repo,uid,input,now));
    if(path==="/game/receipt"&&method==="POST")return json(await submitReceipt(repo,uid,input,now,{ocrVerified:false}));
    if(path==="/game/mission/claim"&&method==="POST")return json(await claimMission(repo,uid,input,now));
-   if(path==="/game/raid/claim"&&method==="POST")return json(await claimRaidMilestone(repo,uid,input,now));
    if(path==="/game/gacha"&&method==="POST")return json(await spinGacha(repo,uid,now,{externalPoints:Number(input.externalPoints)||0}));
    if(path==="/game/exchange"&&method==="POST")return json(await exchangePrize(repo,uid,input,now,{externalPoints:Number(input.externalPoints)||0}));
    if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
