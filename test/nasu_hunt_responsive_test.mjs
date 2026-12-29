@@ -186,7 +186,7 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
 
-  await waitFor(`Boolean(document.querySelector(".hunt-cta-start"))`);
+  await waitFor(`Boolean(document.querySelector("#hunt-title-splash:not([hidden])"))`);
 
   for (const width of [360, 390, 430]) {
     await send("Emulation.setDeviceMetricsOverride", {
@@ -195,42 +195,40 @@ try {
       deviceScaleFactor: 2,
       mobile: true,
     });
-    await new Promise((r) => setTimeout(r, 150));
-    const metrics = await evaluate(`({
+    await new Promise((r) => setTimeout(r, 120));
+    const splashCheck = await evaluate(`({
       innerWidth: window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
-      hasTitle: document.body.innerText.includes("那須") && document.body.innerText.includes("ご縁ハント"),
-      hasStartBtn: Boolean(document.querySelector(".hunt-cta-start")),
-      hasTodayCard: Boolean(document.querySelector(".hunt-today-card")),
-      hasShiori: Boolean(document.querySelector("img.hunt-shiori-img[src*='tsumugi-shiori.png']")),
-      navFixed: getComputedStyle(document.querySelector(".app-bottom")).position === "fixed",
-      navCount: document.querySelectorAll(".app-bottom a").length
+      visible: !document.querySelector("#hunt-title-splash").hidden,
+      hasImg: Boolean(document.querySelector("img.hunt-title-visual[src*='nasu-hunt-top-visual.jpg']")),
+      hasBtn: Boolean(document.querySelector("#hunt-title-start-btn"))
     })`);
-    assert.ok(metrics.scrollWidth <= metrics.innerWidth, `幅${width}pxで横スクロール発生: ${metrics.scrollWidth} > ${metrics.innerWidth}`);
-    assert.equal(metrics.hasTitle, true, `幅${width}pxでタイトル表示`);
-    assert.equal(metrics.hasStartBtn, true, `幅${width}pxで冒険をはじめるボタン表示`);
-    assert.equal(metrics.hasTodayCard, true, `幅${width}pxで今日の冒険表示`);
-    assert.equal(metrics.hasShiori, true, `幅${width}pxで紬しおり正規画像表示`);
-    assert.equal(metrics.navFixed, true, `幅${width}pxで下部ナビ固定`);
-    assert.equal(metrics.navCount, 5, `幅${width}pxで下部ナビ5項目`);
-    console.log(`✅ PASS [${width}px]: 横スクロール0 (${metrics.scrollWidth}px <= ${metrics.innerWidth}px) / 紬しおり・冒険開始・今日の冒険・下部ナビOK`);
+    assert.ok(splashCheck.scrollWidth <= splashCheck.innerWidth, `トップ画像 幅${width}pxで横スクロール発生`);
+    assert.equal(splashCheck.visible, true);
+    assert.equal(splashCheck.hasImg, true);
+    assert.equal(splashCheck.hasBtn, true);
+    console.log(`✅ PASS [トップ画像 ${width}px]: 全画面表示・冒険をはじめる！ボタン・横スクロール0 OK`);
   }
 
-  // 「冒険をはじめる！」をクリック → 演出 → 第2画面「那須エリア冒険マップ」遷移を確認
-  await evaluate(`document.querySelector(".hunt-cta-start").click()`);
-  await waitFor(`location.hash === "#adventure-map" && document.body.innerText.includes("那須エリア冒険マップ")`);
+  // 公式トップ画像の「冒険をはじめる！」をクリック → アプリ本編（第2画面：那須エリア冒険マップ）へ入る
+  await evaluate(`document.querySelector("#hunt-title-start-btn").click()`);
+  await waitFor(`document.querySelector("#hunt-title-splash").hidden && location.hash === "#adventure-map" && document.body.innerText.includes("那須エリア冒険マップ")`);
   const advCheck = await evaluate(`({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
     hasShioriGuide: document.body.innerText.includes("いよいよ那須の冒険が始まります"),
     hasMissions: document.body.innerText.includes("今日のミッション"),
-    hasRecommended: document.body.innerText.includes("おすすめスポット")
+    hasRecommended: document.body.innerText.includes("おすすめスポット"),
+    navFixed: getComputedStyle(document.querySelector(".app-bottom")).position === "fixed",
+    navCount: document.querySelectorAll(".app-bottom a").length
   })`);
   assert.ok(advCheck.scrollWidth <= advCheck.innerWidth, `第2画面で横スクロール発生: ${advCheck.scrollWidth} > ${advCheck.innerWidth}`);
   assert.equal(advCheck.hasShioriGuide, true);
   assert.equal(advCheck.hasMissions, true);
   assert.equal(advCheck.hasRecommended, true);
-  console.log("✅ PASS [第2画面・那須エリア冒険マップ]: 冒険開始→遷移・紬しおり案内・今日のミッション・おすすめスポット・横スクロール0 OK");
+  assert.equal(advCheck.navFixed, true);
+  assert.equal(advCheck.navCount, 5);
+  console.log("✅ PASS [トップ画像→アプリ本編遷移]: 冒険マップ・紬しおり案内・今日のミッション・おすすめスポット・固定ナビ OK");
 
   assert.equal(jsErrors.length, 0, "JSエラー発生: " + jsErrors.join("; "));
   console.log("🎉 360px / 390px / 430px 全レスポンシブ＆実ブラウザ操作検証 PASS（JSエラー0件）！");

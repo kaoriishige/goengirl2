@@ -418,3 +418,77 @@ html, body {
     font-size: 9.5px;
   }
 }
+
+/* 公式トップ画像（スプラッシュ・タイトル画面） */
+html.registration-first #hunt-title-splash {
+  display: none !important;
+}
+
+#hunt-title-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 50%, #14532d 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: opacity 0.28s ease;
+}
+
+#hunt-title-splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hunt-title-frame {
+  position: relative;
+  width: min(100vw, calc(100dvh * 9 / 16));
+  height: min(100dvh, calc(100vw * 16 / 9));
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.hunt-title-visual {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+#hunt-title-start-btn {
+  position: absolute;
+  left: 2%;
+  bottom: 4.5%;
+  width: 63%;
+  height: 31%;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#hunt-title-start-btn::after {
+  content: "";
+  position: absolute;
+  inset: 8% 4%;
+  border-radius: 999px;
+  box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.7);
+  animation: huntBtnPulse 2s infinite;
+  pointer-events: none;
+}
+
+#hunt-title-start-btn:active {
+  transform: scale(0.97);
+}
+
+@keyframes huntBtnPulse {
+  0% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.65); }
+  70% { box-shadow: 0 0 0 14px rgba(253, 224, 71, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0); }
+}

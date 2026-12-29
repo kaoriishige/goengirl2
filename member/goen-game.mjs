@@ -1541,7 +1541,34 @@ async function loadGame() {
   }
 }
 
+function initTitleSplash() {
+  const splash = document.getElementById("hunt-title-splash");
+  const startBtn = document.getElementById("hunt-title-start-btn");
+  if (!splash || !startBtn) return;
+
+  const isRegistrationFlow = document.documentElement.classList.contains("registration-first");
+  const entered = (() => {
+    try { return sessionStorage.getItem("goen_hunt_entered") === "1"; } catch { return false; }
+  })();
+  const initialHash = location.hash || "";
+  const shouldShow = !isRegistrationFlow && !entered && (!initialHash || initialHash === "#home");
+  splash.hidden = !shouldShow;
+
+  const enterApp = () => {
+    try { sessionStorage.setItem("goen_hunt_entered", "1"); } catch {}
+    splash.classList.add("is-leaving");
+    setTimeout(() => {
+      splash.hidden = true;
+      splash.classList.remove("is-leaving");
+      location.hash = "#adventure-map";
+    }, 240);
+  };
+
+  startBtn.addEventListener("click", enterApp);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  initTitleSplash();
   loadGame();
   window.addEventListener("hashchange", () => {
     if (location.hash === "#game" || location.hash === "#home" || !location.hash) {
