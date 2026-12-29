@@ -251,7 +251,9 @@ async function gameFetch(path, { method = "GET", body, requireAuth = false } = {
 let cachedGame = null;
 let liveRegisteredStores = null;
 let liveAllNasuSpots = [];
-let activeTab = "mode"; // mode | dex | receipt | vouchers | gacha | ranking
+let activeTab = "mode"; // mode | mystery | national | dex | receipt | vouchers | gacha | ranking
+let activeRankingCategory = "adventure"; // adventure | collection | contribution | national
+let activeRankingModeFilter = "all"; // all | local | travel
 let statusBannerMessage = "";
 
 async function fetchLiveNasuSpots() {
@@ -1247,38 +1249,281 @@ function renderGameView(g) {
     `;
   } else if (activeTab === "mode") {
     bodyHtml = renderModeAndSeasonsHtml(g, "game");
+  } else if (activeTab === "mystery") {
+    const mystery = g.mystery || { currentChapterNo: 1, solvedCount: 0, totalChapters: 5, cluesUnlockedCount: 0, totalClues: 6, clues: [], chapters: [] };
+    bodyHtml = `
+      <div class="panel" style="margin-bottom:12px;border:2px solid #6366f1;background:linear-gradient(180deg,#eef2ff 0%,#ffffff 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:15.5px;color:#312e81;">🔍 那須ご縁ハント ストーリー＆謎解き（第1章〜最終章）</h3>
+          <span style="font-size:11px;font-weight:900;background:#4f46e5;color:#fff;padding:3px 9px;border-radius:999px;">踏破 ${esc(mystery.solvedCount)} / ${esc(mystery.totalChapters)}章</span>
+        </div>
+        <p style="margin:0 0 10px;font-size:12px;color:#475569;line-height:1.6;">
+          那須の協力店舗を実際に訪問して手がかりを集め、第1章から最終章まで解き明かそう！<br>
+          ※実店舗への訪問が攻略条件です（オンラインのみでクリアはできません）。
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:12px;">
+          ${(mystery.chapters || [])
+            .map(
+              (ch) => `
+            <div style="text-align:center;padding:6px 2px;border-radius:8px;border:1.5px solid ${
+              ch.solved ? "#10b981" : ch.unlocked ? "#6366f1" : "#cbd5e1"
+            };background:${ch.solved ? "#dcfce7" : ch.unlocked ? "#e0e7ff" : "#f8fafc"};font-size:10px;font-weight:900;color:${
+                ch.solved ? "#166534" : ch.unlocked ? "#3730a3" : "#64748b"
+              };">
+              ${ch.solved ? "✅" : ch.unlocked ? "🔥" : "🔒"}<br>${esc(ch.chapterLabel)}
+            </div>`
+            )
+            .join("")}
+        </div>
+        <div style="display:grid;gap:10px;">
+          ${(mystery.chapters || [])
+            .map(
+              (ch) => `
+            <div style="background:#ffffff;border:1.5px solid ${
+              ch.solved ? "#86efac" : ch.unlocked ? "#818cf8" : "#e2e8f0"
+            };border-radius:14px;padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <strong style="font-size:14px;color:#0f172a;">${ch.solved ? "✅" : ch.unlocked ? "🔍" : "🔒"} ${esc(ch.chapterLabel)}：${esc(ch.title)}</strong>
+                <span style="font-size:11px;font-weight:900;color:#db2777;background:#fdf2f8;padding:2px 8px;border-radius:999px;">報酬 ${esc(ch.rewardGamePoints)}ゲームP</span>
+              </div>
+              <p style="margin:0 0 6px;font-size:12px;color:#475569;">目標：${esc(ch.goalText)}（訪問 ${esc(ch.currentVisits)} / ${esc(ch.requiredVisits)}店舗）</p>
+              <div style="background:#f8fafc;border-radius:10px;padding:8px 10px;font-size:12px;color:#1e293b;margin-bottom:8px;">
+                <strong>問題：</strong>${esc(ch.question)}
+              </div>
+              ${
+                ch.solved
+                  ? `<div style="font-size:12px;font-weight:900;color:#15803d;">🏅 クリア済み！獲得称号：${esc(ch.rewardBadge)}</div>`
+                  : ch.unlocked
+                  ? `<form data-mystery-solve-form="${esc(ch.id)}" style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <input type="text" name="answer" required placeholder="謎の答えを入力..." style="flex:1;min-width:150px;padding:8px 10px;border-radius:10px;border:1.5px solid #818cf8;font-size:13px;">
+                      <button type="submit" style="padding:8px 14px;border:none;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">謎を解く！</button>
+                    </form>`
+                  : `<div style="font-size:11.5px;font-weight:800;color:#64748b;">🔒 まずは協力店舗を訪問してチェックイン（あと${Math.max(0, ch.requiredVisits - ch.currentVisits)}店舗）＆前の章をクリアしよう！</div>`
+              }
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      <div class="panel" style="border:2px solid #facc15;background:linear-gradient(180deg,#fefce8 0%,#ffffff 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;font-size:15px;color:#854d0e;">🔑 店舗ごとの手がかり帳（${esc(mystery.cluesUnlockedCount)} / ${esc(mystery.totalClues)}件 解放）</h3>
+        </div>
+        <div style="display:grid;gap:8px;">
+          ${(mystery.clues || [])
+            .map(
+              (c) => `
+            <div style="background:#ffffff;border:1.5px solid ${c.unlocked ? "#facc15" : "#e2e8f0"};border-radius:12px;padding:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
+                <strong style="font-size:13px;color:#0f172a;">${c.unlocked ? "🔑" : "🔒"} ${esc(c.storeName)}（${esc(c.clueCode)}）</strong>
+                ${
+                  c.unlocked && c.clueKeyword
+                    ? `<span style="font-size:11px;font-weight:900;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;">合言葉：${esc(c.clueKeyword)}</span>`
+                    : `<span style="font-size:10.5px;font-weight:800;color:#64748b;">未訪問</span>`
+                }
+              </div>
+              <p style="margin:0;font-size:12px;color:#475569;line-height:1.5;">${esc(c.clueText)}</p>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  } else if (activeTab === "national") {
+    const nat = g.nationalEvent || { registeredChallengers: 0, actualVisitors: 0, targetChallengers: 100000, localCluesCount: 0, travelCluesCount: 0, stageTitle: "第1章：那須の最初の扉", percent: 0, remaining: 100 };
+    const sup = g.supporter || { isLocalSupporter: true, myTipsCount: 0, tips: [] };
+    const soc = g.social || { inviteCode: "NASU-GUEST", teamName: "", invitedByCode: "", snsCampaigns: [] };
+    bodyHtml = `
+      <!-- 全国参加型の最終イベント進行ボード -->
+      <div class="panel" style="margin-bottom:12px;border:2px solid #4f46e5;background:linear-gradient(145deg,#eef2ff 0%,#ffffff 55%,#fdf2f8 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:15.5px;color:#312e81;">💎 全国10万人参加型 最終イベント進行状況</h3>
+          <span style="font-size:11px;font-weight:900;background:#4f46e5;color:#fff;padding:3px 9px;border-radius:999px;">STAGE ${esc(nat.currentStage || 1)} / 5</span>
+        </div>
+        <strong style="display:block;font-size:14px;color:#1e1b4b;margin-bottom:6px;">${esc(nat.stageTitle)}</strong>
+        <div style="height:12px;background:#e0e7ff;border-radius:999px;overflow:hidden;margin-bottom:6px;">
+          <div style="width:${esc(nat.percent)}%;height:100%;background:linear-gradient(90deg,#4f46e5,#ec4899,#f59e0b);"></div>
+        </div>
+        <div style="font-size:12px;font-weight:900;color:#4338ca;margin-bottom:10px;">
+          全体進行 ${esc(nat.percent)}%（次の解放まであと ${esc((nat.remaining || 0).toLocaleString())} 成果｜報酬：${esc(nat.rewardText || "")}）
+        </div>
+
+        <!-- 参加登録者数 vs 実訪問者数（別指標管理）＆ 地元＋遠方の協力 -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div style="background:#ffffff;border:1.5px solid #c7d2fe;border-radius:12px;padding:9px;text-align:center;">
+            <div style="font-size:10.5px;font-weight:800;color:#4338ca;">全国 参加登録者数</div>
+            <div style="font-size:18px;font-weight:900;color:#312e81;">${esc((nat.registeredChallengers || 0).toLocaleString())} 人</div>
+            <div style="font-size:10px;color:#64748b;">目標 ${(nat.targetChallengers || 100000).toLocaleString()}人</div>
+          </div>
+          <div style="background:#ffffff;border:1.5px solid #fbcfe8;border-radius:12px;padding:9px;text-align:center;">
+            <div style="font-size:10.5px;font-weight:800;color:#be185d;">那須 実訪問者数</div>
+            <div style="font-size:18px;font-weight:900;color:#9d174d;">${esc((nat.actualVisitors || 0).toLocaleString())} 人</div>
+            <div style="font-size:10px;color:#64748b;">実店舗チェックイン済</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:7px 9px;font-size:11.5px;">
+            <strong style="color:#0369a1;">🏡 地元参加者の手がかり：</strong>${esc((nat.localCluesCount || 0).toLocaleString())}件
+          </div>
+          <div style="background:#fdf2f8;border:1px solid #fbcfe8;border-radius:10px;padding:7px 9px;font-size:11.5px;">
+            <strong style="color:#be185d;">🧳 遠方旅行者の手がかり：</strong>${esc((nat.travelCluesCount || 0).toLocaleString())}件
+          </div>
+        </div>
+      </div>
+
+      <!-- 地元参加者向け「那須の冒険サポーター」 -->
+      <div class="panel" style="margin-bottom:12px;border:2px solid #0284c7;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:15px;color:#0369a1;">🤝 那須の冒険サポーター（地元→旅行者へおすすめ紹介）</h3>
+          <span style="font-size:11px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;">${sup.isLocalSupporter ? "🏡 あなたは地元サポーター" : "🧳 旅行者閲覧中"}</span>
+        </div>
+        <p style="margin:0 0 10px;font-size:12px;color:#475569;line-height:1.55;">
+          地元の参加者が「那須の冒険サポーター」として、遠方から来る旅行者に向けておすすめルートや店舗の魅力を紹介するコーナーです！
+        </p>
+        ${
+          sup.isLocalSupporter
+            ? `<form id="game-supporter-tip-form" style="display:grid;gap:8px;background:#ffffff;border:1.5px solid #bae6fd;border-radius:12px;padding:10px;margin-bottom:10px;">
+                <input id="supporter-tip-title" type="text" maxlength="40" required placeholder="おすすめタイトル（例：朝いちご＆温泉めぐりルート）" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;box-sizing:border-box;">
+                <select id="supporter-tip-store" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;box-sizing:border-box;">
+                  <option value="">那須エリア全域のおすすめ</option>
+                  ${dex.map((c) => `<option value="${esc(c.storeId)}">${esc(c.storeName)}</option>`).join("")}
+                </select>
+                <textarea id="supporter-tip-note" rows="2" maxlength="220" required placeholder="遠方から来る冒険者へのアドバイスやお店の魅力を書こう！" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;box-sizing:border-box;"></textarea>
+                <button type="submit" style="padding:9px;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">🤝 おすすめルートを投稿する（1日3件まで）</button>
+              </form>`
+            : `<p style="margin:0 0 10px;font-size:11.5px;color:#0369a1;background:#e0f2fe;padding:8px 10px;border-radius:10px;">💡 地元モードに切り替えると、あなたも「那須の冒険サポーター」としておすすめルートを投稿できます。</p>`
+        }
+        <div style="display:grid;gap:7px;">
+          ${
+            (sup.tips || []).length
+              ? sup.tips
+                  .map(
+                    (t) => `
+                <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                    <strong style="font-size:13px;color:#0f172a;">🗺️ ${esc(t.title)}</strong>
+                    <span style="font-size:10.5px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;">📍 ${esc(t.storeName)}</span>
+                  </div>
+                  <p style="margin:0 0 4px;font-size:12px;color:#334155;line-height:1.5;">${esc(t.routeNote)}</p>
+                  <div style="font-size:10.5px;color:#64748b;">投稿者：${esc(t.author)}</div>
+                </div>`
+                  )
+                  .join("")
+              : `<p style="margin:0;font-size:12px;color:#64748b;">まだサポーター投稿はありません。地元のみなさん、ぜひ最初のおすすめルートを投稿してください！</p>`
+          }
+        </div>
+      </div>
+
+      <!-- チーム参加・友人紹介 ＆ SNS告知（第1〜3弾） -->
+      <div class="panel" style="border:2px solid #f472b6;background:linear-gradient(180deg,#fdf2f8 0%,#ffffff 100%);">
+        <h3 style="margin:0 0 6px;font-size:15px;color:#9d174d;">📣 SNSで広げる・仲間とチーム参加</h3>
+        <p style="margin:0 0 10px;font-size:11.5px;color:#475569;line-height:1.55;">
+          あなたの紹介コード：<strong style="color:#be185d;">${esc(soc.inviteCode)}</strong><br>
+          ${esc(soc.note || "※SNS投稿だけで店舗訪問の報酬は付与されません。")}
+        </p>
+        <form id="game-team-form" style="display:grid;gap:7px;background:#ffffff;border:1px solid #fbcfe8;border-radius:12px;padding:10px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <input id="game-team-name" type="text" maxlength="20" value="${esc(soc.teamName || "")}" placeholder="チーム名（例：那須探検隊）" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;">
+            <input id="game-invited-by" type="text" maxlength="20" value="${esc(soc.invitedByCode || "")}" ${soc.invitedByCode ? "readonly" : ""} placeholder="友人の紹介コード" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;">
+          </div>
+          <button type="submit" style="padding:8px;border:none;border-radius:999px;background:#db2777;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">👥 チーム名・紹介コードを保存する</button>
+        </form>
+        <div style="display:grid;gap:6px;">
+          ${(soc.snsCampaigns || [])
+            .map(
+              (cp) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ffffff;border:1px solid #fbcfe8;border-radius:10px;padding:8px 10px;">
+              <div style="min-width:0;">
+                <span style="font-size:10px;font-weight:900;color:#be185d;">${esc(cp.phase)}</span>
+                <div style="font-size:12px;font-weight:800;color:#0f172a;">${esc(cp.headline)}</div>
+              </div>
+              <button type="button" data-sns-campaign-text="${esc(cp.text)}" style="padding:6px 10px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:11px;font-weight:900;white-space:nowrap;cursor:pointer;">📤 投稿する</button>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
   } else if (activeTab === "ranking") {
-    const board = Array.isArray(g.leaderboard) ? g.leaderboard : [];
+    const rankings = g.rankings || {};
+    const rawList = Array.isArray(rankings[activeRankingCategory]) ? rankings[activeRankingCategory] : Array.isArray(g.leaderboard) ? g.leaderboard : [];
+    const board =
+      activeRankingModeFilter === "all"
+        ? rawList
+        : rawList.filter((r) => (r.mode || "local") === activeRankingModeFilter);
+    const catDefs = [
+      { id: "adventure", label: "🧭 冒険攻略", desc: "謎解き達成数・ミッション・訪問数" },
+      { id: "collection", label: "🎴 キャラ収集", desc: "獲得カード数・収集達成率" },
+      { id: "contribution", label: "🤝 地域貢献", desc: "協力店舗訪問・地元サポーター投稿" },
+      { id: "national", label: "💎 全国協力", desc: "全国10万人共通ミッション貢献度" },
+    ];
+    const activeDef = catDefs.find((c) => c.id === activeRankingCategory) || catDefs[0];
     bodyHtml = `
       <div class="panel" style="border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <h3 style="margin:0;font-size:15.5px;color:#92400e;">👑 那須ご縁ハント 冒険者ランキング</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;font-size:15.5px;color:#92400e;">👑 公平な4部門ランキング</h3>
           <button type="button" data-hunt-share="1" style="padding:5px 10px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:11px;font-weight:900;cursor:pointer;">📤 結果をSNS共有</button>
         </div>
-        <p style="margin:0 0 10px;font-size:12px;color:#475569;">訪問スポット数・ゲームポイント獲得数による実データランキングです。</p>
+        <!-- 4部門切替 -->
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px;">
+          ${catDefs
+            .map(
+              (c) => `
+            <button type="button" data-rank-cat="${c.id}" style="padding:7px 6px;border-radius:10px;border:1.5px solid ${
+              activeRankingCategory === c.id ? "#d97706" : "#fde68a"
+            };background:${activeRankingCategory === c.id ? "#f59e0b" : "#ffffff"};color:${
+              activeRankingCategory === c.id ? "#ffffff" : "#92400e"
+            };font-size:11.5px;font-weight:900;cursor:pointer;">${c.label}</button>`
+            )
+            .join("")}
+        </div>
+        <!-- 地元／旅行 公平フィルタ -->
+        <div style="display:flex;gap:5px;margin-bottom:8px;">
+          ${[
+            { id: "all", label: "すべて" },
+            { id: "local", label: "🏡 地元部門" },
+            { id: "travel", label: "🧳 旅行部門" },
+          ]
+            .map(
+              (f) => `
+            <button type="button" data-rank-mode="${f.id}" style="flex:1;padding:5px;border-radius:999px;border:1.5px solid ${
+              activeRankingModeFilter === f.id ? "#0284c7" : "#cbd5e1"
+            };background:${activeRankingModeFilter === f.id ? "#e0f2fe" : "#ffffff"};color:${
+              activeRankingModeFilter === f.id ? "#0369a1" : "#475569"
+            };font-size:11px;font-weight:900;cursor:pointer;">${f.label}</button>`
+            )
+            .join("")}
+        </div>
+        <p style="margin:0 0 10px;font-size:11.5px;color:#475569;">評価基準（${esc(activeDef.label)}）：${esc(activeDef.desc)}</p>
         ${
           board.length
             ? `<div style="display:grid;gap:6px;">${board
-                .map(
-                  (row, idx) => `
+                .map((row, idx) => {
+                  const metricHtml =
+                    activeRankingCategory === "collection"
+                      ? `<strong style="color:#db2777;">カード ${esc(row.collectedCards ?? row.visitedCount)}枚</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">達成率 ${esc(row.collectionRate || 0)}%</div>`
+                      : activeRankingCategory === "contribution"
+                      ? `<strong style="color:#059669;">貢献 ${esc(row.contributionScore || 0)}pt</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">訪問${esc(row.visitedCount)}／投稿${esc(row.supporterTipsCount || 0)}</div>`
+                      : activeRankingCategory === "national"
+                      ? `<strong style="color:#4f46e5;">協力 ${esc(row.nationalContribution || 0)}pt</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">謎解き ${esc(row.solvedMysteries || 0)}章</div>`
+                      : `<strong style="color:#db2777;">攻略 ${esc(row.adventureScore || 0)}pt</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">謎${esc(row.solvedMysteries || 0)}章・訪問${esc(row.visitedCount)}店</div>`;
+                  return `
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;background:${
                   idx === 0 ? "#fef3c7" : "#ffffff"
                 };border:1.5px solid ${idx === 0 ? "#f59e0b" : "#e2e8f0"};font-size:12.5px;">
-                  <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
                     <strong style="font-size:15px;color:${idx < 3 ? "#d97706" : "#475569"};">${idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}位`}</strong>
-                    <div>
-                      <strong>${esc(row.nickname)}</strong>
-                      <div style="font-size:11px;color:#64748b;">Lv.${esc(row.level)} ${esc(row.title)}</div>
+                    <div style="min-width:0;">
+                      <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(row.nickname)} ${row.mode === "travel" ? "🧳" : "🏡"}</strong>
+                      <div style="font-size:10.5px;color:#64748b;">Lv.${esc(row.level)} ${esc(row.title)}${row.teamName ? `｜チーム：${esc(row.teamName)}` : ""}</div>
                     </div>
                   </div>
-                  <div style="text-align:right;">
-                    <strong style="color:#db2777;">訪問 ${esc(row.visitedCount)}店</strong>
-                    <div style="font-size:11px;color:#0369a1;font-weight:800;">${esc((row.gamePoints || 0).toLocaleString())}P</div>
-                  </div>
-                </div>`
-                )
+                  <div style="text-align:right;white-space:nowrap;">${metricHtml}</div>
+                </div>`;
+                })
                 .join("")}</div>`
-            : `<p style="margin:0;font-size:12.5px;color:#64748b;">まだランキング記録がありません。最初のパネルチェックインで1位を目指そう！</p>`
+            : `<p style="margin:0;font-size:12.5px;color:#64748b;">この部門・モードの記録はまだありません。最初の冒険者になろう！</p>`
         }
       </div>
     `;
@@ -1296,11 +1541,13 @@ function renderGameView(g) {
 
     <div style="display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;">
       ${tabBtn("mode", "⚙️ 参加モード")}
+      ${tabBtn("mystery", "🔍 謎解き・章")}
+      ${tabBtn("national", "💎 全国・サポーター")}
       ${tabBtn("dex", "👧 キャラ図鑑")}
       ${tabBtn("receipt", "🧾 レシート(5%)")}
       ${tabBtn("vouchers", "🎟️ 商品割引券")}
       ${tabBtn("gacha", "🎰 協賛品ガチャ")}
-      ${tabBtn("ranking", "👑 ランキング")}
+      ${tabBtn("ranking", "👑 4部門ランキング")}
     </div>
 
     ${bodyHtml}
@@ -1521,6 +1768,117 @@ function bindGameEvents(root) {
   }
 
   bindModeEvents(root, "game");
+
+  // 謎解き・章クリアフォーム
+  root.querySelectorAll("[data-mystery-solve-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const chapterId = form.getAttribute("data-mystery-solve-form");
+      const answer = form.querySelector("[name='answer']")?.value?.trim() || "";
+      const btn = form.querySelector("button[type='submit']");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await gameFetch("/mystery/solve", {
+          method: "POST",
+          body: { chapterId, answer },
+          requireAuth: true,
+        });
+        cachedGame = res.game;
+        setStatus(`🎉 ${res.solved.chapterLabel}「${res.solved.title}」をクリア！+${res.awardedPoints} ゲームポイント獲得！`);
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+        showCelebrateEffect({
+          badge: "🔍✨",
+          title: `${res.solved.chapterLabel} クリア！`,
+          message: `見事です！「${res.solved.title}」の謎を解き明かし、+${res.awardedPoints} ゲームポイントを獲得しました！`,
+          sub: `獲得称号：${res.solved.rewardBadge}`,
+        });
+      } catch (err) {
+        setStatus(err.message, true);
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
+
+  // 地元サポーター投稿フォーム
+  const tipForm = root.querySelector("#game-supporter-tip-form");
+  if (tipForm) {
+    tipForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = root.querySelector("#supporter-tip-title")?.value?.trim() || "";
+      const storeId = root.querySelector("#supporter-tip-store")?.value || "";
+      const routeNote = root.querySelector("#supporter-tip-note")?.value?.trim() || "";
+      const btn = tipForm.querySelector("button[type='submit']");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await gameFetch("/supporter-tip", {
+          method: "POST",
+          body: { title, storeId, routeNote },
+          requireAuth: true,
+        });
+        cachedGame = res.game;
+        setStatus(`🤝 那須の冒険サポーターとしておすすめルート「${res.tip.title}」を投稿しました！`);
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  // チーム参加・友人紹介コード
+  const teamForm = root.querySelector("#game-team-form");
+  if (teamForm) {
+    teamForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const teamName = root.querySelector("#game-team-name")?.value?.trim() || "";
+      const invitedByCode = root.querySelector("#game-invited-by")?.value?.trim() || "";
+      try {
+        const res = await gameFetch("/team", {
+          method: "POST",
+          body: { teamName, invitedByCode },
+          requireAuth: true,
+        });
+        cachedGame = res.game;
+        setStatus(`👥 チーム・紹介設定を保存しました！（チーム：${res.teamName || "未設定"}）`);
+        renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+  }
+
+  // SNS告知第1〜3弾シェアボタン
+  root.querySelectorAll("[data-sns-campaign-text]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const text = btn.getAttribute("data-sns-campaign-text") || "";
+      const url = `${location.origin}/member/`;
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: "那須ご縁ハント", text, url });
+          setStatus("📣 SNSで那須ご縁ハントをシェアしました！");
+          return;
+        }
+      } catch {}
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener,noreferrer");
+      setStatus("📣 SNS投稿画面を開きました！");
+    });
+  });
+
+  // 4部門ランキング切替＆地元/旅行フィルタ
+  root.querySelectorAll("[data-rank-cat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeRankingCategory = btn.getAttribute("data-rank-cat") || "adventure";
+      if (cachedGame) renderGameView(cachedGame);
+    });
+  });
+  root.querySelectorAll("[data-rank-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeRankingModeFilter = btn.getAttribute("data-rank-mode") || "all";
+      if (cachedGame) renderGameView(cachedGame);
+    });
+  });
 }
 
 async function loadGame() {

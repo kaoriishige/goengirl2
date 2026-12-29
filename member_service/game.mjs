@@ -187,6 +187,159 @@ export const NATIONAL_MYSTERY_STAGES = [
   { stage: 5, target: 100000, title: "最終章：10万人の那須ご縁伝説", rewardText: "全国グランドフィナーレ解放" },
 ];
 
+/**
+ * 店舗ごとの「手がかり」（実際に店舗を訪問・チェックインした会員のみ解放）
+ * 架空店舗は一切使わず、実在の登録店舗ID（C001〜C007）のみに紐付ける
+ */
+export const STORE_CLUES = {
+  C001: {
+    storeId: "C001",
+    storeName: "那須ミッドシティホテル",
+    clueCode: "CLUE-01",
+    clueTitle: "那須塩原・旅の拠点の手がかり",
+    clueKeyword: "はじまり",
+    clueText: "「旅の【はじまり】は那須の玄関口から。白いミルク色の朝霧の向こうに、ご縁の道が続いている」",
+  },
+  C003: {
+    storeId: "C003",
+    storeName: "高野山真言宗 高福寺",
+    clueCode: "CLUE-02",
+    clueTitle: "那須町・古寺の静寂の手がかり",
+    clueKeyword: "いのり",
+    clueText: "「静かな境内に響く【いのり】の声。3つの市町を結ぶ赤い糸の1本目がここにある」",
+  },
+  C004: {
+    storeId: "C004",
+    storeName: "光丸山法輪寺",
+    clueCode: "CLUE-03",
+    clueTitle: "大田原・光丸山の手がかり",
+    clueKeyword: "ひかり",
+    clueText: "「大田原の空を照らす【ひかり】の道しるべ。地域を巡る心が、那須全域の扉を開く」",
+  },
+  C005: {
+    storeId: "C005",
+    storeName: "那須らいず",
+    clueCode: "CLUE-04",
+    clueTitle: "那須塩原・地域の輪の手がかり",
+    clueKeyword: "つなぐ",
+    clueText: "「地元の想いと旅人の笑顔を【つなぐ】場所。ひとりひとりの発見が大きな地図になる」",
+  },
+  C006: {
+    storeId: "C006",
+    storeName: "那須山千春運営事務局",
+    clueCode: "CLUE-05",
+    clueTitle: "那須の物語・記録の手がかり",
+    clueKeyword: "ものがたり",
+    clueText: "「那須に息づく【ものがたり】は、まだ終わらない。5つの手がかりが重なるとき、最後の謎が現れる」",
+  },
+  C007: {
+    storeId: "C007",
+    storeName: "のんのん屋",
+    clueCode: "CLUE-06",
+    clueTitle: "那須塩原・旬の恵みの手がかり",
+    clueKeyword: "みのり",
+    clueText: "「甘い完熟いちごと焼き芋の【みのり】が教えてくれる、那須の大地のぬくもり。地元と全国を結ぶ『ご縁』の鍵」",
+  },
+};
+
+/**
+ * 段階的ストーリー進行＆謎解きミッション（第1章〜最終章）
+ * 必ず指定数以上の実店舗訪問（パネルチェックイン）が前提条件となる
+ */
+export const STORY_CHAPTERS = [
+  {
+    id: "ch1_first_clue",
+    chapterNo: 1,
+    chapterLabel: "第1章",
+    title: "最初の手がかりを見つける",
+    goalText: "那須の協力店舗を1店舗訪問して最初の手がかりを手に入れよう",
+    requiredVisits: 1,
+    requiredPrevChapter: null,
+    question: "最初の協力店舗を訪問して手に入れた『那須ご縁ハント』の合言葉は？（ヒント：最初の店舗の手がかりキーワード、または「ご縁」）",
+    hint: "いずれかの協力店舗にチェックインして、解放された手がかりの【】内の言葉か「ご縁」を入力しよう。",
+    acceptedAnswers: ["はじまり", "ハジマリ", "みのり", "ミノリ", "いのり", "イノリ", "ひかり", "ヒカリ", "つなぐ", "ツナグ", "ものがたり", "ご縁", "ごえん"],
+    rewardGamePoints: 150,
+    rewardBadge: "第1章踏破：最初の手がかり",
+  },
+  {
+    id: "ch2_multi_stores",
+    chapterNo: 2,
+    chapterLabel: "第2章",
+    title: "複数の協力店舗を巡る",
+    goalText: "2店舗以上の協力店舗を巡って、那須の魅力をつなぐ謎を解こう",
+    requiredVisits: 2,
+    requiredPrevChapter: "ch1_first_clue",
+    question: "2つの店舗を巡って見えてきた、人と地域を結ぶこの冒険のテーマとなる二文字の言葉は？（ヒント：ご◯）",
+    hint: "アプリ名「縁musubi」や「那須ご縁ハント」にも入っている、人と人をつなぐ二文字です。",
+    acceptedAnswers: ["ご縁", "ごえん", "ゴエン", "縁", "えん"],
+    rewardGamePoints: 200,
+    rewardBadge: "第2章踏破：那須めぐりの旅人",
+  },
+  {
+    id: "ch3_limited_card",
+    chapterNo: 3,
+    chapterLabel: "第3章",
+    title: "店舗の謎を解いて限定カードを集める",
+    goalText: "3店舗以上を訪問し、店舗キャラクターたちの合言葉から限定カードを手に入れよう",
+    requiredVisits: 3,
+    requiredPrevChapter: "ch2_multi_stores",
+    question: "この冒険の案内役を務める縁musubi専属秘書のフルネームは？（ひらがな・漢字どちらでもOK）",
+    hint: "トップ画面や冒険マップでいつも案内してくれる専属秘書の名前です（つむぎ〇〇〇）。",
+    acceptedAnswers: ["紬しおり", "つむぎしおり", "ツムギシオリ", "しおり", "紬 しおり"],
+    rewardGamePoints: 250,
+    rewardBadge: "第3章限定カード：しおりと那須の秘宝",
+  },
+  {
+    id: "ch4_nasu_all",
+    chapterNo: 4,
+    chapterLabel: "第4章",
+    title: "那須全域の謎に挑戦する",
+    goalText: "5店舗以上を巡り、那須塩原・那須町・大田原にまたがる広域の謎に挑もう",
+    requiredVisits: 5,
+    requiredPrevChapter: "ch3_limited_card",
+    question: "春・夏・秋・冬の4シーズンを通じて冒険するこのゲームの舞台エリア名は？（ヒント：〇〇エリア）",
+    hint: "那須塩原市・大田原市・那須町を中心とする広域エリアの名前です。",
+    acceptedAnswers: ["那須", "なす", "ナス", "那須エリア", "なすえりあ"],
+    rewardGamePoints: 300,
+    rewardBadge: "第4章踏破：那須全域マスター",
+  },
+  {
+    id: "ch5_national_finale",
+    chapterNo: 5,
+    chapterLabel: "最終章",
+    title: "全国の参加者と最後の謎を解く",
+    goalText: "全6店舗の手がかりを集め、地元と全国の仲間と一緒に最終ミッションを解き明かそう",
+    requiredVisits: 6,
+    requiredPrevChapter: "ch4_nasu_all",
+    question: "地元のサポーターと全国の旅行者が力を合わせて目指す、このリアル冒険ゲームのタイトルは？",
+    hint: "那須を舞台にした10万人規模のリアル冒険ゲームの正式タイトルです（那須〇〇〇〇〇）。",
+    acceptedAnswers: ["那須ご縁ハント", "なすごえんはんと", "ナスゴエンハント", "ご縁ハント", "ごえんはんと"],
+    rewardGamePoints: 500,
+    rewardBadge: "最終章クリア：那須ご縁伝説の開拓者",
+  },
+];
+
+export const SNS_CAMPAIGN_TEMPLATES = [
+  {
+    id: "sns_phase_1",
+    phase: "告知 第1弾",
+    headline: "「那須に、何かが始まる。」",
+    text: "那須に、何かが始まる。紬しおりと巡るリアル冒険ゲーム『那須ご縁ハント』始動！ #那須ご縁ハント #縁musubi #那須",
+  },
+  {
+    id: "sns_phase_2",
+    phase: "告知 第2弾",
+    headline: "「那須のあちこちに、謎が隠されている。」",
+    text: "那須のあちこちに、謎が隠されている。協力店舗を巡って手がかりを集め、那須全域の謎を解き明かそう！ #那須ご縁ハント #縁musubi",
+  },
+  {
+    id: "sns_phase_3",
+    phase: "告知 第3弾",
+    headline: "「全国から挑戦者を募集。あなたは、この謎を解けるか？」",
+    text: "全国から挑戦者を募集。あなたは、この謎を解けるか？地元も旅行者も一緒になって10万人で挑む那須のリアル冒険！ #那須ご縁ハント #縁musubi",
+  },
+];
+
 export const SEASONAL_EVENTS = {
   spring: { id: "evt_nasu_spring", title: "春編：那須の桜と新緑めぐり", period: "3月〜5月", published: true, highlightStoreIds: ["C001", "C007"] },
   summer: { id: "evt_nasu_summer", title: "夏編：那須高原ひんやり周遊", period: "6月〜8月", published: true, highlightStoreIds: ["C001", "C003"] },
@@ -374,7 +527,18 @@ export function computeTravelPhase(travelStay, now = Date.now()) {
   return "during";
 }
 
-function computeNationalMystery(totalActions = 0) {
+function computeNationalMystery(mysteryDoc = {}) {
+  const totalActions = Number(mysteryDoc?.totalActions) || 0;
+  const registeredChallengers = Math.max(
+    Number(mysteryDoc?.registeredChallengers) || 0,
+    Array.isArray(mysteryDoc?.registeredUids) ? mysteryDoc.registeredUids.length : 0
+  );
+  const actualVisitors = Math.max(
+    Number(mysteryDoc?.actualVisitors) || 0,
+    Array.isArray(mysteryDoc?.visitedUids) ? mysteryDoc.visitedUids.length : 0
+  );
+  const localCluesCount = Number(mysteryDoc?.localCluesCount) || 0;
+  const travelCluesCount = Number(mysteryDoc?.travelCluesCount) || 0;
   let cur = NATIONAL_MYSTERY_STAGES[0];
   for (const st of NATIONAL_MYSTERY_STAGES) {
     cur = st;
@@ -383,6 +547,11 @@ function computeNationalMystery(totalActions = 0) {
   const percent = Math.min(100, Math.round((totalActions / cur.target) * 100));
   return {
     totalActions,
+    registeredChallengers,
+    actualVisitors,
+    targetChallengers: 100000,
+    localCluesCount,
+    travelCluesCount,
     currentStage: cur.stage,
     stageTitle: cur.title,
     target: cur.target,
@@ -390,6 +559,52 @@ function computeNationalMystery(totalActions = 0) {
     percent,
     rewardText: cur.rewardText,
   };
+}
+
+function buildFourRankings(entries = []) {
+  const list = Array.isArray(entries) ? entries : [];
+  const top20 = (arr) => arr.slice(0, 20);
+  return {
+    // ① 冒険攻略ランキング（謎解き達成数・ミッション達成数・訪問数）
+    adventure: top20(
+      [...list].sort(
+        (a, b) =>
+          (b.adventureScore || 0) - (a.adventureScore || 0) ||
+          (b.solvedMysteries || 0) - (a.solvedMysteries || 0) ||
+          (b.visitedCount || 0) - (a.visitedCount || 0)
+      )
+    ),
+    // ② キャラクター収集ランキング（獲得カード数・収集達成率）
+    collection: top20(
+      [...list].sort(
+        (a, b) =>
+          (b.collectedCards || b.visitedCount || 0) - (a.collectedCards || a.visitedCount || 0) ||
+          (b.collectionRate || 0) - (a.collectionRate || 0)
+      )
+    ),
+    // ③ 地域貢献ランキング（新規訪問店舗数・地元サポーター投稿数）
+    contribution: top20(
+      [...list].sort(
+        (a, b) =>
+          (b.contributionScore || 0) - (a.contributionScore || 0) ||
+          (b.supporterTipsCount || 0) - (a.supporterTipsCount || 0) ||
+          (b.visitedCount || 0) - (a.visitedCount || 0)
+      )
+    ),
+    // ④ 全国協力ランキング（共通ミッション・全国イベントへの貢献度）
+    national: top20(
+      [...list].sort(
+        (a, b) =>
+          (b.nationalContribution || 0) - (a.nationalContribution || 0) ||
+          (b.visitedCount || 0) - (a.visitedCount || 0)
+      )
+    ),
+  };
+}
+
+function formatInviteCode(uid = "") {
+  if (!uid) return "NASU-GUEST";
+  return "NASU-" + createHash("sha256").update(`invite:${uid}`).digest("hex").slice(0, 6).toUpperCase();
 }
 
 export function isTravelStayActive(travelStay, now = Date.now()) {
@@ -476,6 +691,10 @@ function ensureGame(state) {
       gachaHistory: [], // 協賛品ガチャ履歴
       pointLedger: [], // 全獲得・消費・取消台帳
       seasonsParticipated: [],
+      solvedChapters: [], // 謎解きクリア済み章ID
+      supporterTipsCount: 0, // 地元冒険サポーター投稿数
+      teamName: "", // 参加チーム名
+      invitedByCode: "", // 友人紹介コード
     };
   }
   const g = state.game;
@@ -488,6 +707,10 @@ function ensureGame(state) {
   if (!Array.isArray(g.vouchersHistory)) g.vouchersHistory = [];
   if (!Array.isArray(g.gachaHistory)) g.gachaHistory = [];
   if (!Array.isArray(g.pointLedger)) g.pointLedger = [];
+  if (!Array.isArray(g.solvedChapters)) g.solvedChapters = [];
+  if (typeof g.supporterTipsCount !== "number") g.supporterTipsCount = 0;
+  if (typeof g.teamName !== "string") g.teamName = "";
+  if (typeof g.invitedByCode !== "string") g.invitedByCode = "";
   return g;
 }
 
@@ -584,14 +807,77 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
   const gameSpent = Number(g.gamePointsSpent) || 0;
   const gameBalance = Math.max(0, gameEarned - gameSpent);
 
+  const solvedSet = new Set(Array.isArray(g.solvedChapters) ? g.solvedChapters : []);
+  const visitedCount = collectedMap.size;
+  const storeClues = Object.values(STORE_CLUES).map((clue) => {
+    const unlocked = collectedMap.has(clue.storeId);
+    return {
+      storeId: clue.storeId,
+      storeName: clue.storeName,
+      clueCode: clue.clueCode,
+      clueTitle: clue.clueTitle,
+      unlocked,
+      clueKeyword: unlocked ? clue.clueKeyword : null,
+      clueText: unlocked ? clue.clueText : "店舗を訪問してパネルにチェックインすると手がかりが解放されます。",
+    };
+  });
+
+  const storyChapters = STORY_CHAPTERS.map((ch) => {
+    const solved = solvedSet.has(ch.id);
+    const prevOk = !ch.requiredPrevChapter || solvedSet.has(ch.requiredPrevChapter);
+    const visitsOk = visitedCount >= ch.requiredVisits;
+    const unlocked = prevOk && visitsOk;
+    return {
+      id: ch.id,
+      chapterNo: ch.chapterNo,
+      chapterLabel: ch.chapterLabel,
+      title: ch.title,
+      goalText: ch.goalText,
+      requiredVisits: ch.requiredVisits,
+      currentVisits: Math.min(visitedCount, ch.requiredVisits),
+      question: unlocked || solved ? ch.question : `協力店舗を${ch.requiredVisits}店舗訪問すると謎が解放されます（現在 ${visitedCount}店舗）`,
+      hint: ch.hint,
+      rewardGamePoints: ch.rewardGamePoints,
+      rewardBadge: ch.rewardBadge,
+      unlocked,
+      solved,
+    };
+  });
+
+  const currentChapterObj = storyChapters.find((ch) => !ch.solved) || storyChapters[storyChapters.length - 1];
+  const leaderboardEntries = Array.isArray(extras.leaderboard) ? extras.leaderboard : [];
+
   return {
     area: AREAS.nasu,
     season,
     mode: g.mode || "local",
     travelStay: rawStay ? { ...rawStay, stayDays, active: travelActive, phase: travelPhase } : null,
     rank: computeRankByCollected(collectedMap.size),
-    nationalEvent: computeNationalMystery(Number(extras.nationalTotalActions) || 0),
-    leaderboard: Array.isArray(extras.leaderboard) ? extras.leaderboard.slice(0, 20) : [],
+    nationalEvent: computeNationalMystery(extras.mysteryDoc || { totalActions: Number(extras.nationalTotalActions) || 0 }),
+    leaderboard: leaderboardEntries.slice(0, 20),
+    rankings: buildFourRankings(leaderboardEntries),
+    mystery: {
+      currentChapterNo: currentChapterObj?.chapterNo || 1,
+      currentChapterLabel: currentChapterObj?.chapterLabel || "第1章",
+      solvedCount: solvedSet.size,
+      totalChapters: STORY_CHAPTERS.length,
+      cluesUnlockedCount: storeClues.filter((c) => c.unlocked).length,
+      totalClues: storeClues.length,
+      clues: storeClues,
+      chapters: storyChapters,
+    },
+    supporter: {
+      isLocalSupporter: (g.mode || "local") === "local",
+      myTipsCount: Number(g.supporterTipsCount) || 0,
+      tips: Array.isArray(extras.supporterTips) ? extras.supporterTips.slice(0, 30) : [],
+    },
+    social: {
+      inviteCode: extras.uid ? formatInviteCode(extras.uid) : "NASU-GUEST",
+      teamName: g.teamName || "",
+      invitedByCode: g.invitedByCode || "",
+      snsCampaigns: SNS_CAMPAIGN_TEMPLATES,
+      note: "※SNS投稿や友人紹介だけでは店舗訪問の報酬は付与されません。実店舗への訪問が攻略条件です。",
+    },
     hasFirstPanelCheckin: Boolean(g.hasFirstPanelCheckin),
     pointSystem: {
       separated: true,
@@ -680,52 +966,122 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
   };
 }
 
-async function getSharedExtras(repo) {
-  const [mystery, board] = await Promise.all([
+async function getSharedExtras(repo, uid = null) {
+  const [mystery, board, tips] = await Promise.all([
     repo.get("game/national_mystery/nasu").catch(() => null),
     repo.get("game/leaderboard/nasu").catch(() => null),
+    repo.get("game/supporter_tips/nasu").catch(() => null),
   ]);
   return {
+    uid,
+    mysteryDoc: mystery || {},
     nationalTotalActions: Number(mystery?.totalActions) || 0,
     leaderboard: Array.isArray(board?.entries) ? board.entries : [],
+    supporterTips: Array.isArray(tips?.tips) ? tips.tips : [],
   };
 }
 
-async function recordGlobalProgress(repo, uid, state, delta = 1) {
-  const [mystery, board] = await Promise.all([
+async function ensureRegisteredChallenger(repo, uid) {
+  if (!uid) return;
+  await repo
+    .atomic("game/national_mystery/nasu", (s) => {
+      const reg = Array.isArray(s.registeredUids) ? [...s.registeredUids] : [];
+      if (!reg.includes(uid)) {
+        reg.push(uid);
+        s.registeredUids = reg;
+        s.registeredChallengers = Math.max(Number(s.registeredChallengers) || 0, reg.length);
+      }
+      return s;
+    })
+    .catch(() => {});
+}
+
+async function recordGlobalProgress(repo, uid, state, delta = 1, { isVisit = false, isSupporterTip = false } = {}) {
+  const g = state?.game || {};
+  const mode = g.mode === "travel" ? "travel" : "local";
+  const [mystery, board, tips] = await Promise.all([
     repo.atomic("game/national_mystery/nasu", (s) => {
       s.totalActions = (Number(s.totalActions) || 0) + delta;
+      const reg = Array.isArray(s.registeredUids) ? [...s.registeredUids] : [];
+      if (uid && !reg.includes(uid)) reg.push(uid);
+      s.registeredUids = reg;
+      s.registeredChallengers = Math.max(Number(s.registeredChallengers) || 0, reg.length);
+
+      if (isVisit && uid) {
+        const vis = Array.isArray(s.visitedUids) ? [...s.visitedUids] : [];
+        if (!vis.includes(uid)) vis.push(uid);
+        s.visitedUids = vis;
+        s.actualVisitors = Math.max(Number(s.actualVisitors) || 0, vis.length);
+      }
+      if (delta > 0) {
+        if (mode === "travel") s.travelCluesCount = (Number(s.travelCluesCount) || 0) + delta;
+        else s.localCluesCount = (Number(s.localCluesCount) || 0) + delta;
+      }
       return s;
     }),
     repo.atomic("game/leaderboard/nasu", (s) => {
-      const g = state?.game || {};
       const entries = Array.isArray(s.entries) ? [...s.entries] : [];
       const visitedCount = (g.collectedCharacters || []).length;
+      const solvedMysteries = Array.isArray(g.solvedChapters) ? g.solvedChapters.length : 0;
+      const claimedMissions = Object.values(g.seasons || {}).reduce(
+        (acc, sr) => acc + (Array.isArray(sr?.claimedMissions) ? sr.claimedMissions.length : 0),
+        0
+      );
+      const supporterTipsCount = Number(g.supporterTipsCount) || 0;
+      const collectedCards = visitedCount + solvedMysteries;
+      const maxCards = REGISTERED_PANEL_STORES.length + STORY_CHAPTERS.length;
+      const collectionRate = Math.min(100, Math.round((collectedCards / Math.max(1, maxCards)) * 100));
+      const adventureScore = solvedMysteries * 100 + claimedMissions * 50 + visitedCount * 10;
+      const contributionScore = visitedCount * 20 + supporterTipsCount * 30;
+      const nationalContribution = visitedCount * 15 + solvedMysteries * 40 + supporterTipsCount * 10;
       const gamePoints = Math.max(0, (Number(g.gamePointsEarned) || 0) - (Number(g.gamePointsSpent) || 0));
       const nickname = state?.profile?.nickname || state?.memberId || "那須の冒険者";
       const rank = computeRankByCollected(visitedCount);
       const idx = entries.findIndex((e) => e.uid === uid);
-      const row = { uid, nickname, visitedCount, gamePoints, level: rank.level, title: rank.title, updatedAt: Date.now() };
+      const row = {
+        uid,
+        nickname,
+        mode,
+        teamName: g.teamName || "",
+        visitedCount,
+        solvedMysteries,
+        claimedMissions,
+        collectedCards,
+        collectionRate,
+        supporterTipsCount,
+        adventureScore,
+        contributionScore,
+        nationalContribution,
+        gamePoints,
+        level: rank.level,
+        title: rank.title,
+        updatedAt: Date.now(),
+      };
       if (idx >= 0) entries[idx] = row;
       else entries.push(row);
       entries.sort((a, b) => b.visitedCount - a.visitedCount || b.gamePoints - a.gamePoints);
-      s.entries = entries.slice(0, 30);
+      s.entries = entries.slice(0, 50);
       return s;
     }),
+    repo.get("game/supporter_tips/nasu").catch(() => null),
   ]);
   return {
+    uid,
+    mysteryDoc: mystery || {},
     nationalTotalActions: Number(mystery?.totalActions) || 0,
     leaderboard: Array.isArray(board?.entries) ? board.entries : [],
+    supporterTips: Array.isArray(tips?.tips) ? tips.tips : [],
   };
 }
 
 export async function getPublicGameOverview(repo, now = Date.now()) {
-  const extras = await getSharedExtras(repo);
+  const extras = await getSharedExtras(repo, null);
   return publicGameState({}, now, extras);
 }
 
 export async function getGameStatus(repo, uid, now = Date.now()) {
-  const [userState, extras] = await Promise.all([repo.get(userKey(uid)), getSharedExtras(repo)]);
+  await ensureRegisteredChallenger(repo, uid);
+  const [userState, extras] = await Promise.all([repo.get(userKey(uid)), getSharedExtras(repo, uid)]);
   return publicGameState(userState || {}, now, extras);
 }
 
@@ -773,7 +1129,8 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
     if (mode === "travel") g.travelStay = travelStay;
     return state;
   });
-  const extras = await getSharedExtras(repo);
+  const extras = await getSharedExtras(repo, uid);
+  await ensureRegisteredChallenger(repo, uid);
   return publicGameState(updated, now, extras);
 }
 
@@ -852,10 +1209,11 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     return state;
   });
 
-  const extras = await recordGlobalProgress(repo, uid, updated, 1);
+  const extras = await recordGlobalProgress(repo, uid, updated, 1, { isVisit: true });
 
   return {
     encounter: entry,
+    clueUnlocked: STORE_CLUES[entry.storeId] || null,
     isFirstEverPanel,
     isNewDexEntry,
     pointType: "game",
@@ -1184,5 +1542,157 @@ export async function voidLedgerEntry(repo, uid, ledgerId, now = Date.now()) {
   return {
     voided: targetEntry,
     game: publicGameState(updated, now),
+  };
+}
+
+/**
+ * 段階的ストーリー＆謎解きミッション回答（実店舗訪問必須・二重報酬防止）
+ */
+export async function solveMysteryChapter(repo, uid, input = {}, now = Date.now()) {
+  const chapterId = typeof input.chapterId === "string" ? input.chapterId.trim() : "";
+  const rawAnswer = typeof input.answer === "string" ? input.answer.trim() : "";
+  const chapter = STORY_CHAPTERS.find((c) => c.id === chapterId);
+  if (!chapter) fail("対象のストーリー章が見つかりません。", 404);
+  if (!rawAnswer) fail("謎の答えを入力してください。", 400);
+
+  const normalized = rawAnswer.replace(/[\s　]/g, "").toLowerCase();
+  const season = getCurrentSeason(now, "nasu");
+
+  const updated = await repo.atomic(userKey(uid), (state) => {
+    const g = ensureGame(state);
+    ensureSeasonRecord(g, season.seasonId);
+    const solvedSet = new Set(g.solvedChapters || []);
+    if (solvedSet.has(chapter.id)) {
+      fail(`${chapter.chapterLabel}の謎はすでにクリア済みです。`, 409, "already_solved");
+    }
+    if (chapter.requiredPrevChapter && !solvedSet.has(chapter.requiredPrevChapter)) {
+      fail("まずは前の章の謎をクリアしてから挑戦してください。", 400, "prev_chapter_required");
+    }
+    const visitedCount = (g.collectedCharacters || []).length;
+    if (visitedCount < chapter.requiredVisits) {
+      fail(
+        `${chapter.chapterLabel}の謎に挑戦するには、那須エリアの協力店舗を実際に${chapter.requiredVisits}店舗以上訪問する必要があります（現在 ${visitedCount}店舗）。`,
+        400,
+        "visit_required"
+      );
+    }
+
+    const ok = chapter.acceptedAnswers.some(
+      (ans) => ans.replace(/[\s　]/g, "").toLowerCase() === normalized
+    );
+    if (!ok) {
+      fail(`答えが違うようです…！ヒント：${chapter.hint}`, 400, "wrong_answer");
+    }
+
+    g.solvedChapters = [...solvedSet, chapter.id];
+    g.gamePointsEarned += chapter.rewardGamePoints;
+    appendLedger(g, {
+      bucket: "game",
+      kind: "earn",
+      points: chapter.rewardGamePoints,
+      reason: `謎解きクリア（${chapter.chapterLabel}：${chapter.title}）`,
+      refId: chapter.id,
+      now,
+    });
+    return state;
+  });
+
+  const extras = await recordGlobalProgress(repo, uid, updated, 2, { isVisit: false });
+  return {
+    solved: {
+      id: chapter.id,
+      chapterNo: chapter.chapterNo,
+      chapterLabel: chapter.chapterLabel,
+      title: chapter.title,
+      rewardGamePoints: chapter.rewardGamePoints,
+      rewardBadge: chapter.rewardBadge,
+    },
+    pointType: "game",
+    awardedPoints: chapter.rewardGamePoints,
+    game: publicGameState(updated, now, extras),
+  };
+}
+
+/**
+ * 地元参加者向け「那須の冒険サポーター」：おすすめルート・店舗紹介投稿
+ * ※投稿だけで店舗訪問報酬やポイントは付与しない（地域貢献・全国協力スコアのみ反映）
+ */
+export async function postSupporterTip(repo, uid, input = {}, now = Date.now()) {
+  const title = typeof input.title === "string" ? input.title.trim().slice(0, 40) : "";
+  const routeNote = typeof input.routeNote === "string" ? input.routeNote.trim().slice(0, 220) : "";
+  const storeId = typeof input.storeId === "string" ? input.storeId.trim().slice(0, 20) : "";
+  if (!title || !routeNote) {
+    fail("おすすめルートのタイトルと紹介メッセージを入力してください。", 400);
+  }
+
+  const today = jstDay(now);
+  let authorName = "那須の冒険サポーター";
+  let tipEntry = null;
+
+  const updated = await repo.atomic(userKey(uid), (state) => {
+    const g = ensureGame(state);
+    if ((g.mode || "local") !== "local") {
+      fail("おすすめルートの投稿は「地元モード（那須の冒険サポーター）」の参加者が利用できます。", 403, "local_mode_required");
+    }
+    if (g.supporterDaily?.date !== today) {
+      g.supporterDaily = { date: today, count: 0 };
+    }
+    if (g.supporterDaily.count >= 3) {
+      fail("サポーター投稿は1日3件までです。明日また那須の魅力を教えてください！", 429, "supporter_daily_limit");
+    }
+    g.supporterDaily.count += 1;
+    g.supporterTipsCount = (Number(g.supporterTipsCount) || 0) + 1;
+    if (state.profile?.nickname) authorName = state.profile.nickname;
+    return state;
+  });
+
+  const storeMeta = REGISTERED_PANEL_STORES.find((s) => s.storeId === storeId);
+  tipEntry = {
+    id: randomUUID(),
+    uid,
+    author: authorName,
+    title,
+    routeNote,
+    storeId: storeMeta?.storeId || "",
+    storeName: storeMeta?.storeName || "那須エリア全域",
+    createdAt: now,
+  };
+
+  await repo.atomic("game/supporter_tips/nasu", (s) => {
+    s.tips = [tipEntry, ...(Array.isArray(s.tips) ? s.tips : [])].slice(0, 50);
+    return s;
+  });
+
+  const extras = await recordGlobalProgress(repo, uid, updated, 1, { isSupporterTip: true });
+  return {
+    tip: tipEntry,
+    game: publicGameState(updated, now, extras),
+  };
+}
+
+/**
+ * チーム参加・友人紹介コード設定（SNS拡散・チーム参加用。これ単体で訪問報酬は付与しない）
+ */
+export async function updateTeamAndReferral(repo, uid, input = {}, now = Date.now()) {
+  const teamName = typeof input.teamName === "string" ? input.teamName.trim().slice(0, 20) : "";
+  const invitedByCode = typeof input.invitedByCode === "string" ? input.invitedByCode.trim().toUpperCase().slice(0, 20) : "";
+  const myCode = formatInviteCode(uid);
+  if (invitedByCode && invitedByCode === myCode) {
+    fail("ご自身の紹介コードは入力できません。", 400);
+  }
+
+  const updated = await repo.atomic(userKey(uid), (state) => {
+    const g = ensureGame(state);
+    if (teamName) g.teamName = teamName;
+    if (invitedByCode && !g.invitedByCode) g.invitedByCode = invitedByCode;
+    return state;
+  });
+
+  const extras = await recordGlobalProgress(repo, uid, updated, 0);
+  return {
+    teamName: updated.game?.teamName || "",
+    invitedByCode: updated.game?.invitedByCode || "",
+    inviteCode: myCode,
+    game: publicGameState(updated, now, extras),
   };
 }

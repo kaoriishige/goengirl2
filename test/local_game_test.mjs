@@ -172,3 +172,98 @@ test("旅行モード（チェックイン日〜チェックアウト日・連�
   assert.equal(nextDay.data.awardedPoints, 100);
   assert.equal(nextDay.data.game.pointSystem.gamePoints.balance, 700);
 });
+
+test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部門ランキング・地元サポーター・登録者/実訪問者分離管理が動作する", async () => {
+  const { api } = setup(NOW_SPRING);
+
+  // 1. まずログインしてステータス取得 → 参加登録者数1・実訪問者数0（別指標で管理）
+  const st0 = await call(api, "/game/status", { token: "alice" });
+  assert.equal(st0.status, 200);
+  assert.equal(st0.data.nationalEvent.registeredChallengers, 1);
+  assert.equal(st0.data.nationalEvent.actualVisitors, 0);
+  assert.equal(st0.data.mystery.cluesUnlockedCount, 0);
+
+  // 2. 未訪問のまま第1章の謎解きに挑戦 → 実訪問必須のため拒否（400 visit_required）
+  const failSolve = await call(api, "/game/mystery/solve", {
+    method: "POST",
+    token: "alice",
+    body: { chapterId: "ch1_first_clue", answer: "はじまり" },
+  });
+  assert.equal(failSolve.status, 400);
+  assert.equal(failSolve.data.code, "visit_required");
+
+  // 3. C001を実訪問 → 手がかり解放・実訪問者数1・地元手がかり1
+  const visit1 = await call(api, "/game/panel-encounter", {
+    method: "POST",
+    token: "alice",
+    body: { storeId: "C001" },
+  });
+  assert.equal(visit1.status, 200);
+  assert.equal(visit1.data.clueUnlocked.clueKeyword, "はじまり");
+  assert.equal(visit1.data.game.nationalEvent.actualVisitors, 1);
+  assert.equal(visit1.data.game.nationalEvent.localCluesCount, 1);
+  assert.equal(visit1.data.game.mystery.cluesUnlockedCount, 1);
+
+  // 4. 第1章を正解 → +150ゲームP（計250P）＆二重クリア防止
+  const solve1 = await call(api, "/game/mystery/solve", {
+    method: "POST",
+    token: "alice",
+    body: { chapterId: "ch1_first_clue", answer: "はじまり" },
+  });
+  assert.equal(solve1.status, 200);
+  assert.equal(solve1.data.awardedPoints, 150);
+  assert.equal(solve1.data.game.mystery.solvedCount, 1);
+  assert.equal(solve1.data.game.pointSystem.gamePoints.balance, 250);
+
+  const solve1Dup = await call(api, "/game/mystery/solve", {
+    method: "POST",
+    token: "alice",
+    body: { chapterId: "ch1_first_clue", answer: "はじまり" },
+  });
+  assert.equal(solve1Dup.status, 409);
+
+  // 5. 地元モードの「那須の冒険サポーター」投稿が成功し、ポイント抜け道にならないこと
+  const tipRes = await call(api, "/game/supporter-tip", {
+    method: "POST",
+    token: "alice",
+    body: { title: "那須塩原ほっこりルート", storeId: "C001", routeNote: "朝からホテル周辺と直売所を巡るのがおすすめです！" },
+  });
+  assert.equal(tipRes.status, 200);
+  assert.equal(tipRes.data.game.supporter.tips.length, 1);
+  assert.equal(tipRes.data.game.pointSystem.gamePoints.balance, 250); // 投稿でポイント不正増加なし
+
+  // 6. 遠方旅行者（bob）が旅行モードで登録＆C007訪問 → 登録2・実訪問2・遠方手がかり加算・4部門ランキング反映
+  await call(api, "/game/mode", {
+    method: "POST",
+    token: "bob",
+    body: { mode: "travel", checkInDate: "2027-04-09", checkOutDate: "2027-04-11", hotelName: "那須ミッドシティホテル" },
+  });
+  const bobTipFail = await call(api, "/game/supporter-tip", {
+    method: "POST",
+    token: "bob",
+    body: { title: "テスト", routeNote: "旅行モードは投稿不可" },
+  });
+  assert.equal(bobTipFail.status, 403);
+
+  const bobTeam = await call(api, "/game/team", {
+    method: "POST",
+    token: "bob",
+    body: { teamName: "東京那須探検隊", invitedByCode: st0.data.social.inviteCode },
+  });
+  assert.equal(bobTeam.status, 200);
+  assert.equal(bobTeam.data.teamName, "東京那須探検隊");
+
+  const bobVisit = await call(api, "/game/panel-encounter", {
+    method: "POST",
+    token: "bob",
+    body: { storeId: "C007" },
+  });
+  assert.equal(bobVisit.status, 200);
+  assert.equal(bobVisit.data.game.nationalEvent.registeredChallengers, 2);
+  assert.equal(bobVisit.data.game.nationalEvent.actualVisitors, 2);
+  assert.ok(bobVisit.data.game.nationalEvent.travelCluesCount >= 1);
+  assert.equal(bobVisit.data.game.rankings.adventure.length, 2);
+  assert.equal(bobVisit.data.game.rankings.collection.length, 2);
+  assert.equal(bobVisit.data.game.rankings.contribution.length, 2);
+  assert.equal(bobVisit.data.game.rankings.national.length, 2);
+});

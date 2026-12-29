@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
-import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha} from "./game.mjs";
+import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
@@ -136,6 +136,9 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(path==="/game/voucher/exchange"&&method==="POST")return json(await exchangeVoucher(repo,uid,input,now));
    if(path==="/game/voucher/redeem"&&method==="POST")return json(await redeemVoucher(repo,uid,input,now));
    if(path==="/game/gacha"&&method==="POST")return json(await spinGacha(repo,uid,now,{externalGamePoints:Number(input.externalGamePoints ?? input.externalPoints)||0}));
+   if(path==="/game/mystery/solve"&&method==="POST")return json(await solveMysteryChapter(repo,uid,input,now));
+   if(path==="/game/supporter-tip"&&method==="POST")return json(await postSupporterTip(repo,uid,input,now));
+   if(path==="/game/team"&&method==="POST")return json(await updateTeamAndReferral(repo,uid,input,now));
    if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
    if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
    if(path==="/talk"&&method==="POST"){

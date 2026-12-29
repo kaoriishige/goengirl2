@@ -347,6 +347,21 @@ function buildSpotDetailHtml(spot) {
         <div style="background:#eff6ff;border:1px solid #bae6fd;border-radius:10px;padding:8px 10px;">
           <strong style="color:#0369a1;">🎁 訪問時の報酬：</strong>${esc(getSpotRewardText(spot))}
         </div>
+        ${(() => {
+          const clue = (gameData?.mystery?.clues || []).find((c) => c.storeId === spot.storeId);
+          if (!clue) return "";
+          return `<div style="background:${clue.unlocked ? "#fefce8" : "#f8fafc"};border:1.5px solid ${
+            clue.unlocked ? "#facc15" : "#cbd5e1"
+          };border-radius:10px;padding:8px 10px;">
+            <strong style="color:${clue.unlocked ? "#854d0e" : "#475569"};">${clue.unlocked ? "🔑 獲得済みの手がかり" : "🔒 この店舗の手がかり"}：</strong>
+            <div style="margin-top:3px;font-size:12px;color:#334155;">${esc(clue.clueText)}</div>
+            ${
+              clue.unlocked && clue.clueKeyword
+                ? `<div style="margin-top:4px;font-size:11.5px;font-weight:900;color:#b45309;">合言葉キーワード：【${esc(clue.clueKeyword)}】</div>`
+                : ""
+            }
+          </div>`;
+        })()}
         <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 10px;">
           <strong style="color:#166534;">📋 訪問状況：</strong>${st.badge} ${esc(st.label)}
         </div>
@@ -589,9 +604,13 @@ function renderAdventureScreen() {
           <span style="font-size:10px;opacity:0.95;">購入Pで店舗割引券と交換</span>
         </a>
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px;">
+        <a href="#game" data-adv-go-tab="mystery" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:9px 6px;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#ffffff;font-size:12px;font-weight:900;text-decoration:none;box-shadow:0 3px 8px rgba(79,70,229,0.22);">🔍 謎解き・第${esc(gameData?.mystery?.currentChapterNo || 1)}章</a>
+        <a href="#game" data-adv-go-tab="national" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:9px 6px;border-radius:10px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#ffffff;font-size:12px;font-weight:900;text-decoration:none;box-shadow:0 3px 8px rgba(2,132,199,0.22);">💎 全国イベント・サポーター</a>
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
         <a href="#game" data-adv-go-tab="dex" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;border-radius:10px;background:#fdf2f8;border:1.5px solid #fbcfe8;color:#9d174d;font-size:12px;font-weight:900;text-decoration:none;">👧 キャラ図鑑を見る</a>
-        <a href="#game" data-adv-go-tab="ranking" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;border-radius:10px;background:#fef3c7;border:1.5px solid #fde68a;color:#92400e;font-size:12px;font-weight:900;text-decoration:none;">👑 ランキングを見る</a>
+        <a href="#game" data-adv-go-tab="ranking" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;border-radius:10px;background:#fef3c7;border:1.5px solid #fde68a;color:#92400e;font-size:12px;font-weight:900;text-decoration:none;">👑 4部門ランキング</a>
       </div>
     </div>
 
