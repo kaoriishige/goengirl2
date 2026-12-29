@@ -236,6 +236,11 @@ try {
   assert.equal(advCheck.navCount, 5);
   console.log("✅ PASS [トップ画像→冒険マップ]: モード切替・マップ上アクション・紬しおり案内・ミッション・おすすめ OK");
 
+  // 「🧳 旅行モード」を押すとその場で旅行モード（選択中）に切り替わり宿泊日程フォームが出ることを確認
+  await evaluate(`document.querySelector("#adv-mode-travel").click()`);
+  await waitFor(`document.querySelector("#adv-mode-travel").textContent.includes("選択中") && Boolean(document.querySelector("#adv-travel-inline-form"))`);
+  console.log("✅ PASS [旅行モード切替]: 旅行モード（選択中）＋宿泊日程フォーム即表示 OK");
+
   // 「← トップへ戻る」を押すと公式トップ画像へ戻ることを確認
   await evaluate(`document.querySelector("#adv-back-to-top").click()`);
   await waitFor(`!document.querySelector("#hunt-title-splash").hidden`);

@@ -22,6 +22,23 @@ const CATEGORY_FILTERS = [
   { id: "stay", label: "宿泊・その他", icon: "🏨" },
 ];
 
+const ADV_LOCAL_MODE_KEY = "goen_adv_local_mode_v1";
+
+function loadLocalModeOverride() {
+  try {
+    const raw = localStorage.getItem(ADV_LOCAL_MODE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalModeOverride(mode, travelStay = null) {
+  try {
+    localStorage.setItem(ADV_LOCAL_MODE_KEY, JSON.stringify({ mode, travelStay }));
+  } catch {}
+}
+
 let advMap = null;
 let advMarkers = [];
 let allSpots = [];
@@ -166,6 +183,17 @@ async function fetchAdventureData() {
 
   if (gameRes && gameRes.ok) {
     gameData = await gameRes.json().catch(() => gameData);
+  }
+  // 未ログイン時でも選択した旅行モード・宿泊日程を維持する
+  if (!token && gameData) {
+    const localOv = loadLocalModeOverride();
+    if (localOv && (localOv.mode === "local" || localOv.mode === "travel")) {
+      gameData = {
+        ...gameData,
+        mode: localOv.mode,
+        ...(localOv.travelStay ? { travelStay: localOv.travelStay } : {}),
+      };
+    }
   }
   if (meRes && meRes.ok) {
     const me = await meRes.json().catch(() => null);
@@ -494,11 +522,30 @@ function renderAdventureScreen() {
           ${
             mode === "travel"
               ? travel?.checkInDate
-                ? `🧳 <strong>旅行モード</strong>：宿泊期間（${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}・${esc(travel.hotelName || "宿泊施設")}）に合わせてポイント獲得＆冒険プランを提案します。<a href="#game" data-adv-go-tab="mode" style="color:#be185d;font-weight:900;">日程を変更</a>`
-                : `🧳 <strong>旅行モード</strong>：チェックイン日〜チェックアウト日を登録して、滞在中の冒険を楽しめます。<a href="#game" data-adv-go-tab="mode" style="color:#be185d;font-weight:900;">宿泊日程を登録する →</a>`
+                ? `🧳 <strong>旅行モード</strong>：宿泊期間（${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}・${esc(travel.hotelName || "宿泊施設")}）に合わせてポイント獲得＆冒険プランを提案します。`
+                : `🧳 <strong>旅行モード</strong>：下のチェックイン日〜チェックアウト日を登録して、滞在中の冒険を楽しめます。`
               : `🏡 <strong>地元モード</strong>：那須エリア在住・近隣向け。毎日パネルチェックイン（100P）やレシート登録（5%）でコツコツ貯められます。`
           }
         </p>
+        ${
+          mode === "travel"
+            ? `<form id="adv-travel-inline-form" style="margin-top:8px;padding-top:8px;border-top:1px solid #fbcfe8;display:grid;gap:6px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                  <label style="font-size:11px;font-weight:800;color:#831843;">
+                    チェックイン日
+                    <input id="adv-stay-checkin" type="date" value="${esc(travel?.checkInDate || gameData?.season?.today || "")}" required style="width:100%;margin-top:2px;padding:6px;border-radius:8px;border:1px solid #f472b6;font-size:12px;">
+                  </label>
+                  <label style="font-size:11px;font-weight:800;color:#831843;">
+                    チェックアウト日
+                    <input id="adv-stay-checkout" type="date" value="${esc(travel?.checkOutDate || travel?.checkInDate || gameData?.season?.today || "")}" required style="width:100%;margin-top:2px;padding:6px;border-radius:8px;border:1px solid #f472b6;font-size:12px;">
+                  </label>
+                </div>
+                <input id="adv-stay-hotel" type="text" maxlength="60" value="${esc(travel?.hotelName || "")}" placeholder="宿泊施設名（例：那須ミッドシティホテル）" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #f472b6;font-size:12px;">
+                <button type="submit" style="padding:8px;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">🧳 この宿泊日程を登録する</button>
+                <p id="adv-travel-feedback" role="status" hidden style="margin:0;font-size:11.5px;font-weight:800;color:#15803d;text-align:center;"></p>
+              </form>`
+            : ""
+        }
       </div>
 
       <!-- 現在のレベル・ゲームポイント・購入ポイント -->
@@ -681,6 +728,8 @@ function renderAdventureScreen() {
   const modeLocalBtn = document.getElementById("adv-mode-local");
   if (modeLocalBtn) {
     modeLocalBtn.addEventListener("click", async () => {
+      saveLocalModeOverride("local", gameData?.travelStay || null);
+      if (gameData) gameData = { ...gameData, mode: "local" };
       const token = await getAuthToken();
       if (token) {
         try {
@@ -691,8 +740,6 @@ function renderAdventureScreen() {
           });
           if (r.ok) gameData = await r.json();
         } catch {}
-      } else if (gameData) {
-        gameData = { ...gameData, mode: "local" };
       }
       renderAdventureScreen();
       mountAdventureMapCanvas();
@@ -701,11 +748,69 @@ function renderAdventureScreen() {
 
   const modeTravelBtn = document.getElementById("adv-mode-travel");
   if (modeTravelBtn) {
-    modeTravelBtn.addEventListener("click", () => {
-      if (typeof window.openGoenGameTab === "function") {
-        window.openGoenGameTab("mode");
-      } else {
-        location.hash = "#game";
+    modeTravelBtn.addEventListener("click", async () => {
+      const today = gameData?.season?.today || new Date().toISOString().slice(0, 10);
+      const nextStay = gameData?.travelStay || { checkInDate: today, checkOutDate: today, hotelName: "" };
+      saveLocalModeOverride("travel", nextStay);
+      if (gameData) gameData = { ...gameData, mode: "travel", travelStay: nextStay };
+      const token = await getAuthToken();
+      if (token) {
+        try {
+          const r = await fetch("/api/member-app/game/mode", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+            body: JSON.stringify({
+              mode: "travel",
+              checkInDate: nextStay.checkInDate,
+              checkOutDate: nextStay.checkOutDate,
+              hotelName: nextStay.hotelName || "",
+            }),
+          });
+          if (r.ok) gameData = await r.json();
+        } catch {}
+      }
+      renderAdventureScreen();
+      mountAdventureMapCanvas();
+    });
+  }
+
+  const travelInlineForm = document.getElementById("adv-travel-inline-form");
+  if (travelInlineForm) {
+    travelInlineForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const checkInDate = document.getElementById("adv-stay-checkin")?.value || "";
+      const checkOutDate = document.getElementById("adv-stay-checkout")?.value || "";
+      const hotelName = document.getElementById("adv-stay-hotel")?.value?.trim() || "";
+      const fb = document.getElementById("adv-travel-feedback");
+      if (!checkInDate || !checkOutDate || checkOutDate < checkInDate) {
+        if (fb) {
+          fb.style.color = "#b91c1c";
+          fb.textContent = "チェックアウト日はチェックイン日以降を選んでください。";
+          fb.hidden = false;
+        }
+        return;
+      }
+      const nextStay = { checkInDate, checkOutDate, hotelName: hotelName || "那須エリア宿泊施設", active: true };
+      saveLocalModeOverride("travel", nextStay);
+      if (gameData) gameData = { ...gameData, mode: "travel", travelStay: nextStay };
+      const token = await getAuthToken();
+      if (token) {
+        try {
+          const r = await fetch("/api/member-app/game/mode", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+            body: JSON.stringify({ mode: "travel", checkInDate, checkOutDate, hotelName }),
+          });
+          if (r.ok) gameData = await r.json();
+        } catch {}
+      }
+      renderAdventureScreen();
+      mountAdventureMapCanvas();
+      const fbAfter = document.getElementById("adv-travel-feedback");
+      if (fbAfter) {
+        fbAfter.style.color = "#15803d";
+        fbAfter.textContent = `✅ 旅行モードを登録しました（${checkInDate}〜${checkOutDate}）`;
+        fbAfter.hidden = false;
       }
     });
   }
