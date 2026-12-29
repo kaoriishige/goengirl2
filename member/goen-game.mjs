@@ -1285,7 +1285,12 @@ function renderGameView(g) {
   }
 
   root.innerHTML = `
-    ${renderAdventureStartHero(g, dex)}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <a href="#adventure-map" style="font-size:12.5px;font-weight:900;color:#db2777;text-decoration:none;background:#fdf2f8;border:1.5px solid #fbcfe8;padding:6px 12px;border-radius:999px;">← 那須エリア冒険マップへ戻る</a>
+      <button type="button" id="game-back-to-splash" style="font-size:11.5px;font-weight:900;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;padding:6px 10px;border-radius:999px;cursor:pointer;">トップ画像へ</button>
+    </div>
+
+    ${renderTwoPointCards(g)}
 
     <div id="game-action-status" role="status" ${statusBannerMessage ? "" : "hidden"} style="margin-bottom:10px;padding:10px 12px;border-radius:10px;border:1.5px solid #a7f3d0;background:#ecfdf5;color:#065f46;font-size:12.5px;font-weight:800;">${esc(statusBannerMessage)}</div>
 
@@ -1305,6 +1310,9 @@ function renderGameView(g) {
   applySilhouettes(root);
   bindGameEvents(root);
   bindHeroExtras(root, g, dex);
+  root.querySelector("#game-back-to-splash")?.addEventListener("click", () => {
+    if (typeof window.openGoenTitleSplash === "function") window.openGoenTitleSplash();
+  });
 }
 
 function bindHeroExtras(root, g, dex) {
@@ -1565,6 +1573,19 @@ function initTitleSplash() {
   };
 
   startBtn.addEventListener("click", enterApp);
+
+  // 「← トップへ戻る」から必ず公式トップ画像へ戻れるグローバル関数
+  window.openGoenTitleSplash = () => {
+    try { sessionStorage.removeItem("goen_hunt_entered"); } catch {}
+    splash.classList.remove("is-leaving");
+    splash.hidden = false;
+  };
+  // 冒険マップの上のボタン（チェックイン・支払い5%・ガチャ・割引券・参加モード等）から該当タブを即座に開く
+  window.openGoenGameTab = (tabId) => {
+    activeTab = tabId || "dex";
+    location.hash = "#game";
+    if (cachedGame) renderGameView(cachedGame);
+  };
 }
 
 document.addEventListener("DOMContentLoaded", () => {

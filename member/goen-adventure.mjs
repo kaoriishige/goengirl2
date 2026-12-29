@@ -256,7 +256,9 @@ function buildSpotDetailHtml(spot) {
   if (!spot) return "";
   const st = getSpotStatus(spot);
   const cm = categoryMeta(spot.catId);
-  const photoUrl = spot.mainImageUrl || spot.charImg;
+  // 設置店（のんのん屋・那須ミッドシティホテル等）は店舗専用キャラクター画像を表示
+  const useCharPhoto = spot.storeType === "panel" || !spot.mainImageUrl;
+  const photoUrl = useCharPhoto ? spot.charImg : spot.mainImageUrl;
   const distKm = userCoords ? haversineKm(userCoords.lat, userCoords.lng, spot.latitude, spot.longitude) : null;
   const goenMapStoreUrl = `/goen-map/store.html?id=${encodeURIComponent(spot.storeId)}`;
   const externalGoogleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
@@ -278,10 +280,10 @@ function buildSpotDetailHtml(spot) {
         <button type="button" id="adv-detail-close" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">閉じる ×</button>
       </div>
 
-      <!-- 1. 写真 ＋ 2. 店舗名 ＋ 3. 店舗キャラクター -->
+      <!-- 1. 写真（設置店はキャラクター画像） ＋ 2. 店舗名 ＋ 3. 店舗キャラクター -->
       <div style="display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start;margin-bottom:12px;">
         <img src="${esc(photoUrl)}" alt="${esc(spot.name)}" style="width:112px;height:112px;object-fit:${
-    spot.mainImageUrl ? "cover" : "contain"
+    useCharPhoto ? "contain" : "cover"
   };border-radius:14px;background:#fdf2f8;border:1.5px solid #fbcfe8;">
         <div>
           <h3 style="margin:0 0 6px;font-size:16.5px;font-weight:900;color:#0f172a;line-height:1.35;">${esc(spot.name)}</h3>
@@ -454,46 +456,95 @@ function renderAdventureScreen() {
   const root = document.getElementById("adventure-map-root");
   if (!root) return;
 
-  const profileName =
-    memberProfile?.nickname ||
-    document.getElementById("profile-name")?.textContent?.replace(/ログインして会員証を表示/, "冒険者ゲスト") ||
-    "冒険者ゲスト";
   const level = gameData?.adventure?.progress?.level || gameData?.rank?.level || 1;
   const rankTitle = gameData?.adventure?.progress?.title || gameData?.rank?.title || "パネル探検ビギナー";
   const gamePoints = Number(gameData?.pointSystem?.gamePoints?.balance) || 0;
+  const purchasePoints = Number(gameData?.pointSystem?.purchasePoints?.balance) || 0;
   const seasonalEvent = gameData?.adventure?.seasonalEvent || { title: "那須エリア周遊シーズン", period: "" };
   const missions = gameData?.adventure?.missions || [];
   const recommended = getRecommendedSpots();
-  const modeLabel =
-    gameData?.mode === "travel" && gameData?.travelStay?.checkInDate
-      ? `🧳 旅行モード（${gameData.travelStay.checkInDate}〜${gameData.travelStay.checkOutDate}）`
-      : "🏡 地元モード（毎日）";
+  const mode = gameData?.mode || "local";
+  const travel = gameData?.travelStay || null;
 
   root.innerHTML = `
-    <!-- A. 上部ヘッダー -->
+    <!-- A. 上部ヘッダー（会員名なし・地元/旅行モード切替と説明・2ポイント残高） -->
     <div style="background:linear-gradient(135deg,#ec4899 0%,#a855f7 52%,#38bdf8 100%);border-radius:20px;padding:14px;color:#ffffff;box-shadow:0 8px 22px rgba(168,85,247,0.22);margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <img src="../assets/touch/en-musubi-logo-transparent.png" alt="縁musubi" style="height:28px;width:auto;background:rgba(255,255,255,0.92);border-radius:8px;padding:2px 6px;">
-          <span style="font-size:11px;font-weight:900;background:rgba(255,255,255,0.22);padding:3px 9px;border-radius:999px;">${esc(modeLabel)}</span>
-        </div>
-        <a href="#home" style="font-size:11.5px;font-weight:900;color:#ffffff;background:rgba(15,23,42,0.26);padding:5px 10px;border-radius:999px;text-decoration:none;">← トップへ戻る</a>
+        <img src="../assets/touch/en-musubi-logo-transparent.png" alt="縁musubi" style="height:28px;width:auto;background:rgba(255,255,255,0.94);border-radius:8px;padding:2px 6px;">
+        <button type="button" id="adv-back-to-top" style="font-size:11.5px;font-weight:900;color:#ffffff;background:rgba(15,23,42,0.3);border:1px solid rgba(255,255,255,0.4);padding:5px 11px;border-radius:999px;cursor:pointer;">← トップへ戻る</button>
       </div>
       <h1 style="margin:0;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:0.02em;">🗺️ 那須エリア冒険マップ</h1>
       <p style="margin:4px 0 10px;font-size:12.5px;font-weight:700;opacity:0.96;">紬しおりと一緒に、那須の新しい魅力を発見しよう！</p>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,0.94);color:#0f172a;border-radius:14px;padding:9px 10px;">
-        <div>
-          <div style="font-size:10px;color:#64748b;font-weight:800;">会員名</div>
-          <div style="font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(profileName)}</div>
+
+      <!-- 地元モード・旅行モード選択ボタンと説明（会員名欄の代わり） -->
+      <div style="background:rgba(255,255,255,0.96);color:#0f172a;border-radius:14px;padding:10px;margin-bottom:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+          <button type="button" id="adv-mode-local" style="padding:8px 6px;border-radius:10px;border:2px solid ${
+            mode === "local" ? "#0284c7" : "#cbd5e1"
+          };background:${mode === "local" ? "#e0f2fe" : "#ffffff"};color:${
+            mode === "local" ? "#0369a1" : "#475569"
+          };font-size:12px;font-weight:900;cursor:pointer;">🏡 地元モード${mode === "local" ? "（選択中）" : ""}</button>
+          <button type="button" id="adv-mode-travel" style="padding:8px 6px;border-radius:10px;border:2px solid ${
+            mode === "travel" ? "#ec4899" : "#cbd5e1"
+          };background:${mode === "travel" ? "#fdf2f8" : "#ffffff"};color:${
+            mode === "travel" ? "#be185d" : "#475569"
+          };font-size:12px;font-weight:900;cursor:pointer;">🧳 旅行モード${mode === "travel" ? "（選択中）" : ""}</button>
         </div>
+        <p style="margin:0;font-size:11px;color:#475569;line-height:1.5;">
+          ${
+            mode === "travel"
+              ? travel?.checkInDate
+                ? `🧳 <strong>旅行モード</strong>：宿泊期間（${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}・${esc(travel.hotelName || "宿泊施設")}）に合わせてポイント獲得＆冒険プランを提案します。<a href="#game" data-adv-go-tab="mode" style="color:#be185d;font-weight:900;">日程を変更</a>`
+                : `🧳 <strong>旅行モード</strong>：チェックイン日〜チェックアウト日を登録して、滞在中の冒険を楽しめます。<a href="#game" data-adv-go-tab="mode" style="color:#be185d;font-weight:900;">宿泊日程を登録する →</a>`
+              : `🏡 <strong>地元モード</strong>：那須エリア在住・近隣向け。毎日パネルチェックイン（100P）やレシート登録（5%）でコツコツ貯められます。`
+          }
+        </p>
+      </div>
+
+      <!-- 現在のレベル・ゲームポイント・購入ポイント -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,0.95);color:#0f172a;border-radius:14px;padding:8px 10px;text-align:center;">
         <div>
           <div style="font-size:10px;color:#64748b;font-weight:800;">現在のレベル</div>
-          <div style="font-size:12.5px;font-weight:900;color:#7e22ce;">Lv.${esc(level)} <span style="font-size:10px;">${esc(rankTitle)}</span></div>
+          <div style="font-size:13px;font-weight:900;color:#7e22ce;">Lv.${esc(level)}</div>
+          <div style="font-size:9.5px;color:#64748b;font-weight:700;">${esc(rankTitle)}</div>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:10px;color:#64748b;font-weight:800;">ゲームポイント</div>
+        <div>
+          <div style="font-size:10px;color:#be185d;font-weight:800;">🎮 ゲームP</div>
           <div style="font-size:15px;font-weight:900;color:#db2777;">${esc(gamePoints.toLocaleString())} P</div>
+          <div style="font-size:9px;color:#64748b;">カード・ガチャ用</div>
         </div>
+        <div>
+          <div style="font-size:10px;color:#b45309;font-weight:800;">🛒 購入P</div>
+          <div style="font-size:15px;font-weight:900;color:#d97706;">${esc(purchasePoints.toLocaleString())} P</div>
+          <div style="font-size:9px;color:#64748b;">商品割引券用</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- マップの上：ポイント取得（チェックイン・支払い5%レシート）・ガチャ・割引券・キャラ図鑑 -->
+    <div class="panel" style="padding:11px;margin-bottom:12px;border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
+      <div style="font-size:12.5px;font-weight:900;color:#92400e;margin-bottom:8px;">🪙 ポイントを貯める・使う（マップの上からすぐ操作）</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:7px;">
+        <a href="#game" data-adv-go-tab="dex" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(219,39,119,0.22);">
+          <strong style="font-size:13px;">📍 チェックイン</strong>
+          <span style="font-size:10px;opacity:0.95;">設置店1日1回 100ゲームP</span>
+        </a>
+        <a href="#game" data-adv-go-tab="receipt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(234,88,12,0.22);">
+          <strong style="font-size:13px;">🧾 支払い5%ポイント</strong>
+          <span style="font-size:10px;opacity:0.95;">レシート撮影で購入P獲得</span>
+        </a>
+        <a href="#game" data-adv-go-tab="gacha" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(99,102,241,0.22);">
+          <strong style="font-size:13px;">🎰 協賛品ガチャ</strong>
+          <span style="font-size:10px;opacity:0.95;">ゲームP 200Pで抽選</span>
+        </a>
+        <a href="#game" data-adv-go-tab="vouchers" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(5,150,105,0.22);">
+          <strong style="font-size:13px;">🎟️ 商品割引券</strong>
+          <span style="font-size:10px;opacity:0.95;">購入Pで店舗割引券と交換</span>
+        </a>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+        <a href="#game" data-adv-go-tab="dex" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;border-radius:10px;background:#fdf2f8;border:1.5px solid #fbcfe8;color:#9d174d;font-size:12px;font-weight:900;text-decoration:none;">👧 キャラ図鑑を見る</a>
+        <a href="#game" data-adv-go-tab="ranking" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;border-radius:10px;background:#fef3c7;border:1.5px solid #fde68a;color:#92400e;font-size:12px;font-weight:900;text-decoration:none;">👑 ランキングを見る</a>
       </div>
     </div>
 
@@ -585,11 +636,13 @@ function renderAdventureScreen() {
         ${recommended
           .map(({ spot, distKm }) => {
             const st = getSpotStatus(spot);
-            const photo = spot.mainImageUrl || spot.charImg;
+            // 設置店（のんのん屋・那須ミッドシティホテル等）は必ず店舗キャラクター画像を表示
+            const useCharImg = spot.storeType === "panel" || !spot.mainImageUrl;
+            const photo = useCharImg ? spot.charImg : spot.mainImageUrl;
             return `
             <article style="display:grid;grid-template-columns:82px 1fr;gap:10px;align-items:center;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
               <img src="${esc(photo)}" alt="${esc(spot.name)}" style="width:82px;height:82px;object-fit:${
-              spot.mainImageUrl ? "cover" : "contain"
+              useCharImg ? "contain" : "cover"
             };border-radius:10px;background:#fdf2f8;border:1px solid #fbcfe8;">
               <div>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:3px;">
@@ -614,6 +667,59 @@ function renderAdventureScreen() {
   `;
 
   // イベント接続
+  const backBtn = document.getElementById("adv-back-to-top");
+  if (backBtn) {
+    backBtn.addEventListener("click", () => {
+      if (typeof window.openGoenTitleSplash === "function") {
+        window.openGoenTitleSplash();
+      } else {
+        location.hash = "#home";
+      }
+    });
+  }
+
+  const modeLocalBtn = document.getElementById("adv-mode-local");
+  if (modeLocalBtn) {
+    modeLocalBtn.addEventListener("click", async () => {
+      const token = await getAuthToken();
+      if (token) {
+        try {
+          const r = await fetch("/api/member-app/game/mode", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+            body: JSON.stringify({ mode: "local" }),
+          });
+          if (r.ok) gameData = await r.json();
+        } catch {}
+      } else if (gameData) {
+        gameData = { ...gameData, mode: "local" };
+      }
+      renderAdventureScreen();
+      mountAdventureMapCanvas();
+    });
+  }
+
+  const modeTravelBtn = document.getElementById("adv-mode-travel");
+  if (modeTravelBtn) {
+    modeTravelBtn.addEventListener("click", () => {
+      if (typeof window.openGoenGameTab === "function") {
+        window.openGoenGameTab("mode");
+      } else {
+        location.hash = "#game";
+      }
+    });
+  }
+
+  root.querySelectorAll("[data-adv-go-tab]").forEach((link) => {
+    link.addEventListener("click", (e) => {
+      const tab = link.getAttribute("data-adv-go-tab");
+      if (tab && typeof window.openGoenGameTab === "function") {
+        e.preventDefault();
+        window.openGoenGameTab(tab);
+      }
+    });
+  });
+
   root.querySelectorAll("[data-adv-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeCategory = btn.getAttribute("data-adv-cat") || "all";

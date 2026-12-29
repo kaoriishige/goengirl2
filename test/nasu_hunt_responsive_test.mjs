@@ -216,6 +216,9 @@ try {
   const advCheck = await evaluate(`({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
+    noGuestName: !document.body.innerText.includes("冒険者ゲスト"),
+    hasModeButtons: Boolean(document.querySelector("#adv-mode-local")) && Boolean(document.querySelector("#adv-mode-travel")),
+    hasPointActions: document.body.innerText.includes("支払い5%ポイント") && document.body.innerText.includes("チェックイン") && document.body.innerText.includes("協賛品ガチャ"),
     hasShioriGuide: document.body.innerText.includes("いよいよ那須の冒険が始まります"),
     hasMissions: document.body.innerText.includes("今日のミッション"),
     hasRecommended: document.body.innerText.includes("おすすめスポット"),
@@ -223,12 +226,20 @@ try {
     navCount: document.querySelectorAll(".app-bottom a").length
   })`);
   assert.ok(advCheck.scrollWidth <= advCheck.innerWidth, `第2画面で横スクロール発生: ${advCheck.scrollWidth} > ${advCheck.innerWidth}`);
+  assert.equal(advCheck.noGuestName, true, "会員名（冒険者ゲスト）が非表示であること");
+  assert.equal(advCheck.hasModeButtons, true, "地元/旅行モード選択ボタンがあること");
+  assert.equal(advCheck.hasPointActions, true, "マップの上にチェックイン・支払い5%・ガチャがあること");
   assert.equal(advCheck.hasShioriGuide, true);
   assert.equal(advCheck.hasMissions, true);
   assert.equal(advCheck.hasRecommended, true);
   assert.equal(advCheck.navFixed, true);
   assert.equal(advCheck.navCount, 5);
-  console.log("✅ PASS [トップ画像→アプリ本編遷移]: 冒険マップ・紬しおり案内・今日のミッション・おすすめスポット・固定ナビ OK");
+  console.log("✅ PASS [トップ画像→冒険マップ]: モード切替・マップ上アクション・紬しおり案内・ミッション・おすすめ OK");
+
+  // 「← トップへ戻る」を押すと公式トップ画像へ戻ることを確認
+  await evaluate(`document.querySelector("#adv-back-to-top").click()`);
+  await waitFor(`!document.querySelector("#hunt-title-splash").hidden`);
+  console.log("✅ PASS [トップへ戻る]: 公式トップ画像へ正常復帰 OK");
 
   assert.equal(jsErrors.length, 0, "JSエラー発生: " + jsErrors.join("; "));
   console.log("🎉 360px / 390px / 430px 全レスポンシブ＆実ブラウザ操作検証 PASS（JSエラー0件）！");
