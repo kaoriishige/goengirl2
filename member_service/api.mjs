@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
+import {getCurrentSeason,publicGameState,getGameStatus,setGameMode,recordPanelEncounter,submitReceipt,claimMission,claimRaidMilestone,spinGacha,exchangePrize} from "./game.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
@@ -11,8 +12,15 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
   try{
    const url=new URL(request.url),path=url.pathname.replace(/^.*member-app/,"")||"/",method=request.method;
    if(path==="/config"&&method==="GET")return json(config());
+   if(path==="/game/public"&&method==="GET"){
+    const now=clock(),season=getCurrentSeason(now,"nasu");
+    const raidState=(await repo.get(`game/raid/${season.seasonId}`))||{};
+    return json(publicGameState({},raidState,now));
+   }
    if(!["GET","POST","DELETE"].includes(method))return json({error:"Method not allowed"},405);
-   const raw=method==="GET"?"":await request.text();if(Buffer.byteLength(raw)>20000)fail("送信内容が大きすぎます。",413);
+   const raw=method==="GET"?"":await request.text();
+   const maxBytes=path==="/game/receipt"?1500000:20000;
+   if(Buffer.byteLength(raw)>maxBytes)fail("送信内容が大きすぎます。",413);
    if(path==="/webhook"&&method==="POST"){
     if(!stripe||!env.STRIPE_WEBHOOK_SECRET)fail("決済接続は準備中です。",503);
     let event;try{event=stripe.webhooks.constructEvent(raw,request.headers.get("stripe-signature"),env.STRIPE_WEBHOOK_SECRET);}catch{fail("Invalid webhook signature",400);}
@@ -122,6 +130,14 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return {...publicState(state,now,uid),uid,config:config()};
     }));
    }
+   if(path==="/game/status"&&method==="GET")return json(await getGameStatus(repo,uid,now));
+   if(path==="/game/mode"&&method==="POST")return json(await setGameMode(repo,uid,input,now));
+   if((path==="/game/panel-encounter"||path==="/game/discover")&&method==="POST")return json(await recordPanelEncounter(repo,uid,input,now));
+   if(path==="/game/receipt"&&method==="POST")return json(await submitReceipt(repo,uid,input,now,{ocrVerified:false}));
+   if(path==="/game/mission/claim"&&method==="POST")return json(await claimMission(repo,uid,input,now));
+   if(path==="/game/raid/claim"&&method==="POST")return json(await claimRaidMilestone(repo,uid,input,now));
+   if(path==="/game/gacha"&&method==="POST")return json(await spinGacha(repo,uid,now,{externalPoints:Number(input.externalPoints)||0}));
+   if(path==="/game/exchange"&&method==="POST")return json(await exchangePrize(repo,uid,input,now,{externalPoints:Number(input.externalPoints)||0}));
    if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
    if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
    if(path==="/talk"&&method==="POST"){
