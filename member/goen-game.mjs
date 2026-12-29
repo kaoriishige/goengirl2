@@ -635,6 +635,35 @@ function bindModeEvents(root, prefix = "game") {
   }
 }
 
+function showCelebrateEffect({ badge = "✨", title = "", message = "", sub = "", autoCloseMs = 0, onClose = null } = {}) {
+  const existing = document.getElementById("hunt-celebrate-overlay");
+  if (existing) existing.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "hunt-celebrate-overlay";
+  overlay.className = "hunt-celebrate-overlay";
+  overlay.innerHTML = `
+    <div class="hunt-celebrate-card" role="dialog" aria-modal="true">
+      <div style="font-size:32px;line-height:1;margin-bottom:6px;">${esc(badge)}</div>
+      <h3 style="margin:0 0 8px;font-size:18px;font-weight:900;color:#be185d;">${esc(title)}</h3>
+      <img src="../assets/tsumugi-shiori.png" alt="紬しおり" style="width:110px;height:142px;object-fit:contain;display:block;margin:0 auto 8px;">
+      <p style="margin:0 0 6px;font-size:13.5px;font-weight:800;color:#0f172a;line-height:1.55;">${esc(message)}</p>
+      ${sub ? `<p style="margin:0 0 12px;font-size:12px;font-weight:700;color:#7e22ce;">${esc(sub)}</p>` : ""}
+      <button type="button" id="hunt-celebrate-close" style="width:100%;padding:11px;border-radius:999px;border:none;background:linear-gradient(135deg,#ec4899,#f59e0b);color:#fff;font-size:14px;font-weight:900;cursor:pointer;">つぎへ進む →</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const close = () => {
+    if (!overlay.isConnected) return;
+    overlay.remove();
+    if (typeof onClose === "function") onClose();
+  };
+  overlay.querySelector("#hunt-celebrate-close")?.addEventListener("click", close);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+  if (autoCloseMs > 0) setTimeout(close, autoCloseMs);
+}
+
 function renderAdventureStartHero(g, dex) {
   const s = g.season || {};
   const rank = g.rank || { level: 1, badge: "🌱", title: "パネル探検ビギナー", remainingToNext: 1, progressPercent: 0 };
@@ -643,11 +672,6 @@ function renderAdventureStartHero(g, dex) {
   const gameBal = Number(g?.pointSystem?.gamePoints?.balance) || 0;
   const profileName =
     document.getElementById("profile-name")?.textContent?.replace(/ログインして会員証を表示/, "冒険者ゲスト") || "冒険者ゲスト";
-  const topMission = (g.adventure?.missions || g.missions || [])[0] || {
-    title: "那須エリアの登録スポットを1か所訪問しよう！",
-    conditionText: "パネル設置店または紹介店を訪問",
-    rewardGamePoints: 100,
-  };
   const visitedIds = new Set(g.adventure?.visitedStoreIds || []);
   const recSpot =
     liveAllNasuSpots.find((sp) => !visitedIds.has(sp.storeId)) ||
@@ -665,172 +689,175 @@ function renderAdventureStartHero(g, dex) {
   const travel = g.travelStay;
   const phaseLabel =
     travel?.phase === "before" ? "旅行前プラン準備中" : travel?.phase === "during" ? "旅行中・冒険本番！" : travel?.phase === "after" ? "旅行後の思い出記録" : "";
+  const recRewardText = recSpot?.storeType === "panel" ? "ゲームP 100P ＋ 店舗キャラ図鑑解放" : "ゲームP 50P（初回QR）";
 
   return `
-    <div style="position:relative;overflow:hidden;border-radius:22px;padding:14px 12px;margin-bottom:12px;background:linear-gradient(170deg,#0284c7 0%,#38bdf8 22%,#bae6fd 45%,#fef3c7 72%,#fce7f3 100%);border:2.5px solid #f59e0b;box-shadow:0 12px 28px rgba(219,39,119,0.22);">
-      <!-- ① ヘッダー（お知らせ ＋ 会員プロフィール・レベル進捗） -->
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">
-        <button type="button" data-hunt-notice="1" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,0.95);border:2px solid #f59e0b;color:#92400e;font-size:10px;font-weight:900;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.12);flex-shrink:0;">
-          <span style="font-size:18px;line-height:1;">🔔</span>
-          <span>お知らせ</span>
-        </button>
+    <div class="hunt-shell">
+      <!-- 那須の自然・青空・山並み・桜背景SVG -->
+      <svg class="hunt-scenery-svg" viewBox="0 0 400 310" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="#ffffff" opacity="0.72">
+          <circle cx="58" cy="48" r="24"/><circle cx="84" cy="42" r="30"/><circle cx="112" cy="50" r="20"/>
+          <circle cx="290" cy="64" r="20"/><circle cx="316" cy="56" r="26"/><circle cx="342" cy="66" r="18"/>
+        </g>
+        <path d="M0,210 Q70,138 148,176 T295,152 T400,178 L400,310 L0,310 Z" fill="#60a5fa" opacity="0.32"/>
+        <path d="M0,234 Q95,172 195,212 T400,192 L400,310 L0,310 Z" fill="#34d399" opacity="0.46"/>
+        <path d="M0,262 Q130,224 250,256 T400,242 L400,310 L0,310 Z" fill="#86efac" opacity="0.58"/>
+        <g fill="#f9a8d4" opacity="0.82">
+          <ellipse cx="42" cy="120" rx="5" ry="3" transform="rotate(28 42 120)"/>
+          <ellipse cx="182" cy="96" rx="4.5" ry="2.5" transform="rotate(-22 182 96)"/>
+          <ellipse cx="356" cy="138" rx="5" ry="3" transform="rotate(35 356 138)"/>
+          <ellipse cx="228" cy="168" rx="4" ry="2.2" transform="rotate(-18 228 168)"/>
+        </g>
+      </svg>
 
-        <div style="flex:1;display:grid;gap:6px;">
-          <a href="#profile" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.95);border:2px solid #fde68a;border-radius:999px;padding:5px 10px;text-decoration:none;color:#0f172a;box-shadow:0 3px 10px rgba(0,0,0,0.1);">
-            <img src="../assets/tsumugi-shiori.png" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top center;border:1.5px solid #ec4899;background:#fdf2f8;">
-            <div style="flex:1;min-width:0;">
-              <div style="font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(profileName)}</div>
-              <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
-                <span style="font-size:10.5px;font-weight:900;color:#be185d;">Lv.${esc(rank.level || 1)}</span>
-                <div style="flex:1;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
-                  <div style="width:${esc(rank.progressPercent || 0)}%;height:100%;background:linear-gradient(90deg,#ec4899,#f59e0b);"></div>
+      <div class="hunt-content">
+        <!-- ① ヘッダー（お知らせ ＋ プロフィール＆進捗） -->
+        <div class="hunt-top-bar">
+          <button type="button" class="hunt-notice-btn" data-hunt-notice="1">
+            <span class="hunt-notice-dot">!</span>
+            <span style="font-size:18px;line-height:1;">🔔</span>
+            <span>お知らせ</span>
+          </button>
+
+          <div class="hunt-status-col">
+            <a href="#profile" class="hunt-profile-pill">
+              <img class="hunt-profile-avatar" src="../assets/tsumugi-shiori.png" alt="">
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(profileName)}</div>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+                  <span style="font-size:10.5px;font-weight:900;color:#be185d;">Lv.${esc(rank.level || 1)}</span>
+                  <div style="flex:1;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+                    <div style="width:${esc(rank.progressPercent || 0)}%;height:100%;background:linear-gradient(90deg,#ec4899,#f59e0b);"></div>
+                  </div>
+                  <span style="font-size:9.5px;font-weight:800;color:#64748b;">${
+                    rank.nextLevelTarget ? `あと${esc(rank.remainingToNext)}店` : "MAX"
+                  }</span>
                 </div>
-                <span style="font-size:9.5px;font-weight:800;color:#64748b;">${
-                  rank.nextLevelTarget ? `あと${esc(rank.remainingToNext)}店` : "MAX"
-                }</span>
+              </div>
+            </a>
+
+            <!-- D. 冒険の進み具合（実DB連動） -->
+            <div class="hunt-stats-strip">
+              <div>
+                <span class="hunt-stat-label">📍 訪問</span>
+                <strong class="hunt-stat-val" style="color:#0f172a;">${esc(collected)}/${esc(totalSpots)}</strong>
+              </div>
+              <div>
+                <span class="hunt-stat-label">🎴 カード</span>
+                <strong class="hunt-stat-val" style="color:#0369a1;">${esc(collected)}/${esc(dex.length)}</strong>
+              </div>
+              <div>
+                <span class="hunt-stat-label">🎮 ゲームP</span>
+                <strong class="hunt-stat-val" style="color:#db2777;">${esc(gameBal.toLocaleString())}P</strong>
               </div>
             </div>
-          </a>
-
-          <!-- ③ 会員の冒険状況（実DBデータ連動） -->
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:rgba(255,255,255,0.92);border:1.5px solid #fde68a;border-radius:12px;padding:6px 8px;text-align:center;font-size:10.5px;">
-            <div>
-              <div style="color:#64748b;font-weight:800;font-size:9.5px;">📍 訪問スポット</div>
-              <strong style="font-size:13px;color:#0f172a;">${esc(collected)} / ${esc(totalSpots)}</strong>
-            </div>
-            <div>
-              <div style="color:#64748b;font-weight:800;font-size:9.5px;">🎴 集めたカード</div>
-              <strong style="font-size:13px;color:#0369a1;">${esc(collected)} / ${esc(dex.length)}</strong>
-            </div>
-            <div>
-              <div style="color:#64748b;font-weight:800;font-size:9.5px;">🎮 ゲームP</div>
-              <strong style="font-size:13px;color:#db2777;">${esc(gameBal.toLocaleString())}P</strong>
-            </div>
           </div>
         </div>
-      </div>
 
-      <!-- ② メインビジュアル（那須ご縁ハント ＋ 紬しおり正規画像 ＋ 冒険をはじめる！） -->
-      <div style="display:grid;grid-template-columns:1fr 122px;gap:6px;align-items:end;margin-bottom:10px;">
-        <div style="text-align:center;">
-          <div style="display:inline-block;background:linear-gradient(90deg,#d97706,#f59e0b,#d97706);color:#ffffff;font-size:10.5px;font-weight:900;padding:3px 12px;border-radius:999px;border:1.5px solid #fef3c7;box-shadow:0 2px 6px rgba(0,0,0,0.16);margin-bottom:4px;">
-            🧭 那須に眠るご縁を探せ！
+        <!-- A. 冒険の世界（那須ご縁ハント ＋ 紬しおり正規画像） -->
+        <div class="hunt-hero-stage">
+          <div class="hunt-title-col">
+            <div class="hunt-ribbon-top">🧭 那須に隠されたご縁を探せ！</div>
+            <h1 class="hunt-main-title">那須<br>ご縁ハント</h1>
+            <div class="hunt-sub-ribbon">10万人で挑むリアル冒険ゲーム！</div>
+            <p class="hunt-shiori-speech">「さあ、一緒に那須の冒険へ出発しましょう！」</p>
           </div>
-          <h2 style="margin:0;font-size:26px;font-weight:900;color:#9d174d;line-height:1.15;text-shadow:0 2px 0 #ffffff,0 0 12px rgba(255,255,255,0.95);letter-spacing:0.02em;">
-            那須<br>ご縁ハント
-          </h2>
-          <div style="display:inline-block;margin-top:5px;background:#be185d;color:#ffffff;font-size:10.5px;font-weight:900;padding:3px 10px;border-radius:6px;box-shadow:0 2px 6px rgba(190,24,93,0.3);">
-            10万人で挑むリアル冒険ゲーム！
+          <div class="hunt-shiori-wrap">
+            <img class="hunt-shiori-img" src="../assets/tsumugi-shiori.png" alt="縁musubi専属秘書 紬しおり">
           </div>
-          <p style="margin:6px 0 0;font-size:11px;font-weight:800;color:#1e293b;line-height:1.45;background:rgba(255,255,255,0.78);border-radius:10px;padding:5px 7px;">
-            さあ、しおりと一緒に那須のご縁を見つける冒険に出発しましょう！
-          </p>
-        </div>
-        <div style="text-align:center;">
-          <img src="../assets/tsumugi-shiori.png" alt="縁musubi専属秘書 紬しおり" style="width:120px;height:164px;object-fit:contain;object-position:bottom center;display:block;margin:0 auto;filter:drop-shadow(0 6px 12px rgba(15,23,42,0.25));">
-        </div>
-      </div>
-
-      <a href="#adventure-map" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:12px 16px;border-radius:999px;background:linear-gradient(135deg,#e11d48 0%,#ec4899 50%,#be185d 100%);border:3px solid #fcd34d;color:#ffffff;text-decoration:none;box-shadow:0 8px 20px rgba(190,24,93,0.38);margin-bottom:12px;">
-        <span style="font-size:17px;font-weight:900;letter-spacing:0.05em;">🧭 冒険をはじめる！</span>
-        <span style="font-size:10.5px;font-weight:800;opacity:0.95;">タップして那須エリア冒険マップへ</span>
-      </a>
-
-      <!-- ④ 今日のミッション ＆ ⑤ 次のおすすめスポット（実DB連動2列カード） -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
-        <a href="#adventure-map" style="display:flex;flex-direction:column;justify-content:space-between;background:rgba(255,255,255,0.95);border:1.5px solid #86efac;border-radius:14px;padding:9px;text-decoration:none;color:#0f172a;box-shadow:0 3px 10px rgba(0,0,0,0.06);">
-          <div>
-            <span style="display:inline-block;font-size:10px;font-weight:900;background:#15803d;color:#fff;padding:2px 8px;border-radius:999px;margin-bottom:5px;">🚩 今日のミッション</span>
-            <strong style="display:block;font-size:12px;line-height:1.35;margin-bottom:4px;">${esc(topMission.title)}</strong>
-            <p style="margin:0;font-size:10.5px;color:#475569;line-height:1.4;">${esc(topMission.conditionText || topMission.description || "")}</p>
-          </div>
-          <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#db2777;">
-            <span>報酬 ${esc(topMission.rewardGamePoints || 100)}P</span>
-            <span>挑戦 →</span>
-          </div>
-        </a>
-
-        <a href="${recSpot ? `/goen-map/store.html?id=${encodeURIComponent(recSpot.storeId)}` : "#adventure-map"}" style="display:flex;flex-direction:column;justify-content:space-between;background:rgba(255,255,255,0.95);border:1.5px solid #93c5fd;border-radius:14px;padding:9px;text-decoration:none;color:#0f172a;box-shadow:0 3px 10px rgba(0,0,0,0.06);">
-          <div>
-            <span style="display:inline-block;font-size:10px;font-weight:900;background:#0284c7;color:#fff;padding:2px 8px;border-radius:999px;margin-bottom:5px;">🌟 おすすめスポット</span>
-            ${
-              recSpot
-                ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                    <img src="${esc(recSpot.mainImageUrl || resolveInstalledStoreCharImg(recSpot.storeId))}" alt="${esc(recSpot.name)}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;background:#fdf2f8;flex-shrink:0;">
-                    <div style="min-width:0;">
-                      <span style="font-size:9px;font-weight:900;background:${recSpot.storeType === "panel" ? "#fce7f3" : "#e0f2fe"};color:${recSpot.storeType === "panel" ? "#be185d" : "#0369a1"};padding:1px 5px;border-radius:999px;">${recSpot.storeType === "panel" ? "設置店" : "紹介店"}</span>
-                      <strong style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(recSpot.name)}</strong>
-                    </div>
-                  </div>
-                  <p style="margin:0;font-size:10px;color:#475569;line-height:1.35;">${esc((recSpot.description || recSpot.address || "").slice(0, 30))}</p>`
-                : `<p style="margin:0;font-size:11px;color:#475569;">冒険マップで実在スポットを探そう！</p>`
-            }
-          </div>
-          <div style="margin-top:6px;text-align:right;font-size:11px;font-weight:900;color:#0284c7;">詳細・マップ →</div>
-        </a>
-      </div>
-
-      <!-- ⑥ ゲームメニュー（金縁丸ボタン5種） -->
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px;">
-        <a href="#adventure-map" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#0f172a;">
-          <span style="width:48px;height:48px;border-radius:50%;background:#ffffff;border:2.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,0.12);">🗺️</span>
-          <span style="font-size:10px;font-weight:900;">マップ</span>
-        </a>
-        <a href="#game" data-open-game-tab="dex" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#0f172a;">
-          <span style="width:48px;height:48px;border-radius:50%;background:#ffffff;border:2.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,0.12);">📜</span>
-          <span style="font-size:10px;font-weight:900;">ミッション</span>
-        </a>
-        <a href="#cards" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#0f172a;">
-          <span style="width:48px;height:48px;border-radius:50%;background:#ffffff;border:2.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,0.12);">🎴</span>
-          <span style="font-size:10px;font-weight:900;">カード</span>
-        </a>
-        <a href="#game" data-open-game-tab="gacha" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#0f172a;">
-          <span style="width:48px;height:48px;border-radius:50%;background:#ffffff;border:2.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,0.12);">🎁</span>
-          <span style="font-size:10px;font-weight:900;">プレゼント</span>
-        </a>
-        <a href="#game" data-open-game-tab="ranking" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#0f172a;">
-          <span style="width:48px;height:48px;border-radius:50%;background:#ffffff;border:2.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,0.12);">👑</span>
-          <span style="font-size:10px;font-weight:900;">ランキング</span>
-        </a>
-      </div>
-
-      <!-- ⑦ 季節イベント ＆ ⑧ 全国参加型イベント（みんなで解き明かそう！） -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <div style="background:rgba(255,255,255,0.95);border:1.5px solid #fbcfe8;border-radius:14px;padding:9px;">
-          <span style="display:inline-block;font-size:10px;font-weight:900;background:#ec4899;color:#fff;padding:2px 8px;border-radius:999px;margin-bottom:5px;">🌸 季節イベント開催中</span>
-          <div style="display:flex;justify-content:space-around;font-size:17px;margin:4px 0;">
-            <span style="opacity:${s.key === "spring" ? "1" : "0.45"};">🌸</span>
-            <span style="opacity:${s.key === "summer" ? "1" : "0.45"};">🌻</span>
-            <span style="opacity:${s.key === "autumn" ? "1" : "0.45"};">🍁</span>
-            <span style="opacity:${s.key === "winter" ? "1" : "0.45"};">❄️</span>
-          </div>
-          <strong style="display:block;font-size:11px;color:#9d174d;">${esc(s.label || "")}（${esc(s.periodText || "")}）</strong>
-          <p style="margin:2px 0 0;font-size:10px;color:#475569;line-height:1.35;">季節限定ミッションや限定イベントに挑戦！</p>
         </div>
 
-        <div style="background:linear-gradient(155deg,#eef2ff 0%,#ffffff 100%);border:1.5px solid #a5b4fc;border-radius:14px;padding:9px;">
-          <span style="display:inline-block;font-size:10px;font-weight:900;background:#4f46e5;color:#fff;padding:2px 8px;border-radius:999px;margin-bottom:5px;">💎 みんなで解き明かそう！</span>
-          <strong style="display:block;font-size:11px;color:#312e81;margin-bottom:4px;">${esc(national.stageTitle)}</strong>
-          <div style="height:8px;background:#e0e7ff;border-radius:999px;overflow:hidden;margin-bottom:4px;">
-            <div style="width:${esc(national.percent)}%;height:100%;background:linear-gradient(90deg,#6366f1,#ec4899);"></div>
-          </div>
-          <div style="font-size:10px;font-weight:800;color:#4338ca;">進行 ${esc(national.percent)}%（${esc(national.totalActions)} / ${esc(national.target)}）</div>
-          <div style="font-size:9.5px;color:#475569;">次の目標まであと ${esc(national.remaining.toLocaleString())}件</div>
-        </div>
-      </div>
+        <!-- B. 画面で最も目立つ唯一のメインボタン -->
+        <a href="#adventure-map" class="hunt-cta-start" data-hunt-start-btn="1">
+          <span class="hunt-cta-start-main">🧭 冒険をはじめる！</span>
+          <span class="hunt-cta-start-sub">タップして那須エリア冒険マップへ出発</span>
+        </a>
 
-      <!-- 旅行モードバー（タップで宿泊予定登録へ） ＆ SNS共有ボタン -->
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,0.94);border:1.5px solid #fde68a;border-radius:14px;padding:9px 10px;">
-        <div style="font-size:11px;color:#334155;flex:1;min-width:150px;">
+        <!-- C. 今日の冒険（今日やることを1つ、迷わず大きく提示） -->
+        <div class="hunt-today-card">
+          <div class="hunt-today-head">
+            <span class="hunt-today-badge">✨ 今日の冒険</span>
+            <span style="font-size:11px;font-weight:900;color:#be185d;">まず1店舗へ行ってみよう！</span>
+          </div>
           ${
-            g.mode === "travel" && travel?.checkInDate
-              ? `<strong style="color:#be185d;">🧳 旅行モード（${esc(phaseLabel)}）</strong><br>${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}（${esc(travel.stayDays || 1)}日間・${esc(travel.hotelName)}）`
-              : `<strong style="color:#0369a1;">🧳 旅行モード / 🏡 地元モード</strong><br>宿泊予定を登録して、冒険プランを立てよう！`
+            recSpot
+              ? `<div class="hunt-today-body">
+                  <img class="hunt-today-thumb" src="${esc(recSpot.mainImageUrl || resolveInstalledStoreCharImg(recSpot.storeId))}" alt="${esc(recSpot.name)}">
+                  <div style="min-width:0;">
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:3px;">
+                      <span style="font-size:10px;font-weight:900;background:${recSpot.storeType === "panel" ? "#fce7f3" : "#e0f2fe"};color:${recSpot.storeType === "panel" ? "#be185d" : "#0369a1"};padding:2px 7px;border-radius:999px;">${recSpot.storeType === "panel" ? "パネル設置店" : "紹介店"}</span>
+                      <span style="font-size:10px;font-weight:800;color:#0369a1;">那須エリア登録店舗</span>
+                    </div>
+                    <strong style="display:block;font-size:15px;color:#0f172a;line-height:1.3;margin-bottom:3px;">${esc(recSpot.name)}</strong>
+                    <div style="font-size:11.5px;font-weight:800;color:#db2777;">🎁 ${esc(recRewardText)}</div>
+                  </div>
+                </div>
+                <a href="/goen-map/store.html?id=${encodeURIComponent(recSpot.storeId)}" class="hunt-today-go">🧭 ここへ行く（詳細・経路・チェックイン）</a>`
+              : `<p style="margin:0 0 8px;font-size:12.5px;color:#475569;">冒険マップから那須エリアの登録店舗を選んで出発しよう！</p>
+                 <a href="#adventure-map" class="hunt-today-go">🧭 冒険マップを開く</a>`
           }
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <a href="#game" data-open-game-tab="mode" style="padding:7px 11px;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:11px;font-weight:900;text-decoration:none;white-space:nowrap;">宿泊予定を登録する</a>
-          <button type="button" data-hunt-share="1" style="padding:7px 10px;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#8b5cf6);color:#fff;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;">📤 共有</button>
+
+        <!-- E. その他の機能（5大ゲームメニュー） -->
+        <div class="hunt-menu-row">
+          <a href="#adventure-map" class="hunt-menu-item">
+            <span class="hunt-menu-circle">🗺️</span>
+            <span class="hunt-menu-label">マップ</span>
+          </a>
+          <a href="#game" data-open-game-tab="dex" class="hunt-menu-item">
+            <span class="hunt-menu-circle">📜</span>
+            <span class="hunt-menu-label">ミッション</span>
+          </a>
+          <a href="#cards" class="hunt-menu-item">
+            <span class="hunt-menu-circle">🎴</span>
+            <span class="hunt-menu-label">カード</span>
+          </a>
+          <a href="#game" data-open-game-tab="gacha" class="hunt-menu-item">
+            <span class="hunt-menu-circle">🎁</span>
+            <span class="hunt-menu-label">プレゼント</span>
+          </a>
+          <a href="#game" data-open-game-tab="ranking" class="hunt-menu-item">
+            <span class="hunt-menu-circle">👑</span>
+            <span class="hunt-menu-label">ランキング</span>
+          </a>
+        </div>
+
+        <!-- 季節イベント ＆ 全国参加型イベント -->
+        <div class="hunt-two-col">
+          <div class="hunt-mini-card">
+            <span style="display:inline-block;font-size:10px;font-weight:900;background:#ec4899;color:#fff;padding:2px 8px;border-radius:999px;margin-bottom:4px;">🌸 季節イベント</span>
+            <div style="display:flex;justify-content:space-around;font-size:16px;margin:3px 0;">
+              <span style="opacity:${s.key === "spring" ? "1" : "0.4"};">🌸</span>
+              <span style="opacity:${s.key === "summer" ? "1" : "0.4"};">🌻</span>
+              <span style="opacity:${s.key === "autumn" ? "1" : "0.4"};">🍁</span>
+              <span style="opacity:${s.key === "winter" ? "1" : "0.4"};">❄️</span>
+            </div>
+            <strong style="display:block;font-size:11px;color:#9d174d;">${esc(s.label || "")}（${esc(s.periodText || "")}）</strong>
+          </div>
+
+          <div class="hunt-mini-card national">
+            <span style="display:inline-block;font-size:10px;font-weight:900;background:#4f46e5;color:#fff;padding:2px 8px;border-radius:999px;margin-bottom:4px;">💎 全国協力イベント</span>
+            <strong style="display:block;font-size:10.5px;color:#312e81;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(national.stageTitle)}</strong>
+            <div style="height:7px;background:#e0e7ff;border-radius:999px;overflow:hidden;margin-bottom:3px;">
+              <div style="width:${esc(national.percent)}%;height:100%;background:linear-gradient(90deg,#6366f1,#ec4899);"></div>
+            </div>
+            <div style="font-size:10px;font-weight:800;color:#4338ca;">進行 ${esc(national.percent)}%（あと${esc(national.remaining.toLocaleString())}件）</div>
+          </div>
+        </div>
+
+        <!-- 旅行モード・宿泊予定バー ＆ SNS共有 -->
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,0.95);border:1.5px solid #fde68a;border-radius:14px;padding:9px 10px;">
+          <div style="font-size:11px;color:#334155;flex:1;min-width:140px;">
+            ${
+              g.mode === "travel" && travel?.checkInDate
+                ? `<strong style="color:#be185d;">🧳 旅行モード（${esc(phaseLabel)}）</strong><br>${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}（${esc(travel.stayDays || 1)}日間）`
+                : `<strong style="color:#0369a1;">🧳 旅行モード / 🏡 地元モード</strong><br>宿泊予定を登録して冒険プランを作成！`
+            }
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a href="#game" data-open-game-tab="mode" style="padding:7px 11px;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:11px;font-weight:900;text-decoration:none;white-space:nowrap;">宿泊予定を登録</a>
+            <button type="button" data-hunt-share="1" style="padding:7px 10px;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#8b5cf6);color:#fff;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;">📤 共有</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1288,9 +1315,24 @@ function bindHeroExtras(root, g, dex) {
     btn.addEventListener("click", () => {
       const evt = g?.adventure?.seasonalEvent;
       const msg = evt
-        ? `🔔 【お知らせ】「${evt.title}（${evt.period}）」開催中！那須エリアの登録店舗を巡ってご縁を集めよう！`
-        : "🔔 【お知らせ】那須ご縁ハント開催中！";
-      window.alert(msg);
+        ? `「${evt.title}（${evt.period}）」開催中！那須エリアの登録店舗を巡ってご縁を集めましょう！`
+        : "那須ご縁ハント開催中！";
+      showCelebrateEffect({ badge: "🔔", title: "紬しおりからのお知らせ", message: msg });
+    });
+  });
+  root.querySelectorAll("[data-hunt-start-btn='1']").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      showCelebrateEffect({
+        badge: "🧭✨",
+        title: "那須ご縁ハント 出発！",
+        message: "さあ、那須エリア冒険マップへご案内します！",
+        sub: "気になるスポットを選んで冒険を始めましょう！",
+        autoCloseMs: 900,
+        onClose: () => {
+          location.hash = "#adventure-map";
+        },
+      });
     });
   });
 }
@@ -1317,11 +1359,19 @@ function bindGameEvents(root) {
           body: { storeId, storeName, municipality, characterName },
           requireAuth: true,
         });
+        const prevLevel = cachedGame?.rank?.level || 1;
         cachedGame = res.game;
-        const prefix = res.isNewDexEntry ? "✨ キャラ図鑑に新登録！" : "📍 チェックイン完了！";
+        const newLevel = cachedGame?.rank?.level || 1;
+        const prefix = res.isNewDexEntry ? "✨ 新しい店舗キャラクターを発見！" : "📍 チェックイン完了！";
         setStatus(`${prefix}「${res.encounter.storeName}」で +${res.awardedPoints} ゲームポイント獲得！`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
+        showCelebrateEffect({
+          badge: newLevel > prevLevel ? "🎉👑" : res.isNewDexEntry ? "✨🎴" : "📍✨",
+          title: newLevel > prevLevel ? `レベルアップ！Lv.${newLevel}` : prefix,
+          message: `「${res.encounter.storeName}」で +${res.awardedPoints} ゲームポイントを獲得しました！`,
+          sub: newLevel > prevLevel ? `称号「${cachedGame.rank.title}」になりました！` : "全国協力イベントの進捗もアップしました！",
+        });
       } catch (err) {
         setStatus(err.message, true);
         btn.disabled = false;
@@ -1343,6 +1393,12 @@ function bindGameEvents(root) {
         setStatus(`🏅 ミッション達成ボーナスを受け取りました！（+${res.mission.rewardPoints} ゲームポイント）`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
+        showCelebrateEffect({
+          badge: "🏅✨",
+          title: "ミッション達成！",
+          message: `「${res.mission.title}」をクリアして +${res.mission.rewardPoints} ゲームポイントを獲得しました！`,
+          sub: "次の冒険も紬しおりと一緒に楽しみましょう！",
+        });
       } catch (err) {
         setStatus(err.message, true);
         btn.disabled = false;
