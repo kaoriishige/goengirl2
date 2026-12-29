@@ -59,11 +59,127 @@ function parsePrefAndMuni(address) {
   return { prefecture, municipality };
 }
 
-function resolveInstalledStoreCharImg(storeId, ov) {
+function resolveInstalledStoreCharImg(storeId) {
   if (storeId === "C001") return "../assets/karino-milk-midcity.png";
-  const icon = String(ov?.characterIconUrl || "").trim();
-  if (icon && !icon.includes("karino-milk.png")) return icon;
+  // 必ず同一オリジン経由にしてCanvasシルエット生成（背景自動透過）を可能にする
   return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
+}
+
+const silhouetteCache = new Map();
+
+function buildSilhouetteDataUrl(img) {
+  const src = img.currentSrc || img.src;
+  if (silhouetteCache.has(src)) return silhouetteCache.get(src);
+  const w = img.naturalWidth || 0;
+  const h = img.naturalHeight || 0;
+  if (!w || !h) return null;
+  const maxSide = 180;
+  const scale = Math.min(1, maxSide / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * scale));
+  const ch = Math.max(1, Math.round(h * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, cw, ch);
+  const imageData = ctx.getImageData(0, 0, cw, ch);
+  const d = imageData.data;
+
+  // 透過画像かどうか判定
+  let transparentCount = 0;
+  for (let i = 3; i < d.length; i += 4) {
+    if (d[i] < 24) transparentCount++;
+  }
+  const hasTransparency = transparentCount > cw * ch * 0.05;
+
+  if (!hasTransparency) {
+    // 非透過（白・単色背景）の場合は四隅から外周フラッドフィルで背景を透明化
+    const visited = new Uint8Array(cw * ch);
+    const bgSamples = [
+      0,
+      (cw - 1) * 4,
+      (ch - 1) * cw * 4,
+      ((ch - 1) * cw + (cw - 1)) * 4,
+    ].map((idx) => [d[idx], d[idx + 1], d[idx + 2]]);
+
+    const isBgPixel = (idx4) => {
+      const r = d[idx4], g = d[idx4 + 1], b = d[idx4 + 2];
+      // 明るい白〜薄グレー系または四隅色との近似色
+      if (r > 232 && g > 232 && b > 232) return true;
+      for (const [br, bg, bb] of bgSamples) {
+        if (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb) < 54) return true;
+      }
+      return false;
+    };
+
+    const queue = new Int32Array(cw * ch);
+    let head = 0, tail = 0;
+    const pushIfBg = (x, y) => {
+      const pos = y * cw + x;
+      if (visited[pos]) return;
+      if (isBgPixel(pos * 4)) {
+        visited[pos] = 1;
+        queue[tail++] = pos;
+      }
+    };
+    for (let x = 0; x < cw; x++) {
+      pushIfBg(x, 0);
+      pushIfBg(x, ch - 1);
+    }
+    for (let y = 0; y < ch; y++) {
+      pushIfBg(0, y);
+      pushIfBg(cw - 1, y);
+    }
+    while (head < tail) {
+      const pos = queue[head++];
+      const x = pos % cw;
+      const y = (pos - x) / cw;
+      d[pos * 4 + 3] = 0; // 背景を透明化
+      if (x > 0) pushIfBg(x - 1, y);
+      if (x + 1 < cw) pushIfBg(x + 1, y);
+      if (y > 0) pushIfBg(x, y - 1);
+      if (y + 1 < ch) pushIfBg(x, y + 1);
+    }
+  }
+
+  // 残ったキャラクター本体を真っ黒シルエット（#1e293b）に塗りつぶし
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] >= 24) {
+      d[i] = 24;
+      d[i + 1] = 28;
+      d[i + 2] = 38;
+      d[i + 3] = Math.min(255, d[i + 3]);
+    } else {
+      d[i + 3] = 0;
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+  const out = canvas.toDataURL("image/png");
+  silhouetteCache.set(src, out);
+  return out;
+}
+
+function applySilhouettes(root) {
+  root.querySelectorAll("img[data-silhouette='1']").forEach((img) => {
+    const run = () => {
+      if (img.dataset.silhouetteApplied === "1") return;
+      try {
+        const dataUrl = buildSilhouetteDataUrl(img);
+        if (dataUrl) {
+          img.dataset.silhouetteApplied = "1";
+          img.src = dataUrl;
+          img.style.filter = "none";
+          img.style.opacity = "1";
+        }
+      } catch (_) {}
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      run();
+    } else {
+      img.addEventListener("load", run, { once: true });
+    }
+  });
 }
 
 async function fetchRegisteredPanelStores() {
@@ -224,21 +340,22 @@ function renderHomeWidget(g) {
           <strong style="font-size:12.5px;color:#9d174d;">👧 登録店舗キャラクター図鑑</strong>
           <span style="font-size:12px;font-weight:900;color:#db2777;">${esc(collected)} / ${esc(total)} 店舗</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
           ${dex
-            .slice(0, 12)
             .map(
               (c) => `
-            <a href="#game" data-open-game-tab="dex" title="${esc(c.storeName)}（${esc(c.characterName)}）" style="display:flex;flex-direction:column;align-items:center;text-decoration:none;background:${
-                c.unlocked ? "#fff1f2" : "#f1f5f9"
-              };border:1.5px solid ${c.unlocked ? "#f472b6" : "#cbd5e1"};border-radius:10px;padding:4px 2px;">
-              <img src="${esc(c.image)}" data-fallback="${esc(c.fallbackImage || "../assets/karino-milk-midcity.png")}" alt="${esc(c.storeName)}" style="width:40px;height:48px;object-fit:contain;${
-                c.unlocked ? "" : "filter:brightness(0.18) contrast(1.15);opacity:0.78;"
+            <a href="#game" data-open-game-tab="dex" title="${esc(c.storeName)}（${esc(c.characterName)}）" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-decoration:none;background:${
+                c.unlocked ? "#fff1f2" : "#f8fafc"
+              };border:1.5px solid ${c.unlocked ? "#f472b6" : "#cbd5e1"};border-radius:10px;padding:6px 4px;text-align:center;">
+              <img src="${esc(c.image)}" data-fallback="${esc(c.fallbackImage || "../assets/karino-milk-midcity.png")}" ${
+                c.unlocked ? "" : 'data-silhouette="1"'
+              } alt="${esc(c.storeName)}" style="width:48px;height:58px;object-fit:contain;${
+                c.unlocked ? "" : "filter:brightness(0);opacity:0.82;"
               }">
-              <span style="font-size:9px;font-weight:800;color:${
-                c.unlocked ? "#9d174d" : "#64748b"
-              };margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${esc(
-                c.storeName.slice(0, 5)
+              <span style="font-size:10px;font-weight:800;color:${
+                c.unlocked ? "#9d174d" : "#334155"
+              };margin-top:4px;line-height:1.25;word-break:break-word;display:block;width:100%;">${esc(
+                c.storeName
               )}</span>
             </a>`
             )
@@ -270,6 +387,7 @@ function renderHomeWidget(g) {
   `;
 
   attachImageFallbacks(root);
+  applySilhouettes(root);
   root.querySelectorAll("[data-open-game-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeTab = btn.getAttribute("data-open-game-tab") || "dex";
@@ -329,11 +447,13 @@ function renderGameView(g) {
             <article style="display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:center;padding:11px;border-radius:14px;border:1.5px solid ${
                 c.unlocked ? "#f472b6" : "#e2e8f0"
               };background:${c.unlocked ? "#ffffff" : "#f8fafc"};box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-              <div style="text-align:center;background:${c.unlocked ? "#fff1f2" : "#e2e8f0"};border-radius:12px;padding:6px 4px;border:1px solid ${
+              <div style="text-align:center;background:${c.unlocked ? "#fff1f2" : "#f1f5f9"};border-radius:12px;padding:6px 4px;border:1px solid ${
                 c.unlocked ? "#fbcfe8" : "#cbd5e1"
               };">
-                <img src="${esc(c.image)}" data-fallback="${esc(c.fallbackImage || "../assets/karino-milk-midcity.png")}" alt="${esc(c.storeName)}" style="width:72px;height:94px;object-fit:contain;display:block;margin:0 auto;${
-                c.unlocked ? "" : "filter:brightness(0.18) contrast(1.15);opacity:0.8;"
+                <img src="${esc(c.image)}" data-fallback="${esc(c.fallbackImage || "../assets/karino-milk-midcity.png")}" ${
+                c.unlocked ? "" : 'data-silhouette="1"'
+              } alt="${esc(c.storeName)}" style="width:72px;height:94px;object-fit:contain;display:block;margin:0 auto;${
+                c.unlocked ? "" : "filter:brightness(0);opacity:0.85;"
               }">
                 <span style="display:inline-block;margin-top:4px;font-size:10px;font-weight:900;color:${
                   c.unlocked ? "#be185d" : "#475569"
@@ -617,6 +737,7 @@ function renderGameView(g) {
   `;
 
   attachImageFallbacks(root);
+  applySilhouettes(root);
   bindGameEvents(root);
 }
 
