@@ -466,14 +466,66 @@ async function start() {
     // 2. アプリでできること
     const benefits = el("section");
     benefits.append(el("h2", "アプリでできること"), el("p", panel
-      ? "店頭パネルとGPSでチェックイン。ポイントと店舗キャラクターの壁紙を獲得できます。"
-      : "店頭QRでチェックイン。このお店での初回のみ50Pを獲得できます。"));
+      ? "店頭パネルとGPSでチェックイン。初回300P・2回目以降は1日1回100P（店舗ごと）と店舗キャラクターカード・手がかりを獲得できます。"
+      : "店頭QRでチェックイン。初回50Pと「発見カード」・このお店独自の謎解き手がかりを獲得できます（設置店と合わせて全体の謎を解こう！）。"));
     section.append(benefits);
 
     root.append(section);
 
-    // 3. ご縁カード交換（アプリでできることの下・チェックインの上）
-    if (panel) renderStoreCardExchange(root, store);
+    // 3. 設置店のみ：ご縁カード交換 ＋ 公式グッズ販売（既存決済は変更せず店頭販売情報のみ表示）
+    if (panel) {
+      renderStoreCardExchange(root, store);
+      try {
+        const pubRes = await fetch("/api/member-app/game/public", { cache: "no-store" });
+        const pubData = pubRes.ok ? await pubRes.json().catch(() => null) : null;
+        const goodsList =
+          (Array.isArray(appStoreData.goods) && appStoreData.goods.length ? appStoreData.goods : null) ||
+          (pubData?.panelStoreGoods && Array.isArray(pubData.panelStoreGoods[sid]) ? pubData.panelStoreGoods[sid] : []);
+        if (goodsList.length) {
+          const goodsSec = el("section", undefined, {
+            id: "store-official-goods",
+            class: "panel",
+            style: "margin:16px 0;padding:16px;border-radius:14px;border:2px solid #fbcfe8;background:linear-gradient(135deg,#fff5f8,#ffffff);",
+          });
+          goodsSec.append(
+            el("h2", "🛍️ ご縁ガール公式グッズ販売（店頭販売）", { style: "margin:0 0 6px;color:#be185d;" }),
+            el("p", "設置店の店頭でお求めいただける公式グッズです（ゲーム内の仮想カードとは別の実物商品です）。", {
+              style: "margin:0 0 12px;font-size:.82rem;color:#64748b;",
+            })
+          );
+          const grid = el("div", undefined, { style: "display:grid;gap:10px;" });
+          for (const g of goodsList) {
+            const card = el("article", undefined, {
+              style: "display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#fff;border:1px solid #f5d0da;",
+            });
+            const gImg = image(g.image || resolveStoreCharImage(store), g.name || "公式グッズ");
+            if (gImg) {
+              gImg.style.cssText = "width:76px;height:76px;object-fit:contain;border-radius:10px;background:#fff5f8;border:1px solid #fbcfe8;";
+              card.append(gImg);
+            }
+            const body = el("div");
+            if (g.category) {
+              body.append(el("span", g.category, {
+                style: "display:inline-block;font-size:.7rem;font-weight:800;background:#fce7f3;color:#be185d;padding:2px 7px;border-radius:999px;margin-bottom:4px;",
+              }));
+            }
+            body.append(
+              el("div", g.name || "", { style: "font-size:.95rem;font-weight:900;color:#0f172a;line-height:1.35;" }),
+              el("div", `店頭価格：¥${Number(g.priceYen || 0).toLocaleString()}（税込）`, {
+                style: "font-size:.88rem;font-weight:900;color:#db2777;margin:3px 0;",
+              })
+            );
+            if (g.description) {
+              body.append(el("p", g.description, { style: "margin:0;font-size:.78rem;color:#475569;line-height:1.45;" }));
+            }
+            card.append(body);
+            grid.append(card);
+          }
+          goodsSec.append(grid);
+          root.append(goodsSec);
+        }
+      } catch (_) {}
+    }
 
     // 4. ご縁クーポン（チェックインの上）
     await renderStoreCoupon(root);

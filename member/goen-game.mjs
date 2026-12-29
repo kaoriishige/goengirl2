@@ -504,11 +504,33 @@ function renderModeAndSeasonsHtml(g, prefix = "game") {
           </label>
           ${
             g.mode === "travel" && g.travelStay?.checkInDate
-              ? `<div style="background:#ffffff;border:1px solid #fbcfe8;border-radius:10px;padding:8px 10px;font-size:11.5px;color:#334155;line-height:1.55;">
-                  <strong style="color:#be185d;">✨ 紬しおりのおすすめ冒険プラン（${esc(g.travelStay.stayDays || 1)}日間）</strong><br>
-                  ・1日目：${esc(g.travelStay.hotelName || "宿泊施設")}周辺で最初のパネルチェックイン＆カフェ巡り<br>
-                  ・滞在期間中：那須塩原・大田原・那須町の3エリアで1日3キャラ（+300P）に挑戦！
-                </div>`
+              ? (() => {
+                  const days = Math.max(1, Number(g.travelStay.stayDays) || 1);
+                  const panelSample = (g.characterDex || []).slice(0, 3);
+                  const refSample = (g.discoveryDex || []).slice(0, 3);
+                  return `<div style="background:#ffffff;border:1.5px solid #fbcfe8;border-radius:12px;padding:10px 11px;font-size:11.5px;color:#334155;line-height:1.6;">
+                    <strong style="color:#be185d;font-size:12.5px;">✨ 紬しおりのおすすめ冒険ルート（${esc(days)}日間プラン）</strong>
+                    <div style="margin-top:4px;"><strong>1日目（設置店＋紹介店で第1〜2章クリア）：</strong><br>
+                      🏨 設置店：${esc(panelSample[0]?.storeName || "那須ミッドシティホテル")}（初回${esc(g.pointRules?.panelFirst || 300)}P＆キャラカード）<br>
+                      ☕ 紹介店：${esc(refSample[0]?.storeName || "Cafe Salon Kiranasu")}（初回${esc(g.pointRules?.referralFirst || 50)}P＆発見カード）
+                    </div>
+                    ${
+                      days >= 2
+                        ? `<div style="margin-top:5px;"><strong>2日目（那須エリア広域めぐり・第3章へ）：</strong><br>
+                            🛍️ 設置店：${esc(panelSample[1]?.storeName || "のんのん屋")}（公式グッズ＆パネル）<br>
+                            🐟 紹介店：${esc(refSample[1]?.storeName || "たい焼き専門店ルアン")}・${esc(refSample[3]?.storeName || "栃木県なかがわ水遊園")}
+                          </div>`
+                        : ""
+                    }
+                    ${
+                      days >= 3
+                        ? `<div style="margin-top:5px;"><strong>3日目以降（大田原・那須町制覇・第4章へ）：</strong><br>
+                            ⛩️ 設置店：${esc(panelSample[2]?.storeName || "光丸山法輪寺")} ＋ 紹介店で那須全域の謎を解き明かそう！
+                          </div>`
+                        : ""
+                    }
+                  </div>`;
+                })()
               : ""
           }
           <button type="submit" style="padding:10px 14px;border:none;border-radius:999px;background:#ec4899;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">
@@ -1000,14 +1022,17 @@ function renderGameView(g) {
   let bodyHtml = "";
 
   if (activeTab === "dex") {
+    const pRules = g.pointRules || { panelFirst: 300, panelDaily: 100, referralFirst: 50 };
+    const discoveryDex = Array.isArray(g.discoveryDex) ? g.discoveryDex : [];
+    const discoveryCollected = discoveryDex.filter((d) => d.unlocked).length;
     bodyHtml = `
       <div class="panel" style="margin-bottom:12px;border:2px solid #fbcfe8;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">👧 登録店舗キャラクター図鑑（${esc(collected)} / ${esc(total)} 店舗）</h3>
-          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">ゲームP：1日1回 100P（翌日も100P）</span>
+          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🎴 ① キャラクターカード図鑑（設置店：${esc(collected)} / ${esc(total)} 店舗）</h3>
+          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">初回 ${esc(pRules.panelFirst)}P ／ 2回目以降 1日${esc(pRules.panelDaily)}P（店舗ごと）</span>
         </div>
         <p style="margin:0 0 12px;font-size:12.5px;color:#475569;line-height:1.6;">
-          企業・登録店舗の専用パネルにチェックインすると<strong>ゲームポイント</strong>を獲得でき、図鑑のシルエットが解放されます（専用パネルの衣装は通年同じです）。
+          キャラクターパネル設置店にチェックインすると<strong>店舗キャラクターカード</strong>＆手がかりが解放されます（初回${esc(pRules.panelFirst)}P・2回目以降は店舗ごとに1日1回${esc(pRules.panelDaily)}P）。
         </p>
         <div style="display:grid;gap:10px;">
           ${dex
@@ -1031,7 +1056,7 @@ function renderGameView(g) {
               <div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;">
                   <span style="font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;">📍 ${esc(c.municipality)}</span>
-                  <span style="font-size:10px;font-weight:800;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:999px;">店舗ID：${esc(c.storeId)}</span>
+                  <span style="font-size:10px;font-weight:800;background:#fce7f3;color:#be185d;padding:2px 7px;border-radius:999px;">設置店</span>
                 </div>
                 <strong style="display:block;font-size:14.5px;color:#0f172a;">${esc(c.storeName)}</strong>
                 <div style="font-size:12px;font-weight:900;color:#db2777;margin:2px 0 8px;">
@@ -1040,11 +1065,49 @@ function renderGameView(g) {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                   ${
                     c.checkedInToday
-                      ? `<span style="font-size:11.5px;font-weight:900;color:#15803d;background:#dcfce7;padding:5px 10px;border-radius:999px;">✅ 本日チェックイン済（明日また100P）</span>`
-                      : `<button type="button" data-panel-encounter="${esc(c.storeId)}" data-store-name="${esc(c.storeName)}" data-store-muni="${esc(c.municipality)}" data-char-name="${esc(c.characterName)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;cursor:pointer;">📍 パネルでチェックイン（100ゲームP）</button>`
+                      ? `<span style="font-size:11.5px;font-weight:900;color:#15803d;background:#dcfce7;padding:5px 10px;border-radius:999px;">✅ 本日チェックイン済（明日また${esc(pRules.panelDaily)}P）</span>`
+                      : `<button type="button" data-panel-encounter="${esc(c.storeId)}" data-store-name="${esc(c.storeName)}" data-store-muni="${esc(c.municipality)}" data-char-name="${esc(c.characterName)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;cursor:pointer;">📍 パネルでチェックイン（${esc(c.unlocked ? pRules.panelDaily : pRules.panelFirst)}ゲームP）</button>`
                   }
-                  <a href="${esc(c.storePageUrl || "#map")}" style="font-size:11.5px;font-weight:800;color:#0284c7;text-decoration:none;padding:5px 8px;">店舗・動画を見る →</a>
+                  <a href="${esc(c.storePageUrl || "#map")}" style="font-size:11.5px;font-weight:800;color:#0284c7;text-decoration:none;padding:5px 8px;">店舗・グッズを見る →</a>
                 </div>
+              </div>
+            </article>`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      <!-- ② 発見カードコレクション（紹介店：初回QR訪問50P＋発見カード＆独自の手がかり） -->
+      <div class="panel" style="margin-bottom:12px;border:2px solid #38bdf8;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:15.5px;color:#0369a1;">🗺️ ② 発見カードコレクション（紹介店：${esc(discoveryCollected)} / ${esc(discoveryDex.length)} 店舗）</h3>
+          <span style="font-size:11px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:999px;">初回QR訪問 ${esc(pRules.referralFirst)}P（初回のみ）</span>
+        </div>
+        <p style="margin:0 0 12px;font-size:12px;color:#475569;line-height:1.6;">
+          紹介店にはキャラクターはありませんが、訪問すると<strong>「発見カード」と店舗独自の謎解き手がかり</strong>が手に入ります！設置店と紹介店の両方を巡って物語を解き明かそう！
+        </p>
+        <div style="display:grid;gap:8px;">
+          ${discoveryDex
+            .map(
+              (d) => `
+            <article style="padding:11px 12px;border-radius:14px;border:1.5px solid ${
+              d.unlocked ? "#0ea5e9" : "#e2e8f0"
+            };background:${d.unlocked ? "#ffffff" : "#f8fafc"};">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                  <span style="font-size:10px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;">📍 ${esc(d.municipality)}</span>
+                  <span style="font-size:10px;font-weight:900;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:999px;">紹介店・${esc(d.category)}</span>
+                </div>
+                <span style="font-size:10.5px;font-weight:900;color:${d.unlocked ? "#0284c7" : "#64748b"};">${d.unlocked ? "✅ 発見カード獲得済" : "🔒 未発見"}</span>
+              </div>
+              <strong style="display:block;font-size:14px;color:#0f172a;margin-bottom:6px;">${esc(d.storeName)}</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                ${
+                  d.unlocked
+                    ? `<span style="font-size:11.5px;font-weight:900;color:#0369a1;background:#e0f2fe;padding:5px 10px;border-radius:999px;">🗺️ 発見カード＆手がかり解放済</span>`
+                    : `<button type="button" data-referral-visit="${esc(d.storeId)}" data-store-name="${esc(d.storeName)}" data-store-muni="${esc(d.municipality)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;cursor:pointer;">📲 紹介店QRチェックイン（初回${esc(pRules.referralFirst)}P＋発見カード）</button>`
+                }
+                <a href="${esc(d.storePageUrl || "#map")}" style="font-size:11.5px;font-weight:800;color:#0284c7;text-decoration:none;padding:5px 8px;">店舗ページを見る →</a>
               </div>
             </article>`
             )
@@ -1286,7 +1349,11 @@ function renderGameView(g) {
                 <strong style="font-size:14px;color:#0f172a;">${ch.solved ? "✅" : ch.unlocked ? "🔍" : "🔒"} ${esc(ch.chapterLabel)}：${esc(ch.title)}</strong>
                 <span style="font-size:11px;font-weight:900;color:#db2777;background:#fdf2f8;padding:2px 8px;border-radius:999px;">報酬 ${esc(ch.rewardGamePoints)}ゲームP</span>
               </div>
-              <p style="margin:0 0 6px;font-size:12px;color:#475569;">目標：${esc(ch.goalText)}（訪問 ${esc(ch.currentVisits)} / ${esc(ch.requiredVisits)}店舗）</p>
+              <p style="margin:0 0 6px;font-size:12px;color:#475569;">目標：${esc(ch.goalText)}（${
+                ch.requiredPanelVisits > 0 && ch.requiredReferralVisits > 0
+                  ? `設置店 ${esc(ch.currentPanelVisits)}/${esc(ch.requiredPanelVisits)} ＋ 紹介店 ${esc(ch.currentReferralVisits)}/${esc(ch.requiredReferralVisits)}`
+                  : `訪問 ${esc(ch.currentVisits)} / ${esc(ch.requiredVisits)}店舗`
+              }）</p>
               <div style="background:#f8fafc;border-radius:10px;padding:8px 10px;font-size:12px;color:#1e293b;margin-bottom:8px;">
                 <strong>問題：</strong>${esc(ch.question)}
               </div>
@@ -1626,6 +1693,35 @@ function bindGameEvents(root) {
           title: newLevel > prevLevel ? `レベルアップ！Lv.${newLevel}` : prefix,
           message: `「${res.encounter.storeName}」で +${res.awardedPoints} ゲームポイントを獲得しました！`,
           sub: newLevel > prevLevel ? `称号「${cachedGame.rank.title}」になりました！` : "全国協力イベントの進捗もアップしました！",
+        });
+      } catch (err) {
+        setStatus(err.message, true);
+        btn.disabled = false;
+      }
+    });
+  });
+
+  root.querySelectorAll("[data-referral-visit]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const storeId = btn.getAttribute("data-referral-visit");
+      const storeName = btn.getAttribute("data-store-name") || "";
+      const municipality = btn.getAttribute("data-store-muni") || "";
+      btn.disabled = true;
+      try {
+        const res = await gameFetch("/referral-visit", {
+          method: "POST",
+          body: { storeId, storeName, municipality },
+          requireAuth: true,
+        });
+        cachedGame = res.game;
+        setStatus(`🗺️ 紹介店「${res.visit.storeName}」の発見カード＆手がかりを獲得！（+${res.awardedPoints} ゲームポイント）`);
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+        showCelebrateEffect({
+          badge: "🗺️✨",
+          title: "発見カード獲得！",
+          message: `「${res.visit.storeName}」を訪問し、発見カードと +${res.awardedPoints} ゲームポイントを獲得しました！`,
+          sub: `手がかりキーワード：【${res.clueUnlocked?.clueKeyword || "ご縁"}】が解放されました！`,
         });
       } catch (err) {
         setStatus(err.message, true);

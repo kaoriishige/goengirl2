@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
-import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
+import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,recordReferralVisit,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
@@ -131,6 +131,7 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     }));
    }
    if((path==="/game/panel-encounter"||path==="/game/discover")&&method==="POST")return json(await recordPanelEncounter(repo,uid,input,now));
+   if(path==="/game/referral-visit"&&method==="POST")return json(await recordReferralVisit(repo,uid,input,now));
    if(path==="/game/receipt"&&method==="POST")return json(await submitReceipt(repo,uid,input,now,{ocrVerified:false}));
    if(path==="/game/mission/claim"&&method==="POST")return json(await claimMission(repo,uid,input,now));
    if(path==="/game/voucher/exchange"&&method==="POST")return json(await exchangeVoucher(repo,uid,input,now));

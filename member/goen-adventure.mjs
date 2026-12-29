@@ -148,17 +148,33 @@ function getSpotStatus(spot) {
   return { key: "unvisited", label: "未訪問", badge: "📍", color: "#0369a1", bg: "#e0f2fe" };
 }
 
+function getPointRules() {
+  return (
+    gameData?.pointConfig || {
+      panel: { firstVisitPoints: 300, repeatVisitPoints: 100, repeatRule: "per_store_daily" },
+      referral: { firstVisitPoints: 50, repeatVisitPoints: 0 },
+      dailyThreeCharsBonus: 300,
+    }
+  );
+}
+
 function getSpotMissionText(spot) {
+  const cfg = getPointRules();
   const cat = classifyCategory(spot);
-  if (spot.storeType === "panel") return "パネルチェックインで1日1回 100ゲームP（1日3キャラ達成で＋300P）";
-  if (cat === "dining") return "飲食店発見ミッション対象スポット（初回QRチェックイン 50ゲームP）";
-  return "那須エリア周遊スポット（初回QRチェックイン 50ゲームP）";
+  if (spot.storeType === "panel") {
+    return `パネルチェックイン初回 ${cfg.panel.firstVisitPoints}P／2回目以降は1日1回 ${cfg.panel.repeatVisitPoints}P（店舗ごと）`;
+  }
+  if (cat === "dining") {
+    return `紹介店QR初回訪問で ${cfg.referral.firstVisitPoints}P ＋「発見カード」＆謎解き手がかり獲得`;
+  }
+  return `紹介店QR初回訪問で ${cfg.referral.firstVisitPoints}P ＋「発見カード」獲得（設置店と合わせて謎を解こう！）`;
 }
 
 function getSpotRewardText(spot) {
+  const cfg = getPointRules();
   return spot.storeType === "panel"
-    ? "ゲームポイント 100P（各設置店1日1回・翌日も100P）／店舗キャラクター図鑑解放"
-    : "ゲームポイント 50P（紹介店初回QRチェックイン）";
+    ? `ゲームP 初回${cfg.panel.firstVisitPoints}P・2回目以降1日${cfg.panel.repeatVisitPoints}P（店舗ごと）／店舗キャラクターカード＆手がかり解放`
+    : `ゲームP 初回${cfg.referral.firstVisitPoints}P（2回目以降は付与なし）／「発見カード」＆店舗独自の謎解き手がかり解放`;
 }
 
 function getSpotRecommendText(spot) {
@@ -284,9 +300,10 @@ function buildSpotDetailHtml(spot) {
   if (!spot) return "";
   const st = getSpotStatus(spot);
   const cm = categoryMeta(spot.catId);
-  // 設置店（のんのん屋・那須ミッドシティホテル等）は店舗専用キャラクター画像を表示
-  const useCharPhoto = spot.storeType === "panel" || !spot.mainImageUrl;
-  const photoUrl = useCharPhoto ? spot.charImg : spot.mainImageUrl;
+  const isPanel = spot.storeType === "panel";
+  // 設置店（のんのん屋・那須ミッドシティホテル等）は店舗専用キャラクター画像、紹介店は店舗写真（キャラは付けない）
+  const useCharPhoto = isPanel;
+  const photoUrl = isPanel ? spot.charImg : (spot.mainImageUrl || "../assets/touch/goen-map-logo-source.jpg");
   const distKm = userCoords ? haversineKm(userCoords.lat, userCoords.lng, spot.latitude, spot.longitude) : null;
   const goenMapStoreUrl = `/goen-map/store.html?id=${encodeURIComponent(spot.storeId)}`;
   const externalGoogleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
@@ -315,13 +332,20 @@ function buildSpotDetailHtml(spot) {
   };border-radius:14px;background:#fdf2f8;border:1.5px solid #fbcfe8;">
         <div>
           <h3 style="margin:0 0 6px;font-size:16.5px;font-weight:900;color:#0f172a;line-height:1.35;">${esc(spot.name)}</h3>
-          <div style="display:flex;align-items:center;gap:8px;background:#fff5f8;border:1px solid #fbcfe8;border-radius:10px;padding:6px 8px;margin-bottom:6px;">
-            <img src="${esc(spot.charImg)}" alt="${esc(spot.characterName || "店舗キャラクター")}" style="width:36px;height:42px;object-fit:contain;border-radius:6px;background:#fff;">
-            <div style="font-size:11.5px;line-height:1.35;">
-              <div style="font-weight:900;color:#be185d;">担当キャラクター</div>
-              <div style="font-weight:800;color:#0f172a;">${esc(spot.characterName || "ご縁ガール")}</div>
-            </div>
-          </div>
+          ${
+            isPanel
+              ? `<div style="display:flex;align-items:center;gap:8px;background:#fff5f8;border:1px solid #fbcfe8;border-radius:10px;padding:6px 8px;margin-bottom:6px;">
+                  <img src="${esc(spot.charImg)}" alt="${esc(spot.characterName || "店舗キャラクター")}" style="width:36px;height:42px;object-fit:contain;border-radius:6px;background:#fff;">
+                  <div style="font-size:11.5px;line-height:1.35;">
+                    <div style="font-weight:900;color:#be185d;">担当キャラクター（設置店）</div>
+                    <div style="font-weight:800;color:#0f172a;">${esc(spot.characterName || "ご縁ガール")}</div>
+                  </div>
+                </div>`
+              : `<div style="background:#e0f2fe;border:1px solid #bae6fd;border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:11.5px;line-height:1.45;">
+                  <div style="font-weight:900;color:#0369a1;">🗺️ 紹介店スポット（発見カード対象）</div>
+                  <div style="color:#334155;">店頭QRで発見カード＆このお店独自の謎解き手がかりをゲット！</div>
+                </div>`
+          }
           ${
             distKm !== null
               ? `<div style="font-size:12px;font-weight:800;color:#0284c7;">📍 現在地から約 ${distKm.toFixed(1)} km</div>`
@@ -589,7 +613,7 @@ function renderAdventureScreen() {
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:7px;">
         <a href="#game" data-adv-go-tab="dex" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(219,39,119,0.22);">
           <strong style="font-size:13px;">📍 チェックイン</strong>
-          <span style="font-size:10px;opacity:0.95;">設置店1日1回 100ゲームP</span>
+          <span style="font-size:10px;opacity:0.95;">設置店 初回${esc(getPointRules().panel.firstVisitPoints)}P / 紹介店${esc(getPointRules().referral.firstVisitPoints)}P</span>
         </a>
         <a href="#game" data-adv-go-tab="receipt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(234,88,12,0.22);">
           <strong style="font-size:13px;">🧾 支払い5%ポイント</strong>
@@ -622,7 +646,11 @@ function renderAdventureScreen() {
       </div>
       <div>
         <div style="position:relative;background:#ffffff;border:1.5px solid #f472b6;border-radius:14px;padding:10px 12px;font-size:13px;color:#1e293b;font-weight:700;line-height:1.6;box-shadow:0 2px 8px rgba(236,72,153,0.08);">
-          「こんにちは！いよいよ那須の冒険が始まります。おいしい食べ物、楽しい場所、素敵な出会いを探しに行きましょう！」
+          ${
+            mode === "travel" && travel?.checkInDate
+              ? `「旅行モード（${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}）ですね！まずは<strong>設置店1店舗＋紹介店1店舗</strong>の組み合わせで巡ると、第2章の謎が一気に進みますよ！」`
+              : `「こんにちは！いよいよ那須の冒険が始まります。おいしい食べ物、楽しい場所、素敵な出会いを探しに行きましょう！」`
+          }
         </div>
         <p style="margin:7px 0 0;font-size:12px;font-weight:900;color:#7e22ce;">✨ まずは気になるスポットを選んでみてください！</p>
       </div>
@@ -702,9 +730,10 @@ function renderAdventureScreen() {
         ${recommended
           .map(({ spot, distKm }) => {
             const st = getSpotStatus(spot);
-            // 設置店（のんのん屋・那須ミッドシティホテル等）は必ず店舗キャラクター画像を表示
-            const useCharImg = spot.storeType === "panel" || !spot.mainImageUrl;
-            const photo = useCharImg ? spot.charImg : spot.mainImageUrl;
+            const isPanel = spot.storeType === "panel";
+            // 設置店は店舗専用キャラクター画像、紹介店は店舗写真（キャラは付けない）
+            const useCharImg = isPanel;
+            const photo = isPanel ? spot.charImg : (spot.mainImageUrl || "../assets/touch/goen-map-logo-source.jpg");
             return `
             <article style="display:grid;grid-template-columns:82px 1fr;gap:10px;align-items:center;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
               <img src="${esc(photo)}" alt="${esc(spot.name)}" style="width:82px;height:82px;object-fit:${

@@ -99,18 +99,18 @@ test("購入ポイントとゲームポイントが完全分離され、用途�
   });
   assert.equal(redeem2.status, 409);
 
-  // 4. パネルチェックインでゲームポイント獲得（1日1回100P）→ 2店舗目も100Pで計200P、購入ポイントは0のまま
+  // 4. パネルチェックインでゲームポイント獲得（設置店初回300P）→ 2店舗目も初回300Pで計600P、購入ポイントは0のまま
   const p1 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
   assert.equal(p1.status, 200);
   assert.equal(p1.data.pointType, "game");
-  assert.equal(p1.data.awardedPoints, 100);
-  assert.equal(p1.data.game.pointSystem.gamePoints.balance, 100);
+  assert.equal(p1.data.awardedPoints, 300);
+  assert.equal(p1.data.game.pointSystem.gamePoints.balance, 300);
   assert.equal(p1.data.game.pointSystem.purchasePoints.balance, 0);
 
   const p2 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
   assert.equal(p2.status, 200);
-  assert.equal(p2.data.awardedPoints, 100);
-  assert.equal(p2.data.game.pointSystem.gamePoints.balance, 200);
+  assert.equal(p2.data.awardedPoints, 300);
+  assert.equal(p2.data.game.pointSystem.gamePoints.balance, 600);
 
   // 5. ゲームポイントだけでは商品指定割引券と交換できない（400）
   const badVoucher = await call(api, "/game/voucher/exchange", {
@@ -120,17 +120,17 @@ test("購入ポイントとゲームポイントが完全分離され、用途�
   assert.equal(badVoucher.status, 400);
   assert.equal(badVoucher.data.code, "insufficient_purchase_points");
 
-  // 6. ゲームポイント200Pで協賛品ガチャ参加 → 残高0P
+  // 6. ゲームポイント200Pで協賛品ガチャ参加 → 残高400P
   const gacha = await spinGacha(repo, "alice", NOW_SPRING, { rollFn: () => 0 });
   assert.equal(gacha.result.tier, "特賞");
   assert.match(gacha.result.claimCode, /^GCH-[0-9A-F]{8}$/);
-  assert.equal(gacha.game.pointSystem.gamePoints.balance, 0);
+  assert.equal(gacha.game.pointSystem.gamePoints.balance, 400);
 
   // 7. ポイント台帳の取消処理（返品・不正対応）が正しく残高を戻す
-  const p1Ledger = gacha.game.pointLedger.find((e) => e.reason.includes("パネルチェックイン（那須ミッドシティホテル）"));
+  const p1Ledger = gacha.game.pointLedger.find((e) => e.reason.includes("那須ミッドシティホテル"));
   const voidRes = await voidLedgerEntry(repo, "alice", p1Ledger.id, NOW_SPRING);
   assert.equal(voidRes.voided.voided, true);
-  assert.equal(voidRes.game.pointSystem.gamePoints.earned, 100);
+  assert.equal(voidRes.game.pointSystem.gamePoints.earned, 300);
 });
 
 test("旅行モード（チェックイン日〜チェックアウト日・連泊対応）・翌日再チェックイン100P・1日3キャラ300ゲームPミッションが動作する", async () => {
@@ -155,7 +155,7 @@ test("旅行モード（チェックイン日〜チェックアウト日・連�
   await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
   await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
   const p3 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C007" } });
-  assert.equal(p3.data.game.pointSystem.gamePoints.balance, 300);
+  assert.equal(p3.data.game.pointSystem.gamePoints.balance, 900); // 初回300P × 3店舗 = 900P
   assert.equal(p3.data.game.nationalEvent.totalActions, 3);
   assert.equal(p3.data.game.leaderboard.length, 1);
   assert.equal(p3.data.game.leaderboard[0].visitedCount, 3);
@@ -163,14 +163,19 @@ test("旅行モード（チェックイン日〜チェックアウト日・連�
   const daily3 = p3.data.game.missions.find((m) => m.type === "claimable");
   const claim = await call(api, "/game/mission/claim", { method: "POST", body: { missionId: daily3.id } });
   assert.equal(claim.status, 200);
-  assert.equal(claim.data.game.pointSystem.gamePoints.balance, 600);
+  assert.equal(claim.data.game.pointSystem.gamePoints.balance, 1200);
 
-  // 翌日（2027-04-11 JST）に同じC001で再チェックイン → 100P獲得（計700P）
+  // 翌日（2027-04-11 JST）に同じC001とC003で2回目チェックイン → 店舗ごとに1日1回100Pずつ獲得（計1400P）
   currentNow = NOW_SPRING + 86400000;
-  const nextDay = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
-  assert.equal(nextDay.status, 200);
-  assert.equal(nextDay.data.awardedPoints, 100);
-  assert.equal(nextDay.data.game.pointSystem.gamePoints.balance, 700);
+  const nextDay1 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
+  assert.equal(nextDay1.status, 200);
+  assert.equal(nextDay1.data.awardedPoints, 100);
+  assert.equal(nextDay1.data.game.pointSystem.gamePoints.balance, 1300);
+
+  const nextDay2 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
+  assert.equal(nextDay2.status, 200);
+  assert.equal(nextDay2.data.awardedPoints, 100);
+  assert.equal(nextDay2.data.game.pointSystem.gamePoints.balance, 1400);
 });
 
 test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部門ランキング・地元サポーター・登録者/実訪問者分離管理が動作する", async () => {
@@ -204,7 +209,7 @@ test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部
   assert.equal(visit1.data.game.nationalEvent.localCluesCount, 1);
   assert.equal(visit1.data.game.mystery.cluesUnlockedCount, 1);
 
-  // 4. 第1章を正解 → +150ゲームP（計250P）＆二重クリア防止
+  // 4. 第1章を正解 → +150ゲームP（初回300P＋150P＝計450P）＆二重クリア防止
   const solve1 = await call(api, "/game/mystery/solve", {
     method: "POST",
     token: "alice",
@@ -213,7 +218,45 @@ test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部
   assert.equal(solve1.status, 200);
   assert.equal(solve1.data.awardedPoints, 150);
   assert.equal(solve1.data.game.mystery.solvedCount, 1);
-  assert.equal(solve1.data.game.pointSystem.gamePoints.balance, 250);
+  assert.equal(solve1.data.game.pointSystem.gamePoints.balance, 450);
+
+  // 4-2. 設置店だけ2店舗訪問しても、紹介店が0店舗だと第2章は解放されない（両輪構造の検証）
+  await call(api, "/game/panel-encounter", { method: "POST", token: "alice", body: { storeId: "C003" } });
+  const ch2Blocked = await call(api, "/game/mystery/solve", {
+    method: "POST",
+    token: "alice",
+    body: { chapterId: "ch2_multi_stores", answer: "ご縁" },
+  });
+  assert.equal(ch2Blocked.status, 400);
+  assert.equal(ch2Blocked.data.code, "visit_required");
+
+  // 4-3. 紹介店（Cafe Salon Kiranasu）を初回訪問 → 50P＋発見カード＆手がかり獲得 → 2回目付与なし（409）
+  const refVisit = await call(api, "/game/referral-visit", {
+    method: "POST",
+    token: "alice",
+    body: { storeId: "SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b" },
+  });
+  assert.equal(refVisit.status, 200);
+  assert.equal(refVisit.data.awardedPoints, 50);
+  assert.equal(refVisit.data.discoveryCard.storeName, "Cafe Salon Kiranasu");
+  assert.equal(refVisit.data.game.discoveryCollectedCount, 1);
+
+  const refDup = await call(api, "/game/referral-visit", {
+    method: "POST",
+    token: "alice",
+    body: { storeId: "SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b" },
+  });
+  assert.equal(refDup.status, 409);
+
+  // 4-4. 設置店＋紹介店の両方を訪問したため第2章がクリア可能に！
+  const solve2 = await call(api, "/game/mystery/solve", {
+    method: "POST",
+    token: "alice",
+    body: { chapterId: "ch2_multi_stores", answer: "ご縁" },
+  });
+  assert.equal(solve2.status, 200);
+  assert.equal(solve2.data.awardedPoints, 200);
+  assert.equal(solve2.data.game.mystery.solvedCount, 2);
 
   const solve1Dup = await call(api, "/game/mystery/solve", {
     method: "POST",
@@ -223,6 +266,7 @@ test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部
   assert.equal(solve1Dup.status, 409);
 
   // 5. 地元モードの「那須の冒険サポーター」投稿が成功し、ポイント抜け道にならないこと
+  const beforeTipBalance = solve2.data.game.pointSystem.gamePoints.balance;
   const tipRes = await call(api, "/game/supporter-tip", {
     method: "POST",
     token: "alice",
@@ -230,7 +274,7 @@ test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部
   });
   assert.equal(tipRes.status, 200);
   assert.equal(tipRes.data.game.supporter.tips.length, 1);
-  assert.equal(tipRes.data.game.pointSystem.gamePoints.balance, 250); // 投稿でポイント不正増加なし
+  assert.equal(tipRes.data.game.pointSystem.gamePoints.balance, beforeTipBalance); // 投稿でポイント不正増加なし
 
   // 6. 遠方旅行者（bob）が旅行モードで登録＆C007訪問 → 登録2・実訪問2・遠方手がかり加算・4部門ランキング反映
   await call(api, "/game/mode", {

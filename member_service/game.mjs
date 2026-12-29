@@ -53,18 +53,150 @@ export const SEASON_DEFS = {
 };
 
 // ===== ポイント制度定数（購入ポイント・ゲームポイント完全分離方式） =====
-// B. ゲームポイント（パネル訪問・QR・周遊ミッション → カード交換・協賛品ガチャ専用）
-export const PANEL_FIRST_CHECKIN_POINTS = 100; // 設置店パネルチェックイン（1日1回100P・翌日も100P）
-export const PANEL_DAILY_CHECKIN_POINTS = 100; // 設置店パネルチェックイン（店舗別1日1回100P）
-export const REFERRAL_FIRST_CHECKIN_POINTS = 50; // 紹介店QR初回
-export const DAILY_THREE_CHARS_BONUS_POINTS = 300; // 那須エリア1日で3キャラチェックイン達成ボーナス
-export const GACHA_COST_GAME_POINTS = 200; // 協賛品ガチャ参加コスト（ゲームポイント専用・全会員同一）
+// 将来管理画面から変更可能な設定構造（画面側には数値をハードコードしない）
+export const DEFAULT_POINT_CONFIG = {
+  panel: {
+    firstVisitPoints: 300, // 設置店 初回訪問 300P
+    repeatVisitPoints: 100, // 設置店 2回目以降 1日1回100P
+    repeatRule: "per_store_daily", // "per_store_daily"（店舗ごと1日1回）| "global_daily"（全設置店1日1回）
+  },
+  referral: {
+    firstVisitPoints: 50, // 紹介店 初回訪問 50P
+    repeatVisitPoints: 0, // 紹介店 2回目以降 付与なし
+  },
+  dailyThreeCharsBonus: 300, // 那須エリア1日で3キャラチェックイン達成ボーナス
+  receiptRatePercent: 5, // 購入金額の5%（購入ポイント）
+  gachaCostGamePoints: 200, // 協賛品ガチャ参加コスト（ゲームポイント専用・全会員同一）
+};
+
+// 既存テスト・呼び出し元互換エイリアス
+export const PANEL_FIRST_CHECKIN_POINTS = DEFAULT_POINT_CONFIG.panel.firstVisitPoints; // 300P
+export const PANEL_DAILY_CHECKIN_POINTS = DEFAULT_POINT_CONFIG.panel.repeatVisitPoints; // 100P
+export const REFERRAL_FIRST_CHECKIN_POINTS = DEFAULT_POINT_CONFIG.referral.firstVisitPoints; // 50P
+export const DAILY_THREE_CHARS_BONUS_POINTS = DEFAULT_POINT_CONFIG.dailyThreeCharsBonus;
+export const GACHA_COST_GAME_POINTS = DEFAULT_POINT_CONFIG.gachaCostGamePoints;
 
 // A. 購入ポイント（レシート撮影5% → 参加店舗の商品指定割引券交換専用）
-export const RECEIPT_POINT_RATE = 0.05; // 購入金額の5%
+export const RECEIPT_POINT_RATE = DEFAULT_POINT_CONFIG.receiptRatePercent / 100;
 export const RECEIPT_MIN_POINTS = 1;
 export const RECEIPT_MAX_POINTS = 2000;
 export const RECEIPT_DAILY_LIMIT = 5;
+
+/**
+ * 実際の店舗データから店舗区分を判定する（推測で決めない）
+ */
+export function resolveStoreType(store) {
+  if (!store) return "referral";
+  if (store.storeType === "panel") return "panel";
+  if (store.storeType === "referral") return "referral";
+  if (store.panelReady === true || /^C\d{3,}$/i.test(String(store.storeId || ""))) return "panel";
+  return "referral";
+}
+
+/**
+ * 設置店 公式グッズ販売カタログ（既存決済機能は変更せず、店舗ページ表示用の拡張可能データ構造）
+ */
+export const PANEL_STORE_GOODS = {
+  C001: [
+    { id: "goods_c001_akkey", name: "狩野みるく アクリルキーホルダー（那須ミッドシティホテル版）", priceYen: 880, description: "ホテル制服モチーフの公式アクリルキーホルダー。フロントにて販売中。", image: "../assets/karino-milk-midcity.png", category: "アクリルキーホルダー" },
+    { id: "goods_c001_goenin", name: "那須ミッドシティホテル 公式ご縁印", priceYen: 500, description: "来館記念に集められる公式ご縁印（紙印）。", image: "../assets/goen-stamp-complete.jpg", category: "ご縁印" },
+  ],
+  C003: [
+    { id: "goods_c003_akkey", name: "那須乃つつじ アクリルキーホルダー（高福寺版）", priceYen: 880, description: "高野山真言宗 高福寺の限定デザインアクリルキーホルダー。", image: "/.netlify/functions/store-wallpaper?type=character&storeId=C003", category: "アクリルキーホルダー" },
+    { id: "goods_c003_goenin", name: "高福寺 公式ご縁印", priceYen: 500, description: "参拝記念に授与いただける公式ご縁印。", image: "../assets/goen-stamp-complete.jpg", category: "ご縁印" },
+  ],
+  C004: [
+    { id: "goods_c004_akkey", name: "大俵ちか アクリルキーホルダー（光丸山法輪寺版）", priceYen: 880, description: "大田原・光丸山法輪寺の公式アクリルキーホルダー。", image: "/.netlify/functions/store-wallpaper?type=character&storeId=C004", category: "アクリルキーホルダー" },
+    { id: "goods_c004_goenin", name: "光丸山法輪寺 公式ご縁印", priceYen: 500, description: "ご縁めぐり公式ご縁印。", image: "../assets/goen-stamp-complete.jpg", category: "ご縁印" },
+  ],
+  C007: [
+    { id: "goods_c007_akkey", name: "狩野みるく アクリルキーホルダー（のんのん屋版）", priceYen: 880, description: "のんのん屋店頭限定デザインの公式アクリルキーホルダー。", image: "/.netlify/functions/store-wallpaper?type=character&storeId=C007", category: "アクリルキーホルダー" },
+    { id: "goods_c007_goenin", name: "のんのん屋 公式ご縁印", priceYen: 500, description: "お買い物の記念に集められる公式ご縁印。", image: "../assets/goen-stamp-complete.jpg", category: "ご縁印" },
+  ],
+};
+
+/**
+ * 実在の那須エリア紹介店（/api/goen-map/stores の storeType === "referral" 実データ）
+ */
+export const REGISTERED_REFERRAL_STORES = [
+  {
+    storeId: "SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b",
+    storeName: "Cafe Salon Kiranasu",
+    municipality: "那須塩原市",
+    category: "飲食店",
+    storePageUrl: "/goen-map/store.html?id=SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b",
+    clueCode: "REF-01",
+    clueTitle: "那須塩原・香りたつカフェの手がかり",
+    clueKeyword: "かおり",
+    clueText: "「心地よい【かおり】が旅人を癒やすカフェ。設置店だけでなく紹介店にも、那須の秘密が隠されている」",
+  },
+  {
+    storeId: "SPOT_df28b556-2ef6-4268-8b37-85aac112f9c2",
+    storeName: "たい焼き専門店ルアン",
+    municipality: "那須塩原市",
+    category: "提携・紹介店舗",
+    storePageUrl: "/goen-map/store.html?id=SPOT_df28b556-2ef6-4268-8b37-85aac112f9c2",
+    clueCode: "REF-02",
+    clueTitle: "焼きたてのぬくもりの手がかり",
+    clueKeyword: "ぬくもり",
+    clueText: "「手にした瞬間の【ぬくもり】が笑顔を生む。甘い香りの先に次の発見カードが待っている」",
+  },
+  {
+    storeId: "SPOT_ea515f71-5f8a-41c1-afb0-7e6cd93ee8d0",
+    storeName: "サンノハチ",
+    municipality: "那須塩原市",
+    category: "提携・紹介店舗",
+    storePageUrl: "/goen-map/store.html?id=SPOT_ea515f71-5f8a-41c1-afb0-7e6cd93ee8d0",
+    clueCode: "REF-03",
+    clueTitle: "街かどの出会いの手がかり",
+    clueKeyword: "であい",
+    clueText: "「ふらりと立ち寄る【であい】こそ、ローカル冒険の醍醐味。地元と旅人が交差する場所」",
+  },
+  {
+    storeId: "SPOT_ad6a6e58-5c7c-4927-9e45-00a4c1e37b9e",
+    storeName: "栃木県なかがわ水遊園",
+    municipality: "大田原市",
+    category: "観光施設",
+    storePageUrl: "/goen-map/store.html?id=SPOT_ad6a6e58-5c7c-4927-9e45-00a4c1e37b9e",
+    clueCode: "REF-04",
+    clueTitle: "清流・那珂川の水辺の手がかり",
+    clueKeyword: "みなも",
+    clueText: "「きらめく【みなも】に映る大田原の自然。川の流れのように、ご縁は那須全域へと広がる」",
+  },
+  {
+    storeId: "SPOT_f61424bf-ee9a-4ac5-99d3-d686b8abfe10",
+    storeName: "アバタール",
+    municipality: "大田原市",
+    category: "提携・紹介店舗",
+    storePageUrl: "/goen-map/store.html?id=SPOT_f61424bf-ee9a-4ac5-99d3-d686b8abfe10",
+    clueCode: "REF-05",
+    clueTitle: "大田原・本町通りの手がかり",
+    clueKeyword: "まちなか",
+    clueText: "「歩くほどに発見が増える【まちなか】の隠れスポット。キャラ設置店と紹介店の両方が鍵になる」",
+  },
+  {
+    storeId: "SPOT_30ed6f9a-6f89-4687-a821-c653b432356b",
+    storeName: "Cafe Cat's-I",
+    municipality: "矢板市",
+    category: "提携・紹介店舗",
+    storePageUrl: "/goen-map/store.html?id=SPOT_30ed6f9a-6f89-4687-a821-c653b432356b",
+    clueCode: "REF-06",
+    clueTitle: "矢板・やすらぎのカフェの手がかり",
+    clueKeyword: "やすらぎ",
+    clueText: "「ひと息つく【やすらぎ】の時間に、集めた手がかりを並べてみよう」",
+  },
+  {
+    storeId: "SPOT_f775f620-b98c-4412-84d9-c36321169ab4",
+    storeName: "華清",
+    municipality: "矢板市",
+    category: "提携・紹介店舗",
+    storePageUrl: "/goen-map/store.html?id=SPOT_f775f620-b98c-4412-84d9-c36321169ab4",
+    clueCode: "REF-07",
+    clueTitle: "矢板・名店の味の手がかり",
+    clueKeyword: "あじわい",
+    clueText: "「地域で愛される【あじわい】を知ることが、那須エリア6市町制覇への道」",
+  },
+];
 
 export const REGISTERED_PANEL_STORES = [
   {
@@ -244,7 +376,7 @@ export const STORE_CLUES = {
 
 /**
  * 段階的ストーリー進行＆謎解きミッション（第1章〜最終章）
- * 必ず指定数以上の実店舗訪問（パネルチェックイン）が前提条件となる
+ * 設置店だけでも、紹介店だけでも全体像が完成しない「両輪構造」
  */
 export const STORY_CHAPTERS = [
   {
@@ -252,12 +384,14 @@ export const STORY_CHAPTERS = [
     chapterNo: 1,
     chapterLabel: "第1章",
     title: "最初の手がかりを見つける",
-    goalText: "那須の協力店舗を1店舗訪問して最初の手がかりを手に入れよう",
+    goalText: "那須の設置店または紹介店を1店舗訪問して最初の手がかりを手に入れよう",
     requiredVisits: 1,
+    requiredPanelVisits: 0,
+    requiredReferralVisits: 0,
     requiredPrevChapter: null,
-    question: "最初の協力店舗を訪問して手に入れた『那須ご縁ハント』の合言葉は？（ヒント：最初の店舗の手がかりキーワード、または「ご縁」）",
-    hint: "いずれかの協力店舗にチェックインして、解放された手がかりの【】内の言葉か「ご縁」を入力しよう。",
-    acceptedAnswers: ["はじまり", "ハジマリ", "みのり", "ミノリ", "いのり", "イノリ", "ひかり", "ヒカリ", "つなぐ", "ツナグ", "ものがたり", "ご縁", "ごえん"],
+    question: "最初の協力店舗を訪問して手に入れた『那須ご縁ハント』の合言葉は？（ヒント：解放された手がかりの【】内の言葉、または「ご縁」）",
+    hint: "設置店または紹介店を1店舗訪問し、解放された手がかりの【】内の言葉か「ご縁」を入力しよう。",
+    acceptedAnswers: ["はじまり", "ハジマリ", "みのり", "ミノリ", "いのり", "イノリ", "ひかり", "ヒカリ", "つなぐ", "ツナグ", "ものがたり", "かおり", "ぬくもり", "であい", "みなも", "まちなか", "やすらぎ", "あじわい", "ご縁", "ごえん"],
     rewardGamePoints: 150,
     rewardBadge: "第1章踏破：最初の手がかり",
   },
@@ -265,23 +399,27 @@ export const STORY_CHAPTERS = [
     id: "ch2_multi_stores",
     chapterNo: 2,
     chapterLabel: "第2章",
-    title: "複数の協力店舗を巡る",
-    goalText: "2店舗以上の協力店舗を巡って、那須の魅力をつなぐ謎を解こう",
+    title: "設置店と紹介店をつなぐ旅",
+    goalText: "キャラクター設置店1店舗＋紹介店1店舗の両方を巡って謎を解こう",
     requiredVisits: 2,
+    requiredPanelVisits: 1,
+    requiredReferralVisits: 1,
     requiredPrevChapter: "ch1_first_clue",
-    question: "2つの店舗を巡って見えてきた、人と地域を結ぶこの冒険のテーマとなる二文字の言葉は？（ヒント：ご◯）",
+    question: "設置店と紹介店の両方を巡って見えてきた、人と地域を結ぶこの冒険のテーマとなる二文字の言葉は？（ヒント：ご◯）",
     hint: "アプリ名「縁musubi」や「那須ご縁ハント」にも入っている、人と人をつなぐ二文字です。",
     acceptedAnswers: ["ご縁", "ごえん", "ゴエン", "縁", "えん"],
     rewardGamePoints: 200,
-    rewardBadge: "第2章踏破：那須めぐりの旅人",
+    rewardBadge: "第2章踏破：設置店＆紹介店の架け橋",
   },
   {
     id: "ch3_limited_card",
     chapterNo: 3,
     chapterLabel: "第3章",
-    title: "店舗の謎を解いて限定カードを集める",
-    goalText: "3店舗以上を訪問し、店舗キャラクターたちの合言葉から限定カードを手に入れよう",
-    requiredVisits: 3,
+    title: "キャラクターカードと発見カードの共鳴",
+    goalText: "設置店2店舗＋紹介店2店舗を訪問し、2種類のカードを集めて謎に挑もう",
+    requiredVisits: 4,
+    requiredPanelVisits: 2,
+    requiredReferralVisits: 2,
     requiredPrevChapter: "ch2_multi_stores",
     question: "この冒険の案内役を務める縁musubi専属秘書のフルネームは？（ひらがな・漢字どちらでもOK）",
     hint: "トップ画面や冒険マップでいつも案内してくれる専属秘書の名前です（つむぎ〇〇〇）。",
@@ -294,8 +432,10 @@ export const STORY_CHAPTERS = [
     chapterNo: 4,
     chapterLabel: "第4章",
     title: "那須全域の謎に挑戦する",
-    goalText: "5店舗以上を巡り、那須塩原・那須町・大田原にまたがる広域の謎に挑もう",
-    requiredVisits: 5,
+    goalText: "設置店3店舗＋紹介店3店舗を巡り、那須エリアにまたがる広域の謎に挑もう",
+    requiredVisits: 6,
+    requiredPanelVisits: 3,
+    requiredReferralVisits: 3,
     requiredPrevChapter: "ch3_limited_card",
     question: "春・夏・秋・冬の4シーズンを通じて冒険するこのゲームの舞台エリア名は？（ヒント：〇〇エリア）",
     hint: "那須塩原市・大田原市・那須町を中心とする広域エリアの名前です。",
@@ -308,8 +448,10 @@ export const STORY_CHAPTERS = [
     chapterNo: 5,
     chapterLabel: "最終章",
     title: "全国の参加者と最後の謎を解く",
-    goalText: "全6店舗の手がかりを集め、地元と全国の仲間と一緒に最終ミッションを解き明かそう",
-    requiredVisits: 6,
+    goalText: "設置店4店舗＋紹介店4店舗の手がかりを集め、地元と全国の仲間と一緒に最終ミッションを解き明かそう",
+    requiredVisits: 8,
+    requiredPanelVisits: 4,
+    requiredReferralVisits: 4,
     requiredPrevChapter: "ch4_nasu_all",
     question: "地元のサポーターと全国の旅行者が力を合わせて目指す、このリアル冒険ゲームのタイトルは？",
     hint: "那須を舞台にした10万人規模のリアル冒険ゲームの正式タイトルです（那須〇〇〇〇〇）。",
@@ -633,8 +775,8 @@ function buildMissions(season, seasonRecord, today) {
       type: "auto",
       pointType: "game",
       title: "設置店の店頭パネルにチェックインしよう",
-      description: "設置店のパネルチェックインは1日1回 100P（翌日もチェックインで100P獲得）。紹介店QRは初回 50P。",
-      rewardLabel: "ゲームP 1日1回 100P",
+      description: `設置店は初回訪問 ${DEFAULT_POINT_CONFIG.panel.firstVisitPoints}P・2回目以降は店舗ごとに1日1回 ${DEFAULT_POINT_CONFIG.panel.repeatVisitPoints}P！紹介店QRは初回 ${DEFAULT_POINT_CONFIG.referral.firstVisitPoints}P＋発見カード獲得。`,
+      rewardLabel: `設置店 初回${DEFAULT_POINT_CONFIG.panel.firstVisitPoints}P / 1日${DEFAULT_POINT_CONFIG.panel.repeatVisitPoints}P`,
       progress: todayUniqueStores,
       target: 1,
       completed: todayUniqueStores >= 1,
@@ -684,7 +826,8 @@ function ensureGame(state) {
       gamePointsEarned: 0,
       gamePointsSpent: 0,
       hasFirstPanelCheckin: false,
-      collectedCharacters: [],
+      collectedCharacters: [], // 設置店キャラクターカード
+      collectedDiscoveryCards: [], // 紹介店発見カード
       receiptHashes: [],
       seasons: {},
       vouchersHistory: [], // 交換済み商品指定割引券
@@ -704,6 +847,7 @@ function ensureGame(state) {
   if (typeof g.purchasePointsEarned !== "number") g.purchasePointsEarned = 0;
   if (typeof g.purchasePointsSpent !== "number") g.purchasePointsSpent = 0;
   if (!Array.isArray(g.collectedCharacters)) g.collectedCharacters = [];
+  if (!Array.isArray(g.collectedDiscoveryCards)) g.collectedDiscoveryCards = [];
   if (!Array.isArray(g.vouchersHistory)) g.vouchersHistory = [];
   if (!Array.isArray(g.gachaHistory)) g.gachaHistory = [];
   if (!Array.isArray(g.pointLedger)) g.pointLedger = [];
@@ -808,25 +952,87 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
   const gameBalance = Math.max(0, gameEarned - gameSpent);
 
   const solvedSet = new Set(Array.isArray(g.solvedChapters) ? g.solvedChapters : []);
-  const visitedCount = collectedMap.size;
-  const storeClues = Object.values(STORE_CLUES).map((clue) => {
+  const discoveryList = Array.isArray(g.collectedDiscoveryCards) ? g.collectedDiscoveryCards : [];
+  const discoveryMap = new Map(discoveryList.map((d) => [d.storeId, d]));
+
+  const discoveryDex = REGISTERED_REFERRAL_STORES.map((st) => {
+    const met = discoveryMap.get(st.storeId);
+    return {
+      storeId: st.storeId,
+      storeName: st.storeName,
+      municipality: st.municipality,
+      category: st.category,
+      storeType: "referral",
+      storePageUrl: st.storePageUrl,
+      cardTitle: `${st.storeName} 発見カード`,
+      unlocked: Boolean(met),
+      firstMetAt: met ? met.firstMetAt : null,
+    };
+  });
+  for (const met of discoveryList) {
+    if (!discoveryDex.some((d) => d.storeId === met.storeId)) {
+      discoveryDex.push({
+        storeId: met.storeId,
+        storeName: met.storeName || met.storeId,
+        municipality: met.municipality || "那須エリア",
+        category: met.category || "提携・紹介店舗",
+        storeType: "referral",
+        storePageUrl: `/goen-map/store.html?id=${encodeURIComponent(met.storeId)}`,
+        cardTitle: `${met.storeName || met.storeId} 発見カード`,
+        unlocked: true,
+        firstMetAt: met.firstMetAt || null,
+      });
+    }
+  }
+
+  const panelVisitedCount = collectedMap.size;
+  const referralVisitedCount = discoveryMap.size;
+  const totalVisitedCount = panelVisitedCount + referralVisitedCount;
+
+  const panelClues = Object.values(STORE_CLUES).map((clue) => {
     const unlocked = collectedMap.has(clue.storeId);
     return {
       storeId: clue.storeId,
       storeName: clue.storeName,
+      storeType: "panel",
       clueCode: clue.clueCode,
       clueTitle: clue.clueTitle,
       unlocked,
       clueKeyword: unlocked ? clue.clueKeyword : null,
-      clueText: unlocked ? clue.clueText : "店舗を訪問してパネルにチェックインすると手がかりが解放されます。",
+      clueText: unlocked ? clue.clueText : "設置店を訪問して店頭パネルにチェックインすると手がかりが解放されます。",
     };
   });
+
+  const referralClues = REGISTERED_REFERRAL_STORES.map((st) => {
+    const unlocked = discoveryMap.has(st.storeId);
+    return {
+      storeId: st.storeId,
+      storeName: st.storeName,
+      storeType: "referral",
+      clueCode: st.clueCode,
+      clueTitle: st.clueTitle,
+      unlocked,
+      clueKeyword: unlocked ? st.clueKeyword : null,
+      clueText: unlocked ? st.clueText : "紹介店を訪問して店頭QRコードを読み取ると発見カード＆手がかりが解放されます。",
+    };
+  });
+
+  const storeClues = [...panelClues, ...referralClues];
 
   const storyChapters = STORY_CHAPTERS.map((ch) => {
     const solved = solvedSet.has(ch.id);
     const prevOk = !ch.requiredPrevChapter || solvedSet.has(ch.requiredPrevChapter);
-    const visitsOk = visitedCount >= ch.requiredVisits;
+    const reqPanel = Number(ch.requiredPanelVisits) || 0;
+    const reqRef = Number(ch.requiredReferralVisits) || 0;
+    const visitsOk =
+      totalVisitedCount >= ch.requiredVisits &&
+      panelVisitedCount >= reqPanel &&
+      referralVisitedCount >= reqRef;
     const unlocked = prevOk && visitsOk;
+    const lockMsg =
+      reqPanel > 0 && reqRef > 0
+        ? `設置店${reqPanel}店舗（現在${panelVisitedCount}）＋紹介店${reqRef}店舗（現在${referralVisitedCount}）の両方を訪問すると謎が解放されます`
+        : `設置店または紹介店を${ch.requiredVisits}店舗訪問すると謎が解放されます（現在 ${totalVisitedCount}店舗）`;
     return {
       id: ch.id,
       chapterNo: ch.chapterNo,
@@ -834,8 +1040,12 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
       title: ch.title,
       goalText: ch.goalText,
       requiredVisits: ch.requiredVisits,
-      currentVisits: Math.min(visitedCount, ch.requiredVisits),
-      question: unlocked || solved ? ch.question : `協力店舗を${ch.requiredVisits}店舗訪問すると謎が解放されます（現在 ${visitedCount}店舗）`,
+      requiredPanelVisits: reqPanel,
+      requiredReferralVisits: reqRef,
+      currentVisits: Math.min(totalVisitedCount, ch.requiredVisits),
+      currentPanelVisits: Math.min(panelVisitedCount, reqPanel),
+      currentReferralVisits: Math.min(referralVisitedCount, reqRef),
+      question: unlocked || solved ? ch.question : lockMsg,
       hint: ch.hint,
       rewardGamePoints: ch.rewardGamePoints,
       rewardBadge: ch.rewardBadge,
@@ -895,14 +1105,18 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
         purpose: "キャラクターカード交換・協賛品ガチャ参加専用（割引券交換不可）",
       },
     },
+    pointConfig: DEFAULT_POINT_CONFIG,
     pointRules: {
-      panelFirst: PANEL_FIRST_CHECKIN_POINTS,
-      panelDaily: PANEL_DAILY_CHECKIN_POINTS,
-      referralFirst: REFERRAL_FIRST_CHECKIN_POINTS,
-      dailyThreeCharsBonus: DAILY_THREE_CHARS_BONUS_POINTS,
-      receiptRatePercent: Math.round(RECEIPT_POINT_RATE * 100),
-      gachaCostGamePoints: GACHA_COST_GAME_POINTS,
+      panelFirst: DEFAULT_POINT_CONFIG.panel.firstVisitPoints,
+      panelDaily: DEFAULT_POINT_CONFIG.panel.repeatVisitPoints,
+      panelRepeatRule: DEFAULT_POINT_CONFIG.panel.repeatRule,
+      referralFirst: DEFAULT_POINT_CONFIG.referral.firstVisitPoints,
+      referralRepeat: DEFAULT_POINT_CONFIG.referral.repeatVisitPoints,
+      dailyThreeCharsBonus: DEFAULT_POINT_CONFIG.dailyThreeCharsBonus,
+      receiptRatePercent: DEFAULT_POINT_CONFIG.receiptRatePercent,
+      gachaCostGamePoints: DEFAULT_POINT_CONFIG.gachaCostGamePoints,
     },
+    panelStoreGoods: PANEL_STORE_GOODS,
     collectedStores: Object.fromEntries(
       collectedList.map((c) => [
         c.storeId,
@@ -915,8 +1129,11 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
       ])
     ),
     characterDex,
-    collectedCount: collectedMap.size,
+    collectedCount: panelVisitedCount,
     totalCharacters: characterDex.length,
+    discoveryDex,
+    discoveryCollectedCount: referralVisitedCount,
+    totalDiscoveryCards: discoveryDex.length,
     missions: buildMissions(season, seasonRec, today),
     receipts: (seasonRec.receipts || []).slice(0, 20),
     storeVouchers: STORE_VOUCHERS.filter((v) => v.active).map((v) => ({
@@ -946,14 +1163,17 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
         };
       }),
       progress: {
-        level: computeRankByCollected(collectedMap.size).level,
-        title: computeRankByCollected(collectedMap.size).title,
-        visitedCount: collectedMap.size,
+        level: computeRankByCollected(totalVisitedCount).level,
+        title: computeRankByCollected(totalVisitedCount).title,
+        visitedCount: totalVisitedCount,
+        panelVisitedCount,
+        referralVisitedCount,
         totalPanelStores: characterDex.length,
+        totalReferralStores: discoveryDex.length,
         gamePointsBalance: gameBalance,
         purchasePointsBalance: purchaseBalance,
       },
-      visitedStoreIds: collectedList.map((c) => c.storeId),
+      visitedStoreIds: [...collectedList.map((c) => c.storeId), ...discoveryList.map((d) => d.storeId)],
     },
     annualSeasons: Object.values(SEASON_DEFS).map((s) => ({
       key: s.key,
@@ -1021,15 +1241,17 @@ async function recordGlobalProgress(repo, uid, state, delta = 1, { isVisit = fal
     }),
     repo.atomic("game/leaderboard/nasu", (s) => {
       const entries = Array.isArray(s.entries) ? [...s.entries] : [];
-      const visitedCount = (g.collectedCharacters || []).length;
+      const panelCount = (g.collectedCharacters || []).length;
+      const referralCount = (g.collectedDiscoveryCards || []).length;
+      const visitedCount = panelCount + referralCount;
       const solvedMysteries = Array.isArray(g.solvedChapters) ? g.solvedChapters.length : 0;
       const claimedMissions = Object.values(g.seasons || {}).reduce(
         (acc, sr) => acc + (Array.isArray(sr?.claimedMissions) ? sr.claimedMissions.length : 0),
         0
       );
       const supporterTipsCount = Number(g.supporterTipsCount) || 0;
-      const collectedCards = visitedCount + solvedMysteries;
-      const maxCards = REGISTERED_PANEL_STORES.length + STORY_CHAPTERS.length;
+      const collectedCards = panelCount + referralCount + solvedMysteries;
+      const maxCards = REGISTERED_PANEL_STORES.length + REGISTERED_REFERRAL_STORES.length + STORY_CHAPTERS.length;
       const collectionRate = Math.min(100, Math.round((collectedCards / Math.max(1, maxCards)) * 100));
       const adventureScore = solvedMysteries * 100 + claimedMissions * 50 + visitedCount * 10;
       const contributionScore = visitedCount * 20 + supporterTipsCount * 30;
@@ -1172,20 +1394,32 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
 
     const existing = g.collectedCharacters.find((c) => c.storeId === entry.storeId);
     if (existing && existing.lastMetDay === today) {
-      fail("この店舗のパネルは本日すでにチェックイン済みです（1日1回まで）。", 409, "already_checked_in_today");
+      fail("この店舗のパネルは本日すでにチェックイン済みです（店舗ごとに1日1回まで）。", 409, "already_checked_in_today");
+    }
+    if (
+      existing &&
+      DEFAULT_POINT_CONFIG.panel.repeatRule === "global_daily" &&
+      (rec.panelCheckins || []).some((c) => c.day === today && !c.isStoreFirst)
+    ) {
+      fail("2回目以降の設置店チェックインは全設置店を通じて1日1回までです。", 409, "already_checked_in_global_today");
     }
 
+    const isStoreFirst = !existing;
     isFirstEverPanel = !g.hasFirstPanelCheckin;
-    awardedPoints = isFirstEverPanel ? PANEL_FIRST_CHECKIN_POINTS : PANEL_DAILY_CHECKIN_POINTS;
+    awardedPoints = isStoreFirst
+      ? DEFAULT_POINT_CONFIG.panel.firstVisitPoints
+      : DEFAULT_POINT_CONFIG.panel.repeatVisitPoints;
 
     g.hasFirstPanelCheckin = true;
     g.gamePointsEarned += awardedPoints;
-    rec.panelCheckins.push({ storeId: entry.storeId, day: today, points: awardedPoints, at: now });
+    rec.panelCheckins.push({ storeId: entry.storeId, day: today, points: awardedPoints, isStoreFirst, at: now });
     appendLedger(g, {
       bucket: "game",
       kind: "earn",
       points: awardedPoints,
-      reason: `パネルチェックイン（${entry.storeName}）`,
+      reason: isStoreFirst
+        ? `設置店初回パネルチェックイン（${entry.storeName}）`
+        : `パネルチェックイン（${entry.storeName}）`,
       refId: entry.storeId,
       now,
     });
@@ -1216,6 +1450,90 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     clueUnlocked: STORE_CLUES[entry.storeId] || null,
     isFirstEverPanel,
     isNewDexEntry,
+    pointType: "game",
+    awardedPoints,
+    game: publicGameState(updated, now, extras),
+  };
+}
+
+/**
+ * 紹介店QR訪問 → 【ゲームポイント】初回のみ50P ＋ 「発見カード」＆手がかり獲得（2回目以降は付与なし）
+ */
+export async function recordReferralVisit(repo, uid, input = {}, now = Date.now()) {
+  const storeId = typeof input.storeId === "string" ? input.storeId.trim() : "";
+  if (!storeId) fail("対象の紹介店IDを指定してください。", 400);
+
+  const known = REGISTERED_REFERRAL_STORES.find((r) => r.storeId === storeId);
+  if (!known && !/^SPOT_[A-Za-z0-9_-]{4,80}$/i.test(storeId)) {
+    fail("対象の紹介店が見つかりません。", 404);
+  }
+
+  const entry = known || {
+    storeId,
+    storeName: typeof input.storeName === "string" && input.storeName.trim() ? input.storeName.trim().slice(0, 60) : storeId,
+    municipality: typeof input.municipality === "string" && input.municipality.trim() ? input.municipality.trim().slice(0, 30) : "那須エリア",
+    category: typeof input.category === "string" && input.category.trim() ? input.category.trim().slice(0, 30) : "提携・紹介店舗",
+    clueCode: "REF-SP",
+    clueTitle: `${typeof input.storeName === "string" && input.storeName.trim() ? input.storeName.trim() : "紹介店"}の手がかり`,
+    clueKeyword: "ご縁",
+    clueText: "「紹介店への訪問で新たな発見カードを手に入れた！設置店と合わせて那須の謎を解こう」",
+  };
+
+  const season = getCurrentSeason(now, "nasu");
+  const today = jstDay(now);
+  const awardedPoints = DEFAULT_POINT_CONFIG.referral.firstVisitPoints;
+
+  const updated = await repo.atomic(userKey(uid), (state) => {
+    const g = ensureGame(state);
+    ensureSeasonRecord(g, season.seasonId);
+    if (g.mode === "travel" && !isTravelStayActive(g.travelStay, now)) {
+      fail(
+        "旅行モードのポイント付与は設定したチェックイン日〜チェックアウト日の期間内のみ対象です。",
+        400,
+        "travel_stay_inactive"
+      );
+    }
+
+    const existing = (g.collectedDiscoveryCards || []).find((d) => d.storeId === entry.storeId);
+    if (existing) {
+      fail("この紹介店はすでに初回訪問済みです（紹介店のポイント・発見カードは初回のみ付与）。", 409, "already_visited_referral");
+    }
+
+    g.gamePointsEarned += awardedPoints;
+    g.collectedDiscoveryCards.push({
+      storeId: entry.storeId,
+      storeName: entry.storeName,
+      municipality: entry.municipality,
+      category: entry.category,
+      firstMetAt: now,
+      firstMetDay: today,
+    });
+    appendLedger(g, {
+      bucket: "game",
+      kind: "earn",
+      points: awardedPoints,
+      reason: `紹介店初回QR訪問・発見カード獲得（${entry.storeName}）`,
+      refId: entry.storeId,
+      now,
+    });
+    return state;
+  });
+
+  const extras = await recordGlobalProgress(repo, uid, updated, 1, { isVisit: true });
+  return {
+    visit: entry,
+    discoveryCard: {
+      storeId: entry.storeId,
+      storeName: entry.storeName,
+      cardTitle: `${entry.storeName} 発見カード`,
+    },
+    clueUnlocked: {
+      storeId: entry.storeId,
+      storeName: entry.storeName,
+      clueCode: entry.clueCode,
+      clueKeyword: entry.clueKeyword,
+      clueText: entry.clueText,
+    },
     pointType: "game",
     awardedPoints,
     game: publicGameState(updated, now, extras),
@@ -1568,13 +1886,17 @@ export async function solveMysteryChapter(repo, uid, input = {}, now = Date.now(
     if (chapter.requiredPrevChapter && !solvedSet.has(chapter.requiredPrevChapter)) {
       fail("まずは前の章の謎をクリアしてから挑戦してください。", 400, "prev_chapter_required");
     }
-    const visitedCount = (g.collectedCharacters || []).length;
-    if (visitedCount < chapter.requiredVisits) {
-      fail(
-        `${chapter.chapterLabel}の謎に挑戦するには、那須エリアの協力店舗を実際に${chapter.requiredVisits}店舗以上訪問する必要があります（現在 ${visitedCount}店舗）。`,
-        400,
-        "visit_required"
-      );
+    const panelCount = (g.collectedCharacters || []).length;
+    const referralCount = (g.collectedDiscoveryCards || []).length;
+    const totalCount = panelCount + referralCount;
+    const reqPanel = Number(chapter.requiredPanelVisits) || 0;
+    const reqRef = Number(chapter.requiredReferralVisits) || 0;
+    if (totalCount < chapter.requiredVisits || panelCount < reqPanel || referralCount < reqRef) {
+      const detailMsg =
+        reqPanel > 0 && reqRef > 0
+          ? `${chapter.chapterLabel}の謎に挑戦するには、設置店${reqPanel}店舗以上（現在${panelCount}店舗）と紹介店${reqRef}店舗以上（現在${referralCount}店舗）の両方を訪問する必要があります。`
+          : `${chapter.chapterLabel}の謎に挑戦するには、那須エリアの協力店舗を実際に${chapter.requiredVisits}店舗以上訪問する必要があります（現在 ${totalCount}店舗）。`;
+      fail(detailMsg, 400, "visit_required");
     }
 
     const ok = chapter.acceptedAnswers.some(
