@@ -498,6 +498,7 @@ async function mountAdventureMapCanvas() {
   }
   try {
     const maplibregl = await ensureMapLibreLoaded();
+    let fallbackApplied = false;
     advMap = new maplibregl.Map({
       container,
       style: OPENFREEMAP_STYLE,
@@ -507,9 +508,33 @@ async function mountAdventureMapCanvas() {
       attributionControl: true,
     });
     advMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    // 初期化直後に即座にピンを描画し、load完了時＆画面幅確定後にも再描画・リサイズする
+    renderMapMarkers();
     advMap.on("load", () => {
+      advMap?.resize();
       renderMapMarkers();
     });
+    advMap.on("error", () => {
+      if (fallbackApplied || !advMap) return;
+      fallbackApplied = true;
+      try {
+        advMap.setStyle({
+          version: 8,
+          sources: {
+            gsi: {
+              type: "raster",
+              tiles: ["https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png"],
+              tileSize: 256,
+              attribution: "© 国土地理院",
+            },
+          },
+          layers: [{ id: "gsi-pale", type: "raster", source: "gsi" }],
+        });
+      } catch {}
+    });
+    setTimeout(() => {
+      advMap?.resize();
+    }, 260);
   } catch {
     container.innerHTML = `
       <div style="padding:18px;text-align:center;color:#475569;font-size:13px;">
