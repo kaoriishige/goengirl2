@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T03:01:58.551Z",
-  "note": "Scoped lock update: member",
+  "updatedAt": "2026-12-29T03:28:31.789Z",
+  "note": "Scoped lock update: docs,member",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 298,
+  "fileCount": 299,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -157,6 +157,7 @@
     "docs/LOCAL_GAME_NASU.md": "607147309ea6e2fa711d74245bdbb01cdb3809692e0ebe67fd7700d5a9fdf11c",
     "docs/MEMBER_APP.md": "fb8d849453d96044f2d69f5af4d803b4f70e88cf159b1035df9e1bf8e7c904bd",
     "docs/MUSUBI_LOGO.md": "31591956084b342f48db8f75b4c4c8b53dc4cd7a7e32750fdee5921c1c9529b4",
+    "docs/POINT_SYSTEM_DESIGN.md": "b9c9ebd96f11c14d848f8a7f47af186f1d4ae0bbd8a25c71ab13d5a25144f251",
     "docs/firebase_migration_and_architecture_plan.md": "270030e86db300b52c216db0ef2d5f2c99b17e1257272591363e6cbcb7baa782",
     "docs/goen-network-flow-a4-landscape.svg": "7e9fb19160c9332f0c0584fde8e23cbba8b7fe52ddb4d019715a18c95c80a524",
     "docs/nationwide_scale_architecture_and_capacity_plan.md": "7c88ebbbf1539dfda6b7d9aecb1beefd2ca213c4cc279af58cd4676e3b47f949",
@@ -210,7 +211,7 @@
     "member/app.css": "cf9302baa2728b896b64011a197ae9e1ab32bbbf6d886ded11f34b9fe729fda0",
     "member/app.mjs": "85fceec7c7dc6e51c9648aed0b51660e0e230dedf9ec379fd683e970e9657303",
     "member/goen-card.mjs": "8d0a1a1094c2185d8f02cf36018dda1bcc18c059a1a378623edfa2fb8079d457",
-    "member/goen-game.mjs": "e94628b10de5fa1258cfc19db59d4707aed216231433f3ae6ad9f47dec754e15",
+    "member/goen-game.mjs": "85bfc3e71cd0e78c7f17ef5ae97b9b75236aaabb528696691b1ab510779f422e",
     "member/goen-photo.mjs": "5d9e8ab548819b6fd3a2694fdf923a08e3a4f4bbb1c4dd17e1bd45f4505afa19",
     "member/goen-prefectures.mjs": "142c98582ef6a0b26e0a1f396ccf691289177469f1424943486a13c42493a3b3",
     "member/goen-stamps.mjs": "7882a0225d12c6a0123fc3c12ac3b34040ca887c5a3f2e9fea5205b967bf44bb",
@@ -219,7 +220,7 @@
     "member/img/goen-card-watermark.png": "79314ea2a2147ea824279d254a28c9d59b20e7f12597e543b25c8248db1f865e",
     "member/img/main-otawara-chika.png": "f8b0c9b64d4450203f31a4d7917d1b375c422f07726dbc7f7d3f63aa0a711353",
     "member/index.backup.html": "9383691bd4d5329ba1dcb25798007c425fb1577d38c4441e604f66887b5af588",
-    "member/index.html": "1fdcdc7c2b418c9775db5c40b07fe874dd5012933c80897d4cf802ed87e443b3",
+    "member/index.html": "972043ca6ce6a9b0fd2be9ed807b21c57f8854eacbf07d7e3c6e1b1647af4af4",
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",

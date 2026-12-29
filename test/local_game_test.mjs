@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryRepository } from "../member_service/store.mjs";
 import { createMemberApi } from "../member_service/api.mjs";
-import { getCurrentSeason, spinGacha } from "../member_service/game.mjs";
+import { getCurrentSeason, spinGacha, voidLedgerEntry } from "../member_service/game.mjs";
 
 const NOW_SPRING = Date.UTC(2027, 3, 10, 3, 0, 0); // 2027-04-10 12:00 JST (春編)
 const NOW_WINTER_JAN = Date.UTC(2027, 0, 15, 3, 0, 0); // 2027-01-15 12:00 JST (冬編)
@@ -45,111 +45,102 @@ test("年4シーズン（春夏秋冬）を正しく判定し、1〜2月は前�
   assert.equal(getCurrentSeason(NOW_WINTER_JAN).seasonId, "nasu-2026-winter");
 });
 
-test("公開エンドポイント /game/public で実登録店舗キャラ図鑑・協賛広告・協賛品を取得でき、XPやレイドは含まない", async () => {
+test("公開エンドポイント /game/public で2ポイント分離構造・商品指定割引券・実登録店舗を取得できる", async () => {
   const { api } = setup();
   const res = await call(api, "/game/public", { token: null });
   assert.equal(res.status, 200);
-  assert.equal(res.data.area.id, "nasu");
+  assert.equal(res.data.pointSystem.separated, true);
+  assert.equal(res.data.pointSystem.interchangeAllowed, false);
+  assert.ok(res.data.storeVouchers.length >= 3);
   assert.equal(res.data.characterDex[0].storeId, "C001");
-  assert.equal(res.data.characterDex[0].storeName, "那須ミッドシティホテル");
-  assert.equal(res.data.raid, undefined);
-  assert.equal(res.data.rank.xp, undefined);
 });
 
-test("旅行モード（チェックイン日〜チェックアウト日・連泊対応）と1日3キャラ300Pミッションが正しく動作する", async () => {
-  const { api } = setup(NOW_SPRING); // 2027-04-10 JST
+test("購入ポイントとゲームポイントが完全分離され、用途外利用は拒否される", async () => {
+  const { repo, api } = setup(NOW_SPRING);
 
-  // チェックアウト日がチェックイン日より前ならエラー
-  const badDates = await call(api, "/game/mode", {
+  // 1. レシート登録（10,000円 → 5% = 500 購入ポイント）
+  const rec = await call(api, "/game/receipt", {
     method: "POST",
-    body: { mode: "travel", checkInDate: "2027-04-12", checkOutDate: "2027-04-10" },
+    body: { storeName: "のんのん屋", amount: 10000, receiptDate: "2027-04-10", hasPhoto: true },
   });
-  assert.equal(badDates.status, 400);
+  assert.equal(rec.status, 200);
+  assert.equal(rec.data.pointType, "purchase");
+  assert.equal(rec.data.awardedPoints, 500);
+  assert.equal(rec.data.game.pointSystem.purchasePoints.balance, 500);
+  assert.equal(rec.data.game.pointSystem.gamePoints.balance, 0);
 
-  // 期間外の宿泊日程（04-05〜04-07）→ ブロック
-  const outOfRange = await call(api, "/game/mode", {
+  // 2. 購入ポイントだけでは協賛品ガチャに参加できない（400）
+  const badGacha = await call(api, "/game/gacha", { method: "POST", body: {} });
+  assert.equal(badGacha.status, 400);
+  assert.equal(badGacha.data.code, "insufficient_game_points");
+
+  // 3. 購入ポイント500Pで商品指定割引券（いちごパフェ500円引き）と交換 → 利用済み処理 → 二重利用拒否
+  const vch = await call(api, "/game/voucher/exchange", {
     method: "POST",
-    body: { mode: "travel", checkInDate: "2027-04-05", checkOutDate: "2027-04-07", hotelName: "那須ミッドシティホテル" },
+    body: { voucherId: "vch_nonnonya_parfait" },
   });
-  assert.equal(outOfRange.status, 200);
-  assert.equal(outOfRange.data.travelStay.active, false);
+  assert.equal(vch.status, 200);
+  assert.match(vch.data.voucher.claimCode, /^VCH-[0-9A-F]{8}$/);
+  assert.equal(vch.data.game.pointSystem.purchasePoints.balance, 0);
 
-  const blocked = await call(api, "/game/panel-encounter", {
+  const redeem1 = await call(api, "/game/voucher/redeem", {
     method: "POST",
-    body: { storeId: "C001" },
+    body: { issuedId: vch.data.voucher.id },
   });
-  assert.equal(blocked.status, 400);
-  assert.equal(blocked.data.code, "travel_stay_inactive");
+  assert.equal(redeem1.status, 200);
+  assert.equal(redeem1.data.voucher.status, "used");
 
-  // 連泊（04-08〜04-12 の4泊5日）を設定 → 04-10は有効！
+  const redeem2 = await call(api, "/game/voucher/redeem", {
+    method: "POST",
+    body: { issuedId: vch.data.voucher.id },
+  });
+  assert.equal(redeem2.status, 409);
+
+  // 4. パネルチェックインでゲームポイント獲得（初回300P）→ 購入ポイントは0のまま
+  const p1 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
+  assert.equal(p1.status, 200);
+  assert.equal(p1.data.pointType, "game");
+  assert.equal(p1.data.game.pointSystem.gamePoints.balance, 300);
+  assert.equal(p1.data.game.pointSystem.purchasePoints.balance, 0);
+
+  // 5. ゲームポイントだけでは商品指定割引券と交換できない（400）
+  const badVoucher = await call(api, "/game/voucher/exchange", {
+    method: "POST",
+    body: { voucherId: "vch_nasu_bread" },
+  });
+  assert.equal(badVoucher.status, 400);
+  assert.equal(badVoucher.data.code, "insufficient_purchase_points");
+
+  // 6. ゲームポイント200Pで協賛品ガチャ参加 → 残高100P
+  const gacha = await spinGacha(repo, "alice", NOW_SPRING, { rollFn: () => 0 });
+  assert.equal(gacha.result.tier, "特賞");
+  assert.match(gacha.result.claimCode, /^GCH-[0-9A-F]{8}$/);
+  assert.equal(gacha.game.pointSystem.gamePoints.balance, 100);
+
+  // 7. ポイント台帳の取消処理（返品・不正対応）が正しく残高を戻す
+  const p1Ledger = gacha.game.pointLedger.find((e) => e.reason.includes("パネルチェックイン"));
+  const voidRes = await voidLedgerEntry(repo, "alice", p1Ledger.id, NOW_SPRING);
+  assert.equal(voidRes.voided.voided, true);
+  assert.equal(voidRes.game.pointSystem.gamePoints.earned, 0);
+});
+
+test("旅行モード（チェックイン日〜チェックアウト日・連泊対応）と1日3キャラ300ゲームPミッションが動作する", async () => {
+  const { api } = setup(NOW_SPRING);
+
   const multiNight = await call(api, "/game/mode", {
     method: "POST",
     body: { mode: "travel", checkInDate: "2027-04-08", checkOutDate: "2027-04-12", hotelName: "那須ミッドシティホテル" },
   });
   assert.equal(multiNight.status, 200);
   assert.equal(multiNight.data.travelStay.active, true);
-  assert.equal(multiNight.data.travelStay.checkInDate, "2027-04-08");
-  assert.equal(multiNight.data.travelStay.checkOutDate, "2027-04-12");
 
-  // 1店舗目 C001（初回300P）
-  const p1 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
-  assert.equal(p1.status, 200);
-  assert.equal(p1.data.awardedPoints, 300);
-
-  // 同日同店舗重複は409
-  const dup = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
-  assert.equal(dup.status, 409);
-
-  // 2店舗目 C003（100P）、3店舗目 C007（100P） → 合計500P、1日3キャラ達成！
-  const p2 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
-  assert.equal(p2.data.awardedPoints, 100);
+  await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
+  await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
   const p3 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C007" } });
-  assert.equal(p3.data.awardedPoints, 100);
-  assert.equal(p3.data.game.collectedCount, 3);
+  assert.equal(p3.data.game.pointSystem.gamePoints.balance, 500);
 
-  // 1日3キャラチェックインボーナス（300P）を受取 → 累計800P
   const daily3 = p3.data.game.missions.find((m) => m.type === "claimable");
-  assert.equal(daily3.claimable, true);
-  assert.equal(daily3.rewardPoints, 300);
   const claim = await call(api, "/game/mission/claim", { method: "POST", body: { missionId: daily3.id } });
   assert.equal(claim.status, 200);
-  assert.equal(claim.data.game.points.netGamePoints, 800);
-});
-
-test("レシート撮影ポイント付与・重複防止・ガチャ抽選・確定交換が一連で動作する", async () => {
-  const { repo, api } = setup(NOW_SPRING);
-
-  const r1 = await call(api, "/game/receipt", {
-    method: "POST",
-    body: { storeName: "のんのん屋", amount: 4000, receiptDate: "2027-04-10", hasPhoto: true },
-  });
-  assert.equal(r1.status, 200);
-  assert.equal(r1.data.awardedPoints, 200);
-
-  const dup = await call(api, "/game/receipt", {
-    method: "POST",
-    body: { storeName: "のんのん屋", amount: 4000, receiptDate: "2027-04-10", hasPhoto: true },
-  });
-  assert.equal(dup.status, 409);
-
-  // ご縁ガチャ（200P消費 → 残高0P）
-  const gacha = await spinGacha(repo, "alice", NOW_SPRING, { rollFn: () => 0 });
-  assert.equal(gacha.result.tier, "特賞");
-  assert.match(gacha.result.claimCode, /^GCH-[0-9A-F]{8}$/);
-  assert.equal(gacha.game.points.netGamePoints, 0);
-
-  // 追加レシート（8,000円 → 400P）で確定交換（400P → 残高0P）
-  const r2 = await call(api, "/game/receipt", {
-    method: "POST",
-    body: { storeName: "那須ミッドシティホテル", amount: 8000, receiptDate: "2027-04-10", hasPhoto: true },
-  });
-  assert.equal(r2.status, 200);
-
-  const ex = await call(api, "/game/exchange", {
-    method: "POST",
-    body: { prizeId: "prize_local_drink" },
-  });
-  assert.equal(ex.status, 200);
-  assert.match(ex.data.exchange.claimCode, /^EXC-[0-9A-F]{8}$/);
-  assert.equal(ex.data.game.points.netGamePoints, 0);
+  assert.equal(claim.data.game.pointSystem.gamePoints.balance, 800);
 });

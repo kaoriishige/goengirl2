@@ -1,15 +1,13 @@
 /**
  * 全国ローカル周遊ゲーム：那須エリア編 フロントエンドモジュール (member/goen-game.mjs)
- * - 企業・登録店舗の実データ（store-overrides）から店舗専用キャラクター図鑑を正確に描画
- * - 店舗専用パネルの衣装は通年固定（季節で変わらない）
- * - 年4シーズン制（春3-5 / 夏6-8 / 秋9-11 / 冬12-2）
- * - 参加モード：地元モード（毎日） / 旅行モード（チェックイン日〜チェックアウト日を設定）
- * - ポイント：1回チェックイン100P（初回300P）、1日3キャラ達成300P、紹介店初回50P、レシート金額の5%相当P
- * - 協賛品プレゼント（ご縁ガチャ抽選 ＋ ポイント確定交換）＆ 協賛店舗アプリ内広告
+ * 購入ポイント・ゲームポイント完全分離方式（B案）
+ * - A. 購入ポイント：レシート撮影（購入金額の5%）→ 参加店舗の商品指定割引券交換専用（カード・ガチャ不可）
+ * - B. ゲームポイント：パネルチェックイン・QR・ミッション → キャラカード交換・協賛品ガチャ専用（割引券不可）
+ * - 購入ポイントとゲームポイントの相互交換は行わない
  */
 
 const GAME_API_BASE = "/api/member-app/game";
-const LOCAL_FALLBACK_KEY = "goen_local_game_preview_v3";
+const LOCAL_FALLBACK_KEY = "goen_local_game_preview_v4";
 
 function esc(value) {
   return String(value ?? "")
@@ -61,7 +59,6 @@ function parsePrefAndMuni(address) {
 
 function resolveInstalledStoreCharImg(storeId) {
   if (storeId === "C001") return "../assets/karino-milk-midcity.png";
-  // 必ず同一オリジン経由にしてCanvasシルエット生成（背景自動透過）を可能にする
   return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
 }
 
@@ -86,7 +83,6 @@ function buildSilhouetteDataUrl(img) {
   const imageData = ctx.getImageData(0, 0, cw, ch);
   const d = imageData.data;
 
-  // 透過画像かどうか判定
   let transparentCount = 0;
   for (let i = 3; i < d.length; i += 4) {
     if (d[i] < 24) transparentCount++;
@@ -94,7 +90,6 @@ function buildSilhouetteDataUrl(img) {
   const hasTransparency = transparentCount > cw * ch * 0.05;
 
   if (!hasTransparency) {
-    // 非透過（白・単色背景）の場合は四隅から外周フラッドフィルで背景を透明化
     const visited = new Uint8Array(cw * ch);
     const bgSamples = [
       0,
@@ -105,7 +100,6 @@ function buildSilhouetteDataUrl(img) {
 
     const isBgPixel = (idx4) => {
       const r = d[idx4], g = d[idx4 + 1], b = d[idx4 + 2];
-      // 明るい白〜薄グレー系または四隅色との近似色
       if (r > 232 && g > 232 && b > 232) return true;
       for (const [br, bg, bb] of bgSamples) {
         if (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb) < 54) return true;
@@ -135,7 +129,7 @@ function buildSilhouetteDataUrl(img) {
       const pos = queue[head++];
       const x = pos % cw;
       const y = (pos - x) / cw;
-      d[pos * 4 + 3] = 0; // 背景を透明化
+      d[pos * 4 + 3] = 0;
       if (x > 0) pushIfBg(x - 1, y);
       if (x + 1 < cw) pushIfBg(x + 1, y);
       if (y > 0) pushIfBg(x, y - 1);
@@ -143,7 +137,6 @@ function buildSilhouetteDataUrl(img) {
     }
   }
 
-  // 残ったキャラクター本体を真っ黒シルエット（#1e293b）に塗りつぶし
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] >= 24) {
       d[i] = 24;
@@ -174,11 +167,8 @@ function applySilhouettes(root) {
         }
       } catch (_) {}
     };
-    if (img.complete && img.naturalWidth > 0) {
-      run();
-    } else {
-      img.addEventListener("load", run, { once: true });
-    }
+    if (img.complete && img.naturalWidth > 0) run();
+    else img.addEventListener("load", run, { once: true });
   });
 }
 
@@ -198,7 +188,7 @@ async function fetchRegisteredPanelStores() {
         prefecture,
         municipality,
         characterName: String(ov.characterName || "ご縁ガール").trim(),
-        image: resolveInstalledStoreCharImg(storeId, ov),
+        image: resolveInstalledStoreCharImg(storeId),
         fallbackImage:
           storeId === "C007"
             ? "/store-app/img/char-nonnonya.png"
@@ -236,7 +226,7 @@ function mergeDexWithRegisteredStores(g, liveStores) {
 async function gameFetch(path, { method = "GET", body, requireAuth = false } = {}) {
   const token = await getAuthToken();
   if (requireAuth && !token) {
-    throw Object.assign(new Error("ログインするとキャラ図鑑・ポイント・ガチャが記録されます。"), {
+    throw Object.assign(new Error("ログインするとキャラ図鑑・ポイント・割引券・ガチャが記録されます。"), {
       code: "login_required",
     });
   }
@@ -260,7 +250,7 @@ async function gameFetch(path, { method = "GET", body, requireAuth = false } = {
 
 let cachedGame = null;
 let liveRegisteredStores = null;
-let activeTab = "dex"; // dex | receipt | prizes | mode
+let activeTab = "dex"; // dex | receipt | vouchers | gacha | mode
 let statusBannerMessage = "";
 
 function setStatus(msg, isError = false) {
@@ -272,6 +262,26 @@ function setStatus(msg, isError = false) {
   el.style.background = isError ? "#fef2f2" : "#ecfdf5";
   el.style.color = isError ? "#b91c1c" : "#065f46";
   el.style.borderColor = isError ? "#fecaca" : "#a7f3d0";
+}
+
+function renderTwoPointCards(g) {
+  const purchaseBal = Number(g?.pointSystem?.purchasePoints?.balance) || 0;
+  const gameBal = Number(g?.pointSystem?.gamePoints?.balance) || 0;
+  return `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+      <div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:9px 10px;">
+        <div style="font-size:10.5px;font-weight:900;color:#b45309;">🛒 購入ポイント</div>
+        <div style="font-size:20px;font-weight:900;color:#d97706;line-height:1.2;margin:2px 0;">${esc(purchaseBal.toLocaleString())} P</div>
+        <div style="font-size:9.5px;color:#78350f;line-height:1.35;">レシート5%で獲得<br><strong>商品指定割引券</strong>の交換専用</div>
+      </div>
+      <div style="background:#fdf2f8;border:1.5px solid #ec4899;border-radius:12px;padding:9px 10px;">
+        <div style="font-size:10.5px;font-weight:900;color:#be185d;">🎮 ゲームポイント</div>
+        <div style="font-size:20px;font-weight:900;color:#db2777;line-height:1.2;margin:2px 0;">${esc(gameBal.toLocaleString())} P</div>
+        <div style="font-size:9.5px;color:#831843;line-height:1.35;">パネル・QR・ミッションで獲得<br><strong>カード交換・協賛品ガチャ</strong>専用</div>
+      </div>
+    </div>
+    <p style="margin:0 0 10px;font-size:10.5px;color:#64748b;text-align:center;">※購入ポイントとゲームポイントは別管理です（相互交換はできません）</p>
+  `;
 }
 
 function renderSponsorAdsHtml(ads = []) {
@@ -304,6 +314,17 @@ function renderSponsorAdsHtml(ads = []) {
   `;
 }
 
+function attachImageFallbacks(root) {
+  root.querySelectorAll("img[data-fallback]").forEach((img) => {
+    img.addEventListener("error", () => {
+      const fb = img.getAttribute("data-fallback");
+      if (fb && img.getAttribute("src") !== fb) {
+        img.src = fb;
+      }
+    }, { once: true });
+  });
+}
+
 function renderHomeWidget(g) {
   const root = document.getElementById("member-local-game-home-root");
   if (!root || !g) return;
@@ -321,20 +342,21 @@ function renderHomeWidget(g) {
 
   root.innerHTML = `
     <div style="background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 48%,#eff6ff 100%);border:2px solid #f472b6;border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(236,72,153,0.12);">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <div>
           <div style="font-size:11px;font-weight:900;color:#db2777;letter-spacing:0.04em;">全国ローカル周遊ゲーム｜お店ごとの専用キャラパネルに会おう！</div>
           <h2 style="margin:2px 0 0;font-size:17px;font-weight:900;color:#0f172a;">
             ${esc(s.badge || "🌸")} ${esc(g.area?.name || "那須エリア編")}・${esc(s.label || "")}
           </h2>
-          <p style="margin:2px 0 0;font-size:12px;color:#475569;font-weight:700;">${esc(s.periodText || "")}｜1回チェックイン100P・1日3キャラで300P！</p>
+          <p style="margin:2px 0 0;font-size:12px;color:#475569;font-weight:700;">${esc(s.periodText || "")}｜${modeBadge}</p>
         </div>
         <span style="font-size:11px;font-weight:800;background:#ffffff;border:1.5px solid #fbcfe8;color:#be185d;padding:4px 10px;border-radius:999px;">
           ${esc(rank.badge)} ${esc(rank.title)}
         </span>
       </div>
 
-      <!-- 登録店舗 キャラクター図鑑ミニプレビュー -->
+      ${renderTwoPointCards(g)}
+
       <div style="background:#ffffff;border:1.5px solid #fce7f3;border-radius:12px;padding:10px;margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <strong style="font-size:12.5px;color:#9d174d;">👧 登録店舗キャラクター図鑑</strong>
@@ -363,22 +385,22 @@ function renderHomeWidget(g) {
         </div>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-        <span style="font-size:11px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:999px;">${modeBadge}</span>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px;">
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:4px;">
         <a href="#game" data-open-game-tab="dex" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 6px;border-radius:11px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;text-decoration:none;font-size:12px;font-weight:900;text-align:center;">
-          <span>👧 キャラ図鑑</span>
-          <span style="font-size:10px;opacity:0.95;">パネルに会う</span>
+          <span>👧 キャラ図鑑＆チェックイン</span>
+          <span style="font-size:10px;opacity:0.95;">ゲームPを獲得</span>
         </a>
         <a href="#game" data-open-game-tab="receipt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 6px;border-radius:11px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;text-decoration:none;font-size:12px;font-weight:900;text-align:center;">
-          <span>🧾 レシート</span>
-          <span style="font-size:10px;opacity:0.95;">お買い物P</span>
+          <span>🧾 レシート登録（5%）</span>
+          <span style="font-size:10px;opacity:0.95;">購入Pを獲得</span>
         </a>
-        <a href="#game" data-open-game-tab="prizes" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 6px;border-radius:11px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;text-decoration:none;font-size:12px;font-weight:900;text-align:center;">
-          <span>🎁 協賛品</span>
-          <span style="font-size:10px;opacity:0.95;">ガチャ＆交換</span>
+        <a href="#game" data-open-game-tab="vouchers" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 6px;border-radius:11px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;text-decoration:none;font-size:12px;font-weight:900;text-align:center;">
+          <span>🎟️ 商品指定割引券</span>
+          <span style="font-size:10px;opacity:0.95;">購入Pで交換</span>
+        </a>
+        <a href="#game" data-open-game-tab="gacha" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 6px;border-radius:11px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;text-decoration:none;font-size:12px;font-weight:900;text-align:center;">
+          <span>🎰 協賛品ガチャ</span>
+          <span style="font-size:10px;opacity:0.95;">ゲームPで参加</span>
         </a>
       </div>
 
@@ -396,17 +418,6 @@ function renderHomeWidget(g) {
   });
 }
 
-function attachImageFallbacks(root) {
-  root.querySelectorAll("img[data-fallback]").forEach((img) => {
-    img.addEventListener("error", () => {
-      const fb = img.getAttribute("data-fallback");
-      if (fb && img.getAttribute("src") !== fb) {
-        img.src = fb;
-      }
-    }, { once: true });
-  });
-}
-
 function renderGameView(g) {
   const root = document.getElementById("member-local-game-view-root");
   if (!root || !g) return;
@@ -415,17 +426,16 @@ function renderGameView(g) {
   const dex = mergeDexWithRegisteredStores(g, liveRegisteredStores);
   const collected = dex.filter((d) => d.unlocked).length;
   const total = dex.length;
-  const externalPts = parseDisplayedBalance();
-  const netGamePts = Number(g.points?.netGamePoints) || 0;
-  const totalUsablePts = Math.max(0, externalPts + netGamePts);
   const isFirstEver = !g.hasFirstPanelCheckin;
+  const purchaseBal = Number(g?.pointSystem?.purchasePoints?.balance) || 0;
+  const gameBal = Number(g?.pointSystem?.gamePoints?.balance) || 0;
 
   const tabBtn = (id, label) => `
-    <button type="button" data-game-tab="${id}" style="flex:1;min-width:74px;padding:9px 6px;border-radius:10px;border:1.5px solid ${
+    <button type="button" data-game-tab="${id}" style="flex:1;min-width:84px;padding:8px 6px;border-radius:10px;border:1.5px solid ${
       activeTab === id ? "#db2777" : "#cbd5e1"
     };background:${activeTab === id ? "#db2777" : "#ffffff"};color:${
       activeTab === id ? "#ffffff" : "#334155"
-    };font-size:12px;font-weight:900;cursor:pointer;">${label}</button>
+    };font-size:11.5px;font-weight:900;cursor:pointer;">${label}</button>
   `;
 
   let bodyHtml = "";
@@ -435,10 +445,10 @@ function renderGameView(g) {
       <div class="panel" style="margin-bottom:12px;border:2px solid #fbcfe8;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
           <h3 style="margin:0;font-size:15.5px;color:#9d174d;">👧 登録店舗キャラクター図鑑（${esc(collected)} / ${esc(total)} 店舗）</h3>
-          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">1回 100P（初回 300P）</span>
+          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">ゲームP：1回100P（初回300P）</span>
         </div>
         <p style="margin:0 0 12px;font-size:12.5px;color:#475569;line-height:1.6;">
-          企業・登録店舗ごとに設置された専用パネルに会いに行こう！店頭パネルにチェックインするとシルエットが解放され、図鑑に登録されます（専用パネルの衣装は通年で同じです）。
+          企業・登録店舗の専用パネルにチェックインすると<strong>ゲームポイント</strong>を獲得でき、図鑑のシルエットが解放されます（専用パネルの衣装は通年同じです）。
         </p>
         <div style="display:grid;gap:10px;">
           ${dex
@@ -473,7 +483,7 @@ function renderGameView(g) {
                     c.checkedInToday
                       ? `<span style="font-size:11.5px;font-weight:900;color:#15803d;background:#dcfce7;padding:5px 10px;border-radius:999px;">✅ 本日チェックイン済</span>`
                       : `<button type="button" data-panel-encounter="${esc(c.storeId)}" data-store-name="${esc(c.storeName)}" data-store-muni="${esc(c.municipality)}" data-char-name="${esc(c.characterName)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;cursor:pointer;">📍 パネルでチェックイン（${
-                          isFirstEver ? "初回300P" : "100P"
+                          isFirstEver ? "初回300ゲームP" : "100ゲームP"
                         }）</button>`
                   }
                   <a href="${esc(c.storePageUrl || "#map")}" style="font-size:11.5px;font-weight:800;color:#0284c7;text-decoration:none;padding:5px 8px;">店舗・動画を見る →</a>
@@ -496,7 +506,9 @@ function renderGameView(g) {
               };border-radius:12px;padding:10px 12px;">
               <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
                 <strong style="font-size:13.5px;color:#0f172a;">${esc(m.title)}</strong>
-                <span style="font-size:12px;font-weight:900;color:#b45309;white-space:nowrap;">${esc(m.rewardLabel)}</span>
+                <span style="font-size:11.5px;font-weight:900;color:${
+                  m.pointType === "purchase" ? "#b45309" : "#be185d"
+                };white-space:nowrap;">${esc(m.rewardLabel)}</span>
               </div>
               <p style="margin:4px 0 8px;font-size:12px;color:#475569;">${esc(m.description)}</p>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -506,7 +518,7 @@ function renderGameView(g) {
                     ? m.claimed
                       ? `<span style="font-size:11.5px;font-weight:800;color:#15803d;">✅ 本日受取済み</span>`
                       : m.claimable
-                      ? `<button type="button" data-claim-mission="${esc(m.id)}" style="padding:6px 12px;font-size:12px;font-weight:900;border:none;border-radius:999px;background:#f59e0b;color:#fff;cursor:pointer;">🎁 300Pを受け取る</button>`
+                      ? `<button type="button" data-claim-mission="${esc(m.id)}" style="padding:6px 12px;font-size:12px;font-weight:900;border:none;border-radius:999px;background:#ec4899;color:#fff;cursor:pointer;">🎁 300ゲームPを受け取る</button>`
                       : `<span style="font-size:11px;color:#64748b;">あと ${Math.max(0, m.target - m.progress)} 店舗</span>`
                     : m.completed
                     ? `<span style="font-size:11.5px;font-weight:800;color:#15803d;">✅ 本日達成</span>`
@@ -521,10 +533,12 @@ function renderGameView(g) {
     `;
   } else if (activeTab === "receipt") {
     bodyHtml = `
-      <div class="panel" style="margin-bottom:12px;">
-        <h3 style="margin:0 0 6px;font-size:15px;">🧾 レシート撮影でお買い物ポイント獲得</h3>
+      <div class="panel" style="margin-bottom:12px;border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
+        <h3 style="margin:0 0 6px;font-size:15px;color:#92400e;">🧾 レシート撮影で「購入ポイント（5%）」を獲得</h3>
         <p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.6;">
-          パネル設置店・紹介店でお支払いしたレシートを撮影して登録すると、<strong>お支払い金額の5%相当（10P〜1,000P）</strong>のポイントを獲得できます（1日5枚まで）。
+          キャラクター設置店・紹介店でお買い物したレシートを読み込むと、<strong>購入金額の5％を購入ポイントとして付与</strong>します。<br>
+          ※購入ポイントは<strong>参加店舗の商品指定割引券との交換専用</strong>です（カード交換・ガチャには使えません）。<br>
+          ※同一レシートの重複登録、返品・取消・不正レシートは対象外です。
         </p>
         <form id="game-receipt-form" style="display:grid;gap:10px;">
           <label style="display:block;font-size:12.5px;font-weight:800;">
@@ -535,38 +549,38 @@ function renderGameView(g) {
             <img id="game-receipt-preview" alt="レシートプレビュー" style="max-width:100%;max-height:180px;border-radius:10px;border:1px solid #cbd5e1;">
           </div>
           <label style="display:block;font-size:12.5px;font-weight:800;">
-            2. 利用した店舗名
+            2. 利用した対象店舗名（設置店・紹介店）
             <input id="game-receipt-store" type="text" required maxlength="60" placeholder="例：のんのん屋 / 那須ミッドシティホテル" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
           </label>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label style="display:block;font-size:12.5px;font-weight:800;">
-              3. お支払い金額（円）
+              3. 購入金額（円）
               <input id="game-receipt-amount" type="number" min="100" max="500000" required placeholder="例：2400" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
             </label>
             <label style="display:block;font-size:12.5px;font-weight:800;">
-              4. ご利用日
+              4. 購入日
               <input id="game-receipt-date" type="date" value="${esc(s.today || "")}" required style="width:100%;margin-top:4px;padding:9px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
             </label>
           </div>
           <button type="submit" style="padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-size:14px;font-weight:900;cursor:pointer;">
-            🧾 レシートを登録してポイント獲得
+            🧾 レシートを登録して購入ポイント獲得（5%）
           </button>
         </form>
       </div>
 
       <div class="panel">
-        <h3 style="margin:0 0 8px;font-size:14.5px;">最近のレシート登録履歴</h3>
+        <h3 style="margin:0 0 8px;font-size:14.5px;">最近のレシート登録履歴（購入ポイント）</h3>
         ${
           (g.receipts || []).length
             ? `<div style="display:grid;gap:6px;">${g.receipts
                 .map(
                   (r) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;">
                   <div>
                     <strong>${esc(r.storeName)}</strong>
                     <div style="color:#64748b;">${esc(r.receiptDate)}｜¥${Number(r.amount).toLocaleString()}</div>
                   </div>
-                  <strong style="color:#d97706;">+${esc(r.awardedPoints)}P</strong>
+                  <strong style="color:#d97706;">+${esc(r.awardedPoints)} 購入P</strong>
                 </div>`
                 )
                 .join("")}</div>`
@@ -574,68 +588,101 @@ function renderGameView(g) {
         }
       </div>
     `;
-  } else if (activeTab === "prizes") {
+  } else if (activeTab === "vouchers") {
     bodyHtml = `
-      <div class="panel" style="margin-bottom:12px;background:#f8fafc;border:1.5px solid #cbd5e1;">
-        <h3 style="margin:0 0 6px;font-size:14.5px;color:#0f172a;">💡 協賛品のもらい方は2通りから選べます</h3>
-        <ul style="margin:0;padding-left:18px;font-size:12px;color:#334155;line-height:1.7;">
-          <li><strong>方法① 運試しガチャ（1回 ${esc(g.gachaCost || 200)}P）</strong>：少ないポイントで抽選にチャレンジ！当たれば豪華協賛品をゲット。</li>
-          <li><strong>方法② 確定交換（400P〜2,500P）</strong>：抽選なしで、ポイントを貯めて欲しい協賛品と<strong>100%確実に交換</strong>できます。</li>
-        </ul>
-      </div>
-
-      <div class="panel" style="margin-bottom:12px;background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 60%,#fffbeb 100%);border:2px solid #f472b6;">
+      <div class="panel" style="margin-bottom:12px;border:2px solid #10b981;background:linear-gradient(180deg,#ecfdf5 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🎰 方法① 協賛品ご縁ガチャ（運試し抽選）</h3>
-          <span style="font-size:12px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 10px;border-radius:999px;">1回 ${esc(g.gachaCost || 200)}P</span>
+          <h3 style="margin:0;font-size:15.5px;color:#065f46;">🎟️ 参加店舗の商品指定割引券（購入ポイント専用）</h3>
+          <span style="font-size:12px;font-weight:900;background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:999px;">購入P残高：${esc(purchaseBal.toLocaleString())}P</span>
         </div>
-        <p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.6;">
-          1回 ${esc(g.gachaCost || 200)}P で抽選！少ないポイントでも特賞・S賞・A賞の協賛品が当たるチャンス（B賞でも50P還元）。
+        <p style="margin:0 0 10px;font-size:12px;color:#334155;line-height:1.6;">
+          レシート登録で貯めた<strong>購入ポイントのみ</strong>で交換できます（ゲームポイントは使用不可）。<br>
+          ※割引額は対象商品の購入金額が上限となり、差額の現金返金やポイント還元は行いません。
         </p>
-        <button id="game-gacha-spin-btn" type="button" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(219,39,119,0.25);">
-          🎰 ${esc(g.gachaCost || 200)}P で運試しガチャを回す！
-        </button>
-      </div>
-
-      <div class="panel" style="margin-bottom:12px;">
-        <h3 style="margin:0 0 6px;font-size:15px;">🎁 方法② 抽選なしで確定交換（ポイントを貯めて確実にゲット）</h3>
-        <p style="margin:0 0 10px;font-size:12px;color:#475569;">ガチャで運試しせず、必要ポイント（400P〜2,500P）を貯めて欲しい協賛品と確実に交換できます（利用可能目安：約 ${esc(totalUsablePts)}P）。</p>
         <div style="display:grid;gap:8px;">
-          ${(g.sponsorPrizes || [])
+          ${(g.storeVouchers || [])
             .map(
-              (p) => `
-            <div style="border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:#fff;">
+              (v) => `
+            <div style="border:1.5px solid #a7f3d0;border-radius:12px;padding:11px 12px;background:#fff;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <div>
-                  <span style="font-size:10.5px;font-weight:900;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;">${esc(p.rarity)}</span>
-                  <strong style="display:block;margin-top:4px;font-size:13.5px;color:#0f172a;">${esc(p.name)}</strong>
-                  <div style="font-size:11.5px;color:#64748b;margin-top:2px;">協賛：${esc(p.sponsorName)}</div>
+                  <span style="font-size:10.5px;font-weight:900;background:#dcfce7;color:#166534;padding:2px 7px;border-radius:999px;">📍 ${esc(v.storeName)}</span>
+                  <strong style="display:block;margin-top:4px;font-size:14px;color:#0f172a;">${esc(v.itemName)}：${esc(v.effectiveDiscount)}円引き</strong>
+                  <div style="font-size:11.5px;color:#475569;margin-top:2px;">通常価格 ¥${Number(v.regularPrice).toLocaleString()} → 割引後目安 ¥${Math.max(0, v.regularPrice - v.effectiveDiscount).toLocaleString()}</div>
+                  <div style="font-size:11px;color:#64748b;margin-top:2px;">利用期限：${esc(v.expiresAt)} ／ 発行枠：${esc(v.issueLimit)}枚</div>
                 </div>
-                <button type="button" data-exchange-prize="${esc(p.id)}" style="padding:7px 11px;font-size:12px;font-weight:900;border:none;border-radius:10px;background:#0f172a;color:#fff;white-space:nowrap;cursor:pointer;">${esc(p.exchangeCost)}P 交換</button>
+                <button type="button" data-exchange-voucher="${esc(v.id)}" style="padding:8px 11px;font-size:12px;font-weight:900;border:none;border-radius:10px;background:#059669;color:#fff;white-space:nowrap;cursor:pointer;">購入${esc(v.costPurchasePoints)}P 交換</button>
               </div>
-              <p style="margin:6px 0 0;font-size:12px;color:#475569;">${esc(p.description)}</p>
+              <p style="margin:6px 0 0;font-size:11px;color:#64748b;line-height:1.45;">条件：${esc(v.conditions)}</p>
             </div>`
             )
             .join("")}
         </div>
       </div>
 
-      <div class="panel" style="margin-bottom:12px;">
-        <h3 style="margin:0 0 8px;font-size:14.5px;">🎫 当選・交換済みコード履歴</h3>
+      <div class="panel">
+        <h3 style="margin:0 0 8px;font-size:14.5px;">🎫 交換済みの商品指定割引券</h3>
         ${
-          (g.rewardsHistory || []).length
-            ? `<div style="display:grid;gap:6px;">${g.rewardsHistory
+          (g.vouchersHistory || []).length
+            ? `<div style="display:grid;gap:8px;">${g.vouchersHistory
                 .map(
-                  (h) => `
-                <div style="padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;">
-                  <div style="display:flex;justify-content:space-between;gap:8px;">
-                    <strong>${h.type === "gacha" ? `🎰 ${esc(h.tier)}` : "🎁 確定交換"}：${esc(h.label)}</strong>
-                    <span style="font-weight:900;color:#b45309;">${esc(h.claimCode)}</span>
+                  (vh) => `
+                <div style="padding:10px 12px;border-radius:10px;background:${
+                  vh.status === "used" ? "#f1f5f9" : "#fffbeb"
+                };border:1.5px solid ${vh.status === "used" ? "#cbd5e1" : "#f59e0b"};font-size:12px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong>${esc(vh.storeName)}｜${esc(vh.itemName)}（${esc(vh.discountAmount)}円引き）</strong>
+                    <span style="font-weight:900;color:#b45309;">${esc(vh.claimCode)}</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
+                    <span style="font-size:11px;color:#64748b;">期限：${esc(vh.expiresAt)}</span>
+                    ${
+                      vh.status === "used"
+                        ? `<span style="font-size:11px;font-weight:900;color:#64748b;">✅ 利用済み</span>`
+                        : `<button type="button" data-redeem-voucher="${esc(vh.id)}" style="padding:5px 10px;font-size:11px;font-weight:900;border:none;border-radius:999px;background:#0f172a;color:#fff;cursor:pointer;">店頭で利用済みにする</button>`
+                    }
                   </div>
                 </div>`
                 )
                 .join("")}</div>`
-            : `<p style="margin:0;font-size:12.5px;color:#64748b;">まだガチャ当選・交換履歴はありません。</p>`
+            : `<p style="margin:0;font-size:12.5px;color:#64748b;">まだ交換した商品指定割引券はありません。</p>`
+        }
+      </div>
+    `;
+  } else if (activeTab === "gacha") {
+    bodyHtml = `
+      <div class="panel" style="margin-bottom:12px;background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 60%,#eff6ff 100%);border:2px solid #ec4899;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🎰 協賛品ガチャ（ゲームポイント専用）</h3>
+          <span style="font-size:12px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 10px;border-radius:999px;">1回 ${esc(g.gachaCost || 200)}ゲームP</span>
+        </div>
+        <p style="margin:0 0 8px;font-size:12.5px;color:#334155;line-height:1.6;">
+          パネルチェックイン・QR・ミッションで貯めた<strong>ゲームポイントのみ</strong>で参加できます（現在のゲームP残高：<strong>${esc(gameBal.toLocaleString())}P</strong>）。<br>
+          ※購入ポイントはガチャに使用できません。<br>
+          ※無料会員（0円）・有料会員（480円）・プレミアム会員（980円）の<strong>すべての会員で参加条件・当選確率は完全に同一</strong>です。
+        </p>
+        <button id="game-gacha-spin-btn" type="button" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(219,39,119,0.25);">
+          🎰 ${esc(g.gachaCost || 200)}ゲームP で協賛品ガチャを回す！
+        </button>
+      </div>
+
+      <div class="panel" style="margin-bottom:12px;">
+        <h3 style="margin:0 0 8px;font-size:14.5px;">🎫 協賛品ガチャ当選履歴</h3>
+        ${
+          (g.gachaHistory || []).length
+            ? `<div style="display:grid;gap:6px;">${g.gachaHistory
+                .map(
+                  (h) => `
+                <div style="padding:8px 10px;border-radius:10px;background:#fdf2f8;border:1px solid #fbcfe8;font-size:12px;">
+                  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <strong>🎰 ${esc(h.tier)}：${esc(h.label)}</strong>
+                    <span style="font-weight:900;color:#be185d;">${esc(h.claimCode)}</span>
+                  </div>
+                  <div style="font-size:11px;color:#64748b;margin-top:2px;">協賛：${esc(h.sponsorName || "協賛店舗")}</div>
+                </div>`
+                )
+                .join("")}</div>`
+            : `<p style="margin:0;font-size:12.5px;color:#64748b;">まだガチャ履歴はありません。</p>`
         }
       </div>
 
@@ -649,9 +696,6 @@ function renderGameView(g) {
     bodyHtml = `
       <div class="panel" style="margin-bottom:12px;">
         <h3 style="margin:0 0 6px;font-size:15px;">🧭 参加モード設定（旅行：宿泊日程 ／ 地元：毎日）</h3>
-        <p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.6;">
-          1つのアプリ内で、地元参加・旅行参加を切り替えられます。
-        </p>
         <div style="display:grid;gap:10px;">
           <div style="border:2px solid ${g.mode === "local" ? "#0284c7" : "#e2e8f0"};border-radius:12px;padding:12px;background:${
       g.mode === "local" ? "#f0f9ff" : "#fff"
@@ -667,7 +711,7 @@ function renderGameView(g) {
       g.mode === "travel" ? "#fdf2f8" : "#fff"
     };display:grid;gap:8px;">
             <strong style="font-size:14px;">🧳 旅行モード（チェックイン日〜チェックアウト日）</strong>
-            <p style="margin:0;font-size:12px;color:#475569;">遠方から宿泊で参加される方向け。1泊2日に限らず、連泊も含めてチェックイン日とチェックアウト日を自由に設定できます。</p>
+            <p style="margin:0;font-size:12px;color:#475569;">1泊2日に限らず、連泊も含めてチェックイン日とチェックアウト日を自由に設定できます。</p>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <label style="font-size:12px;font-weight:800;">
                 チェックイン日
@@ -711,25 +755,24 @@ function renderGameView(g) {
 
   root.innerHTML = `
     <div class="panel" style="margin-bottom:12px;background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 60%,#eff6ff 100%);border:2px solid #f472b6;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <div>
-          <span style="font-size:11px;font-weight:900;color:#db2777;">全国ローカル周遊ゲーム｜店舗パネル × 専用キャラ</span>
+          <span style="font-size:11px;font-weight:900;color:#db2777;">全国ローカル周遊ゲーム｜購入P・ゲームP分離方式</span>
           <h2 style="margin:2px 0 0;font-size:18px;font-weight:900;">${esc(s.badge || "🌸")} ${esc(g.area?.name || "那須エリア編")}・${esc(s.label || "")}</h2>
           <p style="margin:2px 0 0;font-size:12px;color:#475569;">${esc(s.periodText || "")}｜キャラ図鑑：${esc(collected)} / ${esc(total)} 店舗</p>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:12px;font-weight:900;color:#0f172a;">${esc(rank.badge)} ${esc(rank.title)}</div>
-          <div style="font-size:11.5px;font-weight:800;color:#d97706;">獲得：+${esc(g.points?.earnedInGame || 0)}P / 利用：-${esc(g.points?.spentInGame || 0)}P</div>
-        </div>
+        <span style="font-size:12px;font-weight:900;background:#fff;border:1.5px solid #fbcfe8;color:#be185d;padding:4px 10px;border-radius:999px;">${esc(rank.badge)} ${esc(rank.title)}</span>
       </div>
+      ${renderTwoPointCards(g)}
     </div>
 
     <div id="game-action-status" role="status" ${statusBannerMessage ? "" : "hidden"} style="margin-bottom:10px;padding:10px 12px;border-radius:10px;border:1.5px solid #a7f3d0;background:#ecfdf5;color:#065f46;font-size:12.5px;font-weight:800;">${esc(statusBannerMessage)}</div>
 
-    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+    <div style="display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;">
       ${tabBtn("dex", "👧 キャラ図鑑")}
-      ${tabBtn("receipt", "🧾 レシートP")}
-      ${tabBtn("prizes", "🎁 ガチャ＆交換")}
+      ${tabBtn("receipt", "🧾 レシート(5%)")}
+      ${tabBtn("vouchers", "🎟️ 商品割引券")}
+      ${tabBtn("gacha", "🎰 協賛品ガチャ")}
       ${tabBtn("mode", "⚙️ 旅行/地元")}
     </div>
 
@@ -765,7 +808,7 @@ function bindGameEvents(root) {
         });
         cachedGame = res.game;
         const prefix = res.isNewDexEntry ? "✨ キャラ図鑑に新登録！" : "📍 チェックイン完了！";
-        setStatus(`${prefix}「${res.encounter.storeName}」の ${res.encounter.characterName} と出会いました！（+${res.awardedPoints}P）`);
+        setStatus(`${prefix}「${res.encounter.storeName}」で +${res.awardedPoints} ゲームポイント獲得！`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
       } catch (err) {
@@ -786,7 +829,7 @@ function bindGameEvents(root) {
           requireAuth: true,
         });
         cachedGame = res.game;
-        setStatus(`🏅 ミッション達成ボーナスを受け取りました！（+${res.mission.rewardPoints}P）`);
+        setStatus(`🏅 ミッション達成ボーナスを受け取りました！（+${res.mission.rewardPoints} ゲームポイント）`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
       } catch (err) {
@@ -827,7 +870,7 @@ function bindGameEvents(root) {
           requireAuth: true,
         });
         cachedGame = res.game;
-        setStatus(`🧾 レシートを登録しました！「${storeName}」のお買い物で +${res.awardedPoints}P 獲得！`);
+        setStatus(`🧾 レシートを登録しました！「${storeName}」のお買い物で +${res.awardedPoints} 購入ポイント（5%）獲得！`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
       } catch (err) {
@@ -836,6 +879,51 @@ function bindGameEvents(root) {
     });
   }
 
+  root.querySelectorAll("[data-exchange-voucher]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const voucherId = btn.getAttribute("data-exchange-voucher");
+      btn.disabled = true;
+      try {
+        const res = await gameFetch("/voucher/exchange", {
+          method: "POST",
+          body: { voucherId },
+          requireAuth: true,
+        });
+        cachedGame = res.game;
+        setStatus(
+          `🎟️ 「${res.voucher.storeName}：${res.voucher.itemName}（${res.voucher.discountAmount}円引き）」と交換しました！（コード：${res.voucher.claimCode}）`
+        );
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        btn.disabled = false;
+      }
+    });
+  });
+
+  root.querySelectorAll("[data-redeem-voucher]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const issuedId = btn.getAttribute("data-redeem-voucher");
+      if (!window.confirm("店頭でスタッフに提示しましたか？「利用済み」にすると元に戻せません。")) return;
+      btn.disabled = true;
+      try {
+        const res = await gameFetch("/voucher/redeem", {
+          method: "POST",
+          body: { issuedId },
+          requireAuth: true,
+        });
+        cachedGame = res.game;
+        setStatus(`✅ 「${res.voucher.itemName}」の割引券を利用済みにしました。`);
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        btn.disabled = false;
+      }
+    });
+  });
+
   const gachaBtn = root.querySelector("#game-gacha-spin-btn");
   if (gachaBtn) {
     gachaBtn.addEventListener("click", async () => {
@@ -843,7 +931,7 @@ function bindGameEvents(root) {
       try {
         const res = await gameFetch("/gacha", {
           method: "POST",
-          body: { externalPoints: parseDisplayedBalance() },
+          body: { externalGamePoints: parseDisplayedBalance() },
           requireAuth: true,
         });
         cachedGame = res.game;
@@ -856,27 +944,6 @@ function bindGameEvents(root) {
       }
     });
   }
-
-  root.querySelectorAll("[data-exchange-prize]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const prizeId = btn.getAttribute("data-exchange-prize");
-      btn.disabled = true;
-      try {
-        const res = await gameFetch("/exchange", {
-          method: "POST",
-          body: { prizeId, externalPoints: parseDisplayedBalance() },
-          requireAuth: true,
-        });
-        cachedGame = res.game;
-        setStatus(`🎁 「${res.exchange.label}」と交換しました！（引換コード：${res.exchange.claimCode}）`);
-        renderHomeWidget(cachedGame);
-        renderGameView(cachedGame);
-      } catch (err) {
-        setStatus(err.message, true);
-        btn.disabled = false;
-      }
-    });
-  });
 
   const localBtn = root.querySelector("#game-set-local-btn");
   if (localBtn) {

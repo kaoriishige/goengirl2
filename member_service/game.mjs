@@ -52,22 +52,20 @@ export const SEASON_DEFS = {
   },
 };
 
-// 既存ポイントルール（変更なし）
+// ===== ポイント制度定数（購入ポイント・ゲームポイント完全分離方式） =====
+// B. ゲームポイント（パネル訪問・QR・周遊ミッション → カード交換・協賛品ガチャ専用）
 export const PANEL_FIRST_CHECKIN_POINTS = 300; // 設置店パネル初回（アカウント1回）
 export const PANEL_DAILY_CHECKIN_POINTS = 100; // 設置店パネル2回目以降（店舗別1日1回）
 export const REFERRAL_FIRST_CHECKIN_POINTS = 50; // 紹介店QR初回
 export const DAILY_THREE_CHARS_BONUS_POINTS = 300; // 那須エリア1日で3キャラチェックイン達成ボーナス
+export const GACHA_COST_GAME_POINTS = 200; // 協賛品ガチャ参加コスト（ゲームポイント専用・全会員同一）
 
-export const RECEIPT_POINT_RATE = 0.05; // お支払い金額の5%相当
-export const RECEIPT_MIN_POINTS = 10;
-export const RECEIPT_MAX_POINTS = 1000;
+// A. 購入ポイント（レシート撮影5% → 参加店舗の商品指定割引券交換専用）
+export const RECEIPT_POINT_RATE = 0.05; // 購入金額の5%
+export const RECEIPT_MIN_POINTS = 1;
+export const RECEIPT_MAX_POINTS = 2000;
 export const RECEIPT_DAILY_LIMIT = 5;
-export const GACHA_COST_POINTS = 200;
 
-/**
- * 企業・登録店舗のデフォルト一覧（フォールバック用・実登録店舗と一致）
- * フロント側では /.netlify/functions/store-wallpaper?type=store-overrides から最新の登録店舗を取得して描画する。
- */
 export const REGISTERED_PANEL_STORES = [
   {
     storeId: "C001",
@@ -131,6 +129,56 @@ export const REGISTERED_PANEL_STORES = [
   },
 ];
 
+/**
+ * 購入ポイント専用：参加店舗が任意で提供する「商品指定割引券」
+ * - 割引額は対象商品の通常価格を上限とする
+ * - 差額の現金返金・ポイント還元は行わない
+ */
+export const STORE_VOUCHERS = [
+  {
+    id: "vch_nonnonya_parfait",
+    storeId: "C007",
+    storeName: "のんのん屋",
+    area: "那須塩原市",
+    itemName: "季節のいちごパフェ",
+    regularPrice: 1200,
+    discountAmount: 500,
+    costPurchasePoints: 500,
+    issueLimit: 30,
+    expiresAt: "2027-05-31",
+    conditions: "対象商品1点につき1枚利用可／他割引との併用不可／差額の現金返金・ポイント還元なし",
+    active: true,
+  },
+  {
+    id: "vch_midcity_lunch",
+    storeId: "C001",
+    storeName: "那須ミッドシティホテル",
+    area: "那須塩原市",
+    itemName: "ランチセット",
+    regularPrice: 1500,
+    discountAmount: 300,
+    costPurchasePoints: 300,
+    issueLimit: 50,
+    expiresAt: "2027-05-31",
+    conditions: "ランチタイム限定／1会計につき1枚／差額の現金返金・ポイント還元なし",
+    active: true,
+  },
+  {
+    id: "vch_nasu_bread",
+    storeId: "C005",
+    storeName: "那須らいず（提携ベーカリー枠）",
+    area: "那須塩原市",
+    itemName: "食パン1斤",
+    regularPrice: 500,
+    discountAmount: 100,
+    costPurchasePoints: 100,
+    issueLimit: 100,
+    expiresAt: "2027-05-31",
+    conditions: "対象商品購入時に提示／差額の現金返金・ポイント還元なし",
+    active: true,
+  },
+];
+
 export const SPONSOR_ADS = [
   {
     id: "ad_nasu_midcity",
@@ -158,54 +206,38 @@ export const SPONSOR_ADS = [
   },
 ];
 
-export const SPONSOR_PRIZES = [
-  {
-    id: "prize_nasu_sweets",
-    name: "那須エリア協賛・季節の特産スイーツセット",
-    sponsorName: "のんのん屋 ほか協賛店舗",
-    area: "那須エリア",
-    exchangeCost: 1200,
-    stock: 20,
-    rarity: "S賞",
-    description: "地元協賛店から集めた季節の焼き菓子・フルーツ加工品の詰め合わせ。",
-  },
-  {
-    id: "prize_onsen_pair",
-    name: "那須エリア日帰り温泉ペア招待券",
-    sponsorName: "那須エリア協賛パートナー",
-    area: "那須エリア",
-    exchangeCost: 1500,
-    stock: 15,
-    rarity: "S賞",
-    description: "那須の湯めぐりを楽しめる協賛温泉のペア入浴券。",
-  },
-  {
-    id: "prize_hotel_voucher",
-    name: "提携宿泊施設 3,000円宿泊補助券",
-    sponsorName: "那須ミッドシティホテル",
-    area: "那須塩原市",
-    exchangeCost: 2500,
-    stock: 10,
-    rarity: "特賞",
-    description: "次回の那須エリア周遊・宿泊に使える協賛宿泊補助券。",
-  },
-  {
-    id: "prize_local_drink",
-    name: "那須ご当地ドリンク＆限定ステッカー引換券",
-    sponsorName: "那須エリア協賛店舗",
-    area: "那須エリア",
-    exchangeCost: 400,
-    stock: 100,
-    rarity: "A賞",
-    description: "設置店・協賛店で引き換えできるご当地ドリンクとステッカー。",
-  },
-];
-
+/**
+ * ゲームポイント専用：協賛品ガチャ（全会員種別で同一参加条件・同一当選確率）
+ */
 const GACHA_TABLE = [
-  { tier: "特賞", weight: 4, prizeId: "prize_hotel_voucher", label: "提携宿泊施設 3,000円宿泊補助券", bonusPoints: 0 },
-  { tier: "S賞", weight: 12, prizeId: "prize_nasu_sweets", label: "那須エリア協賛・季節の特産スイーツセット", bonusPoints: 0 },
-  { tier: "A賞", weight: 28, prizeId: "prize_local_drink", label: "那須ご当地ドリンク＆限定ステッカー引換券", bonusPoints: 0 },
-  { tier: "B賞", weight: 56, prizeId: null, label: "次回ガチャ補助 50P還元", bonusPoints: 50 },
+  {
+    tier: "特賞",
+    weight: 4,
+    sponsorName: "那須ミッドシティホテル",
+    label: "提携宿泊施設 3,000円宿泊補助券",
+    refundGamePoints: 0,
+  },
+  {
+    tier: "S賞",
+    weight: 12,
+    sponsorName: "のんのん屋 ほか協賛店舗",
+    label: "那須エリア協賛・季節の特産スイーツセット",
+    refundGamePoints: 0,
+  },
+  {
+    tier: "A賞",
+    weight: 28,
+    sponsorName: "那須エリア協賛店舗",
+    label: "那須ご当地ドリンク＆限定ステッカー引換券",
+    refundGamePoints: 0,
+  },
+  {
+    tier: "B賞",
+    weight: 56,
+    sponsorName: "ご縁ガール運営事務局",
+    label: "次回ガチャ応援 50ゲームP還元",
+    refundGamePoints: 50,
+  },
 ];
 
 export function getJstParts(now = Date.now()) {
@@ -272,9 +304,10 @@ function buildMissions(season, seasonRecord, today) {
     {
       id: `${season.seasonId}_checkin_rule`,
       type: "auto",
+      pointType: "game",
       title: "設置店の店頭パネルにチェックインしよう",
-      description: "パネルチェックインで 1日1回 100P（※初回のみ 300P）。紹介店QRは初回 50P。",
-      rewardLabel: "1回 100P（初回 300P）",
+      description: "パネルチェックインでゲームポイント 1回100P（初回300P）。紹介店QRは初回50P。",
+      rewardLabel: "ゲームP 100P（初回300P）",
       progress: todayUniqueStores,
       target: 1,
       completed: todayUniqueStores >= 1,
@@ -284,9 +317,10 @@ function buildMissions(season, seasonRecord, today) {
     {
       id: daily3Id,
       type: "claimable",
+      pointType: "game",
       title: "那須エリアで1日に3キャラ（3店舗）チェックインしよう",
       description: "同じ日に那須エリアの設置店パネルを3店舗巡ると達成ボーナス！",
-      rewardLabel: `${DAILY_THREE_CHARS_BONUS_POINTS}P`,
+      rewardLabel: `ゲームP ${DAILY_THREE_CHARS_BONUS_POINTS}P`,
       rewardPoints: DAILY_THREE_CHARS_BONUS_POINTS,
       progress: Math.min(3, todayUniqueStores),
       target: 3,
@@ -297,9 +331,10 @@ function buildMissions(season, seasonRecord, today) {
     {
       id: `${season.seasonId}_receipt_rule`,
       type: "auto",
+      pointType: "purchase",
       title: "パネル設置店・紹介店でお買い物レシートを登録しよう",
-      description: "お会計したレシートを撮影して登録すると、お支払い金額の5%相当ポイントを付与！",
-      rewardLabel: "金額の5%相当P",
+      description: "購入金額の5%を「購入ポイント」として付与（商品指定割引券との交換専用）。",
+      rewardLabel: "購入P 金額の5%",
       progress: todayReceipts,
       target: 1,
       completed: todayReceipts >= 1,
@@ -314,33 +349,45 @@ function ensureGame(state) {
     state.game = {
       areaId: "nasu",
       mode: "local",
-      travelStay: null, // { checkInDate, checkOutDate, hotelName, activatedAt }
-      bonusPoints: 0,
-      spentPoints: 0,
+      travelStay: null,
+      // A. 購入ポイント（レシート5% → 商品指定割引券交換専用）
+      purchasePointsEarned: 0,
+      purchasePointsSpent: 0,
+      // B. ゲームポイント（パネル・QR・ミッション → カード交換・協賛品ガチャ専用）
+      gamePointsEarned: 0,
+      gamePointsSpent: 0,
       hasFirstPanelCheckin: false,
-      collectedCharacters: [], // [{ storeId, storeName, characterName, municipality, firstMetAt, metCount, lastMetDay }]
+      collectedCharacters: [],
       receiptHashes: [],
       seasons: {},
-      rewardsHistory: [],
+      vouchersHistory: [], // 交換済み商品指定割引券
+      gachaHistory: [], // 協賛品ガチャ履歴
+      pointLedger: [], // 全獲得・消費・取消台帳
       seasonsParticipated: [],
     };
   }
-  if (!Array.isArray(state.game.collectedCharacters)) {
-    state.game.collectedCharacters = [];
-  }
-  return state.game;
+  const g = state.game;
+  // 旧バージョン状態からの安全マイグレーション
+  if (typeof g.gamePointsEarned !== "number") g.gamePointsEarned = Number(g.bonusPoints) || 0;
+  if (typeof g.gamePointsSpent !== "number") g.gamePointsSpent = Number(g.spentPoints) || 0;
+  if (typeof g.purchasePointsEarned !== "number") g.purchasePointsEarned = 0;
+  if (typeof g.purchasePointsSpent !== "number") g.purchasePointsSpent = 0;
+  if (!Array.isArray(g.collectedCharacters)) g.collectedCharacters = [];
+  if (!Array.isArray(g.vouchersHistory)) g.vouchersHistory = [];
+  if (!Array.isArray(g.gachaHistory)) g.gachaHistory = [];
+  if (!Array.isArray(g.pointLedger)) g.pointLedger = [];
+  return g;
 }
 
 function ensureSeasonRecord(game, seasonId) {
   if (!game.seasons) game.seasons = {};
   if (!game.seasons[seasonId]) {
     game.seasons[seasonId] = {
-      seasonPoints: 0,
       panelCheckins: [],
       receipts: [],
       claimedMissions: [],
       gachaCount: 0,
-      exchangeCount: 0,
+      voucherExchangeCount: 0,
     };
   }
   if (!Array.isArray(game.seasons[seasonId].panelCheckins)) {
@@ -353,28 +400,35 @@ function ensureSeasonRecord(game, seasonId) {
   return game.seasons[seasonId];
 }
 
+function appendLedger(g, { bucket, kind, points, reason, refId = null, now = Date.now() }) {
+  const entry = {
+    id: randomUUID(),
+    bucket, // "purchase" | "game"
+    kind, // "earn" | "spend"
+    points,
+    reason,
+    refId,
+    voided: false,
+    createdAt: now,
+  };
+  g.pointLedger = [entry, ...(g.pointLedger || [])].slice(0, 100);
+  return entry;
+}
+
 export function publicGameState(state = {}, now = Date.now()) {
   const season = getCurrentSeason(now, "nasu");
   const today = jstDay(now);
   const g = state.game || {};
   const seasonRec = (g.seasons && g.seasons[season.seasonId]) || {
-    seasonPoints: 0,
     panelCheckins: [],
     receipts: [],
     claimedMissions: [],
     gachaCount: 0,
-    exchangeCount: 0,
+    voucherExchangeCount: 0,
   };
 
-  // 旧フィールド travelPass からの互換読込
-  const rawStay = g.travelStay || (g.travelPass ? {
-    checkInDate: g.travelPass.startDate || g.travelPass.stayDate,
-    checkOutDate: g.travelPass.endDate || g.travelPass.stayDate,
-    hotelName: g.travelPass.hotelName || "",
-    activatedAt: g.travelPass.activatedAt || null,
-  } : null);
+  const rawStay = g.travelStay || null;
   const travelActive = isTravelStayActive(rawStay, now);
-
   const collectedList = g.collectedCharacters || [];
   const collectedMap = new Map(collectedList.map((c) => [c.storeId, c]));
 
@@ -389,7 +443,6 @@ export function publicGameState(state = {}, now = Date.now()) {
     };
   });
 
-  // REGISTERED_PANEL_STORES以外の動的登録店舗（管理画面で新規登録された設置店）で既に出会ったものも反映
   for (const met of collectedList) {
     if (!characterDex.some((d) => d.storeId === met.storeId)) {
       characterDex.push({
@@ -409,9 +462,13 @@ export function publicGameState(state = {}, now = Date.now()) {
     }
   }
 
-  const bonusPoints = Number(g.bonusPoints) || 0;
-  const spentPoints = Number(g.spentPoints) || 0;
-  const netGamePoints = bonusPoints - spentPoints;
+  const purchaseEarned = Number(g.purchasePointsEarned) || 0;
+  const purchaseSpent = Number(g.purchasePointsSpent) || 0;
+  const purchaseBalance = Math.max(0, purchaseEarned - purchaseSpent);
+
+  const gameEarned = Number(g.gamePointsEarned) || 0;
+  const gameSpent = Number(g.gamePointsSpent) || 0;
+  const gameBalance = Math.max(0, gameEarned - gameSpent);
 
   return {
     area: AREAS.nasu,
@@ -420,18 +477,29 @@ export function publicGameState(state = {}, now = Date.now()) {
     travelStay: rawStay ? { ...rawStay, active: travelActive } : null,
     rank: computeRankByCollected(collectedMap.size),
     hasFirstPanelCheckin: Boolean(g.hasFirstPanelCheckin),
+    pointSystem: {
+      separated: true,
+      interchangeAllowed: false,
+      purchasePoints: {
+        earned: purchaseEarned,
+        spent: purchaseSpent,
+        balance: purchaseBalance,
+        purpose: "参加店舗の商品指定割引券との交換専用（カード交換・ガチャ不可）",
+      },
+      gamePoints: {
+        earned: gameEarned,
+        spent: gameSpent,
+        balance: gameBalance,
+        purpose: "キャラクターカード交換・協賛品ガチャ参加専用（割引券交換不可）",
+      },
+    },
     pointRules: {
       panelFirst: PANEL_FIRST_CHECKIN_POINTS,
       panelDaily: PANEL_DAILY_CHECKIN_POINTS,
       referralFirst: REFERRAL_FIRST_CHECKIN_POINTS,
       dailyThreeCharsBonus: DAILY_THREE_CHARS_BONUS_POINTS,
       receiptRatePercent: Math.round(RECEIPT_POINT_RATE * 100),
-    },
-    points: {
-      earnedInGame: bonusPoints,
-      spentInGame: spentPoints,
-      netGamePoints,
-      seasonPoints: Number(seasonRec.seasonPoints) || 0,
+      gachaCostGamePoints: GACHA_COST_GAME_POINTS,
     },
     collectedStores: Object.fromEntries(
       collectedList.map((c) => [
@@ -449,10 +517,15 @@ export function publicGameState(state = {}, now = Date.now()) {
     totalCharacters: characterDex.length,
     missions: buildMissions(season, seasonRec, today),
     receipts: (seasonRec.receipts || []).slice(0, 20),
+    storeVouchers: STORE_VOUCHERS.filter((v) => v.active).map((v) => ({
+      ...v,
+      effectiveDiscount: Math.min(v.discountAmount, v.regularPrice),
+    })),
+    vouchersHistory: (g.vouchersHistory || []).slice(0, 30),
+    gachaCost: GACHA_COST_GAME_POINTS,
+    gachaHistory: (g.gachaHistory || []).slice(0, 30),
+    pointLedger: (g.pointLedger || []).slice(0, 30),
     sponsorAds: SPONSOR_ADS,
-    sponsorPrizes: SPONSOR_PRIZES,
-    gachaCost: GACHA_COST_POINTS,
-    rewardsHistory: (g.rewardsHistory || []).slice(0, 30),
     annualSeasons: Object.values(SEASON_DEFS).map((s) => ({
       key: s.key,
       label: s.label,
@@ -478,8 +551,6 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
     const checkInDate =
       typeof input.checkInDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.checkInDate)
         ? input.checkInDate
-        : typeof input.stayDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.stayDate)
-        ? input.stayDate
         : jstDay(now);
     const checkOutDate =
       typeof input.checkOutDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.checkOutDate)
@@ -502,23 +573,17 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
     const g = ensureGame(state);
     ensureSeasonRecord(g, season.seasonId);
     g.mode = mode;
-    if (mode === "travel") {
-      g.travelStay = travelStay;
-      delete g.travelPass;
-    }
+    if (mode === "travel") g.travelStay = travelStay;
     return state;
   });
   return publicGameState(updated, now);
 }
 
 /**
- * 設置店の店頭パネルチェックイン ＆ 店舗専用キャラクター図鑑登録
- * - 初回（アカウント初）：300P
- * - 2回目以降（店舗別1日1回）：100P
+ * 設置店パネルチェックイン → 【ゲームポイント】付与（初回300P / 1日1回100P）
  */
 export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now()) {
-  const rawStoreId = typeof input.storeId === "string" ? input.storeId.trim() : "";
-  const storeId = rawStoreId || (typeof input.panelId === "string" ? input.panelId.trim() : "");
+  const storeId = typeof input.storeId === "string" ? input.storeId.trim() : "";
   if (!storeId) fail("対象の設置店IDを指定してください。", 400);
 
   const known = REGISTERED_PANEL_STORES.find((p) => p.storeId === storeId);
@@ -544,7 +609,7 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     const rec = ensureSeasonRecord(g, season.seasonId);
     if (g.mode === "travel" && !isTravelStayActive(g.travelStay, now)) {
       fail(
-        "旅行モードのポイント付与は設定したチェックイン日〜チェックアウト日の期間内のみ対象です。日程を更新するか地元モードへ切り替えてください。",
+        "旅行モードのポイント付与は設定したチェックイン日〜チェックアウト日の期間内のみ対象です。",
         400,
         "travel_stay_inactive"
       );
@@ -559,13 +624,15 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     awardedPoints = isFirstEverPanel ? PANEL_FIRST_CHECKIN_POINTS : PANEL_DAILY_CHECKIN_POINTS;
 
     g.hasFirstPanelCheckin = true;
-    g.bonusPoints = (Number(g.bonusPoints) || 0) + awardedPoints;
-    rec.seasonPoints = (Number(rec.seasonPoints) || 0) + awardedPoints;
-    rec.panelCheckins.push({
-      storeId: entry.storeId,
-      day: today,
+    g.gamePointsEarned += awardedPoints;
+    rec.panelCheckins.push({ storeId: entry.storeId, day: today, points: awardedPoints, at: now });
+    appendLedger(g, {
+      bucket: "game",
+      kind: "earn",
       points: awardedPoints,
-      at: now,
+      reason: `パネルチェックイン（${entry.storeName}）`,
+      refId: entry.storeId,
+      now,
     });
 
     if (!existing) {
@@ -591,11 +658,15 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     encounter: entry,
     isFirstEverPanel,
     isNewDexEntry,
+    pointType: "game",
     awardedPoints,
     game: publicGameState(updated, now),
   };
 }
 
+/**
+ * レシート登録 → 【購入ポイント】付与（購入金額の5%・商品指定割引券交換専用）
+ */
 export async function submitReceipt(repo, uid, input = {}, now = Date.now(), options = {}) {
   const storeName = typeof input.storeName === "string" ? input.storeName.trim().slice(0, 60) : "";
   const amount = Math.floor(Number(input.amount));
@@ -604,7 +675,7 @@ export async function submitReceipt(repo, uid, input = {}, now = Date.now(), opt
       ? input.receiptDate
       : jstDay(now);
 
-  if (!storeName) fail("お買い物した店舗名を入力してください。");
+  if (!storeName) fail("対象店舗名（設置店・紹介店）を入力してください。");
   if (!Number.isFinite(amount) || amount < 100 || amount > 500000) {
     fail("お支払い金額は100円〜500,000円の範囲で指定してください。");
   }
@@ -628,7 +699,7 @@ export async function submitReceipt(repo, uid, input = {}, now = Date.now(), opt
     }
     const hashes = g.receiptHashes || [];
     if (hashes.includes(receiptHash)) {
-      fail("同じ内容のレシートはすでに登録されています。", 409, "duplicate_receipt");
+      fail("同一レシートはすでに登録されています（重複登録不可）。", 409, "duplicate_receipt");
     }
     const todayCount = (rec.receipts || []).filter((r) => r.submittedDay === today).length;
     if (todayCount >= RECEIPT_DAILY_LIMIT) {
@@ -642,24 +713,37 @@ export async function submitReceipt(repo, uid, input = {}, now = Date.now(), opt
       receiptDate,
       submittedDay: today,
       awardedPoints,
+      pointType: "purchase",
       hasPhoto: Boolean(input.hasPhoto || input.imageDataUrl),
       ocrVerified: Boolean(options.ocrVerified),
+      status: "approved",
       createdAt: now,
     };
     g.receiptHashes = [receiptHash, ...hashes].slice(0, 200);
     rec.receipts = [receiptEntry, ...(rec.receipts || [])].slice(0, 50);
-    rec.seasonPoints = (Number(rec.seasonPoints) || 0) + awardedPoints;
-    g.bonusPoints = (Number(g.bonusPoints) || 0) + awardedPoints;
+    g.purchasePointsEarned += awardedPoints;
+    appendLedger(g, {
+      bucket: "purchase",
+      kind: "earn",
+      points: awardedPoints,
+      reason: `レシート登録5%（${storeName} ¥${amount.toLocaleString()}）`,
+      refId: receiptEntry.id,
+      now,
+    });
     return state;
   });
 
   return {
     receipt: receiptEntry,
+    pointType: "purchase",
     awardedPoints,
     game: publicGameState(updated, now),
   };
 }
 
+/**
+ * 周遊ミッション達成報酬 → 【ゲームポイント】付与
+ */
 export async function claimMission(repo, uid, input = {}, now = Date.now()) {
   const missionId = typeof input.missionId === "string" ? input.missionId.trim() : "";
   if (!missionId) fail("ミッションIDを指定してください。");
@@ -678,14 +762,117 @@ export async function claimMission(repo, uid, input = {}, now = Date.now()) {
     if (target.claimed) fail("このミッション報酬はすでに受け取り済みです。", 409, "already_claimed");
 
     rec.claimedMissions.push(target.id);
-    rec.seasonPoints = (Number(rec.seasonPoints) || 0) + target.rewardPoints;
-    g.bonusPoints = (Number(g.bonusPoints) || 0) + target.rewardPoints;
+    g.gamePointsEarned += target.rewardPoints;
+    appendLedger(g, {
+      bucket: "game",
+      kind: "earn",
+      points: target.rewardPoints,
+      reason: `ミッション達成（${target.title}）`,
+      refId: target.id,
+      now,
+    });
     claimedMission = target;
     return state;
   });
 
   return {
     mission: claimedMission,
+    pointType: "game",
+    game: publicGameState(updated, now),
+  };
+}
+
+/**
+ * 購入ポイント専用：商品指定割引券との交換（ゲームポイントは使用不可）
+ */
+export async function exchangeVoucher(repo, uid, input = {}, now = Date.now()) {
+  const voucherId = typeof input.voucherId === "string" ? input.voucherId.trim() : "";
+  const voucher = STORE_VOUCHERS.find((v) => v.id === voucherId && v.active);
+  if (!voucher) fail("対象の商品指定割引券が見つかりません。", 404);
+
+  const season = getCurrentSeason(now, "nasu");
+  const today = jstDay(now);
+  if (voucher.expiresAt && today > voucher.expiresAt) {
+    fail("この割引券は利用期限を過ぎています。", 400, "voucher_expired");
+  }
+
+  const effectiveDiscount = Math.min(voucher.discountAmount, voucher.regularPrice);
+  let issued = null;
+
+  const updated = await repo.atomic(userKey(uid), (state) => {
+    const g = ensureGame(state);
+    const rec = ensureSeasonRecord(g, season.seasonId);
+    const purchaseBalance = Math.max(0, (Number(g.purchasePointsEarned) || 0) - (Number(g.purchasePointsSpent) || 0));
+    if (purchaseBalance < voucher.costPurchasePoints) {
+      fail(
+        `「${voucher.itemName}（${effectiveDiscount}円引き）」の交換には購入ポイント ${voucher.costPurchasePoints}P が必要です（現在の購入ポイント：${purchaseBalance}P）。※ゲームポイントは割引券交換に使用できません。`,
+        400,
+        "insufficient_purchase_points"
+      );
+    }
+
+    g.purchasePointsSpent += voucher.costPurchasePoints;
+    rec.voucherExchangeCount = (Number(rec.voucherExchangeCount) || 0) + 1;
+    const claimCode = `VCH-${createHash("sha256")
+      .update(`${uid}:${voucher.id}:${now}:${randomUUID()}`)
+      .digest("hex")
+      .slice(0, 8)
+      .toUpperCase()}`;
+    issued = {
+      id: randomUUID(),
+      voucherId: voucher.id,
+      storeId: voucher.storeId,
+      storeName: voucher.storeName,
+      itemName: voucher.itemName,
+      regularPrice: voucher.regularPrice,
+      discountAmount: effectiveDiscount,
+      costPurchasePoints: voucher.costPurchasePoints,
+      expiresAt: voucher.expiresAt,
+      conditions: voucher.conditions,
+      claimCode,
+      status: "unused", // unused | used
+      createdAt: now,
+      usedAt: null,
+    };
+    g.vouchersHistory = [issued, ...(g.vouchersHistory || [])].slice(0, 50);
+    appendLedger(g, {
+      bucket: "purchase",
+      kind: "spend",
+      points: voucher.costPurchasePoints,
+      reason: `商品指定割引券交換（${voucher.storeName}：${voucher.itemName} ${effectiveDiscount}円引き）`,
+      refId: issued.id,
+      now,
+    });
+    return state;
+  });
+
+  return {
+    voucher: issued,
+    game: publicGameState(updated, now),
+  };
+}
+
+/**
+ * 交換済み商品指定割引券の利用済み処理（店頭スタッフ確認用・二重利用防止）
+ */
+export async function redeemVoucher(repo, uid, input = {}, now = Date.now()) {
+  const issuedId = typeof input.issuedId === "string" ? input.issuedId.trim() : "";
+  if (!issuedId) fail("割引券IDを指定してください。", 400);
+
+  let redeemed = null;
+  const updated = await repo.atomic(userKey(uid), (state) => {
+    const g = ensureGame(state);
+    const target = (g.vouchersHistory || []).find((v) => v.id === issuedId);
+    if (!target) fail("対象の割引券が見つかりません。", 404);
+    if (target.status === "used") fail("この割引券はすでに利用済みです。", 409, "voucher_already_used");
+    target.status = "used";
+    target.usedAt = now;
+    redeemed = target;
+    return state;
+  });
+
+  return {
+    voucher: redeemed,
     game: publicGameState(updated, now),
   };
 }
@@ -700,26 +887,30 @@ function drawGachaEntry(rollFn = (max) => randomInt(0, max)) {
   return GACHA_TABLE[GACHA_TABLE.length - 1];
 }
 
-export async function spinGacha(repo, uid, now = Date.now(), { externalPoints = 0, rollFn } = {}) {
+/**
+ * ゲームポイント専用：協賛品ガチャ（購入ポイントは使用不可・全会員種別で同一確率）
+ */
+export async function spinGacha(repo, uid, now = Date.now(), { externalGamePoints = 0, rollFn } = {}) {
   const season = getCurrentSeason(now, "nasu");
   let result = null;
 
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
     const rec = ensureSeasonRecord(g, season.seasonId);
-    const available =
-      Math.max(0, Number(externalPoints) || 0) + (Number(g.bonusPoints) || 0) - (Number(g.spentPoints) || 0);
-    if (available < GACHA_COST_POINTS) {
+    const gameBalance =
+      Math.max(0, Number(externalGamePoints) || 0) + (Number(g.gamePointsEarned) || 0) - (Number(g.gamePointsSpent) || 0);
+    if (gameBalance < GACHA_COST_GAME_POINTS) {
       fail(
-        `ご縁ガチャには${GACHA_COST_POINTS}P必要です（現在の利用可能ポイント：${available}P）。`,
+        `協賛品ガチャにはゲームポイント ${GACHA_COST_GAME_POINTS}P が必要です（現在のゲームポイント：${gameBalance}P）。※購入ポイントはガチャに使用できません。`,
         400,
-        "insufficient_points"
+        "insufficient_game_points"
       );
     }
-    g.spentPoints = (Number(g.spentPoints) || 0) + GACHA_COST_POINTS;
+
+    g.gamePointsSpent += GACHA_COST_GAME_POINTS;
     const hit = drawGachaEntry(rollFn);
-    if (hit.bonusPoints > 0) {
-      g.bonusPoints = (Number(g.bonusPoints) || 0) + hit.bonusPoints;
+    if (hit.refundGamePoints > 0) {
+      g.gamePointsEarned += hit.refundGamePoints;
     }
     rec.gachaCount = (Number(rec.gachaCount) || 0) + 1;
     const claimCode = `GCH-${createHash("sha256")
@@ -732,14 +923,32 @@ export async function spinGacha(repo, uid, now = Date.now(), { externalPoints = 
       type: "gacha",
       seasonId: season.seasonId,
       tier: hit.tier,
-      prizeId: hit.prizeId,
+      sponsorName: hit.sponsorName,
       label: hit.label,
-      costPoints: GACHA_COST_POINTS,
-      bonusPoints: hit.bonusPoints,
+      costGamePoints: GACHA_COST_GAME_POINTS,
+      refundGamePoints: hit.refundGamePoints,
       claimCode,
       createdAt: now,
     };
-    g.rewardsHistory = [result, ...(g.rewardsHistory || [])].slice(0, 50);
+    g.gachaHistory = [result, ...(g.gachaHistory || [])].slice(0, 50);
+    appendLedger(g, {
+      bucket: "game",
+      kind: "spend",
+      points: GACHA_COST_GAME_POINTS,
+      reason: `協賛品ガチャ参加（結果：${hit.tier} ${hit.label}）`,
+      refId: result.id,
+      now,
+    });
+    if (hit.refundGamePoints > 0) {
+      appendLedger(g, {
+        bucket: "game",
+        kind: "earn",
+        points: hit.refundGamePoints,
+        reason: `協賛品ガチャ還元（${hit.tier}）`,
+        refId: result.id,
+        now,
+      });
+    }
     return state;
   });
 
@@ -749,50 +958,31 @@ export async function spinGacha(repo, uid, now = Date.now(), { externalPoints = 
   };
 }
 
-export async function exchangePrize(repo, uid, input = {}, now = Date.now(), { externalPoints = 0 } = {}) {
-  const prizeId = typeof input.prizeId === "string" ? input.prizeId.trim() : "";
-  const prize = SPONSOR_PRIZES.find((p) => p.id === prizeId);
-  if (!prize) fail("対象の協賛品が見つかりません。", 404);
-
-  const season = getCurrentSeason(now, "nasu");
-  let record = null;
-
+/**
+ * ポイント付与・消費の取消処理（返品・不正・誤付与対応）
+ */
+export async function voidLedgerEntry(repo, uid, ledgerId, now = Date.now()) {
+  if (!ledgerId) fail("取消対象の履歴IDを指定してください。", 400);
+  let targetEntry = null;
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
-    const rec = ensureSeasonRecord(g, season.seasonId);
-    const available =
-      Math.max(0, Number(externalPoints) || 0) + (Number(g.bonusPoints) || 0) - (Number(g.spentPoints) || 0);
-    if (available < prize.exchangeCost) {
-      fail(
-        `「${prize.name}」の交換には${prize.exchangeCost}P必要です（現在の利用可能ポイント：${available}P）。`,
-        400,
-        "insufficient_points"
-      );
+    const entry = (g.pointLedger || []).find((e) => e.id === ledgerId);
+    if (!entry) fail("対象の履歴が見つかりません。", 404);
+    if (entry.voided) fail("この履歴はすでに取消済みです。", 409, "already_voided");
+    entry.voided = true;
+    entry.voidedAt = now;
+    if (entry.bucket === "purchase") {
+      if (entry.kind === "earn") g.purchasePointsEarned = Math.max(0, g.purchasePointsEarned - entry.points);
+      if (entry.kind === "spend") g.purchasePointsSpent = Math.max(0, g.purchasePointsSpent - entry.points);
+    } else {
+      if (entry.kind === "earn") g.gamePointsEarned = Math.max(0, g.gamePointsEarned - entry.points);
+      if (entry.kind === "spend") g.gamePointsSpent = Math.max(0, g.gamePointsSpent - entry.points);
     }
-    g.spentPoints = (Number(g.spentPoints) || 0) + prize.exchangeCost;
-    rec.exchangeCount = (Number(rec.exchangeCount) || 0) + 1;
-    const claimCode = `EXC-${createHash("sha256")
-      .update(`${uid}:${prize.id}:${now}:${randomUUID()}`)
-      .digest("hex")
-      .slice(0, 8)
-      .toUpperCase()}`;
-    record = {
-      id: randomUUID(),
-      type: "exchange",
-      seasonId: season.seasonId,
-      prizeId: prize.id,
-      label: prize.name,
-      sponsorName: prize.sponsorName,
-      costPoints: prize.exchangeCost,
-      claimCode,
-      createdAt: now,
-    };
-    g.rewardsHistory = [record, ...(g.rewardsHistory || [])].slice(0, 50);
+    targetEntry = entry;
     return state;
   });
-
   return {
-    exchange: record,
+    voided: targetEntry,
     game: publicGameState(updated, now),
   };
 }
