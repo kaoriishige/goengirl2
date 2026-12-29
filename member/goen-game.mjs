@@ -250,7 +250,7 @@ async function gameFetch(path, { method = "GET", body, requireAuth = false } = {
 
 let cachedGame = null;
 let liveRegisteredStores = null;
-let activeTab = "dex"; // dex | receipt | vouchers | gacha | mode
+let activeTab = "mode"; // 最初に「参加モード設定」を表示（mode | dex | receipt | vouchers | gacha）
 let statusBannerMessage = "";
 
 function setStatus(msg, isError = false) {
@@ -332,6 +332,177 @@ function attachImageFallbacks(root) {
   });
 }
 
+function renderModeAndSeasonsHtml(g, prefix = "game") {
+  const s = g.season || {};
+  const defaultCheckIn = g.travelStay?.checkInDate || s.today || "";
+  const defaultCheckOut = g.travelStay?.checkOutDate || defaultCheckIn;
+  const activeBadge =
+    g.mode === "travel" && g.travelStay?.checkInDate
+      ? `🧳 現在の設定：旅行モード（${esc(g.travelStay.checkInDate)}〜${esc(g.travelStay.checkOutDate)}）`
+      : "🏡 現在の設定：地元モード（毎日ポイント付与）";
+
+  return `
+    <div class="panel" style="margin-bottom:12px;border:2px solid #0284c7;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <h3 style="margin:0;font-size:15px;color:#0f172a;">🧭 1. まず参加モードを設定しよう（旅行 ／ 地元）</h3>
+        <span style="font-size:11px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:999px;">${activeBadge}</span>
+      </div>
+      <div id="${prefix}-mode-feedback" role="status" hidden style="margin-bottom:8px;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:800;border:1.5px solid #a7f3d0;background:#ecfdf5;color:#065f46;"></div>
+      <div style="display:grid;gap:10px;">
+        <div style="border:2px solid ${g.mode === "local" ? "#0284c7" : "#e2e8f0"};border-radius:12px;padding:11px;background:${
+    g.mode === "local" ? "#f0f9ff" : "#fff"
+  };">
+          <strong style="font-size:13.5px;">🏡 地元モード（毎日ポイント付与）</strong>
+          <p style="margin:4px 0 8px;font-size:12px;color:#475569;">地元・近隣の方におすすめ。毎日パネルチェックインやレシート登録でポイントを貯められます。</p>
+          <button type="button" data-set-local-mode="1" style="padding:8px 14px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">
+            ${g.mode === "local" ? "✅ 地元モード選択中" : "地元モードで登録する"}
+          </button>
+        </div>
+
+        <form data-set-travel-form="1" style="border:2px solid ${g.mode === "travel" ? "#ec4899" : "#e2e8f0"};border-radius:12px;padding:11px;background:${
+    g.mode === "travel" ? "#fdf2f8" : "#fff"
+  };display:grid;gap:8px;">
+          <strong style="font-size:13.5px;">🧳 旅行モード（チェックイン日〜チェックアウト日）</strong>
+          <p style="margin:0;font-size:12px;color:#475569;">1泊2日に限らず、連泊も含めてチェックイン日とチェックアウト日を自由に設定できます。</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <label style="font-size:12px;font-weight:800;">
+              チェックイン日
+              <input name="checkInDate" type="date" value="${esc(defaultCheckIn)}" required style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+            </label>
+            <label style="font-size:12px;font-weight:800;">
+              チェックアウト日
+              <input name="checkOutDate" type="date" value="${esc(defaultCheckOut)}" required style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+            </label>
+          </div>
+          <label style="font-size:12px;font-weight:800;">
+            宿泊施設名（任意）
+            <input name="hotelName" type="text" maxlength="60" value="${esc(g.travelStay?.hotelName || "")}" placeholder="例：那須ミッドシティホテル" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+          </label>
+          <button type="submit" style="padding:10px 14px;border:none;border-radius:999px;background:#ec4899;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">
+            🧳 この宿泊日程で旅行モードを登録する
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:12px;">
+      <h3 style="margin:0 0 8px;font-size:14.5px;">🗓️ 年間4シーズン制スケジュール（毎年継続）</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        ${(g.annualSeasons || [])
+          .map(
+            (as) => `
+          <div style="padding:9px;border-radius:12px;border:1.5px solid ${as.active ? "#db2777" : "#e2e8f0"};background:${
+              as.active ? "#fdf2f8" : "#f8fafc"
+            };">
+            <div style="font-size:12.5px;font-weight:900;color:#0f172a;">${esc(as.badge)} ${esc(as.label)} ${as.active ? "（開催中）" : ""}</div>
+            <div style="font-size:11px;font-weight:800;color:#db2777;margin:2px 0;">${esc(as.periodText)}</div>
+            <div style="font-size:11px;color:#475569;">${esc(as.theme)}</div>
+          </div>`
+          )
+          .join("")}
+      </div>
+    </div>
+  `;
+}
+
+function bindModeEvents(root, prefix = "game") {
+  const showLocalFeedback = (msg, isError = false) => {
+    setStatus(msg, isError);
+    const fb = root.querySelector(`#${prefix}-mode-feedback`);
+    if (!fb) return;
+    fb.textContent = msg;
+    fb.hidden = !msg;
+    fb.style.background = isError ? "#fef2f2" : "#ecfdf5";
+    fb.style.color = isError ? "#b91c1c" : "#065f46";
+    fb.style.borderColor = isError ? "#fecaca" : "#a7f3d0";
+  };
+
+  const localBtn = root.querySelector("[data-set-local-mode='1']");
+  if (localBtn) {
+    localBtn.addEventListener("click", async () => {
+      localBtn.disabled = true;
+      try {
+        cachedGame = await gameFetch("/mode", {
+          method: "POST",
+          body: { mode: "local" },
+          requireAuth: true,
+        });
+        try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
+        setStatus("🏡 地元モード（毎日ポイント付与）を登録しました！");
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+        const fb = document.getElementById(`${prefix}-mode-feedback`);
+        if (fb) { fb.textContent = "🏡 地元モード（毎日ポイント付与）を登録しました！"; fb.hidden = false; }
+      } catch (err) {
+        if (err.code === "login_required") {
+          // 未ログイン時はローカルにも仮保持しつつログイン案内を表示
+          if (cachedGame) {
+            cachedGame = { ...cachedGame, mode: "local" };
+            try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
+            renderHomeWidget(cachedGame);
+            renderGameView(cachedGame);
+          }
+          showLocalFeedback("🏡 地元モードを選択しました（右上の「LINEで無料登録・ログイン」をするとアカウントへ永続保存されます）。", false);
+        } else {
+          showLocalFeedback(err.message, true);
+          localBtn.disabled = false;
+        }
+      }
+    });
+  }
+
+  const travelForm = root.querySelector("[data-set-travel-form='1']");
+  if (travelForm) {
+    travelForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const checkInDate = travelForm.querySelector("[name='checkInDate']")?.value || "";
+      const checkOutDate = travelForm.querySelector("[name='checkOutDate']")?.value || "";
+      const hotelName = travelForm.querySelector("[name='hotelName']")?.value?.trim() || "";
+      if (!checkInDate || !checkOutDate) {
+        showLocalFeedback("チェックイン日とチェックアウト日を入力してください。", true);
+        return;
+      }
+      if (checkOutDate < checkInDate) {
+        showLocalFeedback("チェックアウト日はチェックイン日以降の日付を選んでください。", true);
+        return;
+      }
+      const submitBtn = travelForm.querySelector("button[type='submit']");
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        cachedGame = await gameFetch("/mode", {
+          method: "POST",
+          body: { mode: "travel", checkInDate, checkOutDate, hotelName },
+          requireAuth: true,
+        });
+        try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
+        const okMsg = `🧳 旅行モードを登録しました！（宿泊期間：${cachedGame.travelStay?.checkInDate}〜${cachedGame.travelStay?.checkOutDate}）`;
+        setStatus(okMsg);
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+        const fb = document.getElementById(`${prefix}-mode-feedback`);
+        if (fb) { fb.textContent = okMsg; fb.hidden = false; }
+      } catch (err) {
+        if (err.code === "login_required") {
+          if (cachedGame) {
+            cachedGame = {
+              ...cachedGame,
+              mode: "travel",
+              travelStay: { checkInDate, checkOutDate, hotelName: hotelName || "那須エリア宿泊施設", active: true },
+            };
+            try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
+            renderHomeWidget(cachedGame);
+            renderGameView(cachedGame);
+          }
+          showLocalFeedback(`🧳 旅行モード（${checkInDate}〜${checkOutDate}）を設定しました（※右上の「LINEで無料登録・ログイン」をするとアカウントへ永続保存されます）。`, false);
+        } else {
+          showLocalFeedback(err.message, true);
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
+    });
+  }
+}
+
 function renderHomeWidget(g) {
   const topPointsRoot = document.getElementById("home-separated-points-root");
   if (topPointsRoot && g) {
@@ -365,6 +536,8 @@ function renderHomeWidget(g) {
           ${esc(rank.badge)} ${esc(rank.title)}
         </span>
       </div>
+
+      ${renderModeAndSeasonsHtml(g, "home")}
 
       <div style="background:#ffffff;border:1.5px solid #fce7f3;border-radius:12px;padding:10px;margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -419,6 +592,7 @@ function renderHomeWidget(g) {
 
   attachImageFallbacks(root);
   applySilhouettes(root);
+  bindModeEvents(root, "home");
   root.querySelectorAll("[data-open-game-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeTab = btn.getAttribute("data-open-game-tab") || "dex";
@@ -698,66 +872,7 @@ function renderGameView(g) {
       </div>
     `;
   } else if (activeTab === "mode") {
-    const defaultCheckIn = g.travelStay?.checkInDate || s.today || "";
-    const defaultCheckOut = g.travelStay?.checkOutDate || defaultCheckIn;
-    bodyHtml = `
-      <div class="panel" style="margin-bottom:12px;">
-        <h3 style="margin:0 0 6px;font-size:15px;">🧭 参加モード設定（旅行：宿泊日程 ／ 地元：毎日）</h3>
-        <div style="display:grid;gap:10px;">
-          <div style="border:2px solid ${g.mode === "local" ? "#0284c7" : "#e2e8f0"};border-radius:12px;padding:12px;background:${
-      g.mode === "local" ? "#f0f9ff" : "#fff"
-    };">
-            <strong style="font-size:14px;">🏡 地元モード（毎日ポイント付与）</strong>
-            <p style="margin:4px 0 8px;font-size:12px;color:#475569;">地元・近隣の方におすすめ。毎日パネルチェックインやレシート登録でポイントを貯められます。</p>
-            <button type="button" id="game-set-local-btn" style="padding:8px 14px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">
-              ${g.mode === "local" ? "✅ 現在のモード（地元）" : "地元モードに切り替える"}
-            </button>
-          </div>
-
-          <form id="game-set-travel-form" style="border:2px solid ${g.mode === "travel" ? "#ec4899" : "#e2e8f0"};border-radius:12px;padding:12px;background:${
-      g.mode === "travel" ? "#fdf2f8" : "#fff"
-    };display:grid;gap:8px;">
-            <strong style="font-size:14px;">🧳 旅行モード（チェックイン日〜チェックアウト日）</strong>
-            <p style="margin:0;font-size:12px;color:#475569;">1泊2日に限らず、連泊も含めてチェックイン日とチェックアウト日を自由に設定できます。</p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <label style="font-size:12px;font-weight:800;">
-                チェックイン日
-                <input id="game-checkin-date" type="date" value="${esc(defaultCheckIn)}" required style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
-              </label>
-              <label style="font-size:12px;font-weight:800;">
-                チェックアウト日
-                <input id="game-checkout-date" type="date" value="${esc(defaultCheckOut)}" required style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
-              </label>
-            </div>
-            <label style="font-size:12px;font-weight:800;">
-              宿泊施設名（任意）
-              <input id="game-stay-hotel" type="text" maxlength="60" value="${esc(g.travelStay?.hotelName || "")}" placeholder="例：那須ミッドシティホテル" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
-            </label>
-            <button type="submit" style="padding:9px 14px;border:none;border-radius:999px;background:#ec4899;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">
-              🧳 この宿泊日程で旅行モードを有効にする
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3 style="margin:0 0 8px;font-size:15px;">🗓️ 年間4シーズン制スケジュール（毎年継続）</h3>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          ${(g.annualSeasons || [])
-            .map(
-              (as) => `
-            <div style="padding:10px;border-radius:12px;border:1.5px solid ${as.active ? "#db2777" : "#e2e8f0"};background:${
-                as.active ? "#fdf2f8" : "#f8fafc"
-              };">
-              <div style="font-size:13px;font-weight:900;color:#0f172a;">${esc(as.badge)} ${esc(as.label)} ${as.active ? "（開催中）" : ""}</div>
-              <div style="font-size:11px;font-weight:800;color:#db2777;margin:2px 0;">${esc(as.periodText)}</div>
-              <div style="font-size:11.5px;color:#475569;">${esc(as.theme)}</div>
-            </div>`
-            )
-            .join("")}
-        </div>
-      </div>
-    `;
+    bodyHtml = renderModeAndSeasonsHtml(g, "game");
   }
 
   root.innerHTML = `
@@ -776,11 +891,11 @@ function renderGameView(g) {
     <div id="game-action-status" role="status" ${statusBannerMessage ? "" : "hidden"} style="margin-bottom:10px;padding:10px 12px;border-radius:10px;border:1.5px solid #a7f3d0;background:#ecfdf5;color:#065f46;font-size:12.5px;font-weight:800;">${esc(statusBannerMessage)}</div>
 
     <div style="display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;">
+      ${tabBtn("mode", "⚙️ 参加モード")}
       ${tabBtn("dex", "👧 キャラ図鑑")}
       ${tabBtn("receipt", "🧾 レシート(5%)")}
       ${tabBtn("vouchers", "🎟️ 商品割引券")}
       ${tabBtn("gacha", "🎰 協賛品ガチャ")}
-      ${tabBtn("mode", "⚙️ 旅行/地元")}
     </div>
 
     ${bodyHtml}
@@ -952,47 +1067,7 @@ function bindGameEvents(root) {
     });
   }
 
-  const localBtn = root.querySelector("#game-set-local-btn");
-  if (localBtn) {
-    localBtn.addEventListener("click", async () => {
-      try {
-        cachedGame = await gameFetch("/mode", {
-          method: "POST",
-          body: { mode: "local" },
-          requireAuth: true,
-        });
-        setStatus("🏡 地元モード（毎日ポイント付与）に切り替えました！");
-        renderHomeWidget(cachedGame);
-        renderGameView(cachedGame);
-      } catch (err) {
-        setStatus(err.message, true);
-      }
-    });
-  }
-
-  const travelForm = root.querySelector("#game-set-travel-form");
-  if (travelForm) {
-    travelForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const checkInDate = root.querySelector("#game-checkin-date")?.value || "";
-      const checkOutDate = root.querySelector("#game-checkout-date")?.value || "";
-      const hotelName = root.querySelector("#game-stay-hotel")?.value?.trim() || "";
-      try {
-        cachedGame = await gameFetch("/mode", {
-          method: "POST",
-          body: { mode: "travel", checkInDate, checkOutDate, hotelName },
-          requireAuth: true,
-        });
-        setStatus(
-          `🧳 旅行モードを有効にしました！（宿泊期間：${cachedGame.travelStay?.checkInDate}〜${cachedGame.travelStay?.checkOutDate}）`
-        );
-        renderHomeWidget(cachedGame);
-        renderGameView(cachedGame);
-      } catch (err) {
-        setStatus(err.message, true);
-      }
-    });
-  }
+  bindModeEvents(root, "game");
 }
 
 async function loadGame() {

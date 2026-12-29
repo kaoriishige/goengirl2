@@ -89,6 +89,8 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return {canceled:true,...publicState(state,now,uid),uid,config:config()};
     }));
    }
+   if(path==="/game/status"&&method==="GET")return json(await getGameStatus(repo,uid,now));
+   if(path==="/game/mode"&&method==="POST")return json(await setGameMode(repo,uid,input,now));
    if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
     fail("先に無料会員登録を完了してください。",403,"profile_required");
    if(path==="/checkout-complete"&&method==="POST"){
@@ -129,8 +131,6 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return {...publicState(state,now,uid),uid,config:config()};
     }));
    }
-   if(path==="/game/status"&&method==="GET")return json(await getGameStatus(repo,uid,now));
-   if(path==="/game/mode"&&method==="POST")return json(await setGameMode(repo,uid,input,now));
    if((path==="/game/panel-encounter"||path==="/game/discover")&&method==="POST")return json(await recordPanelEncounter(repo,uid,input,now));
    if(path==="/game/receipt"&&method==="POST")return json(await submitReceipt(repo,uid,input,now,{ocrVerified:false}));
    if(path==="/game/mission/claim"&&method==="POST")return json(await claimMission(repo,uid,input,now));
