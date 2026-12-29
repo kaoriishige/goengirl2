@@ -454,7 +454,7 @@ function renderGameView(g) {
       <div class="panel" style="margin-bottom:12px;border:2px solid #fbcfe8;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
           <h3 style="margin:0;font-size:15.5px;color:#9d174d;">👧 登録店舗キャラクター図鑑（${esc(collected)} / ${esc(total)} 店舗）</h3>
-          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">ゲームP：1回100P（初回300P）</span>
+          <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 9px;border-radius:999px;">ゲームP：1日1回 100P（翌日も100P）</span>
         </div>
         <p style="margin:0 0 12px;font-size:12.5px;color:#475569;line-height:1.6;">
           企業・登録店舗の専用パネルにチェックインすると<strong>ゲームポイント</strong>を獲得でき、図鑑のシルエットが解放されます（専用パネルの衣装は通年同じです）。
@@ -490,10 +490,8 @@ function renderGameView(g) {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                   ${
                     c.checkedInToday
-                      ? `<span style="font-size:11.5px;font-weight:900;color:#15803d;background:#dcfce7;padding:5px 10px;border-radius:999px;">✅ 本日チェックイン済</span>`
-                      : `<button type="button" data-panel-encounter="${esc(c.storeId)}" data-store-name="${esc(c.storeName)}" data-store-muni="${esc(c.municipality)}" data-char-name="${esc(c.characterName)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;cursor:pointer;">📍 パネルでチェックイン（${
-                          isFirstEver ? "初回300ゲームP" : "100ゲームP"
-                        }）</button>`
+                      ? `<span style="font-size:11.5px;font-weight:900;color:#15803d;background:#dcfce7;padding:5px 10px;border-radius:999px;">✅ 本日チェックイン済（明日また100P）</span>`
+                      : `<button type="button" data-panel-encounter="${esc(c.storeId)}" data-store-name="${esc(c.storeName)}" data-store-muni="${esc(c.municipality)}" data-char-name="${esc(c.characterName)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;cursor:pointer;">📍 パネルでチェックイン（100ゲームP）</button>`
                   }
                   <a href="${esc(c.storePageUrl || "#map")}" style="font-size:11.5px;font-weight:800;color:#0284c7;text-decoration:none;padding:5px 8px;">店舗・動画を見る →</a>
                 </div>

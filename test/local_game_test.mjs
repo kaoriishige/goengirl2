@@ -96,12 +96,18 @@ test("購入ポイントとゲームポイントが完全分離され、用途�
   });
   assert.equal(redeem2.status, 409);
 
-  // 4. パネルチェックインでゲームポイント獲得（初回300P）→ 購入ポイントは0のまま
+  // 4. パネルチェックインでゲームポイント獲得（1日1回100P）→ 2店舗目も100Pで計200P、購入ポイントは0のまま
   const p1 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
   assert.equal(p1.status, 200);
   assert.equal(p1.data.pointType, "game");
-  assert.equal(p1.data.game.pointSystem.gamePoints.balance, 300);
+  assert.equal(p1.data.awardedPoints, 100);
+  assert.equal(p1.data.game.pointSystem.gamePoints.balance, 100);
   assert.equal(p1.data.game.pointSystem.purchasePoints.balance, 0);
+
+  const p2 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
+  assert.equal(p2.status, 200);
+  assert.equal(p2.data.awardedPoints, 100);
+  assert.equal(p2.data.game.pointSystem.gamePoints.balance, 200);
 
   // 5. ゲームポイントだけでは商品指定割引券と交換できない（400）
   const badVoucher = await call(api, "/game/voucher/exchange", {
@@ -111,21 +117,28 @@ test("購入ポイントとゲームポイントが完全分離され、用途�
   assert.equal(badVoucher.status, 400);
   assert.equal(badVoucher.data.code, "insufficient_purchase_points");
 
-  // 6. ゲームポイント200Pで協賛品ガチャ参加 → 残高100P
+  // 6. ゲームポイント200Pで協賛品ガチャ参加 → 残高0P
   const gacha = await spinGacha(repo, "alice", NOW_SPRING, { rollFn: () => 0 });
   assert.equal(gacha.result.tier, "特賞");
   assert.match(gacha.result.claimCode, /^GCH-[0-9A-F]{8}$/);
-  assert.equal(gacha.game.pointSystem.gamePoints.balance, 100);
+  assert.equal(gacha.game.pointSystem.gamePoints.balance, 0);
 
   // 7. ポイント台帳の取消処理（返品・不正対応）が正しく残高を戻す
-  const p1Ledger = gacha.game.pointLedger.find((e) => e.reason.includes("パネルチェックイン"));
+  const p1Ledger = gacha.game.pointLedger.find((e) => e.reason.includes("パネルチェックイン（那須ミッドシティホテル）"));
   const voidRes = await voidLedgerEntry(repo, "alice", p1Ledger.id, NOW_SPRING);
   assert.equal(voidRes.voided.voided, true);
-  assert.equal(voidRes.game.pointSystem.gamePoints.earned, 0);
+  assert.equal(voidRes.game.pointSystem.gamePoints.earned, 100);
 });
 
-test("旅行モード（チェックイン日〜チェックアウト日・連泊対応）と1日3キャラ300ゲームPミッションが動作する", async () => {
-  const { api } = setup(NOW_SPRING);
+test("旅行モード（チェックイン日〜チェックアウト日・連泊対応）・翌日再チェックイン100P・1日3キャラ300ゲームPミッションが動作する", async () => {
+  let currentNow = NOW_SPRING; // 2027-04-10 JST
+  const repo = new MemoryRepository();
+  const api = createMemberApi({
+    repo,
+    env: {},
+    clock: () => currentNow,
+    authenticate: async () => ({ sub: "alice", email_verified: true, email: "alice@example.test" }),
+  });
 
   const multiNight = await call(api, "/game/mode", {
     method: "POST",
@@ -137,10 +150,17 @@ test("旅行モード（チェックイン日〜チェックアウト日・連�
   await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
   await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
   const p3 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C007" } });
-  assert.equal(p3.data.game.pointSystem.gamePoints.balance, 500);
+  assert.equal(p3.data.game.pointSystem.gamePoints.balance, 300);
 
   const daily3 = p3.data.game.missions.find((m) => m.type === "claimable");
   const claim = await call(api, "/game/mission/claim", { method: "POST", body: { missionId: daily3.id } });
   assert.equal(claim.status, 200);
-  assert.equal(claim.data.game.pointSystem.gamePoints.balance, 800);
+  assert.equal(claim.data.game.pointSystem.gamePoints.balance, 600);
+
+  // 翌日（2027-04-11 JST）に同じC001で再チェックイン → 100P獲得（計700P）
+  currentNow = NOW_SPRING + 86400000;
+  const nextDay = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
+  assert.equal(nextDay.status, 200);
+  assert.equal(nextDay.data.awardedPoints, 100);
+  assert.equal(nextDay.data.game.pointSystem.gamePoints.balance, 700);
 });

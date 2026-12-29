@@ -54,8 +54,8 @@ export const SEASON_DEFS = {
 
 // ===== ポイント制度定数（購入ポイント・ゲームポイント完全分離方式） =====
 // B. ゲームポイント（パネル訪問・QR・周遊ミッション → カード交換・協賛品ガチャ専用）
-export const PANEL_FIRST_CHECKIN_POINTS = 300; // 設置店パネル初回（アカウント1回）
-export const PANEL_DAILY_CHECKIN_POINTS = 100; // 設置店パネル2回目以降（店舗別1日1回）
+export const PANEL_FIRST_CHECKIN_POINTS = 100; // 設置店パネルチェックイン（1日1回100P・翌日も100P）
+export const PANEL_DAILY_CHECKIN_POINTS = 100; // 設置店パネルチェックイン（店舗別1日1回100P）
 export const REFERRAL_FIRST_CHECKIN_POINTS = 50; // 紹介店QR初回
 export const DAILY_THREE_CHARS_BONUS_POINTS = 300; // 那須エリア1日で3キャラチェックイン達成ボーナス
 export const GACHA_COST_GAME_POINTS = 200; // 協賛品ガチャ参加コスト（ゲームポイント専用・全会員同一）
@@ -306,8 +306,8 @@ function buildMissions(season, seasonRecord, today) {
       type: "auto",
       pointType: "game",
       title: "設置店の店頭パネルにチェックインしよう",
-      description: "パネルチェックインでゲームポイント 1回100P（初回300P）。紹介店QRは初回50P。",
-      rewardLabel: "ゲームP 100P（初回300P）",
+      description: "設置店のパネルチェックインは1日1回 100P（翌日もチェックインで100P獲得）。紹介店QRは初回 50P。",
+      rewardLabel: "ゲームP 1日1回 100P",
       progress: todayUniqueStores,
       target: 1,
       completed: todayUniqueStores >= 1,
