@@ -333,6 +333,10 @@ function attachImageFallbacks(root) {
 }
 
 function renderHomeWidget(g) {
+  const topPointsRoot = document.getElementById("home-separated-points-root");
+  if (topPointsRoot && g) {
+    topPointsRoot.innerHTML = renderTwoPointCards(g);
+  }
   const root = document.getElementById("member-local-game-home-root");
   if (!root || !g) return;
   const s = g.season || {};
@@ -361,8 +365,6 @@ function renderHomeWidget(g) {
           ${esc(rank.badge)} ${esc(rank.title)}
         </span>
       </div>
-
-      ${renderTwoPointCards(g)}
 
       <div style="background:#ffffff;border:1.5px solid #fce7f3;border-radius:12px;padding:10px;margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
