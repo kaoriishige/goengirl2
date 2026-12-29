@@ -456,22 +456,30 @@ function renderGameView(g) {
     `;
   } else if (activeTab === "prizes") {
     bodyHtml = `
+      <div class="panel" style="margin-bottom:12px;background:#f8fafc;border:1.5px solid #cbd5e1;">
+        <h3 style="margin:0 0 6px;font-size:14.5px;color:#0f172a;">💡 協賛品のもらい方は2通りから選べます</h3>
+        <ul style="margin:0;padding-left:18px;font-size:12px;color:#334155;line-height:1.7;">
+          <li><strong>方法① 運試しガチャ（1回 ${esc(g.gachaCost || 200)}P）</strong>：少ないポイントで抽選にチャレンジ！当たれば豪華協賛品をゲット。</li>
+          <li><strong>方法② 確定交換（400P〜2,500P）</strong>：抽選なしで、ポイントを貯めて欲しい協賛品と<strong>100%確実に交換</strong>できます。</li>
+        </ul>
+      </div>
+
       <div class="panel" style="margin-bottom:12px;background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 60%,#fffbeb 100%);border:2px solid #f472b6;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🎰 ① 協賛品ご縁ガチャ（抽選）</h3>
+          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🎰 方法① 協賛品ご縁ガチャ（運試し抽選）</h3>
           <span style="font-size:12px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 10px;border-radius:999px;">1回 ${esc(g.gachaCost || 200)}P</span>
         </div>
         <p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.6;">
-          パネルチェックインやレシートで貯めたポイントで挑戦！協賛店舗様から提供されたプレゼントが当たります。
+          1回 ${esc(g.gachaCost || 200)}P で抽選！少ないポイントでも特賞・S賞・A賞の協賛品が当たるチャンス（B賞でも50P還元）。
         </p>
         <button id="game-gacha-spin-btn" type="button" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(219,39,119,0.25);">
-          🎰 ${esc(g.gachaCost || 200)}P で協賛品ガチャを回す！
+          🎰 ${esc(g.gachaCost || 200)}P で運試しガチャを回す！
         </button>
       </div>
 
       <div class="panel" style="margin-bottom:12px;">
-        <h3 style="margin:0 0 6px;font-size:15px;">🎁 ② ポイント確定交換（先着・確実にもらえる）</h3>
-        <p style="margin:0 0 10px;font-size:12px;color:#475569;">貯めたポイントで、協賛品と確実に交換できます（利用可能目安：約 ${esc(totalUsablePts)}P）。</p>
+        <h3 style="margin:0 0 6px;font-size:15px;">🎁 方法② 抽選なしで確定交換（ポイントを貯めて確実にゲット）</h3>
+        <p style="margin:0 0 10px;font-size:12px;color:#475569;">ガチャで運試しせず、必要ポイント（400P〜2,500P）を貯めて欲しい協賛品と確実に交換できます（利用可能目安：約 ${esc(totalUsablePts)}P）。</p>
         <div style="display:grid;gap:8px;">
           ${(g.sponsorPrizes || [])
             .map(

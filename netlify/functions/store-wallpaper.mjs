@@ -135,7 +135,20 @@ export default async function (request) {
 
     if (type === "store-overrides") {
       const raw = await store.get(OVERRIDES_KEY, { type: "text" }).catch(() => null);
-      const overrides = raw ? JSON.parse(raw) : {};
+      let overrides = raw ? JSON.parse(raw) : {};
+      if (url.hostname !== "goengirl.com" && url.hostname !== "www.goengirl.com") {
+        try {
+          const upstream = await fetch("https://goengirl.com/.netlify/functions/store-wallpaper?type=store-overrides", {
+            signal: AbortSignal.timeout(8000),
+          });
+          if (upstream.ok) {
+            const upData = await upstream.json().catch(() => ({}));
+            if (upData && upData.overrides && typeof upData.overrides === "object") {
+              overrides = { ...upData.overrides, ...overrides };
+            }
+          }
+        } catch (_) {}
+      }
       return json({ ok: true, overrides });
     }
 
@@ -177,26 +190,66 @@ export default async function (request) {
 
     if (type === "character" && storeId && /^[A-Za-z0-9_-]{1,160}$/.test(storeId)) {
       const blob = await store.getWithMetadata(`stores/${storeId}/character`, { type: "arrayBuffer" });
-      if (!blob || !blob.data) return new Response("Not Found", { status: 404 });
-      return new Response(blob.data, {
-        status: 200,
-        headers: {
-          "Content-Type": blob.metadata?.mime || "image/png",
-          "Cache-Control": "public, max-age=300",
-        },
-      });
+      if (blob && blob.data) {
+        return new Response(blob.data, {
+          status: 200,
+          headers: {
+            "Content-Type": blob.metadata?.mime || "image/png",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+      if (url.hostname !== "goengirl.com" && url.hostname !== "www.goengirl.com") {
+        try {
+          const upstream = await fetch(
+            `https://goengirl.com/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`,
+            { signal: AbortSignal.timeout(8000) }
+          );
+          if (upstream.ok) {
+            const buf = await upstream.arrayBuffer();
+            return new Response(buf, {
+              status: 200,
+              headers: {
+                "Content-Type": upstream.headers.get("content-type") || "image/png",
+                "Cache-Control": "public, max-age=300",
+              },
+            });
+          }
+        } catch (_) {}
+      }
+      return new Response("Not Found", { status: 404 });
     }
 
     if (storeId && /^[A-Za-z0-9_-]{1,160}$/.test(storeId)) {
       const blob = await store.getWithMetadata(`stores/${storeId}/wallpaper`, { type: "arrayBuffer" });
-      if (!blob || !blob.data) return new Response("Not Found", { status: 404 });
-      return new Response(blob.data, {
-        status: 200,
-        headers: {
-          "Content-Type": blob.metadata?.mime || "image/jpeg",
-          "Cache-Control": "public, max-age=300",
-        },
-      });
+      if (blob && blob.data) {
+        return new Response(blob.data, {
+          status: 200,
+          headers: {
+            "Content-Type": blob.metadata?.mime || "image/jpeg",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+      if (url.hostname !== "goengirl.com" && url.hostname !== "www.goengirl.com") {
+        try {
+          const upstream = await fetch(
+            `https://goengirl.com/.netlify/functions/store-wallpaper?storeId=${encodeURIComponent(storeId)}`,
+            { signal: AbortSignal.timeout(8000) }
+          );
+          if (upstream.ok) {
+            const buf = await upstream.arrayBuffer();
+            return new Response(buf, {
+              status: 200,
+              headers: {
+                "Content-Type": upstream.headers.get("content-type") || "image/jpeg",
+                "Cache-Control": "public, max-age=300",
+              },
+            });
+          }
+        } catch (_) {}
+      }
+      return new Response("Not Found", { status: 404 });
     }
 
     return json({ ok: false, error: "Invalid query" }, 400);
