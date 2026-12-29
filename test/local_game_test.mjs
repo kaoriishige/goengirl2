@@ -53,6 +53,9 @@ test("公開エンドポイント /game/public で2ポイント分離構造・�
   assert.equal(res.data.pointSystem.interchangeAllowed, false);
   assert.ok(res.data.storeVouchers.length >= 3);
   assert.equal(res.data.characterDex[0].storeId, "C001");
+  assert.ok(res.data.adventure.seasonalEvent.id);
+  assert.ok(res.data.adventure.missions.length >= 4);
+  assert.equal(res.data.adventure.progress.level, 1);
 });
 
 test("購入ポイントとゲームポイントが完全分離され、用途外利用は拒否される", async () => {

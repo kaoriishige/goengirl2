@@ -503,6 +503,37 @@ function bindModeEvents(root, prefix = "game") {
   }
 }
 
+function renderAdventureStartHero(g, dex) {
+  const s = g.season || {};
+  const rank = g.rank || { level: 1, badge: "🌱", title: "パネル探検ビギナー" };
+  const collected = dex.filter((d) => d.unlocked).length;
+  const total = dex.length;
+  const gameBal = Number(g?.pointSystem?.gamePoints?.balance) || 0;
+  return `
+    <div style="position:relative;overflow:hidden;border-radius:20px;padding:16px 14px;margin-bottom:12px;background:linear-gradient(155deg,#38bdf8 0%,#bae6fd 35%,#fdf2f8 72%,#f3e8ff 100%);border:2px solid #f472b6;box-shadow:0 10px 24px rgba(236,72,153,0.18);">
+      <div style="display:grid;grid-template-columns:1fr 112px;gap:8px;align-items:end;">
+        <div>
+          <span style="display:inline-block;font-size:10.5px;font-weight:900;background:rgba(255,255,255,0.92);color:#be185d;padding:3px 10px;border-radius:999px;margin-bottom:6px;">那須をめぐる、ワクワクの冒険へ！</span>
+          <div style="font-size:11px;font-weight:900;color:#db2777;">縁musubi ${esc(s.badge || "🌸")} ${esc(s.label || "")}</div>
+          <h2 style="margin:2px 0 4px;font-size:21px;font-weight:900;color:#1e293b;line-height:1.25;">那須エリア<br>周遊ゲーム</h2>
+          <p style="margin:0 0 10px;font-size:11.5px;font-weight:800;color:#334155;line-height:1.5;">お店や観光スポットをめぐってご縁を集めよう！</p>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;font-size:10.5px;font-weight:900;">
+            <span style="background:rgba(255,255,255,0.92);color:#7e22ce;padding:3px 8px;border-radius:999px;">Lv.${esc(rank.level || 1)} ${esc(rank.title)}</span>
+            <span style="background:rgba(255,255,255,0.92);color:#0369a1;padding:3px 8px;border-radius:999px;">訪問 ${esc(collected)}/${esc(total)}</span>
+            <span style="background:rgba(255,255,255,0.92);color:#db2777;padding:3px 8px;border-radius:999px;">ゲームP ${esc(gameBal.toLocaleString())}P</span>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <img src="../assets/tsumugi-shiori.png" alt="縁musubi専属秘書 紬しおり" style="width:110px;height:146px;object-fit:contain;object-position:bottom center;display:block;margin:0 auto;filter:drop-shadow(0 6px 10px rgba(15,23,42,0.18));">
+        </div>
+      </div>
+      <a href="#adventure-map" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;padding:13px 16px;border-radius:999px;background:linear-gradient(135deg,#f472b6 0%,#ec4899 55%,#db2777 100%);border:2.5px solid #fde68a;color:#ffffff;font-size:16px;font-weight:900;text-decoration:none;box-shadow:0 6px 16px rgba(219,39,119,0.34);letter-spacing:0.04em;">
+        🌸 冒険をはじめる！ ＞
+      </a>
+    </div>
+  `;
+}
+
 function renderHomeWidget(g) {
   const topPointsRoot = document.getElementById("home-separated-points-root");
   if (topPointsRoot && g) {
@@ -536,6 +567,8 @@ function renderHomeWidget(g) {
           ${esc(rank.badge)} ${esc(rank.title)}
         </span>
       </div>
+
+      ${renderAdventureStartHero(g, dex)}
 
       ${renderModeAndSeasonsHtml(g, "home")}
 
@@ -876,17 +909,7 @@ function renderGameView(g) {
   }
 
   root.innerHTML = `
-    <div class="panel" style="margin-bottom:12px;background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 60%,#eff6ff 100%);border:2px solid #f472b6;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <div>
-          <span style="font-size:11px;font-weight:900;color:#db2777;">全国ローカル周遊ゲーム｜購入P・ゲームP分離方式</span>
-          <h2 style="margin:2px 0 0;font-size:18px;font-weight:900;">${esc(s.badge || "🌸")} ${esc(g.area?.name || "那須エリア編")}・${esc(s.label || "")}</h2>
-          <p style="margin:2px 0 0;font-size:12px;color:#475569;">${esc(s.periodText || "")}｜キャラ図鑑：${esc(collected)} / ${esc(total)} 店舗</p>
-        </div>
-        <span style="font-size:12px;font-weight:900;background:#fff;border:1.5px solid #fbcfe8;color:#be185d;padding:4px 10px;border-radius:999px;">${esc(rank.badge)} ${esc(rank.title)}</span>
-      </div>
-      ${renderTwoPointCards(g)}
-    </div>
+    ${renderAdventureStartHero(g, dex)}
 
     <div id="game-action-status" role="status" ${statusBannerMessage ? "" : "hidden"} style="margin-bottom:10px;padding:10px 12px;border-radius:10px;border:1.5px solid #a7f3d0;background:#ecfdf5;color:#065f46;font-size:12.5px;font-weight:800;">${esc(statusBannerMessage)}</div>
 

@@ -179,6 +179,55 @@ export const STORE_VOUCHERS = [
   },
 ];
 
+export const SEASONAL_EVENTS = {
+  spring: { id: "evt_nasu_spring", title: "春編：那須の桜と新緑めぐり", period: "3月〜5月", highlightStoreIds: ["C001", "C007"] },
+  summer: { id: "evt_nasu_summer", title: "夏編：那須高原ひんやり周遊", period: "6月〜8月", highlightStoreIds: ["C001", "C003"] },
+  autumn: { id: "evt_nasu_autumn", title: "秋編：那須の紅葉と味覚めぐり", period: "9月〜11月", highlightStoreIds: ["C004", "C007"] },
+  winter: { id: "evt_nasu_winter", title: "冬編：那須の温泉とあったか周遊", period: "12月〜2月", highlightStoreIds: ["C001", "C003", "C007"] },
+};
+
+/**
+ * 管理データ構造：冒険ミッション（実在の登録店舗カテゴリーに基づく）
+ */
+export const ADVENTURE_MISSIONS_CATALOG = [
+  {
+    id: "adv_visit_any_1",
+    title: "那須エリアの登録スポットを1か所訪問しよう！",
+    conditionText: "パネル設置店または紹介店を1か所チェックイン",
+    categoryFilter: "any",
+    target: 1,
+    rewardGamePoints: 100,
+    autoAwardedByCheckin: true,
+  },
+  {
+    id: "adv_visit_dining_1",
+    title: "飲食店・カフェスポットを発見しよう！",
+    conditionText: "那須エリアの飲食店・カフェ（Cafe Salon Kiranasu 等）を訪問",
+    categoryFilter: "dining",
+    target: 1,
+    rewardGamePoints: 100,
+    autoAwardedByCheckin: false,
+  },
+  {
+    id: "adv_visit_first_char",
+    title: "初めての店舗キャラクターに出会おう！",
+    conditionText: "未訪問の設置店パネルにチェックインして図鑑に登録",
+    categoryFilter: "panel",
+    target: 1,
+    rewardGamePoints: 100,
+    autoAwardedByCheckin: true,
+  },
+  {
+    id: "adv_daily_3_chars",
+    title: "那須エリアで1日に3キャラチェックインしよう！",
+    conditionText: "同じ日に設置店パネルを3店舗巡る",
+    categoryFilter: "daily3",
+    target: 3,
+    rewardGamePoints: DAILY_THREE_CHARS_BONUS_POINTS,
+    autoAwardedByCheckin: false,
+  },
+];
+
 export const SPONSOR_ADS = [
   {
     id: "ad_nasu_midcity",
@@ -526,6 +575,33 @@ export function publicGameState(state = {}, now = Date.now()) {
     gachaHistory: (g.gachaHistory || []).slice(0, 30),
     pointLedger: (g.pointLedger || []).slice(0, 30),
     sponsorAds: SPONSOR_ADS,
+    adventure: {
+      seasonalEvent: SEASONAL_EVENTS[season.key] || SEASONAL_EVENTS.winter,
+      missions: ADVENTURE_MISSIONS_CATALOG.map((m) => {
+        const todayCheckins = (seasonRec.panelCheckins || []).filter((c) => c.day === today);
+        const todayUnique = new Set(todayCheckins.map((c) => c.storeId)).size;
+        const progress =
+          m.categoryFilter === "daily3"
+            ? Math.min(m.target, todayUnique)
+            : m.categoryFilter === "panel"
+            ? Math.min(m.target, collectedMap.size)
+            : Math.min(m.target, todayUnique);
+        return {
+          ...m,
+          progress,
+          completed: progress >= m.target,
+        };
+      }),
+      progress: {
+        level: computeRankByCollected(collectedMap.size).level,
+        title: computeRankByCollected(collectedMap.size).title,
+        visitedCount: collectedMap.size,
+        totalPanelStores: characterDex.length,
+        gamePointsBalance: gameBalance,
+        purchasePointsBalance: purchaseBalance,
+      },
+      visitedStoreIds: collectedList.map((c) => c.storeId),
+    },
     annualSeasons: Object.values(SEASON_DEFS).map((s) => ({
       key: s.key,
       label: s.label,
