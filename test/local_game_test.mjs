@@ -145,15 +145,20 @@ test("旅行モード（チェックイン日〜チェックアウト日・連�
 
   const multiNight = await call(api, "/game/mode", {
     method: "POST",
-    body: { mode: "travel", checkInDate: "2027-04-08", checkOutDate: "2027-04-12", hotelName: "那須ミッドシティホテル" },
+    body: { mode: "travel", checkInDate: "2027-04-08", checkOutDate: "2027-04-12", arrivalDate: "2027-04-08", hotelName: "那須ミッドシティホテル" },
   });
   assert.equal(multiNight.status, 200);
   assert.equal(multiNight.data.travelStay.active, true);
+  assert.equal(multiNight.data.travelStay.stayDays, 5);
+  assert.equal(multiNight.data.travelStay.phase, "during");
 
   await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
   await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C003" } });
   const p3 = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C007" } });
   assert.equal(p3.data.game.pointSystem.gamePoints.balance, 300);
+  assert.equal(p3.data.game.nationalEvent.totalActions, 3);
+  assert.equal(p3.data.game.leaderboard.length, 1);
+  assert.equal(p3.data.game.leaderboard[0].visitedCount, 3);
 
   const daily3 = p3.data.game.missions.find((m) => m.type === "claimable");
   const claim = await call(api, "/game/mission/claim", { method: "POST", body: { missionId: daily3.id } });

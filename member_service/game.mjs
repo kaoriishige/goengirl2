@@ -179,11 +179,19 @@ export const STORE_VOUCHERS = [
   },
 ];
 
+export const NATIONAL_MYSTERY_STAGES = [
+  { stage: 1, target: 100, title: "第1章：那須の最初の扉", rewardText: "全参加者に記念ストーリー解放" },
+  { stage: 2, target: 500, title: "第2章：湯けむりと森の暗号", rewardText: "第2の手がかり＆限定デザイン解放" },
+  { stage: 3, target: 2000, title: "第3章：九尾のご縁と古の地図", rewardText: "特別イベントスポット出現" },
+  { stage: 4, target: 10000, title: "第4章：那須6市町をつなぐ光", rewardText: "全国10万人チャレンジ中間達成" },
+  { stage: 5, target: 100000, title: "最終章：10万人の那須ご縁伝説", rewardText: "全国グランドフィナーレ解放" },
+];
+
 export const SEASONAL_EVENTS = {
-  spring: { id: "evt_nasu_spring", title: "春編：那須の桜と新緑めぐり", period: "3月〜5月", highlightStoreIds: ["C001", "C007"] },
-  summer: { id: "evt_nasu_summer", title: "夏編：那須高原ひんやり周遊", period: "6月〜8月", highlightStoreIds: ["C001", "C003"] },
-  autumn: { id: "evt_nasu_autumn", title: "秋編：那須の紅葉と味覚めぐり", period: "9月〜11月", highlightStoreIds: ["C004", "C007"] },
-  winter: { id: "evt_nasu_winter", title: "冬編：那須の温泉とあったか周遊", period: "12月〜2月", highlightStoreIds: ["C001", "C003", "C007"] },
+  spring: { id: "evt_nasu_spring", title: "春編：那須の桜と新緑めぐり", period: "3月〜5月", published: true, highlightStoreIds: ["C001", "C007"] },
+  summer: { id: "evt_nasu_summer", title: "夏編：那須高原ひんやり周遊", period: "6月〜8月", published: true, highlightStoreIds: ["C001", "C003"] },
+  autumn: { id: "evt_nasu_autumn", title: "秋編：那須の紅葉と味覚めぐり", period: "9月〜11月", published: true, highlightStoreIds: ["C004", "C007"] },
+  winter: { id: "evt_nasu_winter", title: "冬編：那須の温泉とあったか周遊", period: "12月〜2月", published: true, highlightStoreIds: ["C001", "C003", "C007"] },
 };
 
 /**
@@ -323,10 +331,65 @@ export function getCurrentSeason(now = Date.now(), areaId = "nasu") {
 }
 
 export function computeRankByCollected(collectedCount = 0) {
-  if (collectedCount >= 6) return { level: 4, title: "那須のご縁マスター", badge: "👑" };
-  if (collectedCount >= 3) return { level: 3, title: "パネル周遊の達人", badge: "🏅" };
-  if (collectedCount >= 1) return { level: 2, title: "那須のキャラ発見人", badge: "🧭" };
-  return { level: 1, title: "パネル探検ビギナー", badge: "🌱" };
+  const thresholds = [
+    { level: 1, min: 0, title: "パネル探検ビギナー", badge: "🌱" },
+    { level: 2, min: 1, title: "那須のキャラ発見人", badge: "🧭" },
+    { level: 3, min: 3, title: "パネル周遊の達人", badge: "🏅" },
+    { level: 4, min: 6, title: "那須のご縁マスター", badge: "👑" },
+    { level: 5, min: 10, title: "全国ご縁レジェンド", badge: "✨" },
+  ];
+  let cur = thresholds[0];
+  let next = thresholds[1];
+  for (let i = 0; i < thresholds.length; i++) {
+    if (collectedCount >= thresholds[i].min) {
+      cur = thresholds[i];
+      next = thresholds[i + 1] || null;
+    }
+  }
+  const span = next ? Math.max(1, next.min - cur.min) : 1;
+  const progressPercent = next ? Math.min(100, Math.round(((collectedCount - cur.min) / span) * 100)) : 100;
+  return {
+    ...cur,
+    nextLevelTarget: next ? next.min : null,
+    remainingToNext: next ? Math.max(0, next.min - collectedCount) : 0,
+    progressPercent,
+  };
+}
+
+export function diffDaysInclusive(startYmd, endYmd) {
+  const m1 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(startYmd || ""));
+  const m2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(endYmd || ""));
+  if (!m1 || !m2) return 1;
+  const t1 = Date.UTC(Number(m1[1]), Number(m1[2]) - 1, Number(m1[3]));
+  const t2 = Date.UTC(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]));
+  return Math.max(1, Math.round((t2 - t1) / 86400000) + 1);
+}
+
+export function computeTravelPhase(travelStay, now = Date.now()) {
+  if (!travelStay || !travelStay.checkInDate || !travelStay.checkOutDate) return null;
+  const today = jstDay(now);
+  const start = travelStay.arrivalDate && travelStay.arrivalDate < travelStay.checkInDate ? travelStay.arrivalDate : travelStay.checkInDate;
+  if (today < start) return "before";
+  if (today > travelStay.checkOutDate) return "after";
+  return "during";
+}
+
+function computeNationalMystery(totalActions = 0) {
+  let cur = NATIONAL_MYSTERY_STAGES[0];
+  for (const st of NATIONAL_MYSTERY_STAGES) {
+    cur = st;
+    if (totalActions < st.target) break;
+  }
+  const percent = Math.min(100, Math.round((totalActions / cur.target) * 100));
+  return {
+    totalActions,
+    currentStage: cur.stage,
+    stageTitle: cur.title,
+    target: cur.target,
+    remaining: Math.max(0, cur.target - totalActions),
+    percent,
+    rewardText: cur.rewardText,
+  };
 }
 
 export function isTravelStayActive(travelStay, now = Date.now()) {
@@ -464,7 +527,7 @@ function appendLedger(g, { bucket, kind, points, reason, refId = null, now = Dat
   return entry;
 }
 
-export function publicGameState(state = {}, now = Date.now()) {
+export function publicGameState(state = {}, now = Date.now(), extras = {}) {
   const season = getCurrentSeason(now, "nasu");
   const today = jstDay(now);
   const g = state.game || {};
@@ -478,6 +541,8 @@ export function publicGameState(state = {}, now = Date.now()) {
 
   const rawStay = g.travelStay || null;
   const travelActive = isTravelStayActive(rawStay, now);
+  const travelPhase = computeTravelPhase(rawStay, now);
+  const stayDays = rawStay ? diffDaysInclusive(rawStay.arrivalDate || rawStay.checkInDate, rawStay.checkOutDate) : null;
   const collectedList = g.collectedCharacters || [];
   const collectedMap = new Map(collectedList.map((c) => [c.storeId, c]));
 
@@ -523,8 +588,10 @@ export function publicGameState(state = {}, now = Date.now()) {
     area: AREAS.nasu,
     season,
     mode: g.mode || "local",
-    travelStay: rawStay ? { ...rawStay, active: travelActive } : null,
+    travelStay: rawStay ? { ...rawStay, stayDays, active: travelActive, phase: travelPhase } : null,
     rank: computeRankByCollected(collectedMap.size),
+    nationalEvent: computeNationalMystery(Number(extras.nationalTotalActions) || 0),
+    leaderboard: Array.isArray(extras.leaderboard) ? extras.leaderboard.slice(0, 20) : [],
     hasFirstPanelCheckin: Boolean(g.hasFirstPanelCheckin),
     pointSystem: {
       separated: true,
@@ -613,9 +680,53 @@ export function publicGameState(state = {}, now = Date.now()) {
   };
 }
 
+async function getSharedExtras(repo) {
+  const [mystery, board] = await Promise.all([
+    repo.get("game/national_mystery/nasu").catch(() => null),
+    repo.get("game/leaderboard/nasu").catch(() => null),
+  ]);
+  return {
+    nationalTotalActions: Number(mystery?.totalActions) || 0,
+    leaderboard: Array.isArray(board?.entries) ? board.entries : [],
+  };
+}
+
+async function recordGlobalProgress(repo, uid, state, delta = 1) {
+  const [mystery, board] = await Promise.all([
+    repo.atomic("game/national_mystery/nasu", (s) => {
+      s.totalActions = (Number(s.totalActions) || 0) + delta;
+      return s;
+    }),
+    repo.atomic("game/leaderboard/nasu", (s) => {
+      const g = state?.game || {};
+      const entries = Array.isArray(s.entries) ? [...s.entries] : [];
+      const visitedCount = (g.collectedCharacters || []).length;
+      const gamePoints = Math.max(0, (Number(g.gamePointsEarned) || 0) - (Number(g.gamePointsSpent) || 0));
+      const nickname = state?.profile?.nickname || state?.memberId || "那須の冒険者";
+      const rank = computeRankByCollected(visitedCount);
+      const idx = entries.findIndex((e) => e.uid === uid);
+      const row = { uid, nickname, visitedCount, gamePoints, level: rank.level, title: rank.title, updatedAt: Date.now() };
+      if (idx >= 0) entries[idx] = row;
+      else entries.push(row);
+      entries.sort((a, b) => b.visitedCount - a.visitedCount || b.gamePoints - a.gamePoints);
+      s.entries = entries.slice(0, 30);
+      return s;
+    }),
+  ]);
+  return {
+    nationalTotalActions: Number(mystery?.totalActions) || 0,
+    leaderboard: Array.isArray(board?.entries) ? board.entries : [],
+  };
+}
+
+export async function getPublicGameOverview(repo, now = Date.now()) {
+  const extras = await getSharedExtras(repo);
+  return publicGameState({}, now, extras);
+}
+
 export async function getGameStatus(repo, uid, now = Date.now()) {
-  const userState = await repo.get(userKey(uid));
-  return publicGameState(userState || {}, now);
+  const [userState, extras] = await Promise.all([repo.get(userKey(uid)), getSharedExtras(repo)]);
+  return publicGameState(userState || {}, now, extras);
 }
 
 export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
@@ -632,13 +743,23 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
       typeof input.checkOutDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.checkOutDate)
         ? input.checkOutDate
         : addDaysYmd(checkInDate, 1);
+    const arrivalDate =
+      typeof input.arrivalDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.arrivalDate)
+        ? input.arrivalDate
+        : checkInDate;
     if (!checkOutDate || checkOutDate < checkInDate) {
       fail("チェックアウト日はチェックイン日以降の日付を選択してください。");
     }
+    if (arrivalDate > checkOutDate) {
+      fail("那須への到着予定日はチェックアウト日以前の日付を選択してください。");
+    }
     const hotelName = typeof input.hotelName === "string" ? input.hotelName.trim().slice(0, 60) : "";
+    const stayDays = diffDaysInclusive(arrivalDate < checkInDate ? arrivalDate : checkInDate, checkOutDate);
     travelStay = {
       checkInDate,
       checkOutDate,
+      arrivalDate,
+      stayDays,
       hotelName: hotelName || "那須エリア宿泊施設",
       activatedAt: now,
     };
@@ -652,7 +773,8 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
     if (mode === "travel") g.travelStay = travelStay;
     return state;
   });
-  return publicGameState(updated, now);
+  const extras = await getSharedExtras(repo);
+  return publicGameState(updated, now, extras);
 }
 
 /**
@@ -730,13 +852,15 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     return state;
   });
 
+  const extras = await recordGlobalProgress(repo, uid, updated, 1);
+
   return {
     encounter: entry,
     isFirstEverPanel,
     isNewDexEntry,
     pointType: "game",
     awardedPoints,
-    game: publicGameState(updated, now),
+    game: publicGameState(updated, now, extras),
   };
 }
 
