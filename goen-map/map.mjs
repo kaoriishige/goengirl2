@@ -1,5 +1,5 @@
 import {addColorfulBuildings} from "./colorful-buildings.mjs";
-import {initStorybook3DMap} from "./storybook-3d-layer.mjs?v=20261122z";
+import {initStorybook3DMap} from "./storybook-3d-layer.mjs?v=20261229_6towns_v1";
 import { createWalker } from "./walker.mjs";
 import { citiesFor, findAddress } from "./locations.mjs";
 import { addIllustratedLandscape } from "./illustration.mjs?v=20261122w";

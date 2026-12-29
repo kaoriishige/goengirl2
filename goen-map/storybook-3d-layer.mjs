@@ -8,8 +8,17 @@
  */
 
 const STORAGE_KEY = "goen_map_visual_mode_v2";
-// 絵本3D表示の対象エリア制限（クライアント確認用：現在は "那須塩原市" のみ3D化。全国版へ開放時は null に変更）
-const STORYBOOK_3D_AREA_LIMIT = "那須塩原市";
+// 絵本3D・ジオラマ・アニメ2D表示の対象エリア（栃木県北部6市町：那須塩原市・大田原市・那須町・那珂川町・矢板市・塩谷町）
+const STORYBOOK_3D_AREA_LIMIT = [
+  "那須塩原市",
+  "大田原市",
+  "那須町",
+  "那珂川町",
+  "矢板市",
+  "塩谷町",
+];
+// 6市町全域を包含するバウンディングボックス [west, south, east, north]
+const NORTH_TOCHIGI_6_BOUNDS = [139.70, 36.66, 140.30, 37.23];
 const SATELLITE_TILES = [
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
 ];
@@ -751,6 +760,27 @@ function simplifyRing(ring, maxPoints = 80) {
 
 function createAreaChecker(areas, targetName) {
   if (!targetName) return { isInside: () => true, feature: null, bounds: null };
+  // 複数市町（栃木県北部6市町：那須塩原市・大田原市・那須町・那珂川町・矢板市・塩谷町）指定時
+  if (Array.isArray(targetName)) {
+    const [w, s, e, n] = NORTH_TOCHIGI_6_BOUNDS;
+    const rectRing = [
+      [w, s],
+      [e, s],
+      [e, n],
+      [w, n],
+      [w, s],
+    ];
+    const areaFeature = {
+      type: "Feature",
+      properties: { name: targetName.join("・"), bounds: NORTH_TOCHIGI_6_BOUNDS },
+      geometry: {
+        type: "Polygon",
+        coordinates: [rectRing],
+      },
+    };
+    const isInside = (lng, lat) => lng >= w && lng <= e && lat >= s && lat <= n;
+    return { isInside, feature: areaFeature, bounds: NORTH_TOCHIGI_6_BOUNDS };
+  }
   const feature = (areas || []).find((f) => f?.properties?.name === targetName) || null;
   if (!feature?.geometry) return { isInside: () => true, feature: null, bounds: null };
   const bounds = feature.properties?.bounds || null;

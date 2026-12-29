@@ -27,7 +27,18 @@ export default async function (request, context) {
   try {
     const base = endpoint();
     if (u.pathname.startsWith("/api/goen-map/")) {
-      if (!base)
+      // テストサイト（GOEN_MAP_API_URL未設定）でも、公開店舗一覧・店舗詳細・動画・設定の読み取りGETのみ本番公開APIから安全に参照する
+      const isPublicReadGet =
+        request.method === "GET" &&
+        (u.pathname === "/api/goen-map/stores" ||
+          u.pathname === "/api/goen-map/config" ||
+          /^\/api\/goen-map\/stores\/[A-Za-z0-9_-]{1,160}(\/videos)?$/.test(u.pathname));
+      const targetBase =
+        base ||
+        (isPublicReadGet && u.hostname !== "goengirl.com" && u.hostname !== "www.goengirl.com"
+          ? "https://goengirl.com"
+          : null);
+      if (!targetBase)
         return Response.json(
           { error: "ご縁でGO!!APIは準備中です。" },
           { status: 503 },
@@ -43,8 +54,8 @@ export default async function (request, context) {
       const photoPath = /^\/api\/goen-map\/admin\/stores\/[A-Za-z0-9_-]+\/production-requests\/REQ_[A-Za-z0-9-]+\/photo\/[1-6]$/.test(u.pathname);
       const headers = new Headers({ "Content-Type": photoPath && request.method === "PUT" ? "image/jpeg" : "application/json" }),
         auth = request.headers.get("authorization");
-      if (auth) headers.set("Authorization", auth);
-      const response = await fetch(base + u.pathname + u.search, {
+      if (auth && base) headers.set("Authorization", auth);
+      const response = await fetch(targetBase + u.pathname + u.search, {
         method: request.method,
         headers,
         ...(request.method !== "GET"
