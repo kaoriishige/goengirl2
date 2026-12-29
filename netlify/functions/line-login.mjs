@@ -71,8 +71,11 @@ async function linePost(path, fields) {
 
 export default async function handler(request, context) {
   const url = new URL(request.url);
-  const origin = context.deploy?.published === true ? "https://goengirl.com" : url.origin;
-  const preview = /^https:\/\/deploy-preview-[0-9]+--goen-girl\.netlify\.app$/.test(origin);
+  const allowedPublishedOrigins = new Set(["https://goengirl.com", "https://goengirl2.netlify.app", "https://goengirl2.com"]);
+  const origin = context.deploy?.published === true
+    ? (allowedPublishedOrigins.has(url.origin) ? url.origin : "https://goengirl.com")
+    : url.origin;
+  const preview = /^https:\/\/deploy-preview-[0-9]+--goen-girl2?\.netlify\.app$/.test(origin);
   const action = url.pathname.split("/").at(-1);
   const mode = action === "enter" || url.searchParams.get("mode") === "enter" ? "enter" : "register";
   const fail = () => directSessionRedirect(request, url, mode);

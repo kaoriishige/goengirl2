@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T01:10:09.359Z",
-  "note": "Scoped lock update: lp,member,docs",
+  "updatedAt": "2026-12-29T01:46:45.952Z",
+  "note": "Scoped lock update: netlify/functions",
   "protectedDirs": [
     "spot",
     "lp",
@@ -264,7 +264,7 @@
     "netlify/functions/lib/sns_strategy/sns_audit.mjs": "0716bd74c377dcef0a438d1b04f756720d0d32eb9ad6a9f521c8e0bb9991f46d",
     "netlify/functions/lib/sns_strategy/storage.mjs": "63958d640d54a1cfb568bb3f3029c2a3b385ba8459d14529db4923549d4fb20c",
     "netlify/functions/lib/sns_strategy/strategy_integrator.mjs": "e5236b27ac50edaa86a4993b2b64bcfe2fe121389ba611d0bdefb6e0298ca414",
-    "netlify/functions/line-login.mjs": "d450f0e68c1f8608302fec9ca88c1e2eb7f05e43f8bfdc2f935d5e7d516d0c8f",
+    "netlify/functions/line-login.mjs": "8dc0b1ac7ce34bacd9ac1198f4e23972f45c2793a0d34b0f114f1691eb3e7385",
     "netlify/functions/member-app.mjs": "b20cc2dba97010b0ac095e56aded6f173761ed8c2ca805d6abd970f1b28fa347",
     "netlify/functions/partner-annual-plans.mjs": "35f4b8c6b13a924e757eaf92c7a3d1941b4704d51ae2e44674e4c304c5677dee",
     "netlify/functions/partner-auth.mjs": "1d4ae45f3656750f659b6af5b203169d967f14c2acdd655d836c191c2b5ce77b",
