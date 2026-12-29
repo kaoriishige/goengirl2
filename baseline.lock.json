@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T08:19:14.260Z",
-  "note": "Scoped lock update: member,goen-map",
+  "updatedAt": "2026-12-29T08:24:10.196Z",
+  "note": "Scoped lock update: member,netlify.toml",
   "protectedDirs": [
     "spot",
     "lp",
@@ -223,11 +223,11 @@
     "member/img/goen-card-watermark.png": "79314ea2a2147ea824279d254a28c9d59b20e7f12597e543b25c8248db1f865e",
     "member/img/main-otawara-chika.png": "f8b0c9b64d4450203f31a4d7917d1b375c422f07726dbc7f7d3f63aa0a711353",
     "member/index.backup.html": "9383691bd4d5329ba1dcb25798007c425fb1577d38c4441e604f66887b5af588",
-    "member/index.html": "e9c83fbeb4934b49f22f6f59720f0f42a3635195fe2d5c15bf126960a6524a8d",
+    "member/index.html": "5c70fce06e5c888837b7b89cc38f15b4360ed648c1859d2f7ac2e45573d6dbb0",
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",
-    "netlify.toml": "1b5a1f1c8d06168d68d46ac2e91488e03749b9f1610cada291f9d6fbefb569d4",
+    "netlify.toml": "be904f395f213d16698392677fef8e26b1979113876449c7123bb2e78087d154",
     "netlify/edge-functions/admin-access.mjs": "34cd996191fc2c57772de9618d355a81ab9aff6c02010bac4dda8fe7946167ec",
     "netlify/edge-functions/goen-map.mjs": "ceead6d0211c7767245d1b6233d9eac17d9e0e5cd07e12370d1ead198c1e5d6f",
     "netlify/edge-functions/production-control.mjs": "cb21eff6e52a2bf8db97df583d6d7dd6f25bceb870f52a1e7cdaddd90fcdb882",

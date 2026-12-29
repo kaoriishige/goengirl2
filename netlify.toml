@@ -177,6 +177,7 @@
   for = "/member/*"
   [headers.values]
     Permissions-Policy = "camera=(self), microphone=(self), geolocation=(self)"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https:; worker-src 'self' blob:; frame-src 'self' https://maps.google.com https://www.google.com; frame-ancestors 'self';"
 
 [functions."member-app"]
   node_bundler = "esbuild"
