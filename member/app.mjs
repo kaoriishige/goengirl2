@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const CONTENTS=[
- ["map","GO!!縁マップ","🗺️","現在地と一緒に街を歩こう","利用できます","#dff2f6"],
+ ["photo","ご縁フォト","📸","推しキャラと記念撮影しよう！","AR撮影","#fce7f3"],
  ["cards","ご縁カード","🎴","設置店で100Pでリアルカード交換","100P交換","#fbe5ed"],
  ["stamps","ご縁スタンプラリー","🌸","巡って、集めて、思い出に","5個で特大印","#e5f2dc"],
  ["hiroba","ご縁ひろば","🌈","全国の仲間とつながろう","完全無料","#fce8e1"],
@@ -176,7 +176,21 @@ function renderState(){
  try{window.dispatchEvent(new CustomEvent("goen:member-state",{detail:{state,currentUser,policy,memberId,openEdit:()=>openRegistration(authGeneration)}}));}catch{}
  if(currentView==="fortune")initFortuneView();
 }
-function renderTiles(){const box=$("#content-buttons");for(const [id,name,icon,tagline,status,color]of CONTENTS){const a=el("a",undefined,{href:"#"+id,class:"content-button","data-content":id});a.style.setProperty("--tile-color",color);a.append(el("span",status,{class:"tile-status"}),el("span",icon,{class:"tile-icon","aria-hidden":"true"}),el("strong",name),el("small",tagline));box.append(a);}}
+function renderTilesInto(box){
+ if(!box)return;
+ box.replaceChildren();
+ for(const [id,name,icon,tagline,status,color]of CONTENTS){
+  const a=el("a",undefined,{href:id==="photo"?"#photo":"#"+id,class:"content-button","data-content":id});
+  a.style.setProperty("--tile-color",color);
+  a.append(el("span",status,{class:"tile-status"}),el("span",icon,{class:"tile-icon","aria-hidden":"true"}),el("strong",name),el("small",tagline));
+  if(id==="photo"){
+   a.addEventListener("click",(e)=>{e.preventDefault();if(typeof window.openGoenPhoto==="function")window.openGoenPhoto();});
+  }
+  box.append(a);
+ }
+}
+function renderTiles(){renderTilesInto($("#content-buttons"));}
+window.renderGoenNineTiles=renderTilesInto;
 function showView(){
  let target=location.hash.slice(1)||"home";target=({"section-goen-map":"map","section-plans":"plans"})[target]||target;
  if(!document.getElementById("view-"+target))target="home";

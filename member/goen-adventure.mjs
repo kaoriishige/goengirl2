@@ -719,6 +719,9 @@ function renderAdventureScreen() {
       <div id="adv-spot-detail-root"></div>
     </div>
 
+    <!-- 地域別ご縁ガール一覧（那須エリア冒険マップの下） -->
+    <div id="adv-prefecture-girls-root" class="panel" style="margin-bottom:12px;background:linear-gradient(155deg,#fff5f8 0%,#ffffff 55%,#f0f9ff 100%);border:2px solid #fbcfe8;"></div>
+
     <!-- E. 今日のミッション -->
     <div class="panel" style="margin-bottom:12px;border:2px solid #fbcfe8;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -745,46 +748,24 @@ function renderAdventureScreen() {
       </div>
     </div>
 
-    <!-- F. おすすめスポット -->
+    <!-- F. さあ、どれで楽しむ？（9つのご縁をタップ！ ※GO縁マップを削除し、ご縁フォトを配置） -->
     <div class="panel" style="margin-bottom:12px;border:2px solid #ddd6fe;background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <h2 style="margin:0;font-size:15.5px;color:#5b21b6;">🌟 おすすめスポット</h2>
-        <span style="font-size:11px;font-weight:800;color:#6d28d9;">現在地・参加モード・訪問履歴から提案</span>
+      <div class="play-heading" style="margin-top:0;">
+        <h2>さあ、どれで楽しむ？</h2>
+        <span>9つのご縁をタップ！</span>
       </div>
-      <div style="display:grid;gap:10px;">
-        ${recommended
-          .map(({ spot, distKm }) => {
-            const st = getSpotStatus(spot);
-            const isPanel = spot.storeType === "panel";
-            // 設置店は店舗専用キャラクター画像、紹介店は店舗写真（キャラは付けない）
-            const useCharImg = isPanel;
-            const photo = isPanel ? spot.charImg : (spot.mainImageUrl || "../assets/touch/goen-map-logo-source.jpg");
-            return `
-            <article style="display:grid;grid-template-columns:82px 1fr;gap:10px;align-items:center;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-              <img src="${esc(photo)}" alt="${esc(spot.name)}" style="width:82px;height:82px;object-fit:${
-              useCharImg ? "contain" : "cover"
-            };border-radius:10px;background:#fdf2f8;border:1px solid #fbcfe8;">
-              <div>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:3px;">
-                  <span style="font-size:10px;font-weight:900;background:${st.bg};color:${st.color};padding:2px 7px;border-radius:999px;">${st.badge} ${esc(st.label)}</span>
-                  ${
-                    distKm !== null
-                      ? `<span style="font-size:10.5px;font-weight:900;color:#0284c7;">📍 約 ${distKm.toFixed(1)} km</span>`
-                      : ""
-                  }
-                </div>
-                <strong style="display:block;font-size:14px;color:#0f172a;margin-bottom:2px;">${esc(spot.name)}</strong>
-                <p style="margin:0 0 7px;font-size:11.5px;color:#475569;line-height:1.45;">${esc(
-                  (spot.description || spot.address || "").slice(0, 56)
-                )}</p>
-                <button type="button" data-adv-open-spot="${esc(spot.storeId)}" style="padding:6px 12px;border:none;border-radius:999px;background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">詳細を見る →</button>
-              </div>
-            </article>`;
-          })
-          .join("")}
-      </div>
+      <div id="adv-nine-tiles-root" class="content-buttons" aria-label="9つのコンテンツ"></div>
     </div>
   `;
+
+  // 地域別ご縁ガール一覧＆9つのご縁をタップ！を描画
+  if (typeof window.renderGoenPrefectureGirls === "function") {
+    window.renderGoenPrefectureGirls();
+  }
+  const nineTilesRoot = document.getElementById("adv-nine-tiles-root");
+  if (nineTilesRoot && typeof window.renderGoenNineTiles === "function") {
+    window.renderGoenNineTiles(nineTilesRoot);
+  }
 
   // イベント接続
   const backBtn = document.getElementById("adv-back-to-top");

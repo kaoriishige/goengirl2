@@ -385,13 +385,12 @@
     });
   }
 
-  function render() {
-    const root = document.getElementById("member-prefecture-girls-root");
+  function renderInto(root) {
     if (!root) return;
 
     const toggleBtnHtml = `
       <div style="text-align:center;">
-        <button class="button" id="member-prefecture-girls-toggle" type="button" aria-expanded="${isListOpen ? "true" : "false"}"
+        <button class="button" data-pref-toggle="1" type="button" aria-expanded="${isListOpen ? "true" : "false"}"
           style="width:100%;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px 14px;margin:0;box-sizing:border-box;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">
           <span>🌸 地域別ご縁ガール一覧</span>
           <span style="font-size:12px;opacity:0.95;">${isListOpen ? "▲ 閉じる" : "▼ 開く"}</span>
@@ -402,14 +401,13 @@
 
     if (!isListOpen) {
       root.innerHTML = toggleBtnHtml;
-      const toggleBtn = root.querySelector("#member-prefecture-girls-toggle");
+      const toggleBtn = root.querySelector("[data-pref-toggle='1']");
       if (toggleBtn) {
         toggleBtn.addEventListener("click", () => {
           isListOpen = true;
           render();
         });
       }
-      if (detailCharId) renderDetailModal();
       return;
     }
 
@@ -435,7 +433,7 @@
       <div style="margin-top:14px;text-align:left;">
         <div style="margin-bottom:10px;">
           <div style="position:relative;">
-            <select id="goen-pref-filter-select" aria-label="地域別にご縁ガールを探す"
+            <select data-pref-filter-select="1" aria-label="地域別にご縁ガールを探す"
               style="width:100%;appearance:none;-webkit-appearance:none;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px 38px 12px 14px;font-size:14px;font-weight:800;color:#3b4b75;box-shadow:0 2px 6px rgba(15,23,42,0.05);cursor:pointer;">
               ${FILTER_OPTIONS.map((opt) => `<option value="${esc(opt.id)}" ${opt.id === activeFilter ? "selected" : ""}>${esc(opt.label)}</option>`).join("")}
             </select>
@@ -450,7 +448,7 @@
       </div>
     `;
 
-    const toggleBtn = root.querySelector("#member-prefecture-girls-toggle");
+    const toggleBtn = root.querySelector("[data-pref-toggle='1']");
     if (toggleBtn) {
       toggleBtn.addEventListener("click", () => {
         isListOpen = false;
@@ -458,7 +456,7 @@
       });
     }
 
-    const sel = root.querySelector("#goen-pref-filter-select");
+    const sel = root.querySelector("[data-pref-filter-select='1']");
     if (sel) {
       sel.addEventListener("change", () => {
         activeFilter = sel.value || "all";
@@ -472,9 +470,18 @@
         renderDetailModal();
       });
     });
+  }
 
+  function render() {
+    const roots = [
+      document.getElementById("member-prefecture-girls-root"),
+      document.getElementById("adv-prefecture-girls-root"),
+    ].filter(Boolean);
+    for (const r of roots) renderInto(r);
     if (detailCharId) renderDetailModal();
   }
+
+  window.renderGoenPrefectureGirls = render;
 
   async function init() {
     render();

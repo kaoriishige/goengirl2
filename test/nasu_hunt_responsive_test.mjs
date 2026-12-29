@@ -220,8 +220,11 @@ try {
     hasModeButtons: Boolean(document.querySelector("#adv-mode-local")) && Boolean(document.querySelector("#adv-mode-travel")),
     hasPointActions: document.body.innerText.includes("支払い5%ポイント") && document.body.innerText.includes("チェックイン") && document.body.innerText.includes("協賛品ガチャ"),
     hasShioriGuide: document.body.innerText.includes("いよいよ那須の冒険が始まります"),
+    hasPrefectures: document.body.innerText.includes("地域別ご縁ガール一覧"),
     hasMissions: document.body.innerText.includes("今日のミッション"),
-    hasRecommended: document.body.innerText.includes("おすすめスポット"),
+    noRecommended: !document.body.innerText.includes("おすすめスポット"),
+    hasNineTiles: document.body.innerText.includes("9つのご縁をタップ！") && document.querySelectorAll("#adv-nine-tiles-root a.content-button").length === 9,
+    firstTileIsPhoto: document.querySelector("#adv-nine-tiles-root a.content-button")?.textContent.includes("ご縁フォト") && !document.querySelector("#adv-nine-tiles-root")?.textContent.includes("GO!!縁マップ"),
     navFixed: getComputedStyle(document.querySelector(".app-bottom")).position === "fixed",
     navCount: document.querySelectorAll(".app-bottom a").length
   })`);
@@ -230,11 +233,14 @@ try {
   assert.equal(advCheck.hasModeButtons, true, "地元/旅行モード選択ボタンがあること");
   assert.equal(advCheck.hasPointActions, true, "マップの上にチェックイン・支払い5%・ガチャがあること");
   assert.equal(advCheck.hasShioriGuide, true);
+  assert.equal(advCheck.hasPrefectures, true, "冒険マップの下に地域別ご縁ガール一覧があること");
   assert.equal(advCheck.hasMissions, true);
-  assert.equal(advCheck.hasRecommended, true);
+  assert.equal(advCheck.noRecommended, true, "おすすめスポットが削除されていること");
+  assert.equal(advCheck.hasNineTiles, true, "9つのご縁をタップ！が9件表示されていること");
+  assert.equal(advCheck.firstTileIsPhoto, true, "GO!!縁マップが削除され、ご縁フォトが入っていること");
   assert.equal(advCheck.navFixed, true);
   assert.equal(advCheck.navCount, 5);
-  console.log("✅ PASS [トップ画像→冒険マップ]: モード切替・マップ上アクション・紬しおり案内・ミッション・おすすめ OK");
+  console.log("✅ PASS [トップ画像→冒険マップ]: 地域別ご縁ガール一覧・9つのご縁(ご縁フォト)・おすすめ削除 OK");
 
   // 「🧳 旅行モード」を押すとその場で旅行モード（選択中）に切り替わり宿泊日程フォームが出ることを確認
   await evaluate(`document.querySelector("#adv-mode-travel").click()`);
