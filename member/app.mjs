@@ -678,30 +678,27 @@ function renderPlans(){
    <p style="margin:0;font-size:12px;color:#475569;line-height:1.55;">${escapeCouponHtml(subNote)}</p>
   `;
  }
- // 実際に実装済みの機能のみを明記（未実装機能は提供済みとして記載しない）
+ // 実際に実装済みの最新機能のみを明記（ご縁アラームは廃止済みのため非表示）
  const features={
   free:[
-   "GO!!縁マップ・那須エリア冒険ゲーム参加",
-   "キャラクターカード・発見カード・スタンプラリー",
-   "ご縁ひろば（全機能無料・ランキング完全公平）",
-   "ご縁フォトの基本撮影・保存・SNS共有（設置店キャラ）",
-   `ご縁トーク：1日${plans.free.talkDaily}回まで`,
+   "GO!!縁マップ・那須エリア冒険ゲーム（設置店＋紹介店）",
+   "キャラクターカード・発見カード・ご縁スタンプラリー",
+   "ご縁ひろば（投稿・3種感謝ボタン・月間/年間ランキングすべて無料）",
+   "ご縁フォトの基本撮影・保存・SNS共有（設置店オリジナルキャラ）",
+   `ご縁トーク：1日${plans.free.talkDaily}回まで（基本相づちボイス＋AI会話）`,
    `ご縁占い：2種類（おみくじ・12星座）各1日${plans.free.fortuneDailyPerType||1}回`,
-   `ご縁アラーム：${plans.free.alarms}件まで`,
   ],
   supporter:[
    "無料会員の全機能",
-   `ご縁トーク：1日${plans.supporter.talkDaily}回まで拡大`,
+   `ご縁トーク：1日${plans.supporter.talkDaily}回まで拡大（感情別AIクローン相づちボイス＋AI会話）`,
    `ご縁占い：4種類（＋タロット・カラー＆相性）各1日${plans.supporter.fortuneDailyPerType||3}回`,
    "ご縁フォト：追加フレーム装飾（さくら枠・ゴールド枠）",
-   `ご縁アラーム：${plans.supporter.alarms}件まで`,
   ],
   cocreation:[
    "ご縁メイト会員（480円）の全機能",
-   `ご縁トーク：1日${plans.cocreation.talkDaily}回まで拡大（うち1日${plans.cocreation.fullVoiceDaily||5}回 全文AIボイス対応）`,
+   `ご縁トーク：1日${plans.cocreation.talkDaily}回まで拡大（うち1日${plans.cocreation.fullVoiceDaily||5}回 全文リアルタイムAIボイス対応）`,
    `ご縁占い：全5種類（＋パワーストーンお守り）各1日${plans.cocreation.fortuneDailyPerType||5}回`,
    "ご縁フォト：プレミアム装飾枠（那須星空・雅プレミアム）",
-   `ご縁アラーム：${plans.cocreation.alarms}件まで`,
   ],
  };
  const isProd=location.origin==="https://goengirl.com";
