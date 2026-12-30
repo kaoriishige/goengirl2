@@ -444,11 +444,20 @@ html.registration-first #hunt-title-splash {
 .hunt-title-frame {
   position: relative;
   width: min(100vw, calc(100dvh * 9 / 16));
-  height: min(100dvh, calc(100vw * 16 / 9));
+  height: 100dvh;
   max-width: 100vw;
   max-height: 100dvh;
   overflow: hidden;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+/* スマホでは左右に隙間（サイド空き）が出ないように画面幅100%で隙間なくフィット */
+@media (max-width: 600px) {
+  .hunt-title-frame {
+    width: 100vw;
+    height: 100dvh;
+    box-shadow: none;
+  }
 }
 
 .hunt-title-visual {
