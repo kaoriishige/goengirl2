@@ -1,6 +1,6 @@
 import cityData from "../goen-map/data/cities.json" with { type: "json" };
 import {createHash} from "node:crypto";
-import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,jstDay} from "./domain.mjs";
+import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,drawFortune,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
 import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,recordReferralVisit,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
@@ -142,13 +142,23 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(path==="/game/team"&&method==="POST")return json(await updateTeamAndReferral(repo,uid,input,now));
    if(path==="/alarms"&&method==="POST")return json(await saveAlarm(repo,uid,input,now));
    if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
+   if(path==="/fortune/draw"&&method==="POST"){
+    return json(await drawFortune(repo,uid,String(input.type||"").trim(),now));
+   }
    if(path==="/talk"&&method==="POST"){
     if(!config().talkEnabled||!talk)fail("トークは接続準備中です。",503,"talk_unavailable");
     if(typeof input.message!=="string"||!input.message.trim()||input.message.length>500)fail("メッセージは1〜500文字で入力してください。");
-    if(!CHARACTERS.includes(input.character)||!/^[a-zA-Z0-9-]{8,80}$/.test(input.requestId||""))fail("送信データが不正です。");
-    const hash=createHash("sha256").update(JSON.stringify([input.message,input.character])).digest("hex"),reservation=await reserveTalk(repo,uid,input.requestId,hash,now);
-    if(reservation.cached)return json({reply:reservation.cached,...publicState(await repo.get(key),now,uid)});
-    try{const reply=await talk({message:input.message,character:input.character});if(typeof reply!=="string"||!reply.trim())throw Error("Empty reply");return json({reply:reply.slice(0,1500),...await finishTalk(repo,uid,input.requestId,{reply:reply.slice(0,1500)},clock())});}
+    const charName=String(input.character||"").trim();
+    if(!charName||charName.length>80||!/^[a-zA-Z0-9-]{8,80}$/.test(input.requestId||""))fail("送信データが不正です。");
+    const hash=createHash("sha256").update(JSON.stringify([input.message,charName])).digest("hex"),reservation=await reserveTalk(repo,uid,input.requestId,hash,now,{wantFullVoice:input.wantFullVoice===true});
+    if(reservation.cached)return json({reply:reservation.cached,useFullVoice:!!reservation.useFullVoice,...publicState(await repo.get(key),now,uid)});
+    try{
+     const rawReply=await talk({message:input.message,character:charName});
+     const replyText=typeof rawReply==="string"?rawReply:(typeof rawReply?.reply==="string"?rawReply.reply:"");
+     const emotion=typeof rawReply?.emotion==="string"?rawReply.emotion:"greet";
+     if(!replyText.trim())throw Error("Empty reply");
+     return json({reply:replyText.slice(0,1500),emotion,useFullVoice:!!reservation.useFullVoice,...await finishTalk(repo,uid,input.requestId,{reply:replyText.slice(0,1500)},clock())});
+    }
     catch{await finishTalk(repo,uid,input.requestId,{error:true},clock());fail("返信を取得できませんでした。回数は消費していません。",503,"talk_failed");}
    }
    if(path==="/checkout"&&method==="POST")return json(await createCheckout({repo,stripe,env,uid,email:claims.email,plan:input.plan,base:url.origin,now}));

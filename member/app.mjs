@@ -11,7 +11,11 @@ const CONTENTS=[
  ["drama","ご縁ドラマ","🎬","あなたの街のご縁物語","準備中","#e9e9f8"]
 ];
 const CHARACTERS=[];
-let plans={free:{name:"無料会員",price:0,talkDaily:5,alarms:3},supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,alarms:10},cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,alarms:30}};
+let plans={
+ free:{name:"無料会員",price:0,talkDaily:5,fullVoiceDaily:0,alarms:3,fortuneTypes:["omikuji","zodiac"],fortuneDailyPerType:1,photoFrameTier:"basic"},
+ supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,fullVoiceDaily:0,alarms:10,fortuneTypes:["omikuji","zodiac","tarot","color"],fortuneDailyPerType:3,photoFrameTier:"plus"},
+ cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,fullVoiceDaily:5,alarms:30,fortuneTypes:["omikuji","zodiac","tarot","color","stone"],fortuneDailyPerType:5,photoFrameTier:"premium"},
+};
 let config={plans,talkEnabled:false,billingEnabled:false},currentUser=null,lineSessionUser=null,forceOpenRegistration=false,pendingCheckoutComplete=null,state=null,auth=null,currentView="home",alarmEnabled=false,talkBusy=false,authGeneration=0;
 const isAdminPreview=new URLSearchParams(location.search).get("admin_preview")==="goen_staff_only";
 const sounded=new Set();
@@ -146,7 +150,7 @@ async function refreshRewards() {
 function renderState(){
  const plan=state?.plan||"free",policy=plans[plan],memberId=state?.memberId||state?.profile?.memberId||null;
  const memberName=(state?.profile?.nickname||currentUser?.displayName||"").trim();
- $("#header-plan").textContent=currentUser?(state?policy.name:"確認中"):"無料会員";
+ $("#header-plan").textContent=currentUser?(state?`${policy.name}・特典`:"確認中"):"プラン＆特典";
  if($("#home-thankyou")){
   $("#home-thankyou").textContent=memberName?`ご縁の仲間（${memberName}）さん、ありがとうございます!!`:"ご縁の仲間さん、ありがとうございます!!";
  }
@@ -159,6 +163,11 @@ function renderState(){
   $("#home-usage").hidden=true;
  }
  $("#talk-counter").textContent=state?`本日残り ${state.talk.remaining} / ${state.talk.limit} 回`:"無料：1日5回まで";
+ if($("#talk-fullvoice-wrap")){
+  const fvLimit=Number(state?.talk?.fullVoiceLimit)||0;
+  $("#talk-fullvoice-wrap").hidden=fvLimit<=0;
+  if($("#talk-fullvoice-counter"))$("#talk-fullvoice-counter").textContent=`本日残り ${state?.talk?.fullVoiceRemaining??0} / ${fvLimit} 回`;
+ }
  $("#talk-availability").textContent=config.talkEnabled?"1回の送信につき1回分です。返信失敗時は回数を戻します。":"トークはAPI接続準備中です。接続後に会話できるようになります。";
  $("#profile-name").textContent=state?.profile?.nickname||currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
  if($("#profile-member-id"))$("#profile-member-id").textContent=memberId?"会員ID："+memberId:currentUser?"会員ID：確認中":"会員ID：未発行（LINE無料登録で付与）";
@@ -651,21 +660,63 @@ function imageGallery(container, wallpaper = false) {
 }
 function renderPlans(){
  const active=state?.plan||"free",box=$("#plan-grid");box.replaceChildren();
- const features={free:["マップ・店舗紹介動画","基本キャラクターカード・スタンプラリー","チェックイン・ポイント獲得（準備中）","トーク：1日5回","アラーム：3件まで登録","ご縁まちうけ・ご縁ドラマ・基本会員証"],supporter:["無料会員の全機能","ご縁ひろば参加","会員限定コンテンツ（準備中）","特別なキャラクターコンテンツ（準備中）"],cocreation:["ご縁メイト会員の全機能","新企画への投票（準備中）","共同企画（準備中）","スペシャルキャラクターコンテンツ（準備中）"]};
+ const statusBox=$("#plan-current-status");
+ if(statusBox){
+  const curPolicy=plans[active]||plans.free;
+  const sub=state?.subscription;
+  const paidUntilStr=sub?.paidUntil?new Date(sub.paidUntil).toLocaleDateString("ja-JP"):"";
+  const subNote=active==="free"
+   ?"現在、無料会員（0円）としてご利用中です。基本の冒険・マップ・ご縁ひろば・ご縁フォトはそのまま無料でお楽しみいただけます。"
+   :sub?.cancelAtPeriodEnd
+   ?`現在の契約：${curPolicy.name}（月額${curPolicy.price}円）※${paidUntilStr}で解約予定`
+   :`現在の契約：${curPolicy.name}（月額${curPolicy.price}円・自動更新${paidUntilStr?`／次回更新目安 ${paidUntilStr}`:""}）`;
+  statusBox.innerHTML=`
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+    <strong style="font-size:15px;color:#9d174d;">👑 現在の会員プラン：${escapeCouponHtml(curPolicy.name)}</strong>
+    <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:2px 9px;border-radius:999px;">月額 ${curPolicy.price.toLocaleString()}円</span>
+   </div>
+   <p style="margin:0;font-size:12px;color:#475569;line-height:1.55;">${escapeCouponHtml(subNote)}</p>
+  `;
+ }
+ // 実際に実装済みの機能のみを明記（未実装機能は提供済みとして記載しない）
+ const features={
+  free:[
+   "GO!!縁マップ・那須エリア冒険ゲーム参加",
+   "キャラクターカード・発見カード・スタンプラリー",
+   "ご縁ひろば（全機能無料・ランキング完全公平）",
+   "ご縁フォトの基本撮影・保存・SNS共有（設置店キャラ）",
+   `ご縁トーク：1日${plans.free.talkDaily}回まで`,
+   `ご縁占い：2種類（おみくじ・12星座）各1日${plans.free.fortuneDailyPerType||1}回`,
+   `ご縁アラーム：${plans.free.alarms}件まで`,
+  ],
+  supporter:[
+   "無料会員の全機能",
+   `ご縁トーク：1日${plans.supporter.talkDaily}回まで拡大`,
+   `ご縁占い：4種類（＋タロット・カラー＆相性）各1日${plans.supporter.fortuneDailyPerType||3}回`,
+   "ご縁フォト：追加フレーム装飾（さくら枠・ゴールド枠）",
+   `ご縁アラーム：${plans.supporter.alarms}件まで`,
+  ],
+  cocreation:[
+   "ご縁メイト会員（480円）の全機能",
+   `ご縁トーク：1日${plans.cocreation.talkDaily}回まで拡大（うち1日${plans.cocreation.fullVoiceDaily||5}回 全文AIボイス対応）`,
+   `ご縁占い：全5種類（＋パワーストーンお守り）各1日${plans.cocreation.fortuneDailyPerType||5}回`,
+   "ご縁フォト：プレミアム装飾枠（那須星空・雅プレミアム）",
+   `ご縁アラーム：${plans.cocreation.alarms}件まで`,
+  ],
+ };
  const isProd=location.origin==="https://goengirl.com";
  for(const [id,p]of Object.entries(plans)){
   const card=el("article",undefined,{class:"plan-card"+(state&&id===active?" current":"")}),price=el("div",String(p.price),{class:"plan-price"});price.append(el("small",p.price?"円 / 月・税込":"円"));
-  card.append(el("span",id==="free"?"基本機能はずっと無料！":id==="supporter"?"もっとご縁を楽しもう！":"未来を一緒につくろう！",{class:"hint"}),el("h2",p.name),price);
+  card.append(el("span",id==="free"?"基本の冒険はずっと無料！":id==="supporter"?"毎日キャラともっと交流！":"最上位のプレミアム体験！",{class:"hint"}),el("h2",p.name),price);
   const list=el("ul");for(const feature of features[id])list.append(el("li",feature));card.append(list);
-  if(id!=="free")card.append(el("p",`トーク1日${p.talkDaily}回・アラーム${p.alarms}件（初期設定）`,{class:"hint"}));
   const isRankDown=(id==="free"&&active!=="free")||(id==="supporter"&&active==="cocreation");
-  const btnLabel=state&&id===active?"ご利用中":id==="free"?(active!=="free"?"⬇ 無料会員（0円）へランクダウン":"無料で楽しむ"):isRankDown?"⬇ ご縁メイト会員（480円）へランクダウン":(config.billingEnabled||isProd)?`⬆ ${p.name}（月額${p.price}円）へランクアップ`:"決済接続準備中";
+  const btnLabel=state&&id===active?"✅ ご利用中のプラン":id==="free"?(active!=="free"?"⬇ 無料会員（0円）へ変更":"無料で楽しむ"):isRankDown?"⬇ 480円プランへ変更":(config.billingEnabled||isProd)?(active==="supporter"&&id==="cocreation"?"⬆ 980円プランへ変更する":`⬆ ${p.name}（月額${p.price}円）に加入する`):"決済接続準備中";
   const button=el("button",btnLabel,{type:"button",class:isRankDown?"btn-rank-down":""});
   button.disabled=!!(state&&id===active);
   button.onclick=async()=>{
    if(state&&id===active)return;
    if(isRankDown){await changePlan(id,button);return;}
-   if(id==="free"){location.hash="home";return;}
+   if(id==="free"){location.hash="adventure-map";return;}
    if(!currentUser&&!isProd)return login();
    if(currentUser&&userNeedsRegistration(state||{})){openRegistration(authGeneration);return;}
    await checkout(id,button);
@@ -673,7 +724,7 @@ function renderPlans(){
   card.append(button);
   box.append(card);
  }
- $("#billing-status").textContent="480円決済でご縁メイト会員、980円決済でご縁アンバサダー会員としてアプリへ戻ります。ランクダウン・会員取消もいつでも行えます。";
+ $("#billing-status").textContent="Stripeの安全な決済画面で加入でき、契約確認・プラン変更・解約はいつでも行えます。";
  renderMembershipControls();
 }
 function renderMembershipControls(){
@@ -794,14 +845,16 @@ async function sendTalkMessage(rawMessage, { hideUserBubble = false } = {}) {
  $("#talk-send").disabled = true;
  try {
   const charName = $("#talk-character").value || "狩野みるく";
-  const result = await request("/talk", { method: "POST", body: { message, character: charName, requestId: crypto.randomUUID() } });
+  const wantFullVoice = Boolean($("#talk-fullvoice-check")?.checked);
+  const result = await request("/talk", { method: "POST", body: { message, character: charName, wantFullVoice, requestId: crypto.randomUUID() } });
   if (!hideUserBubble) bubble(message, "user");
   bubble(result.reply, "assistant");
   if (!hideUserBubble) $("#talk-message").value = "";
   applyState(result);
   notice("");
   if (result.reply) {
-   speakWithCharacterVoice(result.reply, { characterName: charName });
+   // C案：事前生成AIクローン相づちMP3（配置済み時）または980円全文読み上げ枠で再生
+   speakWithCharacterVoice(result.reply, { characterName: charName, mood: result.emotion || "normal" });
   }
  } catch (err) {
   notice(err.message);
@@ -972,23 +1025,65 @@ function saveTodayFortuneEntry(typeId, resultHtml) {
   } catch (_) {}
 }
 
-function completeFortuneToday(stage, typeId, resultHtml) {
-  saveTodayFortuneEntry(typeId, resultHtml);
+function getFortunePlanInfo() {
+  const planId = state?.plan || "free";
+  const p = plans[planId] || plans.free;
+  return {
+    planId,
+    allowedTypes: Array.isArray(state?.fortune?.allowedTypes) ? state.fortune.allowedTypes : (p.fortuneTypes || ["omikuji", "zodiac"]),
+    dailyPerType: Number(state?.fortune?.dailyPerType) || p.fortuneDailyPerType || 1,
+    usedCounts: state?.fortune?.usedCounts || {},
+  };
+}
+
+function showFortuneUpgradeBanner(title, body) {
+  const box = $("#fortune-upgrade");
+  if (!box) return;
+  if ($("#fortune-upgrade-title")) $("#fortune-upgrade-title").textContent = title;
+  if ($("#fortune-upgrade-body")) $("#fortune-upgrade-body").textContent = body;
+  box.hidden = false;
+}
+
+function hideFortuneUpgradeBanner() {
+  const box = $("#fortune-upgrade");
+  if (box) box.hidden = true;
+}
+
+async function completeFortuneToday(stage, typeId, resultHtml) {
   const area = stage.querySelector("#fortune-result-area");
-  if (area) area.innerHTML = resultHtml;
-  if (!FORTUNE_DAILY_LIMIT_ENABLED) {
-    stage.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+  const info = getFortunePlanInfo();
+  if (!info.allowedTypes.includes(typeId)) {
+    showFortuneUpgradeBanner("この占いは有料会員プランでご利用いただけます。", "480円会員で4種類、980円会員で全5種類の占いをお楽しみいただけます。");
     return;
   }
-  renderFortuneBars();
-  stage.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-  if (area && !stage.querySelector("#fortune-done-note")) {
-    const notice = document.createElement("p");
-    notice.id = "fortune-done-note";
-    notice.style.cssText = "margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:12.5px;font-weight:800;text-align:center;";
-    notice.textContent = "✅ 本日のこの占いは終了しました（各占い1日1回まで・翌日0時にリセットされます）";
-    area.insertAdjacentElement("beforebegin", notice);
+  if (currentUser) {
+    try {
+      const res = await request("/fortune/draw", { method: "POST", body: { type: typeId } });
+      applyState(res);
+      hideFortuneUpgradeBanner();
+    } catch (err) {
+      if (err.code === "fortune_limit" || err.code === "fortune_upgrade_required") {
+        showFortuneUpgradeBanner(
+          err.code === "fortune_limit" ? "本日の無料・上限回数を使い切りました。" : "この占いは有料会員プランでご利用いただけます。",
+          "もっと占いたい方・すべての種類を楽しみたい方は、有料プランをご利用いただけます。"
+        );
+        if (area) area.innerHTML = `<p style="margin:8px 0;font-size:13px;font-weight:800;color:#b45309;text-align:center;">${escapeCouponHtml(err.message)}</p>`;
+        return;
+      }
+    }
+  } else {
+    const map = getTodayFortuneMap();
+    const cur = Number(map[typeId]?.count) || 0;
+    if (cur >= info.dailyPerType) {
+      showFortuneUpgradeBanner("本日の無料利用回数を使い切りました。", "有料会員プランなら、占いの種類と1日の回数がさらに広がります。");
+      return;
+    }
+    map[typeId] = { count: cur + 1, at: new Date().toISOString(), charName: getFortuneChar().name, html: resultHtml };
+    try { localStorage.setItem(getFortuneStorageKey(), JSON.stringify(map)); } catch (_) {}
   }
+  if (area) area.innerHTML = resultHtml;
+  renderFortuneBars();
+  stage.querySelectorAll("button").forEach((b) => { b.disabled = false; });
 }
 
 const CHAR_PERSONAS = {
@@ -1858,19 +1953,30 @@ function renderFortuneBars() {
   });
 
   typeBar.innerHTML = "";
-  const todayMap = FORTUNE_DAILY_LIMIT_ENABLED ? getTodayFortuneMap() : {};
+  const info = getFortunePlanInfo();
+  const localMap = !currentUser ? getTodayFortuneMap() : {};
   FORTUNE_TYPES.forEach((ft) => {
     const active = ft.id === fortuneState.type;
-    const isDone = Boolean(todayMap[ft.id]);
+    const allowed = info.allowedTypes.includes(ft.id);
+    const used = currentUser ? (Number(info.usedCounts[ft.id]) || 0) : (Number(localMap[ft.id]?.count) || 0);
+    const isDone = allowed && used >= info.dailyPerType;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.style.cssText = active
+    btn.style.cssText = !allowed
+      ? "padding:8px 12px;border-radius:999px;border:1px dashed #f472b6;background:#fdf2f8;color:#9d174d;font-size:12px;font-weight:800;cursor:pointer;"
+      : active
       ? "padding:8px 12px;border-radius:999px;border:2px solid #d97706;background:#d97706;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;"
       : isDone
         ? "padding:8px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#f1f5f9;color:#64748b;font-size:12.5px;font-weight:700;cursor:pointer;"
         : "padding:8px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:12.5px;font-weight:700;cursor:pointer;";
-    btn.textContent = isDone ? `${ft.label} ✅済` : ft.label;
+    btn.textContent = !allowed ? `🔒 ${ft.label}` : `${ft.label} (${used}/${info.dailyPerType})`;
     btn.onclick = () => {
+      if (!allowed) {
+        const tierLabel = ft.id === "stone" ? "980円会員（ご縁アンバサダー）" : "480円会員（ご縁メイト）以上";
+        showFortuneUpgradeBanner(`「${ft.label}」は${tierLabel}でご利用いただけます。`, "有料会員プランなら、占いの種類と1日の回数がさらに広がります。");
+        return;
+      }
+      hideFortuneUpgradeBanner();
       fortuneState.type = ft.id;
       renderFortuneBars();
       renderFortuneStage();
@@ -2080,35 +2186,139 @@ function buildHirobaStampButtonsHtml(p) {
  ensureHirobaStampStyle();
  const c = p.stampCounts || {};
  const m = p.myStamps || {};
- const hasAny = Boolean(m.arigato || m.kansha || m.okagesama);
+ const isOwnPost = Boolean(currentUser?.uid && p.authorUid && p.authorUid === currentUser.uid);
  const svgArigato = `<svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><path d="M16 28s-11-6.7-11-15a6.5 6.5 0 0 1 11-4.6A6.5 6.5 0 0 1 27 13c0 8.3-11 15-11 15z" fill="#ff7eb6" stroke="#f43f8e" stroke-width="1.2"/><path d="M15.2 10.5l-4.2 12c-.4 1 .3 2 1.4 2h2.8V10.5zm1.6 0v14h2.8c1.1 0 1.8-1 1.4-2l-4.2-12z" fill="#fde6d2" stroke="#7c4a2d" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
  const svgKansha = `<svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><circle cx="11.5" cy="11.5" r="5.5" fill="#84cc16"/><circle cx="20.5" cy="11.5" r="5.5" fill="#a3e635"/><circle cx="11.5" cy="20.5" r="5.5" fill="#65a30d"/><circle cx="20.5" cy="20.5" r="5.5" fill="#84cc16"/><path d="M16 19.8s-3.6-2.3-3.6-4.7a2.1 2.1 0 0 1 3.6-1.5 2.1 2.1 0 0 1 3.6 1.5c0 2.4-3.6 4.7-3.6 4.7z" fill="#fff"/><path d="M18 23c2 2.5 4.8 4 7.5 4.5" stroke="#84cc16" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
  const svgOkagesama = `<svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><circle cx="13" cy="13" r="6.5" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.2"/><path d="M6 21a4.5 4.5 0 0 1 3.2-4.3 5 5 0 0 1 9.5 1A3.8 3.8 0 0 1 18.5 25H9a3.8 3.8 0 0 1-3-4z" fill="#fff" stroke="#e2e8f0" stroke-width="1.1"/><circle cx="22.5" cy="20.5" r="4.5" fill="#fda4af"/><circle cx="22.5" cy="20.5" r="1.4" fill="#fb7185"/></svg>`;
- const cls = (key) => {
-  if (m[key]) return " is-active";
-  if (hasAny) return " is-locked";
-  return "";
- };
- const dis = hasAny ? " disabled" : "";
+ const cls = (key) => (m[key] ? " is-active" : isOwnPost ? " is-locked" : "");
+ const dis = isOwnPost ? " disabled" : "";
  return `
   <div class="hiroba-stamp-row">
-   <button type="button" data-stamp="arigato" class="hiroba-stamp-btn hiroba-stamp-arigato${cls("arigato")}"${dis}>
+   <button type="button" data-stamp="arigato" title="投稿に対する感謝や共感を伝える（もう一度押すと取り消し）" class="hiroba-stamp-btn hiroba-stamp-arigato${cls("arigato")}"${dis}>
     <span class="hiroba-stamp-ico">${svgArigato}</span>
     <span class="hiroba-stamp-label">ありがとう</span>
     <span class="hiroba-stamp-count">${c.arigato || 0}</span>
    </button>
-   <button type="button" data-stamp="kansha" class="hiroba-stamp-btn hiroba-stamp-kansha${cls("kansha")}"${dis}>
+   <button type="button" data-stamp="kansha" title="心に残る行動や言葉に感謝を伝える（もう一度押すと取り消し）" class="hiroba-stamp-btn hiroba-stamp-kansha${cls("kansha")}"${dis}>
     <span class="hiroba-stamp-ico">${svgKansha}</span>
     <span class="hiroba-stamp-label">感謝</span>
     <span class="hiroba-stamp-count">${c.kansha || 0}</span>
    </button>
-   <button type="button" data-stamp="okagesama" class="hiroba-stamp-btn hiroba-stamp-okagesama${cls("okagesama")}"${dis}>
+   <button type="button" data-stamp="okagesama" title="おかげで良いことがあった・助けられた気持ちを伝える（もう一度押すと取り消し）" class="hiroba-stamp-btn hiroba-stamp-okagesama${cls("okagesama")}"${dis}>
     <span class="hiroba-stamp-ico">${svgOkagesama}</span>
     <span class="hiroba-stamp-label">おかげ様</span>
     <span class="hiroba-stamp-count">${c.okagesama || 0}</span>
    </button>
   </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:#64748b;margin-bottom:4px;">
+   <span>${isOwnPost ? "※ご自身の投稿には押せません" : "※1投稿につき1つ選択（再タップで取り消し・変更可）"}</span>
+   ${!isOwnPost ? `<button type="button" data-report-post="${escapeCouponHtml(p.id)}" style="border:none;background:transparent;color:#94a3b8;font-size:10.5px;font-weight:700;cursor:pointer;padding:2px 4px;">🚩 通報</button>` : ""}
+  </div>
  `;
+}
+
+let hirobaRankingState = { periodType: "monthly", periodKey: "" };
+
+async function loadHirobaRanking() {
+ const panel = $("#hiroba-ranking-panel");
+ if (!panel) return;
+ panel.innerHTML = '<div class="panel" style="text-align:center;padding:20px;color:#64748b;">ランキングを読み込み中…</div>';
+ try {
+  const headers = await getHirobaAuthHeaders();
+  const qs = new URLSearchParams({ action: "rankings", period: hirobaRankingState.periodType });
+  if (hirobaRankingState.periodKey) qs.set("key", hirobaRankingState.periodKey);
+  const res = await fetch("/api/hiroba?" + qs.toString(), { headers, cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) throw new Error(data.error || "ランキングを取得できませんでした");
+  const r = data.ranking;
+  hirobaRankingState.periodKey = r.periodKey;
+  const isYearly = r.periodType === "yearly";
+  const periodLabel = isYearly ? `${r.periodKey}年（年間累計）` : `${r.periodKey}（月間：月初〜月末）`;
+  const scoringNote = r.scoringConfig?.scoringFinalized
+   ? "設定された配点に基づくランキングポイントです。"
+   : "※3種ボタンの配点は現在検討中のため、各ボタンの獲得数と合計獲得数で仮集計しています（無料・有料会員とも完全公平）。";
+
+  panel.innerHTML = `
+   <div class="panel" style="margin-bottom:12px;border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+     <button type="button" data-hr-period="monthly" style="flex:1;padding:8px;border-radius:999px;border:2px solid ${!isYearly ? "#d97706" : "#cbd5e1"};background:${!isYearly ? "#f59e0b" : "#fff"};color:${!isYearly ? "#fff" : "#475569"};font-size:12.5px;font-weight:900;cursor:pointer;">📅 月間ランキング</button>
+     <button type="button" data-hr-period="yearly" style="flex:1;padding:8px;border-radius:999px;border:2px solid ${isYearly ? "#d97706" : "#cbd5e1"};background:${isYearly ? "#f59e0b" : "#fff"};color:${isYearly ? "#fff" : "#475569"};font-size:12.5px;font-weight:900;cursor:pointer;">🏆 年間ランキング</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+     <strong style="font-size:13.5px;color:#92400e;">集計期間：${escapeCouponHtml(periodLabel)}</strong>
+     <select id="hr-period-select" aria-label="過去の期間を選択" style="padding:5px 8px;border-radius:8px;border:1px solid #fcd34d;font-size:12px;font-weight:800;">
+      ${(r.availablePeriods || [r.periodKey]).map((k) => `<option value="${escapeCouponHtml(k)}" ${k === r.periodKey ? "selected" : ""}>${escapeCouponHtml(isYearly ? `${k}年` : k)}</option>`).join("")}
+     </select>
+    </div>
+    <p style="margin:0 0 10px;font-size:11px;color:#64748b;line-height:1.5;">${escapeCouponHtml(scoringNote)}</p>
+    ${
+     r.myRank
+      ? `<div style="background:#fdf2f8;border:1.5px solid #f472b6;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;">
+          <strong style="color:#be185d;">🌟 あなたの順位：${r.myRank.rank}位（合計 ${r.myRank.totalCount}件）</strong>
+          <div style="font-size:11px;color:#475569;margin-top:2px;">ありがとう ${r.myRank.arigato} ／ 感謝 ${r.myRank.kansha} ／ おかげ様 ${r.myRank.okagesama}</div>
+         </div>`
+      : `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:11.5px;color:#64748b;">この期間のあなたの獲得実績はまだありません。投稿や交流で感謝の輪を広げましょう！</div>`
+    }
+    ${
+     (r.entries || []).length
+      ? `<div style="display:grid;gap:7px;">${r.entries.map((row) => `
+         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:${row.rank <= 3 ? "#fef3c7" : "#ffffff"};border:1.5px solid ${row.rank <= 3 ? "#f59e0b" : "#e2e8f0"};">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+           <strong style="font-size:15px;color:${row.rank <= 3 ? "#d97706" : "#475569"};white-space:nowrap;">${row.rank === 1 ? "🥇 1位" : row.rank === 2 ? "🥈 2位" : row.rank === 3 ? "🥉 3位" : `${row.rank}位`}</strong>
+           <div style="min-width:0;">
+            <strong style="display:block;font-size:13px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeCouponHtml(row.displayName)}</strong>
+            <div style="font-size:10.5px;color:#64748b;">ありがとう ${row.arigato}・感謝 ${row.kansha}・おかげ様 ${row.okagesama}</div>
+           </div>
+          </div>
+          <div style="text-align:right;white-space:nowrap;">
+           <strong style="font-size:14px;color:#db2777;">${row.totalCount}件</strong>
+           ${row.rank <= 3 ? '<div style="font-size:10px;font-weight:900;color:#b45309;">✨ 入賞圏内</div>' : ""}
+          </div>
+         </div>`).join("")}</div>`
+      : `<p style="margin:0;font-size:12.5px;color:#64748b;text-align:center;padding:12px 0;">この期間のランキング記録はまだありません。</p>`
+    }
+    <div style="margin-top:12px;padding:9px 11px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:11px;color:#475569;line-height:1.55;">
+     🎁 <strong>上位者特典について（検討中）</strong><br>
+     月間・年間ランキングの上位者には、今後「限定デジタル称号」「限定カード」「協賛店舗の特典」「年間表彰」などの記念特典をご用意する予定です。
+    </div>
+   </div>
+  `;
+
+  panel.querySelectorAll("[data-hr-period]").forEach((btn) => {
+   btn.onclick = () => {
+    hirobaRankingState.periodType = btn.dataset.hrPeriod || "monthly";
+    hirobaRankingState.periodKey = "";
+    loadHirobaRanking();
+   };
+  });
+  const sel = panel.querySelector("#hr-period-select");
+  if (sel) {
+   sel.onchange = () => {
+    hirobaRankingState.periodKey = sel.value;
+    loadHirobaRanking();
+   };
+  }
+ } catch (e) {
+  panel.innerHTML = `<div class="panel" style="color:#b91c1c;font-size:12.5px;">${escapeCouponHtml(e.message)}</div>`;
+ }
+}
+
+if ($("#hiroba-tab-feed") && $("#hiroba-tab-ranking")) {
+ const setHirobaSubTab = (mode) => {
+  const isRank = mode === "ranking";
+  $("#hiroba-tab-feed").style.background = isRank ? "#fff" : "#db2777";
+  $("#hiroba-tab-feed").style.color = isRank ? "#334155" : "#fff";
+  $("#hiroba-tab-feed").style.borderColor = isRank ? "#cbd5e1" : "#db2777";
+  $("#hiroba-tab-ranking").style.background = isRank ? "#db2777" : "#fff";
+  $("#hiroba-tab-ranking").style.color = isRank ? "#fff" : "#334155";
+  $("#hiroba-tab-ranking").style.borderColor = isRank ? "#db2777" : "#cbd5e1";
+  if ($("#hiroba-ranking-panel")) $("#hiroba-ranking-panel").hidden = !isRank;
+  if ($("#community-content")) $("#community-content").hidden = isRank;
+  if (isRank) loadHirobaRanking();
+  else loadCommunity();
+ };
+ $("#hiroba-tab-feed").onclick = () => setHirobaSubTab("feed");
+ $("#hiroba-tab-ranking").onclick = () => setHirobaSubTab("ranking");
 }
 
 async function loadCommunity() {
@@ -2202,6 +2412,32 @@ async function loadCommunity() {
      } catch (err) {
       btn.disabled = false;
       notice(err?.message || "スタンプの送信に失敗しました");
+     }
+    };
+   });
+
+   article.querySelectorAll("[data-report-post]").forEach((btn) => {
+    btn.onclick = async () => {
+     if (!currentUser) {
+      notice("通報するにはログインしてください。");
+      login();
+      return;
+     }
+     if (!window.confirm("この投稿を不適切な内容として運営へ通報しますか？")) return;
+     btn.disabled = true;
+     try {
+      const h = await getHirobaAuthHeaders();
+      const r = await fetch("/api/hiroba", {
+       method: "POST",
+       headers: { "Content-Type": "application/json", ...h },
+       body: JSON.stringify({ action: "report_post", postId: btn.dataset.reportPost }),
+      });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok || !out.ok) throw new Error(out.error || "通報に失敗しました");
+      notice("🚩 ご報告ありがとうございます。運営確認リストへ記録しました。");
+     } catch (err) {
+      btn.disabled = false;
+      notice(err?.message || "通報に失敗しました");
      }
     };
    });

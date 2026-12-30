@@ -690,6 +690,15 @@ function renderAdventureScreen() {
       </div>
       <div id="adv-nine-tiles-root" class="content-buttons" aria-label="9つのコンテンツ"></div>
     </div>
+
+    <!-- 控えめな有料プラン案内（冒険の邪魔をしない配置） -->
+    <div class="panel" style="margin-bottom:12px;padding:12px 14px;border:1.5px solid #fbcfe8;background:linear-gradient(135deg,#fff5f8 0%,#ffffff 100%);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div style="min-width:180px;flex:1;">
+        <strong style="display:block;font-size:13.5px;color:#9d174d;">✨ もっと縁musubiを楽しもう！</strong>
+        <span style="font-size:11.5px;color:#475569;line-height:1.5;">有料会員なら、ご縁トークやご縁占い・ご縁フォトの装飾がもっと楽しめます。</span>
+      </div>
+      <a href="#plans" style="padding:8px 14px;border-radius:999px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:12px;font-weight:900;text-decoration:none;white-space:nowrap;">プラン＆特典を見る →</a>
+    </div>
   `;
 
   // 地域別ご縁ガール一覧＆9つのご縁をタップ！を描画

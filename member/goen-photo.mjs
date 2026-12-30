@@ -21,6 +21,28 @@ let bgImageObj = null;
 let activePref = "ALL";
 let searchQuery = "";
 let adjustPanelOpen = false;
+let activeFrameId = "none";
+let currentPhotoTier = "basic"; // "basic" | "plus" | "premium"
+
+const PHOTO_FRAMES = [
+  { id: "none", label: "基本（枠なし）", tier: "basic", border: "", accent: "", badge: "" },
+  { id: "sakura", label: "🌸 さくら枠（480円〜）", tier: "plus", border: "#f472b6", accent: "#fbcfe8", badge: "🌸 ご縁フォト" },
+  { id: "gold", label: "✨ ゴールド枠（480円〜）", tier: "plus", border: "#f59e0b", accent: "#fde68a", badge: "✨ NASU GOEN" },
+  { id: "starry", label: "🌌 那須星空（980円）", tier: "premium", border: "#6366f1", accent: "#c7d2fe", badge: "🌌 プレミアム記念" },
+  { id: "miyabi", label: "🏮 雅プレミアム（980円）", tier: "premium", border: "#be123c", accent: "#fda4af", badge: "🏮 縁musubi PREMIUM" },
+];
+
+const TIER_LEVEL = { basic: 0, plus: 1, premium: 2 };
+function isFrameUnlocked(frame) {
+  return (TIER_LEVEL[currentPhotoTier] || 0) >= (TIER_LEVEL[frame.tier] || 0);
+}
+
+window.addEventListener("goen:member-state", (ev) => {
+  const st = ev?.detail?.state;
+  const plan = st?.plan || "free";
+  currentPhotoTier = st?.photoFrameTier || (plan === "cocreation" ? "premium" : plan === "supporter" ? "plus" : "basic");
+  if (modalEl) renderFrameChoices();
+});
 
 const pose = {
   x: 0.65,
@@ -482,6 +504,40 @@ function capturePhoto() {
     ctx.restore();
   }
 
+  // 有料会員向け追加装飾フレームをキャンバスに合成（基本機能は無料のまま維持）
+  const activeFrame = PHOTO_FRAMES.find((f) => f.id === activeFrameId);
+  if (activeFrame && activeFrame.id !== "none" && isFrameUnlocked(activeFrame)) {
+    ctx.save();
+    const borderW = Math.max(14, Math.round(cw * 0.024));
+    ctx.strokeStyle = activeFrame.border;
+    ctx.lineWidth = borderW;
+    ctx.strokeRect(borderW / 2, borderW / 2, cw - borderW, ch - borderW);
+    ctx.strokeStyle = activeFrame.accent;
+    ctx.lineWidth = Math.max(4, Math.round(borderW * 0.25));
+    ctx.strokeRect(borderW * 1.4, borderW * 1.4, cw - borderW * 2.8, ch - borderW * 2.8);
+    if (activeFrame.badge) {
+      const bf = Math.max(22, Math.round(cw * 0.032));
+      ctx.font = `900 ${bf}px "Hiragino Maru Gothic ProN", system-ui, sans-serif`;
+      const tw = ctx.measureText(activeFrame.badge).width;
+      const bw = tw + bf * 1.2;
+      const bh = bf * 1.65;
+      const bx = Math.round((cw - bw) / 2);
+      const by = Math.round(borderW * 1.6);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, bh / 2);
+      ctx.fill();
+      ctx.strokeStyle = activeFrame.border;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = activeFrame.border;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(activeFrame.badge, cw / 2, by + bh / 2 + 1);
+    }
+    ctx.restore();
+  }
+
   // フラッシュ演出
   const flash = modalEl.querySelector("#gp-flash");
   if (flash) {
@@ -662,6 +718,10 @@ function buildModal() {
             🖼️ 背景写真
             <input id="gp-bg-input" type="file" accept="image/*" hidden>
           </label>
+        </div>
+        <div id="gp-frame-section" style="border-top:1px solid rgba(255,255,255,0.18);padding-top:8px;">
+          <div style="font-size:11px;font-weight:800;color:#fbcfe8;margin-bottom:6px;">🎀 撮影フレーム装飾（有料会員特典）</div>
+          <div id="gp-frame-choices" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;"></div>
         </div>
       </div>
 
@@ -858,7 +918,37 @@ function buildModal() {
   };
 
   bindStageGestures();
+  renderFrameChoices();
   return el;
+}
+
+function renderFrameChoices() {
+  const wrap = modalEl?.querySelector("#gp-frame-choices");
+  if (!wrap) return;
+  wrap.innerHTML = PHOTO_FRAMES.map((f) => {
+    const unlocked = isFrameUnlocked(f);
+    const active = activeFrameId === f.id;
+    return `<button type="button" data-gp-frame="${f.id}" style="white-space:nowrap;padding:6px 10px;border-radius:999px;border:1.5px solid ${
+      active ? "#f472b6" : unlocked ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.15)"
+    };background:${active ? "#db2777" : unlocked ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.5)"};color:${
+      unlocked ? "#fff" : "#94a3b8"
+    };font-size:11px;font-weight:800;cursor:pointer;">${unlocked ? "" : "🔒 "}${escapeHtml(f.label)}</button>`;
+  }).join("");
+  wrap.querySelectorAll("[data-gp-frame]").forEach((btn) => {
+    btn.onclick = () => {
+      const f = PHOTO_FRAMES.find((x) => x.id === btn.dataset.gpFrame);
+      if (!f) return;
+      if (!isFrameUnlocked(f)) {
+        if (window.confirm(`「${f.label}」は有料会員プランでご利用いただけます。プラン＆特典を見ますか？`)) {
+          closeGoenPhoto();
+          location.hash = "#plans";
+        }
+        return;
+      }
+      activeFrameId = f.id;
+      renderFrameChoices();
+    };
+  });
 }
 
 export async function openGoenPhoto() {

@@ -1,7 +1,40 @@
 import {createHash,createHmac,timingSafeEqual} from "node:crypto";
 import {userKey} from "./store.mjs";
 export const CHARACTERS=["狩野みるく","那須乃つつじ","大俵ちか"];
-export const PLANS={free:{name:"無料会員",price:0,talkDaily:5,alarms:3},supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,alarms:10},cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,alarms:30}};
+// 会員プラン別の利用上限・権限設定（テスト段階：後から変更可能な一元管理構造）
+export const FORTUNE_TYPE_IDS=["omikuji","zodiac","tarot","color","stone"];
+export const PLANS={
+ free:{
+  name:"無料会員",
+  price:0,
+  talkDaily:5,
+  fullVoiceDaily:0,
+  alarms:3,
+  fortuneTypes:["omikuji","zodiac"],
+  fortuneDailyPerType:1,
+  photoFrameTier:"basic",
+ },
+ supporter:{
+  name:"ご縁メイト会員",
+  price:480,
+  talkDaily:30,
+  fullVoiceDaily:0,
+  alarms:10,
+  fortuneTypes:["omikuji","zodiac","tarot","color"],
+  fortuneDailyPerType:3,
+  photoFrameTier:"plus",
+ },
+ cocreation:{
+  name:"ご縁アンバサダー会員",
+  price:980,
+  talkDaily:100,
+  fullVoiceDaily:5,
+  alarms:30,
+  fortuneTypes:["omikuji","zodiac","tarot","color","stone"],
+  fortuneDailyPerType:5,
+  photoFrameTier:"premium",
+ },
+};
 export const fail=(message,status=400,code="invalid_request")=>{throw Object.assign(Error(message),{status,code});};
 export const jstDay=time=>new Date(time+9*3600000).toISOString().slice(0,10);
 export function formatMemberId(uid=""){
@@ -30,10 +63,29 @@ export function verifyLineSessionToken(token,env={},now=Date.now()){
 }
 export function currentPlan(state,now=Date.now()) {const s=state?.subscription;return s?.status==="active"&&s.paidUntil>now&&["supporter","cocreation"].includes(s.plan)?s.plan:"free";}
 export function publicState(state={},now=Date.now(),uid=null){
- const plan=currentPlan(state,now),limit=PLANS[plan],used=state.usage?.date===jstDay(now)?state.usage.talk||0:0;
+ const plan=currentPlan(state,now),limit=PLANS[plan],today=jstDay(now);
+ const used=state.usage?.date===today?state.usage.talk||0:0;
+ const fullVoiceUsed=state.usage?.date===today?state.usage.fullVoice||0:0;
+ const fortuneCounts=state.fortuneUsage?.date===today?(state.fortuneUsage.counts||{}):{};
  const memberId=state.memberId||state.profile?.memberId||(uid?formatMemberId(uid):null);
  const profile=state.profile?{...state.profile,...(memberId?{memberId}:{})}:null;
- return {memberId,profile,plan,planName:limit.name,talk:{used,limit:limit.talkDaily,remaining:Math.max(0,limit.talkDaily-used),resetTimeZone:"Asia/Tokyo"},alarms:state.alarms||[],alarmLimit:limit.alarms,subscription:state.subscription?{status:state.subscription.status,paidUntil:state.subscription.paidUntil,cancelAtPeriodEnd:!!state.subscription.cancelAtPeriodEnd}:null};
+ return {
+  memberId,profile,plan,planName:limit.name,
+  talk:{
+   used,limit:limit.talkDaily,remaining:Math.max(0,limit.talkDaily-used),
+   fullVoiceUsed,fullVoiceLimit:limit.fullVoiceDaily||0,fullVoiceRemaining:Math.max(0,(limit.fullVoiceDaily||0)-fullVoiceUsed),
+   resetTimeZone:"Asia/Tokyo",
+  },
+  fortune:{
+   allowedTypes:limit.fortuneTypes,
+   dailyPerType:limit.fortuneDailyPerType,
+   usedCounts:fortuneCounts,
+   resetTimeZone:"Asia/Tokyo",
+  },
+  photoFrameTier:limit.photoFrameTier||"basic",
+  alarms:state.alarms||[],alarmLimit:limit.alarms,
+  subscription:state.subscription?{status:state.subscription.status,paidUntil:state.subscription.paidUntil,cancelAtPeriodEnd:!!state.subscription.cancelAtPeriodEnd}:null,
+ };
 }
 export async function saveAlarm(repo,uid,input,now=Date.now()){
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time||""))fail("時刻を選択してください。");
@@ -53,20 +105,47 @@ export async function saveAlarm(repo,uid,input,now=Date.now()){
  });
 }
 export async function removeAlarm(repo,uid,id,now=Date.now()){return repo.atomic(userKey(uid),s=>{s.alarms=(s.alarms||[]).filter(a=>a.id!==id);return publicState(s,now,uid);});}
-export async function reserveTalk(repo,uid,id,hash,now=Date.now()){
+export async function reserveTalk(repo,uid,id,hash,now=Date.now(),{wantFullVoice=false}={}){
  return repo.atomic(userKey(uid),s=>{
   const requests=s.talkRequests||{};
-  if(requests[id]){if(requests[id].hash!==hash)fail("同じ送信IDで違う内容は送信できません。",409);if(requests[id].status==="done")return {cached:requests[id].reply};fail("前の送信を処理中です。しばらくお待ちください。",409,"talk_pending");}
-  const date=jstDay(now);if(s.usage?.date!==date)s.usage={date,talk:0};
-  if(s.usage.talk>=PLANS[currentPlan(s,now)].talkDaily)fail("今日のトーク回数を使い切りました。明日またはランクアップでお楽しみください。",429,"talk_limit");
+  if(requests[id]){if(requests[id].hash!==hash)fail("同じ送信IDで違う内容は送信できません。",409);if(requests[id].status==="done")return {cached:requests[id].reply,useFullVoice:!!requests[id].useFullVoice};fail("前の送信を処理中です。しばらくお待ちください。",409,"talk_pending");}
+  const date=jstDay(now),planId=currentPlan(s,now),limit=PLANS[planId];
+  if(s.usage?.date!==date)s.usage={date,talk:0,fullVoice:0};
+  if(s.usage.talk>=limit.talkDaily)fail("今日の利用回数を使い切りました。もっとキャラクターとお話ししたい方は、有料プランをご利用いただけます。",429,"talk_limit");
   if(Object.values(requests).some(r=>r.status==="pending"&&now-r.at<120000))fail("前の返信を待ってから送信してください。",409,"talk_pending");
-  s.usage.talk++;requests[id]={hash,status:"pending",date,at:now};
-  s.talkRequests=Object.fromEntries(Object.entries(requests).sort((a,b)=>b[1].at-a[1].at).slice(0,60));return {reserved:true};
+  const canFullVoice=wantFullVoice&&(limit.fullVoiceDaily||0)>0&&(s.usage.fullVoice||0)<(limit.fullVoiceDaily||0);
+  s.usage.talk++;
+  if(canFullVoice)s.usage.fullVoice=(s.usage.fullVoice||0)+1;
+  requests[id]={hash,status:"pending",date,at:now,useFullVoice:canFullVoice};
+  s.talkRequests=Object.fromEntries(Object.entries(requests).sort((a,b)=>b[1].at-a[1].at).slice(0,60));
+  return {reserved:true,useFullVoice:canFullVoice};
  });
 }
 export async function finishTalk(repo,uid,id,{reply,error},now=Date.now()){
  return repo.atomic(userKey(uid),s=>{const req=s.talkRequests?.[id];if(!req||req.status!=="pending")return publicState(s,now,uid);
-  if(error){if(s.usage?.date===req.date)s.usage.talk=Math.max(0,s.usage.talk-1);delete s.talkRequests[id];}
+  if(error){
+   if(s.usage?.date===req.date){
+    s.usage.talk=Math.max(0,(s.usage.talk||0)-1);
+    if(req.useFullVoice)s.usage.fullVoice=Math.max(0,(s.usage.fullVoice||0)-1);
+   }
+   delete s.talkRequests[id];
+  }
   else{req.status="done";req.reply=reply;}return publicState(s,now,uid);
+ });
+}
+export async function drawFortune(repo,uid,typeId,now=Date.now()){
+ if(!FORTUNE_TYPE_IDS.includes(typeId))fail("占いの種類が不正です。",400);
+ return repo.atomic(userKey(uid),s=>{
+  const planId=currentPlan(s,now),limit=PLANS[planId],today=jstDay(now);
+  if(!limit.fortuneTypes.includes(typeId)){
+   fail("この占いは有料会員プランでご利用いただけます。プラン＆特典をご覧ください。",403,"fortune_upgrade_required");
+  }
+  if(s.fortuneUsage?.date!==today)s.fortuneUsage={date:today,counts:{}};
+  const used=Number(s.fortuneUsage.counts[typeId])||0;
+  if(used>=limit.fortuneDailyPerType){
+   fail(`本日のこの占いの利用上限（${limit.fortuneDailyPerType}回）に達しました。`,429,"fortune_limit");
+  }
+  s.fortuneUsage.counts[typeId]=used+1;
+  return {allowed:true,typeId,used:used+1,limit:limit.fortuneDailyPerType,...publicState(s,now,uid)};
  });
 }

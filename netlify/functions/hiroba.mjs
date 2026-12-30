@@ -4,9 +4,120 @@ import { verifyLineSessionToken } from "../../member_service/domain.mjs";
 import { verifyMember } from "../../map_service/auth.mjs";
 
 const POSTS_KEY = "hiroba/posts.json";
+const REPORTS_KEY = "hiroba/reports.json";
+const RANKING_INDEX_KEY = "hiroba/rankings_index.json";
 const MAX_POSTS = 150;
 const MAX_IMAGE_BYTES = 2.5 * 1024 * 1024;
 const STAMP_KEYS = ["arigato", "kansha", "okagesama"];
+
+/**
+ * ご縁ひろば 感謝ボタン配点設定（テスト段階・未決定のため後から変更可能な構造）
+ * - scoringFinalized: false の間は、3種の獲得数個別表示＋合計ベースの仮集計を行う
+ * - ゲームポイント・購入ポイントとは完全に別集計。有料会員への優遇は一切なし。
+ */
+export const HIROBA_SCORE_CONFIG = {
+  scoringFinalized: false,
+  weights: {
+    arigato: 1,
+    kansha: 1,
+    okagesama: 1,
+  },
+};
+
+function jstMonthKey(now = Date.now()) {
+  return new Date(now + 9 * 3600000).toISOString().slice(0, 7); // YYYY-MM
+}
+
+function jstYearKey(now = Date.now()) {
+  return new Date(now + 9 * 3600000).toISOString().slice(0, 4); // YYYY
+}
+
+function computeRankingScore(counts = {}) {
+  const a = Number(counts.arigato) || 0;
+  const k = Number(counts.kansha) || 0;
+  const o = Number(counts.okagesama) || 0;
+  const totalCount = a + k + o;
+  const weightedScore =
+    a * HIROBA_SCORE_CONFIG.weights.arigato +
+    k * HIROBA_SCORE_CONFIG.weights.kansha +
+    o * HIROBA_SCORE_CONFIG.weights.okagesama;
+  return { arigato: a, kansha: k, okagesama: o, totalCount, score: weightedScore };
+}
+
+async function updatePeriodRanking(store, periodType, periodKey, { authorUid, authorName, stampType, delta, now }) {
+  if (!authorUid || !delta) return;
+  const docKey = `hiroba/rankings/${periodType}/${periodKey}.json`;
+  const doc = (await store.get(docKey, { type: "json" }).catch(() => null)) || {
+    periodType,
+    periodKey,
+    members: {},
+    awards: [], // 将来の月間・年間上位者特典付与用の拡張枠
+    updatedAt: new Date(now).toISOString(),
+  };
+  const rec = doc.members[authorUid] || {
+    uid: authorUid,
+    displayName: authorName || "ご縁会員",
+    arigato: 0,
+    kansha: 0,
+    okagesama: 0,
+  };
+  if (authorName) rec.displayName = authorName;
+  rec[stampType] = Math.max(0, (Number(rec[stampType]) || 0) + delta);
+  rec.updatedAt = new Date(now).toISOString();
+  doc.members[authorUid] = rec;
+  doc.updatedAt = new Date(now).toISOString();
+  await store.setJSON(docKey, doc);
+
+  const idx = (await store.get(RANKING_INDEX_KEY, { type: "json" }).catch(() => null)) || { monthly: [], yearly: [] };
+  const list = Array.isArray(idx[periodType]) ? idx[periodType] : [];
+  if (!list.includes(periodKey)) {
+    list.push(periodKey);
+    list.sort().reverse();
+    idx[periodType] = list.slice(0, 60);
+    await store.setJSON(RANKING_INDEX_KEY, idx);
+  }
+}
+
+async function readPeriodRanking(store, periodType, periodKey, viewerUid = "") {
+  const docKey = `hiroba/rankings/${periodType}/${periodKey}.json`;
+  const doc = (await store.get(docKey, { type: "json" }).catch(() => null)) || {
+    periodType,
+    periodKey,
+    members: {},
+    awards: [],
+  };
+  const rows = Object.values(doc.members || {})
+    .map((m) => {
+      const calc = computeRankingScore(m);
+      return {
+        uid: m.uid,
+        displayName: m.displayName || "ご縁会員",
+        arigato: calc.arigato,
+        kansha: calc.kansha,
+        okagesama: calc.okagesama,
+        totalCount: calc.totalCount,
+        score: calc.score,
+      };
+    })
+    .filter((r) => r.totalCount > 0)
+    .sort((a, b) => b.score - a.score || b.totalCount - a.totalCount || a.displayName.localeCompare(b.displayName, "ja"));
+
+  const ranked = rows.map((r, i) => ({ ...r, rank: i + 1 }));
+  const myEntry = viewerUid ? ranked.find((r) => r.uid === viewerUid) || null : null;
+  const idx = (await store.get(RANKING_INDEX_KEY, { type: "json" }).catch(() => null)) || { monthly: [], yearly: [] };
+  const availablePeriods = [...new Set([periodKey, ...(Array.isArray(idx[periodType]) ? idx[periodType] : [])])].sort().reverse();
+
+  return {
+    periodType,
+    periodKey,
+    scoringConfig: HIROBA_SCORE_CONFIG,
+    entries: ranked.slice(0, 50),
+    totalParticipants: ranked.length,
+    myRank: myEntry,
+    availablePeriods,
+    awards: Array.isArray(doc.awards) ? doc.awards : [],
+  };
+}
 
 function getHirobaStore(context) {
   const production = context?.deploy?.published === true || process.env.CONTEXT === "production";
@@ -205,9 +316,16 @@ async function applyRefereeViolation(store, memberStats, reason) {
   return { card, reason, stats: updated };
 }
 
-export default async function handler(request, context) {
+export function createHirobaHandler({
+  getStoreFn = getHirobaStore,
+  resolveAuthFn = resolveMemberAuth,
+  nowFn = () => Date.now(),
+  aiRefereeFn = checkAiReferee,
+} = {}) {
+ return async function handler(request, context) {
   const url = new URL(request.url);
-  const store = getHirobaStore(context);
+  const store = getStoreFn(context);
+  const now = nowFn();
 
   if (request.method === "GET") {
     const action = url.searchParams.get("action") || "";
@@ -228,7 +346,18 @@ export default async function handler(request, context) {
       });
     }
 
-    const member = await resolveMemberAuth(request);
+    const member = await resolveAuthFn(request);
+    if (action === "rankings") {
+      const periodType = url.searchParams.get("period") === "yearly" ? "yearly" : "monthly";
+      const defaultKey = periodType === "yearly" ? jstYearKey(now) : jstMonthKey(now);
+      const rawKey = String(url.searchParams.get("key") || "").trim();
+      const validKey =
+        periodType === "yearly"
+          ? /^\d{4}$/.test(rawKey) ? rawKey : defaultKey
+          : /^\d{4}-\d{2}$/.test(rawKey) ? rawKey : defaultKey;
+      const ranking = await readPeriodRanking(store, periodType, validKey, member?.uid || "");
+      return json({ ok: true, ranking });
+    }
     if (member) {
       const myStats = await getMemberStats(store, member.uid);
       if (myStats.banned) {
@@ -292,7 +421,7 @@ export default async function handler(request, context) {
   }
 
   if (request.method === "POST") {
-    const member = await resolveMemberAuth(request);
+    const member = await resolveAuthFn(request);
     if (!member) {
       return json({ ok: false, error: "ご利用にはログインが必要です。" }, 401);
     }
@@ -330,7 +459,7 @@ export default async function handler(request, context) {
         return json({ ok: false, error: "ご縁ひろばのルールへの同意が必要です。" }, 400);
       }
 
-      const refCheck = await checkAiReferee(text, body?.imageDataUrl || "");
+      const refCheck = await aiRefereeFn(text, body?.imageDataUrl || "");
       let refereeInfo = null;
       let latestStats = myStats;
       if (refCheck.flagged) {
@@ -382,7 +511,7 @@ export default async function handler(request, context) {
         return json({ ok: false, error: "メッセージを入力してください。" }, 400);
       }
 
-      const refCheck = await checkAiReferee(text, "");
+      const refCheck = await aiRefereeFn(text, "");
       let refereeInfo = null;
       let latestStats = myStats;
       if (refCheck.flagged) {
@@ -427,42 +556,91 @@ export default async function handler(request, context) {
         return json({ ok: false, error: "スタンプの種類が不正です。" }, 400);
       }
 
+      // 不正な連続連打を検知（1秒以内の連続操作を制限）
+      const lastStampMs = myStats.lastStampAt ? Date.parse(myStats.lastStampAt) : 0;
+      if (lastStampMs && now - lastStampMs < 800) {
+        return json({ ok: false, error: "操作が早すぎます。少し待ってからもう一度お試しください。", code: "rate_limited" }, 429);
+      }
+
       const posts = (await store.get(POSTS_KEY, { type: "json" }).catch(() => null)) || [];
       const post = posts.find((p) => p && p.id === postId);
       if (!post) return json({ ok: false, error: "対象の投稿が見つかりません。" }, 404);
+
+      // 不正対策：自分の投稿への自己投票を禁止
+      if (post.authorUid && post.authorUid === member.uid) {
+        return json({ ok: false, error: "ご自身の投稿には感謝ボタンを押せません。", code: "self_stamp_forbidden" }, 403);
+      }
 
       post.stamps = post.stamps || { arigato: [], kansha: [], okagesama: [] };
       for (const k of STAMP_KEYS) {
         post.stamps[k] = Array.isArray(post.stamps[k]) ? post.stamps[k] : [];
       }
+      post.stampMeta = post.stampMeta && typeof post.stampMeta === "object" ? post.stampMeta : {};
 
-      const alreadyStampedType = STAMP_KEYS.find((k) => post.stamps[k].includes(member.uid));
-      if (alreadyStampedType) {
-        return json({ ok: false, error: "1つの投稿につき、3種類のうちどれか1個に1回のみスタンプを送れます。" }, 409);
+      const prevType = STAMP_KEYS.find((k) => post.stamps[k].includes(member.uid)) || null;
+      const monthKey = jstMonthKey(now);
+      const yearKey = jstYearKey(now);
+      let toggledOff = false;
+      const adjustments = []; // [{ type, delta, mKey, yKey }]
+
+      if (prevType === stampType) {
+        // 同じボタンをもう一度押した場合は「取り消し」＋集計減算
+        post.stamps[stampType] = post.stamps[stampType].filter((u) => u !== member.uid);
+        const meta = post.stampMeta[member.uid] || { monthKey, yearKey };
+        delete post.stampMeta[member.uid];
+        adjustments.push({ type: stampType, delta: -1, mKey: meta.monthKey || monthKey, yKey: meta.yearKey || yearKey });
+        toggledOff = true;
+      } else {
+        if (prevType) {
+          post.stamps[prevType] = post.stamps[prevType].filter((u) => u !== member.uid);
+          const meta = post.stampMeta[member.uid] || { monthKey, yearKey };
+          adjustments.push({ type: prevType, delta: -1, mKey: meta.monthKey || monthKey, yKey: meta.yearKey || yearKey });
+        }
+        post.stamps[stampType].push(member.uid);
+        post.stampMeta[member.uid] = { type: stampType, monthKey, yearKey, at: new Date(now).toISOString() };
+        adjustments.push({ type: stampType, delta: 1, mKey: monthKey, yKey: yearKey });
       }
 
-      let added = false;
-      post.stamps[stampType].push(member.uid);
-      added = true;
+      await store.setJSON(POSTS_KEY, posts);
 
-      if (added) {
-        await store.setJSON(POSTS_KEY, posts);
-        if (post.authorUid) {
-          const authorStats = await getMemberStats(store, post.authorUid);
-          authorStats.receivedStamps[stampType] = (authorStats.receivedStamps[stampType] || 0) + 1;
-          authorStats.receivedStamps.total =
-            authorStats.receivedStamps.arigato +
-            authorStats.receivedStamps.kansha +
-            authorStats.receivedStamps.okagesama;
-          authorStats.medal = computeMedal(authorStats.receivedStamps.total);
-          authorStats.updatedAt = new Date().toISOString();
-          await saveMemberStats(store, authorStats);
+      // 押下者の最終操作時刻を記録
+      myStats.lastStampAt = new Date(now).toISOString();
+      await saveMemberStats(store, myStats);
+
+      // 投稿者の累計・月間・年間ランキングを正確に増減
+      if (post.authorUid) {
+        const authorStats = await getMemberStats(store, post.authorUid);
+        for (const adj of adjustments) {
+          authorStats.receivedStamps[adj.type] = Math.max(0, (authorStats.receivedStamps[adj.type] || 0) + adj.delta);
+          await updatePeriodRanking(store, "monthly", adj.mKey, {
+            authorUid: post.authorUid,
+            authorName: post.authorName,
+            stampType: adj.type,
+            delta: adj.delta,
+            now,
+          });
+          await updatePeriodRanking(store, "yearly", adj.yKey, {
+            authorUid: post.authorUid,
+            authorName: post.authorName,
+            stampType: adj.type,
+            delta: adj.delta,
+            now,
+          });
         }
+        authorStats.receivedStamps.total =
+          authorStats.receivedStamps.arigato +
+          authorStats.receivedStamps.kansha +
+          authorStats.receivedStamps.okagesama;
+        authorStats.medal = computeMedal(authorStats.receivedStamps.total);
+        authorStats.updatedAt = new Date(now).toISOString();
+        await saveMemberStats(store, authorStats);
       }
 
       return json({
         ok: true,
-        added,
+        added: !toggledOff,
+        removed: toggledOff,
+        activeStamp: toggledOff ? null : stampType,
         stampCounts: {
           arigato: post.stamps.arigato.length,
           kansha: post.stamps.kansha.length,
@@ -471,8 +649,30 @@ export default async function handler(request, context) {
       });
     }
 
+    if (action === "report_post") {
+      const postId = String(body?.postId || "").trim();
+      const reason = String(body?.reason || "不適切な内容の通報").trim().slice(0, 120);
+      if (!postId) return json({ ok: false, error: "対象の投稿IDが必要です。" }, 400);
+      const reports = (await store.get(REPORTS_KEY, { type: "json" }).catch(() => null)) || [];
+      if (reports.some((r) => r.postId === postId && r.reporterUid === member.uid)) {
+        return json({ ok: false, error: "この投稿はすでに通報済みです。" }, 409);
+      }
+      reports.unshift({
+        id: "rep_" + crypto.randomBytes(4).toString("hex"),
+        postId,
+        reporterUid: member.uid,
+        reason,
+        createdAt: new Date(now).toISOString(),
+      });
+      await store.setJSON(REPORTS_KEY, reports.slice(0, 500));
+      return json({ ok: true, reported: true });
+    }
+
     return json({ ok: false, error: "Unknown action" }, 400);
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
+ };
 }
+
+export default createHirobaHandler();
