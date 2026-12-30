@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T02:34:20.810Z",
-  "note": "Scoped lock update: member",
+  "updatedAt": "2026-12-30T02:39:42.731Z",
+  "note": "Scoped lock update: member,assets",
   "protectedDirs": [
     "spot",
     "lp",
@@ -101,7 +101,7 @@
     "assets/moo_chan_clean_transparent.png": "71bea79a3de636e33e3fd4d7f72764cb40423287a47b1f4b31d630d7dbff171f",
     "assets/moo_chan_official.png": "d8a4ed6b35e36e1686c1f8ae7a58a0e23179621e198e3f9ce50f9849f5f77581",
     "assets/moo_chan_standing.jpg": "01f21db7d998d4ddd6de1cc34a89e6954c61468363dd1fed24c167ae20aacdd7",
-    "assets/nasu-hunt-top-visual.jpg": "cc1e488c876312c532657ca59cc2c684c3a65cb6ea3a5bb6defdca427e8661a2",
+    "assets/nasu-hunt-top-visual.jpg": "7b14b015e7bc31653dda04453a42e13a1a07d58215a7347a3847bcf18e2b09fb",
     "assets/nasu-midcity-01-web.mp4": "d56008a6b9a58bc9a79c00490ea71e37bddfc4a9dc06ff419c44a8cedc1d1398",
     "assets/nasu-midcity-demo-01-web.mp4": "2bf84802db5b2ef3dd00d67cda2f80938c6ddec56011ac8c9a20d110ea582bb3",
     "assets/nasu-rise-01-web.mp4": "1918c319a78bc3cfb90663a321ba0c6c75684b53d0bce81238965fa25ab38eae",
@@ -223,7 +223,7 @@
     "member/img/goen-card-watermark.png": "79314ea2a2147ea824279d254a28c9d59b20e7f12597e543b25c8248db1f865e",
     "member/img/main-otawara-chika.png": "f8b0c9b64d4450203f31a4d7917d1b375c422f07726dbc7f7d3f63aa0a711353",
     "member/index.backup.html": "9383691bd4d5329ba1dcb25798007c425fb1577d38c4441e604f66887b5af588",
-    "member/index.html": "674b8751755a11623d5eff0cb8626ff9054a53f3553864734129181243957dae",
+    "member/index.html": "a830dcc324d064c8e7a42d45b9035a015d3a68041bd53be45c72688ed3b61dc3",
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",
