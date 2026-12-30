@@ -539,7 +539,7 @@ function renderAdventureScreen() {
           ${
             mode === "travel"
               ? travel?.checkInDate
-                ? `🧳 <strong>旅行モード</strong>：宿泊期間（${esc(travel.checkInDate)}〜${esc(travel.checkOutDate)}・${esc(travel.hotelName || "宿泊施設")}）に合わせてポイント獲得＆冒険プランを提案します。`
+                ? `🧳 <strong>旅行モード</strong>：宿泊期間に合わせてポイント獲得＆冒険プランを提案します。`
                 : `🧳 <strong>旅行モード</strong>：下のチェックイン日〜チェックアウト日を登録して、滞在中の冒険を楽しめます。`
               : `🏡 <strong>地元モード</strong>：那須エリア在住・近隣向け。毎日パネルチェックイン（100P）やレシート登録（5%）でコツコツ貯められます。`
           }
