@@ -169,7 +169,7 @@ function renderState(){
   if($("#talk-fullvoice-counter"))$("#talk-fullvoice-counter").textContent=`本日残り ${state?.talk?.fullVoiceRemaining??0} / ${fvLimit} 回`;
  }
  $("#talk-availability").textContent=config.talkEnabled?"1回の送信につき1回分です。返信失敗時は回数を戻します。":"トークはAPI接続準備中です。接続後に会話できるようになります。";
- $("#profile-name").textContent=state?.profile?.nickname||currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
+ if($("#profile-name"))$("#profile-name").textContent=state?.profile?.nickname||currentUser?.displayName||currentUser?.email||"ログインして会員証を表示";
  if($("#profile-member-id"))$("#profile-member-id").textContent=memberId?"会員ID："+memberId:currentUser?"会員ID：確認中":"会員ID：未発行（LINE無料登録で付与）";
  if($("#profile-member-url")){
   $("#profile-member-url").hidden=!memberId;
@@ -177,8 +177,8 @@ function renderState(){
  }
  if($("#profile-location"))$("#profile-location").textContent=state?.profile?`登録地域：${state.profile.prefecture} ${state.profile.municipality}`:currentUser?"登録地域：未設定（下のボタンから登録できます）":"登録地域：未設定";
  if($("#profile-edit"))$("#profile-edit").hidden=!currentUser;
- $("#profile-plan").textContent=state?policy.name:currentUser?"会員情報の確認中":"未ログイン";
- $("#profile-status").textContent=state?(state.profile?`認証済みの会員情報です。（${memberId||"会員ID連携済"}）`:"ニックネーム・都道府県・市町村を登録すると会員証が完成します。"):"ログインして会員情報を表示します。";
+ if($("#profile-plan"))$("#profile-plan").textContent=state?policy.name:currentUser?"会員情報の確認中":"未ログイン";
+ if($("#profile-status"))$("#profile-status").textContent=state?(state.profile?`認証済みの会員情報です。（${memberId||"会員ID連携済"}）`:"ニックネーム・都道府県・市町村を登録すると会員証が完成します。"):"ログインして会員情報を表示します。";
  $("#login").textContent=currentUser?"ログアウト":"LINEで無料登録・ログイン";
  $("#talk-upgrade").hidden=!state||state.talk.remaining>0;
  renderPlans();renderCommunityGate();

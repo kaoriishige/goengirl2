@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T02:08:16.354Z",
+  "updatedAt": "2026-12-30T02:10:10.380Z",
   "note": "Scoped lock update: member",
   "protectedDirs": [
     "spot",
@@ -210,7 +210,7 @@
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
     "lp/index.html": "0d1f7c146294b452657949eec618aacd5ab629f6c4dc99ee6ad8fc750acbd742",
     "member/app.css": "cf9302baa2728b896b64011a197ae9e1ab32bbbf6d886ded11f34b9fe729fda0",
-    "member/app.mjs": "7b5d8427e891bc417338dc9e08e3e13a40b9fba114b78913f514416f2638131c",
+    "member/app.mjs": "6ad5269e14ed752ceaf0a6b4af322e2469f93f4f42854f98c01d964ef0c54b8a",
     "member/goen-adventure.mjs": "992e5af5dacb3dd2a0ed1a671cea182f2fced3b4a12f8c4868aa069c7242bd74",
     "member/goen-card.mjs": "8d0a1a1094c2185d8f02cf36018dda1bcc18c059a1a378623edfa2fb8079d457",
     "member/goen-game.mjs": "3e76c762f2e0f05118fe1056f6f7a30c3f354d54dec52faa19c0bc03687cfef0",
@@ -223,7 +223,7 @@
     "member/img/goen-card-watermark.png": "79314ea2a2147ea824279d254a28c9d59b20e7f12597e543b25c8248db1f865e",
     "member/img/main-otawara-chika.png": "f8b0c9b64d4450203f31a4d7917d1b375c422f07726dbc7f7d3f63aa0a711353",
     "member/index.backup.html": "9383691bd4d5329ba1dcb25798007c425fb1577d38c4441e604f66887b5af588",
-    "member/index.html": "ccc2169c7f9c35db3335fb43a35eac4451cabf1e168885d83ea662d8649df8b4",
+    "member/index.html": "837c2d6b42b052c65809a8a18773832413114701c528d75a6e11ae992d4b0545",
     "member/member.backup.js": "fb5f7838aa91008c05bc7d15b85ee0acc9bd176df67012b475376ef3231abe3f",
     "member/member.css": "22d7b359044dfe2f0fe69c934a0d59bbdcd0b6edfc135ba03082daee28da47a0",
     "member/member.js": "517074eb28736c5ac79bed9ae3f9552350ab404338da1b3cad9ad3999636c54b",
