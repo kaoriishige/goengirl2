@@ -866,8 +866,12 @@ function renderAdventureScreen() {
   }
 }
 
+function isAdventureActiveHash() {
+  return !location.hash || location.hash === "#home" || location.hash === "#adventure-map";
+}
+
 async function openAdventureMapIfActive() {
-  if (location.hash !== "#adventure-map") return;
+  if (!isAdventureActiveHash()) return;
   const root = document.getElementById("adventure-map-root");
   if (!root) return;
   await fetchAdventureData();
@@ -878,7 +882,7 @@ async function openAdventureMapIfActive() {
 document.addEventListener("DOMContentLoaded", () => {
   openAdventureMapIfActive();
   window.addEventListener("hashchange", () => {
-    if (location.hash === "#adventure-map") {
+    if (isAdventureActiveHash()) {
       openAdventureMapIfActive();
     } else if (advMap) {
       advMap.remove();

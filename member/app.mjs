@@ -201,11 +201,12 @@ function renderTilesInto(box){
 function renderTiles(){renderTilesInto($("#content-buttons"));}
 window.renderGoenNineTiles=renderTilesInto;
 function showView(){
- let target=location.hash.slice(1)||"home";target=({"section-goen-map":"map","section-plans":"plans"})[target]||target;
- if(!document.getElementById("view-"+target))target="home";
+ let target=location.hash.slice(1)||"adventure-map";target=({"home":"adventure-map","section-goen-map":"map","section-plans":"plans"})[target]||target;
+ if(!document.getElementById("view-"+target))target="adventure-map";
  const old=currentView;currentView=target;
  for(const section of document.querySelectorAll(".app-view"))section.hidden=section.id!=="view-"+target;
- for(const a of document.querySelectorAll(".app-bottom a")){if(a.hash==="#"+target)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
+ const navTarget=target==="adventure-map"?"home":target;
+ for(const a of document.querySelectorAll(".app-bottom a")){if(a.hash==="#"+navTarget)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
  if(old==="map"&&target!=="map")setMemberMapExpanded(false);
  const frame=$("#member-map-frame");if(target==="map"&&frame.getAttribute("src")!=="../goen-map/?v=20261228_pin_vw_v3")frame.src="../goen-map/?v=20261228_pin_vw_v3";else if(old==="map"&&target!=="map")frame.src="about:blank";
  if(target==="hiroba")loadCommunity();
