@@ -303,7 +303,7 @@ function generateShareCardDataUrl(g, dex) {
 
   ctx.fillStyle = "#0f172a";
   ctx.font = "900 76px sans-serif";
-  ctx.fillText("那須ご縁ハント", 540, 260);
+  ctx.fillText("縁musubi", 540, 260);
 
   ctx.fillStyle = "#0284c7";
   ctx.font = "bold 36px sans-serif";
@@ -330,7 +330,7 @@ function generateShareCardDataUrl(g, dex) {
 
   ctx.fillStyle = "#475569";
   ctx.font = "bold 30px sans-serif";
-  ctx.fillText("#那須ご縁ハント #縁musubi #那須エリア周遊", 540, 910);
+  ctx.fillText("#縁musubi #那須エリア周遊", 540, 910);
   ctx.fillStyle = "#94a3b8";
   ctx.font = "24px sans-serif";
   ctx.fillText("https://goengirl2.netlify.app/member/", 540, 965);
@@ -341,7 +341,7 @@ async function handleSnsShare(g, dex) {
   const rank = g?.rank || { level: 1, title: "パネル探検ビギナー" };
   const collected = dex.filter((d) => d.unlocked).length;
   const gameBal = Number(g?.pointSystem?.gamePoints?.balance) || 0;
-  const text = `【那須ご縁ハント】Lv.${rank.level || 1} ${rank.title}！訪問スポット${collected}件・ゲームポイント${gameBal}P獲得中！紬しおりと那須を冒険しよう✨ #那須ご縁ハント #縁musubi`;
+  const text = `【縁musubi】Lv.${rank.level || 1} ${rank.title}！訪問スポット${collected}件・ゲームポイント${gameBal}P獲得中！紬しおりと那須を冒険しよう✨ #縁musubi #那須エリア周遊`;
   const url = `${location.origin}/member/`;
   const dataUrl = generateShareCardDataUrl(g, dex);
 
@@ -351,12 +351,12 @@ async function handleSnsShare(g, dex) {
         const blob = await (await fetch(dataUrl)).blob();
         const file = new File([blob], "nasu-goen-hunt.png", { type: "image/png" });
         if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ title: "那須ご縁ハント", text, url, files: [file] });
+          await navigator.share({ title: "縁musubi", text, url, files: [file] });
           setStatus("📣 SNSへ冒険記録をシェアしました！");
           return;
         }
       }
-      await navigator.share({ title: "那須ご縁ハント", text, url });
+      await navigator.share({ title: "縁musubi", text, url });
       setStatus("📣 SNSへ冒険記録をシェアしました！");
       return;
     }
@@ -778,11 +778,11 @@ function renderAdventureStartHero(g, dex) {
           </div>
         </div>
 
-        <!-- A. 冒険の世界（那須ご縁ハント ＋ 紬しおり正規画像） -->
+        <!-- A. 冒険の世界（縁musubi ＋ 紬しおり正規画像） -->
         <div class="hunt-hero-stage">
           <div class="hunt-title-col">
             <div class="hunt-ribbon-top">🧭 那須に隠されたご縁を探せ！</div>
-            <h1 class="hunt-main-title">那須<br>ご縁ハント</h1>
+            <h1 class="hunt-main-title">縁musubi</h1>
             <div class="hunt-sub-ribbon">10万人で挑むリアル冒険ゲーム！</div>
             <p class="hunt-shiori-speech">「さあ、一緒に那須の冒険へ出発しましょう！」</p>
           </div>
@@ -1319,7 +1319,7 @@ function renderGameView(g) {
     bodyHtml = `
       <div class="panel" style="margin-bottom:12px;border:2px solid #6366f1;background:linear-gradient(180deg,#eef2ff 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:15.5px;color:#312e81;">🔍 那須ご縁ハント ストーリー＆謎解き（第1章〜最終章）</h3>
+          <h3 style="margin:0;font-size:15.5px;color:#312e81;">🔍 縁musubi ストーリー＆謎解き（第1章〜最終章）</h3>
           <span style="font-size:11px;font-weight:900;background:#4f46e5;color:#fff;padding:3px 9px;border-radius:999px;">踏破 ${esc(mystery.solvedCount)} / ${esc(mystery.totalChapters)}章</span>
         </div>
         <p style="margin:0 0 10px;font-size:12px;color:#475569;line-height:1.6;">
@@ -1640,7 +1640,7 @@ function bindHeroExtras(root, g, dex) {
       const evt = g?.adventure?.seasonalEvent;
       const msg = evt
         ? `「${evt.title}（${evt.period}）」開催中！那須エリアの登録店舗を巡ってご縁を集めましょう！`
-        : "那須ご縁ハント開催中！";
+        : "縁musubi開催中！";
       showCelebrateEffect({ badge: "🔔", title: "紬しおりからのお知らせ", message: msg });
     });
   });
@@ -1649,7 +1649,7 @@ function bindHeroExtras(root, g, dex) {
       e.preventDefault();
       showCelebrateEffect({
         badge: "🧭✨",
-        title: "那須ご縁ハント 出発！",
+        title: "縁musubi 出発！",
         message: "さあ、那須エリア冒険マップへご案内します！",
         sub: "気になるスポットを選んで冒険を始めましょう！",
         autoCloseMs: 900,
@@ -1954,8 +1954,8 @@ function bindGameEvents(root) {
       const url = `${location.origin}/member/`;
       try {
         if (navigator.share) {
-          await navigator.share({ title: "那須ご縁ハント", text, url });
-          setStatus("📣 SNSで那須ご縁ハントをシェアしました！");
+          await navigator.share({ title: "縁musubi", text, url });
+          setStatus("📣 SNSで縁musubiをシェアしました！");
           return;
         }
       } catch {}
