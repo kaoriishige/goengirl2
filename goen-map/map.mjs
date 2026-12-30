@@ -6,7 +6,7 @@ import { addIllustratedLandscape } from "./illustration.mjs?v=20261122w";
 import { loadFacilities, selectFacilities, facilityLabels, areaBounds, addFacilityLayers, facilityIcon, loadPinIcons, pinIconUrls } from "./landmarks.mjs?v=20261122z";
 import { config, regions } from "./config.js";
 import { loadStyle } from "./provider.mjs?v=20261122z";
-import { api, el, image, storeLink, pointsLabel, isMobileStore } from "./client.mjs?v=20261122y";
+import { api, el, image, storeLink, pointsLabel, isMobileStore, getTodayHolidayInfo } from "./client.mjs?v=20261230_holiday_v1";
 const $ = (s) => document.querySelector(s),
   status = $("#status");
 export let map;
@@ -151,6 +151,16 @@ function preview(store) {
   );
   if (mobile) {
     box.append(el("span", "移動店舗", { class: "badge mobile-store" }));
+  }
+  const hInfo = getTodayHolidayInfo(store.closedDays, store.businessHours);
+  if (hInfo.badgeText) {
+    box.append(
+      el("div", hInfo.badgeText, {
+        style: hInfo.isClosedToday
+          ? "margin:8px 0 4px;padding:6px 10px;border-radius:8px;background:#fef2f2;border:1.5px solid #f87171;color:#b91c1c;font-size:12px;font-weight:900;"
+          : "margin:8px 0 4px;padding:5px 10px;border-radius:8px;background:#f0fdf4;border:1px solid #86efac;color:#166534;font-size:12px;font-weight:800;",
+      })
+    );
   }
   if (store.characterIconUrl)
     box.append(
@@ -314,8 +324,10 @@ function filter() {
       municipalResults.append(el("div", title + "（" + groupStores.length + "件）", { class: "municipal-store-group-title " + cls }));
       for (const store of groupStores) {
         const mobile = isMobileStore(store);
-        const button = el("button", store.name + (mobile ? "（移動店舗）" : ""), { type: "button", class: cls });
-        button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + (mobile ? " ｜ 移動店舗（場所非公開）" : " ｜ " + store.address)));
+        const hInfo = getTodayHolidayInfo(store.closedDays, store.businessHours);
+        const closedTag = hInfo.isClosedToday ? " 【本日定休】" : "";
+        const button = el("button", store.name + (mobile ? "（移動店舗）" : "") + closedTag, { type: "button", class: cls });
+        button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + (hInfo.isClosedToday ? " ｜ 🔴本日定休日" : "") + (mobile ? " ｜ 移動店舗（場所非公開）" : " ｜ " + store.address)));
         button.addEventListener("click", () => {
           following = false;
           setGpsState("タップして現在地へ");

@@ -256,6 +256,35 @@ let activeRankingCategory = "adventure"; // adventure | collection | contributio
 let activeRankingModeFilter = "all"; // all | local | travel
 let statusBannerMessage = "";
 
+function getHolidayBadgeHtml(storeId) {
+  const sp = liveAllNasuSpots.find((s) => s && s.storeId === storeId);
+  if (!sp) return "";
+  const rawClosed = String(sp.closedDays || "").trim();
+  const rawHours = String(sp.businessHours || "").trim();
+  if (!rawClosed && !rawHours) return "";
+  const jst = new Date(Date.now() + 9 * 3600000);
+  const dow = jst.getUTCDay();
+  const nthWeek = Math.ceil(jst.getUTCDate() / 7);
+  const kanji = ["日", "月", "火", "水", "木", "金", "土"][dow];
+  let isClosed = false;
+  if (rawClosed && !/年中無休|無休|なし|不定休/.test(rawClosed)) {
+    const nthMatch = rawClosed.match(/第([1-5・,、\s]+)([日月火水木金土])/);
+    if (nthMatch) {
+      const nums = nthMatch[1].match(/[1-5]/g) || [];
+      if (nthMatch[2] === kanji && nums.includes(String(nthWeek))) isClosed = true;
+    } else if (new RegExp(`${kanji}(?:曜|曜日)?`).test(rawClosed)) {
+      isClosed = true;
+    }
+  }
+  if (isClosed) {
+    return `<div style="margin:2px 0 6px;font-size:11px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:3px 7px;display:inline-block;">🔴 本日定休日（${esc(rawClosed)}）</div>`;
+  }
+  const parts = [];
+  if (rawHours) parts.push(`🕒 ${rawHours}`);
+  if (rawClosed) parts.push(`定休：${rawClosed}`);
+  return `<div style="margin:2px 0 6px;font-size:10.5px;font-weight:700;color:#475569;">${esc(parts.join(" ／ "))}</div>`;
+}
+
 async function fetchLiveNasuSpots() {
   try {
     const res = await fetch("/api/goen-map/stores", { cache: "no-store" });
@@ -1061,9 +1090,10 @@ function renderGameView(g) {
                   <span style="font-size:10px;font-weight:800;background:#fce7f3;color:#be185d;padding:2px 7px;border-radius:999px;">設置店</span>
                 </div>
                 <strong style="display:block;font-size:14.5px;color:#0f172a;">${esc(c.storeName)}</strong>
-                <div style="font-size:12px;font-weight:900;color:#db2777;margin:2px 0 8px;">
+                <div style="font-size:12px;font-weight:900;color:#db2777;margin:2px 0 4px;">
                   担当キャラ：${esc(c.characterName)}（店舗専用パネル）
                 </div>
+                ${getHolidayBadgeHtml(c.storeId)}
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                   ${
                     c.checkedInToday
@@ -1102,7 +1132,8 @@ function renderGameView(g) {
                 </div>
                 <span style="font-size:10.5px;font-weight:900;color:${d.unlocked ? "#0284c7" : "#64748b"};">${d.unlocked ? "✅ 発見カード獲得済" : "🔒 未発見"}</span>
               </div>
-              <strong style="display:block;font-size:14px;color:#0f172a;margin-bottom:6px;">${esc(d.storeName)}</strong>
+              <strong style="display:block;font-size:14px;color:#0f172a;margin-bottom:4px;">${esc(d.storeName)}</strong>
+              ${getHolidayBadgeHtml(d.storeId)}
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 ${
                   d.unlocked
@@ -1322,10 +1353,18 @@ function renderGameView(g) {
           <h3 style="margin:0;font-size:15.5px;color:#312e81;">🔍 縁musubi ストーリー＆謎解き（第1章〜最終章）</h3>
           <span style="font-size:11px;font-weight:900;background:#4f46e5;color:#fff;padding:3px 9px;border-radius:999px;">踏破 ${esc(mystery.solvedCount)} / ${esc(mystery.totalChapters)}章</span>
         </div>
-        <p style="margin:0 0 10px;font-size:12px;color:#475569;line-height:1.6;">
-          那須の設置店・紹介店を実際に訪問して手がかりを集め、第1章から最終章まで解き明かそう！<br>
-          ※実店舗への訪問が攻略条件です（オンラインのみでクリアはできません）。
-        </p>
+        <!-- かんたん3ステップ遊び方ガイド -->
+        <div style="background:#ffffff;border:1.5px solid #c7d2fe;border-radius:14px;padding:11px;margin-bottom:12px;">
+          <div style="font-size:12.5px;font-weight:900;color:#3730a3;margin-bottom:7px;">🧭 謎解きの遊び方（かんたん3ステップ）</div>
+          <div style="display:grid;gap:6px;font-size:11.5px;color:#334155;line-height:1.55;">
+            <div style="background:#f8fafc;border-radius:9px;padding:7px 9px;"><strong style="color:#db2777;">STEP 1｜お店へ行ってチェックイン</strong><br>設置店（店頭パネル）または紹介店（店頭QR）でチェックインします。※どの設置店・紹介店でもOK（定休日を避けて自由に回れます）</div>
+            <div style="background:#f8fafc;border-radius:9px;padding:7px 9px;"><strong style="color:#d97706;">STEP 2｜「手がかり（合言葉）」が自動で解放</strong><br>訪問したお店だけ、下の「手がかり帳」のカギが開いて文章と【合言葉】が読めるようになります。</div>
+            <div style="background:#f8fafc;border-radius:9px;padding:7px 9px;"><strong style="color:#4f46e5;">STEP 3｜設置店＋紹介店の両方を巡って謎を解く！</strong><br>条件を満たした章の謎に答えてクリアすると、ゲームポイント＆限定称号をゲット！</div>
+          </div>
+          <div style="margin-top:8px;">
+            <a href="#adventure-map" style="display:block;text-align:center;padding:8px 10px;border-radius:999px;background:linear-gradient(135deg,#0284c7,#4f46e5);color:#fff;font-size:12px;font-weight:900;text-decoration:none;">🗺️ 冒険マップで設置店・紹介店を探しに行く →</a>
+          </div>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:12px;">
           ${(mystery.chapters || [])
             .map(

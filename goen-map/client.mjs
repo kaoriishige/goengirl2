@@ -49,6 +49,52 @@ export function pointsLabel(store) {
     ? "初回300P・その後は各店舗1日1回100P"
     : "各店舗の初回チェックイン50P";
 }
+
+/**
+ * 定休日文字列から「今日（JST）が定休日かどうか」を親切判定する
+ */
+export function getTodayHolidayInfo(closedDays = "", businessHours = "", now = Date.now()) {
+  const rawClosed = String(closedDays || "").trim();
+  const rawHours = String(businessHours || "").trim();
+  if (!rawClosed && !rawHours) return { isClosedToday: false, closedText: "", hoursText: "", badgeText: "" };
+  if (/年中無休|無休|なし|不定休/.test(rawClosed)) {
+    return {
+      isClosedToday: false,
+      closedText: rawClosed,
+      hoursText: rawHours,
+      badgeText: rawHours ? `🟢 営業（${rawHours}）` : `🟢 ${rawClosed}`,
+    };
+  }
+  const jst = new Date(now + 9 * 3600000);
+  const dow = jst.getUTCDay(); // 0=日..6=土
+  const nthWeek = Math.ceil(jst.getUTCDate() / 7);
+  const kanji = ["日", "月", "火", "水", "木", "金", "土"][dow];
+  let isClosedToday = false;
+  if (rawClosed) {
+    // 「第2水曜」「第1・第3火曜」などの指定がある場合
+    const nthMatch = rawClosed.match(/第([1-5・,、\s]+)([日月火水木金土])/);
+    if (nthMatch) {
+      const nums = nthMatch[1].match(/[1-5]/g) || [];
+      if (nthMatch[2] === kanji && nums.includes(String(nthWeek))) {
+        isClosedToday = true;
+      }
+    } else if (new RegExp(`${kanji}(?:曜|曜日)?`).test(rawClosed)) {
+      isClosedToday = true;
+    }
+  }
+  return {
+    isClosedToday,
+    closedText: rawClosed,
+    hoursText: rawHours,
+    badgeText: isClosedToday
+      ? `🔴 本日定休日（${rawClosed}）`
+      : rawHours
+      ? `🟢 本日営業（${rawHours}）`
+      : rawClosed
+      ? `🟢 営業日（定休：${rawClosed}）`
+      : "",
+  };
+}
 export function renderVideos(target, videos, { inline = false } = {}) {
   for (const v of videos) {
     const card = el("article"),

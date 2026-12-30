@@ -1,4 +1,4 @@
-import { api, el, image, renderVideos, pointsLabel, isMobileStore } from "./client.mjs?v=20261122y";
+import { api, el, image, renderVideos, pointsLabel, isMobileStore, getTodayHolidayInfo } from "./client.mjs?v=20261230_holiday_v1";
 // キャラクター画像の右クリック・長押し・ドラッグ保存を防止
 document.addEventListener("contextmenu", (ev) => {
   const t = ev.target;
@@ -442,6 +442,25 @@ async function start() {
           style: "margin:10px 0 0;font-size:13.5px;color:#334155;line-height:1.75;white-space:pre-wrap;",
         }),
       );
+    }
+    // 営業時間・定休日の親切表示（お出かけ前に一目で分かるよう店名直下に配置）
+    const topHours = appInfo.hours || store.businessHours || "";
+    const topClosed = appInfo.closedDays || store.closedDays || "";
+    const holidayInfo = getTodayHolidayInfo(topClosed, topHours);
+    if (topHours || topClosed) {
+      const hBox = el("div", undefined, {
+        style: holidayInfo.isClosedToday
+          ? "margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1.5px solid #f87171;color:#991b1b;font-size:12.5px;line-height:1.6;"
+          : "margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #86efac;color:#166534;font-size:12.5px;line-height:1.6;",
+      });
+      if (holidayInfo.isClosedToday) {
+        hBox.append(el("strong", `⚠️ 本日は定休日の可能性があります（定休日：${topClosed}）`, { style: "display:block;font-size:13px;margin-bottom:2px;" }));
+      }
+      const lineParts = [];
+      if (topHours) lineParts.push(`🕒 営業時間：${topHours}`);
+      if (topClosed) lineParts.push(`📅 定休日：${topClosed}`);
+      hBox.append(el("div", lineParts.join(" ／ "), { style: "font-weight:700;" }));
+      heroCopy.append(hBox);
     }
     hero.append(heroCopy);
     section.append(hero);
