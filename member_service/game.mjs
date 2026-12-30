@@ -6,12 +6,155 @@ export const AREAS = {
   nasu: {
     id: "nasu",
     name: "那須エリア編",
+    prefecture: "栃木県",
     subtitle: "那須町・那須塩原市・大田原市",
     municipalities: ["那須町", "那須塩原市", "大田原市"],
     characters: ["狩野みるく", "那須乃つつじ", "大俵ちか"],
     status: "active",
+    badge: "🌸 開催中",
+    description: "第1弾エリア！設置店・紹介店を巡って那須の秘密を解き明かそう。",
+  },
+  nikko: {
+    id: "nikko",
+    name: "日光エリア編",
+    prefecture: "栃木県",
+    subtitle: "日光市（中禅寺湖・鬼怒川・今市）",
+    municipalities: ["日光市"],
+    characters: [],
+    status: "coming_soon",
+    badge: "🔜 準備中",
+    description: "那須マスターとして旅行モードで遠征予定の次期エリア！",
+  },
+  utsunomiya: {
+    id: "utsunomiya",
+    name: "宇都宮エリア編",
+    prefecture: "栃木県",
+    subtitle: "宇都宮市",
+    municipalities: ["宇都宮市"],
+    characters: [],
+    status: "coming_soon",
+    badge: "🔜 準備中",
+    description: "街歩き＆グルメの設置店・紹介店を巡る都市型エリアとして準備中。",
+  },
+  nationwide: {
+    id: "nationwide",
+    name: "全国他県エリア編",
+    prefecture: "全国",
+    subtitle: "全国のローカル地域へ順次拡大",
+    municipalities: [],
+    characters: [],
+    status: "coming_soon",
+    badge: "🗺️ 全国展開予定",
+    description: "那須エリアで磨いた冒険ランクを引き継いで全国の街へ遠征できます。",
   },
 };
+
+/**
+ * シーズン番外編の謎解き（春・夏・秋・冬ごとに1問：本編最終章クリア済みの地元会員限定）
+ */
+export const SEASONAL_EXTRA_MYSTERIES = {
+  spring: {
+    id: "extra_spring",
+    seasonKey: "spring",
+    seasonLabel: "春編 番外編",
+    badge: "🌸",
+    title: "春編エクストラ：桜舞う那須の隠し道",
+    question: "春編（3月〜5月）に那須の山々や街を彩り、縁musubiのロゴにも咲いている花は？",
+    hint: "縁musubiのロゴの中央にも描かれている春の花（ひらがな・漢字どちらでもOK）です。",
+    acceptedAnswers: ["桜", "さくら", "サクラ"],
+    rewardGamePoints: 200,
+    rewardBadge: "🌸 春編エクストラ制覇・地元マスター",
+  },
+  summer: {
+    id: "extra_summer",
+    seasonKey: "summer",
+    seasonLabel: "夏編 番外編",
+    badge: "🌻",
+    title: "夏編エクストラ：清流と高原のひんやり暗号",
+    question: "夏編（6月〜8月）に大田原の『なかがわ水遊園』のそばを流れる清流の川の名前は？",
+    hint: "水遊園の名前にも入っている栃木県東部を流れる大きな川です（〇〇川）。",
+    acceptedAnswers: ["那珂川", "なかがわ", "ナカガワ", "那珂"],
+    rewardGamePoints: 200,
+    rewardBadge: "🌻 夏編エクストラ制覇・地元マスター",
+  },
+  autumn: {
+    id: "extra_autumn",
+    seasonKey: "autumn",
+    seasonLabel: "秋編 番外編",
+    badge: "🍁",
+    title: "秋編エクストラ：黄金の実りと紅葉の秘宝",
+    question: "秋編（9月〜11月）に那須の直売所やスイーツで人気が高まる、ホクホク甘い秋の味覚は？（ヒント：焼き〇〇）",
+    hint: "のんのん屋の看板商品にもなっている、秋から冬にかけて大人気の甘いおやつです。",
+    acceptedAnswers: ["焼き芋", "やきいも", "ヤキイモ", "芋", "いも", "さつまいも", "サツマイモ"],
+    rewardGamePoints: 200,
+    rewardBadge: "🍁 秋編エクストラ制覇・地元マスター",
+  },
+  winter: {
+    id: "extra_winter",
+    seasonKey: "winter",
+    seasonLabel: "冬編 番外編",
+    badge: "❄️",
+    title: "冬編エクストラ：湯けむりと冬の光の伝説",
+    question: "冬編（12月〜2月）の那須エリアで、寒い季節に心も体もぽかぽか温まる名物は？（ヒント：〇〇旅館・〇〇めぐり）",
+    hint: "那須・塩原エリアを代表する、冬に恋しくなる温かいお湯の漢字二文字です。",
+    acceptedAnswers: ["温泉", "おんせん", "オンセン", "湯", "ゆ"],
+    rewardGamePoints: 200,
+    rewardBadge: "❄️ 冬編エクストラ制覇・地元マスター",
+  },
+};
+
+/**
+ * 店舗ごとの常連ランク（推し度）：同じ設置店に 5回・10回・30回 通うと常連バッジ・特典解放
+ */
+export function computeStoreLoyalty(metCount = 0) {
+  const n = Math.max(0, Number(metCount) || 0);
+  if (n >= 30) {
+    return {
+      tier: "gold",
+      label: "常連ゴールド（殿堂入り）",
+      badge: "👑",
+      metCount: n,
+      nextTarget: null,
+      remaining: 0,
+      progressPercent: 100,
+      perkText: "お店公認レジェンド常連バッジ解放！",
+    };
+  }
+  if (n >= 10) {
+    return {
+      tier: "silver",
+      label: "常連シルバー",
+      badge: "🥈",
+      metCount: n,
+      nextTarget: 30,
+      remaining: 30 - n,
+      progressPercent: Math.min(100, Math.round(((n - 10) / 20) * 100)),
+      perkText: "推し店マイスター・シルバーバッジ解放！",
+    };
+  }
+  if (n >= 5) {
+    return {
+      tier: "bronze",
+      label: "常連ブロンズ",
+      badge: "🥉",
+      metCount: n,
+      nextTarget: 10,
+      remaining: 10 - n,
+      progressPercent: Math.min(100, Math.round(((n - 5) / 5) * 100)),
+      perkText: "推し店認定・ブロンズ常連バッジ解放！",
+    };
+  }
+  return {
+    tier: n > 0 ? "rookie" : "none",
+    label: n > 0 ? "ルーキーファン" : "未訪問",
+    badge: n > 0 ? "🌱" : "🔒",
+    metCount: n,
+    nextTarget: 5,
+    remaining: Math.max(0, 5 - n),
+    progressPercent: Math.min(100, Math.round((n / 5) * 100)),
+    perkText: "5回通うと「常連ブロンズ」バッジ解放！",
+  };
+}
 
 export const SEASON_DEFS = {
   spring: {
@@ -837,6 +980,7 @@ function ensureGame(state) {
       pointLedger: [], // 全獲得・消費・取消台帳
       seasonsParticipated: [],
       solvedChapters: [], // 謎解きクリア済み章ID
+      solvedExtraMysteries: [], // シーズン番外編クリア済みID
       supporterTipsCount: 0, // 地元冒険サポーター投稿数
       teamName: "", // 参加チーム名
       invitedByCode: "", // 友人紹介コード
@@ -854,6 +998,7 @@ function ensureGame(state) {
   if (!Array.isArray(g.gachaHistory)) g.gachaHistory = [];
   if (!Array.isArray(g.pointLedger)) g.pointLedger = [];
   if (!Array.isArray(g.solvedChapters)) g.solvedChapters = [];
+  if (!Array.isArray(g.solvedExtraMysteries)) g.solvedExtraMysteries = [];
   if (typeof g.supporterTipsCount !== "number") g.supporterTipsCount = 0;
   if (typeof g.teamName !== "string") g.teamName = "";
   if (typeof g.invitedByCode !== "string") g.invitedByCode = "";
@@ -917,10 +1062,12 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
 
   const characterDex = REGISTERED_PANEL_STORES.map((st) => {
     const met = collectedMap.get(st.storeId);
+    const metCount = met ? met.metCount : 0;
     return {
       ...st,
       unlocked: Boolean(met),
-      metCount: met ? met.metCount : 0,
+      metCount,
+      loyalty: computeStoreLoyalty(metCount),
       checkedInToday: met ? met.lastMetDay === today : false,
       firstMetAt: met ? met.firstMetAt : null,
     };
@@ -928,6 +1075,7 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
 
   for (const met of collectedList) {
     if (!characterDex.some((d) => d.storeId === met.storeId)) {
+      const metCount = met.metCount || 1;
       characterDex.push({
         storeId: met.storeId,
         storeName: met.storeName || met.storeId,
@@ -938,7 +1086,8 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
         fallbackImage: "../assets/karino-milk-midcity.png",
         storePageUrl: `/goen-map/store.html?id=${encodeURIComponent(met.storeId)}`,
         unlocked: true,
-        metCount: met.metCount || 1,
+        metCount,
+        loyalty: computeStoreLoyalty(metCount),
         checkedInToday: met.lastMetDay === today,
         firstMetAt: met.firstMetAt || null,
       });
@@ -1058,9 +1207,38 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
 
   const currentChapterObj = storyChapters.find((ch) => !ch.solved) || storyChapters[storyChapters.length - 1];
   const leaderboardEntries = Array.isArray(extras.leaderboard) ? extras.leaderboard : [];
+  const mainCleared = solvedSet.has("ch5_national_finale");
+  const isLocalMode = (g.mode || "local") === "local";
+  const solvedExtraSet = new Set(Array.isArray(g.solvedExtraMysteries) ? g.solvedExtraMysteries : []);
+  const seasonalExtras = Object.values(SEASONAL_EXTRA_MYSTERIES).map((ex) => {
+    const solved = solvedExtraSet.has(ex.id);
+    const isActiveSeason = ex.seasonKey === season.key;
+    const unlocked = mainCleared && isLocalMode && isActiveSeason;
+    return {
+      id: ex.id,
+      seasonKey: ex.seasonKey,
+      seasonLabel: ex.seasonLabel,
+      badge: ex.badge,
+      title: ex.title,
+      isActiveSeason,
+      unlocked,
+      solved,
+      question: unlocked || solved ? ex.question : !mainCleared ? "本編（最終章）をクリアすると解放されます。" : !isLocalMode ? "地元モードの会員限定ミッションです。" : `${ex.seasonLabel}の開催期間に解放されます。`,
+      hint: ex.hint,
+      rewardGamePoints: ex.rewardGamePoints,
+      rewardBadge: ex.rewardBadge,
+    };
+  });
+  const nasuMasterPassport = mainCleared || panelVisitedCount >= 4;
 
   return {
     area: AREAS.nasu,
+    nationalAreas: {
+      activeAreaId: "nasu",
+      hasNasuMasterPassport: nasuMasterPassport,
+      passportTitle: nasuMasterPassport ? "👑 那須マスター遠征パス（保有中）" : "🧭 那須マスター遠征パス（設置店4店舗訪問または最終章クリアで解放）",
+      areas: Object.values(AREAS),
+    },
     season,
     mode: g.mode || "local",
     travelStay: rawStay ? { ...rawStay, stayDays, active: travelActive, phase: travelPhase } : null,
@@ -1073,10 +1251,12 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
       currentChapterLabel: currentChapterObj?.chapterLabel || "第1章",
       solvedCount: solvedSet.size,
       totalChapters: STORY_CHAPTERS.length,
+      mainCleared,
       cluesUnlockedCount: storeClues.filter((c) => c.unlocked).length,
       totalClues: storeClues.length,
       clues: storeClues,
       chapters: storyChapters,
+      seasonalExtras,
     },
     supporter: {
       isLocalSupporter: (g.mode || "local") === "local",
@@ -1445,6 +1625,10 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     return state;
   });
 
+  const latestMet = (updated.game?.collectedCharacters || []).find((c) => c.storeId === entry.storeId);
+  const newMetCount = Number(latestMet?.metCount) || 1;
+  const loyalty = computeStoreLoyalty(newMetCount);
+  const loyaltyRankUp = [5, 10, 30].includes(newMetCount) ? loyalty : null;
   const extras = await recordGlobalProgress(repo, uid, updated, 1, { isVisit: true });
 
   return {
@@ -1452,6 +1636,8 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
     clueUnlocked: STORE_CLUES[entry.storeId] || null,
     isFirstEverPanel,
     isNewDexEntry,
+    loyalty,
+    loyaltyRankUp,
     pointType: "game",
     awardedPoints,
     game: publicGameState(updated, now, extras),
@@ -2017,6 +2203,68 @@ export async function updateTeamAndReferral(repo, uid, input = {}, now = Date.no
     teamName: updated.game?.teamName || "",
     invitedByCode: updated.game?.invitedByCode || "",
     inviteCode: myCode,
+    game: publicGameState(updated, now, extras),
+  };
+}
+
+/**
+ * シーズン番外編の謎解き回答（本編最終章クリア済みの地元会員限定・開催シーズン一致・二重報酬防止）
+ */
+export async function solveSeasonalExtraMystery(repo, uid, input = {}, now = Date.now()) {
+  const extraId = typeof input.extraId === "string" ? input.extraId.trim() : "";
+  const rawAnswer = typeof input.answer === "string" ? input.answer.trim() : "";
+  const extra = Object.values(SEASONAL_EXTRA_MYSTERIES).find((e) => e.id === extraId);
+  if (!extra) fail("対象のシーズン番外編が見つかりません。", 404);
+  if (!rawAnswer) fail("謎の答えを入力してください。", 400);
+
+  const season = getCurrentSeason(now, "nasu");
+  if (extra.seasonKey !== season.key) {
+    fail(`「${extra.seasonLabel}」は現在の開催シーズンではありません。`, 400, "season_not_active");
+  }
+
+  const normalized = rawAnswer.replace(/[\s　]/g, "").toLowerCase();
+
+  const updated = await repo.atomic(userKey(uid), (state) => {
+    const g = ensureGame(state);
+    ensureSeasonRecord(g, season.seasonId);
+    if ((g.mode || "local") !== "local") {
+      fail("シーズン番外編の謎解きは、地元モードの会員限定ミッションです。", 403, "local_mode_required");
+    }
+    if (!(g.solvedChapters || []).includes("ch5_national_finale")) {
+      fail("シーズン番外編は、本編（最終章）をクリアしたあとに挑戦できます。", 400, "main_story_required");
+    }
+    const solvedExtra = new Set(g.solvedExtraMysteries || []);
+    if (solvedExtra.has(extra.id)) {
+      fail(`「${extra.seasonLabel}」はすでにクリア済みです。`, 409, "already_solved_extra");
+    }
+    const ok = extra.acceptedAnswers.some((ans) => ans.replace(/[\s　]/g, "").toLowerCase() === normalized);
+    if (!ok) {
+      fail(`答えが違うようです…！ヒント：${extra.hint}`, 400, "wrong_answer");
+    }
+    g.solvedExtraMysteries = [...solvedExtra, extra.id];
+    g.gamePointsEarned += extra.rewardGamePoints;
+    appendLedger(g, {
+      bucket: "game",
+      kind: "earn",
+      points: extra.rewardGamePoints,
+      reason: `シーズン番外編クリア（${extra.title}）`,
+      refId: extra.id,
+      now,
+    });
+    return state;
+  });
+
+  const extras = await recordGlobalProgress(repo, uid, updated, 2, { isVisit: false });
+  return {
+    solved: {
+      id: extra.id,
+      seasonLabel: extra.seasonLabel,
+      title: extra.title,
+      rewardGamePoints: extra.rewardGamePoints,
+      rewardBadge: extra.rewardBadge,
+    },
+    pointType: "game",
+    awardedPoints: extra.rewardGamePoints,
     game: publicGameState(updated, now, extras),
   };
 }

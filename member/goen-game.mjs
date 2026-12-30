@@ -1093,6 +1093,21 @@ function renderGameView(g) {
                 <div style="font-size:12px;font-weight:900;color:#db2777;margin:2px 0 4px;">
                   担当キャラ：${esc(c.characterName)}（店舗専用パネル）
                 </div>
+                ${(() => {
+                  const lo = c.loyalty || { badge: "🔒", label: "未訪問", metCount: c.metCount || 0, nextTarget: 5, remaining: 5, progressPercent: 0, perkText: "5回通うと常連ブロンズ解放！" };
+                  const tierColor = lo.tier === "gold" ? "#b45309" : lo.tier === "silver" ? "#475569" : lo.tier === "bronze" ? "#9a3412" : "#64748b";
+                  const tierBg = lo.tier === "gold" ? "#fef3c7" : lo.tier === "silver" ? "#f1f5f9" : lo.tier === "bronze" ? "#ffedd5" : "#f8fafc";
+                  return `<div style="margin:3px 0 6px;padding:6px 8px;border-radius:9px;background:${tierBg};border:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10.5px;font-weight:900;color:${tierColor};">
+                      <span>${esc(lo.badge)} 常連ランク：${esc(lo.label)}</span>
+                      <span>${lo.nextTarget ? `あと${esc(lo.remaining)}回` : "殿堂入り"}</span>
+                    </div>
+                    <div style="height:5px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:3px 0;">
+                      <div style="width:${esc(lo.progressPercent || 0)}%;height:100%;background:linear-gradient(90deg,#f59e0b,#ec4899);"></div>
+                    </div>
+                    <div style="font-size:9.5px;color:#475569;">${esc(lo.perkText)}</div>
+                  </div>`;
+                })()}
                 ${getHolidayBadgeHtml(c.storeId)}
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                   ${
@@ -1414,6 +1429,43 @@ function renderGameView(g) {
         </div>
       </div>
 
+      <!-- ② シーズン番外編の謎解き（春・夏・秋・冬ごとに1問：本編クリア済みの地元会員限定） -->
+      <div class="panel" style="margin-bottom:12px;border:2px solid #ec4899;background:linear-gradient(180deg,#fdf2f8 0%,#ffffff 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:15px;color:#9d174d;">✨ シーズン番外編の謎解き（地元クリア特典）</h3>
+          <span style="font-size:10.5px;font-weight:900;background:#fce7f3;color:#be185d;padding:2px 8px;border-radius:999px;">春夏秋冬 各1問</span>
+        </div>
+        <p style="margin:0 0 10px;font-size:11.5px;color:#475569;line-height:1.55;">
+          本編（最終章）をクリアした<strong>地元モードの会員限定</strong>で、春・夏・秋・冬それぞれの開催シーズンに挑める追加ミッションです！
+        </p>
+        <div style="display:grid;gap:8px;">
+          ${(mystery.seasonalExtras || [])
+            .map(
+              (ex) => `
+            <div style="background:#ffffff;border:1.5px solid ${
+              ex.solved ? "#86efac" : ex.unlocked ? "#f472b6" : "#e2e8f0"
+            };border-radius:12px;padding:10px 12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                <strong style="font-size:13px;color:#0f172a;">${esc(ex.badge)} ${esc(ex.title)}</strong>
+                <span style="font-size:10.5px;font-weight:900;color:${ex.isActiveSeason ? "#db2777" : "#64748b"};">${ex.isActiveSeason ? "🔥 開催中" : esc(ex.seasonLabel)}｜報酬 ${esc(ex.rewardGamePoints)}P</span>
+              </div>
+              <p style="margin:0 0 7px;font-size:12px;color:#334155;">${esc(ex.question)}</p>
+              ${
+                ex.solved
+                  ? `<div style="font-size:11.5px;font-weight:900;color:#15803d;">✅ クリア済み！称号：${esc(ex.rewardBadge)}</div>`
+                  : ex.unlocked
+                  ? `<form data-extra-mystery-form="${esc(ex.id)}" style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <input type="text" name="answer" required placeholder="番外編の答えを入力..." style="flex:1;min-width:140px;padding:7px 10px;border-radius:10px;border:1.5px solid #f472b6;font-size:12.5px;">
+                      <button type="submit" style="padding:7px 13px;border:none;border-radius:10px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">番外編を解く！</button>
+                    </form>`
+                  : `<div style="font-size:11px;font-weight:800;color:#64748b;">🔒 ${esc(ex.question)}</div>`
+              }
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>
+
       <div class="panel" style="border:2px solid #facc15;background:linear-gradient(180deg,#fefce8 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <h3 style="margin:0;font-size:15px;color:#854d0e;">🔑 店舗ごとの手がかり帳（${esc(mystery.cluesUnlockedCount)} / ${esc(mystery.totalClues)}件 解放）</h3>
@@ -1479,6 +1531,35 @@ function renderGameView(g) {
           </div>
         </div>
       </div>
+
+      <!-- 全国エリア展開（那須マスター遠征パス＆全国エリア一覧） -->
+      ${(() => {
+        const na = g.nationalAreas || { hasNasuMasterPassport: false, passportTitle: "🧭 那須マスター遠征パス", areas: [] };
+        return `<div class="panel" style="margin-bottom:12px;border:2px solid #10b981;background:linear-gradient(180deg,#ecfdf5 0%,#ffffff 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:15px;color:#065f46;">🗾 全国エリア展開・他地域への遠征</h3>
+            <span style="font-size:10.5px;font-weight:900;background:${na.hasNasuMasterPassport ? "#fef3c7" : "#e2e8f0"};color:${na.hasNasuMasterPassport ? "#92400e" : "#475569"};padding:2px 8px;border-radius:999px;">${na.hasNasuMasterPassport ? "👑 那須マスター" : "挑戦中"}</span>
+          </div>
+          <p style="margin:0 0 8px;font-size:11.5px;color:#334155;line-height:1.55;">
+            ${esc(na.passportTitle)}<br>
+            今後「日光エリア編」「宇都宮エリア編」「全国他県エリア編」が追加された際、那須マスターとして旅行モードで他地域へ遠征できます！
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+            ${(na.areas || [])
+              .map(
+                (ar) => `
+              <div style="background:#ffffff;border:1.5px solid ${ar.status === "active" ? "#10b981" : "#e2e8f0"};border-radius:11px;padding:9px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:3px;">
+                  <strong style="font-size:12.5px;color:#0f172a;">${esc(ar.name)}</strong>
+                  <span style="font-size:9.5px;font-weight:900;color:${ar.status === "active" ? "#059669" : "#64748b"};">${esc(ar.badge || "")}</span>
+                </div>
+                <div style="font-size:10.5px;color:#475569;line-height:1.45;">${esc(ar.subtitle || "")}</div>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>`;
+      })()}
 
       <!-- 地元参加者向け「那須の冒険サポーター」 -->
       <div class="panel" style="margin-bottom:12px;border:2px solid #0284c7;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
@@ -1730,10 +1811,18 @@ function bindGameEvents(root) {
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
         showCelebrateEffect({
-          badge: newLevel > prevLevel ? "🎉👑" : res.isNewDexEntry ? "✨🎴" : "📍✨",
-          title: newLevel > prevLevel ? `レベルアップ！Lv.${newLevel}` : prefix,
+          badge: res.loyaltyRankUp ? res.loyaltyRankUp.badge : newLevel > prevLevel ? "🎉👑" : res.isNewDexEntry ? "✨🎴" : "📍✨",
+          title: res.loyaltyRankUp
+            ? `常連ランクアップ！${res.loyaltyRankUp.label}`
+            : newLevel > prevLevel
+            ? `レベルアップ！Lv.${newLevel}`
+            : prefix,
           message: `「${res.encounter.storeName}」で +${res.awardedPoints} ゲームポイントを獲得しました！`,
-          sub: newLevel > prevLevel ? `称号「${cachedGame.rank.title}」になりました！` : "全国協力イベントの進捗もアップしました！",
+          sub: res.loyaltyRankUp
+            ? res.loyaltyRankUp.perkText
+            : newLevel > prevLevel
+            ? `称号「${cachedGame.rank.title}」になりました！`
+            : "全国協力イベントの進捗もアップしました！",
         });
       } catch (err) {
         setStatus(err.message, true);
@@ -1928,6 +2017,37 @@ function bindGameEvents(root) {
           badge: "🔍✨",
           title: `${res.solved.chapterLabel} クリア！`,
           message: `見事です！「${res.solved.title}」の謎を解き明かし、+${res.awardedPoints} ゲームポイントを獲得しました！`,
+          sub: `獲得称号：${res.solved.rewardBadge}`,
+        });
+      } catch (err) {
+        setStatus(err.message, true);
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
+
+  // シーズン番外編の謎解きフォーム
+  root.querySelectorAll("[data-extra-mystery-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const extraId = form.getAttribute("data-extra-mystery-form");
+      const answer = form.querySelector("[name='answer']")?.value?.trim() || "";
+      const btn = form.querySelector("button[type='submit']");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await gameFetch("/mystery/solve-extra", {
+          method: "POST",
+          body: { extraId, answer },
+          requireAuth: true,
+        });
+        cachedGame = res.game;
+        setStatus(`✨ ${res.solved.seasonLabel}「${res.solved.title}」クリア！+${res.awardedPoints} ゲームポイント獲得！`);
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+        showCelebrateEffect({
+          badge: "✨🏅",
+          title: `${res.solved.seasonLabel} クリア！`,
+          message: `本編クリア後の限定ミッションを達成し、+${res.awardedPoints} ゲームポイントを獲得しました！`,
           sub: `獲得称号：${res.solved.rewardBadge}`,
         });
       } catch (err) {

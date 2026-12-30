@@ -311,3 +311,66 @@ test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部
   assert.equal(bobVisit.data.game.rankings.contribution.length, 2);
   assert.equal(bobVisit.data.game.rankings.national.length, 2);
 });
+
+test("常連ランク(5回ブロンズ/10回シルバー/30回ゴールド)・シーズン番外編(本編クリア地元限定)・全国エリア展開パスが動作する", async () => {
+  let currentNow = NOW_SPRING; // 2027-04-10 JST (春編)
+  const repo = new MemoryRepository();
+  const api = createMemberApi({
+    repo,
+    env: {},
+    clock: () => currentNow,
+    authenticate: async () => ({ sub: "local_u", email_verified: true, email: "local@example.test" }),
+  });
+
+  // 1. 同じ設置店C001に5日連続チェックイン → 5回目で常連ブロンズ（loyaltyRankUp）解放
+  let lastRes = null;
+  for (let d = 0; d < 5; d++) {
+    currentNow = NOW_SPRING + d * 86400000;
+    lastRes = await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: "C001" } });
+    assert.equal(lastRes.status, 200);
+  }
+  assert.equal(lastRes.data.loyalty.tier, "bronze");
+  assert.equal(lastRes.data.loyaltyRankUp.tier, "bronze");
+
+  // 2. 本編未クリアのまま春編番外編へ挑戦 → 400 (main_story_required)
+  const blockedExtra = await call(api, "/game/mystery/solve-extra", {
+    method: "POST",
+    body: { extraId: "extra_spring", answer: "桜" },
+  });
+  assert.equal(blockedExtra.status, 400);
+  assert.equal(blockedExtra.data.code, "main_story_required");
+
+  // 3. 設置店4店舗＋紹介店4店舗を訪問し、第1章〜最終章までクリア → 那須マスター遠征パス＆全国エリア確認
+  for (const sid of ["C003", "C004", "C007"]) {
+    await call(api, "/game/panel-encounter", { method: "POST", body: { storeId: sid } });
+  }
+  for (const rid of [
+    "SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b",
+    "SPOT_df28b556-2ef6-4268-8b37-85aac112f9c2",
+    "SPOT_ea515f71-5f8a-41c1-afb0-7e6cd93ee8d0",
+    "SPOT_ad6a6e58-5c7c-4927-9e45-00a4c1e37b9e",
+  ]) {
+    await call(api, "/game/referral-visit", { method: "POST", body: { storeId: rid } });
+  }
+  await call(api, "/game/mystery/solve", { method: "POST", body: { chapterId: "ch1_first_clue", answer: "はじまり" } });
+  await call(api, "/game/mystery/solve", { method: "POST", body: { chapterId: "ch2_multi_stores", answer: "ご縁" } });
+  await call(api, "/game/mystery/solve", { method: "POST", body: { chapterId: "ch3_limited_card", answer: "紬しおり" } });
+  await call(api, "/game/mystery/solve", { method: "POST", body: { chapterId: "ch4_nasu_all", answer: "那須" } });
+  const ch5 = await call(api, "/game/mystery/solve", { method: "POST", body: { chapterId: "ch5_national_finale", answer: "縁musubi" } });
+  assert.equal(ch5.status, 200);
+  assert.equal(ch5.data.game.nationalAreas.hasNasuMasterPassport, true);
+  assert.ok(ch5.data.game.nationalAreas.areas.length >= 4);
+
+  // 4. 春編番外編をクリア → +200ゲームP＆二重クリア409拒否
+  const exOk = await call(api, "/game/mystery/solve-extra", {
+    method: "POST",
+    body: { extraId: "extra_spring", answer: "桜" },
+  });
+  assert.equal(exOk.status, 200);
+  assert.equal(exOk.data.awardedPoints, 200);
+  const exDup = await call(api, "/game/mystery/solve-extra", {
+    method: "POST",
+    body: { extraId: "extra_spring", answer: "桜" },
+  });
+  assert.equal(exDup.status, 409);
+});
