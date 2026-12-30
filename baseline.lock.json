@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T03:02:46.350Z",
-  "note": "Scoped lock update: member",
+  "updatedAt": "2026-12-30T05:00:47.874Z",
+  "note": "Scoped lock update: lp,assets",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 302,
+  "fileCount": 305,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -90,6 +90,9 @@
     "assets/karino_milk_official.png": "0aadd28004f5e99625203cae0baa78cfa5645f36b3e50f17f7c13768f8af23f6",
     "assets/karino_milk_standing.png": "0aadd28004f5e99625203cae0baa78cfa5645f36b3e50f17f7c13768f8af23f6",
     "assets/kling-ai-hotel-video.mp4": "6560f32794d47cd02427fcfcd9b15352b2e099eec3990b97cf0492283a8fd438",
+    "assets/lp-nasu-campaign-flyer.jpg": "44901c95914a073c8fe4a70fc2158881bedfc9165b6df59606e78959e0ecbe29",
+    "assets/lp-nasuraiger-milk.jpg": "82a42812a2b6c7040b4bb2daf4422216944a240660b9ef3302229fdc72553f40",
+    "assets/lp-tsumugi-shiori.png": "2237bdb5e9f8004837d5c590c580796ddd74b5d98a3ec24e876f14921c4338a4",
     "assets/machiaruki-map-app.jpg": "6179feb477cd7cec857f9e95fa7027d2e764ea7deb6e789d28b78ce223dcdbd9",
     "assets/machiaruki-map-spring-poster-event.png": "1639b13059ab64c93c7395353d7634e1ef42e52206ca1221cd977d67554b4e91",
     "assets/machiaruki-map-spring-poster.png": "bafeb2df77e6979d4db043a065bca9006dccd06bc2d303034d9c76d3441ee4cc",
@@ -208,7 +211,7 @@
     "js/random_background.js": "7bdab1d40dbafe26a57071a307a52ffac479d4520d6ae1b9f65bab4a3d21002d",
     "js/spot_media_store.js": "c7e638222202693b9c6dcdca1c113618bcdc510ccde0e7473ee3ae9e79e443c5",
     "js/video_engine/provider.js": "fde81382d95f5aa259ba4a817838198e0890e1d8ec7c1f3d47aba526a738f79b",
-    "lp/index.html": "0d1f7c146294b452657949eec618aacd5ab629f6c4dc99ee6ad8fc750acbd742",
+    "lp/index.html": "ca549718dee0e1fd41ee3a7557ce0fd8a28857fb9b983167b3c0d0dc5bbf1e80",
     "member/app.css": "cf9302baa2728b896b64011a197ae9e1ab32bbbf6d886ded11f34b9fe729fda0",
     "member/app.mjs": "490555b04674def4cd7a9caa2ef94d511dab24d2ba2d3ee6743961e7cfd3819b",
     "member/goen-adventure.mjs": "60e8b8b9c20b416a8416f077ed6b6b5ffc6992b7f7d4a5c3d32c4cb88052db64",

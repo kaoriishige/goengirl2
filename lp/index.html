@@ -1078,6 +1078,368 @@
         max-height: 440px;
       }
     }
+    /* 全国ローカル周遊ゲーム【那須エリア編】最上部キャンペーン＆申し込みセクション */
+    .nasu-campaign-top {
+      background: linear-gradient(175deg, #38bdf8 0%, #bae6fd 28%, #fef3c7 62%, #fce7f3 100%);
+      padding: clamp(24px, 4vw, 48px) clamp(14px, 4vw, 32px) clamp(36px, 5vw, 56px);
+      border-bottom: 4px solid #f59e0b;
+      position: relative;
+      overflow: hidden;
+    }
+    .nasu-campaign-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .nasu-camp-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .nasu-camp-main-h1 {
+      margin: 0;
+      font-size: clamp(28px, 5.2vw, 54px);
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 3px 0 #b91c1c, 2px 2px 0 #b91c1c, -2px -2px 0 #b91c1c, 2px -2px 0 #b91c1c, -2px 2px 0 #b91c1c, 0 8px 20px rgba(15, 23, 42, 0.28);
+      line-height: 1.2;
+      letter-spacing: 0.03em;
+    }
+    .nasu-camp-area-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      color: #fff;
+      border: 3px solid #fef08a;
+      border-radius: 16px;
+      padding: 6px 16px;
+      font-weight: 900;
+      line-height: 1.15;
+      box-shadow: 0 6px 16px rgba(180, 83, 9, 0.35);
+    }
+    .nasu-camp-hero-stage {
+      display: grid;
+      grid-template-columns: minmax(140px, 240px) 1fr minmax(140px, 220px);
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+    .nasu-camp-char-card {
+      text-align: center;
+    }
+    .nasu-camp-char-card img {
+      width: 100%;
+      max-height: 310px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+      filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.2));
+    }
+    .nasu-camp-char-card.is-milk img {
+      border-radius: 16px;
+      border: 3px solid #ffffff;
+      background: #ffffff;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25);
+    }
+    .nasu-camp-char-caption {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fef08a;
+      font-size: 11.5px;
+      font-weight: 900;
+      border: 1.5px solid #f59e0b;
+    }
+    .nasu-camp-copy {
+      text-align: center;
+      padding: 12px 10px;
+    }
+    .nasu-camp-sub-pill {
+      display: inline-block;
+      background: #ffffff;
+      color: #be185d;
+      font-size: clamp(13px, 2vw, 17px);
+      font-weight: 900;
+      padding: 5px 16px;
+      border-radius: 999px;
+      border: 2px solid #f472b6;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.16);
+    }
+    .nasu-camp-10m {
+      font-size: clamp(20px, 3.2vw, 30px);
+      font-weight: 900;
+      color: #0369a1;
+      line-height: 1.38;
+      margin: 0 0 10px;
+      text-shadow: 0 2px 0 #ffffff, 0 0 10px #ffffff;
+    }
+    .nasu-camp-10m strong {
+      color: #dc2626;
+      font-size: 1.25em;
+    }
+    .nasu-camp-season-sign {
+      display: inline-block;
+      background: #fffbeb;
+      border: 2.5px solid #d97706;
+      border-radius: 12px;
+      padding: 7px 14px;
+      font-size: clamp(12.5px, 1.8vw, 15px);
+      font-weight: 900;
+      color: #92400e;
+      margin-bottom: 12px;
+    }
+    .nasu-camp-dest {
+      margin: 0;
+      font-size: clamp(18px, 2.8vw, 28px);
+      font-weight: 900;
+      color: #7c2d12;
+      line-height: 1.35;
+      text-shadow: 0 2px 0 #ffffff;
+    }
+    .nasu-camp-dest strong {
+      color: #dc2626;
+      background: linear-gradient(transparent 60%, #fde047 60%);
+    }
+    .nasu-camp-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .nasu-plan-box {
+      background: rgba(255, 255, 255, 0.97);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+    }
+    .nasu-plan-box.is-referral {
+      border: 3px solid #0284c7;
+    }
+    .nasu-plan-box.is-panel {
+      border: 3px solid #db2777;
+    }
+    .nasu-plan-head {
+      padding: 16px 18px;
+      text-align: center;
+      color: #fff;
+    }
+    .nasu-plan-box.is-referral .nasu-plan-head {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    }
+    .nasu-plan-box.is-panel .nasu-plan-head {
+      background: linear-gradient(135deg, #db2777, #ec4899);
+    }
+    .nasu-plan-head h2 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 900;
+      color: #fff;
+    }
+    .nasu-plan-free-pill {
+      display: inline-block;
+      background: #fde047;
+      color: #b91c1c;
+      font-size: clamp(16px, 2.2vw, 22px);
+      font-weight: 900;
+      padding: 4px 18px;
+      border-radius: 999px;
+    }
+    .nasu-plan-body {
+      padding: 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .nasu-panel-prices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .nasu-panel-price-tile {
+      background: #fff5f8;
+      border: 2px solid #fbcfe8;
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .nasu-panel-price-tile span {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+    }
+    .nasu-panel-price-tile strong {
+      display: block;
+      font-size: clamp(20px, 2.6vw, 26px);
+      font-weight: 900;
+      color: #dc2626;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+    .nasu-pr-monthly {
+      background: linear-gradient(135deg, #db2777, #be185d);
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .nasu-pr-monthly strong {
+      font-size: clamp(18px, 2.4vw, 24px);
+      color: #fde047;
+    }
+    .nasu-plan-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.55;
+    }
+    .nasu-plan-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .nasu-deadline-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #dc2626;
+      border-radius: 20px;
+      padding: 16px 22px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.16);
+    }
+    .nasu-deadline-box {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #fff;
+      border-radius: 14px;
+      padding: 10px 18px;
+      text-align: center;
+    }
+    .nasu-deadline-box small {
+      display: block;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fde047;
+    }
+    .nasu-deadline-box strong {
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .nasu-apply-card {
+      background: #ffffff;
+      border: 3px solid #b01b4c;
+      border-radius: 22px;
+      padding: clamp(20px, 3.5vw, 34px);
+      box-shadow: 0 14px 36px rgba(176, 27, 76, 0.14);
+    }
+    .nasu-choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .nasu-choice-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .nasu-choice-label.is-selected-panel {
+      border-color: #db2777;
+      background: #fdf2f8;
+    }
+    .nasu-choice-label.is-selected-referral {
+      border-color: #0284c7;
+      background: #f0f9ff;
+    }
+    .nasu-apply-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .nasu-apply-field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 5px;
+    }
+    .nasu-apply-field input,
+    .nasu-apply-field select,
+    .nasu-apply-field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 14px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    .nasu-existing-divider {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #ffffff;
+      text-align: center;
+      padding: 28px 20px;
+      border-top: 4px solid #f59e0b;
+      border-bottom: 4px solid #b01b4c;
+    }
+    .nasu-existing-divider p {
+      margin: 0 0 8px;
+      font-size: clamp(16px, 2.4vw, 22px);
+      font-weight: 900;
+      color: #fef08a;
+    }
+    .nasu-existing-divider a {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    @media (max-width: 760px) {
+      .nasu-camp-hero-stage {
+        grid-template-columns: 1fr 1fr;
+      }
+      .nasu-camp-copy {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+      .nasu-camp-cards,
+      .nasu-choice-grid,
+      .nasu-apply-grid {
+        grid-template-columns: 1fr;
+      }
+    }
 </style>
 </head>
   <body>
@@ -1108,6 +1470,224 @@
     </header>
 
     <main id="main-content">
+      <!-- ======================================================================
+           最上部：全国ローカル周遊ゲーム【那須エリア編】参加案内＆お申し込み
+           （添付チラシ内容＋紬しおり＆ナスライガー狩野みるく）
+           ====================================================================== -->
+      <section id="nasu-campaign-top" class="nasu-campaign-top" aria-labelledby="nasu-camp-heading">
+        <div class="nasu-campaign-inner">
+          <div class="nasu-camp-title-row">
+            <h1 id="nasu-camp-heading" class="nasu-camp-main-h1">全国ローカル周遊ゲーム</h1>
+            <div class="nasu-camp-area-badge">
+              <span style="font-size: 22px;">那須</span>
+              <span style="font-size: 12px;">エリア編</span>
+            </div>
+          </div>
+
+          <div class="nasu-camp-hero-stage">
+            <div class="nasu-camp-char-card">
+              <img src="../assets/lp-tsumugi-shiori.png" alt="ご縁ガール 秘書 紬しおり" loading="eager">
+              <span class="nasu-camp-char-caption">ご縁ガール 秘書 紬しおり</span>
+            </div>
+
+            <div class="nasu-camp-copy">
+              <div class="nasu-camp-sub-pill">ご縁をつないで 地域をもっと元気に！</div>
+              <p class="nasu-camp-10m">
+                那須エリアで<br>
+                年間<strong>10万人</strong>の<br>
+                縁musubi会員が冒険します！
+              </p>
+              <div class="nasu-camp-season-sign">🌸 春夏秋冬、四季の冒険で那須をぐるっと巡る！</div>
+              <p class="nasu-camp-dest">
+                あなたのお店が、<br>
+                その冒険の<strong>目的地</strong>になる！
+              </p>
+            </div>
+
+            <div class="nasu-camp-char-card is-milk">
+              <img src="../assets/lp-nasuraiger-milk.jpg" alt="ナスライガーキャラクター 狩野みるく" loading="eager">
+              <span class="nasu-camp-char-caption">ナスライガー 狩野みるく</span>
+            </div>
+          </div>
+
+          <!-- 紹介店 vs 設置店 比較（添付画像の内容） -->
+          <div class="nasu-camp-cards">
+            <!-- 紹介店 -->
+            <article class="nasu-plan-box is-referral">
+              <div class="nasu-plan-head">
+                <h2>紹介店</h2>
+                <span class="nasu-plan-free-pill">参加費 完全無料！</span>
+                <p style="margin: 8px 0 0; font-size: 13.5px; font-weight: 800;">まずは無料で那須の冒険に参加！</p>
+              </div>
+              <div class="nasu-plan-body">
+                <ul class="nasu-plan-list">
+                  <li><span>✅</span><span>アプリの「ご縁マップ」に掲載</span></li>
+                  <li><span>✅</span><span>店舗情報・紹介動画（最大3本）</span></li>
+                  <li><span>✅</span><span>割引クーポン 1種類</span></li>
+                  <li><span>✅</span><span>来店チェックインで <strong style="color:#dc2626; font-size:16px;">初回 50P</strong>（1会員につき1回のみ）</span></li>
+                </ul>
+                <a href="#nasu-game-apply" onclick="selectNasuApplyType('referral')" style="margin-top:auto; display:block; text-align:center; padding:12px; border-radius:999px; background:#0284c7; color:#fff; font-weight:900; text-decoration:none; font-size:14.5px;">紹介店（無料）で申し込む ↓</a>
+              </div>
+            </article>
+
+            <!-- 設置店 -->
+            <article class="nasu-plan-box is-panel">
+              <div class="nasu-plan-head">
+                <h2>👑 設置店</h2>
+                <p style="margin: 0; font-size: 14px; font-weight: 900; color: #fef08a;">那須の集客をもっと強く！｜自店専用キャラクターでPR！</p>
+              </div>
+              <div class="nasu-plan-body">
+                <div class="nasu-panel-prices">
+                  <div class="nasu-panel-price-tile">
+                    <span>等身大パネル</span>
+                    <strong>60,000円</strong>
+                  </div>
+                  <div class="nasu-panel-price-tile">
+                    <span>SDパネル（50cm）</span>
+                    <strong>45,000円</strong>
+                  </div>
+                </div>
+                <div class="nasu-pr-monthly">
+                  <div style="font-size:13px; font-weight:900;">年間PR強化プラン <strong>月額22,000円</strong></div>
+                  <div style="font-size:11px; opacity:0.92;">（初期費用別・12ヶ月契約）</div>
+                </div>
+                <ul class="nasu-plan-list">
+                  <li><span>✅</span><span>来店チェックインは、<strong style="color:#be185d;">1日1回のみのポイント</strong> 会員は何回でもリピートできます！</span></li>
+                  <li><span>✅</span><span><strong style="color:#be185d;">年間48本</strong>の店舗PRキャラクター動画制作！</span></li>
+                  <li><span>✅</span><span>アクリルキーホルダー<strong style="color:#be185d;">100個</strong>（販売価格700円）</span></li>
+                  <li><span>✅</span><span>ご縁印和紙<strong style="color:#be185d;">100枚</strong>（販売価格500円・販売収益あり）</span></li>
+                  <li><span>✅</span><span>アプリ店舗ページ掲載：割引クーポン複数可</span></li>
+                </ul>
+                <a href="#nasu-game-apply" onclick="selectNasuApplyType('panel')" style="margin-top:auto; display:block; text-align:center; padding:12px; border-radius:999px; background:#db2777; color:#fff; font-weight:900; text-decoration:none; font-size:14.5px;">👑 設置店で申し込む ↓</a>
+              </div>
+            </article>
+          </div>
+
+          <!-- 締め切り＆行動喚起 -->
+          <div class="nasu-deadline-banner">
+            <div>
+              <strong style="display:block; font-size:clamp(18px, 2.6vw, 24px); color:#0f172a; line-height:1.35;">設置店と紹介店のどちらで登録しますか？</strong>
+              <span style="display:inline-block; margin-top:4px; padding:4px 14px; border-radius:999px; background:#db2777; color:#fff; font-size:13px; font-weight:900;">🌸 今すぐご参加ください！</span>
+            </div>
+            <div class="nasu-deadline-box">
+              <small>第一弾 締め切り</small>
+              <strong>2027年2月15日(月)まで</strong>
+            </div>
+          </div>
+
+          <!-- お申し込みフォーム（設置店・紹介店をチョイス、締め切り明記） -->
+          <div id="nasu-game-apply" class="nasu-apply-card">
+            <div style="text-align:center; margin-bottom:18px;">
+              <span style="display:inline-block; background:#fef2f2; color:#dc2626; border:1.5px solid #fca5a5; padding:4px 14px; border-radius:999px; font-size:12.5px; font-weight:900; margin-bottom:6px;">⏰ 第一弾 締め切り：2027年2月15日(月)まで</span>
+              <h2 style="margin:0; font-size:clamp(20px, 2.8vw, 28px); color:#0f172a; font-weight:900;">📝 全国ローカル周遊ゲーム【那須エリア編】お申し込み</h2>
+              <p style="margin:6px 0 0; font-size:13.5px; color:#475569;">ご希望の登録区分（設置店 または 紹介店）をお選びのうえ、必要事項をご入力ください。</p>
+            </div>
+
+            <form name="nasu-local-game-apply" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/thanks.html">
+              <input type="hidden" name="form-name" value="nasu-local-game-apply">
+              <p hidden><label>Bot check: <input name="bot-field"></label></p>
+
+              <p style="margin:0 0 8px; font-size:13.5px; font-weight:900; color:#0f172a;">1. 登録区分をお選びください（必須）</p>
+              <div class="nasu-choice-grid">
+                <label id="nasu-choice-panel-label" class="nasu-choice-label is-selected-panel">
+                  <input type="radio" name="store_plan_type" value="設置店（年間PR強化プラン）" checked onchange="syncNasuApplyChoice()">
+                  <div>
+                    <strong style="display:block; font-size:15.5px; color:#be185d;">👑 設置店で登録する</strong>
+                    <span style="font-size:12px; color:#475569; line-height:1.5; display:block; margin-top:2px;">等身大パネル60,000円 / SDパネル45,000円・月額22,000円（年間48本動画・アクキー100個・ご縁印100枚）</span>
+                  </div>
+                </label>
+                <label id="nasu-choice-referral-label" class="nasu-choice-label">
+                  <input type="radio" name="store_plan_type" value="紹介店（参加費 完全無料）" onchange="syncNasuApplyChoice()">
+                  <div>
+                    <strong style="display:block; font-size:15.5px; color:#0369a1;">🔵 紹介店で登録する（参加費 完全無料）</strong>
+                    <span style="font-size:12px; color:#475569; line-height:1.5; display:block; margin-top:2px;">ご縁マップ掲載・紹介動画最大3本・割引クーポン1種類・初回チェックイン50P</span>
+                  </div>
+                </label>
+              </div>
+
+              <div id="nasu-panel-size-wrap" style="margin-bottom:16px; padding:12px 14px; border-radius:12px; background:#fff5f8; border:1.5px solid #fbcfe8;">
+                <label style="display:block; font-size:13px; font-weight:800; color:#9d174d; margin-bottom:6px;">設置店ご希望パネルサイズ</label>
+                <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:13.5px; font-weight:700;">
+                  <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="panel_size" value="等身大パネル（60,000円）" checked> 等身大パネル（60,000円）</label>
+                  <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="panel_size" value="SDパネル50cm（45,000円）"> SDパネル 50cm（45,000円）</label>
+                  <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="panel_size" value="相談して決めたい"> 相談して決めたい</label>
+                </div>
+              </div>
+
+              <div class="nasu-apply-grid">
+                <div class="nasu-apply-field">
+                  <label for="nasu-store-name">店舗・企業名 <span style="color:#dc2626;">*</span></label>
+                  <input id="nasu-store-name" name="store_name" type="text" required placeholder="例：〇〇カフェ / 株式会社〇〇">
+                </div>
+                <div class="nasu-apply-field">
+                  <label for="nasu-contact-name">ご担当者様お名前 <span style="color:#dc2626;">*</span></label>
+                  <input id="nasu-contact-name" name="contact_name" type="text" required placeholder="例：那須 太郎">
+                </div>
+                <div class="nasu-apply-field">
+                  <label for="nasu-tel">お電話番号 <span style="color:#dc2626;">*</span></label>
+                  <input id="nasu-tel" name="tel" type="tel" required placeholder="例：0287-00-0000">
+                </div>
+                <div class="nasu-apply-field">
+                  <label for="nasu-email">メールアドレス <span style="color:#dc2626;">*</span></label>
+                  <input id="nasu-email" name="email" type="email" required placeholder="example@example.com">
+                </div>
+                <div class="nasu-apply-field">
+                  <label for="nasu-area">所在地（市町村） <span style="color:#dc2626;">*</span></label>
+                  <select id="nasu-area" name="municipality" required>
+                    <option value="">選択してください</option>
+                    <option value="那須塩原市">那須塩原市</option>
+                    <option value="那須町">那須町</option>
+                    <option value="大田原市">大田原市</option>
+                    <option value="那珂川町">那珂川町</option>
+                    <option value="矢板市">矢板市</option>
+                    <option value="塩谷町">塩谷町</option>
+                    <option value="その他（栃木県・他地域）">その他（栃木県・他地域）</option>
+                  </select>
+                </div>
+                <div class="nasu-apply-field">
+                  <label for="nasu-note">ご要望・ご質問（任意）</label>
+                  <input id="nasu-note" name="note" type="text" placeholder="営業時間・連絡希望時間帯など">
+                </div>
+              </div>
+
+              <div style="margin-top:18px; text-align:center;">
+                <button type="submit" style="width:100%; max-width:440px; padding:15px 24px; border:none; border-radius:999px; background:linear-gradient(135deg,#db2777,#b01b4c); color:#fff; font-size:16px; font-weight:900; cursor:pointer; box-shadow:0 8px 20px rgba(176,27,76,0.28);">
+                  📩 この内容で申し込む（第一弾 2027年2月15日締切）
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 既存LPとの明確な分離帯 -->
+      <div id="existing-lp-divider" class="nasu-existing-divider" role="region" aria-label="設置店詳細LPへの区切り">
+        <p>▼ 設置店情報を詳しく知りたい方は下記をご覧ください ▼</p>
+        <div style="font-size:13px; color:#cbd5e1;">ご縁ガールマスター「縁ゆい」のご案内・パネル制作の強み・導入事例・納期スケジュール</div>
+        <a href="#hero">設置店の詳細情報を見る ↓</a>
+      </div>
+
+      <script>
+        function syncNasuApplyChoice() {
+          const checked = document.querySelector('input[name="store_plan_type"]:checked');
+          const isPanel = !checked || checked.value.includes('設置店');
+          const pLbl = document.getElementById('nasu-choice-panel-label');
+          const rLbl = document.getElementById('nasu-choice-referral-label');
+          const sizeWrap = document.getElementById('nasu-panel-size-wrap');
+          if (pLbl) pLbl.classList.toggle('is-selected-panel', isPanel);
+          if (rLbl) rLbl.classList.toggle('is-selected-referral', !isPanel);
+          if (sizeWrap) sizeWrap.style.display = isPanel ? 'block' : 'none';
+        }
+        function selectNasuApplyType(type) {
+          const radios = document.querySelectorAll('input[name="store_plan_type"]');
+          radios.forEach((r) => {
+            if (type === 'referral' && r.value.includes('紹介店')) r.checked = true;
+            if (type === 'panel' && r.value.includes('設置店')) r.checked = true;
+          });
+          syncNasuApplyChoice();
+        }
+      </script>
+
       <section id="hero" class="hero" aria-labelledby="hero-title">
         <div class="petal petal-one" aria-hidden="true">✿</div><div class="petal petal-two" aria-hidden="true">✿</div>
         <div class="hero-copy">
