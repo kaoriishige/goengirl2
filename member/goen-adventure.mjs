@@ -632,6 +632,9 @@ function renderAdventureScreen() {
       </div>
     </div>
 
+    <!-- 地域別ご縁ガール一覧（那須エリア冒険マップの上部ヘッダー直下） -->
+    <div id="adv-prefecture-girls-root" class="panel" style="margin-bottom:12px;background:linear-gradient(155deg,#fff5f8 0%,#ffffff 55%,#f0f9ff 100%);border:2px solid #fbcfe8;"></div>
+
     <!-- マップの上：ポイント取得（チェックイン・支払い5%レシート）・ガチャ・割引券・キャラ図鑑 -->
     <div class="panel" style="padding:11px;margin-bottom:12px;border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
       <div style="font-size:12.5px;font-weight:900;color:#92400e;margin-bottom:8px;">🪙 ポイントを貯める・使う（マップの上からすぐ操作）</div>
@@ -718,9 +721,6 @@ function renderAdventureScreen() {
       <!-- D. スポット詳細パネル -->
       <div id="adv-spot-detail-root"></div>
     </div>
-
-    <!-- 地域別ご縁ガール一覧（那須エリア冒険マップの下） -->
-    <div id="adv-prefecture-girls-root" class="panel" style="margin-bottom:12px;background:linear-gradient(155deg,#fff5f8 0%,#ffffff 55%,#f0f9ff 100%);border:2px solid #fbcfe8;"></div>
 
     <!-- E. 今日のミッション -->
     <div class="panel" style="margin-bottom:12px;border:2px solid #fbcfe8;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
