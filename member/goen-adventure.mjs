@@ -490,57 +490,10 @@ function renderMapMarkers() {
 }
 
 async function mountAdventureMapCanvas() {
-  const container = document.getElementById("adv-map-canvas");
-  if (!container) return;
-  if (advMap) {
-    advMap.remove();
-    advMap = null;
-  }
-  try {
-    const maplibregl = await ensureMapLibreLoaded();
-    let fallbackApplied = false;
-    advMap = new maplibregl.Map({
-      container,
-      style: OPENFREEMAP_STYLE,
-      center: [140.02, 36.93],
-      zoom: 10.6,
-      pitch: 24,
-      attributionControl: true,
-    });
-    advMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    // 初期化直後に即座にピンを描画し、load完了時＆画面幅確定後にも再描画・リサイズする
-    renderMapMarkers();
-    advMap.on("load", () => {
-      advMap?.resize();
-      renderMapMarkers();
-    });
-    advMap.on("error", () => {
-      if (fallbackApplied || !advMap) return;
-      fallbackApplied = true;
-      try {
-        advMap.setStyle({
-          version: 8,
-          sources: {
-            gsi: {
-              type: "raster",
-              tiles: ["https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png"],
-              tileSize: 256,
-              attribution: "© 国土地理院",
-            },
-          },
-          layers: [{ id: "gsi-pale", type: "raster", source: "gsi" }],
-        });
-      } catch {}
-    });
-    setTimeout(() => {
-      advMap?.resize();
-    }, 260);
-  } catch {
-    container.innerHTML = `
-      <div style="padding:18px;text-align:center;color:#475569;font-size:13px;">
-        地図を読み込めませんでした。下のおすすめスポット一覧から店舗を選択できます。
-      </div>
-    `;
+  // フォルダ「ご縁ガール」の正式マップ（../goen-map/）を iframe で直接表示するため追加のMapLibre初期化は不要
+  const frame = document.getElementById("adv-goen-map-frame");
+  if (frame && !frame.getAttribute("src")) {
+    frame.setAttribute("src", "../goen-map/?v=20261229_6towns_v1");
   }
 }
 
@@ -684,39 +637,20 @@ function renderAdventureScreen() {
       </div>
     </div>
 
-    <!-- C. 那須エリア冒険マップ -->
-    <div class="panel" style="padding:12px;margin-bottom:12px;border:2px solid #bae6fd;background:#ffffff;">
+    <!-- C. 那須エリア冒険マップ（フォルダ「ご縁ガール」の正式GO!!縁マップを使用） -->
+    <div class="panel" style="padding:10px;margin-bottom:12px;border:2px solid #bae6fd;background:#ffffff;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <div>
-          <strong style="font-size:14.5px;color:#0f172a;">🗺️ 那須エリア冒険マップ（登録スポット ${esc(allSpots.length)}件）</strong>
-          <div style="font-size:11px;color:#7e22ce;font-weight:800;">✨ 開催中：${esc(seasonalEvent.title)}</div>
+          <strong style="font-size:14.5px;color:#0f172a;">🗺️ 那須エリア冒険マップ（GO!!縁マップ）</strong>
+          <div style="font-size:11px;color:#7e22ce;font-weight:800;">✨ 開催中：${esc(seasonalEvent.title)}｜絵本3D・ジオラマ・アニメ2D対応</div>
         </div>
-        <button type="button" id="adv-locate-btn" style="padding:6px 11px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">📍 現在地を取得</button>
+        <a href="#map" style="padding:6px 11px;border-radius:999px;background:#0284c7;color:#fff;font-size:11.5px;font-weight:900;text-decoration:none;">⛶ 全画面で開く</a>
       </div>
 
-      <!-- カテゴリーフィルター -->
-      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;">
-        ${CATEGORY_FILTERS.map(
-          (cat) => `
-          <button type="button" data-adv-cat="${cat.id}" style="white-space:nowrap;padding:6px 11px;border-radius:999px;border:1.5px solid ${
-            activeCategory === cat.id ? "#db2777" : "#cbd5e1"
-          };background:${activeCategory === cat.id ? "#db2777" : "#ffffff"};color:${
-            activeCategory === cat.id ? "#ffffff" : "#334155"
-          };font-size:11.5px;font-weight:900;cursor:pointer;">${cat.icon} ${cat.label}</button>`
-        ).join("")}
+      <!-- フォルダ「ご縁ガール」の正式マップ（../goen-map/）を埋め込み -->
+      <div id="adv-map-canvas" style="width:100%;height:560px;border-radius:14px;overflow:hidden;border:1.5px solid #cbd5e1;background:#fff6e7;">
+        <iframe id="adv-goen-map-frame" src="../goen-map/?v=20261229_6towns_v1" title="GO!!縁マップ 街歩きマップ" allow="geolocation 'self'; camera 'self'" referrerpolicy="no-referrer" style="width:100%;height:100%;border:0;display:block;"></iframe>
       </div>
-
-      <!-- 状態凡例 -->
-      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:10.5px;font-weight:800;margin-bottom:8px;color:#475569;">
-        <span>📍 未訪問</span>
-        <span style="color:#15803d;">✅ 訪問済み</span>
-        <span style="color:#be185d;">🔥 ミッション開催中</span>
-        <span style="color:#7e22ce;">✨ 期間限定イベント</span>
-      </div>
-
-      <!-- 実地図キャンバス -->
-      <div id="adv-map-canvas" style="width:100%;height:340px;border-radius:14px;overflow:hidden;border:1.5px solid #cbd5e1;background:#e0f2fe;"></div>
-      <p id="adv-gps-msg" style="margin:6px 0 0;font-size:11.5px;color:#475569;" role="status"></p>
 
       <!-- D. スポット詳細パネル -->
       <div id="adv-spot-detail-root"></div>
