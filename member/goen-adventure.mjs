@@ -222,11 +222,12 @@ async function fetchAdventureData() {
     rawStores = Array.isArray(d.stores) ? d.stores : [];
   }
 
-  // 那須エリアの実在登録スポットを抽出（重複ID除去・架空店舗は一切作らない）
+  // 那須エリアの実在登録スポットを抽出（重複ID除去・移動店舗C005/C006は場所情報から除外・架空店舗は一切作らない）
   const seen = new Set();
   const nasuSpots = [];
   for (const s of rawStores) {
     if (!s || !s.storeId || seen.has(s.storeId)) continue;
+    if (s.isMobileStore === true || s.storeId === "C005" || s.storeId === "C006" || /那須らいず|那須ライズ|那須山千春/.test(String(s.name || ""))) continue;
     if (!isNasuAreaStore(s)) continue;
     if (!Number.isFinite(Number(s.latitude)) || !Number.isFinite(Number(s.longitude))) continue;
     seen.add(s.storeId);

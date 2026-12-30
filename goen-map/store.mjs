@@ -433,7 +433,7 @@ async function start() {
     const descText = String(appStoreData.description || store.description || "").trim();
     heroCopy.append(
       el("h1", store.name),
-      el("p", [mobile ? "移動店舗" : "", store.category, appInfo.address || store.address].filter(Boolean).join(" ・ "), { class: "place-meta" }),
+      el("p", [mobile ? "移動店舗" : "", store.category, mobile ? "" : (appInfo.address || store.address)].filter(Boolean).join(" ・ "), { class: "place-meta" }),
     );
     if (descText && !descText.includes("【AI自動抽出モード】")) {
       heroCopy.append(
@@ -448,7 +448,7 @@ async function start() {
 
     const actions = el("nav", undefined, { class: "place-actions", "aria-label": "店舗の操作" });
     const resolvedWebsite = appLinks.officialUrl || store.websiteUrl;
-    const resolvedGoogleMaps = appLinks.googleMapUrl || store.googleMapsUrl;
+    const resolvedGoogleMaps = mobile ? "" : (appLinks.googleMapUrl || store.googleMapsUrl);
     for (const [label, href] of [
       ["地図に戻る", "./"], ["チェックイン", "#checkin"], ["動画", "#store-videos"],
       ["公式サイト", resolvedWebsite],
@@ -641,9 +641,9 @@ async function start() {
     addRow("名称", store.name);
     if (appInfo.kana) addRow("フリガナ", appInfo.kana);
     if (store.category) addRow("ジャンル", store.category);
-    if (mobile) addRow("営業形態", "移動店舗（地図非掲載）");
-    if (finalAddress) addRow("住所", finalAddress);
-    if (finalAccess) addRow("アクセス", finalAccess);
+    if (mobile) addRow("営業形態", "移動店舗（場所非公開・イベント出店）");
+    if (!mobile && finalAddress) addRow("住所", finalAddress);
+    if (!mobile && finalAccess) addRow("アクセス", finalAccess);
     if (finalPhone) {
       const telClean = finalPhone.replace(/[^0-9+]/g, "");
       if (telClean) {
@@ -657,7 +657,7 @@ async function start() {
     if (appInfo.smoking) addRow("禁煙・喫煙", appInfo.smoking);
     if (appInfo.creditCards) addRow("クレジットカード", appInfo.creditCards);
     if (appInfo.eMoney) addRow("電子マネー・その他", appInfo.eMoney);
-    if (finalParking) addRow("駐車場", finalParking);
+    if (!mobile && finalParking) addRow("駐車場", finalParking);
     if (resolvedWebsite) {
       addRow("ホームページ", el("a", resolvedWebsite, { href: resolvedWebsite, target: "_blank", rel: "noopener noreferrer", style: "color:#15803d;font-weight:800;" }));
     }

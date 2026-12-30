@@ -165,7 +165,7 @@ function preview(store) {
     box.append(image(store.mainImageUrl, store.name + "の写真"));
   box.append(
     el("p", store.description.slice(0, 110)),
-    el("small", [store.category, mobile ? "移動店舗（地図非掲載）" : "", store.address].filter(Boolean).join(" ｜ ")),
+    el("small", [store.category, mobile ? "移動店舗（場所非公開・イベント出店）" : "", mobile ? "" : store.address].filter(Boolean).join(" ｜ ")),
     el("p", pointsLabel(store)),
   );
   box.append(
@@ -315,7 +315,7 @@ function filter() {
       for (const store of groupStores) {
         const mobile = isMobileStore(store);
         const button = el("button", store.name + (mobile ? "（移動店舗）" : ""), { type: "button", class: cls });
-        button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + (mobile ? " ｜ 移動店舗" : "") + " ｜ " + store.address));
+        button.append(el("small", (store.storeType === "panel" ? "設置店" : "紹介店") + (mobile ? " ｜ 移動店舗（場所非公開）" : " ｜ " + store.address)));
         button.addEventListener("click", () => {
           following = false;
           setGpsState("タップして現在地へ");
@@ -487,8 +487,7 @@ async function start() {
       C001: { latitude: 36.933241, longitude: 140.017736 }, // 那須ミッドシティホテル（方京1-1-10）
       C003: { latitude: 36.989226, longitude: 140.067087 }, // 高野山真言宗 高福寺（高久甲578）
       C004: { latitude: 36.791778, longitude: 140.123500 }, // 光丸山法輪寺（佐良土1401）
-      C005: { latitude: 36.962993, longitude: 140.027571 }, // 那須らいず（上厚崎561-6）
-      C006: { latitude: 37.028792, longitude: 139.984547 }, // 那須山千春運営事務局（西岩崎233-704）
+      // 移動店舗（C005 那須らいず・C006 那須山千春運営事務局）は固定住所・座標を掲載しない
       C007: { latitude: 36.932818, longitude: 140.010882 }, // のんのん屋（島方534-3）
       "SPOT_0b8d6ec4-26e6-4609-8332-3affb1608576": { latitude: 36.337628, longitude: 139.454637 }, // ウチダメガネ 足利補聴器センター（家富町3-6）
       "SPOT_30ed6f9a-6f89-4687-a821-c653b432356b": { latitude: 36.810147, longitude: 139.929755 }, // Cafe Cat's-I（扇町2-2-1）

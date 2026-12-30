@@ -1055,7 +1055,9 @@ function renderGameView(g) {
               </div>
               <div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;">
-                  <span style="font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;">📍 ${esc(c.municipality)}</span>
+                  <span style="font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;">${
+                    c.isMobileStore || c.storeId === "C005" || c.storeId === "C006" ? "🚐 移動店舗" : `📍 ${esc(c.municipality)}`
+                  }</span>
                   <span style="font-size:10px;font-weight:800;background:#fce7f3;color:#be185d;padding:2px 7px;border-radius:999px;">設置店</span>
                 </div>
                 <strong style="display:block;font-size:14.5px;color:#0f172a;">${esc(c.storeName)}</strong>
@@ -1454,7 +1456,7 @@ function renderGameView(g) {
                 <input id="supporter-tip-title" type="text" maxlength="40" required placeholder="おすすめタイトル（例：朝いちご＆温泉めぐりルート）" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;box-sizing:border-box;">
                 <select id="supporter-tip-store" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;box-sizing:border-box;">
                   <option value="">那須エリア全域のおすすめ</option>
-                  ${dex.map((c) => `<option value="${esc(c.storeId)}">${esc(c.storeName)}</option>`).join("")}
+                  ${dex.filter((c) => !c.isMobileStore && c.storeId !== "C005" && c.storeId !== "C006").map((c) => `<option value="${esc(c.storeId)}">${esc(c.storeName)}</option>`).join("")}
                 </select>
                 <textarea id="supporter-tip-note" rows="2" maxlength="220" required placeholder="遠方から来る冒険者へのアドバイスやお店の魅力を書こう！" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;box-sizing:border-box;"></textarea>
                 <button type="submit" style="padding:9px;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">🤝 おすすめルートを投稿する（1日3件まで）</button>

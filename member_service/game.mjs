@@ -232,8 +232,9 @@ export const REGISTERED_PANEL_STORES = [
   {
     storeId: "C005",
     storeName: "那須らいず",
+    isMobileStore: true,
     prefecture: "栃木県",
-    municipality: "那須塩原市",
+    municipality: "移動店舗",
     characterName: "狩野みるく",
     image: "/.netlify/functions/store-wallpaper?type=character&storeId=C005",
     fallbackImage: "../assets/karino-milk-midcity.png",
@@ -242,8 +243,9 @@ export const REGISTERED_PANEL_STORES = [
   {
     storeId: "C006",
     storeName: "那須山千春運営事務局",
+    isMobileStore: true,
     prefecture: "栃木県",
-    municipality: "那須塩原市",
+    municipality: "移動店舗",
     characterName: "狩野みるく",
     image: "/.netlify/functions/store-wallpaper?type=character&storeId=C006",
     fallbackImage: "../assets/karino-milk-midcity.png",
