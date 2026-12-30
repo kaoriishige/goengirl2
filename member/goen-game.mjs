@@ -1321,7 +1321,7 @@ function renderGameView(g) {
           <span style="font-size:11px;font-weight:900;background:#4f46e5;color:#fff;padding:3px 9px;border-radius:999px;">踏破 ${esc(mystery.solvedCount)} / ${esc(mystery.totalChapters)}章</span>
         </div>
         <p style="margin:0 0 10px;font-size:12px;color:#475569;line-height:1.6;">
-          那須の協力店舗を実際に訪問して手がかりを集め、第1章から最終章まで解き明かそう！<br>
+          那須の設置店・紹介店を実際に訪問して手がかりを集め、第1章から最終章まで解き明かそう！<br>
           ※実店舗への訪問が攻略条件です（オンラインのみでクリアはできません）。
         </p>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:12px;">
@@ -1365,7 +1365,7 @@ function renderGameView(g) {
                       <input type="text" name="answer" required placeholder="謎の答えを入力..." style="flex:1;min-width:150px;padding:8px 10px;border-radius:10px;border:1.5px solid #818cf8;font-size:13px;">
                       <button type="submit" style="padding:8px 14px;border:none;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">謎を解く！</button>
                     </form>`
-                  : `<div style="font-size:11.5px;font-weight:800;color:#64748b;">🔒 まずは協力店舗を訪問してチェックイン（あと${Math.max(0, ch.requiredVisits - ch.currentVisits)}店舗）＆前の章をクリアしよう！</div>`
+                  : `<div style="font-size:11.5px;font-weight:800;color:#64748b;">🔒 まずは設置店・紹介店を訪問してチェックイン（あと${Math.max(0, ch.requiredVisits - ch.currentVisits)}店舗）＆前の章をクリアしよう！</div>`
               }
             </div>`
             )
@@ -1522,7 +1522,7 @@ function renderGameView(g) {
     const catDefs = [
       { id: "adventure", label: "🧭 冒険攻略", desc: "謎解き達成数・ミッション・訪問数" },
       { id: "collection", label: "🎴 キャラ収集", desc: "獲得カード数・収集達成率" },
-      { id: "contribution", label: "🤝 地域貢献", desc: "協力店舗訪問・地元サポーター投稿" },
+      { id: "contribution", label: "🤝 地域貢献", desc: "設置店・紹介店への訪問・地元サポーター投稿" },
       { id: "national", label: "💎 全国協力", desc: "全国10万人共通ミッション貢献度" },
     ];
     const activeDef = catDefs.find((c) => c.id === activeRankingCategory) || catDefs[0];

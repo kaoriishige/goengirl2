@@ -389,7 +389,7 @@ export const STORY_CHAPTERS = [
     requiredPanelVisits: 0,
     requiredReferralVisits: 0,
     requiredPrevChapter: null,
-    question: "最初の協力店舗を訪問して手に入れた『那須ご縁ハント』の合言葉は？（ヒント：解放された手がかりの【】内の言葉、または「ご縁」）",
+    question: "最初の設置店または紹介店を訪問して手に入れた『那須ご縁ハント』の合言葉は？（ヒント：解放された手がかりの【】内の言葉、または「ご縁」）",
     hint: "設置店または紹介店を1店舗訪問し、解放された手がかりの【】内の言葉か「ご縁」を入力しよう。",
     acceptedAnswers: ["はじまり", "ハジマリ", "みのり", "ミノリ", "いのり", "イノリ", "ひかり", "ヒカリ", "つなぐ", "ツナグ", "ものがたり", "かおり", "ぬくもり", "であい", "みなも", "まちなか", "やすらぎ", "あじわい", "ご縁", "ごえん"],
     rewardGamePoints: 150,
@@ -472,7 +472,7 @@ export const SNS_CAMPAIGN_TEMPLATES = [
     id: "sns_phase_2",
     phase: "告知 第2弾",
     headline: "「那須のあちこちに、謎が隠されている。」",
-    text: "那須のあちこちに、謎が隠されている。協力店舗を巡って手がかりを集め、那須全域の謎を解き明かそう！ #那須ご縁ハント #縁musubi",
+    text: "那須のあちこちに、謎が隠されている。設置店・紹介店を巡って手がかりを集め、那須全域の謎を解き明かそう！ #那須ご縁ハント #縁musubi",
   },
   {
     id: "sns_phase_3",
@@ -1895,7 +1895,7 @@ export async function solveMysteryChapter(repo, uid, input = {}, now = Date.now(
       const detailMsg =
         reqPanel > 0 && reqRef > 0
           ? `${chapter.chapterLabel}の謎に挑戦するには、設置店${reqPanel}店舗以上（現在${panelCount}店舗）と紹介店${reqRef}店舗以上（現在${referralCount}店舗）の両方を訪問する必要があります。`
-          : `${chapter.chapterLabel}の謎に挑戦するには、那須エリアの協力店舗を実際に${chapter.requiredVisits}店舗以上訪問する必要があります（現在 ${totalCount}店舗）。`;
+          : `${chapter.chapterLabel}の謎に挑戦するには、那須エリアの設置店・紹介店を実際に${chapter.requiredVisits}店舗以上訪問する必要があります（現在 ${totalCount}店舗）。`;
       fail(detailMsg, 400, "visit_required");
     }
 
