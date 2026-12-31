@@ -6,6 +6,7 @@ import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
 import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,recordReferralVisit,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,solveSeasonalExtraMystery,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
 import {getAdventureState,solveAdventureMystery,unlockAdventureHint,contributeRegionalSlot,bindPersonReferralCode,issueMyInviteCode,triggerPersonReferralOnFirstVisit,getStoreRelayRecommendations,completeStoreRelay} from "./adventure.mjs";
 import {getRankings,syncMemberRankings} from "./rankings.mjs";
+import {isPrizeMasterEnabled,listPublicPrizes,listMemberPrizeTickets,redeemPrizeTicketWithStaff} from "./prizes.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
@@ -16,6 +17,10 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(path==="/config"&&method==="GET")return json(config());
    if(path==="/game/public"&&method==="GET"){
     return json(await getPublicGameOverview(repo,clock()));
+   }
+   if(path==="/game/prizes"&&method==="GET"){
+    if(!isPrizeMasterEnabled(env))return json({enabled:false,prizes:[]});
+    return json({enabled:true,prizes:await listPublicPrizes(repo,{now:clock()})});
    }
    if(path==="/game/rankings"&&method==="GET"){
     let optUid=null;
@@ -202,7 +207,16 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(path==="/game/mission/claim"&&method==="POST")return json(await claimMission(repo,uid,input,now));
    if(path==="/game/voucher/exchange"&&method==="POST")return json(await exchangeVoucher(repo,uid,input,now));
    if(path==="/game/voucher/redeem"&&method==="POST")return json(await redeemVoucher(repo,uid,input,now));
-   if(path==="/game/gacha"&&method==="POST")return json(await spinGacha(repo,uid,now,{externalGamePoints:Number(input.externalGamePoints ?? input.externalPoints)||0}));
+   if(path==="/game/gacha"&&method==="POST")return json(await spinGacha(repo,uid,now,{externalGamePoints:Number(input.externalGamePoints ?? input.externalPoints)||0,env,requestId:input.requestId||""}));
+   if(path==="/game/prizes/tickets"&&method==="GET"){
+    if(!isPrizeMasterEnabled(env))return json({enabled:false,tickets:[]});
+    return json({enabled:true,tickets:await listMemberPrizeTickets(repo,uid,{now})});
+   }
+   if(path.startsWith("/game/prizes/tickets/")&&path.endsWith("/redeem")&&method==="POST"){
+    if(!isPrizeMasterEnabled(env))fail("新景品マスター機能は現在無効です。",404,"prize_master_disabled");
+    const ticketId=path.slice("/game/prizes/tickets/".length,-"/redeem".length);
+    return json({ticket:await redeemPrizeTicketWithStaff(repo,uid,ticketId,input,{env,now})});
+   }
    if(path==="/game/mystery/solve"&&method==="POST")return json(await solveMysteryChapter(repo,uid,input,now));
    if(path==="/game/mystery/solve-extra"&&method==="POST")return json(await solveSeasonalExtraMystery(repo,uid,input,now));
    if(path==="/game/supporter-tip"&&method==="POST")return json(await postSupporterTip(repo,uid,input,now));

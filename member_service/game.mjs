@@ -2267,14 +2267,159 @@ function drawGachaEntry(rollFn = (max) => randomInt(0, max)) {
 
 /**
  * ゲームポイント専用：協賛品ガチャ（購入ポイントは使用不可・全会員種別で同一確率）
+ * - ENABLE_PRIZE_MASTER=false（初期値）：現行 GACHA_TABLE で従来通り動作（既存履歴・台帳・確率無変更）
+ * - ENABLE_PRIZE_MASTER=true：新景品マスター（S4%/A12%/B28%/C56%・C賞50P還元なし・在庫切れ時自動振替なし）を使用
  */
-export async function spinGacha(repo, uid, now = Date.now(), { externalGamePoints = 0, rollFn } = {}) {
+export async function spinGacha(
+  repo,
+  uid,
+  now = Date.now(),
+  { externalGamePoints = 0, rollFn, env = {}, requestId = "" } = {}
+) {
   const season = getCurrentSeason(now, "nasu");
-  let result = null;
+  const cleanReqId = typeof requestId === "string" && requestId.trim() ? requestId.trim().slice(0, 80) : "";
 
+  // 冪等チェック（同一 requestId の再送時は二重消費・二重抽選を行わず初回結果を返却）
+  if (cleanReqId) {
+    const curState = await repo.get(userKey(uid));
+    const cachedHit = (curState?.game?.processedGachaRequests || []).find((r) => r.requestId === cleanReqId);
+    if (cachedHit) {
+      return {
+        result: cachedHit.result,
+        ticket: cachedHit.ticket || null,
+        idempotentReplay: true,
+        game: publicGameState(curState, now),
+      };
+    }
+  }
+
+  // 新景品マスターモード（機能フラグ ENABLE_PRIZE_MASTER=true のときのみ有効）
+  if (String(env?.ENABLE_PRIZE_MASTER || "").trim().toLowerCase() === "true") {
+    const { drawNewPrizeRank, reservePrizeForRank, releaseReservedPrize, issuePrizeTicket } = await import("./prizes.mjs");
+
+    // 事前残高チェック（残高不足時は在庫に触れない）
+    const preState = (await repo.get(userKey(uid))) || {};
+    const preGame = preState.game || {};
+    const preBalance =
+      Math.max(0, Number(externalGamePoints) || 0) +
+      (Number(preGame.gamePointsEarned) || 0) -
+      (Number(preGame.gamePointsSpent) || 0);
+    if (preBalance < GACHA_COST_GAME_POINTS) {
+      fail(
+        `ガチャにはゲームポイント ${GACHA_COST_GAME_POINTS}P が必要です（現在のゲームポイント：${preBalance}P）。※購入ポイントはガチャに使用できません。`,
+        400,
+        "insufficient_game_points"
+      );
+    }
+
+    // 1. 新景品区分（S4/A12/B28/C56・全会員プラン同一確率）でランク決定
+    const rankObj = drawNewPrizeRank(rollFn);
+    // 2. サーバー側で原子的在庫確保（在庫切れ時は自動振替せず 409 prize_out_of_stock・ポイント未消費）
+    const reservedPrize = await reservePrizeForRank(repo, rankObj.rank, { now });
+
+    let result = null;
+    let ticket = null;
+    let updated = null;
+    const claimCode = `GCH-${createHash("sha256")
+      .update(`${uid}:${now}:${randomUUID()}`)
+      .digest("hex")
+      .slice(0, 8)
+      .toUpperCase()}`;
+
+    try {
+      // 3. 当選チケット発行
+      ticket = await issuePrizeTicket(repo, {
+        uid,
+        memberId: preState.memberId || "",
+        prize: reservedPrize,
+        claimCode,
+        now,
+      });
+
+      // 4. 会員ドキュメントへ原子的記録（200ゲームP消費・C賞50P還元なし・旧履歴は書き換えない）
+      updated = await repo.atomic(userKey(uid), (state) => {
+        const g = ensureGame(state);
+        const rec = ensureSeasonRecord(g, season.seasonId);
+        if (!Array.isArray(g.processedGachaRequests)) g.processedGachaRequests = [];
+        if (cleanReqId) {
+          const dup = g.processedGachaRequests.find((r) => r.requestId === cleanReqId);
+          if (dup) {
+            result = dup.result;
+            ticket = dup.ticket || ticket;
+            return state;
+          }
+        }
+        const gameBalance =
+          Math.max(0, Number(externalGamePoints) || 0) +
+          (Number(g.gamePointsEarned) || 0) -
+          (Number(g.gamePointsSpent) || 0);
+        if (gameBalance < GACHA_COST_GAME_POINTS) {
+          fail(
+            `ガチャにはゲームポイント ${GACHA_COST_GAME_POINTS}P が必要です（現在のゲームポイント：${gameBalance}P）。`,
+            400,
+            "insufficient_game_points"
+          );
+        }
+
+        g.gamePointsSpent += GACHA_COST_GAME_POINTS;
+        rec.gachaCount = (Number(rec.gachaCount) || 0) + 1;
+        result = {
+          id: randomUUID(),
+          type: "gacha_v2",
+          seasonId: season.seasonId,
+          tier: reservedPrize.rankLabel,
+          rank: reservedPrize.rank,
+          prizeId: reservedPrize.prizeId,
+          ticketId: ticket.ticketId,
+          prizeType: reservedPrize.prizeType,
+          sponsorName: reservedPrize.provider.storeName,
+          label: reservedPrize.prizeName,
+          costGamePoints: GACHA_COST_GAME_POINTS,
+          refundGamePoints: 0, // C賞50ゲームP還元は実装しない
+          claimCode,
+          createdAt: now,
+        };
+        g.gachaHistory = [result, ...(g.gachaHistory || [])].slice(0, 50);
+        if (!Array.isArray(g.prizeTicketIds)) g.prizeTicketIds = [];
+        g.prizeTicketIds = [ticket.ticketId, ...g.prizeTicketIds].slice(0, 100);
+        if (cleanReqId) {
+          g.processedGachaRequests = [{ requestId: cleanReqId, result, ticket, at: now }, ...g.processedGachaRequests].slice(0, 30);
+        }
+        appendLedger(g, {
+          bucket: "game",
+          kind: "spend",
+          points: GACHA_COST_GAME_POINTS,
+          reason: `ガチャ参加（結果：${reservedPrize.rankLabel} ${reservedPrize.prizeName}）`,
+          refId: result.id,
+          now,
+        });
+        return state;
+      });
+    } catch (err) {
+      // 補償ロールバック：会員ポイント消費失敗時は確保済み在庫を戻す
+      await releaseReservedPrize(repo, reservedPrize.prizeId, { now }).catch(() => {});
+      throw err;
+    }
+
+    return {
+      result,
+      ticket,
+      game: publicGameState(updated, now),
+    };
+  }
+
+  let result = null;
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
     const rec = ensureSeasonRecord(g, season.seasonId);
+    if (!Array.isArray(g.processedGachaRequests)) g.processedGachaRequests = [];
+    if (cleanReqId) {
+      const dup = g.processedGachaRequests.find((r) => r.requestId === cleanReqId);
+      if (dup) {
+        result = dup.result;
+        return state;
+      }
+    }
     const gameBalance =
       Math.max(0, Number(externalGamePoints) || 0) + (Number(g.gamePointsEarned) || 0) - (Number(g.gamePointsSpent) || 0);
     if (gameBalance < GACHA_COST_GAME_POINTS) {
@@ -2309,6 +2454,9 @@ export async function spinGacha(repo, uid, now = Date.now(), { externalGamePoint
       createdAt: now,
     };
     g.gachaHistory = [result, ...(g.gachaHistory || [])].slice(0, 50);
+    if (cleanReqId) {
+      g.processedGachaRequests = [{ requestId: cleanReqId, result, at: now }, ...g.processedGachaRequests].slice(0, 30);
+    }
     appendLedger(g, {
       bucket: "game",
       kind: "spend",
