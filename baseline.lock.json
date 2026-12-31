@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:42:46.767Z",
-  "note": "Scoped lock update: member",
+  "updatedAt": "2026-12-31T03:55:24.749Z",
+  "note": "Scoped lock update: docs",
   "protectedDirs": [
     "spot",
     "lp",
@@ -22,7 +22,7 @@
     "index.html",
     "netlify.toml"
   ],
-  "fileCount": 305,
+  "fileCount": 306,
   "files": {
     "admin/admin-session.js": "ac97c80f1674c65fdf96c15d3f4a992f6725a46e30b64aca168904326ff36527",
     "admin/admin.backup.js": "5463b5228c2768e96b7f79363cf5ea72a9ff70f78fadbd1781b1a132b5ad4000",
@@ -165,6 +165,7 @@
     "docs/firebase_migration_and_architecture_plan.md": "270030e86db300b52c216db0ef2d5f2c99b17e1257272591363e6cbcb7baa782",
     "docs/goen-network-flow-a4-landscape.svg": "7e9fb19160c9332f0c0584fde8e23cbba8b7fe52ddb4d019715a18c95c80a524",
     "docs/nationwide_scale_architecture_and_capacity_plan.md": "7c88ebbbf1539dfda6b7d9aecb1beefd2ca213c4cc279af58cd4676e3b47f949",
+    "docs/phase2_4_ai_puzzle_gacha_design.md": "6d2d65471523a4f4943e441c4aebeb23f9bea86ffed16f235052a4fdea3a740a",
     "docs/proposal-sheet.html": "48d322e589555ac10bccd7b98e71c0fc31097d528bfa00aa4fba35a45fea2ff5",
     "docs/spot_media_persistence.md": "9729c43dc0d083d096c0e560a6dfe18d152b717a884ba66765db462f16aaea52",
     "docs/staging_environment_and_cloud_run_guide.md": "bbfa43b765b0c9dd39156f5376133586f0308e1f8b32c832c6aa4e14fff914d8",
