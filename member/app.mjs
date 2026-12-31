@@ -683,7 +683,7 @@ function renderPlans(){
  const features={
   free:[
    "GO!!縁マップ・那須エリア冒険ゲーム（設置店＋紹介店）",
-   "キャラクターカード・発見カード・ご縁スタンプラリー",
+   "キャラクターカード・紹介店訪問履歴・ご縁スタンプラリー",
    "ご縁ひろば（投稿・3種感謝ボタン・月間/年間ランキングすべて無料）",
    "ご縁フォトの基本撮影・保存・SNS共有（設置店オリジナルキャラ）",
    `ご縁トーク：1日${plans.free.talkDaily}回まで（基本相づちボイス＋AI会話）`,
@@ -2277,7 +2277,7 @@ async function loadHirobaRanking() {
     }
     <div style="margin-top:12px;padding:9px 11px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:11px;color:#475569;line-height:1.55;">
      🎁 <strong>上位者特典について（検討中）</strong><br>
-     月間・年間ランキングの上位者には、今後「限定デジタル称号」「限定カード」「協賛店舗の特典」「年間表彰」などの記念特典をご用意する予定です。
+     月間・年間ランキングの上位者には、今後「限定デジタル称号」「限定カード」「参加登録店舗（設置店・紹介店）の特典」「年間表彰」などの記念特典をご用意する予定です。
     </div>
    </div>
   `;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MemoryRepository } from "../member_service/store.mjs";
+import { MemoryRepository, userKey } from "../member_service/store.mjs";
 import { createMemberApi } from "../member_service/api.mjs";
 import { getCurrentSeason, spinGacha, voidLedgerEntry } from "../member_service/game.mjs";
 
@@ -230,7 +230,7 @@ test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部
   assert.equal(ch2Blocked.status, 400);
   assert.equal(ch2Blocked.data.code, "visit_required");
 
-  // 4-3. 紹介店（Cafe Salon Kiranasu）を初回訪問 → 50P＋発見カード＆手がかり獲得 → 2回目付与なし（409）
+  // 4-3. 紹介店（Cafe Salon Kiranasu）を初回訪問 → 50P＋訪問履歴＆手がかり獲得 → 2回目付与なし（409）
   const refVisit = await call(api, "/game/referral-visit", {
     method: "POST",
     token: "alice",
@@ -238,7 +238,8 @@ test("店舗訪問必須の謎解き（第1章〜）・手がかり解放・4部
   });
   assert.equal(refVisit.status, 200);
   assert.equal(refVisit.data.awardedPoints, 50);
-  assert.equal(refVisit.data.discoveryCard.storeName, "Cafe Salon Kiranasu");
+  assert.equal(refVisit.data.visitHistoryEntry.storeName, "Cafe Salon Kiranasu");
+  assert.equal(refVisit.data.game.referralVisitedCount, 1);
   assert.equal(refVisit.data.game.discoveryCollectedCount, 1);
 
   const refDup = await call(api, "/game/referral-visit", {
@@ -373,4 +374,132 @@ test("常連ランク(5回ブロンズ/10回シルバー/30回ゴールド)・�
     body: { extraId: "extra_spring", answer: "桜" },
   });
   assert.equal(exDup.status, 409);
+});
+
+test("Phase 1：複数地域の地元・旅行モード設定・切替時の会員ID/ポイント共通維持・既存単一mode後方互換が動作する", async () => {
+  const repo = new MemoryRepository();
+  const api = createMemberApi({
+    repo,
+    env: {},
+    clock: () => NOW_SPRING,
+    authenticate: async () => ({ sub: "multi_u", email_verified: true, email: "multi@example.test" }),
+  });
+
+  // 1. 会員プロフィール作成して会員IDを取得
+  const me0 = await call(api, "/me");
+  assert.equal(me0.status, 200);
+  const memberId = me0.data.memberId;
+  assert.ok(memberId);
+
+  // 2. 那須塩原市＝地元（居住地）、宇都宮市＝地元（勤務先）、日光市＝旅行（宿泊）を独立登録
+  const r1 = await call(api, "/game/mode", {
+    method: "POST",
+    body: { regionId: "nasushiobara", mode: "local", reason: "居住地" },
+  });
+  assert.equal(r1.status, 200);
+  const r2 = await call(api, "/game/mode", {
+    method: "POST",
+    body: { regionId: "utsunomiya", mode: "local", reason: "勤務先・通学先" },
+  });
+  assert.equal(r2.status, 200);
+  const r3 = await call(api, "/game/mode", {
+    method: "POST",
+    body: {
+      regionId: "nikko",
+      mode: "travel",
+      reason: "観光・旅行",
+      checkInDate: "2027-05-01",
+      checkOutDate: "2027-05-03",
+      hotelName: "日光ホテルテスト",
+    },
+  });
+  assert.equal(r3.status, 200);
+  assert.equal(r3.data.localRegionsCount, 2);
+  assert.equal(r3.data.travelRegionsCount, 1);
+  assert.equal(r3.data.regionSettings.nasushiobara.mode, "local");
+  assert.equal(r3.data.regionSettings.utsunomiya.mode, "local");
+  assert.equal(r3.data.regionSettings.nikko.mode, "travel");
+  assert.equal(r3.data.regionSettings.nikko.travelStay.hotelName, "日光ホテルテスト");
+
+  // 3. 日光市がアクティブ(旅行・期間外)でも、那須塩原市は地元モードなので那須塩原の設置店C001にチェックイン可能＆300P獲得
+  const checkinNasu = await call(api, "/game/panel-encounter", {
+    method: "POST",
+    body: { storeId: "C001" },
+  });
+  assert.equal(checkinNasu.status, 200);
+  assert.equal(checkinNasu.data.awardedPoints, 300);
+
+  // 4. 地域を那須塩原市へ切り替えても会員ID・ポイント・訪問履歴が共通維持される
+  const sw = await call(api, "/game/mode", {
+    method: "POST",
+    body: { action: "switch_region", regionId: "nasushiobara" },
+  });
+  assert.equal(sw.status, 200);
+  assert.equal(sw.data.activeRegionId, "nasushiobara");
+  assert.equal(sw.data.mode, "local");
+  assert.equal(sw.data.pointSystem.gamePoints.balance, 300);
+  assert.equal(sw.data.collectedCount, 1);
+
+  const me1 = await call(api, "/me");
+  assert.equal(me1.data.memberId, memberId);
+
+  // 5. 既存の単一 mode / travelStay のみを持つ旧データからの非破壊後方互換読み込み
+  const legacyRepo = new MemoryRepository();
+  await legacyRepo.atomic(userKey("legacy_u"), (s) => {
+    Object.assign(s, {
+      memberId: "GG-LEGACY-01",
+      game: {
+        mode: "travel",
+        travelStay: { checkInDate: "2027-04-09", checkOutDate: "2027-04-12", hotelName: "旧テスト宿" },
+        gamePointsEarned: 150,
+        gamePointsSpent: 0,
+        collectedDiscoveryCards: [
+          {
+            storeId: "SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b",
+            storeName: "Cafe Salon Kiranasu",
+            municipality: "那須塩原市",
+            category: "飲食店",
+            firstMetAt: NOW_SPRING - 86400000,
+            firstMetDay: "2027-04-09",
+          },
+        ],
+      },
+    });
+  });
+  const legacyApi = createMemberApi({
+    repo: legacyRepo,
+    env: {},
+    clock: () => NOW_SPRING,
+    authenticate: async () => ({ sub: "legacy_u", email_verified: true, email: "legacy@example.test" }),
+  });
+
+  const legacySt = await call(legacyApi, "/game/status");
+  assert.equal(legacySt.status, 200);
+  assert.equal(legacySt.data.mode, "travel");
+  assert.equal(legacySt.data.regionSettings.nasushiobara.mode, "travel");
+  assert.equal(legacySt.data.referralVisitedCount, 1);
+  assert.equal(
+    legacySt.data.referralVisitHistory.find((r) => r.storeId === "SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b")?.visited,
+    true
+  );
+
+  // 6. 旧データで初回50P付与済みの紹介店へ再訪問 → 409拒否（二重50P付与なし）
+  const legacyDup = await call(legacyApi, "/game/referral-visit", {
+    method: "POST",
+    body: { storeId: "SPOT_42ea71ea-b193-4234-b4a4-311cb8f33b5b" },
+  });
+  assert.equal(legacyDup.status, 409);
+  assert.equal(legacyDup.data.code, "already_visited_referral");
+  const legacyRaw = await legacyRepo.get(userKey("legacy_u"));
+  assert.equal(legacyRaw.game.collectedDiscoveryCards.length, 1); // 旧データは削除されない
+  assert.equal(legacyRaw.game.gamePointsEarned, 150); // 二重付与なし
+
+  // 7. 外部協賛整理＆ガチャ設定保護の確認（200P/回・重み合計100・未確認提供元の書き換えなし）
+  assert.equal(legacySt.data.gachaCost, 200);
+  const totalWeight = legacySt.data.gachaCatalogMeta.reduce((acc, x) => acc + x.weight, 0);
+  assert.equal(totalWeight, 100);
+  assert.equal(legacySt.data.gachaCatalogMeta.find((x) => x.tier === "特賞")?.providerVerified, true);
+  assert.equal(legacySt.data.gachaCatalogMeta.find((x) => x.tier === "S賞")?.providerVerified, false);
+  assert.equal(legacySt.data.gachaCatalogMeta.find((x) => x.tier === "A賞")?.providerVerified, false);
+  assert.ok(legacySt.data.sponsorAds.every((ad) => ad.providerType === "registered_panel_store"));
 });

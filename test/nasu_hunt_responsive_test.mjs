@@ -217,8 +217,9 @@ try {
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
     noGuestName: !document.body.innerText.includes("冒険者ゲスト"),
-    hasModeButtons: Boolean(document.querySelector("#adv-mode-local")) && Boolean(document.querySelector("#adv-mode-travel")),
-    hasPointActions: document.body.innerText.includes("支払い5%ポイント") && document.body.innerText.includes("チェックイン") && document.body.innerText.includes("協賛品ガチャ"),
+    hasModeButtons: Boolean(document.querySelector("#adv-mode-local")) && Boolean(document.querySelector("#adv-mode-travel")) && Boolean(document.querySelector("#adv-region-select")),
+    hasPointActions: document.body.innerText.includes("支払い5%ポイント") && document.body.innerText.includes("チェックイン") && document.body.innerText.includes("ポイントガチャ"),
+    noDiscoveryCardText: !document.body.innerText.includes("発見カード"),
     hasShioriGuide: document.body.innerText.includes("いよいよ那須の冒険が始まります"),
     hasPrefectures: document.body.innerText.includes("地域別ご縁ガール一覧"),
     hasMissions: document.body.innerText.includes("今日のミッション"),
@@ -232,6 +233,7 @@ try {
   assert.equal(advCheck.noGuestName, true, "会員名（冒険者ゲスト）が非表示であること");
   assert.equal(advCheck.hasModeButtons, true, "地元/旅行モード選択ボタンがあること");
   assert.equal(advCheck.hasPointActions, true, "マップの上にチェックイン・支払い5%・ガチャがあること");
+  assert.equal(advCheck.noDiscoveryCardText, true, "会員向け画面に「発見カード」が表示されないこと");
   assert.equal(advCheck.hasShioriGuide, true);
   assert.equal(advCheck.hasPrefectures, true, "冒険マップの下に地域別ご縁ガール一覧があること");
   assert.equal(advCheck.hasMissions, true);

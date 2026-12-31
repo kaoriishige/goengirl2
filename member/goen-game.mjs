@@ -426,7 +426,7 @@ function renderTwoPointCards(g) {
       <div style="background:#fdf2f8;border:1.5px solid #ec4899;border-radius:12px;padding:9px 10px;">
         <div style="font-size:10.5px;font-weight:900;color:#be185d;">🎮 ゲームポイント</div>
         <div style="font-size:20px;font-weight:900;color:#db2777;line-height:1.2;margin:2px 0;">${esc(gameBal.toLocaleString())} P</div>
-        <div style="font-size:9.5px;color:#831843;line-height:1.35;">パネル・QR・ミッションで獲得<br><strong>カード交換・協賛品ガチャ</strong>専用</div>
+        <div style="font-size:9.5px;color:#831843;line-height:1.35;">パネル・QR・ミッションで獲得<br><strong>カード交換・ガチャ</strong>専用</div>
       </div>
     </div>
     <p style="margin:0 0 10px;font-size:10.5px;color:#64748b;text-align:center;">※購入ポイントとゲームポイントは別管理です（相互交換はできません）</p>
@@ -438,8 +438,8 @@ function renderSponsorAdsHtml(ads = []) {
   return `
     <div style="margin-top:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:900;color:#0f172a;">📣 協賛品提供店舗（スポンサー広告）</span>
-        <span style="font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;">PR・協賛店</span>
+        <span style="font-size:12px;font-weight:900;color:#0f172a;">🏪 参加登録店舗（設置店）のご紹介</span>
+        <span style="font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;">登録設置店</span>
       </div>
       <div style="display:grid;gap:8px;">
         ${ads
@@ -448,7 +448,7 @@ function renderSponsorAdsHtml(ads = []) {
           <a href="${esc(ad.linkUrl || "#map")}" style="display:block;text-decoration:none;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,0.04);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
               <strong style="font-size:13px;color:#0f172a;">${esc(ad.storeName)}</strong>
-              <span style="font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;">🎁 協賛：${esc(ad.sponsorItem)}</span>
+              <span style="font-size:10px;font-weight:800;background:#fce7f3;color:#9d174d;padding:2px 7px;border-radius:999px;">${esc(ad.badge || "参加設置店")}</span>
             </div>
             <p style="margin:0 0 4px;font-size:12px;color:#475569;line-height:1.5;">${esc(ad.headline)}</p>
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#0284c7;font-weight:800;">
@@ -483,36 +483,111 @@ function attachImageFallbacks(root) {
 
 function renderModeAndSeasonsHtml(g, prefix = "game") {
   const s = g.season || {};
-  const defaultCheckIn = g.travelStay?.checkInDate || s.today || "";
-  const defaultCheckOut = g.travelStay?.checkOutDate || defaultCheckIn;
+  const regionsCatalog = Array.isArray(g.availableRegions) && g.availableRegions.length
+    ? g.availableRegions
+    : [
+        { regionId: "nasushiobara", regionName: "那須塩原市", prefecture: "栃木県", status: "active" },
+        { regionId: "otawara", regionName: "大田原市", prefecture: "栃木県", status: "active" },
+        { regionId: "nasu_town", regionName: "那須町", prefecture: "栃木県", status: "active" },
+        { regionId: "nakagawa", regionName: "那珂川町", prefecture: "栃木県", status: "active" },
+        { regionId: "yaita", regionName: "矢板市", prefecture: "栃木県", status: "active" },
+        { regionId: "shioya", regionName: "塩谷町", prefecture: "栃木県", status: "active" },
+        { regionId: "utsunomiya", regionName: "宇都宮市", prefecture: "栃木県", status: "coming_soon" },
+        { regionId: "nikko", regionName: "日光市", prefecture: "栃木県", status: "coming_soon" },
+      ];
+  const regionSettings = g.regionSettings && typeof g.regionSettings === "object" ? g.regionSettings : {};
+  const activeRegionId = g.activeRegionId || Object.keys(regionSettings)[0] || "nasushiobara";
+  const activeRegion = regionSettings[activeRegionId] || {
+    regionId: activeRegionId,
+    regionName: regionsCatalog.find((r) => r.regionId === activeRegionId)?.regionName || "那須塩原市",
+    mode: g.mode || "local",
+    reason: "",
+    travelStay: g.travelStay || null,
+  };
+  const activeMode = activeRegion.mode || g.mode || "local";
+  const activeStay = activeMode === "travel" ? (activeRegion.travelStay || g.travelStay || null) : (g.travelStay || null);
+  const defaultCheckIn = activeStay?.checkInDate || s.today || "";
+  const defaultCheckOut = activeStay?.checkOutDate || defaultCheckIn;
   const activeBadge =
-    g.mode === "travel" && g.travelStay?.checkInDate
-      ? `🧳 現在の設定：旅行モード（${esc(g.travelStay.checkInDate)}〜${esc(g.travelStay.checkOutDate)}）`
-      : "🏡 現在の設定：地元モード（毎日ポイント付与）";
+    activeMode === "travel" && activeStay?.checkInDate
+      ? `🧳 ${esc(activeRegion.regionName)}：旅行モード（${esc(activeStay.checkInDate)}〜${esc(activeStay.checkOutDate)}）`
+      : `🏡 ${esc(activeRegion.regionName)}：地元モード（毎日ポイント付与）`;
+  const savedRegions = Object.values(regionSettings);
 
   return `
     <div class="panel" style="margin-bottom:12px;border:2px solid #0284c7;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <h3 style="margin:0;font-size:15px;color:#0f172a;">🧭 1. まず参加モードを設定しよう（旅行 ／ 地元）</h3>
+        <h3 style="margin:0;font-size:15px;color:#0f172a;">🧭 1. 地域ごとの参加モード設定（複数地域対応）</h3>
         <span style="font-size:11px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:999px;">${activeBadge}</span>
       </div>
+      <p style="margin:0 0 8px;font-size:11.5px;color:#475569;line-height:1.55;">
+        居住地・勤務先・生活圏など<strong>複数の地域を「地元モード」</strong>に設定し、観光・出張先は<strong>「旅行モード」</strong>として地域ごとに登録できます（GPSだけで自動判定はしません）。地域を切り替えても会員ID・2種類のポイント・カード・訪問履歴・謎解き進捗はすべて共通で引き継がれます。
+      </p>
+
+      ${
+        savedRegions.length
+          ? `<div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;background:#ffffff;border:1px solid #bae6fd;">
+              <div style="font-size:11px;font-weight:900;color:#0369a1;margin-bottom:6px;">📍 登録済みの地域（タップで表示地域を切替）</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${savedRegions
+                  .map(
+                    (rs) => `
+                  <button type="button" data-switch-region="${esc(rs.regionId)}" style="padding:5px 10px;border-radius:999px;border:1.5px solid ${
+                      rs.regionId === activeRegionId ? "#0284c7" : "#cbd5e1"
+                    };background:${
+                      rs.regionId === activeRegionId ? "#0284c7" : "#f8fafc"
+                    };color:${
+                      rs.regionId === activeRegionId ? "#ffffff" : "#334155"
+                    };font-size:11px;font-weight:900;cursor:pointer;">
+                    ${rs.mode === "travel" ? "🧳" : "🏡"} ${esc(rs.regionName)}（${rs.mode === "travel" ? "旅行" : "地元"}${
+                      rs.reason ? `・${esc(rs.reason)}` : ""
+                    }）
+                  </button>`
+                  )
+                  .join("")}
+              </div>
+            </div>`
+          : ""
+      }
+
+      <label style="display:block;font-size:12px;font-weight:900;color:#0f172a;margin-bottom:8px;">
+        設定・変更する対象地域を選ぶ
+        <select data-mode-region-select="1" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1.5px solid #0284c7;background:#ffffff;font-size:13px;font-weight:800;color:#0f172a;box-sizing:border-box;">
+          ${regionsCatalog
+            .map((r) => {
+              const reg = regionSettings[r.regionId];
+              const suffix = reg ? `［登録済：${reg.mode === "travel" ? "旅行" : "地元"}］` : r.status === "coming_soon" ? "［事前設定可］" : "";
+              return `<option value="${esc(r.regionId)}" ${r.regionId === activeRegionId ? "selected" : ""}>${esc(r.prefecture)} ${esc(r.regionName)}${suffix}</option>`;
+            })
+            .join("")}
+        </select>
+      </label>
+
       <div id="${prefix}-mode-feedback" role="status" hidden style="margin-bottom:8px;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:800;border:1.5px solid #a7f3d0;background:#ecfdf5;color:#065f46;"></div>
       <div style="display:grid;gap:10px;">
-        <div style="border:2px solid ${g.mode === "local" ? "#0284c7" : "#e2e8f0"};border-radius:12px;padding:11px;background:${
-    g.mode === "local" ? "#f0f9ff" : "#fff"
+        <div style="border:2px solid ${activeMode === "local" ? "#0284c7" : "#e2e8f0"};border-radius:12px;padding:11px;background:${
+    activeMode === "local" ? "#f0f9ff" : "#fff"
   };">
-          <strong style="font-size:13.5px;">🏡 地元モード（毎日ポイント付与）</strong>
-          <p style="margin:4px 0 8px;font-size:12px;color:#475569;">地元・近隣の方におすすめ。毎日パネルチェックインやレシート登録でポイントを貯められます。</p>
+          <strong style="font-size:13.5px;">🏡 地元モード（毎日ポイント付与・複数地域OK）</strong>
+          <p style="margin:4px 0 6px;font-size:12px;color:#475569;">居住地だけでなく、勤務先・通学先・生活圏の地域も地元モードとして複数登録できます。</p>
+          <label style="display:block;font-size:11.5px;font-weight:800;color:#334155;margin-bottom:8px;">
+            地元区分（任意）
+            <select data-local-reason-select="1" style="width:100%;margin-top:3px;padding:7px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;">
+              <option value="居住地" ${activeRegion.reason === "居住地" ? "selected" : ""}>居住地</option>
+              <option value="勤務先・通学先" ${activeRegion.reason === "勤務先・通学先" ? "selected" : ""}>勤務先・通学先</option>
+              <option value="生活圏・よく訪れる地域" ${activeRegion.reason === "生活圏・よく訪れる地域" ? "selected" : ""}>生活圏・よく訪れる地域</option>
+            </select>
+          </label>
           <button type="button" data-set-local-mode="1" style="padding:8px 14px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">
-            ${g.mode === "local" ? "✅ 地元モード選択中" : "地元モードで登録する"}
+            ${activeMode === "local" ? `✅ ${esc(activeRegion.regionName)}を地元モードで更新` : `🏡 ${esc(activeRegion.regionName)}を地元モードで登録する`}
           </button>
         </div>
 
-        <form data-set-travel-form="1" style="border:2px solid ${g.mode === "travel" ? "#ec4899" : "#e2e8f0"};border-radius:12px;padding:11px;background:${
-    g.mode === "travel" ? "#fdf2f8" : "#fff"
+        <form data-set-travel-form="1" style="border:2px solid ${activeMode === "travel" ? "#ec4899" : "#e2e8f0"};border-radius:12px;padding:11px;background:${
+    activeMode === "travel" ? "#fdf2f8" : "#fff"
   };display:grid;gap:8px;">
           <strong style="font-size:13.5px;">🧳 旅行モード（チェックイン日〜チェックアウト日）</strong>
-          <p style="margin:0;font-size:12px;color:#475569;">1泊2日に限らず、連泊も含めてチェックイン日とチェックアウト日を自由に設定できます。</p>
+          <p style="margin:0;font-size:12px;color:#475569;">観光・遊び・買い物・出張などで訪れる地域に宿泊日程を登録できます（他の地域の地元設定は消えません）。</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label style="font-size:12px;font-weight:800;">
               チェックイン日
@@ -524,24 +599,24 @@ function renderModeAndSeasonsHtml(g, prefix = "game") {
             </label>
           </div>
           <label style="font-size:12px;font-weight:800;">
-            那須への到着予定日（任意・未入力はチェックイン日と同じ）
-            <input name="arrivalDate" type="date" value="${esc(g.travelStay?.arrivalDate || defaultCheckIn)}" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+            到着予定日（任意・未入力はチェックイン日と同じ）
+            <input name="arrivalDate" type="date" value="${esc(activeStay?.arrivalDate || defaultCheckIn)}" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
           </label>
           <label style="font-size:12px;font-weight:800;">
             宿泊施設名（任意）
-            <input name="hotelName" type="text" maxlength="60" value="${esc(g.travelStay?.hotelName || "")}" placeholder="例：那須ミッドシティホテル" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+            <input name="hotelName" type="text" maxlength="60" value="${esc(activeStay?.hotelName || "")}" placeholder="例：那須ミッドシティホテル" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
           </label>
           ${
-            g.mode === "travel" && g.travelStay?.checkInDate
+            activeMode === "travel" && activeStay?.checkInDate
               ? (() => {
-                  const days = Math.max(1, Number(g.travelStay.stayDays) || 1);
+                  const days = Math.max(1, Number(activeStay.stayDays) || 1);
                   const panelSample = (g.characterDex || []).slice(0, 3);
-                  const refSample = (g.discoveryDex || []).slice(0, 3);
+                  const refSample = (g.referralVisitHistory || g.discoveryDex || []).slice(0, 3);
                   return `<div style="background:#ffffff;border:1.5px solid #fbcfe8;border-radius:12px;padding:10px 11px;font-size:11.5px;color:#334155;line-height:1.6;">
                     <strong style="color:#be185d;font-size:12.5px;">✨ 紬しおりのおすすめ冒険ルート（${esc(days)}日間プラン）</strong>
                     <div style="margin-top:4px;"><strong>1日目（設置店＋紹介店で第1〜2章クリア）：</strong><br>
                       🏨 設置店：${esc(panelSample[0]?.storeName || "那須ミッドシティホテル")}（初回${esc(g.pointRules?.panelFirst || 300)}P＆キャラカード）<br>
-                      ☕ 紹介店：${esc(refSample[0]?.storeName || "Cafe Salon Kiranasu")}（初回${esc(g.pointRules?.referralFirst || 50)}P＆発見カード）
+                      ☕ 紹介店：${esc(refSample[0]?.storeName || "Cafe Salon Kiranasu")}（初回${esc(g.pointRules?.referralFirst || 50)}P＆手がかり）
                     </div>
                     ${
                       days >= 2
@@ -563,7 +638,7 @@ function renderModeAndSeasonsHtml(g, prefix = "game") {
               : ""
           }
           <button type="submit" style="padding:10px 14px;border:none;border-radius:999px;background:#ec4899;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">
-            🧳 この宿泊日程で旅行モードを登録する
+            🧳 ${esc(activeRegion.regionName)}を旅行モードで登録する
           </button>
         </form>
       </div>
@@ -601,32 +676,97 @@ function bindModeEvents(root, prefix = "game") {
     fb.style.borderColor = isError ? "#fecaca" : "#a7f3d0";
   };
 
+  const regionSelect = root.querySelector("[data-mode-region-select='1']");
+  const getSelectedRegionId = () => regionSelect?.value || cachedGame?.activeRegionId || "nasushiobara";
+  const getSelectedRegionName = () => {
+    const rid = getSelectedRegionId();
+    const hit = (cachedGame?.availableRegions || []).find((r) => r.regionId === rid);
+    return hit?.regionName || rid;
+  };
+
+  // 登録済み地域バッジクリックで切替
+  root.querySelectorAll("[data-switch-region]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const regionId = btn.getAttribute("data-switch-region");
+      if (!regionId) return;
+      btn.disabled = true;
+      try {
+        cachedGame = await gameFetch("/mode", {
+          method: "POST",
+          body: { action: "switch_region", regionId },
+          requireAuth: true,
+        });
+        try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
+        setStatus(`📍 表示地域を「${cachedGame.activeRegion?.regionName || regionId}」に切り替えました。`);
+        renderHomeWidget(cachedGame);
+        renderGameView(cachedGame);
+      } catch (err) {
+        if (err.code === "login_required" && cachedGame) {
+          const rs = cachedGame.regionSettings?.[regionId];
+          cachedGame = {
+            ...cachedGame,
+            activeRegionId: regionId,
+            activeRegion: rs || cachedGame.activeRegion,
+            mode: rs?.mode || "local",
+            travelStay: rs?.travelStay || null,
+          };
+          try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
+          renderHomeWidget(cachedGame);
+          renderGameView(cachedGame);
+          showLocalFeedback(`📍 表示地域を「${rs?.regionName || regionId}」に切り替えました。`, false);
+        } else {
+          showLocalFeedback(err.message, true);
+          btn.disabled = false;
+        }
+      }
+    });
+  });
+
+  // 対象地域セレクト変更時：既存の登録済み地域なら即表示同期
+  if (regionSelect) {
+    regionSelect.addEventListener("change", () => {
+      const rid = regionSelect.value;
+      const meta = (cachedGame?.availableRegions || []).find((r) => r.regionId === rid);
+      const localBtnEl = root.querySelector("[data-set-local-mode='1']");
+      const travelBtnEl = root.querySelector("[data-set-travel-form='1'] button[type='submit']");
+      if (meta) {
+        if (localBtnEl) localBtnEl.textContent = `🏡 ${meta.regionName}を地元モードで登録する`;
+        if (travelBtnEl) travelBtnEl.textContent = `🧳 ${meta.regionName}を旅行モードで登録する`;
+      }
+    });
+  }
+
   const localBtn = root.querySelector("[data-set-local-mode='1']");
   if (localBtn) {
     localBtn.addEventListener("click", async () => {
+      const regionId = getSelectedRegionId();
+      const regionName = getSelectedRegionName();
+      const reason = root.querySelector("[data-local-reason-select='1']")?.value || "居住地";
       localBtn.disabled = true;
       try {
         cachedGame = await gameFetch("/mode", {
           method: "POST",
-          body: { mode: "local" },
+          body: { regionId, mode: "local", reason },
           requireAuth: true,
         });
         try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
-        setStatus("🏡 地元モード（毎日ポイント付与）を登録しました！");
+        const okMsg = `🏡 「${regionName}」を地元モード（${reason}）で登録しました！`;
+        setStatus(okMsg);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
         const fb = document.getElementById(`${prefix}-mode-feedback`);
-        if (fb) { fb.textContent = "🏡 地元モード（毎日ポイント付与）を登録しました！"; fb.hidden = false; }
+        if (fb) { fb.textContent = okMsg; fb.hidden = false; }
       } catch (err) {
         if (err.code === "login_required") {
-          // 未ログイン時はローカルにも仮保持しつつログイン案内を表示
           if (cachedGame) {
-            cachedGame = { ...cachedGame, mode: "local" };
+            const nextRegions = { ...(cachedGame.regionSettings || {}) };
+            nextRegions[regionId] = { regionId, regionName, mode: "local", reason, travelStay: null, updatedAt: Date.now() };
+            cachedGame = { ...cachedGame, activeRegionId: regionId, activeRegion: nextRegions[regionId], regionSettings: nextRegions, mode: "local" };
             try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
             renderHomeWidget(cachedGame);
             renderGameView(cachedGame);
           }
-          showLocalFeedback("🏡 地元モードを選択しました（右上の「LINEで無料登録・ログイン」をするとアカウントへ永続保存されます）。", false);
+          showLocalFeedback(`🏡 「${regionName}」を地元モード（${reason}）に設定しました（右上の「LINEで無料登録・ログイン」で永続保存されます）。`, false);
         } else {
           showLocalFeedback(err.message, true);
           localBtn.disabled = false;
@@ -639,6 +779,8 @@ function bindModeEvents(root, prefix = "game") {
   if (travelForm) {
     travelForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const regionId = getSelectedRegionId();
+      const regionName = getSelectedRegionName();
       const checkInDate = travelForm.querySelector("[name='checkInDate']")?.value || "";
       const checkOutDate = travelForm.querySelector("[name='checkOutDate']")?.value || "";
       const arrivalDate = travelForm.querySelector("[name='arrivalDate']")?.value || checkInDate;
@@ -656,11 +798,11 @@ function bindModeEvents(root, prefix = "game") {
       try {
         cachedGame = await gameFetch("/mode", {
           method: "POST",
-          body: { mode: "travel", checkInDate, checkOutDate, arrivalDate, hotelName },
+          body: { regionId, mode: "travel", reason: "観光・旅行", checkInDate, checkOutDate, arrivalDate, hotelName },
           requireAuth: true,
         });
         try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
-        const okMsg = `🧳 旅行モードを登録しました！（宿泊期間：${cachedGame.travelStay?.checkInDate}〜${cachedGame.travelStay?.checkOutDate}）`;
+        const okMsg = `🧳 「${regionName}」を旅行モードで登録しました！（宿泊期間：${cachedGame.travelStay?.checkInDate}〜${cachedGame.travelStay?.checkOutDate}）`;
         setStatus(okMsg);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
@@ -669,16 +811,22 @@ function bindModeEvents(root, prefix = "game") {
       } catch (err) {
         if (err.code === "login_required") {
           if (cachedGame) {
+            const stayObj = { checkInDate, checkOutDate, arrivalDate, hotelName: hotelName || "宿泊施設", active: true };
+            const nextRegions = { ...(cachedGame.regionSettings || {}) };
+            nextRegions[regionId] = { regionId, regionName, mode: "travel", reason: "観光・旅行", travelStay: stayObj, updatedAt: Date.now() };
             cachedGame = {
               ...cachedGame,
+              activeRegionId: regionId,
+              activeRegion: nextRegions[regionId],
+              regionSettings: nextRegions,
               mode: "travel",
-              travelStay: { checkInDate, checkOutDate, hotelName: hotelName || "那須エリア宿泊施設", active: true },
+              travelStay: stayObj,
             };
             try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
             renderHomeWidget(cachedGame);
             renderGameView(cachedGame);
           }
-          showLocalFeedback(`🧳 旅行モード（${checkInDate}〜${checkOutDate}）を設定しました（※右上の「LINEで無料登録・ログイン」をするとアカウントへ永続保存されます）。`, false);
+          showLocalFeedback(`🧳 「${regionName}」を旅行モード（${checkInDate}〜${checkOutDate}）に設定しました（※右上の「LINEで無料登録・ログイン」で永続保存されます）。`, false);
         } else {
           showLocalFeedback(err.message, true);
           if (submitBtn) submitBtn.disabled = false;
@@ -1007,7 +1155,7 @@ function renderHomeWidget(g) {
           <span style="font-size:10px;opacity:0.95;">購入Pで交換</span>
         </a>
         <a href="#game" data-open-game-tab="gacha" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 6px;border-radius:11px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;text-decoration:none;font-size:12px;font-weight:900;text-align:center;">
-          <span>🎰 協賛品ガチャ</span>
+          <span>🎰 ポイントガチャ</span>
           <span style="font-size:10px;opacity:0.95;">ゲームPで参加</span>
         </a>
       </div>
@@ -1052,8 +1200,12 @@ function renderGameView(g) {
 
   if (activeTab === "dex") {
     const pRules = g.pointRules || { panelFirst: 300, panelDaily: 100, referralFirst: 50 };
-    const discoveryDex = Array.isArray(g.discoveryDex) ? g.discoveryDex : [];
-    const discoveryCollected = discoveryDex.filter((d) => d.unlocked).length;
+    const referralHistory = Array.isArray(g.referralVisitHistory)
+      ? g.referralVisitHistory
+      : Array.isArray(g.discoveryDex)
+      ? g.discoveryDex
+      : [];
+    const referralVisited = referralHistory.filter((d) => d.visited || d.unlocked).length;
     bodyHtml = `
       <div class="panel" style="margin-bottom:12px;border:2px solid #fbcfe8;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
@@ -1124,36 +1276,37 @@ function renderGameView(g) {
         </div>
       </div>
 
-      <!-- ② 発見カードコレクション（紹介店：初回QR訪問50P＋発見カード＆独自の手がかり） -->
+      <!-- ② 紹介店訪問履歴（紹介店：初回QR訪問50P・2回目以降付与なし・店舗別訪問履歴＆謎解き手がかり） -->
       <div class="panel" style="margin-bottom:12px;border:2px solid #38bdf8;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:15.5px;color:#0369a1;">🗺️ ② 発見カードコレクション（紹介店：${esc(discoveryCollected)} / ${esc(discoveryDex.length)} 店舗）</h3>
+          <h3 style="margin:0;font-size:15.5px;color:#0369a1;">📍 ② 紹介店訪問履歴（紹介店：${esc(referralVisited)} / ${esc(referralHistory.length)} 店舗）</h3>
           <span style="font-size:11px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:999px;">初回QR訪問 ${esc(pRules.referralFirst)}P（初回のみ）</span>
         </div>
         <p style="margin:0 0 12px;font-size:12px;color:#475569;line-height:1.6;">
-          紹介店にはキャラクターはありませんが、訪問すると<strong>「発見カード」と店舗独自の謎解き手がかり</strong>が手に入ります！設置店と紹介店の両方を巡って物語を解き明かそう！
+          紹介店にはキャラクターやカードはありません。店頭QRコードでチェックインすると、<strong>初回50ゲームポイントと店舗独自の謎解き手がかり</strong>を獲得でき、訪問履歴に記録されます（2回目以降のポイント付与はありません）。
         </p>
         <div style="display:grid;gap:8px;">
-          ${discoveryDex
+          ${referralHistory
             .map(
               (d) => `
             <article style="padding:11px 12px;border-radius:14px;border:1.5px solid ${
-              d.unlocked ? "#0ea5e9" : "#e2e8f0"
-            };background:${d.unlocked ? "#ffffff" : "#f8fafc"};">
+              d.visited || d.unlocked ? "#0ea5e9" : "#e2e8f0"
+            };background:${d.visited || d.unlocked ? "#ffffff" : "#f8fafc"};">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
                   <span style="font-size:10px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;">📍 ${esc(d.municipality)}</span>
                   <span style="font-size:10px;font-weight:900;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:999px;">紹介店・${esc(d.category)}</span>
                 </div>
-                <span style="font-size:10.5px;font-weight:900;color:${d.unlocked ? "#0284c7" : "#64748b"};">${d.unlocked ? "✅ 発見カード獲得済" : "🔒 未発見"}</span>
+                <span style="font-size:10.5px;font-weight:900;color:${d.visited || d.unlocked ? "#0284c7" : "#64748b"};">${d.visited || d.unlocked ? "✅ 訪問済み（初回50P獲得済）" : "🔒 未訪問"}</span>
               </div>
               <strong style="display:block;font-size:14px;color:#0f172a;margin-bottom:4px;">${esc(d.storeName)}</strong>
+              ${d.firstVisitedDay ? `<div style="font-size:11px;color:#64748b;margin-bottom:4px;">初回訪問日：${esc(d.firstVisitedDay)}</div>` : ""}
               ${getHolidayBadgeHtml(d.storeId)}
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 ${
-                  d.unlocked
-                    ? `<span style="font-size:11.5px;font-weight:900;color:#0369a1;background:#e0f2fe;padding:5px 10px;border-radius:999px;">🗺️ 発見カード＆手がかり解放済</span>`
-                    : `<button type="button" data-referral-visit="${esc(d.storeId)}" data-store-name="${esc(d.storeName)}" data-store-muni="${esc(d.municipality)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;cursor:pointer;">📲 紹介店QRチェックイン（初回${esc(pRules.referralFirst)}P＋発見カード）</button>`
+                  d.visited || d.unlocked
+                    ? `<span style="font-size:11.5px;font-weight:900;color:#0369a1;background:#e0f2fe;padding:5px 10px;border-radius:999px;">📜 訪問記録済・手がかり解放済</span>`
+                    : `<button type="button" data-referral-visit="${esc(d.storeId)}" data-store-name="${esc(d.storeName)}" data-store-muni="${esc(d.municipality)}" style="padding:7px 12px;font-size:11.5px;font-weight:900;border:none;border-radius:999px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;cursor:pointer;">📲 紹介店QRチェックイン（初回${esc(pRules.referralFirst)}P）</button>`
                 }
                 <a href="${esc(d.storePageUrl || "#map")}" style="font-size:11.5px;font-weight:800;color:#0284c7;text-decoration:none;padding:5px 8px;">店舗ページを見る →</a>
               </div>
@@ -1321,21 +1474,22 @@ function renderGameView(g) {
     bodyHtml = `
       <div class="panel" style="margin-bottom:12px;background:linear-gradient(145deg,#fdf2f8 0%,#ffffff 60%,#eff6ff 100%);border:2px solid #ec4899;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🎰 協賛品ガチャ（ゲームポイント専用）</h3>
+          <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🎰 ゲームポイントガチャ（ゲームポイント専用）</h3>
           <span style="font-size:12px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 10px;border-radius:999px;">1回 ${esc(g.gachaCost || 200)}ゲームP</span>
         </div>
         <p style="margin:0 0 8px;font-size:12.5px;color:#334155;line-height:1.6;">
           パネルチェックイン・QR・ミッションで貯めた<strong>ゲームポイントのみ</strong>で参加できます（現在のゲームP残高：<strong>${esc(gameBal.toLocaleString())}P</strong>）。<br>
           ※購入ポイントはガチャに使用できません。<br>
-          ※無料会員（0円）・有料会員（480円）・プレミアム会員（980円）の<strong>すべての会員で参加条件・当選確率は完全に同一</strong>です。
+          ※無料会員（0円）・有料会員（480円）・プレミアム会員（980円）の<strong>すべての会員で参加条件・当選確率は完全に同一</strong>です。<br>
+          ※ゲームに参加できる店舗は参加登録済みの設置店・紹介店のみです（外部協賛企業・団体は対象外）。今後の景品構成は別途決定予定です。
         </p>
         <button id="game-gacha-spin-btn" type="button" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(219,39,119,0.25);">
-          🎰 ${esc(g.gachaCost || 200)}ゲームP で協賛品ガチャを回す！
+          🎰 ${esc(g.gachaCost || 200)}ゲームP でガチャを回す！
         </button>
       </div>
 
       <div class="panel" style="margin-bottom:12px;">
-        <h3 style="margin:0 0 8px;font-size:14.5px;">🎫 協賛品ガチャ当選履歴</h3>
+        <h3 style="margin:0 0 8px;font-size:14.5px;">🎫 ガチャ当選履歴</h3>
         ${
           (g.gachaHistory || []).length
             ? `<div style="display:grid;gap:6px;">${g.gachaHistory
@@ -1346,7 +1500,7 @@ function renderGameView(g) {
                     <strong>🎰 ${esc(h.tier)}：${esc(h.label)}</strong>
                     <span style="font-weight:900;color:#be185d;">${esc(h.claimCode)}</span>
                   </div>
-                  <div style="font-size:11px;color:#64748b;margin-top:2px;">協賛：${esc(h.sponsorName || "協賛店舗")}</div>
+                  <div style="font-size:11px;color:#64748b;margin-top:2px;">提供元：${esc(h.sponsorName || "運営事務局")}</div>
                 </div>`
                 )
                 .join("")}</div>`
@@ -1735,7 +1889,7 @@ function renderGameView(g) {
       ${tabBtn("dex", "👧 キャラ図鑑")}
       ${tabBtn("receipt", "🧾 レシート(5%)")}
       ${tabBtn("vouchers", "🎟️ 商品割引券")}
-      ${tabBtn("gacha", "🎰 協賛品ガチャ")}
+      ${tabBtn("gacha", "🎰 ポイントガチャ")}
       ${tabBtn("ranking", "👑 4部門ランキング")}
     </div>
 
@@ -1844,13 +1998,13 @@ function bindGameEvents(root) {
           requireAuth: true,
         });
         cachedGame = res.game;
-        setStatus(`🗺️ 紹介店「${res.visit.storeName}」の発見カード＆手がかりを獲得！（+${res.awardedPoints} ゲームポイント）`);
+        setStatus(`📍 紹介店「${res.visit.storeName}」の訪問履歴＆手がかりを記録しました！（+${res.awardedPoints} ゲームポイント）`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
         showCelebrateEffect({
-          badge: "🗺️✨",
-          title: "発見カード獲得！",
-          message: `「${res.visit.storeName}」を訪問し、発見カードと +${res.awardedPoints} ゲームポイントを獲得しました！`,
+          badge: "📍✨",
+          title: "紹介店訪問を記録しました！",
+          message: `「${res.visit.storeName}」の初回QRチェックイン完了！+${res.awardedPoints} ゲームポイントを獲得し、訪問履歴に記録されました。`,
           sub: `手がかりキーワード：【${res.clueUnlocked?.clueKeyword || "ご縁"}】が解放されました！`,
         });
       } catch (err) {

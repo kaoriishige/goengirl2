@@ -50,6 +50,142 @@ export const AREAS = {
 };
 
 /**
+ * 複数地域の地元モード・旅行モード設定用 地域カタログ
+ * ※将来の全国1,000〜10,000店舗展開に向け、地域ID単位で拡張可能な構造
+ */
+export const REGION_CATALOG = [
+  { regionId: "nasushiobara", regionName: "那須塩原市", prefecture: "栃木県", areaId: "nasu", status: "active" },
+  { regionId: "otawara", regionName: "大田原市", prefecture: "栃木県", areaId: "nasu", status: "active" },
+  { regionId: "nasu_town", regionName: "那須町", prefecture: "栃木県", areaId: "nasu", status: "active" },
+  { regionId: "nakagawa", regionName: "那珂川町", prefecture: "栃木県", areaId: "nasu", status: "active" },
+  { regionId: "yaita", regionName: "矢板市", prefecture: "栃木県", areaId: "nasu", status: "active" },
+  { regionId: "shioya", regionName: "塩谷町", prefecture: "栃木県", areaId: "nasu", status: "active" },
+  { regionId: "utsunomiya", regionName: "宇都宮市", prefecture: "栃木県", areaId: "utsunomiya", status: "coming_soon" },
+  { regionId: "nikko", regionName: "日光市", prefecture: "栃木県", areaId: "nikko", status: "coming_soon" },
+];
+
+export const DEFAULT_REGION_ID = "nasushiobara";
+
+export function resolveRegionMeta(regionId, fallbackName = "") {
+  const cleanId = typeof regionId === "string" ? regionId.trim() : "";
+  const hit = REGION_CATALOG.find((r) => r.regionId === cleanId);
+  if (hit) return hit;
+  if (cleanId && /^[a-z0-9_-]{2,40}$/i.test(cleanId)) {
+    return {
+      regionId: cleanId,
+      regionName: (typeof fallbackName === "string" && fallbackName.trim()) ? fallbackName.trim().slice(0, 40) : cleanId,
+      prefecture: "全国",
+      areaId: "nationwide",
+      status: "coming_soon",
+    };
+  }
+  return REGION_CATALOG[0];
+}
+
+function resolveRegionIdForMunicipality(municipality = "") {
+  const m = String(municipality || "").trim();
+  if (!m) return null;
+  const hit = REGION_CATALOG.find((r) => m.includes(r.regionName));
+  return hit ? hit.regionId : null;
+}
+
+function buildNormalizedRegionSettings(g, now = Date.now()) {
+  const raw = g && g.regionSettings && typeof g.regionSettings === "object" ? g.regionSettings : {};
+  const result = {};
+  for (const [rid, entry] of Object.entries(raw)) {
+    if (!entry || typeof entry !== "object") continue;
+    const meta = resolveRegionMeta(rid, entry.regionName);
+    const mode = entry.mode === "travel" ? "travel" : "local";
+    result[meta.regionId] = {
+      regionId: meta.regionId,
+      regionName: entry.regionName || meta.regionName,
+      prefecture: entry.prefecture || meta.prefecture,
+      mode,
+      reason: typeof entry.reason === "string" ? entry.reason.slice(0, 40) : "",
+      travelStay: mode === "travel" && entry.travelStay ? { ...entry.travelStay } : null,
+      updatedAt: Number(entry.updatedAt) || now,
+    };
+  }
+  // 既存の単一 mode / travelStay のみを持つ会員データの後方互換マイグレーション（非破壊）
+  if (Object.keys(result).length === 0) {
+    const legacyMode = g?.mode === "travel" ? "travel" : "local";
+    const meta = resolveRegionMeta(g?.activeRegionId || DEFAULT_REGION_ID);
+    result[meta.regionId] = {
+      regionId: meta.regionId,
+      regionName: meta.regionName,
+      prefecture: meta.prefecture,
+      mode: legacyMode,
+      reason: legacyMode === "local" ? "既存設定（地元）" : "既存設定（旅行）",
+      travelStay: legacyMode === "travel" && g?.travelStay ? { ...g.travelStay } : null,
+      updatedAt: now,
+    };
+  }
+  return result;
+}
+
+function getEffectiveModeAndStay(g, municipality = "") {
+  const regionMap = buildNormalizedRegionSettings(g);
+  const byMuni = resolveRegionIdForMunicipality(municipality);
+  if (byMuni && regionMap[byMuni]) {
+    return {
+      regionId: byMuni,
+      mode: regionMap[byMuni].mode,
+      travelStay: regionMap[byMuni].travelStay,
+    };
+  }
+  const activeId = g?.activeRegionId && regionMap[g.activeRegionId] ? g.activeRegionId : DEFAULT_REGION_ID;
+  const active = regionMap[activeId];
+  if (active) {
+    return {
+      regionId: active.regionId,
+      mode: active.mode,
+      travelStay: active.travelStay,
+    };
+  }
+  return {
+    regionId: DEFAULT_REGION_ID,
+    mode: g?.mode === "travel" ? "travel" : "local",
+    travelStay: g?.travelStay || null,
+  };
+}
+
+function mergeReferralVisits(g) {
+  const map = new Map();
+  const legacy = Array.isArray(g?.collectedDiscoveryCards) ? g.collectedDiscoveryCards : [];
+  const modern = Array.isArray(g?.referralVisits) ? g.referralVisits : [];
+  for (const item of legacy) {
+    if (!item || !item.storeId) continue;
+    map.set(item.storeId, {
+      storeId: item.storeId,
+      storeName: item.storeName || item.storeId,
+      municipality: item.municipality || "那須エリア",
+      category: item.category || "提携・紹介店舗",
+      firstVisitedAt: item.firstVisitedAt || item.firstMetAt || null,
+      firstVisitedDay: item.firstVisitedDay || item.firstMetDay || null,
+      visitCount: Math.max(1, Number(item.visitCount) || 1),
+      firstBonusAwarded: true,
+      migratedFromLegacy: true,
+    });
+  }
+  for (const item of modern) {
+    if (!item || !item.storeId) continue;
+    const prev = map.get(item.storeId);
+    map.set(item.storeId, {
+      storeId: item.storeId,
+      storeName: item.storeName || prev?.storeName || item.storeId,
+      municipality: item.municipality || prev?.municipality || "那須エリア",
+      category: item.category || prev?.category || "提携・紹介店舗",
+      firstVisitedAt: item.firstVisitedAt || prev?.firstVisitedAt || null,
+      firstVisitedDay: item.firstVisitedDay || prev?.firstVisitedDay || null,
+      visitCount: Math.max(Number(item.visitCount) || 1, prev?.visitCount || 1),
+      firstBonusAwarded: item.firstBonusAwarded !== false,
+      migratedFromLegacy: Boolean(prev?.migratedFromLegacy),
+    });
+  }
+  return Array.from(map.values());
+}
+
+/**
  * シーズン番外編の謎解き（春・夏・秋・冬ごとに1問：本編最終章クリア済みの地元会員限定）
  */
 export const SEASONAL_EXTRA_MYSTERIES = {
@@ -282,7 +418,7 @@ export const REGISTERED_REFERRAL_STORES = [
     clueCode: "REF-02",
     clueTitle: "焼きたてのぬくもりの手がかり",
     clueKeyword: "ぬくもり",
-    clueText: "「手にした瞬間の【ぬくもり】が笑顔を生む。甘い香りの先に次の発見カードが待っている」",
+    clueText: "「手にした瞬間の【ぬくもり】が笑顔を生む。甘い香りの先に次の手がかりが待っている」",
   },
   {
     storeId: "SPOT_ea515f71-5f8a-41c1-afb0-7e6cd93ee8d0",
@@ -560,8 +696,8 @@ export const STORY_CHAPTERS = [
     id: "ch3_limited_card",
     chapterNo: 3,
     chapterLabel: "第3章",
-    title: "キャラクターカードと発見カードの共鳴",
-    goalText: "設置店2店舗＋紹介店2店舗を訪問し、2種類のカードを集めて謎に挑もう",
+    title: "設置店キャラクターと紹介店手がかりの共鳴",
+    goalText: "設置店2店舗＋紹介店2店舗を訪問し、キャラクターと手がかりを集めて謎に挑もう",
     requiredVisits: 4,
     requiredPanelVisits: 2,
     requiredReferralVisits: 2,
@@ -683,11 +819,12 @@ export const SPONSOR_ADS = [
     storeName: "那須ミッドシティホテル",
     area: "那須塩原市",
     category: "宿泊施設（パネル設置店）",
+    providerType: "registered_panel_store",
     sponsorItem: "ペア朝食付き宿泊優待券",
     headline: "狩野みるく専用パネル設置中！那須エリア周遊の拠点に最適なホテル",
     ctaLabel: "店舗ページを見る",
     linkUrl: "/goen-map/store.html?id=C001",
-    badge: "協賛スポンサー",
+    badge: "参加設置店",
   },
   {
     id: "ad_nonnonya",
@@ -695,22 +832,29 @@ export const SPONSOR_ADS = [
     storeName: "のんのん屋",
     area: "那須塩原市",
     category: "農産物直売・スイーツ（パネル設置店）",
+    providerType: "registered_panel_store",
     sponsorItem: "季節の完熟フルーツ＆焼き芋ギフト",
     headline: "狩野みるく専用パネル設置中！朝採れ完熟いちご・蜜とろ焼き芋など旬が勢ぞろい",
     ctaLabel: "店舗ページを見る",
     linkUrl: "/goen-map/store.html?id=C007",
-    badge: "協賛スポンサー",
+    badge: "参加設置店",
   },
 ];
 
 /**
- * ゲームポイント専用：協賛品ガチャ（全会員種別で同一参加条件・同一当選確率）
+ * ゲームポイント専用ガチャ（全会員種別で同一参加条件・同一当選確率・200ゲームP/回）
+ * ※Phase 1方針：既存の200P/回・当選確率・台帳・履歴は変更せず、提供元区分メタデータのみ整理。
+ *   外部協賛に該当する可能性または提供元未確認の賞品（S賞・A賞）は参加登録店舗提供へ勝手に書き換えず、
+ *   別途決定する新報酬制度まで未確認フラグで明示管理する。
  */
 const GACHA_TABLE = [
   {
     tier: "特賞",
     weight: 4,
     sponsorName: "那須ミッドシティホテル",
+    providerType: "registered_panel_store",
+    providerStoreId: "C001",
+    providerVerified: true,
     label: "提携宿泊施設 3,000円宿泊補助券",
     refundGamePoints: 0,
   },
@@ -718,6 +862,9 @@ const GACHA_TABLE = [
     tier: "S賞",
     weight: 12,
     sponsorName: "のんのん屋 ほか協賛店舗",
+    providerType: "needs_review_external_or_mixed",
+    providerStoreId: null,
+    providerVerified: false,
     label: "那須エリア協賛・季節の特産スイーツセット",
     refundGamePoints: 0,
   },
@@ -725,6 +872,9 @@ const GACHA_TABLE = [
     tier: "A賞",
     weight: 28,
     sponsorName: "那須エリア協賛店舗",
+    providerType: "unverified_provider",
+    providerStoreId: null,
+    providerVerified: false,
     label: "那須ご当地ドリンク＆限定ステッカー引換券",
     refundGamePoints: 0,
   },
@@ -732,6 +882,9 @@ const GACHA_TABLE = [
     tier: "B賞",
     weight: 56,
     sponsorName: "ご縁ガール運営事務局",
+    providerType: "operator",
+    providerStoreId: null,
+    providerVerified: true,
     label: "次回ガチャ応援 50ゲームP還元",
     refundGamePoints: 50,
   },
@@ -920,7 +1073,7 @@ function buildMissions(season, seasonRecord, today) {
       type: "auto",
       pointType: "game",
       title: "設置店の店頭パネルにチェックインしよう",
-      description: `設置店は初回訪問 ${DEFAULT_POINT_CONFIG.panel.firstVisitPoints}P・2回目以降は店舗ごとに1日1回 ${DEFAULT_POINT_CONFIG.panel.repeatVisitPoints}P！紹介店QRは初回 ${DEFAULT_POINT_CONFIG.referral.firstVisitPoints}P＋発見カード獲得。`,
+      description: `設置店は初回訪問 ${DEFAULT_POINT_CONFIG.panel.firstVisitPoints}P・2回目以降は店舗ごとに1日1回 ${DEFAULT_POINT_CONFIG.panel.repeatVisitPoints}P！紹介店QRは初回 ${DEFAULT_POINT_CONFIG.referral.firstVisitPoints}P＋訪問履歴＆手がかり獲得。`,
       rewardLabel: `設置店 初回${DEFAULT_POINT_CONFIG.panel.firstVisitPoints}P / 1日${DEFAULT_POINT_CONFIG.panel.repeatVisitPoints}P`,
       progress: todayUniqueStores,
       target: 1,
@@ -962,21 +1115,24 @@ function ensureGame(state) {
   if (!state.game || typeof state.game !== "object") {
     state.game = {
       areaId: "nasu",
+      activeRegionId: DEFAULT_REGION_ID,
       mode: "local",
       travelStay: null,
+      regionSettings: {},
       // A. 購入ポイント（レシート5% → 商品指定割引券交換専用）
       purchasePointsEarned: 0,
       purchasePointsSpent: 0,
-      // B. ゲームポイント（パネル・QR・ミッション → カード交換・協賛品ガチャ専用）
+      // B. ゲームポイント（パネル・QR・ミッション → カード交換・ガチャ専用）
       gamePointsEarned: 0,
       gamePointsSpent: 0,
       hasFirstPanelCheckin: false,
       collectedCharacters: [], // 設置店キャラクターカード
-      collectedDiscoveryCards: [], // 紹介店発見カード
+      collectedDiscoveryCards: [], // 旧キー（後方互換のため削除しない・非破壊移行元）
+      referralVisits: [], // 紹介店訪問履歴（統一管理）
       receiptHashes: [],
       seasons: {},
       vouchersHistory: [], // 交換済み商品指定割引券
-      gachaHistory: [], // 協賛品ガチャ履歴
+      gachaHistory: [], // ガチャ履歴（既存履歴は削除しない）
       pointLedger: [], // 全獲得・消費・取消台帳
       seasonsParticipated: [],
       solvedChapters: [], // 謎解きクリア済み章ID
@@ -987,13 +1143,27 @@ function ensureGame(state) {
     };
   }
   const g = state.game;
-  // 旧バージョン状態からの安全マイグレーション
+  // 旧バージョン状態からの安全マイグレーション（既存データは削除しない）
   if (typeof g.gamePointsEarned !== "number") g.gamePointsEarned = Number(g.bonusPoints) || 0;
   if (typeof g.gamePointsSpent !== "number") g.gamePointsSpent = Number(g.spentPoints) || 0;
   if (typeof g.purchasePointsEarned !== "number") g.purchasePointsEarned = 0;
   if (typeof g.purchasePointsSpent !== "number") g.purchasePointsSpent = 0;
   if (!Array.isArray(g.collectedCharacters)) g.collectedCharacters = [];
   if (!Array.isArray(g.collectedDiscoveryCards)) g.collectedDiscoveryCards = [];
+  // 既存の collectedDiscoveryCards から referralVisits へ非破壊移行
+  g.referralVisits = mergeReferralVisits(g);
+  // 既存の単一 mode / travelStay から regionSettings へ非破壊移行
+  g.regionSettings = buildNormalizedRegionSettings(g);
+  if (!g.activeRegionId || !g.regionSettings[g.activeRegionId]) {
+    g.activeRegionId = Object.keys(g.regionSettings)[0] || DEFAULT_REGION_ID;
+  }
+  const activeRegion = g.regionSettings[g.activeRegionId];
+  if (activeRegion) {
+    g.mode = activeRegion.mode;
+    if (activeRegion.mode === "travel") {
+      g.travelStay = activeRegion.travelStay || g.travelStay || null;
+    }
+  }
   if (!Array.isArray(g.vouchersHistory)) g.vouchersHistory = [];
   if (!Array.isArray(g.gachaHistory)) g.gachaHistory = [];
   if (!Array.isArray(g.pointLedger)) g.pointLedger = [];
@@ -1053,10 +1223,44 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
     voucherExchangeCount: 0,
   };
 
-  const rawStay = g.travelStay || null;
+  const regionSettingsRaw = buildNormalizedRegionSettings(g, now);
+  const activeRegionId =
+    g.activeRegionId && regionSettingsRaw[g.activeRegionId]
+      ? g.activeRegionId
+      : Object.keys(regionSettingsRaw)[0] || DEFAULT_REGION_ID;
+  const activeRegionRaw = regionSettingsRaw[activeRegionId] || {
+    regionId: DEFAULT_REGION_ID,
+    regionName: "那須塩原市",
+    prefecture: "栃木県",
+    mode: g.mode === "travel" ? "travel" : "local",
+    reason: "",
+    travelStay: g.travelStay || null,
+    updatedAt: now,
+  };
+
+  // 各地域の travelStay に active / phase / stayDays を付与して公開
+  const regionSettings = {};
+  for (const [rid, entry] of Object.entries(regionSettingsRaw)) {
+    const rs = entry.travelStay || null;
+    regionSettings[rid] = {
+      ...entry,
+      travelStay: rs
+        ? {
+            ...rs,
+            stayDays: diffDaysInclusive(rs.arrivalDate || rs.checkInDate, rs.checkOutDate),
+            active: isTravelStayActive(rs, now),
+            phase: computeTravelPhase(rs, now),
+          }
+        : null,
+    };
+  }
+  const activeRegion = regionSettings[activeRegionId] || activeRegionRaw;
+  const effectiveMode = activeRegion.mode || g.mode || "local";
+  const rawStay = effectiveMode === "travel" ? activeRegion.travelStay || g.travelStay || null : g.travelStay || null;
   const travelActive = isTravelStayActive(rawStay, now);
   const travelPhase = computeTravelPhase(rawStay, now);
   const stayDays = rawStay ? diffDaysInclusive(rawStay.arrivalDate || rawStay.checkInDate, rawStay.checkOutDate) : null;
+  const hasAnyLocalRegion = Object.values(regionSettings).some((r) => r.mode === "local");
   const collectedList = g.collectedCharacters || [];
   const collectedMap = new Map(collectedList.map((c) => [c.storeId, c]));
 
@@ -1103,11 +1307,12 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
   const gameBalance = Math.max(0, gameEarned - gameSpent);
 
   const solvedSet = new Set(Array.isArray(g.solvedChapters) ? g.solvedChapters : []);
-  const discoveryList = Array.isArray(g.collectedDiscoveryCards) ? g.collectedDiscoveryCards : [];
-  const discoveryMap = new Map(discoveryList.map((d) => [d.storeId, d]));
+  // 紹介店訪問履歴（旧 collectedDiscoveryCards と新 referralVisits を非破壊統合）
+  const referralVisitList = mergeReferralVisits(g);
+  const referralVisitMap = new Map(referralVisitList.map((d) => [d.storeId, d]));
 
-  const discoveryDex = REGISTERED_REFERRAL_STORES.map((st) => {
-    const met = discoveryMap.get(st.storeId);
+  const referralVisitHistory = REGISTERED_REFERRAL_STORES.map((st) => {
+    const met = referralVisitMap.get(st.storeId);
     return {
       storeId: st.storeId,
       storeName: st.storeName,
@@ -1115,29 +1320,43 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
       category: st.category,
       storeType: "referral",
       storePageUrl: st.storePageUrl,
-      cardTitle: `${st.storeName} 発見カード`,
+      visited: Boolean(met),
       unlocked: Boolean(met),
-      firstMetAt: met ? met.firstMetAt : null,
+      firstVisitedAt: met ? met.firstVisitedAt : null,
+      firstVisitedDay: met ? met.firstVisitedDay : null,
+      firstMetAt: met ? met.firstVisitedAt : null,
+      visitCount: met ? met.visitCount : 0,
+      firstBonusAwarded: Boolean(met && met.firstBonusAwarded),
+      clueCode: st.clueCode,
+      clueTitle: st.clueTitle,
     };
   });
-  for (const met of discoveryList) {
-    if (!discoveryDex.some((d) => d.storeId === met.storeId)) {
-      discoveryDex.push({
+  for (const met of referralVisitList) {
+    if (!referralVisitHistory.some((d) => d.storeId === met.storeId)) {
+      referralVisitHistory.push({
         storeId: met.storeId,
         storeName: met.storeName || met.storeId,
         municipality: met.municipality || "那須エリア",
         category: met.category || "提携・紹介店舗",
         storeType: "referral",
         storePageUrl: `/goen-map/store.html?id=${encodeURIComponent(met.storeId)}`,
-        cardTitle: `${met.storeName || met.storeId} 発見カード`,
+        visited: true,
         unlocked: true,
-        firstMetAt: met.firstMetAt || null,
+        firstVisitedAt: met.firstVisitedAt || null,
+        firstVisitedDay: met.firstVisitedDay || null,
+        firstMetAt: met.firstVisitedAt || null,
+        visitCount: met.visitCount || 1,
+        firstBonusAwarded: met.firstBonusAwarded !== false,
+        clueCode: "REF-SP",
+        clueTitle: `${met.storeName || met.storeId}の手がかり`,
       });
     }
   }
+  // 後方互換エイリアス（既存API参照を壊さない・UIでは「紹介店訪問履歴」を表示）
+  const discoveryDex = referralVisitHistory;
 
   const panelVisitedCount = collectedMap.size;
-  const referralVisitedCount = discoveryMap.size;
+  const referralVisitedCount = referralVisitMap.size;
   const totalVisitedCount = panelVisitedCount + referralVisitedCount;
 
   const panelClues = Object.values(STORE_CLUES).map((clue) => {
@@ -1155,7 +1374,7 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
   });
 
   const referralClues = REGISTERED_REFERRAL_STORES.map((st) => {
-    const unlocked = discoveryMap.has(st.storeId);
+    const unlocked = referralVisitMap.has(st.storeId);
     return {
       storeId: st.storeId,
       storeName: st.storeName,
@@ -1164,7 +1383,7 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
       clueTitle: st.clueTitle,
       unlocked,
       clueKeyword: unlocked ? st.clueKeyword : null,
-      clueText: unlocked ? st.clueText : "紹介店を訪問して店頭QRコードを読み取ると発見カード＆手がかりが解放されます。",
+      clueText: unlocked ? st.clueText : "紹介店を訪問して店頭QRコードを読み取ると訪問履歴と手がかりが解放されます。",
     };
   });
 
@@ -1208,7 +1427,7 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
   const currentChapterObj = storyChapters.find((ch) => !ch.solved) || storyChapters[storyChapters.length - 1];
   const leaderboardEntries = Array.isArray(extras.leaderboard) ? extras.leaderboard : [];
   const mainCleared = solvedSet.has("ch5_national_finale");
-  const isLocalMode = (g.mode || "local") === "local";
+  const isLocalMode = effectiveMode === "local" || hasAnyLocalRegion;
   const solvedExtraSet = new Set(Array.isArray(g.solvedExtraMysteries) ? g.solvedExtraMysteries : []);
   const seasonalExtras = Object.values(SEASONAL_EXTRA_MYSTERIES).map((ex) => {
     const solved = solvedExtraSet.has(ex.id);
@@ -1240,8 +1459,14 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
       areas: Object.values(AREAS),
     },
     season,
-    mode: g.mode || "local",
+    mode: effectiveMode,
     travelStay: rawStay ? { ...rawStay, stayDays, active: travelActive, phase: travelPhase } : null,
+    activeRegionId,
+    activeRegion,
+    availableRegions: REGION_CATALOG,
+    regionSettings,
+    localRegionsCount: Object.values(regionSettings).filter((r) => r.mode === "local").length,
+    travelRegionsCount: Object.values(regionSettings).filter((r) => r.mode === "travel").length,
     rank: computeRankByCollected(collectedMap.size),
     nationalEvent: computeNationalMystery(extras.mysteryDoc || { totalActions: Number(extras.nationalTotalActions) || 0 }),
     leaderboard: leaderboardEntries.slice(0, 20),
@@ -1259,7 +1484,7 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
       seasonalExtras,
     },
     supporter: {
-      isLocalSupporter: (g.mode || "local") === "local",
+      isLocalSupporter: isLocalMode,
       myTipsCount: Number(g.supporterTipsCount) || 0,
       tips: Array.isArray(extras.supporterTips) ? extras.supporterTips.slice(0, 30) : [],
     },
@@ -1284,7 +1509,7 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
         earned: gameEarned,
         spent: gameSpent,
         balance: gameBalance,
-        purpose: "キャラクターカード交換・協賛品ガチャ参加専用（割引券交換不可）",
+        purpose: "キャラクターカード交換・ゲームポイントガチャ参加専用（割引券交換不可）",
       },
     },
     pointConfig: DEFAULT_POINT_CONFIG,
@@ -1313,9 +1538,12 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
     characterDex,
     collectedCount: panelVisitedCount,
     totalCharacters: characterDex.length,
+    referralVisitHistory,
+    referralVisitedCount,
+    totalReferralStores: referralVisitHistory.length,
     discoveryDex,
     discoveryCollectedCount: referralVisitedCount,
-    totalDiscoveryCards: discoveryDex.length,
+    totalDiscoveryCards: referralVisitHistory.length,
     missions: buildMissions(season, seasonRec, today),
     receipts: (seasonRec.receipts || []).slice(0, 20),
     storeVouchers: STORE_VOUCHERS.filter((v) => v.active).map((v) => ({
@@ -1325,6 +1553,15 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
     vouchersHistory: (g.vouchersHistory || []).slice(0, 30),
     gachaCost: GACHA_COST_GAME_POINTS,
     gachaHistory: (g.gachaHistory || []).slice(0, 30),
+    gachaCatalogMeta: GACHA_TABLE.map((item) => ({
+      tier: item.tier,
+      weight: item.weight,
+      sponsorName: item.sponsorName,
+      providerType: item.providerType,
+      providerStoreId: item.providerStoreId,
+      providerVerified: item.providerVerified,
+      label: item.label,
+    })),
     pointLedger: (g.pointLedger || []).slice(0, 30),
     sponsorAds: SPONSOR_ADS,
     adventure: {
@@ -1351,11 +1588,11 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
         panelVisitedCount,
         referralVisitedCount,
         totalPanelStores: characterDex.length,
-        totalReferralStores: discoveryDex.length,
+        totalReferralStores: referralVisitHistory.length,
         gamePointsBalance: gameBalance,
         purchasePointsBalance: purchaseBalance,
       },
-      visitedStoreIds: [...collectedList.map((c) => c.storeId), ...discoveryList.map((d) => d.storeId)],
+      visitedStoreIds: [...collectedList.map((c) => c.storeId), ...referralVisitList.map((d) => d.storeId)],
     },
     annualSeasons: Object.values(SEASON_DEFS).map((s) => ({
       key: s.key,
@@ -1424,7 +1661,7 @@ async function recordGlobalProgress(repo, uid, state, delta = 1, { isVisit = fal
     repo.atomic("game/leaderboard/nasu", (s) => {
       const entries = Array.isArray(s.entries) ? [...s.entries] : [];
       const panelCount = (g.collectedCharacters || []).length;
-      const referralCount = (g.collectedDiscoveryCards || []).length;
+      const referralCount = mergeReferralVisits(g).length;
       const visitedCount = panelCount + referralCount;
       const solvedMysteries = Array.isArray(g.solvedChapters) ? g.solvedChapters.length : 0;
       const claimedMissions = Object.values(g.seasons || {}).reduce(
@@ -1490,6 +1727,43 @@ export async function getGameStatus(repo, uid, now = Date.now()) {
 }
 
 export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
+  const action = typeof input.action === "string" ? input.action.trim() : "";
+  const hasExplicitRegion = typeof input.regionId === "string" && input.regionId.trim().length > 0;
+  const requestedRegionId = hasExplicitRegion ? input.regionId.trim() : null;
+  const requestedRegionName = typeof input.regionName === "string" ? input.regionName.trim().slice(0, 40) : "";
+  const reason = typeof input.reason === "string" ? input.reason.trim().slice(0, 40) : "";
+  const switchActive = input.switchActive !== false;
+
+  // 地域切替のみ（既存設定を保持したままアクティブ地域を変更）
+  if (action === "switch_region") {
+    if (!requestedRegionId) fail("切り替え先の地域IDを指定してください。", 400);
+    const meta = resolveRegionMeta(requestedRegionId, requestedRegionName);
+    const season = getCurrentSeason(now, "nasu");
+    const updated = await repo.atomic(userKey(uid), (state) => {
+      const g = ensureGame(state);
+      ensureSeasonRecord(g, season.seasonId);
+      if (!g.regionSettings[meta.regionId]) {
+        g.regionSettings[meta.regionId] = {
+          regionId: meta.regionId,
+          regionName: meta.regionName,
+          prefecture: meta.prefecture,
+          mode: "local",
+          reason: "",
+          travelStay: null,
+          updatedAt: now,
+        };
+      }
+      g.activeRegionId = meta.regionId;
+      const cur = g.regionSettings[meta.regionId];
+      g.mode = cur.mode;
+      if (cur.mode === "travel") g.travelStay = cur.travelStay || null;
+      return state;
+    });
+    const extras = await getSharedExtras(repo, uid);
+    await ensureRegisteredChallenger(repo, uid);
+    return publicGameState(updated, now, extras);
+  }
+
   const mode = input.mode === "travel" ? "travel" : input.mode === "local" ? "local" : null;
   if (!mode) fail("参加モードは「local（地元）」または「travel（旅行）」を選択してください。");
 
@@ -1511,7 +1785,7 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
       fail("チェックアウト日はチェックイン日以降の日付を選択してください。");
     }
     if (arrivalDate > checkOutDate) {
-      fail("那須への到着予定日はチェックアウト日以前の日付を選択してください。");
+      fail("到着予定日はチェックアウト日以前の日付を選択してください。");
     }
     const hotelName = typeof input.hotelName === "string" ? input.hotelName.trim().slice(0, 60) : "";
     const stayDays = diffDaysInclusive(arrivalDate < checkInDate ? arrivalDate : checkInDate, checkOutDate);
@@ -1520,7 +1794,7 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
       checkOutDate,
       arrivalDate,
       stayDays,
-      hotelName: hotelName || "那須エリア宿泊施設",
+      hotelName: hotelName || "宿泊施設",
       activatedAt: now,
     };
   }
@@ -1529,8 +1803,26 @@ export async function setGameMode(repo, uid, input = {}, now = Date.now()) {
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
     ensureSeasonRecord(g, season.seasonId);
-    g.mode = mode;
-    if (mode === "travel") g.travelStay = travelStay;
+    const targetRegionId = requestedRegionId || g.activeRegionId || DEFAULT_REGION_ID;
+    const meta = resolveRegionMeta(targetRegionId, requestedRegionName);
+    const prev = g.regionSettings[meta.regionId] || null;
+    g.regionSettings[meta.regionId] = {
+      regionId: meta.regionId,
+      regionName: requestedRegionName || prev?.regionName || meta.regionName,
+      prefecture: prev?.prefecture || meta.prefecture,
+      mode,
+      reason: reason || (mode === "local" ? (prev?.mode === "local" ? prev.reason : "居住地・生活圏") : (prev?.mode === "travel" ? prev.reason : "観光・旅行")),
+      travelStay: mode === "travel" ? travelStay : null,
+      updatedAt: now,
+    };
+    if (switchActive) {
+      g.activeRegionId = meta.regionId;
+      g.mode = mode;
+      if (mode === "travel") g.travelStay = travelStay;
+    } else if (g.activeRegionId === meta.regionId) {
+      g.mode = mode;
+      if (mode === "travel") g.travelStay = travelStay;
+    }
     return state;
   });
   const extras = await getSharedExtras(repo, uid);
@@ -1566,7 +1858,8 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
     const rec = ensureSeasonRecord(g, season.seasonId);
-    if (g.mode === "travel" && !isTravelStayActive(g.travelStay, now)) {
+    const eff = getEffectiveModeAndStay(g, entry.municipality);
+    if (eff.mode === "travel" && !isTravelStayActive(eff.travelStay, now)) {
       fail(
         "旅行モードのポイント付与は設定したチェックイン日〜チェックアウト日の期間内のみ対象です。",
         400,
@@ -1645,7 +1938,8 @@ export async function recordPanelEncounter(repo, uid, input = {}, now = Date.now
 }
 
 /**
- * 紹介店QR訪問 → 【ゲームポイント】初回のみ50P ＋ 「発見カード」＆手がかり獲得（2回目以降は付与なし）
+ * 紹介店QR訪問 → 【ゲームポイント】初回のみ50P ＋ 訪問履歴記録＆手がかり獲得（2回目以降は付与なし）
+ * ※紹介店にはキャラクターカード・発見カードは作成しない
  */
 export async function recordReferralVisit(repo, uid, input = {}, now = Date.now()) {
   const storeId = typeof input.storeId === "string" ? input.storeId.trim() : "";
@@ -1664,7 +1958,7 @@ export async function recordReferralVisit(repo, uid, input = {}, now = Date.now(
     clueCode: "REF-SP",
     clueTitle: `${typeof input.storeName === "string" && input.storeName.trim() ? input.storeName.trim() : "紹介店"}の手がかり`,
     clueKeyword: "ご縁",
-    clueText: "「紹介店への訪問で新たな発見カードを手に入れた！設置店と合わせて那須の謎を解こう」",
+    clueText: "「紹介店への訪問で新たな手がかりを手に入れた！設置店と合わせて那須の謎を解こう」",
   };
 
   const season = getCurrentSeason(now, "nasu");
@@ -1674,7 +1968,8 @@ export async function recordReferralVisit(repo, uid, input = {}, now = Date.now(
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
     ensureSeasonRecord(g, season.seasonId);
-    if (g.mode === "travel" && !isTravelStayActive(g.travelStay, now)) {
+    const eff = getEffectiveModeAndStay(g, entry.municipality);
+    if (eff.mode === "travel" && !isTravelStayActive(eff.travelStay, now)) {
       fail(
         "旅行モードのポイント付与は設定したチェックイン日〜チェックアウト日の期間内のみ対象です。",
         400,
@@ -1682,12 +1977,26 @@ export async function recordReferralVisit(repo, uid, input = {}, now = Date.now(
       );
     }
 
-    const existing = (g.collectedDiscoveryCards || []).find((d) => d.storeId === entry.storeId);
-    if (existing) {
-      fail("この紹介店はすでに初回訪問済みです（紹介店のポイント・発見カードは初回のみ付与）。", 409, "already_visited_referral");
+    // 新訪問履歴と旧 collectedDiscoveryCards の両方を参照し、初回50Pの二重付与を完全に防止
+    const existingModern = (g.referralVisits || []).find((d) => d.storeId === entry.storeId);
+    const existingLegacy = (g.collectedDiscoveryCards || []).find((d) => d.storeId === entry.storeId);
+    if (existingModern || existingLegacy) {
+      fail("この紹介店はすでに初回訪問済みです（紹介店のポイント付与は初回のみ50Pです）。", 409, "already_visited_referral");
     }
 
     g.gamePointsEarned += awardedPoints;
+    const visitRecord = {
+      storeId: entry.storeId,
+      storeName: entry.storeName,
+      municipality: entry.municipality,
+      category: entry.category,
+      firstVisitedAt: now,
+      firstVisitedDay: today,
+      visitCount: 1,
+      firstBonusAwarded: true,
+    };
+    g.referralVisits.push(visitRecord);
+    // 後方互換のため旧配列にも非破壊で同期（削除しない）
     g.collectedDiscoveryCards.push({
       storeId: entry.storeId,
       storeName: entry.storeName,
@@ -1700,7 +2009,7 @@ export async function recordReferralVisit(repo, uid, input = {}, now = Date.now(
       bucket: "game",
       kind: "earn",
       points: awardedPoints,
-      reason: `紹介店初回QR訪問・発見カード獲得（${entry.storeName}）`,
+      reason: `紹介店初回QR訪問（${entry.storeName}）`,
       refId: entry.storeId,
       now,
     });
@@ -1710,10 +2019,13 @@ export async function recordReferralVisit(repo, uid, input = {}, now = Date.now(
   const extras = await recordGlobalProgress(repo, uid, updated, 1, { isVisit: true });
   return {
     visit: entry,
-    discoveryCard: {
+    visitHistoryEntry: {
       storeId: entry.storeId,
       storeName: entry.storeName,
-      cardTitle: `${entry.storeName} 発見カード`,
+      municipality: entry.municipality,
+      firstVisitedAt: now,
+      firstVisitedDay: today,
+      firstBonusAwarded: true,
     },
     clueUnlocked: {
       storeId: entry.storeId,
@@ -1758,7 +2070,8 @@ export async function submitReceipt(repo, uid, input = {}, now = Date.now(), opt
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
     const rec = ensureSeasonRecord(g, season.seasonId);
-    if (g.mode === "travel" && !isTravelStayActive(g.travelStay, now)) {
+    const eff = getEffectiveModeAndStay(g, "");
+    if (eff.mode === "travel" && !isTravelStayActive(eff.travelStay, now)) {
       fail("旅行モードでのポイント付与はチェックイン日〜チェックアウト日の期間内のみ有効です。", 400, "travel_stay_inactive");
     }
     const hashes = g.receiptHashes || [];
@@ -2075,7 +2388,7 @@ export async function solveMysteryChapter(repo, uid, input = {}, now = Date.now(
       fail("まずは前の章の謎をクリアしてから挑戦してください。", 400, "prev_chapter_required");
     }
     const panelCount = (g.collectedCharacters || []).length;
-    const referralCount = (g.collectedDiscoveryCards || []).length;
+    const referralCount = mergeReferralVisits(g).length;
     const totalCount = panelCount + referralCount;
     const reqPanel = Number(chapter.requiredPanelVisits) || 0;
     const reqRef = Number(chapter.requiredReferralVisits) || 0;
@@ -2141,7 +2454,8 @@ export async function postSupporterTip(repo, uid, input = {}, now = Date.now()) 
 
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
-    if ((g.mode || "local") !== "local") {
+    const hasLocalRegion = Object.values(g.regionSettings || {}).some((r) => r.mode === "local");
+    if ((g.mode || "local") !== "local" && !hasLocalRegion) {
       fail("おすすめルートの投稿は「地元モード（那須の冒険サポーター）」の参加者が利用できます。", 403, "local_mode_required");
     }
     if (g.supporterDaily?.date !== today) {
@@ -2227,7 +2541,8 @@ export async function solveSeasonalExtraMystery(repo, uid, input = {}, now = Dat
   const updated = await repo.atomic(userKey(uid), (state) => {
     const g = ensureGame(state);
     ensureSeasonRecord(g, season.seasonId);
-    if ((g.mode || "local") !== "local") {
+    const hasLocalRegion = Object.values(g.regionSettings || {}).some((r) => r.mode === "local");
+    if ((g.mode || "local") !== "local" && !hasLocalRegion) {
       fail("シーズン番外編の謎解きは、地元モードの会員限定ミッションです。", 403, "local_mode_required");
     }
     if (!(g.solvedChapters || []).includes("ch5_national_finale")) {

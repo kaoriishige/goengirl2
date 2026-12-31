@@ -33,9 +33,18 @@ function loadLocalModeOverride() {
   }
 }
 
-function saveLocalModeOverride(mode, travelStay = null) {
+function saveLocalModeOverride(mode, travelStay = null, activeRegionId = null, regionSettings = null) {
   try {
-    localStorage.setItem(ADV_LOCAL_MODE_KEY, JSON.stringify({ mode, travelStay }));
+    const prev = loadLocalModeOverride() || {};
+    localStorage.setItem(
+      ADV_LOCAL_MODE_KEY,
+      JSON.stringify({
+        mode,
+        travelStay,
+        activeRegionId: activeRegionId || prev.activeRegionId || "nasushiobara",
+        regionSettings: regionSettings || prev.regionSettings || null,
+      })
+    );
   } catch {}
 }
 
@@ -165,16 +174,16 @@ function getSpotMissionText(spot) {
     return `パネルチェックイン初回 ${cfg.panel.firstVisitPoints}P／2回目以降は1日1回 ${cfg.panel.repeatVisitPoints}P（店舗ごと）`;
   }
   if (cat === "dining") {
-    return `紹介店QR初回訪問で ${cfg.referral.firstVisitPoints}P ＋「発見カード」＆謎解き手がかり獲得`;
+    return `紹介店QR初回訪問で ${cfg.referral.firstVisitPoints}P ＋訪問履歴＆謎解き手がかり獲得`;
   }
-  return `紹介店QR初回訪問で ${cfg.referral.firstVisitPoints}P ＋「発見カード」獲得（設置店と合わせて謎を解こう！）`;
+  return `紹介店QR初回訪問で ${cfg.referral.firstVisitPoints}P ＋訪問履歴＆手がかり獲得（設置店と合わせて謎を解こう！）`;
 }
 
 function getSpotRewardText(spot) {
   const cfg = getPointRules();
   return spot.storeType === "panel"
     ? `ゲームP 初回${cfg.panel.firstVisitPoints}P・2回目以降1日${cfg.panel.repeatVisitPoints}P（店舗ごと）／店舗キャラクターカード＆手がかり解放`
-    : `ゲームP 初回${cfg.referral.firstVisitPoints}P（2回目以降は付与なし）／「発見カード」＆店舗独自の謎解き手がかり解放`;
+    : `ゲームP 初回${cfg.referral.firstVisitPoints}P（2回目以降は付与なし）／紹介店訪問履歴＆店舗独自の謎解き手がかり解放`;
 }
 
 function getSpotRecommendText(spot) {
@@ -200,7 +209,7 @@ async function fetchAdventureData() {
   if (gameRes && gameRes.ok) {
     gameData = await gameRes.json().catch(() => gameData);
   }
-  // 未ログイン時でも選択した旅行モード・宿泊日程を維持する
+  // 未ログイン時でも選択した複数地域・旅行モード・宿泊日程を維持する
   if (!token && gameData) {
     const localOv = loadLocalModeOverride();
     if (localOv && (localOv.mode === "local" || localOv.mode === "travel")) {
@@ -208,6 +217,8 @@ async function fetchAdventureData() {
         ...gameData,
         mode: localOv.mode,
         ...(localOv.travelStay ? { travelStay: localOv.travelStay } : {}),
+        ...(localOv.activeRegionId ? { activeRegionId: localOv.activeRegionId } : {}),
+        ...(localOv.regionSettings ? { regionSettings: localOv.regionSettings } : {}),
       };
     }
   }
@@ -343,8 +354,8 @@ function buildSpotDetailHtml(spot) {
                   </div>
                 </div>`
               : `<div style="background:#e0f2fe;border:1px solid #bae6fd;border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:11.5px;line-height:1.45;">
-                  <div style="font-weight:900;color:#0369a1;">🗺️ 紹介店スポット（発見カード対象）</div>
-                  <div style="color:#334155;">店頭QRで発見カード＆このお店独自の謎解き手がかりをゲット！</div>
+                  <div style="font-weight:900;color:#0369a1;">📍 紹介店スポット（QR訪問履歴・手がかり対象）</div>
+                  <div style="color:#334155;">店頭QRチェックインで初回50P＆このお店独自の謎解き手がかりをゲット！</div>
                 </div>`
           }
           ${
@@ -509,8 +520,29 @@ function renderAdventureScreen() {
   const seasonalEvent = gameData?.adventure?.seasonalEvent || { title: "那須エリア周遊シーズン", period: "" };
   const missions = gameData?.adventure?.missions || [];
   const recommended = getRecommendedSpots();
-  const mode = gameData?.mode || "local";
-  const travel = gameData?.travelStay || null;
+  const regionsCatalog = Array.isArray(gameData?.availableRegions) && gameData.availableRegions.length
+    ? gameData.availableRegions
+    : [
+        { regionId: "nasushiobara", regionName: "那須塩原市", prefecture: "栃木県", status: "active" },
+        { regionId: "otawara", regionName: "大田原市", prefecture: "栃木県", status: "active" },
+        { regionId: "nasu_town", regionName: "那須町", prefecture: "栃木県", status: "active" },
+        { regionId: "nakagawa", regionName: "那珂川町", prefecture: "栃木県", status: "active" },
+        { regionId: "yaita", regionName: "矢板市", prefecture: "栃木県", status: "active" },
+        { regionId: "shioya", regionName: "塩谷町", prefecture: "栃木県", status: "active" },
+        { regionId: "utsunomiya", regionName: "宇都宮市", prefecture: "栃木県", status: "coming_soon" },
+        { regionId: "nikko", regionName: "日光市", prefecture: "栃木県", status: "coming_soon" },
+      ];
+  const regionSettings = gameData?.regionSettings && typeof gameData.regionSettings === "object" ? gameData.regionSettings : {};
+  const activeRegionId = gameData?.activeRegionId || Object.keys(regionSettings)[0] || "nasushiobara";
+  const activeRegionObj = regionSettings[activeRegionId] || {
+    regionId: activeRegionId,
+    regionName: regionsCatalog.find((r) => r.regionId === activeRegionId)?.regionName || "那須塩原市",
+    mode: gameData?.mode || "local",
+    travelStay: gameData?.travelStay || null,
+  };
+  const mode = activeRegionObj.mode || gameData?.mode || "local";
+  const travel = mode === "travel" ? (activeRegionObj.travelStay || gameData?.travelStay || null) : (gameData?.travelStay || null);
+  const savedRegions = Object.values(regionSettings);
 
   root.innerHTML = `
     <!-- A. 上部ヘッダー（会員名なし・地元/旅行モード切替と説明・2ポイント残高） -->
@@ -522,8 +554,35 @@ function renderAdventureScreen() {
       <h1 style="margin:0;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:0.02em;">🗺️ 那須エリア冒険マップ</h1>
       <p style="margin:4px 0 10px;font-size:12.5px;font-weight:700;opacity:0.96;">紬しおりと一緒に、那須の新しい魅力を発見しよう！</p>
 
-      <!-- 地元モード・旅行モード選択ボタンと説明（会員名欄の代わり） -->
+      <!-- 地域別 地元モード・旅行モード選択ボタンと説明（複数地域対応・会員名欄の代わり） -->
       <div style="background:rgba(255,255,255,0.96);color:#0f172a;border-radius:14px;padding:10px;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+          <label for="adv-region-select" style="font-size:11px;font-weight:900;color:#0369a1;">📍 対象地域（複数地域設定可）</label>
+          <select id="adv-region-select" style="padding:4px 8px;border-radius:8px;border:1.5px solid #0284c7;background:#fff;font-size:11.5px;font-weight:900;color:#0f172a;">
+            ${regionsCatalog
+              .map((r) => {
+                const reg = regionSettings[r.regionId];
+                const tag = reg ? `（${reg.mode === "travel" ? "旅行" : "地元"}）` : "";
+                return `<option value="${esc(r.regionId)}" ${r.regionId === activeRegionId ? "selected" : ""}>${esc(r.regionName)}${tag}</option>`;
+              })
+              .join("")}
+          </select>
+        </div>
+        ${
+          savedRegions.length > 1
+            ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
+                ${savedRegions
+                  .map(
+                    (rs) => `<button type="button" data-adv-switch-region="${esc(rs.regionId)}" style="padding:3px 8px;border-radius:999px;border:1px solid ${
+                      rs.regionId === activeRegionId ? "#0284c7" : "#cbd5e1"
+                    };background:${rs.regionId === activeRegionId ? "#0284c7" : "#f8fafc"};color:${
+                      rs.regionId === activeRegionId ? "#fff" : "#334155"
+                    };font-size:10px;font-weight:900;cursor:pointer;">${rs.mode === "travel" ? "🧳" : "🏡"}${esc(rs.regionName)}</button>`
+                  )
+                  .join("")}
+              </div>`
+            : ""
+        }
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
           <button type="button" id="adv-mode-local" style="padding:8px 6px;border-radius:10px;border:2px solid ${
             mode === "local" ? "#0284c7" : "#cbd5e1"
@@ -540,9 +599,9 @@ function renderAdventureScreen() {
           ${
             mode === "travel"
               ? travel?.checkInDate
-                ? `🧳 <strong>旅行モード</strong>：宿泊期間に合わせてポイント獲得＆冒険プランを提案します。`
-                : `🧳 <strong>旅行モード</strong>：下のチェックイン日〜チェックアウト日を登録して、滞在中の冒険を楽しめます。`
-              : `🏡 <strong>地元モード</strong>：那須エリア在住・近隣向け。毎日パネルチェックイン（100P）やレシート登録（5%）でコツコツ貯められます。`
+                ? `🧳 <strong>${esc(activeRegionObj.regionName)}（旅行モード）</strong>：宿泊期間に合わせてポイント獲得＆冒険プランを提案します。`
+                : `🧳 <strong>${esc(activeRegionObj.regionName)}（旅行モード）</strong>：下のチェックイン日〜チェックアウト日を登録して、滞在中の冒険を楽しめます。`
+              : `🏡 <strong>${esc(activeRegionObj.regionName)}（地元モード）</strong>：居住地・勤務先・生活圏として複数地域登録OK。毎日パネルチェックイン（100P）やレシート登録（5%）でコツコツ貯められます。`
           }
         </p>
         ${
@@ -602,7 +661,7 @@ function renderAdventureScreen() {
           <span style="font-size:10px;opacity:0.95;">レシート撮影で購入P獲得</span>
         </a>
         <a href="#game" data-adv-go-tab="gacha" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(99,102,241,0.22);">
-          <strong style="font-size:13px;">🎰 協賛品ガチャ</strong>
+          <strong style="font-size:13px;">🎰 ポイントガチャ</strong>
           <span style="font-size:10px;opacity:0.95;">ゲームP 200Pで抽選</span>
         </a>
         <a href="#game" data-adv-go-tab="vouchers" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-radius:12px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;text-decoration:none;text-align:center;box-shadow:0 4px 10px rgba(5,150,105,0.22);">
@@ -723,18 +782,91 @@ function renderAdventureScreen() {
     });
   }
 
+  const regionSelect = document.getElementById("adv-region-select");
+  const getAdvSelectedRegionId = () => regionSelect?.value || activeRegionId || "nasushiobara";
+  const getAdvSelectedRegionName = (rid) =>
+    regionsCatalog.find((r) => r.regionId === rid)?.regionName || regionSettings[rid]?.regionName || rid;
+
+  const switchAdvRegion = async (targetRegionId) => {
+    const nextRegions = { ...regionSettings };
+    if (!nextRegions[targetRegionId]) {
+      nextRegions[targetRegionId] = {
+        regionId: targetRegionId,
+        regionName: getAdvSelectedRegionName(targetRegionId),
+        mode: "local",
+        reason: "",
+        travelStay: null,
+        updatedAt: Date.now(),
+      };
+    }
+    const target = nextRegions[targetRegionId];
+    saveLocalModeOverride(target.mode, target.travelStay || null, targetRegionId, nextRegions);
+    if (gameData) {
+      gameData = {
+        ...gameData,
+        activeRegionId: targetRegionId,
+        activeRegion: target,
+        regionSettings: nextRegions,
+        mode: target.mode,
+        travelStay: target.travelStay || gameData.travelStay || null,
+      };
+    }
+    const token = await getAuthToken();
+    if (token) {
+      try {
+        const r = await fetch("/api/member-app/game/mode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({ action: "switch_region", regionId: targetRegionId }),
+        });
+        if (r.ok) gameData = await r.json();
+      } catch {}
+    }
+    renderAdventureScreen();
+    mountAdventureMapCanvas();
+  };
+
+  if (regionSelect) {
+    regionSelect.addEventListener("change", () => switchAdvRegion(regionSelect.value));
+  }
+  root.querySelectorAll("[data-adv-switch-region]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rid = btn.getAttribute("data-adv-switch-region");
+      if (rid) switchAdvRegion(rid);
+    });
+  });
+
   const modeLocalBtn = document.getElementById("adv-mode-local");
   if (modeLocalBtn) {
     modeLocalBtn.addEventListener("click", async () => {
-      saveLocalModeOverride("local", gameData?.travelStay || null);
-      if (gameData) gameData = { ...gameData, mode: "local" };
+      const targetRegionId = getAdvSelectedRegionId();
+      const targetRegionName = getAdvSelectedRegionName(targetRegionId);
+      const nextRegions = { ...regionSettings };
+      nextRegions[targetRegionId] = {
+        regionId: targetRegionId,
+        regionName: targetRegionName,
+        mode: "local",
+        reason: "居住地・生活圏",
+        travelStay: null,
+        updatedAt: Date.now(),
+      };
+      saveLocalModeOverride("local", gameData?.travelStay || null, targetRegionId, nextRegions);
+      if (gameData) {
+        gameData = {
+          ...gameData,
+          activeRegionId: targetRegionId,
+          activeRegion: nextRegions[targetRegionId],
+          regionSettings: nextRegions,
+          mode: "local",
+        };
+      }
       const token = await getAuthToken();
       if (token) {
         try {
           const r = await fetch("/api/member-app/game/mode", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-            body: JSON.stringify({ mode: "local" }),
+            body: JSON.stringify({ regionId: targetRegionId, mode: "local" }),
           });
           if (r.ok) gameData = await r.json();
         } catch {}
@@ -747,10 +879,33 @@ function renderAdventureScreen() {
   const modeTravelBtn = document.getElementById("adv-mode-travel");
   if (modeTravelBtn) {
     modeTravelBtn.addEventListener("click", async () => {
+      const targetRegionId = getAdvSelectedRegionId();
+      const targetRegionName = getAdvSelectedRegionName(targetRegionId);
       const today = gameData?.season?.today || new Date().toISOString().slice(0, 10);
-      const nextStay = gameData?.travelStay || { checkInDate: today, checkOutDate: today, hotelName: "" };
-      saveLocalModeOverride("travel", nextStay);
-      if (gameData) gameData = { ...gameData, mode: "travel", travelStay: nextStay };
+      const nextStay =
+        regionSettings[targetRegionId]?.travelStay ||
+        gameData?.travelStay ||
+        { checkInDate: today, checkOutDate: today, hotelName: "" };
+      const nextRegions = { ...regionSettings };
+      nextRegions[targetRegionId] = {
+        regionId: targetRegionId,
+        regionName: targetRegionName,
+        mode: "travel",
+        reason: "観光・旅行",
+        travelStay: nextStay,
+        updatedAt: Date.now(),
+      };
+      saveLocalModeOverride("travel", nextStay, targetRegionId, nextRegions);
+      if (gameData) {
+        gameData = {
+          ...gameData,
+          activeRegionId: targetRegionId,
+          activeRegion: nextRegions[targetRegionId],
+          regionSettings: nextRegions,
+          mode: "travel",
+          travelStay: nextStay,
+        };
+      }
       const token = await getAuthToken();
       if (token) {
         try {
@@ -758,6 +913,7 @@ function renderAdventureScreen() {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
             body: JSON.stringify({
+              regionId: targetRegionId,
               mode: "travel",
               checkInDate: nextStay.checkInDate,
               checkOutDate: nextStay.checkOutDate,
@@ -776,6 +932,8 @@ function renderAdventureScreen() {
   if (travelInlineForm) {
     travelInlineForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const targetRegionId = getAdvSelectedRegionId();
+      const targetRegionName = getAdvSelectedRegionName(targetRegionId);
       const checkInDate = document.getElementById("adv-stay-checkin")?.value || "";
       const checkOutDate = document.getElementById("adv-stay-checkout")?.value || "";
       const hotelName = document.getElementById("adv-stay-hotel")?.value?.trim() || "";
@@ -788,16 +946,34 @@ function renderAdventureScreen() {
         }
         return;
       }
-      const nextStay = { checkInDate, checkOutDate, hotelName: hotelName || "那須エリア宿泊施設", active: true };
-      saveLocalModeOverride("travel", nextStay);
-      if (gameData) gameData = { ...gameData, mode: "travel", travelStay: nextStay };
+      const nextStay = { checkInDate, checkOutDate, hotelName: hotelName || "宿泊施設", active: true };
+      const nextRegions = { ...regionSettings };
+      nextRegions[targetRegionId] = {
+        regionId: targetRegionId,
+        regionName: targetRegionName,
+        mode: "travel",
+        reason: "観光・旅行",
+        travelStay: nextStay,
+        updatedAt: Date.now(),
+      };
+      saveLocalModeOverride("travel", nextStay, targetRegionId, nextRegions);
+      if (gameData) {
+        gameData = {
+          ...gameData,
+          activeRegionId: targetRegionId,
+          activeRegion: nextRegions[targetRegionId],
+          regionSettings: nextRegions,
+          mode: "travel",
+          travelStay: nextStay,
+        };
+      }
       const token = await getAuthToken();
       if (token) {
         try {
           const r = await fetch("/api/member-app/game/mode", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-            body: JSON.stringify({ mode: "travel", checkInDate, checkOutDate, hotelName }),
+            body: JSON.stringify({ regionId: targetRegionId, mode: "travel", checkInDate, checkOutDate, hotelName }),
           });
           if (r.ok) gameData = await r.json();
         } catch {}
@@ -807,7 +983,7 @@ function renderAdventureScreen() {
       const fbAfter = document.getElementById("adv-travel-feedback");
       if (fbAfter) {
         fbAfter.style.color = "#15803d";
-        fbAfter.textContent = `✅ 旅行モードを登録しました（${checkInDate}〜${checkOutDate}）`;
+        fbAfter.textContent = `✅ 「${targetRegionName}」を旅行モードで登録しました（${checkInDate}〜${checkOutDate}）`;
         fbAfter.hidden = false;
       }
     });
