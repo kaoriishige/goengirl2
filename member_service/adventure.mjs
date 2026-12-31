@@ -247,6 +247,8 @@ function ensureAdventureState(state) {
   if (typeof g.contributionScore !== "number") g.contributionScore = 0;
   if (!Array.isArray(g.contributionLedger)) g.contributionLedger = [];
   if (!Array.isArray(g.hiddenClues)) g.hiddenClues = [];
+  if (!g.puzzleAttempts || typeof g.puzzleAttempts !== "object") g.puzzleAttempts = {};
+  if (!Array.isArray(g.solvedRewardKeys)) g.solvedRewardKeys = [];
   if (!g.treasures || typeof g.treasures !== "object") {
     g.treasures = { individual: [], regional: [], national: [] };
   }
@@ -395,6 +397,114 @@ function hashShort(val = "") {
   return createHash("sha256").update(String(val)).digest("hex").slice(0, 16);
 }
 
+/**
+ * 機能フラグ：ENABLE_PUBLISHED_PUZZLES（初期値 false＝無効）
+ */
+export function isPublishedPuzzlesEnabled(env = {}) {
+  return String(env?.ENABLE_PUBLISHED_PUZZLES || "").trim().toLowerCase() === "true";
+}
+
+function normalizePublishedAnswer(raw = "", matchRule = {}) {
+  let s = String(raw ?? "");
+  if (matchRule.normalizeWidth !== false) s = s.normalize("NFKC");
+  if (matchRule.ignoreSpaces !== false) s = s.replace(/[\s　]+/g, "");
+  if (matchRule.caseInsensitive !== false) s = s.toLowerCase();
+  if (matchRule.hiraganaKatakanaEquiv !== false) {
+    s = s.replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+  }
+  return s;
+}
+
+function verifyPublishedPuzzleAnswer(puzzle, userAnswer) {
+  const ans = puzzle?.answer || {};
+  const rule = ans.matchRule || {};
+  const norm = normalizePublishedAnswer(userAnswer, rule);
+  if (!norm) return false;
+  const list = [ans.canonical, ...(Array.isArray(ans.acceptedVariants) ? ans.acceptedVariants : [])]
+    .filter(Boolean)
+    .map((v) => normalizePublishedAnswer(v, rule));
+  return list.includes(norm);
+}
+
+/**
+ * Netlify Blobs から指定地域の公開済み謎（status === "published" のみ）を取得
+ * - 機能フラグ false の場合は空配列を返す
+ * - プレイヤー挑戦時にAI APIは一切呼び出さない
+ */
+async function loadPublishedPuzzlesForRegion(repo, regionId, env = {}) {
+  if (!isPublishedPuzzlesEnabled(env)) return [];
+  const rid = resolveRegionMeta(regionId).regionId;
+  const doc = await repo.get(`game/puzzles/published/${rid}`).catch(() => null);
+  const raw = Array.isArray(doc?.puzzles) ? doc.puzzles : [];
+  // 二重防御：読み込み時にも必ず status === "published" かつ承認済みのみに絞り込む
+  return raw.filter((p) => p && p.status === "published" && Boolean(p.approval?.approvedBy) && p.puzzleId);
+}
+
+async function findPublishedPuzzleById(repo, puzzleId, regionIdHint = "", env = {}) {
+  if (!isPublishedPuzzlesEnabled(env) || !puzzleId) return null;
+  const idx = await repo.get("game/puzzles/index").catch(() => null);
+  const indexedRegion = idx?.puzzles?.[puzzleId]?.regionId || regionIdHint || DEFAULT_REGION_ID;
+  const list = await loadPublishedPuzzlesForRegion(repo, indexedRegion, env);
+  return list.find((p) => p.puzzleId === puzzleId) || null;
+}
+
+/**
+ * 会員API向けホワイトリスト変換（answer / sourceFacts / auditHistory / reviewResult は絶対に返さない）
+ * ヒントは会員が解放済みのステップ以下のみ本文を返す
+ */
+function toPublicPublishedPuzzle(p, { visitedSet, unavailableStoreIds, isTravelBefore, rp, solvedRewardKeys, puzzleAttempts }) {
+  const rewardKey = p.rewardKey || `pzl_reward:${p.puzzleLineageId || p.puzzleId}`;
+  const solved =
+    (solvedRewardKeys || []).includes(rewardKey) ||
+    (rp.solvedIndividualIds || []).includes(p.puzzleId) ||
+    (rp.solvedCrossStoreIds || []).includes(p.puzzleId);
+  const reqGroups = Array.isArray(p.requiredVisit?.requiredGroups) ? p.requiredVisit.requiredGroups : [];
+  const evalRes = evaluateRequiredGroups(reqGroups, visitedSet, unavailableStoreIds);
+  const unlocked = !isTravelBefore && evalRes.allSatisfied;
+  const attempt = (puzzleAttempts && puzzleAttempts[p.puzzleId]) || null;
+  const unlockedHintStep = Number(attempt?.unlockedHintStep) || 0;
+  const rawHints = Array.isArray(p.hints) ? p.hints : [];
+  const safeHints = rawHints.map((h, i) => {
+    const step = Number(h?.step) || i + 1;
+    if (step <= unlockedHintStep) {
+      return { step, unlocked: true, text: String(h?.text || "") };
+    }
+    return { step, unlocked: false };
+  });
+
+  return {
+    mysteryId: p.puzzleId,
+    puzzleId: p.puzzleId,
+    puzzleLineageId: p.puzzleLineageId || p.puzzleId,
+    version: p.version || 1,
+    source: "published_puzzle",
+    tier: p.tier || "individual",
+    regionId: p.regionId,
+    storeType: p.storeType,
+    primaryStoreId: p.primaryStoreId,
+    puzzleCategory: p.puzzleCategory || "store_knowledge",
+    title: p.title,
+    story: p.story || "",
+    description: p.story || "",
+    difficulty: p.difficulty || "easy",
+    estimatedMinutes: Number(p.estimatedMinutes) || 3,
+    unlocked,
+    solved,
+    question:
+      unlocked || solved
+        ? p.question
+        : isTravelBefore
+        ? "現地到着・店舗訪問後に謎が解放されます（旅行前はルート予習が可能です）。"
+        : "対象店舗グループを訪問すると謎が解放されます。",
+    hints: safeHints,
+    totalHints: rawHints.length,
+    unlockedHintStep,
+    attemptsCount: Number(attempt?.attemptsCount) || 0,
+    rewardTitle: `個人の宝：${p.title}`,
+    groups: evalRes.groups,
+  };
+}
+
 function regionTreasureKey(regionId, seasonId) {
   return `game/region_treasure/${regionId}/${seasonId}`;
 }
@@ -460,7 +570,7 @@ async function getNationalDoc(repo, seasonId) {
 /**
  * 1. 3階層冒険状態取得（GET /game/adventure/state）
  */
-export async function getAdventureState(repo, uid, input = {}, now = Date.now()) {
+export async function getAdventureState(repo, uid, input = {}, now = Date.now(), { env = {} } = {}) {
   const season = getCurrentSeason(now, "nasu");
   const userState = uid ? (await repo.get(userKey(uid))) || {} : {};
   const g = userState.game || {};
@@ -480,13 +590,14 @@ export async function getAdventureState(repo, uid, input = {}, now = Date.now())
     contributionScore: 0,
   };
 
-  const individualMysteries = INDIVIDUAL_MYSTERY_CATALOG.filter((m) => m.regionId === regionId).map((m) => {
+  const staticMysteries = INDIVIDUAL_MYSTERY_CATALOG.filter((m) => m.regionId === regionId).map((m) => {
     const solved =
       (rp.solvedIndividualIds || []).includes(m.mysteryId) || (rp.solvedCrossStoreIds || []).includes(m.mysteryId);
     const evalRes = evaluateRequiredGroups(m.requiredGroups, visitedSet, unavailableStoreIds);
     const unlocked = !isTravelBefore && evalRes.allSatisfied;
     return {
       mysteryId: m.mysteryId,
+      source: "static_catalog",
       tier: m.tier,
       regionId: m.regionId,
       title: m.title,
@@ -500,6 +611,20 @@ export async function getAdventureState(repo, uid, input = {}, now = Date.now())
     };
   });
 
+  // 機能フラグ ENABLE_PUBLISHED_PUZZLES=true のときのみ Blobs から published 謎を統合（false時は空）
+  const publishedRaw = await loadPublishedPuzzlesForRegion(repo, regionId, env);
+  const publishedMysteries = publishedRaw.map((p) =>
+    toPublicPublishedPuzzle(p, {
+      visitedSet,
+      unavailableStoreIds,
+      isTravelBefore,
+      rp,
+      solvedRewardKeys: g.solvedRewardKeys || [],
+      puzzleAttempts: g.puzzleAttempts || {},
+    })
+  );
+  const individualMysteries = [...staticMysteries, ...publishedMysteries];
+
   const [regional, national] = await Promise.all([
     getRegionalDoc(repo, regionId, season.seasonId),
     getNationalDoc(repo, `national-${season.seasonYear}-${season.key}`),
@@ -509,6 +634,8 @@ export async function getAdventureState(repo, uid, input = {}, now = Date.now())
     regionId,
     regionName: resolveRegionMeta(regionId).regionName,
     seasonId: season.seasonId,
+    publishedPuzzlesEnabled: isPublishedPuzzlesEnabled(env),
+    availablePublishedCount: publishedMysteries.length,
     mode: regionSetting.mode,
     travelPhase,
     isTravelBefore,
@@ -556,7 +683,7 @@ export async function getAdventureState(repo, uid, input = {}, now = Date.now())
  * - AI APIは一切呼び出さず、事前承認済みカタログで即判定
  * - 旅行前（before）は拒否、未訪問も拒否、二重クリア409拒否
  */
-export async function solveAdventureMystery(repo, uid, input = {}, now = Date.now()) {
+export async function solveAdventureMystery(repo, uid, input = {}, now = Date.now(), { env = {} } = {}) {
   const tier = typeof input.tier === "string" ? input.tier.trim() : "individual";
   const answerRaw = typeof input.answer === "string" ? input.answer.trim() : "";
   if (!answerRaw) fail("謎の答えを入力してください。", 400);
@@ -567,9 +694,103 @@ export async function solveAdventureMystery(repo, uid, input = {}, now = Date.no
 
   // A. 第1階層：個人の宝（単体・店舗間合成）
   if (tier === "individual" || tier === "individual_cross_store") {
-    const mysteryId = typeof input.mysteryId === "string" ? input.mysteryId.trim() : "";
+    const mysteryId = typeof input.mysteryId === "string" ? input.mysteryId.trim() : (typeof input.puzzleId === "string" ? input.puzzleId.trim() : "");
     const def = INDIVIDUAL_MYSTERY_CATALOG.find((m) => m.mysteryId === mysteryId);
-    if (!def) fail("対象の謎が見つかりません。", 404);
+
+    // 公開済みAI謎（機能フラグ ENABLE_PUBLISHED_PUZZLES=true 時のみ Blobs から検索）
+    if (!def) {
+      const pub = await findPublishedPuzzleById(repo, mysteryId, input.regionId || "", env);
+      if (!pub) fail("対象の謎が見つかりません。", 404, "puzzle_not_found");
+
+      const rewardKey = pub.rewardKey || `pzl_reward:${pub.puzzleLineageId || pub.puzzleId}`;
+      let wasWrong = false;
+      let wrongHint = "";
+
+      await repo.atomic(userKey(uid), (state) => {
+        const g = ensureAdventureState(state);
+        const regionSetting = getEffectiveRegionSettingForAdventure(g, pub.regionId);
+        assertNotTravelBeforeOrInactive(regionSetting, now);
+        const rp = ensureRegionProgress(g, pub.regionId);
+
+        // puzzleId または rewardKey（同一lineage改訂版含む）で二重クリアを原子的に拒否
+        if (
+          g.solvedRewardKeys.includes(rewardKey) ||
+          rp.solvedIndividualIds.includes(pub.puzzleId) ||
+          rp.solvedCrossStoreIds.includes(pub.puzzleId)
+        ) {
+          fail("この謎（または改訂前バージョン）はすでにクリア済みです。", 409, "already_solved");
+        }
+
+        const reqGroups = Array.isArray(pub.requiredVisit?.requiredGroups) ? pub.requiredVisit.requiredGroups : [];
+        const visitedSet = getVisitedStoreIdSet(g);
+        const evalRes = evaluateRequiredGroups(reqGroups, visitedSet, unavailableStoreIds);
+        if (!evalRes.allSatisfied) {
+          fail("必要な店舗グループへの訪問が未完了です（定休日や休業時は代替店舗をご利用ください）。", 400, "visit_required");
+        }
+
+        const prevAttempt = g.puzzleAttempts[pub.puzzleId] || {
+          puzzleId: pub.puzzleId,
+          puzzleLineageId: pub.puzzleLineageId || pub.puzzleId,
+          version: pub.version || 1,
+          regionId: pub.regionId,
+          attemptsCount: 0,
+          wrongCount: 0,
+          unlockedHintStep: 0,
+          solved: false,
+          solvedAt: null,
+          lastAttemptAt: null,
+        };
+        prevAttempt.attemptsCount += 1;
+        prevAttempt.lastAttemptAt = now;
+
+        const ok = verifyPublishedPuzzleAnswer(pub, answerRaw);
+        if (!ok) {
+          prevAttempt.wrongCount += 1;
+          g.puzzleAttempts[pub.puzzleId] = prevAttempt;
+          wasWrong = true;
+          wrongHint = prevAttempt.unlockedHintStep > 0 ? "ヒントを確認してもう一度挑戦してみましょう。" : "ヒント機能も活用してもう一度挑戦してみましょう。";
+          return state;
+        }
+
+        prevAttempt.solved = true;
+        prevAttempt.solvedAt = now;
+        g.puzzleAttempts[pub.puzzleId] = prevAttempt;
+        g.solvedRewardKeys.push(rewardKey);
+
+        if (pub.tier === "individual_cross_store") rp.solvedCrossStoreIds.push(pub.puzzleId);
+        else rp.solvedIndividualIds.push(pub.puzzleId);
+
+        // Phase 2-4B 初期報酬仕様：ゲームP 0P・購入P 0P・地域貢献スコア 0pt・個人の宝クリア記録のみ追加
+        g.treasures.individual.push({
+          mysteryId: pub.puzzleId,
+          puzzleLineageId: pub.puzzleLineageId || pub.puzzleId,
+          rewardKey,
+          regionId: pub.regionId,
+          title: `個人の宝：${pub.title}`,
+          source: "published_puzzle",
+          achievedAt: now,
+        });
+        return state;
+      });
+
+      if (wasWrong) {
+        fail(`答えが違うようです。${wrongHint}`, 400, "wrong_answer");
+      }
+
+      return {
+        solved: true,
+        tier: pub.tier || "individual",
+        mysteryId: pub.puzzleId,
+        puzzleId: pub.puzzleId,
+        puzzleLineageId: pub.puzzleLineageId || pub.puzzleId,
+        rewardKey,
+        rewardTitle: `個人の宝：${pub.title}`,
+        awardedGamePoints: 0,
+        awardedPurchasePoints: 0,
+        awardedContributionScore: 0,
+        adventure: await getAdventureState(repo, uid, { regionId: pub.regionId, unavailableStoreIds }, now, { env }),
+      };
+    }
 
     await repo.atomic(userKey(uid), (state) => {
       const g = ensureAdventureState(state);
@@ -730,6 +951,65 @@ export async function solveAdventureMystery(repo, uid, input = {}, now = Date.no
   }
 
   fail("階層（tier）は individual / regional / national のいずれかを指定してください。", 400);
+}
+
+/**
+ * 2-2. 段階ヒント解放API（POST /api/member-app/game/adventure/hint）
+ * - 公開済み（published）のみ対象。未公開・停止済み・存在しないIDはすべて404（存在漏洩防止）
+ * - 訪問条件と旅行前制御をサーバー側で検証
+ * - 1ステップずつ解放し、未解放ステップの本文は一切返さない
+ */
+export async function unlockAdventureHint(repo, uid, input = {}, now = Date.now(), { env = {} } = {}) {
+  const puzzleId = typeof input.puzzleId === "string" ? input.puzzleId.trim() : (typeof input.mysteryId === "string" ? input.mysteryId.trim() : "");
+  const unavailableStoreIds = Array.isArray(input.unavailableStoreIds) ? input.unavailableStoreIds : [];
+  const pub = await findPublishedPuzzleById(repo, puzzleId, input.regionId || "", env);
+  if (!pub) fail("対象の謎が見つかりません。", 404, "puzzle_not_found");
+
+  const rawHints = Array.isArray(pub.hints) ? pub.hints : [];
+  let unlockedStep = 0;
+
+  await repo.atomic(userKey(uid), (state) => {
+    const g = ensureAdventureState(state);
+    const regionSetting = getEffectiveRegionSettingForAdventure(g, pub.regionId);
+    assertNotTravelBeforeOrInactive(regionSetting, now);
+
+    const reqGroups = Array.isArray(pub.requiredVisit?.requiredGroups) ? pub.requiredVisit.requiredGroups : [];
+    const visitedSet = getVisitedStoreIdSet(g);
+    const evalRes = evaluateRequiredGroups(reqGroups, visitedSet, unavailableStoreIds);
+    if (!evalRes.allSatisfied) {
+      fail("対象店舗を訪問してからヒントを利用してください。", 400, "visit_required");
+    }
+
+    const attempt = g.puzzleAttempts[pub.puzzleId] || {
+      puzzleId: pub.puzzleId,
+      puzzleLineageId: pub.puzzleLineageId || pub.puzzleId,
+      version: pub.version || 1,
+      regionId: pub.regionId,
+      attemptsCount: 0,
+      wrongCount: 0,
+      unlockedHintStep: 0,
+      solved: false,
+      solvedAt: null,
+      lastAttemptAt: null,
+    };
+    const nextStep = Math.min(rawHints.length, (Number(attempt.unlockedHintStep) || 0) + 1);
+    attempt.unlockedHintStep = nextStep;
+    attempt.lastAttemptAt = now;
+    g.puzzleAttempts[pub.puzzleId] = attempt;
+    unlockedStep = nextStep;
+    return state;
+  });
+
+  const unlockedHints = rawHints
+    .map((h, i) => ({ step: Number(h?.step) || i + 1, text: String(h?.text || "") }))
+    .filter((h) => h.step <= unlockedStep);
+
+  return {
+    puzzleId: pub.puzzleId,
+    unlockedHintStep: unlockedStep,
+    totalHints: rawHints.length,
+    hints: unlockedHints,
+  };
 }
 
 /**

@@ -4,7 +4,7 @@ import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,r
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
 import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,recordReferralVisit,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,solveSeasonalExtraMystery,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
-import {getAdventureState,solveAdventureMystery,contributeRegionalSlot,bindPersonReferralCode,issueMyInviteCode,triggerPersonReferralOnFirstVisit,getStoreRelayRecommendations,completeStoreRelay} from "./adventure.mjs";
+import {getAdventureState,solveAdventureMystery,unlockAdventureHint,contributeRegionalSlot,bindPersonReferralCode,issueMyInviteCode,triggerPersonReferralOnFirstVisit,getStoreRelayRecommendations,completeStoreRelay} from "./adventure.mjs";
 import {getRankings,syncMemberRankings} from "./rankings.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
@@ -113,7 +113,7 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     const regionId=url.searchParams.get("regionId")||"";
     const unavailRaw=url.searchParams.get("unavailable")||"";
     const unavailableStoreIds=unavailRaw?unavailRaw.split(",").map(s=>s.trim()).filter(Boolean):[];
-    return json(await getAdventureState(repo,uid,{regionId,unavailableStoreIds},now));
+    return json(await getAdventureState(repo,uid,{regionId,unavailableStoreIds},now,{env}));
    }
    if(path==="/game/adventure/my-invite-code"&&method==="GET"){
     const deviceFingerprint=url.searchParams.get("deviceFingerprint")||"";
@@ -180,9 +180,12 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     return json(refHook.completed?{...res,personReferralCompleted:true}:res);
    }
    if(path==="/game/adventure/solve"&&method==="POST"){
-    const res=await solveAdventureMystery(repo,uid,input,now);
+    const res=await solveAdventureMystery(repo,uid,input,now,{env});
     await syncMemberRankings(repo,uid,now).catch(()=>{});
     return json(res);
+   }
+   if(path==="/game/adventure/hint"&&method==="POST"){
+    return json(await unlockAdventureHint(repo,uid,input,now,{env}));
    }
    if(path==="/game/adventure/contribute-region"&&method==="POST"){
     const res=await contributeRegionalSlot(repo,uid,input,now);

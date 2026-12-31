@@ -9,6 +9,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REGISTERED_PANEL_STORES, REGISTERED_REFERRAL_STORES } from "../member_service/game.mjs";
 import { mapMunicipalityToRegionId } from "../member_service/adventure.mjs";
+import { getStore } from "@netlify/blobs";
+import { BlobRepository } from "../member_service/store.mjs";
 import {
   approvePuzzle,
   archivePuzzle,
@@ -17,13 +19,16 @@ import {
   loadPuzzleStore,
   publishPuzzle,
   rejectPuzzle,
+  savePublishedSnapshotFile,
   savePuzzleStore,
   suspendPuzzle,
+  syncPublishedToBlobs,
   validatePuzzle,
 } from "./puzzle_pipeline/core.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_STORE_FILE = path.resolve(__dirname, "../data/puzzles/store.json");
+const DEFAULT_PUBLISHED_FILE = path.resolve(__dirname, "../data/puzzles/published.json");
 
 function getRegisteredStoresCatalog() {
   return [
@@ -73,13 +78,18 @@ function parseArgs(argv) {
 async function main() {
   const { cmd, opts } = parseArgs(process.argv.slice(2));
   const storeFile = opts.file ? path.resolve(String(opts.file)) : DEFAULT_STORE_FILE;
+  const publishedFile = opts["published-file"]
+    ? path.resolve(String(opts["published-file"]))
+    : opts.file
+    ? path.resolve(path.dirname(storeFile), "published.json")
+    : DEFAULT_PUBLISHED_FILE;
   const catalog = getRegisteredStoresCatalog();
   const findStore = (sid) => catalog.find((s) => s.storeId === sid);
   const db = loadPuzzleStore(storeFile);
 
   if (!cmd || cmd === "help") {
     console.log(
-      "使用法: node scripts/puzzle_cli.mjs <generate|validate|inspect|revise|list|approve|publish|reject|suspend|archive|revalidate|check-stale|history> [options]"
+      "使用法: node scripts/puzzle_cli.mjs <generate|validate|inspect|revise|list|approve|publish|reject|suspend|archive|revalidate|check-stale|sync-blobs|history> [options]"
     );
     return;
   }
@@ -165,11 +175,24 @@ async function main() {
       difficulty: orig.difficulty,
       version: (orig.version || 1) + 1,
       previousVersionId: orig.puzzleId,
+      puzzleLineageId: orig.puzzleLineageId || orig.puzzleId,
       revisionNote: String(opts.note || "再生成"),
     });
     db.puzzles.push(res.puzzle);
     savePuzzleStore(storeFile, db);
-    console.log(JSON.stringify({ previousVersionId: orig.puzzleId, newPuzzleId: res.puzzle.puzzleId, version: res.puzzle.version }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          previousVersionId: orig.puzzleId,
+          newPuzzleId: res.puzzle.puzzleId,
+          puzzleLineageId: res.puzzle.puzzleLineageId,
+          rewardKey: res.puzzle.rewardKey,
+          version: res.puzzle.version,
+        },
+        null,
+        2
+      )
+    );
     return;
   }
 
@@ -187,7 +210,8 @@ async function main() {
     if (idx < 0) throw new Error(`謎が見つかりません: ${opts.puzzle}`);
     db.puzzles[idx] = publishPuzzle(db.puzzles[idx], { operatorId: opts.by });
     savePuzzleStore(storeFile, db);
-    console.log(JSON.stringify({ puzzleId: db.puzzles[idx].puzzleId, status: db.puzzles[idx].status }, null, 2));
+    const snap = savePublishedSnapshotFile(publishedFile, db.puzzles);
+    console.log(JSON.stringify({ puzzleId: db.puzzles[idx].puzzleId, status: db.puzzles[idx].status, totalPublished: snap.totalPublished }, null, 2));
     return;
   }
 
@@ -205,7 +229,8 @@ async function main() {
     if (idx < 0) throw new Error(`謎が見つかりません: ${opts.puzzle}`);
     db.puzzles[idx] = suspendPuzzle(db.puzzles[idx], { operatorId: opts.by, reason: opts.reason || "" });
     savePuzzleStore(storeFile, db);
-    console.log(JSON.stringify({ puzzleId: db.puzzles[idx].puzzleId, status: db.puzzles[idx].status }, null, 2));
+    const snap = savePublishedSnapshotFile(publishedFile, db.puzzles);
+    console.log(JSON.stringify({ puzzleId: db.puzzles[idx].puzzleId, status: db.puzzles[idx].status, totalPublished: snap.totalPublished }, null, 2));
     return;
   }
 
@@ -214,7 +239,26 @@ async function main() {
     if (idx < 0) throw new Error(`謎が見つかりません: ${opts.puzzle}`);
     db.puzzles[idx] = archivePuzzle(db.puzzles[idx], { operatorId: opts.by, reason: opts.reason || "" });
     savePuzzleStore(storeFile, db);
-    console.log(JSON.stringify({ puzzleId: db.puzzles[idx].puzzleId, status: db.puzzles[idx].status }, null, 2));
+    const snap = savePublishedSnapshotFile(publishedFile, db.puzzles);
+    console.log(JSON.stringify({ puzzleId: db.puzzles[idx].puzzleId, status: db.puzzles[idx].status, totalPublished: snap.totalPublished }, null, 2));
+    return;
+  }
+
+  if (cmd === "sync-blobs") {
+    const targetEnv = String(opts.env || "").trim().toLowerCase();
+    if (targetEnv !== "test") {
+      throw new Error("sync-blobs はテスト環境限定（--env test 必須）です。本番環境への同期は禁止されています。");
+    }
+    const siteID = process.env.NETLIFY_TEST_SITE_ID || "";
+    const token = process.env.NETLIFY_AUTH_TOKEN || "";
+    if (!siteID || !token) {
+      throw new Error("テスト環境Blobs同期には NETLIFY_TEST_SITE_ID と NETLIFY_AUTH_TOKEN の環境変数が必要です。");
+    }
+    const store = getStore({ name: "member-app", siteID, token });
+    const repo = new BlobRepository(store);
+    const result = await syncPublishedToBlobs(repo, db.puzzles, { targetEnv: "test", siteId: siteID });
+    savePublishedSnapshotFile(publishedFile, db.puzzles);
+    console.log(JSON.stringify(result, null, 2));
     return;
   }
 

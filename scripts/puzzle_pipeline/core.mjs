@@ -274,6 +274,7 @@ export async function generatePuzzleDraft(
     now = Date.now(),
     version = 1,
     previousVersionId = null,
+    puzzleLineageId: revisionLineageId = null,
     revisionNote = "",
   } = {}
 ) {
@@ -302,8 +303,15 @@ export async function generatePuzzleDraft(
       : deterministicFactGenerate(sanitized, { puzzleCategory: safeCategory, difficulty, candidateStoreIds });
 
   const puzzleId = `pzl_${sanitized.regionId}_${sanitized.storeId}_${randomUUID().slice(0, 8)}`;
+  const lineageId =
+    typeof revisionLineageId === "string" && revisionLineageId.trim()
+      ? revisionLineageId.trim()
+      : `lin_${sanitized.regionId}_${sanitized.storeId}_${randomUUID().slice(0, 8)}`;
+  const rewardKey = `pzl_reward:${lineageId}`;
   const puzzle = {
     puzzleId,
+    puzzleLineageId: lineageId,
+    rewardKey,
     version,
     previousVersionId,
     targetStoreIds: [sanitized.storeId],
@@ -617,4 +625,94 @@ export function loadPuzzleStore(storeFilePath) {
 export function savePuzzleStore(storeFilePath, data) {
   fs.mkdirSync(path.dirname(storeFilePath), { recursive: true });
   fs.writeFileSync(storeFilePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
+/**
+ * 公開済み（status === "published"）のみを抽出した配信スナップショットを生成
+ */
+export function buildPublishedSnapshot(puzzles = [], now = Date.now()) {
+  const published = (Array.isArray(puzzles) ? puzzles : []).filter(
+    (p) => p && p.status === "published" && p.approval?.approvedBy
+  );
+  const byRegion = {};
+  const puzzleIndex = {};
+  for (const p of published) {
+    const rid = p.regionId || "nasushiobara";
+    if (!byRegion[rid]) byRegion[rid] = [];
+    byRegion[rid].push(p);
+    puzzleIndex[p.puzzleId] = {
+      regionId: rid,
+      puzzleLineageId: p.puzzleLineageId || p.puzzleId,
+      rewardKey: p.rewardKey || `pzl_reward:${p.puzzleLineageId || p.puzzleId}`,
+      version: p.version || 1,
+    };
+  }
+  return {
+    updatedAt: now,
+    totalPublished: published.length,
+    regions: Object.keys(byRegion),
+    index: puzzleIndex,
+    byRegion,
+  };
+}
+
+export function savePublishedSnapshotFile(publishedFilePath, puzzles = [], now = Date.now()) {
+  const snap = buildPublishedSnapshot(puzzles, now);
+  fs.mkdirSync(path.dirname(publishedFilePath), { recursive: true });
+  fs.writeFileSync(publishedFilePath, JSON.stringify(snap, null, 2) + "\n", "utf8");
+  return snap;
+}
+
+const PROD_SITE_ID_FORBIDDEN = "bca2fbf1-1252-4e32-9f87-befee1942fd2";
+
+/**
+ * テスト環境限定：公開済み謎（status === "published" のみ）を Netlify Blobs へ原子的に同期する
+ * - 本番環境への同期を物理的に拒否
+ * - 同期失敗時は例外を送出し成功を装わない
+ */
+export async function syncPublishedToBlobs(
+  repo,
+  puzzles = [],
+  { targetEnv = "", siteId = "", now = Date.now() } = {}
+) {
+  const envName = String(targetEnv || "").trim().toLowerCase();
+  if (envName !== "test") {
+    throw new Error(`Blobs同期はテスト環境（--env test）限定です。本番環境等への同期は物理的に拒否されます（指定値: ${envName || "未指定"}）。`);
+  }
+  if (siteId && String(siteId).trim() === PROD_SITE_ID_FORBIDDEN) {
+    throw new Error("本番サイトIDへのBlobs同期は物理的に禁止されています。");
+  }
+  if (!repo || typeof repo.atomic !== "function") {
+    throw new Error("Blobsリポジトリ接続が確立されていないため同期を中止しました。");
+  }
+
+  const snap = buildPublishedSnapshot(puzzles, now);
+  const prevIdx = (await repo.get("game/puzzles/index").catch(() => null)) || {};
+  const allRegions = new Set([...(Array.isArray(prevIdx.regions) ? prevIdx.regions : []), ...snap.regions]);
+
+  for (const rid of allRegions) {
+    const list = snap.byRegion[rid] || [];
+    await repo.atomic(`game/puzzles/published/${rid}`, (doc) => {
+      doc.regionId = rid;
+      doc.updatedAt = now;
+      doc.puzzles = list;
+      return doc;
+    });
+  }
+
+  await repo.atomic("game/puzzles/index", (doc) => {
+    doc.updatedAt = now;
+    doc.regions = snap.regions;
+    doc.totalPublished = snap.totalPublished;
+    doc.puzzles = snap.index;
+    return doc;
+  });
+
+  return {
+    synced: true,
+    targetEnv: "test",
+    totalPublished: snap.totalPublished,
+    syncedRegions: Array.from(allRegions),
+    updatedAt: now,
+  };
 }
