@@ -273,6 +273,7 @@ function ensureRegionProgress(g, regionId) {
   if (!Array.isArray(rp.solvedIndividualIds)) rp.solvedIndividualIds = [];
   if (!Array.isArray(rp.solvedCrossStoreIds)) rp.solvedCrossStoreIds = [];
   if (!Array.isArray(rp.submittedRegionalSlots)) rp.submittedRegionalSlots = [];
+  if (!Array.isArray(rp.submittedSlotHistory)) rp.submittedSlotHistory = [];
   if (!Array.isArray(rp.claimedRegionalTreasures)) rp.claimedRegionalTreasures = [];
   if (!Array.isArray(rp.storeRelayHistory)) rp.storeRelayHistory = [];
   if (typeof rp.contributionScore !== "number") rp.contributionScore = 0;
@@ -775,6 +776,7 @@ export async function contributeRegionalSlot(repo, uid, input = {}, now = Date.n
     }
 
     rp.submittedRegionalSlots.push(slotKey);
+    rp.submittedSlotHistory.push({ slotKey, slotId: slotDef.slotId, submittedAt: now });
     addContributionScore(g, {
       eventKey: `region_slot:${regionId}:${slotKey}`,
       regionId,

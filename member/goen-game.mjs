@@ -259,7 +259,33 @@ let liveAllNasuSpots = [];
 let activeTab = "mode"; // mode | adventure3 | mystery | national | dex | receipt | vouchers | gacha | ranking
 let activeRankingCategory = "adventure"; // adventure | collection | contribution | national
 let activeRankingModeFilter = "all"; // all | local | travel
+let activeRankingScope = "region"; // region | national
+let activeRankingRegionId = "";
+let activeRankingPeriodType = "monthly"; // monthly | annual | all
+let activeRankingPeriodKey = "";
+let cachedRankingData = null;
+let cachedRankingError = "";
 let statusBannerMessage = "";
+
+async function fetchRankingsData() {
+  const regionId = activeRankingRegionId || cachedGame?.activeRegionId || "nasushiobara";
+  const qs = new URLSearchParams({
+    category: activeRankingCategory,
+    scope: activeRankingScope,
+    regionId,
+    mode: activeRankingModeFilter,
+    periodType: activeRankingPeriodType,
+  });
+  if (activeRankingPeriodKey) qs.set("periodKey", activeRankingPeriodKey);
+  try {
+    cachedRankingData = await gameFetch(`/rankings?${qs.toString()}`);
+    cachedRankingError = "";
+    return cachedRankingData;
+  } catch (err) {
+    cachedRankingError = err.message || "ランキングデータの取得に失敗しました。";
+    return null;
+  }
+}
 
 function getClientDeviceFingerprint() {
   const key = "goen_adv_device_fp_v1";
@@ -2212,25 +2238,34 @@ function renderGameView(g) {
       </div>
     `;
   } else if (activeTab === "ranking") {
-    const rankings = g.rankings || {};
-    const rawList = Array.isArray(rankings[activeRankingCategory]) ? rankings[activeRankingCategory] : Array.isArray(g.leaderboard) ? g.leaderboard : [];
-    const board =
-      activeRankingModeFilter === "all"
-        ? rawList
-        : rawList.filter((r) => (r.mode || "local") === activeRankingModeFilter);
+    const rk = cachedRankingData;
     const catDefs = [
-      { id: "adventure", label: "🧭 冒険攻略", desc: "謎解き達成数・ミッション・訪問数" },
-      { id: "collection", label: "🎴 キャラ収集", desc: "獲得カード数・収集達成率" },
-      { id: "contribution", label: "🤝 地域貢献", desc: "設置店・紹介店への訪問・地元サポーター投稿" },
-      { id: "national", label: "💎 全国協力", desc: "全国10万人共通ミッション貢献度" },
+      { id: "adventure", label: "🧭 冒険進行", desc: "個人の宝・地域の宝・全国の伝説の宝の進行実績（※ポイントは対象外）" },
+      { id: "collection", label: "🎴 キャラ収集", desc: "設置店キャラクターのユニーク獲得数・達成率（※紹介店訪問・ポイントは対象外）" },
+      { id: "contribution", label: "🤝 地域貢献", desc: "地域貢献スコア（紹介縁・地域協力・謎解き貢献 ※ポイント別管理・交換不可）" },
+      { id: "national", label: "💎 全国協力", desc: "複数地域の協力実績・地域スロット提出・地域の宝/全国の宝（※ゲームP保有数は対象外）" },
     ];
     const activeDef = catDefs.find((c) => c.id === activeRankingCategory) || catDefs[0];
+    const regionList =
+      (Array.isArray(rk?.availableRegions) && rk.availableRegions.length ? rk.availableRegions : g.availableRegions) || [
+        { regionId: "nasushiobara", regionName: "那須塩原市" },
+        { regionId: "otawara", regionName: "大田原市" },
+        { regionId: "nasu_town", regionName: "那須町" },
+        { regionId: "utsunomiya", regionName: "宇都宮市" },
+        { regionId: "nikko", regionName: "日光市" },
+      ];
+    const selectedRegionId = activeRankingRegionId || g.activeRegionId || "nasushiobara";
+    const entries = Array.isArray(rk?.entries) ? rk.entries : [];
+    const availPeriods = Array.isArray(rk?.availablePeriods) && rk.availablePeriods.length ? rk.availablePeriods : [];
+    const myRank = rk?.myRank || null;
+
     bodyHtml = `
       <div class="panel" style="border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <h3 style="margin:0;font-size:15.5px;color:#92400e;">👑 公平な4部門ランキング</h3>
+          <h3 style="margin:0;font-size:15.5px;color:#92400e;">👑 4部門ランキング（地域別・全国・月間/年間）</h3>
           <button type="button" data-hunt-share="1" style="padding:5px 10px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:11px;font-weight:900;cursor:pointer;">📤 結果をSNS共有</button>
         </div>
+
         <!-- 4部門切替 -->
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px;">
           ${catDefs
@@ -2244,12 +2279,42 @@ function renderGameView(g) {
             )
             .join("")}
         </div>
-        <!-- 地元／旅行 公平フィルタ -->
-        <div style="display:flex;gap:5px;margin-bottom:8px;">
+
+        <!-- 地域別 ／ 全国 スコープ切替 -->
+        <div style="display:flex;gap:5px;margin-bottom:7px;">
+          <button type="button" data-rank-scope="region" style="flex:1;padding:6px;border-radius:999px;border:1.5px solid ${
+            activeRankingScope === "region" ? "#059669" : "#cbd5e1"
+          };background:${activeRankingScope === "region" ? "#ecfdf5" : "#ffffff"};color:${
+      activeRankingScope === "region" ? "#065f46" : "#475569"
+    };font-size:11.5px;font-weight:900;cursor:pointer;">📍 地域別</button>
+          <button type="button" data-rank-scope="national" style="flex:1;padding:6px;border-radius:999px;border:1.5px solid ${
+            activeRankingScope === "national" ? "#7c3aed" : "#cbd5e1"
+          };background:${activeRankingScope === "national" ? "#f5f3ff" : "#ffffff"};color:${
+      activeRankingScope === "national" ? "#5b21b6" : "#475569"
+    };font-size:11.5px;font-weight:900;cursor:pointer;">🗾 全国</button>
+        </div>
+
+        ${
+          activeRankingScope === "region"
+            ? `<div style="margin-bottom:7px;">
+                <select id="rank-region-select" style="width:100%;padding:7px 9px;border-radius:8px;border:1.5px solid #10b981;background:#ffffff;font-size:12.5px;font-weight:800;box-sizing:border-box;">
+                  ${regionList
+                    .map(
+                      (r) =>
+                        `<option value="${esc(r.regionId)}" ${r.regionId === selectedRegionId ? "selected" : ""}>📍 ${esc(r.regionName)}のランキング</option>`
+                    )
+                    .join("")}
+                </select>
+              </div>`
+            : ""
+        }
+
+        <!-- 地元 ／ 旅行 公平フィルタ -->
+        <div style="display:flex;gap:5px;margin-bottom:7px;">
           ${[
             { id: "all", label: "すべて" },
-            { id: "local", label: "🏡 地元部門" },
-            { id: "travel", label: "🧳 旅行部門" },
+            { id: "local", label: "🏡 地元モード" },
+            { id: "travel", label: "🧳 旅行モード" },
           ]
             .map(
               (f) => `
@@ -2261,35 +2326,91 @@ function renderGameView(g) {
             )
             .join("")}
         </div>
-        <p style="margin:0 0 10px;font-size:11.5px;color:#475569;">評価基準（${esc(activeDef.label)}）：${esc(activeDef.desc)}</p>
+
+        <!-- 期間切替（月間［初期表示］・年間・累計）＋アーカイブ選択 -->
+        <div style="display:flex;gap:5px;margin-bottom:7px;">
+          ${[
+            { id: "monthly", label: "📅 月間" },
+            { id: "annual", label: "🗓️ 年間" },
+            { id: "all", label: "🏆 累計" },
+          ]
+            .map(
+              (p) => `
+            <button type="button" data-rank-period-type="${p.id}" style="flex:1;padding:5px;border-radius:999px;border:1.5px solid ${
+              activeRankingPeriodType === p.id ? "#db2777" : "#cbd5e1"
+            };background:${activeRankingPeriodType === p.id ? "#fdf2f8" : "#ffffff"};color:${
+              activeRankingPeriodType === p.id ? "#be185d" : "#475569"
+            };font-size:11px;font-weight:900;cursor:pointer;">${p.label}</button>`
+            )
+            .join("")}
+        </div>
+
         ${
-          board.length
-            ? `<div style="display:grid;gap:6px;">${board
-                .map((row, idx) => {
+          activeRankingPeriodType !== "all" && availPeriods.length > 0
+            ? `<div style="margin-bottom:8px;">
+                <select id="rank-period-select" style="width:100%;padding:6px 9px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-size:12px;font-weight:800;box-sizing:border-box;">
+                  ${availPeriods
+                    .map(
+                      (pk) =>
+                        `<option value="${esc(pk)}" ${pk === (rk?.periodKey || activeRankingPeriodKey) ? "selected" : ""}>${
+                          activeRankingPeriodType === "monthly" ? `📅 ${esc(pk)} 月間アーカイブ` : `🗓️ ${esc(pk)}年 年間アーカイブ`
+                        }</option>`
+                    )
+                    .join("")}
+                </select>
+              </div>`
+            : ""
+        }
+
+        <div style="background:#ffffff;border:1px solid #fde68a;border-radius:9px;padding:7px 9px;margin-bottom:8px;font-size:11px;color:#475569;line-height:1.5;">
+          <strong>評価基準（${esc(activeDef.label)}）：</strong>${esc(rk?.categoryMeta?.ruleLabel || activeDef.desc)}<br>
+          <span style="color:#64748b;">${esc(rk?.rulesNote || "※ゲームポイント・購入ポイントはランキング評価に使用しません。地域貢献スコアは交換・換金不可です。")}</span>
+        </div>
+
+        ${
+          myRank
+            ? `<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:8px 10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+                <strong style="color:#065f46;">✨ あなたの現在順位（${esc(rk?.regionName || "")}）</strong>
+                <strong style="color:#059669;font-size:14px;">${esc(myRank.rank)}位</strong>
+              </div>`
+            : ""
+        }
+
+        ${
+          cachedRankingError
+            ? `<p style="margin:0;font-size:12px;color:#b91c1c;font-weight:800;">${esc(cachedRankingError)}</p>`
+            : entries.length
+            ? `<div style="display:grid;gap:6px;">${entries
+                .map((row) => {
                   const metricHtml =
                     activeRankingCategory === "collection"
-                      ? `<strong style="color:#db2777;">カード ${esc(row.collectedCards ?? row.visitedCount)}枚</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">達成率 ${esc(row.collectionRate || 0)}%</div>`
+                      ? `<strong style="color:#db2777;">設置店キャラ ${esc(row.collectionCount || 0)}体</strong><div style="font-size:10.5px;color:#0369a1;font-weight:800;">達成率 ${esc(row.collectionRate || 0)}%｜常連${esc(row.loyaltyCount || 0)}</div>`
                       : activeRankingCategory === "contribution"
-                      ? `<strong style="color:#059669;">貢献 ${esc(row.contributionScore || 0)}pt</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">訪問${esc(row.visitedCount)}／投稿${esc(row.supporterTipsCount || 0)}</div>`
+                      ? `<strong style="color:#059669;">貢献 ${esc(row.contributionScore || 0)}pt</strong><div style="font-size:10.5px;color:#047857;font-weight:800;">貢献実績 ${esc(row.contributionEvents || 0)}件</div>`
                       : activeRankingCategory === "national"
-                      ? `<strong style="color:#4f46e5;">協力 ${esc(row.nationalContribution || 0)}pt</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">謎解き ${esc(row.solvedMysteries || 0)}章</div>`
-                      : `<strong style="color:#db2777;">攻略 ${esc(row.adventureScore || 0)}pt</strong><div style="font-size:11px;color:#0369a1;font-weight:800;">謎${esc(row.solvedMysteries || 0)}章・訪問${esc(row.visitedCount)}店</div>`;
+                      ? `<strong style="color:#4f46e5;">全国協力 ${esc(row.nationalScore || 0)}pt</strong><div style="font-size:10.5px;color:#0369a1;font-weight:800;">地域宝${esc(row.details?.regionalTreasures || 0)}・全国宝${esc(row.details?.nationalTreasures || 0)}</div>`
+                      : `<strong style="color:#db2777;">進行 ${esc(row.adventureScore || 0)}pt</strong><div style="font-size:10.5px;color:#0369a1;font-weight:800;">個人${esc((row.details?.individualSolved || 0) + (row.details?.crossStoreSolved || 0))}・地域${esc(row.details?.regionalTreasures || 0)}・全国${esc(row.details?.nationalTreasures || 0)}</div>`;
+                  const modeIcon = row.mode === "travel" ? "🧳" : row.mode === "both" ? "🏡🧳" : "🏡";
                   return `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;background:${
-                  idx === 0 ? "#fef3c7" : "#ffffff"
-                };border:1.5px solid ${idx === 0 ? "#f59e0b" : "#e2e8f0"};font-size:12.5px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-radius:12px;background:${
+                  row.rank === 1 ? "#fef3c7" : "#ffffff"
+                };border:1.5px solid ${row.rank === 1 ? "#f59e0b" : "#e2e8f0"};font-size:12.5px;">
                   <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                    <strong style="font-size:15px;color:${idx < 3 ? "#d97706" : "#475569"};">${idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}位`}</strong>
+                    <strong style="font-size:15px;color:${row.rank <= 3 ? "#d97706" : "#475569"};">${
+                    row.rank === 1 ? "🥇" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : `${row.rank}位`
+                  }</strong>
                     <div style="min-width:0;">
-                      <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(row.nickname)} ${row.mode === "travel" ? "🧳" : "🏡"}</strong>
-                      <div style="font-size:10.5px;color:#64748b;">Lv.${esc(row.level)} ${esc(row.title)}${row.teamName ? `｜チーム：${esc(row.teamName)}` : ""}</div>
+                      <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(row.nickname)} ${modeIcon}</strong>
+                      <div style="font-size:10px;color:#64748b;">${row.teamName ? `チーム：${esc(row.teamName)}` : esc(rk?.regionName || "")}</div>
                     </div>
                   </div>
                   <div style="text-align:right;white-space:nowrap;">${metricHtml}</div>
                 </div>`;
                 })
                 .join("")}</div>`
-            : `<p style="margin:0;font-size:12.5px;color:#64748b;">この部門・モードの記録はまだありません。最初の冒険者になろう！</p>`
+            : `<p style="margin:0;font-size:12.5px;color:#64748b;">この条件（${esc(rk?.regionName || "")}・${esc(
+                rk?.periodKey || ""
+              )}）の記録はまだありません。実店舗訪問や3階層冒険に挑戦しよう！</p>`
         }
       </div>
     `;
@@ -2366,6 +2487,9 @@ function bindGameEvents(root) {
       setStatus("");
       if (activeTab === "adventure3" && !cachedAdventure) {
         await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
+      }
+      if (activeTab === "ranking") {
+        await fetchRankingsData();
       }
       if (cachedGame) renderGameView(cachedGame);
     });
@@ -2872,19 +2996,52 @@ function bindGameEvents(root) {
     });
   });
 
-  // 4部門ランキング切替＆地元/旅行フィルタ
+  // 4部門ランキング切替＆地域別/全国＆地元/旅行＆月間/年間/累計フィルタ
   root.querySelectorAll("[data-rank-cat]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       activeRankingCategory = btn.getAttribute("data-rank-cat") || "adventure";
+      await fetchRankingsData();
       if (cachedGame) renderGameView(cachedGame);
     });
   });
+  root.querySelectorAll("[data-rank-scope]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      activeRankingScope = btn.getAttribute("data-rank-scope") || "region";
+      await fetchRankingsData();
+      if (cachedGame) renderGameView(cachedGame);
+    });
+  });
+  const rankRegionSel = root.querySelector("#rank-region-select");
+  if (rankRegionSel) {
+    rankRegionSel.addEventListener("change", async () => {
+      activeRankingRegionId = rankRegionSel.value;
+      await fetchRankingsData();
+      if (cachedGame) renderGameView(cachedGame);
+    });
+  }
   root.querySelectorAll("[data-rank-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       activeRankingModeFilter = btn.getAttribute("data-rank-mode") || "all";
+      await fetchRankingsData();
       if (cachedGame) renderGameView(cachedGame);
     });
   });
+  root.querySelectorAll("[data-rank-period-type]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      activeRankingPeriodType = btn.getAttribute("data-rank-period-type") || "monthly";
+      activeRankingPeriodKey = "";
+      await fetchRankingsData();
+      if (cachedGame) renderGameView(cachedGame);
+    });
+  });
+  const rankPeriodSel = root.querySelector("#rank-period-select");
+  if (rankPeriodSel) {
+    rankPeriodSel.addEventListener("change", async () => {
+      activeRankingPeriodKey = rankPeriodSel.value;
+      await fetchRankingsData();
+      if (cachedGame) renderGameView(cachedGame);
+    });
+  }
 }
 
 async function loadGame() {
@@ -2951,9 +3108,11 @@ function initTitleSplash() {
     splash.hidden = false;
   };
   // 冒険マップの上のボタン（チェックイン・支払い5%・ガチャ・割引券・参加モード等）から該当タブを即座に開く
-  window.openGoenGameTab = (tabId) => {
+  window.openGoenGameTab = async (tabId) => {
     activeTab = tabId || "dex";
     location.hash = "#game";
+    if (activeTab === "ranking") await fetchRankingsData();
+    if (activeTab === "adventure3" && !cachedAdventure) await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
     if (cachedGame) renderGameView(cachedGame);
   };
 }

@@ -1669,8 +1669,9 @@ async function recordGlobalProgress(repo, uid, state, delta = 1, { isVisit = fal
         0
       );
       const supporterTipsCount = Number(g.supporterTipsCount) || 0;
-      const collectedCards = panelCount + referralCount + solvedMysteries;
-      const maxCards = REGISTERED_PANEL_STORES.length + REGISTERED_REFERRAL_STORES.length + STORY_CHAPTERS.length;
+      // 紹介店にはキャラクターが存在しないため、キャラクター収集は設置店キャラクターのみを対象とする
+      const collectedCards = panelCount;
+      const maxCards = REGISTERED_PANEL_STORES.length;
       const collectionRate = Math.min(100, Math.round((collectedCards / Math.max(1, maxCards)) * 100));
       const adventureScore = solvedMysteries * 100 + claimedMissions * 50 + visitedCount * 10;
       const contributionScore = visitedCount * 20 + supporterTipsCount * 30;

@@ -5,6 +5,7 @@ import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
 import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,recordReferralVisit,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,solveSeasonalExtraMystery,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
 import {getAdventureState,solveAdventureMystery,contributeRegionalSlot,bindPersonReferralCode,issueMyInviteCode,triggerPersonReferralOnFirstVisit,getStoreRelayRecommendations,completeStoreRelay} from "./adventure.mjs";
+import {getRankings,syncMemberRankings} from "./rankings.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
@@ -15,6 +16,19 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(path==="/config"&&method==="GET")return json(config());
    if(path==="/game/public"&&method==="GET"){
     return json(await getPublicGameOverview(repo,clock()));
+   }
+   if(path==="/game/rankings"&&method==="GET"){
+    let optUid=null;
+    const optTok=request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+    if(optTok){try{const c=await authenticate(optTok);if(c?.sub)optUid=c.sub;}catch{}}
+    return json(await getRankings(repo,optUid,{
+     category:url.searchParams.get("category")||"adventure",
+     scope:url.searchParams.get("scope")||"region",
+     regionId:url.searchParams.get("regionId")||"",
+     mode:url.searchParams.get("mode")||"all",
+     periodType:url.searchParams.get("periodType")||"monthly",
+     periodKey:url.searchParams.get("periodKey")||"",
+    },clock()));
    }
    if(!["GET","POST","DELETE"].includes(method))return json({error:"Method not allowed"},405);
    const raw=method==="GET"?"":await request.text();
@@ -90,7 +104,11 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     }));
    }
    if(path==="/game/status"&&method==="GET")return json(await getGameStatus(repo,uid,now));
-   if(path==="/game/mode"&&method==="POST")return json(await setGameMode(repo,uid,input,now));
+   if(path==="/game/mode"&&method==="POST"){
+    const res=await setGameMode(repo,uid,input,now);
+    await syncMemberRankings(repo,uid,now).catch(()=>{});
+    return json(res);
+   }
    if(path==="/game/adventure/state"&&method==="GET"){
     const regionId=url.searchParams.get("regionId")||"";
     const unavailRaw=url.searchParams.get("unavailable")||"";
@@ -150,17 +168,33 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if((path==="/game/panel-encounter"||path==="/game/discover")&&method==="POST"){
     const res=await recordPanelEncounter(repo,uid,input,now);
     const refHook=await triggerPersonReferralOnFirstVisit(repo,uid,res.encounter?.storeId,res.encounter?.municipality,now);
+    await syncMemberRankings(repo,uid,now).catch(()=>{});
+    if(refHook.completed&&refHook.referrerUid)await syncMemberRankings(repo,refHook.referrerUid,now).catch(()=>{});
     return json(refHook.completed?{...res,personReferralCompleted:true}:res);
    }
    if(path==="/game/referral-visit"&&method==="POST"){
     const res=await recordReferralVisit(repo,uid,input,now);
     const refHook=await triggerPersonReferralOnFirstVisit(repo,uid,res.visit?.storeId,res.visit?.municipality,now);
+    await syncMemberRankings(repo,uid,now).catch(()=>{});
+    if(refHook.completed&&refHook.referrerUid)await syncMemberRankings(repo,refHook.referrerUid,now).catch(()=>{});
     return json(refHook.completed?{...res,personReferralCompleted:true}:res);
    }
-   if(path==="/game/adventure/solve"&&method==="POST")return json(await solveAdventureMystery(repo,uid,input,now));
-   if(path==="/game/adventure/contribute-region"&&method==="POST")return json(await contributeRegionalSlot(repo,uid,input,now));
+   if(path==="/game/adventure/solve"&&method==="POST"){
+    const res=await solveAdventureMystery(repo,uid,input,now);
+    await syncMemberRankings(repo,uid,now).catch(()=>{});
+    return json(res);
+   }
+   if(path==="/game/adventure/contribute-region"&&method==="POST"){
+    const res=await contributeRegionalSlot(repo,uid,input,now);
+    await syncMemberRankings(repo,uid,now).catch(()=>{});
+    return json(res);
+   }
    if(path==="/game/adventure/referral-bind"&&method==="POST")return json(await bindPersonReferralCode(repo,uid,input,now));
-   if(path==="/game/adventure/store-relay"&&method==="POST")return json(await completeStoreRelay(repo,uid,input,now));
+   if(path==="/game/adventure/store-relay"&&method==="POST"){
+    const res=await completeStoreRelay(repo,uid,input,now);
+    await syncMemberRankings(repo,uid,now).catch(()=>{});
+    return json(res);
+   }
    if(path==="/game/receipt"&&method==="POST")return json(await submitReceipt(repo,uid,input,now,{ocrVerified:false}));
    if(path==="/game/mission/claim"&&method==="POST")return json(await claimMission(repo,uid,input,now));
    if(path==="/game/voucher/exchange"&&method==="POST")return json(await exchangeVoucher(repo,uid,input,now));
