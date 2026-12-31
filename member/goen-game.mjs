@@ -265,7 +265,24 @@ let activeRankingPeriodType = "monthly"; // monthly | annual | all
 let activeRankingPeriodKey = "";
 let cachedRankingData = null;
 let cachedRankingError = "";
+let cachedPrizeCatalog = null;
+let cachedPrizeTickets = null;
 let statusBannerMessage = "";
+
+async function fetchPrizeMasterData() {
+  try {
+    const token = await getAuthToken();
+    const [catRes, tktRes] = await Promise.all([
+      gameFetch("/prizes").catch(() => ({ enabled: false, prizes: [] })),
+      token ? gameFetch("/prizes/tickets", { requireAuth: true }).catch(() => ({ enabled: false, tickets: [] })) : Promise.resolve({ enabled: false, tickets: [] }),
+    ]);
+    cachedPrizeCatalog = catRes;
+    cachedPrizeTickets = tktRes;
+  } catch {
+    cachedPrizeCatalog = { enabled: false, prizes: [] };
+    cachedPrizeTickets = { enabled: false, tickets: [] };
+  }
+}
 
 async function fetchRankingsData() {
   const regionId = activeRankingRegionId || cachedGame?.activeRegionId || "nasushiobara";
@@ -1594,6 +1611,85 @@ function renderGameView(g) {
         </button>
       </div>
 
+      ${
+        cachedPrizeCatalog?.enabled
+          ? `<!-- 新景品マスター公開一覧（ENABLE_PRIZE_MASTER=true時のみ表示・S4%/A12%/B28%/C56%） -->
+             <div class="panel" style="margin-bottom:12px;border:2px solid #0284c7;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
+               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                 <h3 style="margin:0;font-size:14.5px;color:#0369a1;">🎁 抽選対象の景品一覧（S 4%・A 12%・B 28%・C 56%）</h3>
+                 <span style="font-size:10px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;">設置店・運営デジタル限定</span>
+               </div>
+               ${
+                 (cachedPrizeCatalog.prizes || []).length
+                   ? `<div style="display:grid;gap:7px;">${cachedPrizeCatalog.prizes
+                       .map(
+                         (p) => `
+                       <div style="padding:9px 10px;border-radius:10px;background:#ffffff;border:1.5px solid #bae6fd;font-size:12px;">
+                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                           <strong>【${esc(p.rankLabel || `${p.rank}賞`)}】${esc(p.prizeName)}</strong>
+                           <span style="font-size:10px;font-weight:900;background:#ecfdf5;color:#065f46;padding:2px 7px;border-radius:999px;">${esc(p.stockBadge)}</span>
+                         </div>
+                         <div style="font-size:11px;color:#475569;margin-top:3px;">提供元：${esc(p.providerName)} ／ 受取：${esc(p.receiveLocation)} ／ 期限：${esc(p.expiresAt)}</div>
+                         ${p.conditions ? `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">条件：${esc(p.conditions)}</div>` : ""}
+                       </div>`
+                       )
+                       .join("")}</div>`
+                   : `<p style="margin:0;font-size:12px;color:#64748b;">現在公開中の新景品はありません。</p>`
+               }
+             </div>
+
+             <!-- 当選チケット・店舗スタッフ立会い受取（ENABLE_PRIZE_MASTER=true時のみ表示） -->
+             <div class="panel" style="margin-bottom:12px;border:2px solid #10b981;background:linear-gradient(180deg,#ecfdf5 0%,#ffffff 100%);">
+               <h3 style="margin:0 0 8px;font-size:14.5px;color:#065f46;">🎟️ あなたの景品当選チケット（店舗スタッフ立会い受取）</h3>
+               ${
+                 (cachedPrizeTickets?.tickets || []).length
+                   ? `<div style="display:grid;gap:8px;">${cachedPrizeTickets.tickets
+                       .map((t) => {
+                         const effStatus = t.effectiveStatus || t.status;
+                         return `
+                       <div style="padding:10px 11px;border-radius:10px;background:#ffffff;border:1.5px solid ${
+                         effStatus === "unredeemed" ? "#10b981" : "#cbd5e1"
+                       };font-size:12px;">
+                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                           <strong>【${esc(t.rankLabel || `${t.rank}賞`)}】${esc(t.prizeName)}</strong>
+                           <span style="font-weight:900;color:#be185d;">${esc(t.claimCode)}</span>
+                         </div>
+                         <div style="font-size:11px;color:#475569;margin-top:3px;">提供元：${esc(t.providerName)} ／ 期限：${esc(t.expiresAt)}</div>
+                         ${
+                           t.replacementNotice
+                             ? `<div style="margin-top:5px;padding:6px 8px;border-radius:8px;background:#fffbeb;border:1px solid #f59e0b;font-size:11px;color:#92400e;">
+                                 <strong>📢 運営承認による景品変更通知：</strong>${esc(t.replacementNotice.message)}（承認者：${esc(t.replacementNotice.approvedBy)}）
+                               </div>`
+                             : ""
+                         }
+                         ${
+                           effStatus === "delivered"
+                             ? `<div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#0369a1;">✨ デジタル景品 付与済み</div>`
+                             : effStatus === "redeemed"
+                             ? `<div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#15803d;">✅ 受取完了（担当：${esc(t.redeemedByStaff || "店舗スタッフ")}）</div>`
+                             : effStatus === "expired"
+                             ? `<div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#64748b;">⏰ 受取期限切れ</div>`
+                             : `<form data-prize-redeem-form="${esc(t.ticketId)}" data-prize-id="${esc(t.prizeId)}" style="margin-top:8px;padding-top:8px;border-top:1px dashed #a7f3d0;display:grid;gap:6px;">
+                                 <div style="font-size:11px;font-weight:800;color:#065f46;">店舗スタッフ立会いのもと確認して受取完了を押してください（会員のみでは完了できません）</div>
+                                 <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;">
+                                   <input name="staffConfirmed" type="checkbox" required> 店舗スタッフ立会い・本人確認済み
+                                 </label>
+                                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                                   <input name="staffName" type="text" required maxlength="40" placeholder="店舗担当者名" style="padding:7px;border-radius:8px;border:1px solid #10b981;font-size:12px;">
+                                   <input name="storeConfirmCode" type="password" inputmode="numeric" required maxlength="8" placeholder="店舗確認コード" style="padding:7px;border-radius:8px;border:1px solid #10b981;font-size:12px;">
+                                 </div>
+                                 <button type="submit" style="padding:8px;border:none;border-radius:999px;background:#059669;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">✅ スタッフ立会いで受取完了にする</button>
+                               </form>`
+                         }
+                       </div>`;
+                       })
+                       .join("")}</div>`
+                   : `<p style="margin:0;font-size:12px;color:#64748b;">まだ新景品マスターの当選チケットはありません。</p>`
+               }
+             </div>`
+          : ""
+      }
+
       <div class="panel" style="margin-bottom:12px;">
         <h3 style="margin:0 0 8px;font-size:14.5px;">🎫 ガチャ当選履歴</h3>
         ${
@@ -1736,6 +1832,34 @@ function renderGameView(g) {
                     <div style="background:#fdf2f8;border-radius:8px;padding:8px 10px;font-size:12px;color:#1e293b;margin-bottom:8px;">
                       <strong>Q：</strong>${esc(m.question)}
                     </div>
+                    ${
+                      m.source === "published_puzzle" && m.unlocked && !isBefore
+                        ? (() => {
+                            const unlockedHints = (m.hints || []).filter((h) => h && h.unlocked && h.text);
+                            const totalHints = Number(m.totalHints) || (m.hints || []).length;
+                            const unlockedStep = Number(m.unlockedHintStep) || unlockedHints.length;
+                            return `
+                              <div style="margin-bottom:8px;">
+                                ${
+                                  unlockedHints.length
+                                    ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:7px 9px;font-size:11.5px;color:#78350f;margin-bottom:6px;">
+                                        ${unlockedHints.map((h) => `<div><strong>💡 ヒント${esc(h.step)}：</strong>${esc(h.text)}</div>`).join("")}
+                                      </div>`
+                                    : ""
+                                }
+                                ${
+                                  !m.solved && unlockedStep < totalHints
+                                    ? `<button type="button" data-adv3-unlock-hint="${esc(m.puzzleId || m.mysteryId)}" data-region-id="${esc(
+                                        m.regionId
+                                      )}" style="padding:5px 10px;border:1.5px solid #f59e0b;border-radius:999px;background:#fffbeb;color:#92400e;font-size:11px;font-weight:900;cursor:pointer;">💡 ヒントを1段階見る（${esc(
+                                        unlockedStep
+                                      )} / ${esc(totalHints)}）</button>`
+                                    : ""
+                                }
+                              </div>`;
+                          })()
+                        : ""
+                    }
                     ${
                       m.solved
                         ? `<div style="font-size:12px;font-weight:900;color:#15803d;">🏆 獲得済み：${esc(m.rewardTitle)}</div>`
@@ -2491,6 +2615,9 @@ function bindGameEvents(root) {
       if (activeTab === "ranking") {
         await fetchRankingsData();
       }
+      if (activeTab === "gacha") {
+        await fetchPrizeMasterData();
+      }
       if (cachedGame) renderGameView(cachedGame);
     });
   });
@@ -2504,6 +2631,27 @@ function bindGameEvents(root) {
       if (cachedGame) renderGameView(cachedGame);
     });
   }
+
+  root.querySelectorAll("[data-adv3-unlock-hint]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const puzzleId = btn.getAttribute("data-adv3-unlock-hint") || "";
+      const regionId = btn.getAttribute("data-region-id") || cachedAdventure?.regionId || "nasushiobara";
+      btn.disabled = true;
+      try {
+        const res = await gameFetch("/adventure/hint", {
+          method: "POST",
+          body: { puzzleId, regionId, unavailableStoreIds: getClosedTodayStoreIds() },
+          requireAuth: true,
+        });
+        await fetchAdventureStateForRegion(regionId);
+        setStatus(`💡 ヒント${res.unlockedHintStep}を解放しました！`);
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        btn.disabled = false;
+      }
+    });
+  });
 
   root.querySelectorAll("[data-adv3-solve-form='1']").forEach((form) => {
     form.addEventListener("submit", async (e) => {
@@ -2849,13 +2997,15 @@ function bindGameEvents(root) {
   if (gachaBtn) {
     gachaBtn.addEventListener("click", async () => {
       gachaBtn.disabled = true;
+      const reqId = `gch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       try {
         const res = await gameFetch("/gacha", {
           method: "POST",
-          body: { externalGamePoints: parseDisplayedBalance() },
+          body: { externalGamePoints: parseDisplayedBalance(), requestId: reqId },
           requireAuth: true,
         });
         cachedGame = res.game;
+        await fetchPrizeMasterData();
         setStatus(`🎰 【${res.result.tier}】${res.result.label} が当たりました！（引換コード：${res.result.claimCode}）`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
@@ -2865,6 +3015,33 @@ function bindGameEvents(root) {
       }
     });
   }
+
+  // 新景品マスター：店舗スタッフ立会い受取確認フォーム
+  root.querySelectorAll("[data-prize-redeem-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const ticketId = form.getAttribute("data-prize-redeem-form") || "";
+      const prizeId = form.getAttribute("data-prize-id") || "";
+      const staffConfirmed = Boolean(form.querySelector("[name='staffConfirmed']")?.checked);
+      const staffName = form.querySelector("[name='staffName']")?.value?.trim() || "";
+      const storeConfirmCode = form.querySelector("[name='storeConfirmCode']")?.value?.trim() || "";
+      const btn = form.querySelector("button[type='submit']");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await gameFetch(`/prizes/tickets/${encodeURIComponent(ticketId)}/redeem`, {
+          method: "POST",
+          body: { prizeId, staffConfirmed, staffName, storeConfirmCode },
+          requireAuth: true,
+        });
+        await fetchPrizeMasterData();
+        setStatus(`✅ 「${res.ticket.prizeName}」の店頭受取が完了しました！（担当：${res.ticket.redeemedByStaff}）`);
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
 
   bindModeEvents(root, "game");
 
@@ -3112,6 +3289,7 @@ function initTitleSplash() {
     activeTab = tabId || "dex";
     location.hash = "#game";
     if (activeTab === "ranking") await fetchRankingsData();
+    if (activeTab === "gacha") await fetchPrizeMasterData();
     if (activeTab === "adventure3" && !cachedAdventure) await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
     if (cachedGame) renderGameView(cachedGame);
   };
