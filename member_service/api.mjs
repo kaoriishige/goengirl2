@@ -4,6 +4,7 @@ import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,r
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
 import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,recordReferralVisit,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,solveSeasonalExtraMystery,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
+import {getAdventureState,solveAdventureMystery,contributeRegionalSlot,bindPersonReferralCode,issueMyInviteCode,triggerPersonReferralOnFirstVisit,getStoreRelayRecommendations,completeStoreRelay} from "./adventure.mjs";
 const cities = new Map(cityData.municipalities.map(city => [city.code, city]));
 export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>Date.now(),production=false}) {
  const config=()=>({plans:PLANS,talkEnabled:env.MEMBER_TALK_ENABLED==="true"&&!!env.OPENAI_API_KEY,billingEnabled:billingReady(env)&&!!stripe,characters:CHARACTERS});
@@ -90,6 +91,22 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    }
    if(path==="/game/status"&&method==="GET")return json(await getGameStatus(repo,uid,now));
    if(path==="/game/mode"&&method==="POST")return json(await setGameMode(repo,uid,input,now));
+   if(path==="/game/adventure/state"&&method==="GET"){
+    const regionId=url.searchParams.get("regionId")||"";
+    const unavailRaw=url.searchParams.get("unavailable")||"";
+    const unavailableStoreIds=unavailRaw?unavailRaw.split(",").map(s=>s.trim()).filter(Boolean):[];
+    return json(await getAdventureState(repo,uid,{regionId,unavailableStoreIds},now));
+   }
+   if(path==="/game/adventure/my-invite-code"&&method==="GET"){
+    const deviceFingerprint=url.searchParams.get("deviceFingerprint")||"";
+    return json(await issueMyInviteCode(repo,uid,{deviceFingerprint},now));
+   }
+   if(path==="/game/adventure/store-relays"&&method==="GET"){
+    const fromStoreId=url.searchParams.get("fromStoreId")||"";
+    const unavailRaw=url.searchParams.get("unavailable")||"";
+    const unavailableStoreIds=unavailRaw?unavailRaw.split(",").map(s=>s.trim()).filter(Boolean):[];
+    return json(await getStoreRelayRecommendations(repo,uid,{fromStoreId,unavailableStoreIds},now));
+   }
    if(claims.goen_line_member===true&&!(await repo.get(key))?.profile)
     fail("先に無料会員登録を完了してください。",403,"profile_required");
    if(path==="/checkout-complete"&&method==="POST"){
@@ -130,8 +147,20 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
      return {...publicState(state,now,uid),uid,config:config()};
     }));
    }
-   if((path==="/game/panel-encounter"||path==="/game/discover")&&method==="POST")return json(await recordPanelEncounter(repo,uid,input,now));
-   if(path==="/game/referral-visit"&&method==="POST")return json(await recordReferralVisit(repo,uid,input,now));
+   if((path==="/game/panel-encounter"||path==="/game/discover")&&method==="POST"){
+    const res=await recordPanelEncounter(repo,uid,input,now);
+    const refHook=await triggerPersonReferralOnFirstVisit(repo,uid,res.encounter?.storeId,res.encounter?.municipality,now);
+    return json(refHook.completed?{...res,personReferralCompleted:true}:res);
+   }
+   if(path==="/game/referral-visit"&&method==="POST"){
+    const res=await recordReferralVisit(repo,uid,input,now);
+    const refHook=await triggerPersonReferralOnFirstVisit(repo,uid,res.visit?.storeId,res.visit?.municipality,now);
+    return json(refHook.completed?{...res,personReferralCompleted:true}:res);
+   }
+   if(path==="/game/adventure/solve"&&method==="POST")return json(await solveAdventureMystery(repo,uid,input,now));
+   if(path==="/game/adventure/contribute-region"&&method==="POST")return json(await contributeRegionalSlot(repo,uid,input,now));
+   if(path==="/game/adventure/referral-bind"&&method==="POST")return json(await bindPersonReferralCode(repo,uid,input,now));
+   if(path==="/game/adventure/store-relay"&&method==="POST")return json(await completeStoreRelay(repo,uid,input,now));
    if(path==="/game/receipt"&&method==="POST")return json(await submitReceipt(repo,uid,input,now,{ocrVerified:false}));
    if(path==="/game/mission/claim"&&method==="POST")return json(await claimMission(repo,uid,input,now));
    if(path==="/game/voucher/exchange"&&method==="POST")return json(await exchangeVoucher(repo,uid,input,now));
