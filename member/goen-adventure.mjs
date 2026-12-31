@@ -52,6 +52,7 @@ let advMap = null;
 let advMarkers = [];
 let allSpots = [];
 let gameData = null;
+let adventureStateData = null;
 let memberProfile = null;
 let userCoords = null; // { lat, lng }
 let activeCategory = "all";
@@ -200,14 +201,20 @@ async function fetchAdventureData() {
   const token = await getAuthToken();
   const headers = token ? { Authorization: "Bearer " + token } : {};
 
-  const [storesRes, gameRes, meRes] = await Promise.all([
+  const [storesRes, gameRes, meRes, advRes] = await Promise.all([
     fetch("/api/goen-map/stores", { cache: "no-store" }).catch(() => null),
     fetch(token ? "/api/member-app/game/status" : "/api/member-app/game/public", { headers, cache: "no-store" }).catch(() => null),
     token ? fetch("/api/member-app/me", { headers, cache: "no-store" }).catch(() => null) : Promise.resolve(null),
+    token ? fetch("/api/member-app/game/adventure/state", { headers, cache: "no-store" }).catch(() => null) : Promise.resolve(null),
   ]);
 
   if (gameRes && gameRes.ok) {
     gameData = await gameRes.json().catch(() => gameData);
+  }
+  if (advRes && advRes.ok) {
+    adventureStateData = await advRes.json().catch(() => null);
+  } else if (!token) {
+    adventureStateData = null;
   }
   // 未ログイン時でも選択した複数地域・旅行モード・宿泊日程を維持する
   if (!token && gameData) {
@@ -625,8 +632,8 @@ function renderAdventureScreen() {
         }
       </div>
 
-      <!-- 現在のレベル・ゲームポイント・購入ポイント -->
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,0.95);color:#0f172a;border-radius:14px;padding:8px 10px;text-align:center;">
+      <!-- 現在のレベル・ゲームポイント・購入ポイント（既存2ポイント枠） -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,0.95);color:#0f172a;border-radius:14px;padding:8px 10px;text-align:center;margin-bottom:7px;">
         <div>
           <div style="font-size:10px;color:#64748b;font-weight:800;">現在のレベル</div>
           <div style="font-size:13px;font-weight:900;color:#7e22ce;">Lv.${esc(level)}</div>
@@ -641,6 +648,34 @@ function renderAdventureScreen() {
           <div style="font-size:10px;color:#b45309;font-weight:800;">🛒 購入P</div>
           <div style="font-size:15px;font-weight:900;color:#d97706;">${esc(purchasePoints.toLocaleString())} P</div>
           <div style="font-size:9px;color:#64748b;">商品割引券用</div>
+        </div>
+      </div>
+
+      <!-- 地域貢献スコア（ポイントとは完全分離の別枠・交換/換金不可）＋ 3階層冒険サマリー -->
+      <div style="background:rgba(236,253,245,0.96);color:#065f46;border-radius:12px;padding:8px 10px;border:1.5px solid #6ee7b7;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:10.5px;font-weight:900;">🤝 地域貢献スコア（ポイント別管理・交換不可）</div>
+            <div style="font-size:9.5px;color:#047857;">ランキング評価専用｜紹介縁・地域協力で加算</div>
+          </div>
+          <strong style="font-size:15px;color:#059669;white-space:nowrap;">${esc(
+            (Number(adventureStateData?.contribution?.totalScore) || 0).toLocaleString()
+          )} pt</strong>
+        </div>
+        ${
+          adventureStateData?.isTravelBefore
+            ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#fffbeb;border:1px solid #f59e0b;color:#92400e;font-size:10.5px;font-weight:800;line-height:1.45;">
+                📖 旅行前モード：プロローグ閲覧・ルート予習が可能です（※現地訪問までポイント・現地限定手がかりは取得不可）。
+              </div>`
+            : ""
+        }
+        <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;">
+          <span>🗝️ 個人 ${esc(adventureStateData?.tiers?.individual?.solvedCount || 0)}/${esc(
+            adventureStateData?.tiers?.individual?.totalCount || 0
+          )} ｜ 🌍 地域 ${adventureStateData?.tiers?.regional?.myClaimed ? "達成" : "協力中"} ｜ 👑 全国 ${
+            adventureStateData?.tiers?.national?.finalMysteryUnlocked ? "解放" : "協力待ち"
+          }</span>
+          <a href="#game" data-adv-go-tab="adventure3" style="padding:4px 9px;border-radius:999px;background:#059669;color:#fff;font-size:10.5px;font-weight:900;text-decoration:none;white-space:nowrap;">🏆 3階層冒険・紹介縁へ →</a>
         </div>
       </div>
     </div>
@@ -820,6 +855,11 @@ function renderAdventureScreen() {
           body: JSON.stringify({ action: "switch_region", regionId: targetRegionId }),
         });
         if (r.ok) gameData = await r.json();
+        const advR = await fetch(`/api/member-app/game/adventure/state?regionId=${encodeURIComponent(targetRegionId)}`, {
+          headers: { Authorization: "Bearer " + token },
+          cache: "no-store",
+        });
+        if (advR.ok) adventureStateData = await advR.json();
       } catch {}
     }
     renderAdventureScreen();

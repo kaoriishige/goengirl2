@@ -249,12 +249,75 @@ async function gameFetch(path, { method = "GET", body, requireAuth = false } = {
 }
 
 let cachedGame = null;
+let cachedAdventure = null;
+let cachedAdventureError = "";
+let cachedMyInviteCode = "";
+let selectedRelayFromStoreId = "C001";
+let cachedStoreRelays = null;
 let liveRegisteredStores = null;
 let liveAllNasuSpots = [];
-let activeTab = "mode"; // mode | mystery | national | dex | receipt | vouchers | gacha | ranking
+let activeTab = "mode"; // mode | adventure3 | mystery | national | dex | receipt | vouchers | gacha | ranking
 let activeRankingCategory = "adventure"; // adventure | collection | contribution | national
 let activeRankingModeFilter = "all"; // all | local | travel
 let statusBannerMessage = "";
+
+function getClientDeviceFingerprint() {
+  const key = "goen_adv_device_fp_v1";
+  try {
+    let fp = localStorage.getItem(key);
+    if (!fp) {
+      fp = "dev-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+      localStorage.setItem(key, fp);
+    }
+    return fp;
+  } catch {
+    return "dev-session";
+  }
+}
+
+function isStoreClosedToday(sp) {
+  if (!sp) return false;
+  const rawClosed = String(sp.closedDays || "").trim();
+  if (!rawClosed || /年中無休|無休|なし|不定休/.test(rawClosed)) return false;
+  const jst = new Date(Date.now() + 9 * 3600000);
+  const dow = jst.getUTCDay();
+  const nthWeek = Math.ceil(jst.getUTCDate() / 7);
+  const kanji = ["日", "月", "火", "水", "木", "金", "土"][dow];
+  const nthMatch = rawClosed.match(/第([1-5・,、\s]+)([日月火水木金土])/);
+  if (nthMatch) {
+    const nums = nthMatch[1].match(/[1-5]/g) || [];
+    return nthMatch[2] === kanji && nums.includes(String(nthWeek));
+  }
+  return new RegExp(`${kanji}(?:曜|曜日)?`).test(rawClosed);
+}
+
+function getClosedTodayStoreIds() {
+  return liveAllNasuSpots.filter((s) => s && s.storeId && isStoreClosedToday(s)).map((s) => s.storeId);
+}
+
+async function fetchAdventureStateForRegion(regionId = "") {
+  const token = await getAuthToken();
+  if (!token) {
+    cachedAdventure = null;
+    cachedAdventureError = "LINEでログインすると、3階層冒険（個人・地域・全国）・紹介縁・地域貢献スコアを利用できます。";
+    return null;
+  }
+  const targetRegion = regionId || cachedGame?.activeRegionId || "nasushiobara";
+  const unavailable = getClosedTodayStoreIds().join(",");
+  const qs = new URLSearchParams({ regionId: targetRegion });
+  if (unavailable) qs.set("unavailable", unavailable);
+  try {
+    cachedAdventure = await gameFetch(`/adventure/state?${qs.toString()}`, { requireAuth: true });
+    cachedAdventureError = "";
+    if (cachedAdventure?.referrals?.myInviteCode) {
+      cachedMyInviteCode = cachedAdventure.referrals.myInviteCode;
+    }
+    return cachedAdventure;
+  } catch (err) {
+    cachedAdventureError = err.message || "3階層冒険データの取得に失敗しました。";
+    return null;
+  }
+}
 
 function getHolidayBadgeHtml(storeId) {
   const sp = liveAllNasuSpots.find((s) => s && s.storeId === storeId);
@@ -429,7 +492,23 @@ function renderTwoPointCards(g) {
         <div style="font-size:9.5px;color:#831843;line-height:1.35;">パネル・QR・ミッションで獲得<br><strong>カード交換・ガチャ</strong>専用</div>
       </div>
     </div>
-    <p style="margin:0 0 10px;font-size:10.5px;color:#64748b;text-align:center;">※購入ポイントとゲームポイントは別管理です（相互交換はできません）</p>
+    <p style="margin:0 0 8px;font-size:10.5px;color:#64748b;text-align:center;">※購入ポイントとゲームポイントは別管理です（相互交換はできません）</p>
+    <div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:12px;padding:8px 11px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:11px;font-weight:900;color:#065f46;">🤝 地域貢献スコア（ポイントとは別管理・ランキング評価専用）</div>
+        <div style="font-size:9.5px;color:#047857;line-height:1.4;">紹介縁・地域協力・謎解き貢献で加算 ※ポイント交換・換金不可</div>
+      </div>
+      <div style="text-align:right;white-space:nowrap;">
+        <strong style="font-size:16px;color:#059669;">${esc((Number(cachedAdventure?.contribution?.totalScore) || 0).toLocaleString())} pt</strong>
+        ${
+          cachedAdventure?.regionName
+            ? `<div style="font-size:9.5px;font-weight:800;color:#065f46;">${esc(cachedAdventure.regionName)}：${esc(
+                (Number(cachedAdventure?.contribution?.regionScore) || 0).toLocaleString()
+              )} pt</div>`
+            : ""
+        }
+      </div>
+    </div>
   `;
 }
 
@@ -697,6 +776,7 @@ function bindModeEvents(root, prefix = "game") {
           requireAuth: true,
         });
         try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame)); } catch {}
+        await fetchAdventureStateForRegion(cachedGame?.activeRegionId || regionId);
         setStatus(`📍 表示地域を「${cachedGame.activeRegion?.regionName || regionId}」に切り替えました。`);
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
@@ -1512,6 +1592,349 @@ function renderGameView(g) {
         ${renderSponsorAdsHtml(g.sponsorAds)}
       </div>
     `;
+  } else if (activeTab === "adventure3") {
+    const adv = cachedAdventure;
+    const allRegisteredList = [
+      ...(g.characterDex || []).map((c) => ({ storeId: c.storeId, storeName: c.storeName, storeType: "panel", municipality: c.municipality, unlocked: Boolean(c.unlocked) })),
+      ...(g.referralVisitHistory || g.discoveryDex || []).map((r) => ({ storeId: r.storeId, storeName: r.storeName, storeType: "referral", municipality: r.municipality, unlocked: Boolean(r.visited || r.unlocked) })),
+    ];
+    const visitedIdSet = new Set(allRegisteredList.filter((x) => x.unlocked).map((x) => x.storeId));
+    if (!adv) {
+      bodyHtml = `
+        <div class="panel" style="border:2px solid #0284c7;background:#f0f9ff;">
+          <h3 style="margin:0 0 6px;font-size:15.5px;color:#0369a1;">🏆 3階層冒険・紹介縁（個人・地域・全国）</h3>
+          <p style="margin:0 0 10px;font-size:12.5px;color:#334155;line-height:1.6;">${esc(
+            cachedAdventureError || "3階層冒険データを読み込んでいます。LINEでログインしてご利用ください。"
+          )}</p>
+          <button type="button" id="adv3-reload-btn" style="padding:8px 14px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">🔄 再読み込みする</button>
+        </div>
+      `;
+    } else {
+      const ind = adv.tiers?.individual || { solvedCount: 0, totalCount: 0, mysteries: [], treasures: [], hiddenClues: [] };
+      const reg = adv.tiers?.regional || { slots: {}, mySubmittedSlots: [] };
+      const nat = adv.tiers?.national || { requiredRegionKeys: [], unlockedRegionKeys: [], remainingKeys: [] };
+      const refs = adv.referrals || { completedReferrals: [], storeRelays: [] };
+      const preview = adv.travelPreview || {};
+      const isBefore = Boolean(adv.isTravelBefore);
+
+      bodyHtml = `
+        <!-- 対象地域・モード確認バナー -->
+        <div class="panel" style="margin-bottom:12px;border:2px solid #0284c7;background:linear-gradient(135deg,#f0f9ff 0%,#ffffff 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="font-size:14.5px;color:#0f172a;">📍 表示中の地域：${esc(adv.regionName)}</strong>
+            <span style="font-size:11px;font-weight:900;background:${adv.mode === "travel" ? "#fce7f3" : "#e0f2fe"};color:${
+        adv.mode === "travel" ? "#be185d" : "#0369a1"
+      };padding:3px 9px;border-radius:999px;">${adv.mode === "travel" ? (isBefore ? "🧳 旅行モード（到着前・予習期間）" : "🧳 旅行モード") : "🏡 地元モード"}</span>
+          </div>
+          <p style="margin:0;font-size:11.5px;color:#475569;line-height:1.55;">
+            個人の宝・地域の宝・全国の伝説の宝はそれぞれ独立管理されています。地域を切り替える場合は「⚙️ 参加モード」タブから変更してください（会員ID・2種類のポイント・訪問履歴は全地域共通です）。
+          </p>
+        </div>
+
+        ${
+          isBefore
+            ? `<!-- 旅行前の専用制御パネル（プロローグ・物語・ルート予習のみ可／現地訪問までポイント＆現地限定手がかり禁止） -->
+               <div class="panel" style="margin-bottom:12px;border:2px solid #ec4899;background:linear-gradient(180deg,#fdf2f8 0%,#ffffff 100%);">
+                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                   <h3 style="margin:0;font-size:15px;color:#be185d;">📖 ${esc(preview.prologueTitle || "旅行前プロローグ・ルート予習")}</h3>
+                   <span style="font-size:10.5px;font-weight:900;background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:999px;">現地到着前（予習のみ）</span>
+                 </div>
+                 <p style="margin:0 0 8px;font-size:12px;color:#334155;line-height:1.6;">${esc(preview.prologueText || "")}</p>
+                 <div style="background:#ffffff;border:1.5px solid #fbcfe8;border-radius:10px;padding:9px 10px;font-size:12px;color:#1e293b;margin-bottom:8px;">
+                   ${esc(preview.storyIntro || "")}
+                 </div>
+                 <div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:9px 10px;font-size:11.5px;color:#92400e;margin-bottom:8px;line-height:1.55;">
+                   <strong>⚠️ 旅行前のルール：</strong>${esc(
+                     preview.onSiteRewardsNote || "現地店舗での訪問確認が完了するまで、ポイント取得・現地限定手がかり取得・謎解放・ミッション完了はできません。"
+                   )}
+                 </div>
+                 <div style="display:grid;gap:6px;font-size:11.5px;">
+                   <div style="background:#f8fafc;border-radius:8px;padding:8px;">
+                     <strong style="color:#be185d;">🏨 予習おすすめ設置店：</strong>
+                     ${(preview.suggestedRoute?.panelCandidates || []).map((p) => esc(p.storeName)).join(" ／ ") || "参加登録設置店"}
+                   </div>
+                   <div style="background:#f8fafc;border-radius:8px;padding:8px;">
+                     <strong style="color:#0369a1;">☕ 予習おすすめ紹介店：</strong>
+                     ${(preview.suggestedRoute?.referralCandidates || []).map((r) => esc(r.storeName)).join(" ／ ") || "参加登録紹介店"}
+                   </div>
+                 </div>
+               </div>`
+            : ""
+        }
+
+        <!-- 第1階層：個人の宝 -->
+        <div class="panel" style="margin-bottom:12px;border:2px solid #f472b6;background:linear-gradient(180deg,#fff5f8 0%,#ffffff 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:15.5px;color:#9d174d;">🗝️ 第1階層：個人の宝（${esc(adv.regionName)}：${esc(ind.solvedCount)} / ${esc(ind.totalCount)}）</h3>
+            <span style="font-size:10.5px;font-weight:900;background:#fce7f3;color:#be185d;padding:3px 8px;border-radius:999px;">個人謎・店舗間謎</span>
+          </div>
+          <p style="margin:0 0 10px;font-size:12px;color:#475569;line-height:1.55;">
+            1人で挑戦できる謎と、設置店・紹介店をつなぐ店舗間謎です。定休日や休業の店舗がある場合でも、参加登録済みの代替店舗で進行を継続できます。
+          </p>
+          <div style="display:grid;gap:9px;">
+            ${(ind.mysteries || []).length
+              ? (ind.mysteries || [])
+                  .map(
+                    (m) => `
+                  <div style="padding:11px;border-radius:12px;border:1.5px solid ${
+                    m.solved ? "#86efac" : m.unlocked ? "#f472b6" : "#cbd5e1"
+                  };background:${m.solved ? "#f0fdf4" : "#ffffff"};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                      <strong style="font-size:13.5px;color:#0f172a;">${m.solved ? "✅" : m.unlocked ? "🔓" : "🔒"} ${esc(m.title)}</strong>
+                      <span style="font-size:10.5px;font-weight:900;background:#f1f5f9;color:#334155;padding:2px 7px;border-radius:999px;">${
+                        m.tier === "individual_cross_store" ? "店舗間謎" : "個人謎"
+                      }</span>
+                    </div>
+                    <p style="margin:0 0 6px;font-size:11.5px;color:#475569;line-height:1.5;">${esc(m.description)}</p>
+                    <div style="display:grid;gap:5px;margin-bottom:8px;">
+                      ${(m.groups || [])
+                        .map(
+                          (grp) => `
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;font-size:11px;">
+                          <div style="font-weight:900;color:${grp.satisfied ? "#15803d" : "#0f172a"};">
+                            ${grp.satisfied ? "✅ 条件達成" : "📍 訪問条件"}：${esc(grp.label)}（${esc(grp.visitedCount)} / ${esc(grp.minVisits)}）
+                          </div>
+                          ${
+                            !grp.satisfied && (grp.alternativeStores || []).length
+                              ? `<div style="margin-top:3px;color:#0369a1;line-height:1.45;">
+                                  <strong>🔄 代替ルート（営業中・参加登録店舗のみ）：</strong>
+                                  ${grp.alternativeStores.map((st) => `${esc(st.storeName)}（${st.storeType === "panel" ? "設置店" : "紹介店"}）`).join(" ／ ")}
+                                  ${grp.excludedUnavailableCount > 0 ? ` ※本日休業等 ${esc(grp.excludedUnavailableCount)}店舗を自動除外済` : ""}
+                                </div>`
+                              : ""
+                          }
+                        </div>`
+                        )
+                        .join("")}
+                    </div>
+                    <div style="background:#fdf2f8;border-radius:8px;padding:8px 10px;font-size:12px;color:#1e293b;margin-bottom:8px;">
+                      <strong>Q：</strong>${esc(m.question)}
+                    </div>
+                    ${
+                      m.solved
+                        ? `<div style="font-size:12px;font-weight:900;color:#15803d;">🏆 獲得済み：${esc(m.rewardTitle)}</div>`
+                        : m.unlocked && !isBefore
+                        ? `<form data-adv3-solve-form="1" data-tier="${esc(m.tier)}" data-mystery-id="${esc(m.mysteryId)}" data-region-id="${esc(m.regionId)}" style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <input name="answer" type="text" required maxlength="40" placeholder="答えを入力" style="flex:1;min-width:140px;padding:8px 10px;border-radius:8px;border:1.5px solid #f472b6;font-size:13px;">
+                            <button type="submit" style="padding:8px 14px;border:none;border-radius:8px;background:#db2777;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">解答する</button>
+                          </form>`
+                        : `<div style="font-size:11px;font-weight:800;color:#64748b;">${
+                            isBefore ? "🔒 現地到着・店舗訪問後に解答できます" : "🔒 対象店舗（または代替店舗）を訪問すると解答できます"
+                          }</div>`
+                    }
+                  </div>`
+                  )
+                  .join("")
+              : `<p style="margin:0;font-size:12px;color:#64748b;">この地域の個人謎は準備中です（那須塩原市・大田原市で挑戦できます）。</p>`}
+          </div>
+          ${
+            (ind.hiddenClues || []).length
+              ? `<div style="margin-top:10px;padding:9px 10px;border-radius:10px;background:#fefce8;border:1.5px solid #facc15;">
+                  <strong style="display:block;font-size:12px;color:#854d0e;margin-bottom:4px;">✨ 紹介縁で解放された隠し手がかり（${esc(ind.hiddenClues.length)}件）</strong>
+                  ${ind.hiddenClues
+                    .map((cl) => `<div style="font-size:11.5px;color:#334155;margin-top:3px;">・<strong>${esc(cl.title)}</strong>：${esc(cl.text)}</div>`)
+                    .join("")}
+                </div>`
+              : ""
+          }
+        </div>
+
+        <!-- 第2階層：地域の宝（全員協力） -->
+        <div class="panel" style="margin-bottom:12px;border:2px solid #0ea5e9;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:15.5px;color:#0369a1;">🌍 第2階層：地域の宝（${esc(reg.regionName || adv.regionName)}・全員協力）</h3>
+            <span style="font-size:10.5px;font-weight:900;background:#e0f2fe;color:#0369a1;padding:3px 8px;border-radius:999px;">${
+              reg.myClaimed ? "✅ 地域の宝 獲得済" : reg.regionalMysteryUnlocked ? "🔓 地域の謎 解放中" : "🤝 みんなで協力中"
+            }</span>
+          </div>
+          <p style="margin:0 0 8px;font-size:12px;color:#334155;line-height:1.55;">
+            <strong>${esc(reg.title || "地域共同ミッション")}</strong><br>
+            1人だけでは達成できません。地元会員・旅行会員が訪問手がかりを提出し、全枠が揃うと地域の謎が解放されます。
+          </p>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center;">
+            <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:10px;padding:7px 4px;">
+              <div style="font-size:10px;color:#64748b;font-weight:800;">🏡 地元協力</div>
+              <strong style="font-size:15px;color:#0284c7;">${esc(reg.localContributions || 0)}</strong>
+            </div>
+            <div style="background:#ffffff;border:1px solid #fbcfe8;border-radius:10px;padding:7px 4px;">
+              <div style="font-size:10px;color:#64748b;font-weight:800;">🧳 旅行協力</div>
+              <strong style="font-size:15px;color:#db2777;">${esc(reg.travelContributions || 0)}</strong>
+            </div>
+            <div style="background:#ffffff;border:1px solid #a7f3d0;border-radius:10px;padding:7px 4px;">
+              <div style="font-size:10px;color:#64748b;font-weight:800;">👥 協力人数</div>
+              <strong style="font-size:15px;color:#059669;">${esc(reg.contributorCount || 0)}人</strong>
+            </div>
+          </div>
+          <div style="display:grid;gap:7px;margin-bottom:10px;">
+            ${Object.values(reg.slots || {})
+              .map((sl) => {
+                const slotKey = `${adv.seasonId}:${sl.slotId}`;
+                const submitted = (reg.mySubmittedSlots || []).includes(slotKey);
+                return `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;border-radius:10px;background:#ffffff;border:1.5px solid ${
+                    sl.unlocked ? "#86efac" : "#bae6fd"
+                  };">
+                    <div>
+                      <strong style="font-size:12.5px;color:#0f172a;">${sl.unlocked ? "✅" : "🧩"} ${esc(sl.label)}</strong>
+                      <div style="font-size:11px;color:#475569;">地域全体の提出数：<strong>${esc(sl.count)} / ${esc(sl.targetCount)}人</strong></div>
+                    </div>
+                    ${
+                      submitted
+                        ? `<span style="font-size:11px;font-weight:900;color:#15803d;background:#dcfce7;padding:4px 9px;border-radius:999px;">✅ 提出済み</span>`
+                        : isBefore
+                        ? `<span style="font-size:10.5px;font-weight:800;color:#64748b;">🔒 現地訪問後に提出可</span>`
+                        : `<button type="button" data-adv3-contribute-slot="${esc(sl.slotId)}" data-region-id="${esc(reg.regionId || adv.regionId)}" style="padding:7px 11px;border:none;border-radius:999px;background:#0284c7;color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">手がかりを提出する</button>`
+                    }
+                  </div>`;
+              })
+              .join("")}
+          </div>
+          <div style="background:#ffffff;border:1.5px solid #bae6fd;border-radius:10px;padding:9px 10px;">
+            <div style="font-size:12px;color:#1e293b;margin-bottom:6px;"><strong>地域の謎：</strong>${esc(reg.question || "")}</div>
+            ${
+              reg.myClaimed
+                ? `<div style="font-size:12px;font-weight:900;color:#15803d;">👑 地域の宝 獲得済み！（全国キー「${esc(reg.regionKeyCode)}」へ反映）</div>`
+                : reg.regionalMysteryUnlocked && !isBefore
+                ? `<form data-adv3-solve-form="1" data-tier="regional" data-region-id="${esc(reg.regionId || adv.regionId)}" style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <input name="answer" type="text" required maxlength="40" placeholder="地域の謎の答えを入力" style="flex:1;min-width:140px;padding:8px 10px;border-radius:8px;border:1.5px solid #0284c7;font-size:13px;">
+                    <button type="submit" style="padding:8px 14px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">地域の謎に挑む</button>
+                  </form>`
+                : `<div style="font-size:11px;color:#64748b;font-weight:800;">🔒 地域全体の全スロットが目標人数に達すると解放されます（1人では達成できません）。</div>`
+            }
+          </div>
+        </div>
+
+        <!-- 第3階層：全国の伝説の宝（複数地域協力） -->
+        <div class="panel" style="margin-bottom:12px;border:2px solid #7c3aed;background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:15.5px;color:#5b21b6;">👑 第3階層：全国の伝説の宝（複数地域協力）</h3>
+            <span style="font-size:10.5px;font-weight:900;background:#ede9fe;color:#6d28d9;padding:3px 8px;border-radius:999px;">${
+              nat.myClaimed ? "🏆 伝説達成" : nat.finalMysteryUnlocked ? "🔓 最終謎 解放中" : "🔒 複数地域の協力待ち"
+            }</span>
+          </div>
+          <p style="margin:0 0 8px;font-size:12px;color:#334155;line-height:1.55;">
+            <strong>${esc(nat.title || "全国の伝説の宝")}</strong><br>
+            1人や1地域だけでは到達できません。複数地域の仲間がそれぞれの「地域の宝」を達成して地域キーが揃うと、全国最終謎が解放されます。
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            ${(nat.requiredRegionKeys || [])
+              .map((rk) => {
+                const ok = (nat.unlockedRegionKeys || []).includes(rk);
+                return `<span style="font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;background:${
+                  ok ? "#dcfce7" : "#f1f5f9"
+                };color:${ok ? "#15803d" : "#64748b"};border:1px solid ${ok ? "#86efac" : "#cbd5e1"};">${ok ? "✅" : "🔒"} ${esc(rk)}</span>`;
+              })
+              .join("")}
+          </div>
+          <div style="background:#ffffff;border:1.5px solid #ddd6fe;border-radius:10px;padding:9px 10px;">
+            <div style="font-size:12px;color:#1e293b;margin-bottom:6px;"><strong>全国最終謎：</strong>${esc(nat.question || "")}</div>
+            ${
+              nat.myClaimed
+                ? `<div style="font-size:12px;font-weight:900;color:#6d28d9;">✨ 全国の伝説の宝 達成済み！（全国達成者：${esc(nat.totalNationalAchievers || 0)}人）</div>`
+                : nat.finalMysteryUnlocked
+                ? `<form data-adv3-solve-form="1" data-tier="national" data-region-id="${esc(adv.regionId)}" style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <input name="answer" type="text" required maxlength="40" placeholder="全国最終謎の答えを入力" style="flex:1;min-width:140px;padding:8px 10px;border-radius:8px;border:1.5px solid #7c3aed;font-size:13px;">
+                    <button type="submit" style="padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">最終謎に挑む</button>
+                  </form>`
+                : `<div style="font-size:11px;color:#64748b;font-weight:800;">🔒 未解放理由：残り必要な地域キー（${esc(
+                    (nat.remainingKeys || []).join(" / ") || "他地域の地域の宝"
+                  )}）が揃っていません。</div>`
+            }
+          </div>
+        </div>
+
+        <!-- 人から人への紹介縁（ゲームP・購入P付与なし／隠し手がかり＋地域貢献スコア） -->
+        <div class="panel" style="margin-bottom:12px;border:2px solid #10b981;background:linear-gradient(180deg,#ecfdf5 0%,#ffffff 100%);">
+          <h3 style="margin:0 0 6px;font-size:15px;color:#065f46;">🤝 人から人への紹介縁（ポイント付与なし）</h3>
+          <p style="margin:0 0 8px;font-size:11.5px;color:#334155;line-height:1.55;">
+            紹介コードを登録しただけでは成立しません。<strong>紹介された会員が初めて参加登録店舗へチェックインした時点</strong>で紹介縁が成立し、<strong>隠し手がかり解放と地域貢献スコア（別枠）</strong>に反映されます。※ゲームポイント・購入ポイントは一切付与されません。
+          </p>
+          <div style="background:#ffffff;border:1px solid #a7f3d0;border-radius:10px;padding:9px 10px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:10.5px;color:#64748b;font-weight:800;">あなたの紹介コード</div>
+                <strong id="adv3-my-code" style="font-size:16px;color:#059669;letter-spacing:0.06em;">${esc(cachedMyInviteCode || refs.myInviteCode || "未発行")}</strong>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" id="adv3-issue-code-btn" style="padding:6px 10px;border:none;border-radius:8px;background:#059669;color:#fff;font-size:11px;font-weight:900;cursor:pointer;">コード発行・更新</button>
+                <button type="button" id="adv3-copy-code-btn" style="padding:6px 10px;border:1.5px solid #059669;border-radius:8px;background:#fff;color:#059669;font-size:11px;font-weight:900;cursor:pointer;">コピー</button>
+              </div>
+            </div>
+            <div style="font-size:11px;color:#065f46;font-weight:800;margin-top:6px;">成立済みの紹介縁：${esc(refs.completedCount || 0)}件</div>
+          </div>
+          ${
+            refs.invitedByCode
+              ? `<div style="font-size:12px;font-weight:800;color:#065f46;background:#dcfce7;padding:8px 10px;border-radius:8px;">✅ 登録済みの紹介元コード：${esc(refs.invitedByCode)}（初回実店舗チェックインで成立）</div>`
+              : `<form id="adv3-referral-bind-form" style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <input id="adv3-referral-code-input" type="text" required maxlength="16" placeholder="紹介コード（例：NASU-XXXXXX）" style="flex:1;min-width:150px;padding:8px 10px;border-radius:8px;border:1.5px solid #10b981;font-size:13px;">
+                  <button type="submit" style="padding:8px 14px;border:none;border-radius:8px;background:#059669;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">紹介コードを登録</button>
+                </form>`
+          }
+        </div>
+
+        <!-- 店舗から店舗への紹介縁（参加登録店舗限定・ゲームP付与なし） -->
+        <div class="panel" style="margin-bottom:12px;border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
+          <h3 style="margin:0 0 6px;font-size:15px;color:#92400e;">🏪 店舗から店舗への紹介縁（参加登録店舗限定）</h3>
+          <p style="margin:0 0 8px;font-size:11.5px;color:#334155;line-height:1.55;">
+            参加登録済みの設置店・紹介店から次のおすすめ店舗をご案内します。紹介元・紹介先の両店舗を訪問すると紹介縁が成立し、<strong>隠し手がかり解放と地域貢献スコア（別枠）</strong>に反映されます。※ゲームポイントは付与されません。
+          </p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <select id="adv3-relay-from-select" style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1.5px solid #f59e0b;font-size:12.5px;font-weight:800;">
+              ${allRegisteredList
+                .map(
+                  (st) =>
+                    `<option value="${esc(st.storeId)}" ${st.storeId === selectedRelayFromStoreId ? "selected" : ""}>${esc(st.storeName)}（${
+                      st.storeType === "panel" ? "設置店" : "紹介店"
+                    }${st.unlocked ? "・訪問済" : "・未訪問"}）</option>`
+                )
+                .join("")}
+            </select>
+            <button type="button" id="adv3-load-relays-btn" style="padding:8px 12px;border:none;border-radius:8px;background:#d97706;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">おすすめ先を見る</button>
+          </div>
+          ${
+            cachedStoreRelays && Array.isArray(cachedStoreRelays.recommendedStores)
+              ? `<div style="display:grid;gap:7px;margin-bottom:8px;">
+                  ${cachedStoreRelays.recommendedStores
+                    .map((rec) => {
+                      const fromVisited = visitedIdSet.has(cachedStoreRelays.fromStore?.storeId);
+                      const toVisited = visitedIdSet.has(rec.storeId);
+                      const relayKey = `${cachedStoreRelays.fromStore?.storeId}->${rec.storeId}`;
+                      const alreadyDone = (refs.storeRelays || []).some((r) => r.relayKey === relayKey);
+                      return `
+                        <div style="padding:9px 10px;border-radius:10px;background:#ffffff;border:1.5px solid #fde68a;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <strong style="font-size:13px;color:#0f172a;">${esc(rec.storeName)}（${rec.storeType === "panel" ? "設置店" : "紹介店"}）</strong>
+                            <span style="font-size:10.5px;font-weight:900;color:${toVisited ? "#15803d" : "#64748b"};">${toVisited ? "✅ 訪問済み" : "🔒 未訪問"}</span>
+                          </div>
+                          <div style="font-size:11px;color:#475569;margin:3px 0 6px;">紹介元：${esc(cachedStoreRelays.fromStore?.storeName || "")}（${
+                        fromVisited ? "訪問済" : "未訪問"
+                      }） → 紹介先：${esc(rec.storeName)}（${toVisited ? "訪問済" : "未訪問"}）</div>
+                          ${
+                            alreadyDone
+                              ? `<span style="font-size:11px;font-weight:900;color:#15803d;background:#dcfce7;padding:4px 9px;border-radius:999px;">✅ 店舗間紹介縁 成立済み</span>`
+                              : isBefore
+                              ? `<span style="font-size:11px;color:#64748b;font-weight:800;">🔒 現地訪問後に成立できます</span>`
+                              : `<button type="button" data-adv3-complete-relay="1" data-from-id="${esc(
+                                  cachedStoreRelays.fromStore?.storeId || ""
+                                )}" data-to-id="${esc(rec.storeId)}" style="padding:7px 11px;border:none;border-radius:999px;background:#d97706;color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">🤝 店舗間紹介縁を成立させる</button>`
+                          }
+                        </div>`;
+                    })
+                    .join("")}
+                </div>`
+              : `<p style="margin:0 0 8px;font-size:11.5px;color:#64748b;">紹介元店舗を選んで「おすすめ先を見る」を押すと、参加登録済みの次のおすすめ店舗が表示されます。</p>`
+          }
+          ${
+            (refs.storeRelays || []).length
+              ? `<div style="font-size:11.5px;color:#78350f;background:#fef3c7;border-radius:8px;padding:7px 9px;">
+                  <strong>成立済みの店舗間紹介縁（${esc(refs.storeRelays.length)}件）：</strong>
+                  ${refs.storeRelays.map((r) => `${esc(r.fromStoreName)}→${esc(r.toStoreName)}`).join(" ／ ")}
+                </div>`
+              : ""
+          }
+        </div>
+      `;
+    }
   } else if (activeTab === "mode") {
     bodyHtml = renderModeAndSeasonsHtml(g, "game");
   } else if (activeTab === "mystery") {
@@ -1884,6 +2307,7 @@ function renderGameView(g) {
 
     <div style="display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;">
       ${tabBtn("mode", "⚙️ 参加モード")}
+      ${tabBtn("adventure3", "🏆 3階層冒険・紹介縁")}
       ${tabBtn("mystery", "🔍 謎解き・章")}
       ${tabBtn("national", "💎 全国・サポーター")}
       ${tabBtn("dex", "👧 キャラ図鑑")}
@@ -1937,10 +2361,171 @@ function bindHeroExtras(root, g, dex) {
 
 function bindGameEvents(root) {
   root.querySelectorAll("[data-game-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       activeTab = btn.getAttribute("data-game-tab") || "dex";
       setStatus("");
+      if (activeTab === "adventure3" && !cachedAdventure) {
+        await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
+      }
       if (cachedGame) renderGameView(cachedGame);
+    });
+  });
+
+  // Phase 2-2：3階層冒険・紹介縁イベント接続（すべてPhase 2-1 APIの判定結果に従う）
+  const adv3ReloadBtn = root.querySelector("#adv3-reload-btn");
+  if (adv3ReloadBtn) {
+    adv3ReloadBtn.addEventListener("click", async () => {
+      adv3ReloadBtn.disabled = true;
+      await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
+      if (cachedGame) renderGameView(cachedGame);
+    });
+  }
+
+  root.querySelectorAll("[data-adv3-solve-form='1']").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const tier = form.getAttribute("data-tier") || "individual";
+      const mysteryId = form.getAttribute("data-mystery-id") || "";
+      const regionId = form.getAttribute("data-region-id") || cachedAdventure?.regionId || "nasushiobara";
+      const answer = form.querySelector("[name='answer']")?.value?.trim() || "";
+      const btn = form.querySelector("button[type='submit']");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await gameFetch("/adventure/solve", {
+          method: "POST",
+          body: { tier, regionId, mysteryId, answer, unavailableStoreIds: getClosedTodayStoreIds() },
+          requireAuth: true,
+        });
+        if (res.adventure) cachedAdventure = res.adventure;
+        setStatus(`🏆 クリア！「${res.rewardTitle || "宝"}」を獲得しました（地域貢献スコアへ反映・ゲームP付与なし）`);
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
+
+  root.querySelectorAll("[data-adv3-contribute-slot]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const slotId = btn.getAttribute("data-adv3-contribute-slot") || "";
+      const regionId = btn.getAttribute("data-region-id") || cachedAdventure?.regionId || "nasushiobara";
+      btn.disabled = true;
+      try {
+        const res = await gameFetch("/adventure/contribute-region", {
+          method: "POST",
+          body: { regionId, slotId },
+          requireAuth: true,
+        });
+        if (res.adventure) cachedAdventure = res.adventure;
+        setStatus(
+          res.regionalMysteryUnlocked
+            ? "🌍 地域共同ミッションの全枠が揃い、地域の謎が解放されました！"
+            : "🧩 地域共同ミッションへ手がかりを提出しました！（地域貢献スコアへ反映・ゲームP付与なし）"
+        );
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        btn.disabled = false;
+      }
+    });
+  });
+
+  const issueCodeBtn = root.querySelector("#adv3-issue-code-btn");
+  if (issueCodeBtn) {
+    issueCodeBtn.addEventListener("click", async () => {
+      issueCodeBtn.disabled = true;
+      try {
+        const qs = new URLSearchParams({ deviceFingerprint: getClientDeviceFingerprint() });
+        const res = await gameFetch(`/adventure/my-invite-code?${qs.toString()}`, { requireAuth: true });
+        cachedMyInviteCode = res.inviteCode || "";
+        setStatus(`🤝 あなたの紹介コード「${cachedMyInviteCode}」を発行・登録しました！`);
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        issueCodeBtn.disabled = false;
+      }
+    });
+  }
+
+  const copyCodeBtn = root.querySelector("#adv3-copy-code-btn");
+  if (copyCodeBtn) {
+    copyCodeBtn.addEventListener("click", async () => {
+      const codeText = root.querySelector("#adv3-my-code")?.textContent?.trim() || "";
+      if (!codeText || codeText === "未発行") {
+        setStatus("先に「コード発行・更新」を押してください。", true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(codeText);
+        setStatus(`📋 紹介コード「${codeText}」をコピーしました！`);
+      } catch {
+        setStatus(`紹介コード：${codeText}`);
+      }
+    });
+  }
+
+  const refBindForm = root.querySelector("#adv3-referral-bind-form");
+  if (refBindForm) {
+    refBindForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inviteCode = root.querySelector("#adv3-referral-code-input")?.value?.trim().toUpperCase() || "";
+      const btn = refBindForm.querySelector("button[type='submit']");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await gameFetch("/adventure/referral-bind", {
+          method: "POST",
+          body: { inviteCode, deviceFingerprint: getClientDeviceFingerprint() },
+          requireAuth: true,
+        });
+        await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
+        setStatus(res.note || "紹介コードを登録しました（初回実店舗チェックインで成立します）。");
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  const loadRelaysBtn = root.querySelector("#adv3-load-relays-btn");
+  if (loadRelaysBtn) {
+    loadRelaysBtn.addEventListener("click", async () => {
+      const sel = root.querySelector("#adv3-relay-from-select");
+      selectedRelayFromStoreId = sel?.value || "C001";
+      loadRelaysBtn.disabled = true;
+      try {
+        const qs = new URLSearchParams({ fromStoreId: selectedRelayFromStoreId });
+        const unavail = getClosedTodayStoreIds().join(",");
+        if (unavail) qs.set("unavailable", unavail);
+        cachedStoreRelays = await gameFetch(`/adventure/store-relays?${qs.toString()}`, { requireAuth: true });
+        setStatus(`🏪 「${cachedStoreRelays.fromStore?.storeName || selectedRelayFromStoreId}」からのおすすめ紹介先を取得しました。`);
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        loadRelaysBtn.disabled = false;
+      }
+    });
+  }
+
+  root.querySelectorAll("[data-adv3-complete-relay='1']").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const fromStoreId = btn.getAttribute("data-from-id") || "";
+      const toStoreId = btn.getAttribute("data-to-id") || "";
+      btn.disabled = true;
+      try {
+        const res = await gameFetch("/adventure/store-relay", {
+          method: "POST",
+          body: { fromStoreId, toStoreId },
+          requireAuth: true,
+        });
+        if (res.adventure) cachedAdventure = res.adventure;
+        setStatus(`🤝 店舗間紹介縁が成立しました！（隠し手がかり解放・地域貢献スコア加算・ゲームP付与なし）`);
+        if (cachedGame) renderGameView(cachedGame);
+      } catch (err) {
+        setStatus(err.message, true);
+        btn.disabled = false;
+      }
     });
   });
 
@@ -1961,7 +2546,12 @@ function bindGameEvents(root) {
         cachedGame = res.game;
         const newLevel = cachedGame?.rank?.level || 1;
         const prefix = res.isNewDexEntry ? "✨ 新しい店舗キャラクターを発見！" : "📍 チェックイン完了！";
-        setStatus(`${prefix}「${res.encounter.storeName}」で +${res.awardedPoints} ゲームポイント獲得！`);
+        await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
+        setStatus(
+          `${prefix}「${res.encounter.storeName}」で +${res.awardedPoints} ゲームポイント獲得！${
+            res.personReferralCompleted ? " 🤝 人から人への紹介縁も成立しました！" : ""
+          }`
+        );
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
         showCelebrateEffect({
@@ -1998,7 +2588,12 @@ function bindGameEvents(root) {
           requireAuth: true,
         });
         cachedGame = res.game;
-        setStatus(`📍 紹介店「${res.visit.storeName}」の訪問履歴＆手がかりを記録しました！（+${res.awardedPoints} ゲームポイント）`);
+        await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
+        setStatus(
+          `📍 紹介店「${res.visit.storeName}」の訪問履歴＆手がかりを記録しました！（+${res.awardedPoints} ゲームポイント）${
+            res.personReferralCompleted ? " 🤝 人から人への紹介縁も成立しました！" : ""
+          }`
+        );
         renderHomeWidget(cachedGame);
         renderGameView(cachedGame);
         showCelebrateEffect({
@@ -2303,6 +2898,12 @@ async function loadGame() {
     cachedGame = gameData;
     if (stores) liveRegisteredStores = stores;
     if (Array.isArray(nasuSpots) && nasuSpots.length) liveAllNasuSpots = nasuSpots;
+    if (token) {
+      await fetchAdventureStateForRegion(cachedGame?.activeRegionId || "nasushiobara");
+    } else {
+      cachedAdventure = null;
+      cachedAdventureError = "LINEでログインすると、3階層冒険（個人・地域・全国）・紹介縁・地域貢献スコアを利用できます。";
+    }
     try {
       localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(cachedGame));
     } catch {}

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:08:18.807Z",
-  "note": "Scoped lock update: goen-map,member",
+  "updatedAt": "2026-12-31T03:34:10.801Z",
+  "note": "Scoped lock update: member",
   "protectedDirs": [
     "spot",
     "lp",
@@ -214,9 +214,9 @@
     "lp/index.html": "ca549718dee0e1fd41ee3a7557ce0fd8a28857fb9b983167b3c0d0dc5bbf1e80",
     "member/app.css": "cf9302baa2728b896b64011a197ae9e1ab32bbbf6d886ded11f34b9fe729fda0",
     "member/app.mjs": "130f1a2168e39592f2010de7ae914733a989aae5237ffae940fe191831eedd70",
-    "member/goen-adventure.mjs": "9c7c774f72a895402ea6f6d4ac104a480b82146e0b25ddd3e5ac3b2fe71af401",
+    "member/goen-adventure.mjs": "2b7d8ac397a7d352256b7d07dbd01b37fc9147b9ade1a2cae21581911f25dc0f",
     "member/goen-card.mjs": "8d0a1a1094c2185d8f02cf36018dda1bcc18c059a1a378623edfa2fb8079d457",
-    "member/goen-game.mjs": "0612ee9252996a0efec0778551ed02b1102a34085817f018fce95106125ed0d1",
+    "member/goen-game.mjs": "5b4370e74c5569e749db9b57e29dab44822f5b50bfbb30bd617d2692944b9b8a",
     "member/goen-photo.mjs": "371a2ba134aae1aff4b2a63a6047a5d0df23471044d7f067bc39be02cd682a05",
     "member/goen-prefectures.mjs": "ab5802c5359d61f51c532513c5e23857ade1e3ed7f4243126cb9e210940cbf5c",
     "member/goen-stamps.mjs": "7882a0225d12c6a0123fc3c12ac3b34040ca887c5a3f2e9fea5205b967bf44bb",
