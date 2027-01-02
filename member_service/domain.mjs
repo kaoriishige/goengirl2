@@ -7,31 +7,37 @@ export const PLANS={
  free:{
   name:"無料会員",
   price:0,
+  photoDaily:3,
   talkDaily:5,
   fullVoiceDaily:0,
   alarms:3,
   fortuneTypes:["omikuji","zodiac"],
+  fortuneDaily:1,
   fortuneDailyPerType:1,
   photoFrameTier:"basic",
  },
  supporter:{
-  name:"ご縁メイト会員",
+  name:"480円会員",
   price:480,
+  photoDaily:15,
   talkDaily:30,
   fullVoiceDaily:0,
   alarms:10,
   fortuneTypes:["omikuji","zodiac","tarot","color"],
-  fortuneDailyPerType:3,
+  fortuneDaily:5,
+  fortuneDailyPerType:5,
   photoFrameTier:"plus",
  },
  cocreation:{
-  name:"ご縁アンバサダー会員",
+  name:"980円会員",
   price:980,
+  photoDaily:50,
   talkDaily:100,
   fullVoiceDaily:5,
   alarms:30,
   fortuneTypes:["omikuji","zodiac","tarot","color","stone"],
-  fortuneDailyPerType:5,
+  fortuneDaily:10,
+  fortuneDailyPerType:10,
   photoFrameTier:"premium",
  },
 };
@@ -66,7 +72,11 @@ export function publicState(state={},now=Date.now(),uid=null){
  const plan=currentPlan(state,now),limit=PLANS[plan],today=jstDay(now);
  const used=state.usage?.date===today?state.usage.talk||0:0;
  const fullVoiceUsed=state.usage?.date===today?state.usage.fullVoice||0:0;
+ const photoUsed=state.photoUsage?.date===today?Number(state.photoUsage.count)||0:0;
+ const photoLimit=Number(limit.photoDaily)||3;
  const fortuneCounts=state.fortuneUsage?.date===today?(state.fortuneUsage.counts||{}):{};
+ const fortuneUsed=Object.values(fortuneCounts).reduce((sum,v)=>sum+(Number(v)||0),0);
+ const fortuneLimit=Number(limit.fortuneDaily)||1;
  const memberId=state.memberId||state.profile?.memberId||(uid?formatMemberId(uid):null);
  const profile=state.profile?{...state.profile,...(memberId?{memberId}:{})}:null;
  return {
@@ -76,7 +86,12 @@ export function publicState(state={},now=Date.now(),uid=null){
    fullVoiceUsed,fullVoiceLimit:limit.fullVoiceDaily||0,fullVoiceRemaining:Math.max(0,(limit.fullVoiceDaily||0)-fullVoiceUsed),
    resetTimeZone:"Asia/Tokyo",
   },
+  photo:{
+   used:photoUsed,limit:photoLimit,remaining:Math.max(0,photoLimit-photoUsed),
+   resetTimeZone:"Asia/Tokyo",
+  },
   fortune:{
+   used:fortuneUsed,limit:fortuneLimit,remaining:Math.max(0,fortuneLimit-fortuneUsed),
    allowedTypes:limit.fortuneTypes,
    dailyPerType:limit.fortuneDailyPerType,
    usedCounts:fortuneCounts,
@@ -133,19 +148,35 @@ export async function finishTalk(repo,uid,id,{reply,error},now=Date.now()){
   else{req.status="done";req.reply=reply;}return publicState(s,now,uid);
  });
 }
+export async function consumePhoto(repo,uid,now=Date.now()){
+ return repo.atomic(userKey(uid),s=>{
+  const planId=currentPlan(s,now),limit=PLANS[planId],today=jstDay(now);
+  if(s.photoUsage?.date!==today)s.photoUsage={date:today,count:0};
+  const used=Number(s.photoUsage.count)||0;
+  const max=Number(limit.photoDaily)||3;
+  if(used>=max){
+   fail(`本日のご縁フォト撮影上限（${max}回）に達しました。`,429,"photo_limit");
+  }
+  s.photoUsage.count=used+1;
+  return {allowed:true,used:used+1,limit:max,...publicState(s,now,uid)};
+ });
+}
 export async function drawFortune(repo,uid,typeId,now=Date.now()){
  if(!FORTUNE_TYPE_IDS.includes(typeId))fail("占いの種類が不正です。",400);
  return repo.atomic(userKey(uid),s=>{
   const planId=currentPlan(s,now),limit=PLANS[planId],today=jstDay(now);
   if(!limit.fortuneTypes.includes(typeId)){
-   fail("この占いは有料会員プランでご利用いただけます。プラン＆特典をご覧ください。",403,"fortune_upgrade_required");
+   const req980=typeId==="stone";
+   fail(req980?"このコンテンツは980円プレミアム会員限定です。":"この占いは有料会員プランでご利用いただけます。プラン＆特典をご覧ください。",403,"fortune_upgrade_required");
   }
   if(s.fortuneUsage?.date!==today)s.fortuneUsage={date:today,counts:{}};
-  const used=Number(s.fortuneUsage.counts[typeId])||0;
-  if(used>=limit.fortuneDailyPerType){
-   fail(`本日のこの占いの利用上限（${limit.fortuneDailyPerType}回）に達しました。`,429,"fortune_limit");
+  const totalUsed=Object.values(s.fortuneUsage.counts||{}).reduce((sum,v)=>sum+(Number(v)||0),0);
+  const dailyMax=Number(limit.fortuneDaily)||1;
+  if(totalUsed>=dailyMax){
+   fail(`本日のご縁占いの利用上限（${dailyMax}回）に達しました。`,429,"fortune_limit");
   }
+  const used=Number(s.fortuneUsage.counts[typeId])||0;
   s.fortuneUsage.counts[typeId]=used+1;
-  return {allowed:true,typeId,used:used+1,limit:limit.fortuneDailyPerType,...publicState(s,now,uid)};
+  return {allowed:true,typeId,used:totalUsed+1,limit:dailyMax,...publicState(s,now,uid)};
  });
 }

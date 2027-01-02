@@ -12,9 +12,9 @@ const CONTENTS=[
 ];
 const CHARACTERS=[];
 let plans={
- free:{name:"無料会員",price:0,talkDaily:5,fullVoiceDaily:0,alarms:3,fortuneTypes:["omikuji","zodiac"],fortuneDailyPerType:1,photoFrameTier:"basic"},
- supporter:{name:"ご縁メイト会員",price:480,talkDaily:30,fullVoiceDaily:0,alarms:10,fortuneTypes:["omikuji","zodiac","tarot","color"],fortuneDailyPerType:3,photoFrameTier:"plus"},
- cocreation:{name:"ご縁アンバサダー会員",price:980,talkDaily:100,fullVoiceDaily:5,alarms:30,fortuneTypes:["omikuji","zodiac","tarot","color","stone"],fortuneDailyPerType:5,photoFrameTier:"premium"},
+ free:{name:"無料会員",price:0,photoDaily:3,talkDaily:5,fullVoiceDaily:0,alarms:3,fortuneTypes:["omikuji","zodiac"],fortuneDaily:1,fortuneDailyPerType:1,photoFrameTier:"basic"},
+ supporter:{name:"480円会員",price:480,photoDaily:15,talkDaily:30,fullVoiceDaily:0,alarms:10,fortuneTypes:["omikuji","zodiac","tarot","color"],fortuneDaily:5,fortuneDailyPerType:5,photoFrameTier:"plus"},
+ cocreation:{name:"980円会員",price:980,photoDaily:50,talkDaily:100,fullVoiceDaily:5,alarms:30,fortuneTypes:["omikuji","zodiac","tarot","color","stone"],fortuneDaily:10,fortuneDailyPerType:10,photoFrameTier:"premium"},
 };
 let config={plans,talkEnabled:false,billingEnabled:false},currentUser=null,lineSessionUser=null,forceOpenRegistration=false,pendingCheckoutComplete=null,state=null,auth=null,currentView="home",alarmEnabled=false,talkBusy=false,authGeneration=0;
 const isAdminPreview=new URLSearchParams(location.search).get("admin_preview")==="goen_staff_only";
@@ -664,6 +664,101 @@ function imageGallery(container, wallpaper = false) {
   renderCharacterGalleryList(container, list || [], wallpaper);
  }).catch(() => {});
 }
+function showUpgradeModal(caseType="talk_limit"){
+ const copyMap={
+  talk_limit:{
+   badge:"💬 ご縁トーク",
+   title:"今日はたくさんお話ししてくれてありがとう！",
+   body:"もっとキャラクターとの会話を楽しみたい方は、480円会員がおすすめです。",
+   buttons:[
+    {label:"480円プランを見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
+    {label:"980円プランを見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"明日また楽しむ",secondary:true,action:()=>close()},
+   ],
+  },
+  photo_limit:{
+   badge:"📸 ご縁フォト",
+   title:"もっと一緒に写真を撮りたい！",
+   body:"有料会員になると、1日の撮影回数が増えます。",
+   buttons:[
+    {label:"480円プランを見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
+    {label:"980円プランを見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"明日また楽しむ",secondary:true,action:()=>close()},
+   ],
+  },
+  fortune_limit:{
+   badge:"🔮 ご縁占い",
+   title:"今日の占いはここまで！",
+   body:"もっと占いを楽しみたい方は、有料会員プランをご覧ください。",
+   buttons:[
+    {label:"480円プランを見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
+    {label:"980円プランを見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"明日また楽しむ",secondary:true,action:()=>close()},
+   ],
+  },
+  premium_only:{
+   badge:"👑 980円プレミアム限定",
+   title:"このコンテンツは980円プレミアム会員限定です。",
+   body:"特別なキャラクター交流や限定コレクションを楽しめます。",
+   buttons:[
+    {label:"980円プランに進む",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"プランの違いを見る",secondary:true,action:()=>{close();goToPlanCard("compare");}},
+   ],
+  },
+ };
+ const spec=copyMap[caseType]||copyMap.talk_limit;
+ let overlay=document.getElementById("goen-upgrade-modal");
+ if(!overlay){
+  overlay=document.createElement("div");
+  overlay.id="goen-upgrade-modal";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;";
+  document.body.appendChild(overlay);
+ }
+ function close(){overlay.hidden=true;overlay.style.display="none";}
+ function goToPlanCard(target){
+  location.hash="plans";
+  showView();
+  setTimeout(()=>{
+   const elTarget=target==="compare"?document.getElementById("plan-compare-wrap"):document.querySelector(`[data-plan-card="${target}"]`);
+   if(elTarget)elTarget.scrollIntoView({behavior:"smooth",block:"center"});
+  },120);
+ }
+ overlay.innerHTML=`
+  <div style="width:100%;max-width:390px;background:#fff;border-radius:20px;padding:18px 16px;box-shadow:0 20px 44px rgba(15,23,42,.28);border:2px solid #fbcfe8;text-align:center;">
+   <div style="display:inline-block;font-size:11px;font-weight:900;background:#fdf2f8;color:#be185d;padding:3px 10px;border-radius:999px;margin-bottom:8px;">${escapeCouponHtml(spec.badge)}</div>
+   <img src="../assets/tsumugi-shiori.png" alt="縁musubi専属秘書 紬しおり" style="width:92px;height:120px;object-fit:contain;display:block;margin:0 auto 8px;">
+   <h3 style="margin:0 0 6px;font-size:16px;font-weight:900;color:#1e293b;line-height:1.4;">${escapeCouponHtml(spec.title)}</h3>
+   <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.6;">${escapeCouponHtml(spec.body)}</p>
+   <div id="goen-upgrade-modal-actions" style="display:grid;gap:8px;"></div>
+   <p style="margin:10px 0 0;font-size:11px;color:#94a3b8;">※利用回数は毎日 日本時間0時にリセットされます</p>
+  </div>
+ `;
+ const actions=overlay.querySelector("#goen-upgrade-modal-actions");
+ for(const b of spec.buttons){
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.textContent=b.label;
+  btn.style.cssText=b.premium
+   ?"width:100%;padding:11px 14px;border-radius:999px;border:none;background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;"
+   :b.primary
+   ?"width:100%;padding:11px 14px;border-radius:999px;border:none;background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;"
+   :"width:100%;padding:10px 14px;border-radius:999px;border:1.5px solid #cbd5e1;background:#fff;color:#475569;font-size:13px;font-weight:800;cursor:pointer;";
+  btn.onclick=b.action;
+  actions.appendChild(btn);
+ }
+ overlay.onclick=(e)=>{if(e.target===overlay)close();};
+ overlay.hidden=false;
+ overlay.style.display="flex";
+}
+window.__goenShowUpgradeModal=showUpgradeModal;
+window.__goenConsumePhoto=async()=>{
+ if(!currentUser)return null;
+ const res=await request("/photo/use",{method:"POST",body:{}});
+ applyState(res);
+ return res;
+};
 function renderPlans(){
  const active=state?.plan||"free",box=$("#plan-grid");box.replaceChildren();
  const statusBox=$("#plan-current-status");
@@ -671,49 +766,96 @@ function renderPlans(){
   const curPolicy=plans[active]||plans.free;
   const sub=state?.subscription;
   const paidUntilStr=sub?.paidUntil?new Date(sub.paidUntil).toLocaleDateString("ja-JP"):"";
-  const subNote=active==="free"
-   ?"現在、無料会員（0円）としてご利用中です。基本の冒険・マップ・ご縁ひろば・ご縁フォトはそのまま無料でお楽しみいただけます。"
-   :sub?.cancelAtPeriodEnd
-   ?`現在の契約：${curPolicy.name}（月額${curPolicy.price}円）※${paidUntilStr}で解約予定`
-   :`現在の契約：${curPolicy.name}（月額${curPolicy.price}円・自動更新${paidUntilStr?`／次回更新目安 ${paidUntilStr}`:""}）`;
+  let subNote="現在、無料会員（0円）としてご利用中です。基本の冒険・マップ・ご縁ひろば・ご縁フォトはそのまま無料でお楽しみいただけます。";
+  if(active!=="free"){
+   subNote=sub?.cancelAtPeriodEnd
+    ?`現在の契約：${curPolicy.name}（月額${curPolicy.price}円・税込）※${paidUntilStr}までご利用いただけます（解約予約済み）`
+    :`現在の契約：${curPolicy.name}（月額${curPolicy.price}円・税込・自動更新${paidUntilStr?`／次回更新日 ${paidUntilStr}`:""}）`;
+  }else if(sub&&["past_due","unpaid","incomplete"].includes(sub.status)){
+   subNote="お支払いの確認が取れていないため無料会員状態です。Stripe契約確認ポータルよりお支払い方法をご確認ください。";
+  }
+  const photoStat=state?.photo||{used:0,limit:curPolicy.photoDaily||3,remaining:curPolicy.photoDaily||3};
+  const talkStat=state?.talk||{used:0,limit:curPolicy.talkDaily||5,remaining:curPolicy.talkDaily||5};
+  const fortuneStat=state?.fortune||{used:0,limit:curPolicy.fortuneDaily||1,remaining:curPolicy.fortuneDaily||1};
   statusBox.innerHTML=`
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
     <strong style="font-size:15px;color:#9d174d;">👑 現在の会員プラン：${escapeCouponHtml(curPolicy.name)}</strong>
-    <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:2px 9px;border-radius:999px;">月額 ${curPolicy.price.toLocaleString()}円</span>
+    <span style="font-size:11px;font-weight:900;background:#fce7f3;color:#be185d;padding:2px 9px;border-radius:999px;">月額 ${curPolicy.price.toLocaleString()}円${curPolicy.price?"（税込）":""}</span>
    </div>
-   <p style="margin:0;font-size:12px;color:#475569;line-height:1.55;">${escapeCouponHtml(subNote)}</p>
+   <p style="margin:0 0 8px;font-size:12px;color:#475569;line-height:1.55;">${escapeCouponHtml(subNote)}</p>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">
+    <div style="background:#fff;border:1px solid #fbcfe8;border-radius:10px;padding:6px 4px;"><div style="font-size:10.5px;color:#64748b;font-weight:700;">📸 ご縁フォト</div><div style="font-size:13px;font-weight:900;color:#be185d;">残 ${photoStat.remaining}/${photoStat.limit}回</div></div>
+    <div style="background:#fff;border:1px solid #fbcfe8;border-radius:10px;padding:6px 4px;"><div style="font-size:10.5px;color:#64748b;font-weight:700;">💬 ご縁トーク</div><div style="font-size:13px;font-weight:900;color:#be185d;">残 ${talkStat.remaining}/${talkStat.limit}往復</div></div>
+    <div style="background:#fff;border:1px solid #fbcfe8;border-radius:10px;padding:6px 4px;"><div style="font-size:10.5px;color:#64748b;font-weight:700;">🔮 ご縁占い</div><div style="font-size:13px;font-weight:900;color:#be185d;">残 ${fortuneStat.remaining}/${fortuneStat.limit}回</div></div>
+   </div>
   `;
  }
- // 実際に実装済みの最新機能のみを明記（ご縁アラームは廃止済みのため非表示）
- const features={
-  free:[
-   "GO!!縁マップ・那須エリア冒険ゲーム（設置店＋紹介店）",
-   "キャラクターカード・紹介店訪問履歴・ご縁スタンプラリー",
-   "ご縁ひろば（投稿・3種感謝ボタン・月間/年間ランキングすべて無料）",
-   "ご縁フォトの基本撮影・保存・SNS共有（設置店オリジナルキャラ）",
-   `ご縁トーク：1日${plans.free.talkDaily}回まで（基本相づちボイス＋AI会話）`,
-   `ご縁占い：2種類（おみくじ・12星座）各1日${plans.free.fortuneDailyPerType||1}回`,
-  ],
-  supporter:[
-   "無料会員の全機能",
-   `ご縁トーク：1日${plans.supporter.talkDaily}回まで拡大（感情別AIクローン相づちボイス＋AI会話）`,
-   `ご縁占い：4種類（＋タロット・カラー＆相性）各1日${plans.supporter.fortuneDailyPerType||3}回`,
-   "ご縁フォト：追加フレーム装飾（さくら枠・ゴールド枠）",
-  ],
-  cocreation:[
-   "ご縁メイト会員（480円）の全機能",
-   `ご縁トーク：1日${plans.cocreation.talkDaily}回まで拡大（うち1日${plans.cocreation.fullVoiceDaily||5}回 全文リアルタイムAIボイス対応）`,
-   `ご縁占い：全5種類（＋パワーストーンお守り）各1日${plans.cocreation.fortuneDailyPerType||5}回`,
-   "ご縁フォト：プレミアム装飾枠（那須星空・雅プレミアム）",
-  ],
+ const planMeta={
+  free:{
+   badge:"基本プラン",
+   badgeBg:"#e2e8f0",
+   badgeColor:"#334155",
+   catchCopy:"まずは無料で、縁musubiの冒険を始めよう！",
+   intro:"縁musubiの世界を気軽に楽しめる基本プランです。地元の街歩きや旅行先での冒険、店舗訪問、謎解き、キャラ交流・写真撮影・占い・ご縁ひろばを体験できます。",
+   features:[
+    "地元モード・旅行モード／複数地域への参加",
+    "店舗訪問・チェックイン・謎解き・冒険ゲーム",
+    "基本的なカード収集・基本ランキング・会員証",
+    `ご縁フォト：1日${plans.free.photoDaily||3}回`,
+    `ご縁トーク：1日${plans.free.talkDaily||5}往復`,
+    `ご縁占い：1日${plans.free.fortuneDaily||1}回（おみくじ・12星座）`,
+    "ご縁ひろば：投稿・閲覧・交流",
+   ],
+  },
+  supporter:{
+   badge:"おすすめ",
+   badgeBg:"#ec4899",
+   badgeColor:"#ffffff",
+   catchCopy:"もっと話したい。もっと撮りたい。縁musubiをもっと楽しもう！",
+   intro:"無料会員よりも、キャラクターとの交流や写真撮影をもっと楽しめます。毎日の縁musubiをもっと豊かに楽しみたい方におすすめの主力プランです。",
+   features:[
+    "無料会員の全機能",
+    `ご縁フォト：1日${plans.supporter.photoDaily||15}回`,
+    `ご縁トーク：1日${plans.supporter.talkDaily||30}往復（感情別AI相づちボイス対応）`,
+    `ご縁占い：1日${plans.supporter.fortuneDaily||5}回（4種類：＋タロット・カラー＆相性）`,
+    "有料会員限定コンテンツ・会員限定フォト演出（さくら枠・ゴールド枠）",
+    "ご縁ひろばの全機能",
+   ],
+  },
+  cocreation:{
+   badge:"プレミアム",
+   badgeBg:"#7c3aed",
+   badgeColor:"#ffffff",
+   catchCopy:"縁musubiの世界を、もっと深く。特別な体験をあなたに。",
+   intro:"縁musubiの世界を、もっと深く楽しみたい方へ。最上位の回数枠に加え、980円会員だけの特別なキャラクター交流・限定フォト演出・限定コンテンツを楽しめます。",
+   features:[
+    "480円会員の全機能",
+    `ご縁フォト：1日${plans.cocreation.photoDaily||50}回`,
+    `ご縁トーク：1日${plans.cocreation.talkDaily||100}往復（うち1日${plans.cocreation.fullVoiceDaily||5}回 全文AIボイス交流）`,
+    `ご縁占い：1日${plans.cocreation.fortuneDaily||10}回（全5種類：＋パワーストーンお守り）`,
+    "特別フォト演出（那須星空・雅プレミアム）",
+    "プレミアム限定コンテンツ・特別キャラクター交流・限定コレクション",
+   ],
+  },
  };
  const isProd=location.origin==="https://goengirl.com";
- for(const [id,p]of Object.entries(plans)){
-  const card=el("article",undefined,{class:"plan-card"+(state&&id===active?" current":"")}),price=el("div",String(p.price),{class:"plan-price"});price.append(el("small",p.price?"円 / 月・税込":"円"));
-  card.append(el("span",id==="free"?"基本の冒険はずっと無料！":id==="supporter"?"毎日キャラともっと交流！":"最上位のプレミアム体験！",{class:"hint"}),el("h2",p.name),price);
-  const list=el("ul");for(const feature of features[id])list.append(el("li",feature));card.append(list);
+ for(const id of ["free","supporter","cocreation"]){
+  const p=plans[id];if(!p)continue;
+  const meta=planMeta[id];
+  const card=el("article",undefined,{class:"plan-card"+(state&&id===active?" current":""),"data-plan-card":id});
+  if(id==="supporter")card.style.border="2.5px solid #ec4899";
+  if(id==="cocreation")card.style.border="2px solid #7c3aed";
+  const topRow=el("div",undefined,{style:"display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;"});
+  const badge=el("span",meta.badge,{style:`display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:900;background:${meta.badgeBg};color:${meta.badgeColor};`});
+  topRow.append(badge);
+  if(state&&id===active){topRow.append(el("span","ご利用中",{style:"font-size:11px;font-weight:900;color:#15803d;background:#dcfce7;padding:2px 8px;border-radius:999px;"}));}
+  const price=el("div",String(p.price),{class:"plan-price"});price.append(el("small",p.price?"円 / 月（税込）":"円"));
+  const catchEl=el("p",`「${meta.catchCopy}」`,{style:"margin:4px 0 6px;font-size:13px;font-weight:900;color:#9d174d;line-height:1.45;"});
+  const introEl=el("p",meta.intro,{style:"margin:0 0 8px;font-size:12px;color:#475569;line-height:1.55;"});
+  card.append(topRow,el("h2",p.name),price,catchEl,introEl);
+  const list=el("ul");for(const feature of meta.features)list.append(el("li",feature));card.append(list);
   const isRankDown=(id==="free"&&active!=="free")||(id==="supporter"&&active==="cocreation");
-  const btnLabel=state&&id===active?"✅ ご利用中のプラン":id==="free"?(active!=="free"?"⬇ 無料会員（0円）へ変更":"無料で楽しむ"):isRankDown?"⬇ 480円プランへ変更":(config.billingEnabled||isProd)?(active==="supporter"&&id==="cocreation"?"⬆ 980円プランへ変更する":`⬆ ${p.name}（月額${p.price}円）に加入する`):"決済接続準備中";
+  const btnLabel=state&&id===active?"✅ ご利用中のプラン":id==="free"?(active!=="free"?"⬇ 無料会員（0円）へ変更":"無料で冒険を始める"):isRankDown?"⬇ 480円会員へ変更する":(config.billingEnabled||isProd)?(active==="supporter"&&id==="cocreation"?"⬆ 980円会員へアップグレード":`⬆ ${p.name}（月額${p.price}円）に加入する`):"決済接続準備中";
   const button=el("button",btnLabel,{type:"button",class:isRankDown?"btn-rank-down":""});
   button.disabled=!!(state&&id===active);
   button.onclick=async()=>{
@@ -727,6 +869,50 @@ function renderPlans(){
   card.append(button);
   box.append(card);
  }
+ const compareWrap=$("#plan-compare-wrap");
+ if(compareWrap){
+  const rows=[
+   ["月額料金","0円","480円","980円"],
+   ["地元・旅行モード","○","○","○"],
+   ["店舗訪問・謎解き","○","○","○"],
+   ["カード収集","○","○","○"],
+   ["ご縁フォト","3回/日","15回/日","50回/日"],
+   ["ご縁トーク","5往復/日","30往復/日","100往復/日"],
+   ["ご縁占い","1回/日","5回/日","10回/日"],
+   ["ご縁ひろば","基本利用","全機能","全機能"],
+   ["限定コンテンツ","一部閲覧","利用可能","全利用"],
+   ["特別キャラクター交流","－","－","○"],
+   ["特別フォト演出","－","○","○"],
+   ["限定コレクション","－","－","○"],
+  ];
+  compareWrap.innerHTML=`
+   <h2 style="margin:0 0 8px;font-size:15.5px;color:#1e293b;">📊 3プラン比較表</h2>
+   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;min-width:300px;">
+     <thead>
+      <tr style="background:#fdf2f8;color:#9d174d;">
+       <th style="text-align:left;padding:8px 6px;border-bottom:2px solid #fbcfe8;">機能</th>
+       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;">無料</th>
+       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;background:#fce7f3;">480円<div style="font-size:10px;color:#db2777;">おすすめ</div></th>
+       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;background:#f3e8ff;color:#6d28d9;">980円<div style="font-size:10px;">プレミアム</div></th>
+      </tr>
+     </thead>
+     <tbody>
+      ${rows.map((r,idx)=>`<tr style="background:${idx%2?"#f8fafc":"#fff"};">
+       <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;">${r[0]}</td>
+       <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;">${r[1]}</td>
+       <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:800;color:#be185d;background:${idx%2?"#fdf2f8":"#fff5f8"};">${r[2]}</td>
+       <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:800;color:#6d28d9;">${r[3]}</td>
+      </tr>`).join("")}
+     </tbody>
+    </table>
+   </div>
+   <p class="hint" style="margin:8px 0 0;line-height:1.6;">
+    ※利用回数は1日単位でサーバー側にて管理し、毎日 日本時間0時にリセットされます。<br>
+    ※ガチャ当選確率・ゲームポイント付与・店舗チェックインポイント・謎解き報酬・ランキングの公平性・購入ポイント付与は、無料会員・480円会員・980円会員すべて同一条件です。
+   </p>
+  `;
+ }
  $("#billing-status").textContent="Stripeの安全な決済画面で加入でき、契約確認・プラン変更・解約はいつでも行えます。";
  renderMembershipControls();
 }
@@ -736,21 +922,21 @@ function renderMembershipControls(){
   const box=$(containerId);if(!box)continue;
   box.replaceChildren();
   if(active==="free"){
-   const up480=el("button","⬆ ご縁メイト会員（480円）へランクアップ",{type:"button",class:"btn-rank-up"});
+   const up480=el("button","⬆ 480円会員（おすすめ）へアップグレード",{type:"button",class:"btn-rank-up"});
    up480.onclick=()=>checkout("supporter",up480);
-   const up980=el("button","⬆ ご縁アンバサダー会員（980円）へランクアップ",{type:"button",class:"btn-rank-up"});
+   const up980=el("button","⬆ 980円会員（プレミアム）へアップグレード",{type:"button",class:"btn-rank-up"});
    up980.onclick=()=>checkout("cocreation",up980);
    box.append(up480,up980);
   }else if(active==="supporter"){
-   const up980=el("button","⬆ ご縁アンバサダー会員（980円）へランクアップ",{type:"button",class:"btn-rank-up"});
+   const up980=el("button","⬆ 980円会員（プレミアム）へアップグレード",{type:"button",class:"btn-rank-up"});
    up980.onclick=()=>checkout("cocreation",up980);
-   const downFree=el("button","⬇ 無料会員（0円）へランクダウン",{type:"button",class:"btn-rank-down"});
+   const downFree=el("button","⬇ 無料会員（0円）へ解約・変更",{type:"button",class:"btn-rank-down"});
    downFree.onclick=()=>changePlan("free",downFree);
    box.append(up980,downFree);
   }else if(active==="cocreation"){
-   const down480=el("button","⬇ ご縁メイト会員（480円）へランクダウン",{type:"button",class:"btn-rank-down"});
+   const down480=el("button","⬇ 480円会員へプラン変更",{type:"button",class:"btn-rank-down"});
    down480.onclick=()=>changePlan("supporter",down480);
-   const downFree=el("button","⬇ 無料会員（0円）へランクダウン",{type:"button",class:"btn-rank-down"});
+   const downFree=el("button","⬇ 無料会員（0円）へ解約・変更",{type:"button",class:"btn-rank-down"});
    downFree.onclick=()=>changePlan("free",downFree);
    box.append(down480,downFree);
   }
@@ -768,7 +954,7 @@ async function changePlan(targetPlan,button){
   openRegistration(authGeneration);
   return;
  }
- const label=targetPlan==="supporter"?"ご縁メイト会員（月額480円）":"無料会員（0円）";
+ const label=targetPlan==="supporter"?"480円会員（月額480円）":"無料会員（0円）";
  if(!confirm(`「${label}」へランクダウンしますか？`))return;
  if(button)button.disabled=true;
  try{
@@ -861,7 +1047,10 @@ async function sendTalkMessage(rawMessage, { hideUserBubble = false } = {}) {
   }
  } catch (err) {
   notice(err.message);
-  if (err.code === "talk_limit") $("#talk-upgrade").hidden = false;
+  if (err.code === "talk_limit") {
+   $("#talk-upgrade").hidden = false;
+   showUpgradeModal("talk_limit");
+  }
  } finally {
   talkBusy = false;
   $("#talk-send").disabled = false;
@@ -1034,6 +1223,8 @@ function getFortunePlanInfo() {
   return {
     planId,
     allowedTypes: Array.isArray(state?.fortune?.allowedTypes) ? state.fortune.allowedTypes : (p.fortuneTypes || ["omikuji", "zodiac"]),
+    dailyLimit: Number(state?.fortune?.limit) || p.fortuneDaily || 1,
+    dailyUsed: Number(state?.fortune?.used) || 0,
     dailyPerType: Number(state?.fortune?.dailyPerType) || p.fortuneDailyPerType || 1,
     usedCounts: state?.fortune?.usedCounts || {},
   };
@@ -1057,6 +1248,7 @@ async function completeFortuneToday(stage, typeId, resultHtml) {
   const info = getFortunePlanInfo();
   if (!info.allowedTypes.includes(typeId)) {
     showFortuneUpgradeBanner("この占いは有料会員プランでご利用いただけます。", "480円会員で4種類、980円会員で全5種類の占いをお楽しみいただけます。");
+    showUpgradeModal(typeId === "stone" ? "premium_only" : "fortune_limit");
     return;
   }
   if (currentUser) {
@@ -1067,20 +1259,23 @@ async function completeFortuneToday(stage, typeId, resultHtml) {
     } catch (err) {
       if (err.code === "fortune_limit" || err.code === "fortune_upgrade_required") {
         showFortuneUpgradeBanner(
-          err.code === "fortune_limit" ? "本日の無料・上限回数を使い切りました。" : "この占いは有料会員プランでご利用いただけます。",
-          "もっと占いたい方・すべての種類を楽しみたい方は、有料プランをご利用いただけます。"
+          err.code === "fortune_limit" ? "今日の占いはここまで！" : "この占いは有料会員プランでご利用いただけます。",
+          "もっと占いを楽しみたい方は、有料会員プランをご覧ください。"
         );
+        showUpgradeModal(err.code === "fortune_upgrade_required" && typeId === "stone" ? "premium_only" : "fortune_limit");
         if (area) area.innerHTML = `<p style="margin:8px 0;font-size:13px;font-weight:800;color:#b45309;text-align:center;">${escapeCouponHtml(err.message)}</p>`;
         return;
       }
     }
   } else {
     const map = getTodayFortuneMap();
-    const cur = Number(map[typeId]?.count) || 0;
-    if (cur >= info.dailyPerType) {
-      showFortuneUpgradeBanner("本日の無料利用回数を使い切りました。", "有料会員プランなら、占いの種類と1日の回数がさらに広がります。");
+    const totalUsed = Object.values(map).reduce((sum, entry) => sum + (Number(entry?.count) || 0), 0);
+    if (totalUsed >= info.dailyLimit) {
+      showFortuneUpgradeBanner("今日の占いはここまで！", "もっと占いを楽しみたい方は、有料会員プランをご覧ください。");
+      showUpgradeModal("fortune_limit");
       return;
     }
+    const cur = Number(map[typeId]?.count) || 0;
     map[typeId] = { count: cur + 1, at: new Date().toISOString(), charName: getFortuneChar().name, html: resultHtml };
     try { localStorage.setItem(getFortuneStorageKey(), JSON.stringify(map)); } catch (_) {}
   }

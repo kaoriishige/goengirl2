@@ -1,6 +1,6 @@
 import cityData from "../goen-map/data/cities.json" with { type: "json" };
 import {createHash} from "node:crypto";
-import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,drawFortune,jstDay} from "./domain.mjs";
+import {PLANS,CHARACTERS,fail,currentPlan,publicState,formatMemberId,saveAlarm,removeAlarm,reserveTalk,finishTalk,drawFortune,consumePhoto,jstDay} from "./domain.mjs";
 import {userKey} from "./store.mjs";
 import {billingReady,createCheckout,applySubscription} from "./billing.mjs";
 import {getPublicGameOverview,getGameStatus,setGameMode,recordPanelEncounter,recordReferralVisit,submitReceipt,claimMission,exchangeVoucher,redeemVoucher,spinGacha,solveMysteryChapter,solveSeasonalExtraMystery,postSupporterTip,updateTeamAndReferral} from "./game.mjs";
@@ -161,7 +161,7 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     return json(await repo.atomic(key,state=>{
      const cur=currentPlan(state,now);
      if(targetPlan==="supporter"){
-      if(cur!=="cocreation")fail("ご縁アンバサダー会員からのみご縁メイト会員へランクダウンできます。",403);
+      if(cur!=="cocreation")fail("980円会員からのみ480円会員へプラン変更できます。",403);
       state.subscription={id:state.subscription?.id||"sub_downgrade_"+now,plan:"supporter",status:"active",paidUntil:state.subscription?.paidUntil||(now+31*86400000),cancelAtPeriodEnd:false};
      }else{
       state.subscription={id:state.subscription?.id||"sub_canceled_"+now,plan:"free",status:"canceled",paidUntil:0,cancelAtPeriodEnd:true};
@@ -225,6 +225,9 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
    if(path.startsWith("/alarms/")&&method==="DELETE")return json(await removeAlarm(repo,uid,path.split("/").pop(),now));
    if(path==="/fortune/draw"&&method==="POST"){
     return json(await drawFortune(repo,uid,String(input.type||"").trim(),now));
+   }
+   if(path==="/photo/use"&&method==="POST"){
+    return json(await consumePhoto(repo,uid,now));
    }
    if(path==="/talk"&&method==="POST"){
     if(!config().talkEnabled||!talk)fail("トークは接続準備中です。",503,"talk_unavailable");

@@ -23,6 +23,29 @@ let searchQuery = "";
 let adjustPanelOpen = false;
 let activeFrameId = "none";
 let currentPhotoTier = "basic"; // "basic" | "plus" | "premium"
+let currentPhotoQuota = { used: 0, limit: 3, remaining: 3 };
+let photoMemberLoggedIn = false;
+
+function getGuestPhotoKey() {
+  const jst = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  return `goen_photo_daily_${jst}`;
+}
+function getGuestPhotoUsed() {
+  try { return Number(localStorage.getItem(getGuestPhotoKey())) || 0; } catch { return 0; }
+}
+function incGuestPhotoUsed() {
+  const next = getGuestPhotoUsed() + 1;
+  try { localStorage.setItem(getGuestPhotoKey(), String(next)); } catch {}
+  return next;
+}
+function updatePhotoQuotaBadge() {
+  const badge = modalEl?.querySelector("#gp-quota-badge");
+  if (!badge) return;
+  const used = photoMemberLoggedIn ? currentPhotoQuota.used : getGuestPhotoUsed();
+  const limit = photoMemberLoggedIn ? currentPhotoQuota.limit : 3;
+  const remaining = Math.max(0, limit - used);
+  badge.textContent = `📷 今日の残り撮影：${remaining} / ${limit}回`;
+}
 
 const PHOTO_FRAMES = [
   { id: "none", label: "基本（枠なし）", tier: "basic", border: "", accent: "", badge: "" },
@@ -39,9 +62,20 @@ function isFrameUnlocked(frame) {
 
 window.addEventListener("goen:member-state", (ev) => {
   const st = ev?.detail?.state;
+  photoMemberLoggedIn = Boolean(st && st.memberId);
   const plan = st?.plan || "free";
   currentPhotoTier = st?.photoFrameTier || (plan === "cocreation" ? "premium" : plan === "supporter" ? "plus" : "basic");
-  if (modalEl) renderFrameChoices();
+  if (st?.photo) {
+    currentPhotoQuota = {
+      used: Number(st.photo.used) || 0,
+      limit: Number(st.photo.limit) || (plan === "cocreation" ? 50 : plan === "supporter" ? 15 : 3),
+      remaining: Number(st.photo.remaining) || 0,
+    };
+  }
+  if (modalEl) {
+    renderFrameChoices();
+    updatePhotoQuotaBadge();
+  }
 });
 
 const pose = {
@@ -372,11 +406,45 @@ function renderPickerGrid() {
   });
 }
 
-function capturePhoto() {
+async function capturePhoto() {
   if (!modalEl) return;
   const stage = modalEl.querySelector("#gp-stage");
   const video = modalEl.querySelector("#gp-video");
   if (!stage) return;
+
+  // 日次撮影回数制限（サーバー側管理：無料3回/日・480円15回/日・980円50回/日）
+  if (photoMemberLoggedIn && typeof window.__goenConsumePhoto === "function") {
+    try {
+      const res = await window.__goenConsumePhoto();
+      if (res?.photo) {
+        currentPhotoQuota = {
+          used: Number(res.photo.used) || 0,
+          limit: Number(res.photo.limit) || 3,
+          remaining: Number(res.photo.remaining) || 0,
+        };
+      }
+      updatePhotoQuotaBadge();
+    } catch (err) {
+      if (err?.code === "photo_limit" || err?.status === 429) {
+        closeGoenPhoto();
+        if (typeof window.__goenShowUpgradeModal === "function") {
+          window.__goenShowUpgradeModal("photo_limit");
+        }
+        return;
+      }
+    }
+  } else {
+    const used = getGuestPhotoUsed();
+    if (used >= 3) {
+      closeGoenPhoto();
+      if (typeof window.__goenShowUpgradeModal === "function") {
+        window.__goenShowUpgradeModal("photo_limit");
+      }
+      return;
+    }
+    incGuestPhotoUsed();
+    updatePhotoQuotaBadge();
+  }
 
   setAdjustPanel(false);
 
@@ -944,8 +1012,10 @@ function renderFrameChoices() {
       const f = PHOTO_FRAMES.find((x) => x.id === btn.dataset.gpFrame);
       if (!f) return;
       if (!isFrameUnlocked(f)) {
-        if (window.confirm(`「${f.label}」は有料会員プランでご利用いただけます。プラン＆特典を見ますか？`)) {
-          closeGoenPhoto();
+        closeGoenPhoto();
+        if (typeof window.__goenShowUpgradeModal === "function") {
+          window.__goenShowUpgradeModal(f.tier === "premium" ? "premium_only" : "photo_limit");
+        } else {
           location.hash = "#plans";
         }
         return;

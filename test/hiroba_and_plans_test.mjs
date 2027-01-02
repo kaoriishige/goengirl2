@@ -188,3 +188,102 @@ test("ご縁ひろば：自己投票禁止・取り消し減算・月間/年間�
   const rep2 = await req("", { method: "POST", token: "u_bob", body: { action: "report_post", postId } });
   assert.equal(rep2.status, 409);
 });
+
+test("3プラン日次回数制限（フォト3/15/50・占い1/5/10・JST0時リセット）・プラン変更・解約・ゲーム公平性", async () => {
+  let now = Date.UTC(2027, 0, 2, 4, 0, 0); // 2027-01-02 13:00 JST
+  const repo = new MemoryRepository();
+  const api = createMemberApi({
+    repo,
+    env: { MEMBER_TALK_ENABLED: "true", OPENAI_API_KEY: "test-key" },
+    clock: () => now,
+    talk: async ({ message }) => ({ emotion: "happy", reply: `返答:${message}` }),
+    authenticate: async (token) => ({ sub: token, email_verified: true, email: `${token}@example.test` }),
+  });
+  const call = async (path, { method = "GET", body, token = "plan_u" } = {}) => {
+    const r = await api(
+      new Request("https://example.test/api/member-app" + path, {
+        method,
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      })
+    );
+    return { status: r.status, data: await r.json() };
+  };
+
+  // 1. /config で3プラン定義（0円/480円/980円・フォト3/15/50・トーク5/30/100・占い1/5/10）を確認
+  const cfg = await call("/config");
+  assert.equal(cfg.data.plans.free.price, 0);
+  assert.equal(cfg.data.plans.free.photoDaily, 3);
+  assert.equal(cfg.data.plans.free.talkDaily, 5);
+  assert.equal(cfg.data.plans.free.fortuneDaily, 1);
+  assert.equal(cfg.data.plans.supporter.price, 480);
+  assert.equal(cfg.data.plans.supporter.photoDaily, 15);
+  assert.equal(cfg.data.plans.supporter.talkDaily, 30);
+  assert.equal(cfg.data.plans.supporter.fortuneDaily, 5);
+  assert.equal(cfg.data.plans.cocreation.price, 980);
+  assert.equal(cfg.data.plans.cocreation.photoDaily, 50);
+  assert.equal(cfg.data.plans.cocreation.talkDaily, 100);
+  assert.equal(cfg.data.plans.cocreation.fortuneDaily, 10);
+
+  // 2. 無料会員：ご縁フォト3回OK、4回目429 photo_limit
+  for (let i = 1; i <= 3; i++) {
+    const p = await call("/photo/use", { method: "POST", token: "u_free_p" });
+    assert.equal(p.status, 200);
+    assert.equal(p.data.photo.used, i);
+    assert.equal(p.data.photo.remaining, 3 - i);
+  }
+  const p4 = await call("/photo/use", { method: "POST", token: "u_free_p" });
+  assert.equal(p4.status, 429);
+  assert.equal(p4.data.code, "photo_limit");
+
+  // 3. 無料会員：ご縁占い1日合計1回（おみくじ1回後、12星座でも429 fortune_limit）
+  const fo1 = await call("/fortune/draw", { method: "POST", token: "u_free_p", body: { type: "omikuji" } });
+  assert.equal(fo1.status, 200);
+  const fo2 = await call("/fortune/draw", { method: "POST", token: "u_free_p", body: { type: "zodiac" } });
+  assert.equal(fo2.status, 429);
+  assert.equal(fo2.data.code, "fortune_limit");
+
+  // 4. 480円会員へアップグレード → フォト上限15回へ拡大、占い上限5回へ拡大
+  await call("/checkout-complete", { method: "POST", token: "u_free_p", body: { plan: "supporter", sessionId: "cs_plan_480" } });
+  const p480 = await call("/photo/use", { method: "POST", token: "u_free_p" });
+  assert.equal(p480.status, 200);
+  assert.equal(p480.data.photo.limit, 15);
+  assert.equal(p480.data.photo.used, 4);
+  for (let i = 2; i <= 5; i++) {
+    const f = await call("/fortune/draw", { method: "POST", token: "u_free_p", body: { type: "tarot" } });
+    assert.equal(f.status, 200);
+    assert.equal(f.data.fortune.used, i);
+  }
+  const f6 = await call("/fortune/draw", { method: "POST", token: "u_free_p", body: { type: "color" } });
+  assert.equal(f6.status, 429);
+
+  // 5. 980円会員へアップグレード → フォト上限50回、占い上限10回、stone許可
+  await call("/checkout-complete", { method: "POST", token: "u_free_p", body: { plan: "cocreation", sessionId: "cs_plan_980" } });
+  const fStone = await call("/fortune/draw", { method: "POST", token: "u_free_p", body: { type: "stone" } });
+  assert.equal(fStone.status, 200);
+  assert.equal(fStone.data.fortune.limit, 10);
+
+  // 6. 980円→480円へプラン変更、さらに480円→無料へ解約
+  const down480 = await call("/plan-change", { method: "POST", token: "u_free_p", body: { targetPlan: "supporter" } });
+  assert.equal(down480.status, 200);
+  assert.equal(down480.data.plan, "supporter");
+  const downFree = await call("/plan-change", { method: "POST", token: "u_free_p", body: { targetPlan: "free" } });
+  assert.equal(downFree.status, 200);
+  assert.equal(downFree.data.plan, "free");
+
+  // 7. 翌日（日本時間0時越え）に日次カウントが自動リセットされる
+  now = Date.UTC(2027, 0, 2, 15, 5, 0); // 2027-01-03 00:05 JST
+  const nextDayPhoto = await call("/photo/use", { method: "POST", token: "u_free_p" });
+  assert.equal(nextDayPhoto.status, 200);
+  assert.equal(nextDayPhoto.data.photo.used, 1);
+  assert.equal(nextDayPhoto.data.photo.limit, 3);
+
+  // 8. 公平性確認：無料会員と980円会員で設置店初回チェックインポイントが同一（300P）
+  await call("/checkout-complete", { method: "POST", token: "u_fair_980", body: { plan: "cocreation", sessionId: "cs_fair_980" } });
+  const freeEnc = await call("/game/panel-encounter", { method: "POST", token: "u_fair_free", body: { storeId: "C001" } });
+  const paidEnc = await call("/game/panel-encounter", { method: "POST", token: "u_fair_980", body: { storeId: "C001" } });
+  assert.equal(freeEnc.status, 200);
+  assert.equal(paidEnc.status, 200);
+  assert.equal(freeEnc.data.awardedPoints, 300);
+  assert.equal(paidEnc.data.awardedPoints, 300);
+});
