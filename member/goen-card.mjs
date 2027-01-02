@@ -26,15 +26,15 @@
   const FALLBACK_STORE_CHARACTERS = [
     { id: "store:C001", storeId: "C001", name: "那須ミッドシティホテル", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "../assets/karino-milk-midcity.png", fallback: "../assets/karino-milk.png" },
     { id: "store:C003", storeId: "C003", name: "高野山真言宗 高福寺", charName: "那須乃つつじ", prefecture: "栃木県", municipality: "那須町", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C003", fallback: "../assets/nasuno-tsutsuji.png" },
-    { id: "store:C004", storeId: "C004", name: "光丸山法輪寺", charName: "大俵ちか", prefecture: "栃木県", municipality: "大田原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C004", fallback: "img/main-otawara-chika.png" },
-    { id: "store:C005", storeId: "C005", name: "那須らいず", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C005", fallback: "../assets/karino-milk-midcity.png" },
-    { id: "store:C006", storeId: "C006", name: "那須山千春運営事務局", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C006", fallback: "../assets/karino-milk-midcity.png" },
-    { id: "store:C007", storeId: "C007", name: "のんのん屋", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "/.netlify/functions/store-wallpaper?type=character&storeId=C007", fallback: "/store-app/img/char-nonnonya.png" }
+    { id: "store:C004", storeId: "C004", name: "光丸山法輪寺", charName: "大俵ちか", prefecture: "栃木県", municipality: "大田原市", img: "img/main-otawara-chika.png?v=20270102", fallback: "img/main-otawara-chika.png?v=20270102" },
+    { id: "store:C005", storeId: "C005", name: "那須らいず", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "img/char-c005-nasuraizu.png?v=20270102", fallback: "../assets/karino-milk-midcity.png" },
+    { id: "store:C006", storeId: "C006", name: "那須山千春運営事務局", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "img/char-c006-nasuyama.png?v=20270102", fallback: "../assets/karino-milk-midcity.png" },
+    { id: "store:C007", storeId: "C007", name: "のんのん屋", charName: "狩野みるく", prefecture: "栃木県", municipality: "那須塩原市", img: "img/char-c007-nonnonya.png?v=20270102", fallback: "/store-app/img/char-nonnonya.png" }
   ];
 
   // 旧選択ID互換用
   const LEGACY_CHAR_MAP = {
-    "otawara-chika": { name: "大俵ちか", img: "img/main-otawara-chika.png", fallback: "" },
+    "otawara-chika": { name: "大俵ちか", img: "img/main-otawara-chika.png?v=20270102", fallback: "" },
     "karino-milk": { name: "狩野みるく", img: "../assets/karino-milk-midcity.png", fallback: "../assets/karino-milk.png" },
     "nasuno-tsutsuji": { name: "那須乃つつじ", img: "../assets/nasuno-tsutsuji.png", fallback: "" }
   };
@@ -61,7 +61,12 @@
   }
 
   function resolveInstalledStoreCharImg(storeId, ov) {
-    if (storeId === "C001") return "../assets/karino-milk-midcity.png";
+    const sid = String(storeId || "").trim().toUpperCase();
+    if (sid === "C001") return "../assets/karino-milk-midcity.png";
+    if (sid === "C004") return "img/main-otawara-chika.png?v=20270102";
+    if (sid === "C005") return "img/char-c005-nasuraizu.png?v=20270102";
+    if (sid === "C006") return "img/char-c006-nasuyama.png?v=20270102";
+    if (sid === "C007") return "img/char-c007-nonnonya.png?v=20270102";
     const icon = String(ov?.characterIconUrl || "").trim();
     if (icon && !icon.includes("karino-milk.png")) return icon;
     return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;

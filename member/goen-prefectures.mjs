@@ -60,7 +60,7 @@
           kana: "おおたわら ちか",
           municipality: "大田原市",
           cityMatchKeywords: ["大田原"],
-          image: "img/main-otawara-chika.png",
+          image: "img/main-otawara-chika.png?v=20270102",
           waveColor: "#f59e0b",
           accentColor: "#d97706",
           softBg: "#fffbeb",
@@ -145,9 +145,14 @@
   }
 
   function resolveStoreCharacterImage(storeId) {
-    if (storeId === "C001") {
+    const sid = String(storeId || "").trim().toUpperCase();
+    if (sid === "C001") {
       return "../assets/karino-milk-midcity.png";
     }
+    if (sid === "C004") return "img/main-otawara-chika.png?v=20270102";
+    if (sid === "C005") return "img/char-c005-nasuraizu.png?v=20270102";
+    if (sid === "C006") return "img/char-c006-nasuyama.png?v=20270102";
+    if (sid === "C007") return "img/char-c007-nonnonya.png?v=20270102";
     return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
   }
 

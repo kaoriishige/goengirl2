@@ -58,7 +58,12 @@ function parsePrefAndMuni(address) {
 }
 
 function resolveInstalledStoreCharImg(storeId) {
-  if (storeId === "C001") return "../assets/karino-milk-midcity.png";
+  const sid = String(storeId || "").trim().toUpperCase();
+  if (sid === "C001") return "../assets/karino-milk-midcity.png";
+  if (sid === "C004") return "img/main-otawara-chika.png?v=20270102";
+  if (sid === "C005") return "img/char-c005-nasuraizu.png?v=20270102";
+  if (sid === "C006") return "img/char-c006-nasuyama.png?v=20270102";
+  if (sid === "C007") return "img/char-c007-nonnonya.png?v=20270102";
   return `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(storeId)}`;
 }
 
@@ -191,9 +196,13 @@ async function fetchRegisteredPanelStores() {
         image: resolveInstalledStoreCharImg(storeId),
         fallbackImage:
           storeId === "C007"
-            ? "/store-app/img/char-nonnonya.png"
+            ? "img/char-c007-nonnonya.png?v=20270102"
+            : storeId === "C006"
+            ? "img/char-c006-nasuyama.png?v=20270102"
+            : storeId === "C005"
+            ? "img/char-c005-nasuraizu.png?v=20270102"
             : storeId === "C004"
-            ? "img/main-otawara-chika.png"
+            ? "img/main-otawara-chika.png?v=20270102"
             : storeId === "C003"
             ? "../assets/nasuno-tsutsuji.png"
             : "../assets/karino-milk-midcity.png",

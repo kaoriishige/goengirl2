@@ -385,11 +385,11 @@ export const PANEL_STORE_GOODS = {
     { id: "goods_c003_goenin", name: "高福寺 公式ご縁印", priceYen: 500, description: "参拝記念に授与いただける公式ご縁印。", image: "../assets/goen-stamp-complete.jpg", category: "ご縁印" },
   ],
   C004: [
-    { id: "goods_c004_akkey", name: "大俵ちか アクリルキーホルダー（光丸山法輪寺版）", priceYen: 880, description: "大田原・光丸山法輪寺の公式アクリルキーホルダー。", image: "/.netlify/functions/store-wallpaper?type=character&storeId=C004", category: "アクリルキーホルダー" },
+    { id: "goods_c004_akkey", name: "大俵ちか アクリルキーホルダー（光丸山法輪寺版）", priceYen: 880, description: "大田原・光丸山法輪寺の公式アクリルキーホルダー。", image: "img/main-otawara-chika.png?v=20270102", category: "アクリルキーホルダー" },
     { id: "goods_c004_goenin", name: "光丸山法輪寺 公式ご縁印", priceYen: 500, description: "ご縁めぐり公式ご縁印。", image: "../assets/goen-stamp-complete.jpg", category: "ご縁印" },
   ],
   C007: [
-    { id: "goods_c007_akkey", name: "狩野みるく アクリルキーホルダー（のんのん屋版）", priceYen: 880, description: "のんのん屋店頭限定デザインの公式アクリルキーホルダー。", image: "/.netlify/functions/store-wallpaper?type=character&storeId=C007", category: "アクリルキーホルダー" },
+    { id: "goods_c007_akkey", name: "狩野みるく アクリルキーホルダー（のんのん屋版）", priceYen: 880, description: "のんのん屋店頭限定デザインの公式アクリルキーホルダー。", image: "img/char-c007-nonnonya.png?v=20270102", category: "アクリルキーホルダー" },
     { id: "goods_c007_goenin", name: "のんのん屋 公式ご縁印", priceYen: 500, description: "お買い物の記念に集められる公式ご縁印。", image: "../assets/goen-stamp-complete.jpg", category: "ご縁印" },
   ],
 };
@@ -504,8 +504,8 @@ export const REGISTERED_PANEL_STORES = [
     prefecture: "栃木県",
     municipality: "大田原市",
     characterName: "大俵ちか",
-    image: "/.netlify/functions/store-wallpaper?type=character&storeId=C004",
-    fallbackImage: "img/main-otawara-chika.png",
+    image: "img/main-otawara-chika.png?v=20270102",
+    fallbackImage: "img/main-otawara-chika.png?v=20270102",
     storePageUrl: "/goen-map/store.html?id=C004",
   },
   {
@@ -515,7 +515,7 @@ export const REGISTERED_PANEL_STORES = [
     prefecture: "栃木県",
     municipality: "移動店舗",
     characterName: "狩野みるく",
-    image: "/.netlify/functions/store-wallpaper?type=character&storeId=C005",
+    image: "img/char-c005-nasuraizu.png?v=20270102",
     fallbackImage: "../assets/karino-milk-midcity.png",
     storePageUrl: "/goen-map/store.html?id=C005",
   },
@@ -526,7 +526,7 @@ export const REGISTERED_PANEL_STORES = [
     prefecture: "栃木県",
     municipality: "移動店舗",
     characterName: "狩野みるく",
-    image: "/.netlify/functions/store-wallpaper?type=character&storeId=C006",
+    image: "img/char-c006-nasuyama.png?v=20270102",
     fallbackImage: "../assets/karino-milk-midcity.png",
     storePageUrl: "/goen-map/store.html?id=C006",
   },
@@ -536,8 +536,8 @@ export const REGISTERED_PANEL_STORES = [
     prefecture: "栃木県",
     municipality: "那須塩原市",
     characterName: "狩野みるく",
-    image: "/.netlify/functions/store-wallpaper?type=character&storeId=C007",
-    fallbackImage: "/store-app/img/char-nonnonya.png",
+    image: "img/char-c007-nonnonya.png?v=20270102",
+    fallbackImage: "img/char-c007-nonnonya.png?v=20270102",
     storePageUrl: "/goen-map/store.html?id=C007",
   },
 ];
@@ -1286,7 +1286,16 @@ export function publicGameState(state = {}, now = Date.now(), extras = {}) {
         prefecture: "栃木県",
         municipality: met.municipality || "那須エリア",
         characterName: met.characterName || "ご縁ガール",
-        image: `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(met.storeId)}`,
+        image:
+          met.storeId === "C004"
+            ? "img/main-otawara-chika.png?v=20270102"
+            : met.storeId === "C005"
+            ? "img/char-c005-nasuraizu.png?v=20270102"
+            : met.storeId === "C006"
+            ? "img/char-c006-nasuyama.png?v=20270102"
+            : met.storeId === "C007"
+            ? "img/char-c007-nonnonya.png?v=20270102"
+            : `/.netlify/functions/store-wallpaper?type=character&storeId=${encodeURIComponent(met.storeId)}`,
         fallbackImage: "../assets/karino-milk-midcity.png",
         storePageUrl: `/goen-map/store.html?id=${encodeURIComponent(met.storeId)}`,
         unlocked: true,

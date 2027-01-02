@@ -445,6 +445,11 @@ function parseCardArea(addr) {
 }
 
 function resolveCardCharImage(store) {
+ const sid = String(store?.storeId || "").trim().toUpperCase();
+ if (sid === "C004") return "img/main-otawara-chika.png?v=20270102";
+ if (sid === "C005") return "img/char-c005-nasuraizu.png?v=20270102";
+ if (sid === "C006") return "img/char-c006-nasuyama.png?v=20270102";
+ if (sid === "C007") return "img/char-c007-nonnonya.png?v=20270102";
  return String(store?.characterIconUrl || "").trim();
 }
 
