@@ -161,7 +161,7 @@ export function createMemberApi({repo,authenticate,stripe,env={},talk,clock=()=>
     return json(await repo.atomic(key,state=>{
      const cur=currentPlan(state,now);
      if(targetPlan==="supporter"){
-      if(cur!=="cocreation")fail("980円会員からのみ480円会員へプラン変更できます。",403);
+      if(cur!=="cocreation")fail("ご縁アンバサダー会員からのみご縁メイト会員へプラン変更できます。",403);
       state.subscription={id:state.subscription?.id||"sub_downgrade_"+now,plan:"supporter",status:"active",paidUntil:state.subscription?.paidUntil||(now+31*86400000),cancelAtPeriodEnd:false};
      }else{
       state.subscription={id:state.subscription?.id||"sub_canceled_"+now,plan:"free",status:"canceled",paidUntil:0,cancelAtPeriodEnd:true};

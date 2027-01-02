@@ -17,7 +17,7 @@ export const PLANS={
   photoFrameTier:"basic",
  },
  supporter:{
-  name:"480円会員",
+  name:"ご縁メイト会員",
   price:480,
   photoDaily:15,
   talkDaily:30,
@@ -29,7 +29,7 @@ export const PLANS={
   photoFrameTier:"plus",
  },
  cocreation:{
-  name:"980円会員",
+  name:"ご縁アンバサダー会員",
   price:980,
   photoDaily:50,
   talkDaily:100,
@@ -167,7 +167,7 @@ export async function drawFortune(repo,uid,typeId,now=Date.now()){
   const planId=currentPlan(s,now),limit=PLANS[planId],today=jstDay(now);
   if(!limit.fortuneTypes.includes(typeId)){
    const req980=typeId==="stone";
-   fail(req980?"このコンテンツは980円プレミアム会員限定です。":"この占いは有料会員プランでご利用いただけます。プラン＆特典をご覧ください。",403,"fortune_upgrade_required");
+   fail(req980?"このコンテンツはご縁アンバサダー会員（980円）限定です。":"この占いは有料会員プランでご利用いただけます。プラン＆特典をご覧ください。",403,"fortune_upgrade_required");
   }
   if(s.fortuneUsage?.date!==today)s.fortuneUsage={date:today,counts:{}};
   const totalUsed=Object.values(s.fortuneUsage.counts||{}).reduce((sum,v)=>sum+(Number(v)||0),0);

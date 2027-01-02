@@ -13,8 +13,8 @@ const CONTENTS=[
 const CHARACTERS=[];
 let plans={
  free:{name:"無料会員",price:0,photoDaily:3,talkDaily:5,fullVoiceDaily:0,alarms:3,fortuneTypes:["omikuji","zodiac"],fortuneDaily:1,fortuneDailyPerType:1,photoFrameTier:"basic"},
- supporter:{name:"480円会員",price:480,photoDaily:15,talkDaily:30,fullVoiceDaily:0,alarms:10,fortuneTypes:["omikuji","zodiac","tarot","color"],fortuneDaily:5,fortuneDailyPerType:5,photoFrameTier:"plus"},
- cocreation:{name:"980円会員",price:980,photoDaily:50,talkDaily:100,fullVoiceDaily:5,alarms:30,fortuneTypes:["omikuji","zodiac","tarot","color","stone"],fortuneDaily:10,fortuneDailyPerType:10,photoFrameTier:"premium"},
+ supporter:{name:"ご縁メイト会員",price:480,photoDaily:15,talkDaily:30,fullVoiceDaily:0,alarms:10,fortuneTypes:["omikuji","zodiac","tarot","color"],fortuneDaily:5,fortuneDailyPerType:5,photoFrameTier:"plus"},
+ cocreation:{name:"ご縁アンバサダー会員",price:980,photoDaily:50,talkDaily:100,fullVoiceDaily:5,alarms:30,fortuneTypes:["omikuji","zodiac","tarot","color","stone"],fortuneDaily:10,fortuneDailyPerType:10,photoFrameTier:"premium"},
 };
 let config={plans,talkEnabled:false,billingEnabled:false},currentUser=null,lineSessionUser=null,forceOpenRegistration=false,pendingCheckoutComplete=null,state=null,auth=null,currentView="home",alarmEnabled=false,talkBusy=false,authGeneration=0;
 const isAdminPreview=new URLSearchParams(location.search).get("admin_preview")==="goen_staff_only";
@@ -669,10 +669,10 @@ function showUpgradeModal(caseType="talk_limit"){
   talk_limit:{
    badge:"💬 ご縁トーク",
    title:"今日はたくさんお話ししてくれてありがとう！",
-   body:"もっとキャラクターとの会話を楽しみたい方は、480円会員がおすすめです。",
+   body:"もっとキャラクターとの会話を楽しみたい方は、ご縁メイト会員（480円）がおすすめです。",
    buttons:[
-    {label:"480円プランを見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
-    {label:"980円プランを見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"ご縁メイト会員（480円）を見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
+    {label:"ご縁アンバサダー会員（980円）を見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
     {label:"明日また楽しむ",secondary:true,action:()=>close()},
    ],
   },
@@ -681,8 +681,8 @@ function showUpgradeModal(caseType="talk_limit"){
    title:"もっと一緒に写真を撮りたい！",
    body:"有料会員になると、1日の撮影回数が増えます。",
    buttons:[
-    {label:"480円プランを見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
-    {label:"980円プランを見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"ご縁メイト会員（480円）を見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
+    {label:"ご縁アンバサダー会員（980円）を見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
     {label:"明日また楽しむ",secondary:true,action:()=>close()},
    ],
   },
@@ -691,17 +691,17 @@ function showUpgradeModal(caseType="talk_limit"){
    title:"今日の占いはここまで！",
    body:"もっと占いを楽しみたい方は、有料会員プランをご覧ください。",
    buttons:[
-    {label:"480円プランを見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
-    {label:"980円プランを見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"ご縁メイト会員（480円）を見る",primary:true,action:()=>{close();goToPlanCard("supporter");}},
+    {label:"ご縁アンバサダー会員（980円）を見る",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
     {label:"明日また楽しむ",secondary:true,action:()=>close()},
    ],
   },
   premium_only:{
-   badge:"👑 980円プレミアム限定",
-   title:"このコンテンツは980円プレミアム会員限定です。",
+   badge:"👑 ご縁アンバサダー会員限定",
+   title:"このコンテンツはご縁アンバサダー会員（980円）限定です。",
    body:"特別なキャラクター交流や限定コレクションを楽しめます。",
    buttons:[
-    {label:"980円プランに進む",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
+    {label:"ご縁アンバサダー会員に進む",premium:true,action:()=>{close();goToPlanCard("cocreation");}},
     {label:"プランの違いを見る",secondary:true,action:()=>{close();goToPlanCard("compare");}},
    ],
   },
@@ -827,9 +827,9 @@ function renderPlans(){
    badgeBg:"#7c3aed",
    badgeColor:"#ffffff",
    catchCopy:"縁musubiの世界を、もっと深く。特別な体験をあなたに。",
-   intro:"縁musubiの世界を、もっと深く楽しみたい方へ。最上位の回数枠に加え、980円会員だけの特別なキャラクター交流・限定フォト演出・限定コンテンツを楽しめます。",
+   intro:"縁musubiの世界を、もっと深く楽しみたい方へ。最上位の回数枠に加え、ご縁アンバサダー会員だけの特別なキャラクター交流・限定フォト演出・限定コンテンツを楽しめます。",
    features:[
-    "480円会員の全機能",
+    "ご縁メイト会員（480円）の全機能",
     `ご縁フォト：1日${plans.cocreation.photoDaily||50}回`,
     `ご縁トーク：1日${plans.cocreation.talkDaily||100}往復（うち1日${plans.cocreation.fullVoiceDaily||5}回 全文AIボイス交流）`,
     `ご縁占い：1日${plans.cocreation.fortuneDaily||10}回（全5種類：＋パワーストーンお守り）`,
@@ -855,7 +855,7 @@ function renderPlans(){
   card.append(topRow,el("h2",p.name),price,catchEl,introEl);
   const list=el("ul");for(const feature of meta.features)list.append(el("li",feature));card.append(list);
   const isRankDown=(id==="free"&&active!=="free")||(id==="supporter"&&active==="cocreation");
-  const btnLabel=state&&id===active?"✅ ご利用中のプラン":id==="free"?(active!=="free"?"⬇ 無料会員（0円）へ変更":"無料で冒険を始める"):isRankDown?"⬇ 480円会員へ変更する":(config.billingEnabled||isProd)?(active==="supporter"&&id==="cocreation"?"⬆ 980円会員へアップグレード":`⬆ ${p.name}（月額${p.price}円）に加入する`):"決済接続準備中";
+  const btnLabel=state&&id===active?"✅ ご利用中のプラン":id==="free"?(active!=="free"?"⬇ 無料会員（0円）へ変更":"無料で冒険を始める"):isRankDown?"⬇ ご縁メイト会員へ変更する":(config.billingEnabled||isProd)?(active==="supporter"&&id==="cocreation"?"⬆ ご縁アンバサダー会員へアップグレード":`⬆ ${p.name}（月額${p.price}円）に加入する`):"決済接続準備中";
   const button=el("button",btnLabel,{type:"button",class:isRankDown?"btn-rank-down":""});
   button.disabled=!!(state&&id===active);
   button.onclick=async()=>{
@@ -892,9 +892,9 @@ function renderPlans(){
      <thead>
       <tr style="background:#fdf2f8;color:#9d174d;">
        <th style="text-align:left;padding:8px 6px;border-bottom:2px solid #fbcfe8;">機能</th>
-       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;">無料</th>
-       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;background:#fce7f3;">480円<div style="font-size:10px;color:#db2777;">おすすめ</div></th>
-       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;background:#f3e8ff;color:#6d28d9;">980円<div style="font-size:10px;">プレミアム</div></th>
+       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;">無料会員</th>
+       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;background:#fce7f3;">ご縁メイト<div style="font-size:10px;color:#db2777;">480円・おすすめ</div></th>
+       <th style="text-align:center;padding:8px 6px;border-bottom:2px solid #fbcfe8;background:#f3e8ff;color:#6d28d9;">ご縁アンバサダー<div style="font-size:10px;">980円・プレミアム</div></th>
       </tr>
      </thead>
      <tbody>
@@ -909,7 +909,7 @@ function renderPlans(){
    </div>
    <p class="hint" style="margin:8px 0 0;line-height:1.6;">
     ※利用回数は1日単位でサーバー側にて管理し、毎日 日本時間0時にリセットされます。<br>
-    ※ガチャ当選確率・ゲームポイント付与・店舗チェックインポイント・謎解き報酬・ランキングの公平性・購入ポイント付与は、無料会員・480円会員・980円会員すべて同一条件です。
+    ※ガチャ当選確率・ゲームポイント付与・店舗チェックインポイント・謎解き報酬・ランキングの公平性・購入ポイント付与は、無料会員・ご縁メイト会員・ご縁アンバサダー会員すべて同一条件です。
    </p>
   `;
  }
@@ -922,19 +922,19 @@ function renderMembershipControls(){
   const box=$(containerId);if(!box)continue;
   box.replaceChildren();
   if(active==="free"){
-   const up480=el("button","⬆ 480円会員（おすすめ）へアップグレード",{type:"button",class:"btn-rank-up"});
+   const up480=el("button","⬆ ご縁メイト会員（480円・おすすめ）へアップグレード",{type:"button",class:"btn-rank-up"});
    up480.onclick=()=>checkout("supporter",up480);
-   const up980=el("button","⬆ 980円会員（プレミアム）へアップグレード",{type:"button",class:"btn-rank-up"});
+   const up980=el("button","⬆ ご縁アンバサダー会員（980円・プレミアム）へアップグレード",{type:"button",class:"btn-rank-up"});
    up980.onclick=()=>checkout("cocreation",up980);
    box.append(up480,up980);
   }else if(active==="supporter"){
-   const up980=el("button","⬆ 980円会員（プレミアム）へアップグレード",{type:"button",class:"btn-rank-up"});
+   const up980=el("button","⬆ ご縁アンバサダー会員（980円・プレミアム）へアップグレード",{type:"button",class:"btn-rank-up"});
    up980.onclick=()=>checkout("cocreation",up980);
    const downFree=el("button","⬇ 無料会員（0円）へ解約・変更",{type:"button",class:"btn-rank-down"});
    downFree.onclick=()=>changePlan("free",downFree);
    box.append(up980,downFree);
   }else if(active==="cocreation"){
-   const down480=el("button","⬇ 480円会員へプラン変更",{type:"button",class:"btn-rank-down"});
+   const down480=el("button","⬇ ご縁メイト会員（480円）へプラン変更",{type:"button",class:"btn-rank-down"});
    down480.onclick=()=>changePlan("supporter",down480);
    const downFree=el("button","⬇ 無料会員（0円）へ解約・変更",{type:"button",class:"btn-rank-down"});
    downFree.onclick=()=>changePlan("free",downFree);
@@ -954,7 +954,7 @@ async function changePlan(targetPlan,button){
   openRegistration(authGeneration);
   return;
  }
- const label=targetPlan==="supporter"?"480円会員（月額480円）":"無料会員（0円）";
+ const label=targetPlan==="supporter"?"ご縁メイト会員（月額480円）":"無料会員（0円）";
  if(!confirm(`「${label}」へランクダウンしますか？`))return;
  if(button)button.disabled=true;
  try{
@@ -1247,7 +1247,7 @@ async function completeFortuneToday(stage, typeId, resultHtml) {
   const area = stage.querySelector("#fortune-result-area");
   const info = getFortunePlanInfo();
   if (!info.allowedTypes.includes(typeId)) {
-    showFortuneUpgradeBanner("この占いは有料会員プランでご利用いただけます。", "480円会員で4種類、980円会員で全5種類の占いをお楽しみいただけます。");
+    showFortuneUpgradeBanner("この占いは有料会員プランでご利用いただけます。", "ご縁メイト会員（480円）で4種類、ご縁アンバサダー会員（980円）で全5種類の占いをお楽しみいただけます。");
     showUpgradeModal(typeId === "stone" ? "premium_only" : "fortune_limit");
     return;
   }
