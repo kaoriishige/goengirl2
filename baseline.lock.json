@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T04:37:06.040Z",
+  "updatedAt": "2027-01-02T04:53:47.310Z",
   "note": "Scoped lock update: member",
   "protectedDirs": [
     "spot",
@@ -218,7 +218,7 @@
     "member/app.mjs": "b2b0a5c5617ae973a4da773e52cac5377d73e815c1ff863d7b478ec7aee40b1f",
     "member/goen-adventure.mjs": "0525bdd7a7e0599991ab4891f7588028cc819cc4f1aa68da0d2bdd1cc4f66914",
     "member/goen-card.mjs": "72019e35849b004c1ac4987d35dc85252fea3f7ca05a8cfb512ef172b66f5b71",
-    "member/goen-game.mjs": "74fd31d89db853a592e0c6e77325ff79a341910a9c6194c6d0f4d97273f21896",
+    "member/goen-game.mjs": "351529a32c3a57793bfbbb55c64f4277877167af5e8689988433e6398ae18aa8",
     "member/goen-photo.mjs": "8ca449e7bf890413477a7e793a4292c84c0445b3ca664dc43c9f6c8d4a578d18",
     "member/goen-prefectures.mjs": "b6d47e32c6fbf9c330858a0cf0f1feb4b8e95e9dc738f2b9f9d98e9851e7bc91",
     "member/goen-stamps.mjs": "15686b1212759e0f0daca6f529594c90c08a81b5f9ce2a910ceeaafd2fac3636",

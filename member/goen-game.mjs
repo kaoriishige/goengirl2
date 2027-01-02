@@ -1630,18 +1630,40 @@ function renderGameView(g) {
                </div>
                ${
                  (cachedPrizeCatalog.prizes || []).length
-                   ? `<div style="display:grid;gap:7px;">${cachedPrizeCatalog.prizes
-                       .map(
-                         (p) => `
-                       <div style="padding:9px 10px;border-radius:10px;background:#ffffff;border:1.5px solid #bae6fd;font-size:12px;">
-                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                           <strong>【${esc(p.rankLabel || `${p.rank}賞`)}】${esc(p.prizeName)}</strong>
-                           <span style="font-size:10px;font-weight:900;background:#ecfdf5;color:#065f46;padding:2px 7px;border-radius:999px;">${esc(p.stockBadge)}</span>
+                   ? `<div style="display:grid;gap:8px;">${cachedPrizeCatalog.prizes
+                       .map((p) => {
+                         const refPrice = Number(p.referencePriceYen) || 0;
+                         const refBadge =
+                           p.referencePriceLabel || (refPrice > 0 ? `通常 ${refPrice.toLocaleString("ja-JP")}円相当` : "");
+                         return `
+                       <div style="padding:10px;border-radius:12px;background:#ffffff;border:1.5px solid #bae6fd;font-size:12px;display:flex;gap:10px;align-items:flex-start;">
+                         ${
+                           p.imageUrl
+                             ? `<img src="${esc(p.imageUrl)}" alt="${esc(p.prizeName)}" style="width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid #e0f2fe;flex-shrink:0;background:#f8fafc;">`
+                             : ""
+                         }
+                         <div style="flex:1;min-width:0;">
+                           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                             <strong>【${esc(p.rankLabel || `${p.rank}賞`)}】${esc(p.prizeName)}</strong>
+                             <span style="font-size:10px;font-weight:900;background:#ecfdf5;color:#065f46;padding:2px 7px;border-radius:999px;">${esc(p.stockBadge)}</span>
+                           </div>
+                           ${
+                             refBadge
+                               ? `<div style="margin-top:4px;"><span style="display:inline-block;font-size:11px;font-weight:900;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 8px;border-radius:999px;">💰 ${esc(refBadge)}</span></div>`
+                               : ""
+                           }
+                           ${p.description ? `<div style="font-size:11.5px;color:#334155;margin-top:4px;line-height:1.45;">${esc(p.description)}</div>` : ""}
+                           <div style="font-size:11px;color:#475569;margin-top:4px;">
+                             提供元：${esc(p.providerName)}${
+                               p.storePageUrl
+                                 ? ` <a href="${esc(p.storePageUrl)}" style="color:#0284c7;font-weight:800;text-decoration:underline;margin-left:4px;">お店を見る →</a>`
+                                 : ""
+                             } ／ 受取：${esc(p.receiveLocation)} ／ 期限：${esc(p.expiresAt)}
+                           </div>
+                           ${p.conditions ? `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">条件：${esc(p.conditions)}</div>` : ""}
                          </div>
-                         <div style="font-size:11px;color:#475569;margin-top:3px;">提供元：${esc(p.providerName)} ／ 受取：${esc(p.receiveLocation)} ／ 期限：${esc(p.expiresAt)}</div>
-                         ${p.conditions ? `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">条件：${esc(p.conditions)}</div>` : ""}
-                       </div>`
-                       )
+                       </div>`;
+                       })
                        .join("")}</div>`
                    : `<p style="margin:0;font-size:12px;color:#64748b;">現在公開中の新景品はありません。</p>`
                }
@@ -1655,15 +1677,36 @@ function renderGameView(g) {
                    ? `<div style="display:grid;gap:8px;">${cachedPrizeTickets.tickets
                        .map((t) => {
                          const effStatus = t.effectiveStatus || t.status;
+                         const refPrice = Number(t.referencePriceYen) || 0;
                          return `
                        <div style="padding:10px 11px;border-radius:10px;background:#ffffff;border:1.5px solid ${
                          effStatus === "unredeemed" ? "#10b981" : "#cbd5e1"
                        };font-size:12px;">
-                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                           <strong>【${esc(t.rankLabel || `${t.rank}賞`)}】${esc(t.prizeName)}</strong>
-                           <span style="font-weight:900;color:#be185d;">${esc(t.claimCode)}</span>
+                         <div style="display:flex;gap:10px;align-items:flex-start;">
+                           ${
+                             t.imageUrl
+                               ? `<img src="${esc(t.imageUrl)}" alt="${esc(t.prizeName)}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid #d1fae5;flex-shrink:0;background:#f8fafc;">`
+                               : ""
+                           }
+                           <div style="flex:1;min-width:0;">
+                             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                               <strong>【${esc(t.rankLabel || `${t.rank}賞`)}】${esc(t.prizeName)}</strong>
+                               <span style="font-weight:900;color:#be185d;">${esc(t.claimCode)}</span>
+                             </div>
+                             ${
+                               refPrice > 0
+                                 ? `<div style="margin-top:3px;"><span style="display:inline-block;font-size:10.5px;font-weight:900;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:1px 7px;border-radius:999px;">💰 通常 ${refPrice.toLocaleString("ja-JP")}円相当</span></div>`
+                                 : ""
+                             }
+                             <div style="font-size:11px;color:#475569;margin-top:3px;">
+                               提供元：${esc(t.providerName)}${
+                                 t.storePageUrl
+                                   ? ` <a href="${esc(t.storePageUrl)}" style="color:#0284c7;font-weight:800;text-decoration:underline;margin-left:4px;">お店を見る →</a>`
+                                   : ""
+                               } ／ 期限：${esc(t.expiresAt)}
+                             </div>
+                           </div>
                          </div>
-                         <div style="font-size:11px;color:#475569;margin-top:3px;">提供元：${esc(t.providerName)} ／ 期限：${esc(t.expiresAt)}</div>
                          ${
                            t.replacementNotice
                              ? `<div style="margin-top:5px;padding:6px 8px;border-radius:8px;background:#fffbeb;border:1px solid #f59e0b;font-size:11px;color:#92400e;">

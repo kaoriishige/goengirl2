@@ -68,7 +68,9 @@ async function main() {
       {
         prizeId: opts.id,
         prizeName: opts.name,
+        imageUrl: opts.image || "",
         description: opts.desc || "",
+        referencePriceYen: Number(opts.price || 0),
         prizeType: opts.type || "physical",
         rank: opts.rank || "C",
         providerType: opts["provider-type"] || "registered_panel_store",

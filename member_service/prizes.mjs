@@ -158,12 +158,19 @@ export async function registerPrize(repo, input = {}, { operatorId, now = Date.n
 
   const prizeId = String(input.prizeId || "").trim() || `prz_${rankObj.rank}_${randomUUID().slice(0, 8)}`;
   const regionId = resolveRegionMeta(input.regionId || "nasushiobara").regionId;
+  const referencePriceYen = Math.max(0, Math.floor(Number(input.referencePriceYen ?? input.retailPriceYen ?? 0) || 0));
+  const storePageUrl =
+    provider.providerType === "registered_panel_store" && provider.storeId
+      ? `/goen-map/store.html?id=${encodeURIComponent(provider.storeId)}`
+      : "";
 
   const record = {
     prizeId,
     prizeName,
     imageUrl: String(input.imageUrl || "").trim().slice(0, 240),
     description: String(input.description || "").trim().slice(0, 400),
+    referencePriceYen,
+    storePageUrl,
     prizeType,
     rank: rankObj.rank,
     rankLabel: rankObj.label,
@@ -354,24 +361,36 @@ export async function listPublicPrizes(repo, { now = Date.now() } = {}) {
       if (!p.inventory.unlimited && p.inventory.stock <= 0) return false;
       return true;
     })
-    .map((p) => ({
-      prizeId: p.prizeId,
-      prizeName: p.prizeName,
-      imageUrl: p.imageUrl,
-      description: p.description,
-      prizeType: p.prizeType,
-      rank: p.rank,
-      rankLabel: p.rankLabel,
-      providerName: p.provider.storeName,
-      providerType: p.provider.providerType,
-      regionId: p.regionId,
-      stockBadge: p.inventory.unlimited ? "デジタル景品" : p.inventory.stock <= 5 ? "残りわずか" : "在庫あり",
-      expiresAt: p.validity.expiresAt,
-      conditions: p.exchange.conditions,
-      receiveMethod: p.exchange.receiveMethod,
-      receiveLocation: p.exchange.receiveLocation,
-      precautions: p.exchange.precautions,
-    }));
+    .map((p) => {
+      const refPrice = Math.max(0, Math.floor(Number(p.referencePriceYen) || 0));
+      const storeUrl =
+        p.storePageUrl ||
+        (p.provider?.providerType === "registered_panel_store" && p.provider?.storeId
+          ? `/goen-map/store.html?id=${encodeURIComponent(p.provider.storeId)}`
+          : "");
+      return {
+        prizeId: p.prizeId,
+        prizeName: p.prizeName,
+        imageUrl: p.imageUrl,
+        description: p.description,
+        referencePriceYen: refPrice,
+        referencePriceLabel: refPrice > 0 ? `通常 ${refPrice.toLocaleString("ja-JP")}円相当` : "",
+        prizeType: p.prizeType,
+        rank: p.rank,
+        rankLabel: p.rankLabel,
+        providerStoreId: p.provider.storeId || "",
+        providerName: p.provider.storeName,
+        providerType: p.provider.providerType,
+        storePageUrl: storeUrl,
+        regionId: p.regionId,
+        stockBadge: p.inventory.unlimited ? "デジタル景品" : p.inventory.stock <= 5 ? "残りわずか" : "在庫あり",
+        expiresAt: p.validity.expiresAt,
+        conditions: p.exchange.conditions,
+        receiveMethod: p.exchange.receiveMethod,
+        receiveLocation: p.exchange.receiveLocation,
+        precautions: p.exchange.precautions,
+      };
+    });
 }
 
 /**
@@ -465,11 +484,18 @@ export async function issuePrizeTicket(repo, { uid, memberId, prize, claimCode, 
     memberId: memberId || "",
     prizeId: prize.prizeId,
     prizeName: prize.prizeName,
+    imageUrl: prize.imageUrl || "",
+    referencePriceYen: Math.max(0, Math.floor(Number(prize.referencePriceYen) || 0)),
     prizeType: prize.prizeType,
     rank: prize.rank,
     rankLabel: prize.rankLabel,
     providerStoreId: prize.provider.storeId,
     providerName: prize.provider.storeName,
+    storePageUrl:
+      prize.storePageUrl ||
+      (prize.provider?.providerType === "registered_panel_store" && prize.provider?.storeId
+        ? `/goen-map/store.html?id=${encodeURIComponent(prize.provider.storeId)}`
+        : ""),
     receiveMethod: prize.exchange.receiveMethod,
     receiveLocation: prize.exchange.receiveLocation,
     conditions: prize.exchange.conditions,
